@@ -27,6 +27,8 @@ const mockGetMe = jest.fn();
 const mockUpdateMe = jest.fn();
 const mockPost = jest.fn();
 const mockAuthGuest = jest.fn();
+const mockCheckStreak = jest.fn().mockResolvedValue(undefined);
+jest.mock('../src/lib/featureFlags', () => ({ featureFlags: { learningGameEnabled: false } }));
 
 jest.mock('../src/lib/api', () => ({
   API_BASE: 'http://test',
@@ -36,7 +38,7 @@ jest.mock('../src/lib/api', () => ({
     saveToken: jest.fn(),
     getMe: (...a: unknown[]) => mockGetMe(...a),
     getToken: jest.fn().mockResolvedValue('tok'),
-    checkStreak: jest.fn().mockResolvedValue(undefined),
+    checkStreak: () => mockCheckStreak(),
     updateMe: (...a: unknown[]) => mockUpdateMe(...a),
     post: (...a: unknown[]) => mockPost(...a),
   },
@@ -204,5 +206,22 @@ describe('updateActiveField', () => {
     // the spread guards in the mirrors object are what keep this true.
     expect(currentUser.currentTrackId).toBe('crypto');
     expect(currentUser.currentTrackName).toBe('Crypto');
+  });
+
+  it.each([[false, 0], [true, 1]])('asks for the streak only while streaks are on (%s)', async (on, times) => {
+    const { featureFlags } = jest.requireMock('../src/lib/featureFlags');
+    featureFlags.learningGameEnabled = on;
+    try {
+      renderAuth(); // a session that is opened again
+      await waitFor(() => expect(currentUser?.id).toBe('user-1'));
+      expect(mockCheckStreak).toHaveBeenCalledTimes(times);
+      mockCheckStreak.mockClear();
+      mockAuthGuest.mockResolvedValue({ token: 'tok-2', user: { id: 'user-2' } });
+      await act(async () => { await authGuest(); }); // a new sign-in
+      expect(currentUser.id).toBe('user-2');
+      expect(mockCheckStreak).toHaveBeenCalledTimes(times);
+    } finally {
+      featureFlags.learningGameEnabled = false;
+    }
   });
 });

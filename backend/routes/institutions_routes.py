@@ -770,6 +770,33 @@ def _start_review(school_id: str, method: str, submitted_at: str, *, pending_sea
     return bool(changed.data)
 
 
+def _review_after_failed_update(school_id: str, submitted_at: str) -> Optional[bool]:
+    """The answer of a status update that raised, read from the row itself.
+
+    True or False as from ``_start_review`` when the update was applied (or a later
+    document's was) and only its reply was lost; None when it was not applied.
+    """
+    rows = (
+        _svc()
+        .table("schools")
+        .select("verification_status, verification_proof_submitted_at")
+        .eq("id", school_id)
+        .limit(1)
+        .execute()
+        .data
+        or []
+    )
+    stored = rows[0].get("verification_proof_submitted_at") if rows else None
+    if not stored:
+        return None
+    recorded = datetime.fromisoformat(str(stored).replace("Z", "+00:00"))
+    if recorded.tzinfo is None:
+        recorded = recorded.replace(tzinfo=timezone.utc)
+    if recorded < datetime.fromisoformat(submitted_at):
+        return None
+    return rows[0].get("verification_status") == "pending"
+
+
 def _existing_member_row(user_id: str, school_id: str) -> Optional[dict]:
     """The user's row in this school whatever its seat status, or None."""
     rows = (
@@ -2850,7 +2877,23 @@ async def submit_verification_proof(
         )
         if not inserted:
             raise RuntimeError("verification proof insert returned no row")
-        in_review = _start_review(org["id"], method, submitted_at, pending_seat=pending_seat)
+        try:
+            in_review = _start_review(org["id"], method, submitted_at, pending_seat=pending_seat)
+        except Exception as exc:  # noqa: BLE001
+            try:
+                applied = _review_after_failed_update(org["id"], submitted_at)
+            except Exception:  # noqa: BLE001
+                # Not known, so the document and its record stay.
+                log.error("institutions: verification status unknown", error=str(exc), school_id=org["id"])
+                raise HTTPException(
+                    status_code=503,
+                    detail="Your document was stored, but we could not check your organisation's status. Open this page again to see it before you send another document.",
+                )
+            if applied is None:
+                raise
+            in_review = applied
+    except HTTPException:
+        raise
     except Exception as exc:  # noqa: BLE001
         try:
             # The record goes first: a record must never name a file that is gone.
@@ -2876,7 +2919,7 @@ async def submit_verification_proof(
         message=(
             "Proof submitted. Your organisation is now under review."
             if in_review
-            else "Proof stored for the Sifter team. Your organisation's status has not changed."
+            else "Proof stored for the Sifter team."
         ),
     )
 

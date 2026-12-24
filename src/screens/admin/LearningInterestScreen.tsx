@@ -199,7 +199,10 @@ const SEAT_COPY = "Learner interest opens for the owner, administrators, deans, 
 /** The owner of an organisation still to be verified has nobody to ask, so say what opens it. */
 const UNVERIFIED_OWNER_COPY = "Learner interest opens after your organisation is verified. Send or check your proof in Verification.";
 const UNVERIFIED_MEMBER_COPY = "Learner interest opens after your organisation is verified. Its owner can check that in Verification.";
-const NO_SEAT_COPY = "Learner interest opens after your organisation is verified. Send or check your proof in Verification. If you had access before, your seat may be paused or removed: ask the organisation’s owner.";
+/** The role could not be read, so neither that it opens the page nor that it does not is claimed. */
+const UNKNOWN_ROLE_COPY = "Learner interest opens after your organisation is verified, for its owner, administrators, deans, HODs and counsellors. We could not confirm your role. If you should have access, ask your organisation’s owner.";
+const UNKNOWN_ROLE_VERIFIED_COPY = "Learner interest opens for the owner, administrators, deans, HODs and counsellors of a verified organisation. We could not confirm your role. If you should have access, ask your organisation’s owner.";
+const NO_SEAT_COPY = "Learner interest opens after your organisation is verified, for its owner, administrators, deans, HODs and counsellors. Send or check your proof in Verification. If you had access before, your seat may be paused or removed: ask the organisation’s owner.";
 
 export function LearningInterestScreen() {
   const { colors } = useTheme();
@@ -207,9 +210,10 @@ export function LearningInterestScreen() {
   const organizationStatus = useContext(AdminOrganizationStatusContext);
   const organization = useContext(AdminOrganizationContext);
   const refusedCopy = organizationStatus === "none" ? NO_SEAT_COPY
-    // Verification opens it only for a seat that may use it; an unknown one is not told that it may not.
-    : organization && organization.verificationStatus !== "verified" && (!organization.role || LEARNER_INTEREST_ROLES.includes(organization.role)) ? (organization.role === "owner" ? UNVERIFIED_OWNER_COPY : UNVERIFIED_MEMBER_COPY)
-      : SEAT_COPY;
+    : organization && !organization.role ? (organization.verificationStatus === "verified" ? UNKNOWN_ROLE_VERIFIED_COPY : UNKNOWN_ROLE_COPY)
+      // Verification opens it only for a seat that may use it.
+      : organization?.role && organization.verificationStatus !== "verified" && LEARNER_INTEREST_ROLES.includes(organization.role) ? (organization.role === "owner" ? UNVERIFIED_OWNER_COPY : UNVERIFIED_MEMBER_COPY)
+        : SEAT_COPY;
   const { width } = useWindowDimensions();
   // The persistent admin rail consumes 264px on web. Header/content padding and
   // the page gutters leave roughly 935px for the nine-column table only above

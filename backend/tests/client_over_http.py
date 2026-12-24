@@ -42,6 +42,7 @@ class Server:
     def __init__(self, **tables):
         self.tables, self.files = tables, {}
         self.broken = set()  # (method, table)
+        self.unanswered = set()  # (method, table): done, but the reply is lost
         http = httpx.Client(transport=httpx.MockTransport(self._answer))
         self.client = create_client(
             "http://database.invalid", "a.b.c", options=SyncClientOptions(schema="skillup_dev", httpx_client=http)
@@ -63,6 +64,8 @@ class Server:
         if request.method == "PATCH":
             for row in hit:
                 row.update(json.loads(request.content))
+            if (request.method, rest) in self.unanswered:
+                raise httpx.ReadTimeout("no reply", request=request)
         elif request.method == "DELETE":
             self.tables[rest] = [r for r in rows if r not in hit]
         else:

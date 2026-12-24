@@ -11,6 +11,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import OnboardingFlow, {
   FINISH_ERROR_FORBIDDEN,
   FINISH_ERROR_NAVIGATION,
+  FINISH_ERROR_NAVIGATION_ON_DEVICE,
   FINISH_ERROR_NETWORK,
   FINISH_ERROR_SERVER,
   FINISH_ERROR_SESSION,
@@ -42,7 +43,7 @@ jest.mock("@/hooks/useAuth", () => ({
 jest.mock("@/hooks/useResponsive", () => ({ useResponsive: () => ({ isDesktop: false }) }));
 jest.mock("expo-router", () => ({ useRouter: () => ({ replace: mockReplace }) }));
 jest.mock("@/components/onboarding/OnboardingBackGuard", () => ({ OnboardingBackGuard: () => null }));
-const mockSaveStartingPoint = jest.fn(async (..._a: unknown[]) => {});
+const mockSaveStartingPoint = jest.fn(async (..._a: unknown[]): Promise<boolean | void> => {});
 jest.mock("@/lib/startingPoint", () => ({ saveStartingPoint: (...a: unknown[]) => mockSaveStartingPoint(...a) }));
 jest.mock("@/lib/careerData", () => ({ careerData: {} }));
 jest.mock("@/lib/provisioningData", () => ({ studentAccountApi: {} }));
@@ -345,6 +346,15 @@ describe("router.replace throwing", () => {
     expect(mockSaveStartingPoint).toHaveBeenCalledTimes(1);
     expect(mockReplace).toHaveBeenCalledTimes(2);
     expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it.each([[false, FINISH_ERROR_NAVIGATION_ON_DEVICE], [true, FINISH_ERROR_NAVIGATION]])("says where the details are (on the account: %s)", async (onAccount, copy) => {
+    mockSaveStartingPoint.mockResolvedValueOnce(onAccount);
+    mockReplace.mockImplementationOnce(() => { throw new Error("no route"); });
+    await flush();
+    await press();
+    expect(screen.getByText(copy)).toBeTruthy();
+    expect(copy.includes("were saved")).toBe(onAccount);
   });
 });
 

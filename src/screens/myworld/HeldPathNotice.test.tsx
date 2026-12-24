@@ -4,18 +4,18 @@ import { ThemeProvider } from "@/theme";
 
 const mockSave = jest.fn();
 let mockAccountPath: unknown;
+let mockRead: jest.Mock | undefined;
 jest.mock("@/lib/careerData", () => ({ careerData: {
   saveGuidancePath: (...a: unknown[]) => mockSave(...a),
-  getGuidancePath: async () => ({ status: "real", data: mockAccountPath ? { path: mockAccountPath, updatedAt: "2026-12-01T10:00:00.000100+00:00" } : null }),
+  getGuidancePath: async () => mockRead ? mockRead() : ({ status: "real", data: mockAccountPath ? { path: mockAccountPath, updatedAt: "2026-12-01T10:00:00.000100+00:00" } : null, ...(mockNewer.waits ? { meta: { verification: "pending" } } : {}) }),
 } }));
 const mockHeld = jest.fn();
 const mockDrop = jest.fn();
 /** A newer path that waits here, and what the account last said. */
-let mockNewer: { waiting: unknown; known: unknown } = { waiting: null, known: null };
+let mockNewer: { waits: boolean; known: unknown } = { waits: false, known: null };
 let mockChanged: (() => void) | undefined;
 jest.mock("@/lib/careerCache", () => ({
   heldGuidancePath: () => mockHeld(),
-  waitingGuidancePath: async () => mockNewer.waiting,
   lastKnownGuidance: async () => mockNewer.known,
   dropRefusedWrite: (id: string) => mockDrop(id),
   onWaitingChanged: (_endpoint: string, listener: () => void) => { mockChanged = listener; return () => undefined; },
@@ -37,6 +37,8 @@ const press = (name: string) => act(async () => { fireEvent.press(screen.getByRo
 
 beforeEach(() => {
   jest.clearAllMocks();
+  mockRead = undefined;
+  mockNewer = { waits: false, known: null };
   mockHeld.mockResolvedValue(HELD);
   // Dropping it is what makes the notice go away.
   mockDrop.mockImplementation(async () => { mockHeld.mockResolvedValue(null); });
@@ -92,11 +94,47 @@ describe("HeldPathNotice", () => {
   });
 
   it("does not call a newer path that still waits here the account's", async () => {
-    mockNewer = { waiting: { input: {} }, known: { data: { path: named("Known") } } };
+    mockNewer = { waits: true, known: { data: { path: named("Known") } } };
     await show(named("Waiting"));
-    mockNewer = { waiting: null, known: null };
+    mockNewer = { waits: false, known: null };
     expect(screen.getByText(/Known · Known role/)).toBeTruthy();
     expect(screen.queryByText(/Waiting/)).toBeNull();
+  });
+
+  it("replaces only the version of the path it shows", async () => {
+    mockNewer = { waits: true, known: { status: "real", data: { path: named("Known"), updatedAt: "2026-11-30T08:00:00+00:00" } } };
+    await show(named("Waiting"));
+    mockSave.mockResolvedValueOnce({ status: "real", data: null });
+    await press("Use the one on this device");
+    expect(mockSave).toHaveBeenCalledWith({ ...HELD.input, expectedUpdatedAt: "2026-11-30T08:00:00+00:00" });
+  });
+
+  it("looks again before it replaces a path whose version is not known", async () => {
+    mockNewer = { waits: true, known: { status: "real", data: { path: named("Known") } } };
+    await show();
+    await press("Use the one on this device");
+    expect(mockSave).not.toHaveBeenCalled();
+    expect(screen.getByText(/could not check the path on your account/)).toBeTruthy();
+  });
+
+  it("replaces nothing while the account's path could not be read", async () => {
+    mockRead = jest.fn().mockResolvedValue({ status: "error", data: null });
+    await show();
+    await press("Use the one on this device");
+    expect(mockSave).not.toHaveBeenCalled();
+    expect(screen.getByText(/could not check the path on your account/)).toBeTruthy();
+  });
+
+  it("keeps the newest answer when two looks overlap", async () => {
+    let answerFirst!: (value: unknown) => void;
+    mockRead = jest.fn().mockReturnValueOnce(new Promise((resolve) => { answerFirst = resolve; }));
+    await show();
+    mockRead.mockResolvedValueOnce({ status: "real", data: { path: named("Second"), updatedAt: "2026-12-02T00:00:00+00:00" } });
+    await act(async () => { mockChanged?.(); });
+    expect(screen.getByText(/Second · Second role/)).toBeTruthy();
+    await act(async () => { answerFirst({ status: "real", data: { path: named("First"), updatedAt: "2026-12-01T00:00:00+00:00" } }); });
+    expect(screen.getByText(/Second · Second role/)).toBeTruthy();
+    expect(screen.queryByText(/First/)).toBeNull();
   });
 
   it("does not claim a second path when the account has none", async () => {

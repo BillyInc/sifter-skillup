@@ -40,10 +40,12 @@ jest.mock("@craftzdog/react-native-buffer", () => ({ Buffer: require("buffer").B
 
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import { GuidanceReportButton, invalidateGuidancePathCache } from "@/components/careerIntelligence/GuidanceReportButton";
 import LegalAcceptanceGate from "@/components/LegalAcceptanceGate";
 import { signOutWarning } from "@/hooks/useSignOutWarning";
 import * as careerCache from "@/lib/careerCache";
 import { queueNote, queueWrite, setCareerCacheIdentity } from "@/lib/careerCache";
+import { careerData } from "@/lib/careerData";
 import { jwt, resetHarness } from "@/lib/testing/staleTabHarness";
 import { ThemeProvider } from "@/theme";
 import CareerProfileScreen from "./CareerProfileScreen";
@@ -61,7 +63,7 @@ const press = async (text: string) => { fireEvent.press(screen.getAllByText(new 
 const show = async (node: React.ReactElement) => { const view = render(<ThemeProvider>{node}</ThemeProvider>); await settle(); return view; };
 const saveOffline = (entityId: string) => queueWrite({ endpoint: "/api/career/saved", method: "POST", body: { entityType: "programme", entityId } });
 const said = () => screen.queryByTestId("sign-out-warning")?.props.children ?? null;
-const ONE = "Not confirmed on your account yet: 1 saved item. If you sign out now, this device deletes these changes and cannot send them later.";
+const ONE = "Not confirmed on your account yet: 1 saved item. If you sign out now, it may be lost.";
 
 beforeEach(async () => {
   jest.clearAllMocks();
@@ -181,10 +183,59 @@ it("an older look that ends last does not bring back what was sent since", async
 it("names everything that waits", async () => {
   await queueNote({ entityType: "programme", entityId: "p-1", body: "mine" });
   expect(signOutWarning({ saves: 2, removals: 1, notes: 1, guidance: true })).toBe(
-    "Not confirmed on your account yet: 2 saved items, 1 removed item, 1 note and your latest guidance choices. If you sign out now, this device deletes these changes and cannot send them later.",
+    "Not confirmed on your account yet: 2 saved items, 1 removed item, 1 note and your latest guidance choices. If you sign out now, they may be lost.",
   );
   expect(signOutWarning({ saves: 0, removals: 0, notes: 0, guidance: false })).toBeNull();
+  const nothing = { saves: 0, removals: 0, notes: 0, guidance: false };
+  expect([
+    signOutWarning({ ...nothing, noteEdits: 1 }), signOutWarning({ ...nothing, noteDeletions: 2 }),
+    signOutWarning({ ...nothing, versionDeletions: 1 }), signOutWarning({ ...nothing, others: ["collection", "plan"] }),
+  ]).toEqual([
+    "Not confirmed on your account yet: 1 note edit. If you sign out now, it may be lost.",
+    "Not confirmed on your account yet: 2 note deletions. If you sign out now, they may be lost.",
+    "Not confirmed on your account yet: 1 guidance version deletion. If you sign out now, it may be lost.",
+    "Not confirmed on your account yet: your latest collection changes and your latest plan changes. If you sign out now, they may be lost.",
+  ]);
   await show(<CareerProfileScreen />);
   await press("Sign out");
   expect(said()).toMatch(/yet: 1 note\. If/);
+});
+
+/** Requests of this method wait for their turn to be answered; the rest are answered at once. */
+const holdAll = (method: string) => {
+  const waiting: (() => void)[] = [];
+  status = 200;
+  global.fetch = (async (_url: string, init?: RequestInit) => {
+    if ((init?.method ?? "GET") === method) await new Promise<void>((resolve) => waiting.push(resolve));
+    return handle();
+  }) as typeof fetch;
+  return async () => { waiting.shift()!(); await settle(); };
+};
+
+it("names a save that has no answer yet, and is silent by itself once the account has it", async () => {
+  const answer = holdAll("POST");
+  void careerData.saveItem("programme", "p-1", "Law");
+  await show(<CareerProfileScreen />);
+  await press("Sign out");
+  expect(said()).toBe(ONE);
+  await answer();
+  expect(said()).toBeNull();
+  await press("Sign out");
+  expect(mockSignOut).toHaveBeenCalledTimes(1);
+});
+
+it.each(["GET", "PUT"])("names two guidance choices until the second one is on the account (each %s waits)", async (method) => {
+  invalidateGuidancePathCache();
+  const button = (id: string) => <GuidanceReportButton selection={{ kind: "domains", id, name: `Field ${id}` }} />;
+  await show(<>{button("D1")}{button("D2")}<CareerProfileScreen /></>);
+  const answer = holdAll(method);
+  screen.getAllByRole("button", { name: "Select" }).forEach((one) => fireEvent.press(one));
+  await settle();
+  await press("Sign out");
+  const choices = ONE.replace("1 saved item", "your latest guidance choices").replace("it may", "they may");
+  expect(said()).toBe(choices);
+  await answer(); // the first is done, the second has begun
+  expect(said()).toBe(choices);
+  await answer();
+  expect(said()).toBeNull();
 });

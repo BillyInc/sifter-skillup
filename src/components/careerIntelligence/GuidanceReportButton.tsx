@@ -366,7 +366,8 @@ export function GuidanceReportButton({
       keepNotice = error instanceof SessionChangedError;
       setNotice(keepNotice
         ? FINISH_ERROR_SESSION_CHANGED
-        : targetStudentId ? "Could not save this student's selection yet." : "Create an account to save this report path.");
+        : targetStudentId ? "Could not save this student's selection yet."
+          : user ? "Could not save this choice. Try again." : "Create an account to save this report path.");
     } finally {
       setBusy(false);
       if (timer.current) clearTimeout(timer.current);

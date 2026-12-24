@@ -3,7 +3,7 @@
  * and send it back only onto the version that was read. The server's side is in
  * docs/GUIDANCE_PATH_SAVING.md.
  */
-import { careerAccount, comparablePath, continuesList } from "./careerCache";
+import { careerAccount, comparablePath, continuesList, whileChoosing } from "./careerCache";
 import { careerData, type GuidanceReportPath } from "./careerData";
 import { ApiError } from "./errors";
 import { SessionChangedError, checkedWriteHeaders } from "./onboardingDraft";
@@ -320,6 +320,15 @@ function toSend(stored: GuidancePath, next: GuidancePath): GuidancePath {
   return added.length ? { ...path, learningPlanSnapshots: added } : path;
 }
 
+interface PathChange {
+  userId?: string | null;
+  studentId?: string;
+  source?: "self" | "onboarding" | "explore";
+  /** Nothing the learner chose: the question before a sign-out need not name it. */
+  notAChoice?: boolean;
+  edit: (stored: GuidancePath, onDevice: boolean) => GuidanceEdit | null | Promise<GuidanceEdit | null>;
+}
+
 /**
  * Change the account's guidance path (or a student's, for an administrator).
  *
@@ -329,12 +338,11 @@ function toSend(stored: GuidancePath, next: GuidancePath): GuidancePath {
  * saved. Throws SessionChangedError, sending nothing, when the stored token is
  * not `userId`'s.
  */
-export async function changeGuidancePath(options: {
-  userId?: string | null;
-  studentId?: string;
-  source?: "self" | "onboarding" | "explore";
-  edit: (stored: GuidancePath, onDevice: boolean) => GuidanceEdit | null | Promise<GuidanceEdit | null>;
-}): Promise<GuidanceChange> {
+export function changeGuidancePath(options: PathChange): Promise<GuidanceChange> {
+  return whileChoosing(!options.studentId && !options.notAChoice, () => changePath(options));
+}
+
+async function changePath(options: PathChange): Promise<GuidanceChange> {
   const { userId, studentId, source = "explore", edit } = options;
   let sent: GuidancePath | undefined;
   let cleared: string | null = null;

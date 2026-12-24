@@ -29,6 +29,7 @@ import {
 import { TEXT_MIN, controlMinHeight } from "../../theme/touchTarget";
 import { useEscapeToClose } from "../../hooks/useEscapeToClose";
 import { useResponsive } from "../../hooks/useResponsive";
+import { useVisibleWindow } from "../../hooks/useVisibleWindow";
 import { a11yToggle } from "../onboarding/a11y";
 import { SearchBar } from "./RedesignPrimitives";
 import { SaveButton } from "./SaveButton";
@@ -525,6 +526,9 @@ export function SearchOverlay({
   // Desktop web keeps its dense controls; phones, tablets and native get 44px.
   const target = (dense: number) => controlMinHeight(dense, responsive);
   const isDesktopWeb = responsive.isWeb && responsive.isDesktop;
+  // Any browser below the desktop width, tablets too. A keyboard leaves little
+  // of the page there, so the choices scroll with the results.
+  const isSmallWeb = responsive.isWeb && !responsive.isDesktop;
   // "Esc" names a key a phone does not have.
   const closeLabel = isDesktopWeb ? "Esc" : responsive.isWeb ? "Close" : "Cancel";
   const inputRef = useRef<TextInput>(null);
@@ -580,7 +584,59 @@ export function SearchOverlay({
   }, [openOnWeb]);
   useEscapeToClose(openOnWeb, handleClose, () => panelRef.current as unknown as HTMLElement | null);
 
+  // An on-screen keyboard covers the lower part of the page: stay above it.
+  const aboveKeyboard = useVisibleWindow(openOnWeb && isSmallWeb);
+
   if (!visible) return null;
+
+  const choices = (
+    <>
+      {hasQuery && onOpenExplore ? (
+        <TouchableOpacity
+          accessibilityRole="button"
+          onPress={() => onOpenExplore(value, scope)}
+          style={[styles.openExploreAction, { minHeight: target(36) }]}
+        >
+          <Feather name="arrow-up-right" size={15} color={colors.accentRole.action} />
+          <Text style={[styles.openExploreText, CompassFonts.bodySemibold, { color: colors.accentRole.action }]}>See all results in Explore</Text>
+        </TouchableOpacity>
+      ) : null}
+      {/* Choose the task first. Result groups then follow that task instead of
+          making the user interpret unrelated programme/domain/role hits. */}
+      <View style={styles.intentHeader}>
+        <Text style={[styles.intentPrompt, { color: colors.textRole.secondary }]}>What are you trying to do?</Text>
+        {intent ? (
+          <View style={styles.selectedIntentRow}>
+            <ScopeChip
+              label={isUndergraduate && intent === "university_requirements"
+                ? "Explore my university"
+                : isGraduate && intent === "university_requirements"
+                  ? "View university programmes"
+                  : selectedIntent?.label ?? "Search task"}
+              active
+              onPress={() => onIntentChange?.(null)}
+            />
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Change search task" onPress={() => onIntentChange?.(null)} hitSlop={8} style={[styles.changeIntentButton, { minHeight: target(24), minWidth: target(24) }]}>
+              <Text style={[styles.changeIntent, { color: colors.accentRole.action }]}>Change</Text>
+            </TouchableOpacity>
+          </View>
+        ) : (
+          <ChipRow wrap={isDesktopWeb}>
+            {INTENT_OPTIONS.filter((opt) => !universitiesHidden || opt.value !== "university_requirements").map((opt) => (
+              <ScopeChip key={opt.value} label={opt.label} onPress={() => onIntentChange?.(opt.value)} />
+            ))}
+          </ChipRow>
+        )}
+      </View>
+      {!intent ? (
+        <ChipRow wrap={isDesktopWeb}>
+          {SCOPE_OPTIONS.filter((opt) => !universitiesHidden || opt.value !== "universities").map((opt) => (
+            <ScopeChip key={opt.value} label={opt.label} active={scope === opt.value} onPress={() => onScopeChange?.(opt.value)} />
+          ))}
+        </ChipRow>
+      ) : null}
+    </>
+  );
 
   // Mobile: full-screen sheet
   const content = (
@@ -597,6 +653,7 @@ export function SearchOverlay({
             loading={loading}
             error={error}
             style={styles.overlaySearchBar}
+            inputStyle={isSmallWeb ? styles.overlayPhoneField : undefined}
           />
           <TouchableOpacity
             activeOpacity={0.75}
@@ -610,59 +667,18 @@ export function SearchOverlay({
             </Text>
           </TouchableOpacity>
         </View>
-        {hasQuery && onOpenExplore ? (
-          <TouchableOpacity
-            accessibilityRole="button"
-            onPress={() => onOpenExplore(value, scope)}
-            style={[styles.openExploreAction, { minHeight: target(36) }]}
-          >
-            <Feather name="arrow-up-right" size={15} color={colors.accentRole.action} />
-            <Text style={[styles.openExploreText, CompassFonts.bodySemibold, { color: colors.accentRole.action }]}>See all results in Explore</Text>
-          </TouchableOpacity>
-        ) : null}
-        {/* Choose the task first. Result groups then follow that task instead of
-            making the user interpret unrelated programme/domain/role hits. */}
-        <View style={styles.intentHeader}>
-          <Text style={[styles.intentPrompt, { color: colors.textRole.secondary }]}>What are you trying to do?</Text>
-          {intent ? (
-            <View style={styles.selectedIntentRow}>
-              <ScopeChip
-                label={isUndergraduate && intent === "university_requirements"
-                  ? "Explore my university"
-                  : isGraduate && intent === "university_requirements"
-                    ? "View university programmes"
-                    : selectedIntent?.label ?? "Search task"}
-                active
-                onPress={() => onIntentChange?.(null)}
-              />
-              <TouchableOpacity accessibilityRole="button" accessibilityLabel="Change search task" onPress={() => onIntentChange?.(null)} hitSlop={8} style={[styles.changeIntentButton, { minHeight: target(24), minWidth: target(24) }]}>
-                <Text style={[styles.changeIntent, { color: colors.accentRole.action }]}>Change</Text>
-              </TouchableOpacity>
-            </View>
-          ) : (
-            <ChipRow wrap={isDesktopWeb}>
-              {INTENT_OPTIONS.filter((opt) => !universitiesHidden || opt.value !== "university_requirements").map((opt) => (
-                <ScopeChip key={opt.value} label={opt.label} onPress={() => onIntentChange?.(opt.value)} />
-              ))}
-            </ChipRow>
-          )}
-        </View>
-        {!intent ? (
-          <ChipRow wrap={isDesktopWeb}>
-            {SCOPE_OPTIONS.filter((opt) => !universitiesHidden || opt.value !== "universities").map((opt) => (
-              <ScopeChip key={opt.value} label={opt.label} active={scope === opt.value} onPress={() => onScopeChange?.(opt.value)} />
-            ))}
-          </ChipRow>
-        ) : null}
+        {isSmallWeb ? null : choices}
       </View>
 
       {/* Results area */}
       <ScrollView
         style={styles.overlayBody}
-        contentContainerStyle={styles.overlayBodyContent}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
       >
+        {/* Above an on-screen keyboard there is no room for both. */}
+        {isSmallWeb ? choices : null}
+        <View style={styles.overlayBodyContent}>
         {showIdle && (
           <>
             {intent ? (
@@ -770,6 +786,7 @@ export function SearchOverlay({
             )}
           </>
         )}
+        </View>
       </ScrollView>
     </View>
   );
@@ -777,7 +794,7 @@ export function SearchOverlay({
   // On web, wrap in a centered modal-like container
   if (Platform.OS === "web") {
     return (
-      <View style={[styles.webOverlay, !isDesktopWeb && styles.webOverlayPhone, { backgroundColor: colors.overlay }]}>
+      <View style={[styles.webOverlay, !isDesktopWeb && styles.webOverlayPhone, { backgroundColor: colors.overlay }, aboveKeyboard]}>
         <Pressable style={styles.webBackdrop} onPress={handleClose} />
         <View
           ref={panelRef}
@@ -1011,6 +1028,8 @@ const styles = StyleSheet.create({
   overlaySearchBar: {
     flex: 1,
   },
+  /** Safari on iPhone zooms in on a field with smaller text, and Close leaves the screen. */
+  overlayPhoneField: { fontSize: 16 },
   openExploreAction: { alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 8 },
   openExploreText: { fontSize: FontSize.md },
   overlayClose: {

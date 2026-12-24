@@ -58,7 +58,7 @@ describe("/admin/students ?tab and ?mode", () => {
   it("passes only the allow-listed props to the screen", () => {
     open("/admin/students?tab=roster&id=x&return_to=%2F%2Fevil&q=1");
     render(<StudentsRoute />);
-    expect(Object.keys(last()).sort()).toEqual(["initialMode", "initialTab", "onTabChange"]);
+    expect(Object.keys(last()).sort()).toEqual(["closed", "initialMode", "initialTab", "onRefused", "onTabChange", "role"]);
   });
   it("mirrors a tab switch into the URL with replace (no new history entry)", () => {
     open("/admin/students?mode=jamb");

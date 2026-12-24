@@ -37,9 +37,24 @@ describe("openExploreEntry", () => {
     expect(nav.programme).not.toHaveBeenCalled();
   });
 
-  it("keeps the undergraduate and default entries unchanged", () => {
+  it.each([
+    [{ intendedJambProgrammeId: "J1", intendedProgrammeId: "P1" }, "J1", "J1"],
+    [{ intendedProgrammeId: "P1" }, "P1", undefined],
+    [{ intendedJambProgrammeId: "  ", intendedProgrammeId: "P1" }, "P1", "  "],
+  ])("opens an undergraduate's saved programme at their university (%j)", (saved, id, jamb) => {
+    const { router, nav } = setup();
+    openExploreEntry(router, nav as never, { isGuest: false, startingPoint: { userType: "student", preferredSchoolId: "U1", ...saved } as never });
+    expect(nav.programme).toHaveBeenCalledWith(router, id, {
+      userType: "student", jambProgrammeId: jamb, schoolId: "U1", journeyMode: "undergraduate_career",
+      resumeStage: "programme_preview", entryPath: "/(tabs)/explore",
+    });
+    expect(nav.admissionHub).not.toHaveBeenCalled();
+  });
+
+  it("asks an undergraduate with no programme to open for a university, and keeps the default entry", () => {
     const a = setup();
-    openExploreEntry(a.router, a.nav as never, { isGuest: false, startingPoint: { userType: "student" } as never });
+    openExploreEntry(a.router, a.nav as never, { isGuest: false, startingPoint: { userType: "student", programmeName: "Typed by hand" } as never });
+    expect(a.nav.programme).not.toHaveBeenCalled();
     expect(a.nav.admissionHub).toHaveBeenCalledWith(a.router, "school", null, { userType: "student", journey: "undergraduate_programmes" });
     const b = setup();
     openExploreEntry(b.router, b.nav as never, { isGuest: false, startingPoint: { userType: "jamb" } as never });

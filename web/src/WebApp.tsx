@@ -76,7 +76,6 @@ const GuildScreen = lazy(() => import("../../src/screens/GuildScreen"));
 const FieldsScreen = lazy(() => import("../../src/screens/FieldsScreen"));
 const SkillsScreen = lazy(() => import("../../src/screens/SkillsScreen"));
 const QuantMapScreen = lazy(() => import("../../src/screens/QuantMapScreen"));
-const StreaksScreen = lazy(() => import("../../src/screens/StreaksScreen"));
 const ReferralScreen = lazy(() => import("../../src/screens/ReferralScreen"));
 const MySchoolScreen = lazy(() => import("../../src/screens/MySchoolScreen"));
 const WorldScreen = lazy(() => import("../../src/screens/WorldScreen"));
@@ -107,6 +106,8 @@ const AdminSessionScreen = lazy(() => import("../../src/screens/admin/SessionMod
 const AdminProfileScreen = lazy(() => import("../../src/screens/admin/InstitutionProfileScreen"));
 const AdminOrganizationGate = lazy(() => import("../../src/components/admin/AdminOrganizationGate").then((module) => ({ default: module.AdminOrganizationGate })));
 const AdminStudentGuidanceRoute = lazy(() => import("../../app/(admin)/students/[userId]/guidance"));
+// The page itself, so this address follows the same rule as in the app.
+const StreaksRoute = lazy(() => import("../../app/(tabs)/streaks/index"));
 const DisabledLearningScreen = lazy(() => import("../../src/screens/DisabledLearningScreen"));
 const AccountTypeGate = lazy(() => import("../../src/screens/onboarding/AccountTypeGate"));
 
@@ -726,7 +727,7 @@ function AuthenticatedWebApp({ user, path }: { user: WebUser; path: string }) {
     if (path === "/skills/interview") return <DisabledLearningScreen area="Interview mode" />;
     if (path === "/skills/lesson") return <DisabledLearningScreen area="Lessons" />;
     if (path === "/skills") return <SkillsScreen />;
-    if (path === "/streaks") return <StreaksScreen />;
+    if (path === "/streaks") return <StreaksRoute />;
     if (path === "/referral") return <ReferralScreen />;
     if (path === "/settings/my-school") return <MySchoolScreen />;
     if (path === "/world") return <WorldScreen />;

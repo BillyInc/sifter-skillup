@@ -49,7 +49,8 @@ import { SaveButton } from "@/components/careerIntelligence/SaveButton";
 import { SkillDiscoveryPanel } from "@/components/careerIntelligence/SkillDiscoveryPanel";
 import { CareerDisclaimer } from "@/components/careerIntelligence/CareerDisclaimer";
 import { getStartingPoint } from "@/lib/startingPoint";
-import { browseByTypeLabels, openBrowseByType, openExploreEntry } from "@/lib/exploreEntry";
+import { browseByTypeLabels, openBrowseByType, openExploreEntry, openUndergraduateProgrammes, savedProgrammeId } from "@/lib/exploreEntry";
+import { undergraduateProgramme } from "@/lib/homeStage";
 import { PROFESSIONAL_EXPLORE_ENTRY } from "@/lib/typeSurfaces";
 import { graduateUniversityRow, hidesUniversities } from "@/lib/searchResults";
 import { BeforeYouChoosePanel } from "@/components/careerIntelligence/BeforeYouChoosePanel";
@@ -64,24 +65,24 @@ import type { StartingPointProfile } from "@/types/onboarding";
 
 // ─── Cluster hero data ───────────────────────────────────────────
 // The 8 signature clusters from BUILD_PLAN.md with their defined
-// colours and Feather icon mappings. The full 37 clusters live on
-// the DomainExplorerScreen.
-const CLUSTER_HEROES: {
+// colours and Feather icon mappings. `cluster` is the catalogue's own name for
+// the field, so the card opens the DomainExplorerScreen on that field.
+export const CLUSTER_HEROES: {
   id: string;
   name: string;
   description: string;
   color: string;
   icon: keyof typeof Feather.glyphMap;
-  route: string;
+  cluster: string;
 }[] = [
-  { id: "ict",     name: "Technology",       description: "Digital fields, systems and data", color: "#3B3AC4", icon: "code",          route: "ICT" },
-  { id: "health",  name: "Health",           description: "People, health and wellbeing", color: "#0E9F6E", icon: "heart",         route: "Health" },
-  { id: "eng",     name: "Engineering",      description: "Design, infrastructure and making", color: "#D97706", icon: "tool",          route: "Engineering" },
-  { id: "finance", name: "Finance",          description: "Money, markets and organisations", color: "#0D9488", icon: "trending-up",   route: "Financial Services" },
-  { id: "legal",   name: "Legal",            description: "Rules, justice and public systems", color: "#111111", icon: "shield",        route: "Legal" },
-  { id: "agri",    name: "Agriculture",      description: "Food, land and natural resources", color: "#F5A65B", icon: "sun",           route: "Agriculture" },
-  { id: "edu",     name: "Education",        description: "Learning, teaching and development", color: "#2563EB", icon: "book-open",     route: "Education" },
-  { id: "creative",name: "Creative",         description: "Media, design and expression", color: "#F5A65B", icon: "star",          route: "Creative" },
+  { id: "ict", name: "Technology", description: "Digital fields, systems and data", color: "#3B3AC4", icon: "code", cluster: "Information & Communication Technology" },
+  { id: "health", name: "Health", description: "People, health and wellbeing", color: "#0E9F6E", icon: "heart", cluster: "Health & Biomedical" },
+  { id: "eng", name: "Engineering", description: "Design, infrastructure and making", color: "#D97706", icon: "tool", cluster: "Engineering & Built Environment" },
+  { id: "finance", name: "Finance", description: "Money, markets and organisations", color: "#0D9488", icon: "trending-up", cluster: "Financial Services" },
+  { id: "legal", name: "Legal", description: "Rules, justice and public systems", color: "#111111", icon: "shield", cluster: "Legal & Compliance" },
+  { id: "agri", name: "Agriculture", description: "Food, land and natural resources", color: "#F5A65B", icon: "sun", cluster: "Agriculture & Food Systems" },
+  { id: "edu", name: "Education", description: "Learning, teaching and development", color: "#2563EB", icon: "book-open", cluster: "Education & Research" },
+  { id: "creative", name: "Creative", description: "Media, design and expression", color: "#F5A65B", icon: "star", cluster: "Creative & Media" },
 ];
 
 const MIN_QUERY = 2;
@@ -260,6 +261,12 @@ export default function ExploreScreen({
     [results, universitiesHidden],
   );
 
+  // A professional starts from current work: fields, roles and skills, with no
+  // admission or JAMB entry.
+  const professional = !isGuest && !adminAudience && startingPoint?.userType === "professional";
+  const undergraduate = startingPoint?.userType === "student";
+  const ownProgramme = undergraduate && startingPoint && savedProgrammeId(startingPoint) ? undergraduateProgramme(startingPoint) : null;
+
   const trimmed = query.trim();
   const searching = trimmed.length >= MIN_QUERY;
   const filters = useMemo(
@@ -329,7 +336,7 @@ export default function ExploreScreen({
       </Text>
       <View style={styles.titleRow}>
         <Text accessibilityRole="header" style={[styles.title, { color: colors.textRole.primary }]}>
-          {heading ?? (adminAudience ? "Explore learning and career routes" : `Find your domain, role\nor programme`)}
+          {heading ?? (adminAudience ? "Explore learning and career routes" : professional ? "Find fields, roles\nand skills" : `Find your domain, role\nor programme`)}
         </Text>
       </View>
 
@@ -355,7 +362,7 @@ export default function ExploreScreen({
       {intro}
 
       {/* ── Search ────────────────────────────────────────────── */}
-      {!isGuest && !adminAudience && !searching ? <Text style={[styles.stateLine, { color: colors.textRole.muted }]}>Use Search in the header to find programmes, {universitiesHidden ? "" : "universities, "}domains, roles or skills. The results open here.</Text> : null}
+      {!isGuest && !adminAudience && !searching ? <Text style={[styles.stateLine, { color: colors.textRole.muted }]}>Use Search in the header to find {professional ? "" : `programmes, ${universitiesHidden ? "" : "universities, "}`}domains, roles or skills. The results open here.</Text> : null}
 
       {/* While a search is open the page is that search: the words, the way out,
           the filters and the results. The landing returns with Clear. */}
@@ -408,11 +415,18 @@ export default function ExploreScreen({
       {!adminAudience && !searching && !jsStage && (isGuest || startingPointResolved) ? (
         <AdmissionEntryCard
           isGuest={isGuest}
-          undergraduate={startingPoint?.userType === "student"}
+          undergraduate={undergraduate}
+          ownProgramme={ownProgramme}
           graduate={startingPoint?.userType === "graduate"}
           professional={startingPoint?.userType === "professional"}
           onPress={() => openExploreEntry(router, exploreNav as never, { isGuest, startingPoint })}
         />
+      ) : null}
+      {ownProgramme && !adminAudience && !searching && !isGuest ? (
+        <View style={styles.programmeLinks}>
+          <FilterChip label="Change my programme" onPress={() => router.push("/(auth)/onboarding?restart=1" as never)} />
+          <FilterChip label="Look at other programmes" onPress={() => openUndergraduateProgrammes(router, exploreNav as never)} />
+        </View>
       ) : null}
 
       {/* Blueprint section 8: Skills Matcher follows the main search and
@@ -443,8 +457,8 @@ export default function ExploreScreen({
           <SectionLabel>Browse by type</SectionLabel>
           <Text style={[styles.guestExploreIntro, { color: colors.textRole.secondary }]}>Choose a catalogue area to explore. Opening a result is optional; you can browse without starting a guidance workflow.</Text>
           <View style={styles.filterRow}>
-            <FilterChip label={browseByTypeLabels(startingPoint).programme} onPress={() => openBrowseByType(router, exploreNav as never, "programme", startingPoint)} />
-            {universitiesHidden ? null : <FilterChip label={browseByTypeLabels(startingPoint).school} onPress={() => openBrowseByType(router, exploreNav as never, "school", startingPoint)} />}
+            {professional ? null : <FilterChip label={browseByTypeLabels(startingPoint).programme} onPress={() => openBrowseByType(router, exploreNav as never, "programme", startingPoint)} />}
+            {universitiesHidden || professional ? null : <FilterChip label={browseByTypeLabels(startingPoint).school} onPress={() => openBrowseByType(router, exploreNav as never, "school", startingPoint)} />}
             <FilterChip label="Domains" onPress={() => exploreNav.domains(router)} />
             <FilterChip label="Areas of specialisation" onPress={() => launchSearch("", "subgroups")} />
             <FilterChip label="Roles" onPress={() => launchSearch("", "roles")} />
@@ -716,12 +730,12 @@ function ExploreIdle({
       : adminAudience === "school"
         ? "Learning fields for SS1–SS3"
         : "Explore by domain";
-  const openDomains = () => {
+  const openDomains = (cluster?: string) => {
     if (isGuest) {
       router.push("/(auth)/signup" as never);
       return;
     }
-    nav.domains(router);
+    nav.domains(router, cluster);
   };
   return (
     <View style={styles.idle}>
@@ -743,7 +757,7 @@ function ExploreIdle({
                 <TouchableOpacity
                   activeOpacity={0.85}
                   accessibilityRole="button"
-                  onPress={openDomains}
+                  onPress={() => openDomains(c.cluster)}
                   style={[styles.clusterCard, adminAudience ? styles.clusterCardCompact : null, { borderColor: c.color + "30" }]}
                 >
                   <View style={[styles.clusterAccent, { backgroundColor: c.color }]} />
@@ -768,7 +782,7 @@ function ExploreIdle({
                   <TouchableOpacity
                     activeOpacity={0.85}
                     accessibilityRole="button"
-                    onPress={openDomains}
+                    onPress={() => openDomains(c.cluster)}
                     style={[
                       styles.clusterGridCard,
                       adminAudience ? styles.clusterGridCardCompact : null,
@@ -793,7 +807,7 @@ function ExploreIdle({
         <TouchableOpacity
           activeOpacity={0.75}
           accessibilityRole="button"
-          onPress={openDomains}
+          onPress={() => openDomains()}
           style={styles.seeAllLink}
         >
           <Text style={[styles.seeAllText, { color: colors.accentRole.action }]}>
@@ -843,7 +857,7 @@ function ExploreIdle({
           partially initialised guidance route. */}
       {!adminAudience && isGuest ? (
         <GuestExploreActions onCreateAccount={() => router.push("/(auth)/signup" as never)} />
-      ) : !adminAudience && startingPointResolved && (startingPoint?.userType === "student" || startingPoint?.userType === "graduate" || resolveJsStage(startingPoint)) ? null
+      ) : !adminAudience && startingPointResolved && (startingPoint?.userType === "student" || startingPoint?.userType === "graduate" || startingPoint?.userType === "professional" || resolveJsStage(startingPoint)) ? null
       : !adminAudience && startingPointResolved ? (
         <View style={styles.section}>
           <SectionLabel>Starting points</SectionLabel>
@@ -881,7 +895,7 @@ function ExploreIdle({
                 ]}
               >
                 <View style={[styles.cardIconBox, { backgroundColor: colors.surface.subtle }]}>
-                  <Text style={styles.cardIcon}>{d.icon}</Text>
+                  <Feather name={d.icon} size={18} color={colors.accentRole.action} />
                 </View>
                 <View style={{ flex: 1 }}>
                   <View style={styles.cardHeadRow}>
@@ -899,15 +913,11 @@ function ExploreIdle({
           ))}
         </View>
       ) : null}
-
-      {!adminAudience ? <Text style={[styles.note, { color: colors.textRole.muted }]}>
-        University and College of Education programmes come online first.
-      </Text> : null}
     </View>
   );
 }
 
-export function AdmissionEntryCard({ isGuest, undergraduate, graduate = false, professional = false, onPress }: { isGuest: boolean; undergraduate: boolean; graduate?: boolean; professional?: boolean; onPress: () => void }) {
+export function AdmissionEntryCard({ isGuest, undergraduate, ownProgramme = null, graduate = false, professional = false, onPress }: { isGuest: boolean; undergraduate: boolean; /** An undergraduate's saved programme, when it can be opened. */ ownProgramme?: { programme: string | null; university: string | null } | null; graduate?: boolean; professional?: boolean; onPress: () => void }) {
   const { colors } = useTheme();
   if (professional && !isGuest) {
     return (
@@ -942,13 +952,13 @@ export function AdmissionEntryCard({ isGuest, undergraduate, graduate = false, p
         <Feather name="book-open" size={22} color={colors.accentRole.action} />
       </View>
       <View style={styles.admissionLeft}>
-        <Text style={[styles.admissionEyebrow, { color: colors.accentRole.action }]}>{graduate ? "MY PROGRAMME" : undergraduate ? "MY UNIVERSITY" : "PROGRAMME + UNIVERSITY"}</Text>
-        <Text style={[styles.admissionTitle, { color: colors.textRole.primary }]}>{graduate ? "Explore the programme I completed" : undergraduate ? "I’m studying this programme" : "Find a programme and university"}</Text>
+        <Text style={[styles.admissionEyebrow, { color: colors.accentRole.action }]}>{graduate || ownProgramme ? "MY PROGRAMME" : undergraduate ? "MY UNIVERSITY" : "PROGRAMME + UNIVERSITY"}</Text>
+        <Text style={[styles.admissionTitle, { color: colors.textRole.primary }]}>{graduate ? "Explore the programme I completed" : ownProgramme ? ownProgramme.programme ?? "The programme I’m studying" : undergraduate ? "I’m studying this programme" : "Find a programme and university"}</Text>
         <Text style={[styles.admissionBody, { color: colors.textRole.secondary }]}>
-          {isGuest ? "Create an account to start connected guidance." : graduate ? "See the domains, roles and skills your completed programme connects to. These are possible directions, not guaranteed outcomes." : undergraduate ? "Choose your university and programme, then follow what you are learning into domains, subgroups, roles and next skills." : "Start with what you know, your subjects, or a university and compare the right options."}
+          {isGuest ? "Create an account to start connected guidance." : graduate ? "See the domains, roles and skills your completed programme connects to. These are possible directions, not guaranteed outcomes." : ownProgramme ? `${ownProgramme.university ? `You are studying this at ${ownProgramme.university}. ` : ""}See the domains, roles and skills it connects to. These are possible directions, not guaranteed outcomes.` : undergraduate ? "Choose your university and programme, then follow what you are learning into domains, subgroups, roles and next skills." : "Start with what you know, your subjects, or a university and compare the right options."}
         </Text>
         <Text style={[styles.admissionAction, { color: colors.accentRole.action }]}>
-          {isGuest ? "Create account to start" : graduate ? "Explore programme" : "Start matching"} <Text style={{ fontSize: 16 }}>→</Text>
+          {isGuest ? "Create account to start" : graduate ? "Explore programme" : ownProgramme ? "Open my programme" : "Start matching"} <Text style={{ fontSize: 16 }}>→</Text>
         </Text>
       </View>
       <Feather name="arrow-up-right" size={20} color={colors.textRole.muted} />
@@ -1031,21 +1041,21 @@ function AdminExploreActions({
 const DOORS = [
   {
     key: "know",
-    icon: "\uD83C\uDFAF",
+    icon: "check-circle" as const,
     title: "I know what & where",
     body: "Pick your programme and see the domains and roles it connects to.",
     live: true,
   },
   {
     key: "what",
-    icon: "\uD83C\uDFEB",
+    icon: "map-pin" as const,
     title: "I know what, not where",
     body: "See which institutions offer it, then review cycle-labelled requirements.",
     live: true,
   },
   {
     key: "unsure",
-    icon: "\uD83E\uDDED",
+    icon: "compass" as const,
     title: "I don't know yet",
     body: "Enter your strongest subjects and see possible programme matches.",
     live: true,
@@ -1139,6 +1149,7 @@ function buildExtendedSearchGroups(
   const basePath = base || "/(tabs)/explore";
   const undergraduate = data.userType === "student";
   const graduate = data.userType === "graduate";
+  const professional = data.userType === "professional";
   return [
     {
       label: "Universities",
@@ -1150,7 +1161,12 @@ function buildExtendedSearchGroups(
         subtitle: [item.city, item.state].filter(Boolean).join(", ") || "University",
         ...(graduate
           ? graduateUniversityRow(item.id, basePath)
-          : {
+          : professional ? {
+              meta: "Explore programmes",
+              actionLabel: "View university programmes",
+              contextHint: "Open a programme to see the domains, roles and skills it connects to.",
+              href: `${basePath}/admission?mode=school&school_id=${encodeURIComponent(item.id)}`,
+            } : {
               meta: undergraduate ? "Explore programmes" : "View programmes and requirements",
               actionLabel: undergraduate ? "Explore university programmes" : "Check university requirements",
               contextHint: undergraduate
@@ -1275,6 +1291,7 @@ const styles = StyleSheet.create({
     flexWrap: "wrap",
     gap: Spacing.xs,
   },
+  programmeLinks: { flexDirection: "row", flexWrap: "wrap", gap: Spacing.xs, marginTop: Spacing.sm },
   schoolMatcherToggle: {
     borderWidth: StyleSheet.hairlineWidth,
     borderRadius: Radius.md,
@@ -1570,7 +1587,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  cardIcon: { fontSize: 18 },
   cardHeadRow: {
     flexDirection: "row",
     alignItems: "center",
@@ -1582,11 +1598,6 @@ const styles = StyleSheet.create({
     fontSize: FontSize.md,
     lineHeight: FontSize.md * 1.5,
     marginTop: 2,
-  },
-  note: {
-    fontSize: FontSize.md,
-    lineHeight: FontSize.md * 1.6,
-    marginTop: Spacing.md,
   },
 
   // ── Results ──────────────────────────────────────────────────

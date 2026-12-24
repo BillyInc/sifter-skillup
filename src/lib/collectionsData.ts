@@ -11,6 +11,7 @@
  * (validation, duplicate name) through `error().meta.notice`.
  */
 import { request } from "./api";
+import { whileChanging } from "./careerCache";
 import { cleanCollectionItems, cleanCollections } from "./personalRows";
 import {
   error,
@@ -24,8 +25,9 @@ const BASE = "/api/career/collections";
 const enc = encodeURIComponent;
 
 async function call<T>(path: string, init: RequestInit | undefined, fallback: string): Promise<DataState<T>> {
+  const send = () => request<DataState<T>>(path, init as never);
   try {
-    return await request<DataState<T>>(path, init as never);
+    return await (init?.method ? whileChanging("collection", send) : send());
   } catch (e) {
     const message = e instanceof Error && e.message ? e.message : fallback;
     return error<T>(message);

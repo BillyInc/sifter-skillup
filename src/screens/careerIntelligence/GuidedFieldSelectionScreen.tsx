@@ -27,7 +27,7 @@ import { isD078Snapshot } from "@/lib/d078SnapshotShape";
 import { loadD078Runtime, peekD078Runtime, type D078Runtime } from "@/lib/d078RuntimeAccess";
 import { useD078Runtime } from "@/hooks/useD078Runtime";
 import { useSetAsidePath } from "./useSetAsidePath";
-import { unsentWork, waitingGuidancePath } from "@/lib/careerCache";
+import { queuedWork, waitingGuidancePath, whileChoosing } from "@/lib/careerCache";
 import { useWaitingSave } from "./useWaitingSave";
 import { serializeD078RouteStacks } from "@/lib/d078RouteStacks";
 import { contextItemsToLearningCandidates } from "@/lib/guidedLearningPlanAdapter";
@@ -272,7 +272,7 @@ export default function GuidedFieldSelectionScreen() {
         const name = await lookUpProgrammeName(programmeId, guidanceContext.jambProgrammeId);
         if (name) savedPath = forProgramme(savedPath, { id: programmeId, name });
       }
-      const waits = !targetStudentId && !sessionOnlyGuidance && Boolean((await unsentWork())?.guidance && await waitingGuidancePath());
+      const waits = !targetStudentId && !sessionOnlyGuidance && Boolean((await queuedWork())?.guidance && await waitingGuidancePath());
       if (active) {
         showPath(savedPath, storedPath);
         if (waits) {
@@ -891,7 +891,9 @@ export default function GuidedFieldSelectionScreen() {
     // Without a choice on the page there is none to call saved.
     const chosen = (saved: GuidanceReportPath["path"], message: string) => (kept || selectionsOf(saved).selectedDomains.length ? message : null);
     // One at a time, so an older save cannot follow a newer one.
-    saveQueue.current = saveQueue.current.catch(() => undefined).then(async () => {
+    const before = saveQueue.current.catch(() => undefined);
+    const isChoice = quiet || kept || !nothingUnsaved(nextPath);
+    saveQueue.current = whileChoosing(isChoice && !targetStudentId && !sessionOnlyGuidance, () => before.then(async () => {
       try {
         if (sessionOnlyGuidance) {
           if (isLatest()) setNotice(chosen(nextPath, "Held for this guidance session."));
@@ -903,6 +905,7 @@ export default function GuidedFieldSelectionScreen() {
         const result = await changeGuidancePath({
           userId: user?.id,
           studentId: targetStudentId,
+          notAChoice: !isChoice,
           edit: async (stored) => {
             replaces = kept ? versionToReplace(stored) : null;
             if (replaces && replaces.snapshotId !== options.replacing) return null;
@@ -971,7 +974,7 @@ export default function GuidedFieldSelectionScreen() {
       } finally {
         if (isLatest()) setSaving(false);
       }
-    });
+    }));
   };
 
   const updateDraft = (nextPath: GuidanceReportPath["path"]) => {

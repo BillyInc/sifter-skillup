@@ -20,7 +20,7 @@ export const isClosedOrganization = (
 ): status is ClosedStatus => status === "rejected" || status === "suspended";
 
 /** The seats whose proof document the server accepts. */
-const PROOF_ROLES: readonly OrgRole[] = ["owner", "institution_admin", "admin"];
+export const PROOF_ROLES: readonly OrgRole[] = ["owner", "institution_admin", "admin"];
 
 export function ClosedOrganizationNotice({
   status,
