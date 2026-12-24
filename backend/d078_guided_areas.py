@@ -7,25 +7,15 @@ Legacy ISCO subgroup labels are deliberately not used as D078 areas.
 
 from __future__ import annotations
 
-import json
-import gzip
 import re
 from functools import lru_cache
-from pathlib import Path
 from typing import Any
 
-
-ROOT = Path(__file__).resolve().parents[1]
-CATALOG_PATH = ROOT / "data" / "career-mapping" / "domain_specialization_catalog.json"
-GRAPH_PATH = ROOT / "data" / "career-mapping" / "_audit" / "D078_METHOD_AREA_ROLE_ROUTE_GRAPH_2026_10_19.json"
-GRAPH_GZ_PATH = GRAPH_PATH.with_suffix(GRAPH_PATH.suffix + ".gz")
+from data_files import data_file, read_json
 
 
-def _load(path: Path) -> dict[str, Any]:
-    if not path.exists() and path == GRAPH_PATH and GRAPH_GZ_PATH.exists():
-        with gzip.open(GRAPH_GZ_PATH, "rt", encoding="utf-8") as source:
-            return json.load(source)
-    return json.loads(path.read_text(encoding="utf-8-sig"))
+CATALOG_FILE = "data/career-mapping/domain_specialization_catalog.json"
+GRAPH_FILE = "data/career-mapping/_audit/D078_METHOD_AREA_ROLE_ROUTE_GRAPH_2026_10_19.json"
 
 
 def _role_identity(value: Any) -> str:
@@ -85,8 +75,8 @@ AREA_STUDENT_EXPLANATIONS = {
 
 @lru_cache(maxsize=1)
 def d078_guided_area_data() -> dict[str, Any]:
-    catalog = _load(CATALOG_PATH)
-    graph = _load(GRAPH_PATH)
+    catalog = read_json(data_file(CATALOG_FILE))
+    graph = read_json(data_file(GRAPH_FILE))
     domain = next((row for row in catalog.get("domains", []) if row.get("domain_id") == "D078"), None)
     if not domain:
         raise ValueError("D078 is missing from the current specialization catalog")
@@ -203,6 +193,18 @@ def d078_role_routes_for_key(role_key: str) -> list[dict[str, Any]]:
     return d078_guided_area_data()["roleAreasByKey"].get(str(role_key or "").strip().casefold(), [])
 
 
+def d078_role_label_matches(role_key: str, role_name: Any) -> bool:
+    """Whether a stored role row may stand for the graph role its key names.
+
+    The key is the identity. The name is a display label that a catalogue may
+    reword ("Media Researcher" for ``D078|media scientist``); it only fails when it
+    is the name of a different routed role, which means the row is mixed up.
+    """
+    routed_names = d078_guided_area_data()["roleAreas"]
+    name = _role_identity(role_name)
+    return name not in routed_names or name == _role_identity(str(role_key or "").partition("|")[2])
+
+
 def d078_routed_role_keys(role_rows: list[dict[str, Any]]) -> set[str]:
     """Return role keys with exact identities in the canonical area-role map.
 
@@ -212,23 +214,18 @@ def d078_routed_role_keys(role_rows: list[dict[str, Any]]) -> set[str]:
     """
     data = d078_guided_area_data()
     routed_names = set(data["roleAreas"])
-    role_keys = {name: f"D078|{name}" for name in routed_names}
     seen: dict[str, list[dict[str, Any]]] = {}
     for row in role_rows:
         role_key = str(row.get("role_key") or "").strip().casefold()
         if not role_key.startswith("d078|"):
             continue
-        name = _role_identity(row.get("role_name"))
-        expected_key = role_keys.get(name)
-        key_name = _role_identity(role_key.split("|", 1)[1])
-        if expected_key:
-            if role_key != expected_key.casefold():
-                raise ValueError(f"D078 API role does not resolve to a canonical graph role: {row.get('role_key')!r}")
-            seen.setdefault(name, []).append(row)
-        elif key_name in routed_names:
+        if not d078_role_label_matches(role_key, row.get("role_name")):
             raise ValueError(f"D078 API role does not resolve to a canonical graph role: {row.get('role_key')!r}")
+        name = role_key.partition("|")[2]
+        if name in routed_names:
+            seen.setdefault(name, []).append(row)
     missing = sorted(routed_names - seen.keys())
     ambiguous = sorted(name for name in routed_names if len(seen.get(name, [])) > 1)
     if missing or ambiguous:
         raise ValueError(f"D078 role identity join incomplete: missing={missing}; ambiguous={ambiguous}")
-    return {role_keys[name].casefold() for name in seen}
+    return {f"D078|{name}".casefold() for name in seen}

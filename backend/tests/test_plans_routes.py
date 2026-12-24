@@ -503,6 +503,17 @@ def test_d078_role_needs_one_of_its_reviewed_areas(fake, client):
     assert out["plan"]["target"]["areaId"] == D078_AREA and out["targetStatus"]["status"] == "available"
 
 
+def test_a_d078_role_target_follows_its_key_not_its_wording(fake, client):
+    area = next(a for a in cp.d078_guided_area_data()["areas"] if a["id"] == D078_AREA)
+    key, other = (f"D078|{cp._identity(r['roleName'])}" for r in area["roleRoutes"][:2])
+    role = {"id": "r78", "role_key": key, "role_name": "A clearer role name", "domain_id": "dom-78"}
+    fake.tables["domain_roles"].append(role)
+    plan = _plan(target={"kind": "role", "id": key, "areaId": D078_AREA, "domainId": "D078"})
+    assert _saved(client, plan)["plan"]["target"]["label"] == "A clearer role name"
+    role["role_name"] = other.partition("|")[2]
+    assert _list(client)[0]["targetStatus"]["status"] == "unavailable"
+
+
 def test_retired_d078_database_area_is_not_a_target(fake, client):
     fake.tables["domain_subgroups"][0]["domain_id"] = "dom-78"
     assert _post(client, _plan(target={"kind": "subgroup", "id": AREA_ID})).status_code == 422

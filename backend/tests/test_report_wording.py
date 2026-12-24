@@ -1,0 +1,149 @@
+"""The printed report uses words, names only what it shows, and says nothing untrue."""
+import io
+import re
+import zipfile
+
+import pytest
+
+from services.guidance_report import _report_institution, resolve_guidance_report_context
+from services.report_gen import ReportContext, build_report_docx, build_report_html
+
+
+def _texts(path=None, **context):
+    ctx = ReportContext(student_name="Ada", full_path=path or {}, **context)
+    page = re.sub(r"<style>.*?</style>", "", build_report_html(ctx), flags=re.S)
+    with zipfile.ZipFile(io.BytesIO(build_report_docx(ctx))) as docx:
+        word = docx.read("word/document.xml").decode()
+    return page, word
+
+
+def _rows(path):
+    page, word = _texts(path)
+    printed = dict(re.findall(r"<div class='row'><strong>(.*?)</strong><span>(.*?)</span>", page))
+    lines = re.findall(r"<w:t[^>]*>(.*?)</w:t>", word)
+    assert all(f"{label}: {value}" in lines for label, value in printed.items() if "subjects" not in label or "UTME subjects" in label and ":" in value), printed
+    return printed
+
+
+CONTEXT = [
+    ({"userType": "ss3_secondary", "class": "ss3", "stream": "science"}, {"Student type": "SS3 student", "Stream": "Science"}),
+    ({"userType": "senior_secondary", "class": "ss2", "stream": "art"},
+     {"Student type": "Senior secondary student", "Class": "SS2", "Stream": "Art"}),
+    ({"userType": "js2"}, {"Student type": "JS2"}),
+    ({"userType": "jamb"}, {"Student type": "JAMB candidate"}),
+    ({"class": "jamb", "recordedStage": "jamb"}, {"Student type": "JAMB candidate"}),
+    ({"class": "SS2 Gold", "recordedStage": "ss2"}, {"Class": "SS2 Gold"}),
+    ({"userType": "student"}, {"Student type": "Undergraduate"}),
+    ({"userType": "professional"}, {"Student type": "Professional"}),
+    ({"userType": "some_new_type"}, {"Student type": "Some new type"}),
+]
+
+
+@pytest.mark.parametrize("academic, printed", CONTEXT)
+def test_the_learner_is_described_in_words(academic, printed):
+    rows = _rows({"academicContext": academic, "programme": {"name": "Law"}})
+    assert {k: v for k, v in rows.items() if k in {"Student type", "Class", "Stream"}} == printed
+
+
+@pytest.mark.parametrize("mode, printed", [
+    ("programme", "Searching by programme"), ("subjects", "Searching by subjects"), ("school", "Searching by university"), (None, None),
+])
+def test_how_the_learner_started_is_printed_only_when_recorded(mode, printed):
+    assert _rows({"discoveryDoor": mode, "programme": {"name": "Law"}}).get("How you started") == printed
+
+
+def test_a_university_the_learner_named_is_the_one_they_chose():
+    picked = _report_institution({"name": "Example University"}, "university", picked=True)
+    rows = _rows({"programme": {"name": "Law"}, "attachedInstitution": picked})
+    assert rows["University you chose"] == "Example University" and "Attached institution" not in rows
+
+
+def test_the_university_of_a_saved_route_is_marked_as_chosen():
+    class NoRows:
+        data = []
+
+        def __getattr__(self, _name):
+            return lambda *_a, **_k: self
+
+    path = {"programme": {"name": "Law"}, "university": {"name": "Example University"}}
+    context = resolve_guidance_report_context(NoRows(), {"id": "u1", "username": "Ada"}, {"path": path})
+    assert context["attachedInstitution"]["institutionTypeLabel"] == "University"
+    assert _rows(context)["University you chose"] == "Example University"
+    path["attachedInstitution"] = {"name": "Registered University", "institutionType": "university"}
+    context = resolve_guidance_report_context(NoRows(), {"id": "u1", "username": "Ada"}, {"path": path})
+    assert _rows(context)["Attached institution"] == "University: Registered University"
+
+
+@pytest.mark.parametrize("kind, label, picked", [
+    ("university", "University", False), ("secondary_school", "Secondary school", True), ("tutorial_centre", "Tutorial centre", True),
+])
+def test_a_school_centre_or_recorded_university_is_an_attached_institution(kind, label, picked):
+    place = _report_institution({"name": "Example", "institutionType": kind}, picked=picked)
+    assert _rows({"programme": {"name": "Law"}, "attachedInstitution": place})["Attached institution"] == f"{label}: Example"
+
+
+@pytest.mark.parametrize("match", [None, {}, {"status": "not_checked"}, {"status": "something_new"}])
+def test_an_unsaved_subject_check_is_reported_as_not_recorded(match):
+    for text in _texts({"programme": {"name": "Law"}, "subjectMatch": match}):
+        assert "No subject check is recorded in this report." in text
+        assert "was not used" not in text
+
+
+@pytest.mark.parametrize("path, printed", [
+    ({}, {}),
+    ({"requirements": {"utmeSubjects": "English"}},
+     {"National UTME subjects": "English", "Not in our records": "National O-level requirements"}),
+    ({"requirements": {"utmeSubjects": "English", "olevelRequirement": "Five credits"}, "university": {"name": "U"}},
+     {"National UTME subjects": "English", "National O-level requirements": "Five credits",
+      "Not in our records": "University UTME subjects; University O-level requirements"}),
+])
+def test_requirements_list_what_is_recorded_and_name_what_is_not(path, printed):
+    path = {"programme": {"name": "Law"}, **path}
+    rows = _rows(path)
+    assert {k: v for k, v in rows.items() if "requirements" in k or "UTME" in k or k == "Not in our records"} == printed
+    for text in _texts(path):
+        assert ("requirement details were not available" in text) is (not printed)
+
+
+BARE = {"name": "Software", "matchType": "functional", "subgroups": [{"name": "Web"}],
+        "roles": [{"name": "Developer", "tier": "entry"}]}
+
+
+def test_a_field_with_nothing_recorded_prints_no_empty_headings():
+    page, word = _texts({"programme": {"name": "Law"}, "domains": [BARE]})
+    for text in (page, word):
+        assert "Entry level" in text and "Shares some learning" in text
+        for heading in ("competencies<", "tools<", "certifications<", "None recorded", "Not supplied", ">entry<", "functional"):
+            assert heading not in text, heading
+    assert "foundation competencies listed" not in page
+    assert "capabilities introduced by Web." in page and "bridge to Developer;" in page
+    assert not re.search(r"<(p|ul|ol|h\d)[^>]*>\s*</\1>", page)
+
+
+def test_a_field_prints_every_part_that_is_recorded():
+    part = {"skills": ["Testing"], "tools": [{"name": "Git"}], "certifications": [{"name": "Associate"}]}
+    page, word = _texts({"programme": {"name": "Law"}, "domains": [{**BARE, **part}]})
+    assert "foundation competencies listed" in page
+    for heading in ("Domain competencies", "Domain tools", "Domain certifications"):
+        assert heading in page and heading in word
+    for value in ("Testing", "Git", "Associate"):
+        assert value in page and value in word
+
+
+def test_a_field_with_no_part_chosen_claims_no_skills_to_learn():
+    page, _ = _texts({"programme": {"name": "Law"}, "academicContext": {"userType": "jamb"}, "domains": [{"name": "Software"}]})
+    assert "You have not started a university programme yet" in page
+    assert "additional skills you need" not in page and "What to focus on next" not in page
+
+
+def test_a_missing_choice_is_not_printed_as_a_blank_line():
+    for text in _texts({"programme": {"name": "Law"}, "subjects": {"olevel": ["English"]}}):
+        assert "Not confirmed" not in text and "UTME subjects" not in text and "O-level subjects" in text
+    for text in _texts({"academicContext": {"userType": "jamb"}}):
+        assert "No subjects were recorded." in text and "Current guidance path" not in text
+        assert "No domain, sub-group, or role has been selected" in text
+
+
+def test_the_short_plan_uses_the_same_words():
+    for text in _texts(student_class="ss3", stream="science"):
+        assert "Career pathway plan / SS3 / Science" in text

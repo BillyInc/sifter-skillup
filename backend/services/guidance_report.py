@@ -86,7 +86,9 @@ _REPORT_INSTITUTION_LABELS = {
 }
 
 
-def _report_institution(candidate: Any, default_type: Optional[str] = None) -> Optional[dict]:
+def _report_institution(candidate: Any, default_type: Optional[str] = None, *, picked: bool = False) -> Optional[dict]:
+    """``picked`` marks a place the learner named themselves. A university named that way
+    is one they chose; it does not make them attached to it."""
     if not isinstance(candidate, dict):
         return None
     name = str(candidate.get("name") or candidate.get("schoolName") or "").strip()
@@ -102,6 +104,7 @@ def _report_institution(candidate: Any, default_type: Optional[str] = None) -> O
         "name": name,
         "institutionType": institution_type,
         "institutionTypeLabel": label,
+        "chosen": picked and institution_type == "university",
     }
 
 
@@ -244,32 +247,32 @@ def resolve_guidance_report_context(
     }
 
     institution_candidates = [
-        (path.get("attachedInstitution"), None),
-        (path.get("institution"), None),
-        (route_university, "university"),
+        (path.get("attachedInstitution"), None, False),
+        (path.get("institution"), None, False),
+        (route_university, "university", True),
         ({
             "id": starting_point.get("preferred_school_id"),
             "name": starting_point.get("preferred_school_name"),
             "institutionType": starting_point.get("preferred_institution_type")
             or raw_profile.get("preferredInstitutionType")
             or raw_profile.get("institutionType"),
-        }, None),
+        }, None, True),
         ({
             "id": raw_profile.get("tutorialCentreId"),
             "name": raw_profile.get("tutorialCentreName") or academic.get("tutorialCentreName"),
             "institutionType": "tutorial_centre",
-        }, None),
+        }, None, True),
         ({
             "id": raw_profile.get("secondarySchoolId"),
             "name": raw_profile.get("secondarySchoolName"),
             "institutionType": "secondary_school",
-        }, None),
+        }, None, True),
     ]
     attached_institution = next(
         (
             institution
-            for candidate, default_type in institution_candidates
-            if (institution := _report_institution(candidate, default_type)) is not None
+            for candidate, default_type, picked in institution_candidates
+            if (institution := _report_institution(candidate, default_type, picked=picked)) is not None
         ),
         None,
     )

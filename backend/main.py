@@ -18,7 +18,7 @@ import email_codes
 import db_email_codes
 import email_delivery
 from config import settings
-from database import db
+from database import db, require_saved
 from models import (
     GameState,
     LegalAcceptanceInput,
@@ -1033,7 +1033,7 @@ def _update_user_returning(service, user_id: str, updates: dict) -> dict:
     does not expose ``select`` after that filter. Read-after-write keeps the
     response stable across local and deployed client versions.
     """
-    service.table("users").update(dict(updates)).eq("id", user_id).execute()
+    require_saved(service.table("users").update(dict(updates)).eq("id", user_id).execute())
     result = service.table("users").select("*").eq("id", user_id).limit(1).execute()
     return (result.data or [{}])[0]
 
@@ -1064,6 +1064,14 @@ async def get_me(current_user: dict = Depends(Auth.get_current_user)):
 _PRIVILEGED_USER_COLUMNS = frozenset({
     "id", "account_type", "is_internal_staff", "password_hash",
 })
+# Keys inside ``settings`` that only the server records: consent, the stage a school
+# recorded and when the account type was chosen. The profile update keeps them as stored.
+_SERVER_SETTINGS_KEYS = ("legalAcceptance", "provisionedUserType", "account_type_selected_at")
+
+
+def _with_server_settings(sent: Optional[dict], stored: Optional[dict]) -> dict:
+    kept = {k: v for k, v in (sent or {}).items() if k not in _SERVER_SETTINGS_KEYS}
+    return {**kept, **{k: v for k, v in (stored or {}).items() if k in _SERVER_SETTINGS_KEYS}}
 
 
 @app.put("/api/users/me", response_model=ResponseModel)
@@ -1086,8 +1094,10 @@ async def update_me(updates: UserUpdate, current_user: dict = Depends(Auth.get_c
             payload["display_name"] = validate_display_name(payload["display_name"])
         except DisplayNameError as exc:
             raise HTTPException(status_code=400, detail=str(exc))
+    if "settings" in payload:
+        payload["settings"] = _with_server_settings(payload["settings"], current_user.get("settings"))
     try:
-        user = _update_user_returning(db.get_client(), current_user["id"], payload)
+        user = _update_user_returning(db.get_service_client(), current_user["id"], payload)
     except HTTPException:
         raise
     except Exception as exc:
@@ -1096,7 +1106,7 @@ async def update_me(updates: UserUpdate, current_user: dict = Depends(Auth.get_c
             raise HTTPException(status_code=409, detail="Name to show is not available yet.")
         raise
     user.update(payload)
-    user.pop("password_hash", None)
+    user = sanitize_user_row(user)
     if "avatar_url" in payload:
         old_key = avatar_storage.uploaded_key(current_user.get("avatar_url"))
         if old_key and old_key != avatar_storage.uploaded_key(payload["avatar_url"]):
@@ -1210,7 +1220,7 @@ async def record_legal_acceptance(
         "recordedAt": recorded_at,
     }
     user = _update_user_returning(
-        db.get_client(), current_user["id"], {"settings": next_settings}
+        db.get_service_client(), current_user["id"], {"settings": next_settings}
     )
     user.pop("password_hash", None)
     return ResponseModel(data={"accepted": True, "user": sanitize_user_row(user)})
@@ -1292,9 +1302,12 @@ async def delete_me(
 @app.post("/api/users/streak", response_model=ResponseModel)
 async def check_streak(current_user: dict = Depends(Auth.get_current_user)):
     today = date.today().isoformat()
-    last = current_user.get("last_played", today)
+    last = current_user.get("last_played") or today
     diff = (date.today() - date.fromisoformat(last)).days
     new_streak = current_user.get("streak", 1)
+    if diff <= 0:
+        # The app asks every time it opens; today is counted, and its bonus paid, once.
+        return ResponseModel(data={"streak": new_streak, "bonus_earned": 0})
     if diff == 1:
         new_streak += 1
     elif diff > 1:
@@ -1302,10 +1315,10 @@ async def check_streak(current_user: dict = Depends(Auth.get_current_user)):
     bonus = 0
     if new_streak <= len(settings.STREAK_BONUS):
         bonus = settings.STREAK_BONUS[new_streak - 1]
-    db.get_client().table("users").update({
+    require_saved(db.get_service_client().table("users").update({
         "streak": new_streak, "last_played": today,
         "points": current_user["points"] + bonus,
-    }).eq("id", current_user["id"]).execute()
+    }).eq("id", current_user["id"]).execute())
     return ResponseModel(data={"streak": new_streak, "bonus_earned": bonus})
 
 
@@ -1333,15 +1346,16 @@ async def complete_level(level_data: LevelComplete, background_tasks: Background
                 python_chapters.append(str(chapter))
     new_points = current_user["points"] + xp
     next_level = max(current_user["current_level"], level_id + 1)
-    db.get_client().table("users").update({
+    require_saved(db.get_service_client().table("users").update({
         "points": new_points, "completed_levels": completed, "perfect_levels": perfect,
         "current_level": next_level, "python_chapters_completed": python_chapters,
         "active_track": level_data.track,
-    }).eq("id", user_id).execute()
-    db.get_client().table("level_scores").upsert({
+    }).eq("id", user_id).execute())
+    # One row per person and level, so playing a level again replaces its score.
+    require_saved(db.get_service_client().table("level_scores").upsert({
         "user_id": user_id, "level": level_id, "score": level_data.score,
         "stars": 3 if level_data.is_perfect else (2 if level_data.score > 150 else 1),
-    }).execute()
+    }, on_conflict="user_id,level").execute())
     db.get_service_client().table("transactions").insert({
         "user_id": user_id, "type": "earn", "amount": xp, "balance_after": new_points,
         "description": f"Completed level {level_id} ({level_data.track})",
@@ -1352,17 +1366,16 @@ async def complete_level(level_data: LevelComplete, background_tasks: Background
 
 @app.get("/api/game/state", response_model=ResponseModel)
 async def get_game_state(current_user: dict = Depends(Auth.get_current_user)):
-    result = db.get_client().table("game_states").select("state").eq("user_id", current_user["id"]).execute()
+    result = db.get_service_client().table("game_states").select("state").eq("user_id", current_user["id"]).execute()
     return ResponseModel(data=result.data[0]["state"] if result.data else {})
 
 
 @app.post("/api/game/state", response_model=ResponseModel)
 async def save_game_state(game_state: GameState, current_user: dict = Depends(Auth.get_current_user)):
-    existing = db.get_client().table("game_states").select("id").eq("user_id", current_user["id"]).execute()
-    if existing.data:
-        db.get_client().table("game_states").update({"state": game_state.state, "updated_at": datetime.now().isoformat()}).eq("user_id", current_user["id"]).execute()
-    else:
-        db.get_client().table("game_states").insert({"user_id": current_user["id"], "state": game_state.state}).execute()
+    # One row per person (a database rule), so a single write covers first and later saves.
+    require_saved(db.get_service_client().table("game_states").upsert({
+        "user_id": current_user["id"], "state": game_state.state, "updated_at": datetime.now().isoformat(),
+    }, on_conflict="user_id").execute())
     return ResponseModel(success=True)
 
 
@@ -1388,7 +1401,7 @@ def _chapter_fully_complete(chapter: int, completed: list) -> bool:
 async def _check_achievements(user_id: str, completed: list, streak: int):
     count = len(completed)
     milestones = {1: "first_level", 15: "island_1", 30: "island_2", 45: "island_3", 60: "island_4"}
-    user = db.get_client().table("users").select("achievements").eq("id", user_id).single().execute()
+    user = db.get_service_client().table("users").select("achievements").eq("id", user_id).single().execute()
     if not user.data:
         return
     current = set(user.data.get("achievements", []))
@@ -1401,7 +1414,7 @@ async def _check_achievements(user_id: str, completed: list, streak: int):
         if streak >= s and aid not in current:
             new_ach.append(aid)
     if new_ach:
-        db.get_client().table("users").update({"achievements": list(current | set(new_ach))}).eq("id", user_id).execute()
+        db.get_service_client().table("users").update({"achievements": list(current | set(new_ach))}).eq("id", user_id).execute()
 
 
 # INCLUDE ALL ROUTERS

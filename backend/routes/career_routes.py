@@ -33,6 +33,7 @@ from logger import log
 from models import ResponseModel
 from d078_guided_areas import (
     d078_guided_area_data,
+    d078_role_label_matches,
     d078_role_routes_for_key,
     d078_routed_role_keys,
     is_d078_area_id,
@@ -3313,11 +3314,7 @@ async def get_role(
         if str(role.get("role_key") or "").startswith("D078|"):
             d078_data = d078_guided_area_data()
             d078_area_routes = d078_role_routes_for_key(str(role.get("role_key") or ""))
-            if d078_area_routes and any(
-                re.sub(r"[^a-z0-9]+", " ", str(route.get("roleName") or "").casefold()).strip()
-                != re.sub(r"[^a-z0-9]+", " ", str(role.get("role_name") or "").casefold()).strip()
-                for route in d078_area_routes
-            ):
+            if d078_area_routes and not d078_role_label_matches(role_id, role.get("role_name")):
                 return ResponseModel(data=_coming_soon("This D078 role key does not match its canonical graph identity."))
             if not d078_area_routes:
                 return ResponseModel(data=_coming_soon("This role has no currently supported area route."))
@@ -4791,6 +4788,7 @@ async def discover_by_skills_post(payload: dict = Body(...)):
         match=str(payload.get("match") or "both"),
         intent=str(payload.get("intent") or "learned"),
         category=payload.get("category"),
+        item_type=payload.get("itemType") or payload.get("item_type"),
         user_type=payload.get("userType") or payload.get("user_type"),
         admin_type=payload.get("adminType") or payload.get("admin_type"),
     )

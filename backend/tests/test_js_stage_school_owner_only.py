@@ -1031,3 +1031,62 @@ def test_the_card_exception_is_for_js_students_only(http):
     client, db = http("owner")
     _plant_card_student(db, "secondary_school", None, "jamb")
     assert _card(client, "secondary_school").status_code == 403
+
+
+# ── a student who joined alone: the stage is their own answer ───────────────
+
+def _plant_self_joined(db, org, sid, user_type, ss_class=None, consent=True, student_class=None):
+    db.tables["users"].append({
+        "id": sid, "username": sid, "student_class": student_class, "stream": None,
+        "provenance": "self", "claim_state": None, "chosen_direction": None, "settings": {},
+    })
+    db.tables["student_affiliations"].append({"student_id": sid, "school_id": ORGS[org], "source": "self"})
+    db.tables.setdefault("student_starting_points", []).append(
+        {"user_id": sid, "user_type": user_type, "ss_class": ss_class})
+    if consent:
+        db.tables["student_consents"].append({
+            "student_id": sid, "school_id": ORGS[org], "scope": "progress",
+            "granted_at": "2026-12-01", "revoked_at": None})
+
+
+@pytest.mark.parametrize("user_type, ss_class, shown", [
+    ("js1", None, "JS1"), ("js2", None, "JS2"), ("js3", None, "JS3"),
+    ("senior_secondary", "ss2", "SS2"), ("senior_secondary", None, None), ("ss3_secondary", None, "SS3"),
+    ("jamb", None, None), ("professional", None, None),
+])
+def test_the_list_shows_the_stage_a_student_recorded(routes, user_type, ss_class, shown):
+    _plant_self_joined(routes._test_db, "secondary_school", "alone", user_type, ss_class)
+    [student] = _roster(routes, "secondary_school")["students"]
+    assert (student["student_class"], student["student_type"]) == (shown, None)
+
+
+def test_a_class_on_the_account_is_not_replaced(routes):
+    _plant_self_joined(routes._test_db, "secondary_school", "alone", "senior_secondary", "ss1", student_class="SS2 Gold")
+    assert _roster(routes, "secondary_school")["students"][0]["student_class"] == "SS2 Gold"
+
+
+def test_a_stage_never_adds_a_student_to_the_list(routes):
+    db = routes._test_db
+    _plant_self_joined(db, "secondary_school", "private", "js1", consent=False)
+    data = _roster(routes, "secondary_school")
+    assert (data["students"], data["total_affiliated"], data["aggregate_only"]) == ([], 1, 1)
+
+
+@pytest.mark.parametrize("org", ["tutorial_centre", "jamb_cafe", "university"])
+def test_other_organisations_do_not_receive_a_js_student_who_joined_alone(routes, org):
+    _plant_self_joined(routes._test_db, org, "alone", "js2")
+    assert _roster(routes, org)["students"] == []
+
+
+def test_the_list_still_loads_when_the_stage_cannot_be_read(routes, monkeypatch):
+    _plant_self_joined(routes._test_db, "secondary_school", "alone", "js2")
+    table = routes._test_db.table
+
+    def unread(name):
+        if name == "student_starting_points":
+            raise RuntimeError("lookup failed")
+        return table(name)
+
+    monkeypatch.setattr(routes._test_db, "table", unread)
+    [student] = _roster(routes, "secondary_school")["students"]
+    assert student["student_class"] is None
