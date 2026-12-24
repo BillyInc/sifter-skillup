@@ -38,7 +38,7 @@ jest.mock("@react-native-async-storage/async-storage", () => ({
 import { OnboardingBackGuard } from "./OnboardingBackGuard";
 import { KEEP_ACCOUNT_LABEL, KEEP_STARTING_POINT_LABEL, LEAVE_UPDATE_TITLE } from "./UpdateExit";
 import { cancelPendingOnboardingDraft, saveOnboardingDraft, watchOnboardingDraft } from "@/lib/onboardingDraft";
-import { click, flush, mount as mountUi, qa, type Mounted } from "./domTestHarness";
+import { click, flush, mount as mountUi, qa, type, type Mounted } from "./domTestHarness";
 
 let live: Mounted[] = [];
 const mount = () => {
@@ -137,16 +137,45 @@ it("a draft the form writes while the page is going away is removed with it", as
   expect(drafts()).toEqual([]);
 });
 
-it("browser Back that takes the page away first still leaves no draft; the chooser making room for the form keeps it", async () => {
+it("browser Back that takes the page away before the way out hears of it still leaves no draft", async () => {
+  const routerFirst = () => m.unmount();
+  window.addEventListener("popstate", routerFirst);
+  const m = mount();
+  await write(["Biology"]);
+  await back();
+  window.removeEventListener("popstate", routerFirst);
+  expect(drafts()).toEqual([]);
+});
+
+it("a finished form that opens the next page, and the chooser making room for the form, keep the draft", async () => {
   await write(["Biology"]);
   mount().unmount();
   await flush(20);
   expect(drafts()).toHaveLength(1);
   const m = mount();
-  window.history.replaceState({}, "", "/profile");
+  window.history.replaceState({}, "", "/explore/admission");
   m.unmount();
   await flush(20);
-  expect(drafts()).toEqual([]);
+  // A later Back is no business of a page that is gone.
+  await back();
+  expect(drafts()).toHaveLength(1);
+});
+
+it("asks about text typed in a field the form has not taken yet, until it is taken", async () => {
+  const field = document.createElement("input");
+  document.body.appendChild(field);
+  mount();
+  act(() => field.focus());
+  type(field, "Excel");
+  await flush(20);
+  await press(KEEP_STARTING_POINT_LABEL);
+  expect(text()).toContain(LEAVE_UPDATE_TITLE);
+  await press("Keep editing");
+  type(field, "");
+  await flush(20);
+  await press(KEEP_STARTING_POINT_LABEL);
+  expect(text()).not.toContain(LEAVE_UPDATE_TITLE);
+  expect(window.location.pathname).toBe("/profile");
 });
 
 it("does not ask when the change was undone, and one Back is enough", async () => {

@@ -104,6 +104,28 @@ it("shows the chosen programme itself, with no question, when opened from its ad
   expect(lastSave()).toMatchObject({ entityId: "jamb-civil" });
 });
 
+it("a failed search is said to have failed, with a way to try again, and not as nothing recorded", async () => {
+  mockCareer.searchJambProgrammes.mockResolvedValueOnce({ status: "error", data: null });
+  mockRows = [row("jamb-law", "Law")];
+  open();
+  await screen.findByText("The subjects for this programme could not be loaded.");
+  expect(screen.queryByTestId("jamb-programme-choice")).toBeNull();
+  expect(screen.queryByText(/No verified/)).toBeNull();
+  fireEvent.press(screen.getByRole("button", { name: "Try again" }));
+  await screen.findByText("Subjects of the other programme");
+});
+
+it("a page that goes on to another programme does not show it as already selected", async () => {
+  mockRows = [row("jamb-civil", "Civil Law")];
+  const page = open();
+  await screen.findByTestId("jamb-programme-choice");
+  fireEvent.press(screen.getByRole("checkbox", { name: "Select Law programme" }));
+  expect(screen.getByRole("checkbox", { name: /Law programme/ }).props.accessibilityState.checked).toBe(true);
+  page.rerender(<ThemeProvider><ProgrammeDetailRefinedScreen programmeId="jamb-civil" jambProgrammeId="jamb-civil" /></ThemeProvider>);
+  await screen.findByText("View universities");
+  expect(screen.getByRole("checkbox", { name: /jamb-civil programme/ }).props.accessibilityState.checked).toBe(false);
+});
+
 it("does not ask a graduate, whose page has no admission part", async () => {
   mockProfile = { userType: "graduate" };
   mockRows = [row("jamb-islamic", "Islamic Law")];

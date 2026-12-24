@@ -38,6 +38,7 @@ function answersOf(draft: OnboardingDraft): string {
 /** True once the person changed an answer; answers the form filled in by itself do not count. */
 function useChanged(userId: string): boolean {
   const [changed, setChanged] = useState(false);
+  const typed = useTypedText();
   useEffect(() => {
     let opened: string | null = null;
     // The browser says whether anyone has touched the page. Without that, the first draft is what the form opened with.
@@ -54,7 +55,33 @@ function useChanged(userId: string): boolean {
       if (Platform.OS === "web") for (const kind of ["pointerdown", "keydown", "input"]) window.removeEventListener(kind, touch, true);
     };
   }, [userId]);
-  return changed;
+  return changed || typed;
+}
+
+/** Web: text in a field that the form has not taken yet, such as a skill typed without pressing Add. */
+function useTypedText(): boolean {
+  const [typed, setTyped] = useState(false);
+  useEffect(() => {
+    if (Platform.OS !== "web") return;
+    const fields = new Map<HTMLInputElement, string>();
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const check = () => setTyped([...fields].some(([field, before]) => field.isConnected && field.value !== before));
+    // The form empties a field after taking its text, on a click or Enter.
+    const later = () => { clearTimeout(timer); timer = setTimeout(check, 0); };
+    const note = (event: Event) => {
+      const field = event.target;
+      if (field instanceof HTMLInputElement && !fields.has(field)) fields.set(field, field.value);
+    };
+    window.addEventListener("focusin", note);
+    const kinds = ["input", "click", "keyup"];
+    kinds.forEach((kind) => window.addEventListener(kind, later));
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener("focusin", note);
+      kinds.forEach((kind) => window.removeEventListener(kind, later));
+    };
+  }, []);
+  return typed;
 }
 
 export function UpdateExit({ userId, administrator }: { userId: string; administrator: boolean }) {
@@ -87,12 +114,11 @@ export function UpdateExit({ userId, administrator }: { userId: string; administ
     }, STILL_HERE_MS);
     if (!administrator) void clearOnboardingDraft(userId);
   }, [administrator, userId]);
-  // Browser Back can take the page away before anything here hears of it, and
-  // until it is gone the form can write once more. The chooser making room for
-  // the form also ends up here, but its address stays the same.
+  // Until the page is gone the form can write once more. A page that goes away
+  // because the form was finished, or the chooser making room for the form,
+  // keeps its draft: that is for them to decide.
   useEffect(() => () => {
-    const left = leaving.current || (Platform.OS === "web" && !window.location.pathname.endsWith("/onboarding"));
-    if (left && !administrator) void clearOnboardingDraft(userId);
+    if (leaving.current && !administrator) void clearOnboardingDraft(userId);
   }, [administrator, userId]);
 
   const back = () => {
@@ -118,10 +144,15 @@ export function UpdateExit({ userId, administrator }: { userId: string; administ
     if (Platform.OS !== "web") return;
     onGuard.current = isGuardEntry(window.history.state);
     let restoring = false;
+    let gone = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const onPopState = (event: PopStateEvent) => {
       // A synthetic popstate is the web shell's own navigation, not Back.
       if (!event.isTrusted) return;
+      if (gone) {
+        if (!leaving.current && !administrator) void clearOnboardingDraft(userId);
+        return;
+      }
       const cameFromGuard = onGuard.current;
       onGuard.current = isGuardEntry(event.state);
       if (leaving.current) return;
@@ -144,10 +175,13 @@ export function UpdateExit({ userId, administrator }: { userId: string; administ
     };
     window.addEventListener("popstate", onPopState);
     return () => {
-      window.removeEventListener("popstate", onPopState);
       clearTimeout(timer);
+      // The router hears of Back first and can take the page away before this
+      // listener is called, so it stays for the rest of that same event.
+      gone = true;
+      setTimeout(() => window.removeEventListener("popstate", onPopState), 0);
     };
-  }, [drop]);
+  }, [administrator, drop, userId]);
 
   // Android Back, the iOS gesture and router actions.
   useEffect(() => navigation.addListener("beforeRemove", (event) => {

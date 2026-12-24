@@ -464,6 +464,8 @@ export default function ProgrammeDetailRefinedScreen({ programmeId, jambProgramm
 
   const programme = state.data;
   const activeProgrammeId = jambProgrammeId || programmeId;
+  // One page can go on to show another programme, which has not been selected.
+  useEffect(() => setProgrammeSelected(false), [activeProgrammeId]);
   const programmeName = programme?.studentName
     ?? programme?.studentNames?.[0]
     ?? programme?.name
@@ -1261,7 +1263,7 @@ export function ProgrammeDetailBody({
                 <View style={[styles.context, { borderColor: colors.borderRole.subtle, backgroundColor: colors.surface.subtle }]}>
                   <SectionLabel>{step ? "Subjects this programme asks for" : "Before you choose a university"}</SectionLabel>
                   <Text style={[styles.body, { color: colors.textRole.secondary }]}>JAMB means the Joint Admissions and Matriculation Board. UTME means the Unified Tertiary Matriculation Examination. The subjects below are admission requirements; they are separate from what you study in the programme.</Text>
-                  {step && requirementsUnread ? <>
+                  {requirementsUnread ? <>
                     <Text style={[styles.body, { color: colors.textRole.primary }]}>The subjects for this programme could not be loaded.</Text>
                     {onRetryRecord ? <RouteButton label="Try again" onPress={onRetryRecord} style={styles.start} /> : null}
                   </> : requirementCards.map((card) => (
@@ -1541,7 +1543,7 @@ export function ProgrammeDetailBody({
               <Text style={styles.primaryText}>Compare selected universities ({comparisonSchoolIds.length})</Text>
             </TouchableOpacity>
           ) : null}
-          {step && schoolsUnread && !schools.length ? <>
+          {schoolsUnread && !schools.length ? <>
             <Text style={[styles.body, { color: colors.textRole.secondary }]}>The universities for this programme could not be loaded.</Text>
             {onRetryRecord ? <RouteButton label="Try again" onPress={onRetryRecord} style={styles.start} /> : null}
           </> : !schools.length ? <Text style={[styles.body, { color: colors.textRole.muted }]}>No university is recorded for this programme yet.</Text> : null}
