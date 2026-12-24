@@ -43,6 +43,7 @@ from privacy import (
 )
 from profile_validation import DisplayNameError, validate_display_name
 from legal_versions import CURRENT_PRIVACY_VERSION, CURRENT_TERMS_VERSION
+from services.points import payable, points_change, points_enabled, starting_points
 from services.streaks import paused_streak_answer, streak_for_badges, streaks_enabled
 
 # App setup
@@ -975,7 +976,7 @@ def _create_user(telegram_id=None, wallet_address=None, username="Student",
         "onboarding_completed": onboarding_completed,
         "is_deleted": False,
         "account_type": account_type,
-        "points": settings.WELCOME_BONUS, "streak": 1,
+        "points": starting_points(), "streak": 1,
         "last_played": date.today().isoformat(), "current_level": 1,
         "completed_levels": [], "perfect_levels": [], "python_chapters_completed": [],
         "active_track": "crypto", "boosters": {"hammer": 3, "lightning": 2, "shuffle": 5},
@@ -1317,10 +1318,10 @@ async def check_streak(current_user: dict = Depends(Auth.get_current_user)):
         new_streak = 1
     bonus = 0
     if new_streak <= len(settings.STREAK_BONUS):
-        bonus = settings.STREAK_BONUS[new_streak - 1]
+        bonus = payable(settings.STREAK_BONUS[new_streak - 1])
     require_saved(db.get_service_client().table("users").update({
         "streak": new_streak, "last_played": today,
-        "points": current_user["points"] + bonus,
+        **points_change(current_user["points"], bonus),
     }).eq("id", current_user["id"]).execute())
     return ResponseModel(data={"streak": new_streak, "bonus_earned": bonus})
 
@@ -1342,6 +1343,7 @@ async def complete_level(level_data: LevelComplete, background_tasks: Background
         xp = 0  # A replay is paid once per level per day, as in the offline queue.
     if level_data.is_perfect and str(level_id) not in perfect:
         xp += settings.PERFECT_LEVEL_BONUS
+    xp = payable(xp)
     if is_new:
         completed.append(str(level_id))
     if level_data.is_perfect and str(level_id) not in perfect:
@@ -1361,7 +1363,7 @@ async def complete_level(level_data: LevelComplete, background_tasks: Background
         "stars": 3 if level_data.is_perfect else (2 if level_data.score > 150 else 1),
     }, on_conflict="user_id,level").execute())
     require_saved(db.get_service_client().table("users").update({
-        "points": new_points, "completed_levels": completed, "perfect_levels": perfect,
+        **points_change(current_user["points"], xp), "completed_levels": completed, "perfect_levels": perfect,
         "current_level": next_level, "python_chapters_completed": python_chapters,
         "active_track": level_data.track,
     }).eq("id", user_id).execute())
@@ -1369,6 +1371,8 @@ async def complete_level(level_data: LevelComplete, background_tasks: Background
         db.get_service_client().table("transactions").insert({
             "user_id": user_id, "type": "earn", "amount": xp, "balance_after": new_points, "description": award,
         }).execute()
+    if not points_enabled():
+        background_tasks.add_task(settle_unpaid_level, user_id, level_id, level_data.is_perfect)
     background_tasks.add_task(_check_achievements, user_id, completed, streak_for_badges(current_user))
     return ResponseModel(data={"xp_earned": xp, "new_points": new_points, "next_level": next_level, "python_chapters_completed": python_chapters, "quant_unlocked": len(python_chapters) >= settings.QUANT_DEV_PYTHON_GATE_CHAPTERS})
 
@@ -1450,7 +1454,7 @@ app.include_router(community_v2_router)
 app.include_router(ai_router)
 app.include_router(scenarios_router)
 
-from services.offline_sync import router as offline_router
+from services.offline_sync import router as offline_router, settle_unpaid_level
 app.include_router(offline_router)
 
 from middleware.device_sessions import router as device_router

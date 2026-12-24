@@ -1,6 +1,7 @@
 import 'react-native-url-polyfill/auto';
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { pointsEnabled } from './points';
 import { streaksEnabled } from './streaks';
 
 // ── Env-driven Supabase credentials ─────────────────────────
@@ -107,7 +108,7 @@ export const DB = {
           username: meta?.username || 'Student',
           avatar_url: meta?.avatar_url || null,
           auth_provider: meta?.auth_provider || 'email',
-          points: 1000,
+          points: pointsEnabled() ? 1000 : 0,
           streak: 1,
           last_played: new Date().toISOString().split('T')[0],
           current_level: 1,
@@ -144,7 +145,7 @@ export const DB = {
     const isNew = !completed.includes(levelId);
     if (isNew) completed.push(levelId);
 
-    const xpEarned = perfect ? 250 : 100;
+    const xpEarned = !pointsEnabled() ? 0 : perfect ? 250 : 100;
     const newPoints = user.points + xpEarned;
     const nextLevel = Math.max(user.current_level, levelId + 1);
 

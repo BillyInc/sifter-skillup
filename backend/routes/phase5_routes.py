@@ -15,6 +15,7 @@ from models import (
     ChallengeJoin, ChallengeSubmit,
     ResponseModel, XPEvent,
 )
+from services.points import add_points, increment_points, payable
 from services.streaks import is_paused_streak_event
 
 router = APIRouter(prefix="/api/v2", tags=["phase5"])
@@ -50,16 +51,14 @@ async def record_xp_event(
         return ResponseModel(data={"xp_earned": 0, "new_points": current_user.get("points", 0)})
 
     # Atomic increment via RPC — avoids the read-then-write race entirely.
-    new_points = db.get_service_client().rpc(
-        "increment_user_points",
-        {"p_user_id": user_id, "p_delta": event.xp_amount},
-    ).execute().data
+    xp = payable(event.xp_amount)
+    new_points = increment_points(db.get_service_client(), user_id, xp, current_user.get("points", 0))
 
     db.get_service_client().table("xp_events").insert({
         "id":         str(uuid.uuid4()),
         "user_id":    user_id,
         "event_type": event.event_type,
-        "xp_amount":  event.xp_amount,
+        "xp_amount":  xp,
         "source_id":  event.source_id,
         "metadata":   event.metadata,
         "created_at": datetime.utcnow().isoformat(),
@@ -68,7 +67,7 @@ async def record_xp_event(
     background_tasks.add_task(_check_badge_triggers, user_id, event.event_type, event.metadata)
 
     return ResponseModel(data={
-        "xp_earned": event.xp_amount,
+        "xp_earned": xp,
         "new_points": new_points,
     })
 
@@ -127,12 +126,7 @@ async def award_badge(user_id: str, badge_id: str, reason: str = None):
     badge = db.get_service_client().table("badges").select("xp_reward") \
         .eq("id", badge_id).execute()
     if badge.data and badge.data[0].get("xp_reward"):
-        xp = badge.data[0]["xp_reward"]
-        fresh = db.get_service_client().table("users").select("points") \
-            .eq("id", user_id).single().execute().data
-        new_pts = (fresh["points"] if fresh else 0) + xp
-        db.get_service_client().table("users") \
-            .update({"points": new_pts}).eq("id", user_id).execute()
+        add_points(db.get_service_client(), user_id, badge.data[0]["xp_reward"])
 
     log.info("Badge awarded", user_id=user_id, badge_id=badge_id)
 
@@ -227,12 +221,7 @@ async def _award_challenge_xp(user_id: str, challenge_id: str):
     challenge = db.get_service_client().table("challenges") \
         .select("xp_reward").eq("id", challenge_id).execute()
     if challenge.data and challenge.data[0].get("xp_reward"):
-        xp = challenge.data[0]["xp_reward"]
-        fresh = db.get_service_client().table("users").select("points") \
-            .eq("id", user_id).single().execute().data
-        new_pts = (fresh["points"] if fresh else 0) + xp
-        db.get_service_client().table("users") \
-            .update({"points": new_pts}).eq("id", user_id).execute()
+        add_points(db.get_service_client(), user_id, challenge.data[0]["xp_reward"])
 
 
 # ─────────────────────────────────────────────────────────────

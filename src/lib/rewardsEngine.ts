@@ -13,6 +13,7 @@ import { REWARD_TABLE, type RewardEvent } from '../theme/rewards';
 import type { Badge, UserProfile, MerchandiseItem } from '../types/social';
 import { badgeDefinitions } from '../data/badgeDefinitions';
 import { API } from './api';
+import { pointsEnabled } from './points';
 import { streaksEnabled } from './streaks';
 
 // ─── Types ─────────────────────────────────────────────────────────────────────
@@ -72,6 +73,12 @@ export const rewardsEngine = {
     // Streaks are paused: a streak milestone pays nothing and is not sent.
     if (event === 'streak_milestone' && !streaksEnabled()) {
       return { ...result, xp: 0, merch_credits: 0, token_amount: 0, cash_cents: 0 };
+    }
+
+    // Points are paused: XP and points pay nothing. Other rewards are not points.
+    if (!pointsEnabled()) {
+      result.xp = 0;
+      if (result.token_currency === 'platform_points') result.token_amount = 0;
     }
 
     // ── Resolve badge definitions ─────────────────────────────────────────────

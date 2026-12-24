@@ -17,6 +17,7 @@ from earlier_sign_ins import ending_update, forget_devices
 from logger import log
 from models import ResponseModel, StarknetAuthRequest, StarknetRPCRequest
 from user_sanitize import sanitize_user_row
+from services.points import starting_points
 from services.privy_starknet import create_starknet_wallet, get_user_email, get_user_wallets
 
 
@@ -521,7 +522,7 @@ async def starknet_auth_email(
             "starknet_address": wallet.get("address"),
             "starknet_auth": True,
             "starknet_email": email,
-            "points": settings.WELCOME_BONUS,
+            "points": starting_points(),
             "streak": 1,
             "last_played": date.today().isoformat(),
             "current_level": 1,
