@@ -452,8 +452,10 @@ const TECHNICAL_GLOSSES: Array<[RegExp, string]> = [
 
 /** The first time a technical word appears, add a short plain-English meaning. */
 export function explainTechnicalTerms(value: string, previouslyExplained?: Set<string>): string {
+  // A web address is one unit: a definition placed inside it breaks the link.
+  const searchable = value.replace(/\bhttps?:\/\/\S+/gi, (address) => " ".repeat(address.length));
   const candidates = TECHNICAL_GLOSSES.flatMap(([pattern, gloss], order) => {
-    const match = pattern.exec(value);
+    const match = pattern.exec(searchable);
     if (!match || match.index === undefined) return [];
     const termKey = pattern.source.toLocaleLowerCase();
     const after = value.slice(match.index + match[0].length);
@@ -523,12 +525,56 @@ export function explainTechnicalTerms(value: string, previouslyExplained?: Set<s
   );
 }
 
+/** Evidence that reviewers appended to a learner sentence: role-by-role task
+ * records, excerpts and source addresses. Everything after it is evidence. */
+const REVIEW_EVIDENCE_START = /\s*\b(?:Current role-task records|Role-record task evidence excerpt|Authoritative task\/profile sources)\s*:/i;
+
+/** Wording that only a reviewer of the learning records would write or need. */
+const REVIEWER_NOTE = new RegExp([
+  "\\bThe role evidence is used\\b", "\\bESCO\\b", "\\bnon-displayable\\b", "\\badjudicat", "\\bunsubstantiated\\b",
+  "\\b(?:one role|apparent scope|single|this) (?:occurrence|anomaly)\\b", "\\boccurrence (?:is an|label|count)\\b", "\\boccurrences span\\b",
+  "\\b(?:role-task|the) inventory (?:records|says)\\b", "\\b(?:the|this) record associates\\b", "\\bdistinguish this record\\b",
+  "\\breviewed local contract\\b", "\\btask family concerns\\b", "\\bThe role is a [\\w-]+ [\\w-]+ profile\\b",
+  "\\bsource profile\\b", "\\bsource concept\\b", "\\bthis pair(?:['\u2019]s)?\\b", "\\boptional pair\\b",
+  "\\bbroad role item\\b", "\\boptional (?:[\\w-]+ )?label\\b", "\\bessential (?:label|priority)\\b", "\\blabel alone\\b",
+  "\\bessential universal skill\\b", "\\bKeep the underlying analysis\\b", "\\bCurrent area route is recorded\\b", "\\bCurrent role\\/task provenance\\b", "\\bplacement (?:follows|is inferred)\\b", "\\bNo D0\\d\\d\\b", "\\bD0\\d\\d (?:area boundary|student route|placement|genealogist)\\b",
+  "\\bplausible but unverified\\b", "\\bif (?:evidenced )?later\\b", "\\blater (?:supported|established)\\b", "\\bnot the meaning of this card\\b", "\\bDo not show it\\b",
+].join("|"), "i");
+
+/** Keep what a learner can use from a reviewed record and leave out the notes
+ * reviewers wrote to each other. The record itself is not changed. */
+export function withoutReviewerNotes(value?: string | null): string {
+  const text = String(value ?? "").split(REVIEW_EVIDENCE_START, 1)[0].replace(/^\s*Task\/output basis\s*:\s*/i, "")
+    .replace(/\bESCO skill URI \S+;\s*saved definition:\s*(\p{L})/giu, (_, first: string) => first.toLocaleUpperCase())
+    // "In the current ... task family, use this when" keeps its condition only.
+    .replace(/(^|[.:]\s+)(?:For|In) the [^.;,:]*\btask family,\s+(\p{L})/gu, (_, lead: string, first: string) => lead + first.toLocaleUpperCase());
+  if (!REVIEWER_NOTE.test(text)) return text.trim();
+  let leftOut = false;
+  return text.split(/(?<=[.!?])\s+(?=\p{Lu})/u).flatMap((sentence) => {
+    // "But ..." and "Those ..." make no sense without the sentence before them.
+    if (!REVIEWER_NOTE.test(sentence) && !(leftOut && /^(?:But|Those|Therefore)\b/.test(sentence))) {
+      leftOut = false;
+      return [sentence.trim()];
+    }
+    leftOut = true;
+    // The useful part can come first, with the note after a semicolon.
+    const clauses = sentence.split(/;\s+/);
+    const useful = clauses.slice(0, Math.max(0, clauses.findIndex((clause) => REVIEWER_NOTE.test(clause))));
+    return useful.length ? [`${useful.join("; ").replace(/[\s.]+$/, "")}.`] : [];
+  }).join(" ").trim();
+}
+
+/** Leave out a last sentence that the record cuts off in the middle. */
+export function completeSentences(value: unknown): string {
+  return typeof value === "string" ? value.trim().match(/^[\s\S]*[.!?](?=\s|$)/)?.[0] ?? "" : "";
+}
+
 /** Remove known staff-only placement language before narration is displayed.
  * This is a presentation safeguard, not a replacement for reviewed source copy.
  */
 export function studentFacingCopy(value?: string | null, previouslyExplained?: Set<string>): string {
   if (!value) return "";
-  return explainTechnicalTerms(value
+  return explainTechnicalTerms(withoutReviewerNotes(value)
     .split(/\s*(?:Route note|Task|Guardrail|No programme mapping claimed|Not claimed as programme outcome|Programme mapping is not asserted|No programme-specific transfer is asserted)\s*:/i)[0]
     .replace(/(?:No programme mapping claimed|Not claimed as programme outcome|Programme mapping is not asserted|No programme-specific transfer is asserted)[^.!?]*(?:[.!?]|$)/gi, "")
     .replace(/\b(?:shared foundation candidate|area[- ]specific enrichment candidate|domain learning option|deferred emerging conditional extension)\b[^.!?]*(?:[.!?]|$)/gi, "")

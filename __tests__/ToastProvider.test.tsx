@@ -1,6 +1,6 @@
 /** The real ToastProvider (the other tests mock it). */
 import React from "react";
-import { Animated, Text } from "react-native";
+import { Animated, StyleSheet, Text } from "react-native";
 import { render, act, screen, fireEvent } from "@testing-library/react-native";
 import { ToastProvider, showToast } from "../src/components/careerIntelligence/Toast";
 
@@ -28,6 +28,13 @@ describe("ToastProvider", () => {
     expect(regionProps()).toHaveLength(1);
     // No contradictory assertive role on top of the polite region.
     expect(JSON.stringify(screen.toJSON())).not.toContain('"alert"');
+  });
+
+  it.each(["info", "error", "warning", "celebration"] as const)("shows a %s message on a solid background, over whatever is behind it", (variant) => {
+    mount();
+    act(() => showToast("hello", variant, 1000));
+    const { backgroundColor } = StyleSheet.flatten(screen.getByTestId("toast-base").props.style);
+    expect(backgroundColor).toMatch(/^#[0-9a-f]{6}$/i);
   });
 
   it("gives the dismiss button a label and a 44pt target, and dismisses", async () => {

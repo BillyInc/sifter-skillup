@@ -30,7 +30,7 @@ jest.mock("../src/lib/accountType", () => ({
 jest.mock("@/hooks/useResponsive", () => ({ useSidebarNav: () => true }));
 jest.mock("../src/components/shell/ReferenceShell", () => ({ ReferenceShell: () => { mockShell(); return null; } }));
 jest.mock("../src/components/shell/SkipToContent", () => ({ SkipToContent: () => null }));
-jest.mock("../src/components/shell/WebPageRegions", () => ({ TabPage: () => null }));
+jest.mock("../src/components/shell/WebPageRegions", () => ({ TabPage: () => null, WebMainRegion: () => null }));
 jest.mock("@/components/admin/AdminOrganizationGate", () => ({
   AdminOrganizationPage: () => null,
   AdminOrganizationProvider: () => { mockShell(); return null; },

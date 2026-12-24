@@ -52,6 +52,8 @@ import { openStudentDocument, shareTextSummary } from "@/lib/provisioningData";
 import { LearningPlanShareSheet } from "@/components/careerIntelligence/LearningPlanShareSheet";
 import { buildLearningPlanShareInputFromStacks, type LearningPlanShareCopy, type LearningPlanShareInput } from "@/lib/learningPlanShare";
 import { exploreNav } from "@/lib/exploreNav";
+import { currentRouteOpener, currentRouteRows } from "@/lib/currentRoute";
+import { getStartingPoint } from "@/lib/startingPoint";
 import {
   type DataState,
   type SavedItem,
@@ -178,9 +180,10 @@ function PersonalCareerBlocks({ saved, notes, refresh }: PersonalData) {
       {saved ? (
         <DataStateView
           state={saved}
+          onRetry={refresh}
           empty={(items) => items.length === 0}
-          emptyTitle="Nothing saved yet"
-          emptyBody="Bookmark a domain or role from Explore and it shows up here."
+          emptyTitle="No bookmarks yet"
+          emptyBody="Programmes, fields and roles you bookmark in Explore show here. What you add to your learning plan is kept separately, under Your guidance report."
         >
           {(items) => (
             <View style={styles.savedGroups}>
@@ -213,6 +216,7 @@ function PersonalCareerBlocks({ saved, notes, refresh }: PersonalData) {
       {notes ? (
         <DataStateView
           state={notes}
+          onRetry={refresh}
           empty={(rows) => rows.length === 0}
           emptyTitle="No notes yet"
           emptyBody="Jot thoughts on any domain or role and they'll file here by category."
@@ -587,6 +591,8 @@ function LiveWorldHub() {
 function GuidanceReportCard({ pathVersion }: { pathVersion: number }) {
   const { colors } = useTheme();
   const router = useRouter();
+  const { user } = useAuth();
+  const userId = user?.id;
   const [state, setState] = useState<DataState<GuidanceReportPath | null> | null>(null);
   const [selectedSnapshotId, setSelectedSnapshotId] = useState<string | null>(null);
   const [pendingDeleteSnapshotId, setPendingDeleteSnapshotId] = useState<string | null>(null);
@@ -651,8 +657,21 @@ function GuidanceReportCard({ pathVersion }: { pathVersion: number }) {
     });
     return () => { active = false; };
   }, [path, reportSnapshotId, onDeviceOnly]);
+  // A professional may have a role and no programme. Who is reading matters only then.
+  const noProgrammeChosen = Boolean(path) && !path?.programme?.name;
+  const [reader, setReader] = useState<{ userId?: string; type: string | null } | null>(null);
+  useEffect(() => {
+    if (!noProgrammeChosen) return undefined;
+    let active = true;
+    void getStartingPoint(userId).catch(() => null)
+      .then((profile) => { if (active) setReader({ userId, type: profile?.userType ?? null }); });
+    return () => { active = false; };
+  }, [noProgrammeChosen, userId]);
   if (!path) return null;
 
+  const readerType = reader && reader.userId === userId ? reader.type : undefined;
+  const routeRows = currentRouteRows(path);
+  const routeOpener = currentRouteOpener(path, exploreNav);
   const programme = record?.programme;
   const university = record?.university;
   const academicContext = record?.academicContext ?? {};
@@ -902,6 +921,10 @@ function GuidanceReportCard({ pathVersion }: { pathVersion: number }) {
   const currentWithoutPlanShown = currentWithoutPlan && currentSelected;
   /** Nothing is chosen now; there are only saved routes to select from. */
   const nothingCurrentShown = !currentRoute && !currentWithoutPlan && currentSelected;
+  /** A professional's route needs no programme, so nobody asks them to choose one. */
+  const roleOnly = noProgrammeChosen && readerType === "professional" && !ready && (currentSelected || selectedVersion === currentVersion);
+  const readerUnknown = noProgrammeChosen && readerType === undefined;
+  const openRouteLabel = routeOpener?.kind === "role" ? "Open your role" : routeOpener?.kind === "area" ? "Open your area" : "Open your field";
   const versionRow = (snapshot: Record<string, unknown>, index: number, { ownRow = false, deletable = true }: { ownRow?: boolean; deletable?: boolean } = {}) => {
     // `ownRow`: the current route on a row of its own, not a listed version.
     const createdAt = typeof snapshot.createdAt === "string" ? new Date(snapshot.createdAt) : null;
@@ -926,7 +949,9 @@ function GuidanceReportCard({ pathVersion }: { pathVersion: number }) {
       <Text style={[styles.reportEyebrow, CompassFonts.bodyBold, { color: colors.accentRole.action }]}>YOUR GUIDANCE REPORT</Text>
       <Text style={[styles.reportTitle, CompassFonts.displaySemi, { color: colors.textRole.primary }]}>Keep your guidance together</Text>
       {d078Missing ? <D078RuntimeStatus failed={d078.failed} onRetry={d078.retry} /> : <Text style={[styles.reportBody, CompassFonts.body, { color: colors.textRole.secondary }]}>
-        {checkingReport
+        {roleOnly
+          ? routeOpener ? "Your choices are saved. Open them to keep reading or to change them." : "Choose a field or a role in Explore and it is kept here."
+          : checkingReport
           ? `Your saved route for ${programmeName}. Checking whether it can be printed.`
           : hasD078Snapshot
           ? ready
@@ -940,6 +965,13 @@ function GuidanceReportCard({ pathVersion }: { pathVersion: number }) {
             ? "Your choices are saved, but they cannot be printed yet."
             : "Your saved guidance is not complete enough to create a report yet."}
       </Text>}
+      {!hasSavedPlan && routeRows.length ? <View accessibilityLabel="Current route" style={[styles.reportPlanSummary, { backgroundColor: colors.surface.subtle, borderColor: colors.borderRole.subtle }]}>
+        <Text style={[styles.reportPlanTitle, CompassFonts.bodyBold, { color: colors.textRole.primary }]}>Your current route</Text>
+        {routeRows.map((row) => <Text key={row.label} style={[styles.reportPlanBody, CompassFonts.body, { color: colors.textRole.secondary }]}>{row.label}: {row.value}</Text>)}
+        {routeOpener && !roleOnly ? <TouchableOpacity onPress={() => routeOpener.open(router)} style={[styles.reportPlanEdit, { borderColor: colors.borderRole.subtle }]} accessibilityRole="button">
+          <Text style={[styles.reportLinkText, CompassFonts.bodyBold, { color: colors.accentRole.action }]}>Open this route</Text>
+        </TouchableOpacity> : null}
+      </View> : null}
       {hasSavedPlan ? <View style={[styles.reportPlanSummary, { backgroundColor: colors.surface.subtle, borderColor: colors.borderRole.subtle }]}>
         <Text style={[styles.reportPlanTitle, CompassFonts.bodyBold, { color: colors.textRole.primary }]}>{nothingCurrentShown ? "No current route. Select a saved one below." : currentWithoutPlanShown ? "No learning plan for this route yet" : "Focused learning plan saved"}</Text>
         {d078Missing || currentWithoutPlanShown || nothingCurrentShown ? null : <Text style={[styles.reportPlanBody, CompassFonts.body, { color: colors.textRole.secondary }]}>
@@ -1001,12 +1033,16 @@ function GuidanceReportCard({ pathVersion }: { pathVersion: number }) {
             <Text style={[styles.reportLinkText, CompassFonts.bodyBold, { color: colors.accentRole.action }]}>Download editable copy</Text>
           </TouchableOpacity>
         </View>
-      ) : !currentSelected && selectedVersion !== currentVersion ? null : (
+      ) : readerUnknown || (!currentSelected && selectedVersion !== currentVersion) ? null : roleOnly ? (
+        <TouchableOpacity onPress={() => (routeOpener ? routeOpener.open(router) : router.push("/(tabs)/explore" as never))} accessibilityRole="button" style={[styles.reportLink, styles.reportLinkAlone, { borderColor: colors.borderRole.subtle }]}>
+          <Text style={[styles.reportLinkText, CompassFonts.bodyBold, { color: colors.accentRole.action }]}>{routeOpener ? openRouteLabel : "Explore fields and roles"}</Text>
+        </TouchableOpacity>
+      ) : (
         <TouchableOpacity onPress={() => router.push("/(tabs)/explore/admission" as never)} style={[styles.reportLink, { borderColor: colors.borderRole.subtle }]}>
           <Text style={[styles.reportLinkText, CompassFonts.bodyBold, { color: colors.accentRole.action }]}>Continue</Text>
         </TouchableOpacity>
       )}
-      {!ready && !checkingReport && !selectedSnapshotUnavailable ? <Text accessibilityRole="alert" style={[styles.reportNotice, CompassFonts.body, { color: colors.textRole.muted }]}>{notReadyReason}</Text> : null}
+      {!ready && !checkingReport && !selectedSnapshotUnavailable && !roleOnly && !readerUnknown ? <Text accessibilityRole="alert" style={[styles.reportNotice, CompassFonts.body, { color: colors.textRole.muted }]}>{notReadyReason}</Text> : null}
       {selectedSnapshotUnavailable ? <Text accessibilityRole="alert" style={[styles.reportNotice, CompassFonts.body, { color: colors.textRole.muted }]}>That saved version is no longer available. Select another saved version to continue.</Text> : null}
       {downloadNotice ? <Text accessibilityLiveRegion="polite" style={[styles.reportNotice, CompassFonts.body, { color: colors.textRole.muted }]}>{downloadNotice}</Text> : null}
       {shareNotice ? <Text accessibilityLiveRegion="polite" style={[styles.reportNotice, CompassFonts.body, { color: colors.textRole.muted }]}>{shareNotice}</Text> : null}
@@ -1166,6 +1202,8 @@ function SavedItemRow({
   const router = useRouter();
   const [removing, setRemoving] = useState(false);
   const [removeNotice, setRemoveNotice] = useState<string | null>(null);
+  /** Removed here, and still to be removed from the account. */
+  const [leaving, setLeaving] = useState(false);
   const meta = savedItemMeta(item.entityType);
   const onlyHere = isOnlyOnDevice(item);
   const canOpen = isSavedEntityType(item.entityType);
@@ -1200,7 +1238,10 @@ function SavedItemRow({
     try {
       const result = await careerData.removeSavedItem(item.id);
       if (result.status === "real") onRemoved(name);
-      else setRemoveNotice(result.meta?.notice ?? "This item could not be removed yet.");
+      else {
+        setLeaving(result.status === "pending");
+        setRemoveNotice(result.meta?.notice ?? "This item could not be removed yet.");
+      }
     } catch {
       setRemoveNotice("This item could not be removed yet. Try again.");
     } finally {
@@ -1209,6 +1250,7 @@ function SavedItemRow({
   };
 
   return (
+    <View>
     <View
       style={[
         styles.row,
@@ -1216,7 +1258,6 @@ function SavedItemRow({
         removing && { opacity: 0.5 },
       ]}
     >
-      {removeNotice ? <Text style={[styles.removeNotice, { color: colors.textRole.muted }]}>{removeNotice}</Text> : null}
       <TouchableOpacity
         activeOpacity={0.7}
         onPress={open}
@@ -1238,10 +1279,10 @@ function SavedItemRow({
               {meta.label}
             </Text>
           </View>
-          <View style={styles.selectedRow}>
+          {leaving ? null : <View style={styles.selectedRow}>
             <Feather name={item.sending ? "clock" : onlyHere ? "smartphone" : "check-circle"} size={13} color={onlyHere ? colors.textRole.secondary : colors.accentRole.action} />
             <Text style={[styles.selectedText, { color: onlyHere ? colors.textRole.secondary : colors.accentRole.action }]}>{item.sending ? "Being saved" : onlyHere ? "Only on this device" : "Saved in My World"}</Text>
-          </View>
+          </View>}
         </View>
       </TouchableOpacity>
       <TouchableOpacity
@@ -1255,6 +1296,8 @@ function SavedItemRow({
       >
         <GlyphIcon glyph="✕" size={16} color={colors.textRole.muted} />
       </TouchableOpacity>
+    </View>
+    {removeNotice ? <Text accessibilityLiveRegion="polite" style={[styles.removeNotice, CompassFonts.body, { color: colors.textRole.secondary }]}>{removeNotice}</Text> : null}
     </View>
   );
 }
@@ -1711,7 +1754,8 @@ const styles = StyleSheet.create({
     marginLeft: Spacing.xs,
   },
   removeIcon: { fontSize: FontSize.lg },
-  removeNotice: { fontSize: FontSize.md, lineHeight: FontSize.md * 1.4, flexBasis: "100%" as const, marginTop: Spacing.xs },
+  reportLinkAlone: { alignSelf: "flex-start" },
+  removeNotice: { fontSize: FontSize.md, lineHeight: FontSize.md * 1.4, marginTop: Spacing.xs },
 
   // ── Notes: folders + cards ──────────────────────────────────
   noteGroups: { gap: Spacing.md },

@@ -94,6 +94,15 @@ export interface D078TrayContext {
   onRemoveStack?: () => void;
 }
 
+/** A Social Sciences route carries methods and foundations. Other routes have neither. */
+const hasMethodRoute = (route: D078TrayContext) => route.domainId === "D078" || Boolean(route.choices.length || route.foundations.length);
+const plural = (count: number, noun: string) => `${count} ${noun}${count === 1 ? "" : "s"}`;
+function chosenCounts(route: D078TrayContext): string {
+  const items = plural(route.selectedItems.length, "added item");
+  if (hasMethodRoute(route)) return `${plural(route.choices.length, "selected method/design")} · ${items}`;
+  return route.selectedItems.length ? items : "";
+}
+
 export interface GuidedLearningTrayProps {
   stackSet: LearningPlanStackSet;
   d078Route?: D078TrayContext;
@@ -716,7 +725,7 @@ export function GuidedLearningTray({
   const short = !!dockRoom && dockRoom.maxHeight < SHORT_TRAY_HEIGHT;
   return (
     <View testID="guided-learning-tray" style={[trayStyle, fit]}>
-      <Animated.View pointerEvents="none" style={[styles.dropPill, { opacity: dropOpacity, transform: [{ translateY: dropProgress.interpolate({ inputRange: [0, 1], outputRange: [-18, 0] }) }, { scale: dropProgress.interpolate({ inputRange: [0, 1], outputRange: [0.72, 1] }) }], backgroundColor: colors.accentRole.fill }]}>
+      <Animated.View pointerEvents="none" style={[styles.dropPill, styles.dropPillInside, { opacity: dropOpacity, transform: [{ translateY: dropProgress.interpolate({ inputRange: [0, 1], outputRange: [-18, 0] }) }, { scale: dropProgress.interpolate({ inputRange: [0, 1], outputRange: [0.72, 1] }) }], backgroundColor: colors.accentRole.fill }]}>
         <Text style={[styles.dropPillText, { color: colors.accentRole.onFill }]}>{pendingDropLabel || "Added to your plan"}</Text>
       </Animated.View>
       <View style={styles.trayHeader}>
@@ -769,7 +778,7 @@ export function GuidedLearningTray({
             {items.map((item) => <View key={item.id} style={styles.d078Row}><Feather name="check-square" size={18} color={colors.accentRole.action} /><Text style={[styles.d078Copy, { color: colors.textRole.secondary }]}>{item.label} · {item.lane}</Text></View>)}
           </View>;
         })}
-        <Text style={[styles.d078Meta, { color: colors.textRole.muted }]}>{route.choices.length} selected method/design{route.choices.length === 1 ? "" : "s"} · {route.selectedItems.length} added item{route.selectedItems.length === 1 ? "" : "s"}</Text>
+        {chosenCounts(route) ? <Text style={[styles.d078Meta, { color: colors.textRole.muted }]}>{chosenCounts(route)}</Text> : null}
       </View>)}</ScrollView> : null}
       {!compact ? <ScrollView style={short ? styles.routeScrollShort : [styles.routeScroll, displayMode === "full" && styles.routeScrollFull]} contentContainerStyle={styles.routeScrollContent} nestedScrollEnabled>
         {d078RouteList.map((route, routeIndex) => {
@@ -787,7 +796,7 @@ export function GuidedLearningTray({
           <View style={styles.d078RouteHeader}>
             <View style={styles.d078RouteHeading}>
               <Text style={[styles.routeTitle, { color: colors.textRole.primary }]}>{route.routeLabel}{route.stackId ? ` · Route ${routeIndex + 1}` : ""}</Text>
-              <Text style={[styles.d078Meta, { color: colors.textRole.secondary }]}>{route.choices.length} selected method/design{route.choices.length === 1 ? "" : "s"} {"\u00b7"} {route.selectedItems.length} added item{route.selectedItems.length === 1 ? "" : "s"}</Text>
+              {chosenCounts(route) ? <Text style={[styles.d078Meta, { color: colors.textRole.secondary }]}>{chosenCounts(route)}</Text> : null}
             </View>
             {route.onActivate && !routeIsActive ? <RouteButton label="Use this route" onPress={route.onActivate} variant="secondary" style={styles.d078RouteButton} /> : null}
             {route.onRemoveStack ? <RouteButton accessibilityLabel={`Delete route ${routeIndex + 1}`} onPress={() => setPendingRemoval({ label: `Route ${routeIndex + 1}`, remove: route.onRemoveStack! })} variant="quiet" icon={<Feather name="trash-2" size={16} color={colors.textRole.muted} />} style={styles.d078RouteButton} /> : null}
@@ -823,7 +832,7 @@ export function GuidedLearningTray({
                 <View style={styles.d078ItemCopy}><Text style={[styles.d078Copy, { color: colors.textRole.primary }]}>{item.label}</Text><Text style={[styles.d078Meta, { color: colors.textRole.muted }]}>{item.lane}</Text></View>
                 {routeIsActive ? <RouteButton accessibilityLabel={`Delete ${item.label} from your learning`} onPress={() => setPendingRemoval({ label: item.label, remove: () => route.onRemoveItem(item.id) })} variant="quiet" icon={<Feather name="trash-2" size={16} color={colors.textRole.muted} />} style={styles.d078Remove} /> : null}
               </View>)}
-            </View>) : <Text style={[styles.d078Meta, { color: colors.textRole.muted }]}>No additional items selected. The foundations and selected methods remain part of this route.</Text>}
+            </View>) : <Text style={[styles.d078Meta, { color: colors.textRole.muted }]}>{hasMethodRoute(route) ? "No additional items selected. The foundations and selected methods remain part of this route." : "No learning items added yet."}</Text>}
           </View>
           {route.learningResources?.length ? <View style={styles.d078Section}>
             <Text style={[styles.d078Heading, { color: colors.textRole.primary }]}>Field resources carried on this route</Text>
@@ -970,6 +979,8 @@ const styles = StyleSheet.create({
   actionStatus: { width: "100%", fontSize: 14, lineHeight: 20 },
   actionButton: { minHeight: 44, borderWidth: 1, borderRadius: Radius.md, paddingHorizontal: Spacing.md, flexDirection: "row", alignItems: "center", gap: Spacing.xs },
   dropPill: { position: "absolute", right: Spacing.lg, top: -18, zIndex: 5, borderRadius: Radius.full, paddingHorizontal: Spacing.md, paddingVertical: Spacing.xs, ...Shadow.sm },
+  // An open tray clips what is outside it, so its message sits over the header.
+  dropPillInside: { top: Spacing.sm, right: undefined, left: Spacing.lg },
   dropPillText: { fontSize: 14, lineHeight: 20, fontWeight: FontWeight.bold },
   emptyTray: { flexShrink: 1, minHeight: 56, borderWidth: 1, borderRadius: Radius.xl, paddingHorizontal: Spacing.lg, flexDirection: "row", alignItems: "center", gap: Spacing.sm, ...Shadow.sm },
   emptyTrayShell: { flexShrink: 1, minHeight: 56, flexDirection: "row", alignItems: "center", borderWidth: 1, borderRadius: Radius.md, paddingLeft: Spacing.md, paddingRight: 4, ...Shadow.md },

@@ -125,8 +125,8 @@ function institutionLocation(school: JambProgrammeSchool): string | null {
 }
 
 function relationshipLabel(matchType: DomainLink["matchType"]): string {
-  if (matchType === "direct") return "Closely connected to what you studied";
-  if (matchType === "functional") return "You learned things used in this field";
+  if (matchType === "direct") return "Closely connected to this programme";
+  if (matchType === "functional") return "Uses things this programme teaches";
   return "A possible next direction—not a close match";
 }
 
@@ -137,14 +137,14 @@ function relationshipOrder(matchType: DomainLink["matchType"]): number {
 const DOMAIN_CONNECTIONS: DomainLink["matchType"][] = ["direct", "functional", "adjacent"];
 
 function connectionHeading(matchType: DomainLink["matchType"]): string {
-  if (matchType === "direct") return "Your course is closely connected to this field";
-  if (matchType === "functional") return "You learned things used in this field";
+  if (matchType === "direct") return "Closest to this programme";
+  if (matchType === "functional") return "These fields use things this programme teaches";
   return "This could be a new direction for you";
 }
 
 function connectionGroupLabel(matchType: DomainLink["matchType"]): string {
   if (matchType === "direct") return "closest course connections";
-  if (matchType === "functional") return "fields that use things you studied";
+  if (matchType === "functional") return "fields that use things this programme teaches";
   return "possible new directions";
 }
 
@@ -717,13 +717,13 @@ export default function ProgrammeDetailRefinedScreen({ programmeId, jambProgramm
         });
       }
       const nothingToRemove = !nextSelected && onAccount.current === false;
-      setProgrammePlanNotice(nothingToRemove ? "Nothing was changed in My World." : notice);
+      setProgrammePlanNotice(nothingToRemove ? "Nothing was changed in your learning plan." : notice);
       if (notice === SEAT_REFUSED) setClearedNotice(notice);
       else if (!nothingToRemove) setRetrySave({ run: () => saveProgrammeSelection(nextSelected) });
     };
     setRetrySave(null);
     setClearedNotice((current) => current === SEAT_REFUSED ? null : current);
-    setProgrammePlanNotice(nextSelected ? "Saving to My World…" : "Updating My World…");
+    setProgrammePlanNotice(nextSelected ? "Adding to your learning plan…" : "Updating your learning plan…");
     void (async () => {
       try {
         if (sessionOnlyGuidance || (!guidanceStudentId && !canSaveGuidance)) {
@@ -752,11 +752,11 @@ export default function ProgrammeDetailRefinedScreen({ programmeId, jambProgramm
         if (result.status === "saved" || result.status === "pending") onAccount.current = nextSelected;
         if (result.status === "saved") {
           invalidateGuidancePathCache();
-          setProgrammePlanNotice(`${programmeName} ${nextSelected ? "saved to" : "removed from"} My World.`);
+          setProgrammePlanNotice(`${programmeName} ${nextSelected ? "added to" : "removed from"} your learning plan.`);
         } else if (result.status === "pending") {
           const said = result.notice ?? "Held on this device. It will save when you are online.";
           setProgrammePlanNotice(said);
-          planSaveWaits({ said, then: `${programmeName} ${nextSelected ? "saved to" : "removed from"} My World.` });
+          planSaveWaits({ said, then: `${programmeName} ${nextSelected ? "added to" : "removed from"} your learning plan.` });
         } else if (result.status === "failed") {
           notSaved(result.notice);
         }
@@ -1149,7 +1149,9 @@ export function ProgrammeDetailBody({
             <View style={[styles.context, { borderColor: colors.borderRole.subtle, backgroundColor: colors.surface.subtle }]}>
               <SectionLabel>{earlySecondary ? "Programme preview" : "Programme overview"}</SectionLabel>
               {undergraduateContext
-                ? renderProgrammeOverviewCopy(graduateContext
+                ? renderProgrammeOverviewCopy(!hasProgrammeLearningPreview
+                  ? `Read about ${programmeName} and the fields it can lead to.`
+                  : graduateContext
                   ? `The themes below explain what ${programmeName} covers. They describe the programme, not what any one graduate has mastered.`
                   : `The themes below explain what ${programmeName} studies and what you will learn.`)
                 : step

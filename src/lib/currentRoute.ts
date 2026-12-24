@@ -1,0 +1,58 @@
+/** The route a learner has chosen so far, for the My World card: what it holds and the page that opens it. */
+import type { GuidancePath } from "./guidanceSave";
+import type { ExploreNav } from "./exploreNav";
+import type { GuidanceRouteContext } from "./guidanceRouteContext";
+
+type Entry = Record<string, unknown>;
+type Nav = Parameters<ExploreNav["role"]>[0];
+
+export const MY_WORLD_PATH = "/(tabs)/myworld";
+
+const text = (value: unknown) => (typeof value === "string" ? value.trim() : "");
+const entries = (value: unknown): Entry[] => (Array.isArray(value) ? value.filter((entry): entry is Entry => Boolean(entry && typeof entry === "object")) : []);
+/** The newest choice is stored last. */
+const latest = (value: unknown) => entries(value).filter((entry) => text(entry.id)).at(-1);
+
+export interface RouteRow { label: string; value: string }
+
+/** Only the choices that are really stored, in the order they are made. */
+export function currentRouteRows(path: GuidancePath): RouteRow[] {
+  const names = (value: unknown) => entries(value).map((entry) => text(entry.name)).filter(Boolean);
+  const row = (one: string, many: string, values: string[]): RouteRow[] =>
+    (values.length ? [{ label: values.length > 1 ? many : one, value: values.join(", ") }] : []);
+  return [
+    ...row("Programme", "Programmes", [text(path.programme?.name)].filter(Boolean)),
+    ...row("University", "Universities", [text(path.university?.name)].filter(Boolean)),
+    ...row("Field", "Fields", names(path.domains)),
+    ...row("Area", "Areas", names(path.subgroups)),
+    ...row("Role", "Roles", names(path.roles)),
+  ];
+}
+
+/** Opens the last step of the route, with its programme and university. Null when nothing can be opened. */
+export function currentRouteOpener(path: GuidancePath, nav: ExploreNav): { kind: "role" | "area" | "field" | "programme"; open: (router: Nav) => void } | null {
+  const programmeId = text(path.programme?.id);
+  const jambProgrammeId = text(path.programme?.jambProgrammeId) || text(path.programme?.jamb_programme_id);
+  const [role, area, field] = [latest(path.roles), latest(path.subgroups), latest(path.domains)];
+  const context: GuidanceRouteContext = {
+    programmeId: programmeId || undefined,
+    jambProgrammeId: jambProgrammeId || undefined,
+    schoolId: text(path.university?.id) || undefined,
+    entryPath: MY_WORLD_PATH,
+    focused: true,
+    // Browser Back returns to My World.
+    preserveHistory: true,
+  };
+  if (role) {
+    const areaId = text(role.subgroupId);
+    const domainId = text(role.domainId);
+    return { kind: "role", open: (router) => nav.role(router, encodeURIComponent(text(role.id)), { ...context, domainId: domainId || undefined, areaId: areaId || undefined }) };
+  }
+  if (area) {
+    const domainId = text(area.domainId) || text(field?.id);
+    return { kind: "area", open: (router) => (domainId ? nav.subgroup(router, domainId, text(area.id), context) : nav.subgroupDirect(router, text(area.id), context)) };
+  }
+  if (field) return { kind: "field", open: (router) => nav.domain(router, encodeURIComponent(text(field.id)), context) };
+  const id = programmeId || jambProgrammeId;
+  return id ? { kind: "programme", open: (router) => nav.programme(router, id, context) } : null;
+}

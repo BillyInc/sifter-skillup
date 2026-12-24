@@ -268,8 +268,8 @@ export default function CareerProfileScreen() {
               state={saved}
               onRetry={() => { void loadProfileData(() => true); }}
               empty={(items) => items.length === 0}
-              emptyTitle="Nothing saved yet"
-              emptyBody="Items you save across the app are kept in My World."
+              emptyTitle="No bookmarks yet"
+              emptyBody="Programmes, fields and roles you bookmark in Explore show here. Your learning plan is kept in My World too."
             >
               {(items) => (
                 <View style={styles.list}>

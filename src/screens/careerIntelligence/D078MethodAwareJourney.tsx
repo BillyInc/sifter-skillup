@@ -30,7 +30,7 @@ import type { CareerLearningResource, DataState } from "@/types/career";
 import { LearningResourcesBlock } from "@/components/careerIntelligence/LearningResourcesBlock";
 import { D078RelationshipPanel } from "@/components/careerIntelligence/D078RelationshipPanel";
 import { isStudentResource, resourcesForItem } from "@/components/careerIntelligence/resourceLinks";
-import { studentFacingCopy } from "@/lib/studentExplanation";
+import { completeSentences, studentFacingCopy, withoutReviewerNotes } from "@/lib/studentExplanation";
 import { d078RouteStacksFromSnapshot, d078SelectionFromSnapshot, supportedD078Selection } from "@/lib/d078Snapshot";
 import { d078ProgrammeIdFromSnapshot } from "@/lib/d078SnapshotShape";
 import {
@@ -324,7 +324,7 @@ export function shouldUseD078ViewportTrayDock(width: number, platform: string, h
 
 function displayText(value: unknown, previouslyExplained?: Set<string>): string {
   return typeof value === "string"
-    ? studentFacingCopy(value.replace(/D078/g, "this field").replace(/\bESCO\b/g, "occupation classification").trim(), previouslyExplained)
+    ? studentFacingCopy(withoutReviewerNotes(value).replace(/D078/g, "this field").replace(/\bESCO\b/g, "occupation classification").trim(), previouslyExplained)
     : "";
 }
 
@@ -454,9 +454,11 @@ function stableD078ItemOrder(ids: string[]): string[] {
 }
 
 function laneLabel(lane: "needed" | "useful" | "optional" | "conditional", condition?: string, methodSelected = true): string {
-  if (lane === "needed") return !methodSelected && condition ? `Needed only when: ${displayText(condition)}` : "Needed for what you selected";
+  // A condition can be reviewer notes only; it then says nothing to a learner.
+  const when = displayText(condition);
+  if (lane === "needed") return !methodSelected && when ? `Needed only when: ${when}` : "Needed for what you selected";
   if (lane === "optional") return "Optional. Open it if this question fits";
-  if (lane === "conditional") return condition ? `Use when: ${displayText(condition)}` : "Use only when this condition applies";
+  if (lane === "conditional") return when ? `Use when: ${when}` : "Use only when your task calls for it";
   return "Useful. You can skip it";
 }
 
@@ -2598,6 +2600,8 @@ export function D078RoleRoute({ areaId, roleId, roleName, roleKey, programmeName
       : "Roles appear after you choose a method, open one of its areas, and choose a type of work with a reviewed connection to the role."}</Text>
     <RouteButton label={areaId ? "Back to area" : "Back to Social Sciences domain"} onPress={() => returnToArea()} variant="primary" style={primaryActionStyle} />
   </Animated.View></D078RelationshipNavigationProvider>;
+  const roleNode = d078Node(resolvedRoleId);
+  const aboutRole = displayText(completeSentences(roleNode?.overview ?? roleNode?.description));
   const routeTaskRoleItemIds = new Set(routeRole.taskContexts.flatMap((context) => context.roleItemIds));
   const roleItems = stableD078ItemOrder(projection.roleItemIds.filter((id) => routeTaskRoleItemIds.has(id)));
   const methodItems = stableD078ItemOrder(projection.methodSpecificRoleItemIds.filter((id) => routeTaskRoleItemIds.has(id) && !roleItems.includes(id)));
@@ -2663,6 +2667,7 @@ export function D078RoleRoute({ areaId, roleId, roleName, roleKey, programmeName
           setSelection(toggleRolePlan(selection, areaId, resolvedRoleId));
         }}
       />
+      {aboutRole ? <Text style={[styles.body, { color: colors.textRole.secondary }]}>{aboutRole}</Text> : null}
       <Text style={[styles.body, { color: colors.textRole.secondary }]}>
         {`In ${projection.visibleAreas.find((area) => area.areaId === areaId)?.label ?? "this area"}, this role is connected to the work examples below through your selected method or design. That choice helps you explore the work; it is not a requirement for everyone in the role.`}
       </Text>

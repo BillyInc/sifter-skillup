@@ -85,7 +85,12 @@ export function SaveButton({
     transform: [{ scale: scale.value }],
   }));
 
+  // A dense row has no room for a message: the app-wide toast, always on top, says it.
   const showHint = (msg: string) => {
+    if (compact) {
+      showToast(msg, "info");
+      return;
+    }
     setHint(msg);
     if (hintTimer.current) clearTimeout(hintTimer.current);
     hintTimer.current = setTimeout(() => setHint(null), 2600);
@@ -117,7 +122,7 @@ export function SaveButton({
     const rollback = (message: string, variant: "warning" | "error") => {
       setSaved(wasSaved);
       setSavedItemId(wasItemId);
-      showHint(message);
+      if (!compact) showHint(message);
       showToast(message, variant);
     };
     try {
@@ -197,11 +202,7 @@ export function SaveButton({
           accessibilityLiveRegion="polite"
           style={[
             styles.hint,
-            // In a dense row the message floats beside the button instead of
-            // pushing the row taller.
-            compact && styles.hintCompact,
             { color: colors.textRole.muted },
-            compact && { backgroundColor: colors.surface.raised, borderColor: colors.borderRole.subtle },
           ]}
         >
           {hint}
@@ -226,19 +227,6 @@ const styles = StyleSheet.create({
   btnCompact: { width: 44, height: 44, borderRadius: Radius.full },
   label: { fontSize: FontSize.sm, fontWeight: "600" },
   hint: { fontSize: FontSize.sm, fontWeight: "600", maxWidth: 220 },
-  hintCompact: {
-    // Hangs UNDER the 44px button, right-aligned with it. It used to sit to the
-    // button's left (right: 48), which covered the row's own action text.
-    position: "absolute",
-    right: 0,
-    top: 48,
-    zIndex: 2,
-    paddingHorizontal: Spacing.sm,
-    paddingVertical: Spacing.xs,
-    borderRadius: Radius.sm,
-    borderWidth: StyleSheet.hairlineWidth,
-    maxWidth: 200,
-  },
 });
 
 export default SaveButton;

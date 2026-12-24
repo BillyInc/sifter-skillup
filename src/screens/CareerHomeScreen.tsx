@@ -877,8 +877,8 @@ export default function CareerHomeScreen() {
       <DataStateView
         state={saved}
         empty={(rows) => rows.length === 0}
-        emptyTitle="Nothing saved yet"
-        emptyBody="Save programmes, domains or roles and they are kept in My World."
+        emptyTitle="No bookmarks yet"
+        emptyBody="Programmes, fields and roles you bookmark in Explore show here. Your learning plan is kept in My World too."
         onRetry={loadCareerHome}
       >
         {(rows) => (

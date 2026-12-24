@@ -199,25 +199,28 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
         ]}
       >
         {visible ? (
-          <View
-            style={[
-              styles.toast,
-              { backgroundColor: p.bg, borderColor: p.border },
-            ]}
-          >
-            <Feather name={p.icon} size={16} color={p.text} />
-            <Text style={[styles.toastText, { color: p.text }]} numberOfLines={2}>
-              {message}
-            </Text>
-            <TouchableOpacity
-              activeOpacity={0.7}
-              onPress={hide}
-              accessibilityRole="button"
-              accessibilityLabel="Dismiss notification"
-              style={styles.dismiss}
+          // The tints are see-through, so they sit on a solid base.
+          <View testID="toast-base" style={[styles.toastBase, { backgroundColor: colors.surface.raised }]}>
+            <View
+              style={[
+                styles.toast,
+                { backgroundColor: p.bg, borderColor: p.border },
+              ]}
             >
-              <Feather name="x" size={14} color={p.text} />
-            </TouchableOpacity>
+              <Feather name={p.icon} size={16} color={p.text} />
+              <Text style={[styles.toastText, { color: p.text }]} numberOfLines={2}>
+                {message}
+              </Text>
+              <TouchableOpacity
+                activeOpacity={0.7}
+                onPress={hide}
+                accessibilityRole="button"
+                accessibilityLabel="Dismiss notification"
+                style={styles.dismiss}
+              >
+                <Feather name="x" size={14} color={p.text} />
+              </TouchableOpacity>
+            </View>
           </View>
         ) : null}
       </Animated.View>
@@ -277,6 +280,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     paddingHorizontal: Spacing.lg,
   },
+  toastBase: { borderRadius: Radius.md, maxWidth: 420, width: "100%" },
   toast: {
     flexDirection: "row",
     alignItems: "center",
