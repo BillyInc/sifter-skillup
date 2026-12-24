@@ -8,13 +8,23 @@ const mockProfile = jest.fn();
 jest.mock("expo-router", () => ({ usePathname: () => "/verify", useRouter: () => ({ push: jest.fn(), replace: jest.fn() }), useLocalSearchParams: () => ({}) }));
 const mockClaim = jest.fn();
 const mockPick = jest.fn().mockResolvedValue({ granted: false });
-jest.mock("expo-image-picker", () => ({ requestMediaLibraryPermissionsAsync: () => mockPick() }));
+jest.mock("expo-image-picker", () => ({
+  requestMediaLibraryPermissionsAsync: () => mockPick(),
+  launchImageLibraryAsync: async () => ({ canceled: false, assets: [{ uri: "file:///cac.jpg", fileName: "cac.jpg", mimeType: "image/jpeg" }] }),
+  MediaTypeOptions: { Images: "Images" },
+}));
+const mockOrg = jest.fn();
+const mockUpload = jest.fn();
 jest.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: { id: "a1" } }) }));
 jest.mock("@/lib/educatorProfile", () => ({ needsSecurityCode: (error: { status?: number }) => error?.status === 428, getEducatorProfile: () => mockProfile(), typedOrganizationName: async () => "Testville College" }));
 jest.mock("./AdminShell", () => ({ AdminShell: ({ children }: { children: React.ReactNode }) => <>{children}</> }));
-jest.mock("@/lib/adminData", () => ({ adminData: { getMyOrganization: () => Promise.resolve({ status: "coming_soon", data: null }), getVerificationProof: () => Promise.resolve(null), getWaitingClaim: () => mockClaim() } }));
+jest.mock("@/lib/adminData", () => ({ adminData: { getMyOrganization: () => mockOrg(), getVerificationProof: () => Promise.resolve(null), getWaitingClaim: () => mockClaim(), uploadVerificationProof: () => mockUpload() } }));
 
-beforeEach(() => mockClaim.mockReset().mockResolvedValue("none"));
+beforeEach(() => {
+  mockClaim.mockReset().mockResolvedValue("none");
+  mockOrg.mockReset().mockResolvedValue({ status: "coming_soon", data: null });
+  mockUpload.mockReset().mockResolvedValue({ fileName: "cac.jpg", verificationMethod: "document_upload", submittedAt: "2026-12-24T10:00:00Z" });
+});
 
 const open = () => render(<ThemeProvider><VerificationScreen /></ThemeProvider>);
 
@@ -70,4 +80,61 @@ it("asks for the security code when the server wants one", async () => {
   open();
   expect(await screen.findByText("Enter your security code")).toBeTruthy();
   expect(screen.queryByText(/Check your connection/)).toBeNull();
+});
+
+describe("sending a document", () => {
+  const STARTS = /A successful upload starts a review\./;
+  const KEPT = "Proof stored for the Sifter team. Your organisation";
+  const REVIEW = "Proof submitted. Your organisation is now under review.";
+  const org = (verificationStatus: string) => ({ status: "real", data: { id: "o1", verificationStatus } });
+
+  beforeEach(() => {
+    mockPick.mockResolvedValueOnce({ granted: true });
+    global.fetch = jest.fn().mockResolvedValue({ blob: async () => ({ type: "image/jpeg" }) });
+  });
+
+  it.each([
+    ["claimed", "pending", STARTS, "Under review", REVIEW],
+    ["rejected", "pending", STARTS, "Under review", REVIEW],
+    ["revoked", "pending", STARTS, "Under review", REVIEW],
+    ["pending", "pending", /already under review/, "Under review", REVIEW],
+    ["verified", "pending", /reads Under review instead of Verified/, "Under review", REVIEW],
+    ["suspended", "suspended", /does not lift the suspension/, "Suspended", `${KEPT} is still suspended.`],
+    ["claimed", "verified", STARTS, "Verified", `${KEPT}’s status has not changed.`],
+  ])("a %s organisation that then reads %s is told so", async (before, after, hint, label, feedback) => {
+    mockProfile.mockResolvedValue({ organizationType: "secondary_school", organizationName: "Test Org", role: "owner", verificationStatus: before, verificationProofSubmittedAt: "2026-12-01T10:00:00Z" });
+    mockOrg.mockResolvedValueOnce(org(before)).mockResolvedValue(org(after));
+    open();
+    expect(await screen.findByText(hint)).toBeTruthy();
+    fireEvent.press(screen.getByText("Upload proof document"));
+    expect(await screen.findByText(feedback)).toBeTruthy();
+    expect(screen.getByText(label)).toBeTruthy();
+    expect(screen.getByText("Send another document")).toBeTruthy();
+  });
+
+  it("claims no status when it cannot be read afterwards", async () => {
+    mockProfile.mockResolvedValue({ organizationType: "secondary_school", organizationName: "Test Org", role: "owner", verificationStatus: "suspended" });
+    open();
+    fireEvent.press(await screen.findByText("Upload proof document"));
+    expect(await screen.findByText(/Open this page again to see your organisation’s status/)).toBeTruthy();
+    expect(screen.getByText("Suspended")).toBeTruthy();
+  });
+
+  it("tells a waiting claimant only that the document was sent", async () => {
+    mockProfile.mockResolvedValue(null);
+    open();
+    expect(await screen.findByText(/kept for the Sifter team to review/)).toBeTruthy();
+    fireEvent.press(screen.getByText("Upload proof document"));
+    expect(await screen.findByText("Proof submitted. We will review it.")).toBeTruthy();
+  });
+
+  it("changes nothing when the document is refused", async () => {
+    mockProfile.mockResolvedValue({ organizationType: "secondary_school", organizationName: "Test Org", role: "owner", verificationStatus: "rejected" });
+    mockUpload.mockRejectedValue(new Error("The proof could not be recorded."));
+    open();
+    fireEvent.press(await screen.findByText("Upload proof document"));
+    expect(await screen.findByText("The proof could not be recorded.")).toBeTruthy();
+    expect(screen.getByText("Rejected")).toBeTruthy();
+    expect(screen.getByText("Upload proof document")).toBeTruthy();
+  });
 });

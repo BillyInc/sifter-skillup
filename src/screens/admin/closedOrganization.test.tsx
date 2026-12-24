@@ -175,6 +175,11 @@ describe("where to go", () => {
       await openStudents(profileOf({ role, verificationStatus: "rejected" }));
       fireEvent.press(screen.getByText("Open Verification"));
       expect(mockPush).toHaveBeenLastCalledWith("/(admin)/verify");
+      expect(
+        screen.getByText(
+          /That starts a new review, and students can be added while it runs/,
+        ),
+      ).toBeTruthy();
     },
   );
   it.each(["educator", "provisioning_manager"])(
@@ -192,6 +197,10 @@ describe("where to go", () => {
   it("a suspended organisation is sent to support, not to Verification", async () => {
     await openStudents(profileOf({ verificationStatus: "suspended" }));
     expect(screen.queryByText("Open Verification")).toBeNull();
+    expect(
+      screen.getByText(/another document does not lift the suspension/),
+    ).toBeTruthy();
+    expect(screen.queryByText(/starts a new review/)).toBeNull();
   });
   it.each(["data_viewer", "counsellor", "hod"])(
     "a %s never could add students and sees no notice",

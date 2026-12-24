@@ -35,10 +35,8 @@ export function ClosedOrganizationNotice({
     status === "rejected" && Boolean(role && PROOF_ROLES.includes(role));
   const next =
     status === "suspended"
-      ? "Message the Sifter team to ask why and what to do next."
-      : sendsProof
-        ? `Send another document in ${ADMIN_NAV_LABELS.verification}, or message the Sifter team.`
-        : `Ask an owner or administrator to send another document in ${ADMIN_NAV_LABELS.verification}, or message the Sifter team.`;
+      ? "Message the Sifter team to ask why and what to do next. Sending another document does not lift the suspension."
+      : `${sendsProof ? "Send" : "Ask an owner or administrator to send"} another document in ${ADMIN_NAV_LABELS.verification}. That starts a new review, and students can be added while it runs. You can also message the Sifter team.`;
   const actions = [
     ...(sendsProof
       ? [
