@@ -21,18 +21,11 @@ jest.mock("@/screens/myworld/CollectionsSection", () => ({ CollectionsSection: (
 jest.mock("@/lib/startingPoint", () => ({
   getStartingPoint: () => (mockType === undefined ? new Promise(() => undefined) : Promise.resolve(mockType ? { userType: mockType } : null)),
 }));
-jest.mock("@/lib/careerCache", () => {
-  const listeners = new Set<any>();
-  return {
-    ...jest.requireActual("@/lib/careerCache"),
-    onQueueFlushed: (listener: any) => { listeners.add(listener); return () => { listeners.delete(listener); }; },
-    mockFlush: (sent: string[], refused: string[]) => [...listeners].forEach((listener) => listener(new Set(sent), new Set(refused))),
-  };
-});
 jest.mock("@/lib/careerData", () => ({
   careerData: new Proxy({}, {
     get: (_target, name) => ({
       getSavedItems: async () => ({ status: "real", data: mockSaved }),
+      savedItemsHere: async () => null,
       getAllNotes: () => mockNotes(),
       removeSavedItem: (...a: unknown[]) => mockRemove(...a),
       getGuidancePath: async () => ({ status: "real", data: mockPath ? { path: mockPath } : null, ...(mockOnDevice ? { meta: { verification: "pending" } } : {}) }),
@@ -169,26 +162,10 @@ it("does not call an item saved once it is removed on this device", async () => 
   mockRemove.mockResolvedValue({ status: "pending", data: null, meta: { notice: "Removed on this device." } });
   await show();
   await act(async () => { fireEvent.press(screen.getByRole("button", { name: "Remove Developer" })); });
+  await settle();
+  expect(screen.queryByText("Developer")).toBeNull();
   expect(screen.getByText("Removed on this device.")).toBeTruthy();
   expect(screen.queryByText("Saved in My World")).toBeNull();
-});
-
-it("shows the account's list once what waited on this device was sent", async () => {
-  mockSaved = [{ id: "s1", entityType: "role", entityId: "D001|dev", label: "Developer", createdAt: "2026-12-01T00:00:00Z" }];
-  mockRemove.mockResolvedValue({ status: "pending", data: null, meta: { notice: "Removed on this device." } });
-  await show();
-  await act(async () => { fireEvent.press(screen.getByRole("button", { name: "Remove Developer" })); });
-  const flushed = async (sent: string[], refused: string[] = []) => { act(() => jest.requireMock("@/lib/careerCache").mockFlush(sent, refused)); await settle(); };
-  await flushed([]); // Nothing was sent.
-  expect(screen.getByText("Removed on this device.")).toBeTruthy();
-  mockSaved = [{ ...mockSaved[0] }]; // The account did not accept it, and still has the item.
-  await flushed([], ["w1"]);
-  expect(screen.queryByText("Removed on this device.")).toBeNull();
-  expect(screen.getByText("Saved in My World")).toBeTruthy();
-  mockSaved = [];
-  await flushed(["w1"]);
-  expect(screen.queryByText("Developer")).toBeNull();
-  expect(screen.getByText("No bookmarks yet")).toBeTruthy();
 });
 
 it("offers to load the notes again after a failed read", async () => {

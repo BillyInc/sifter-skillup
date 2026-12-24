@@ -29,13 +29,14 @@ jest.mock("@/lib/educatorProfile", () => ({ getEducatorProfile: jest.fn().mockRe
 jest.mock("@/lib/careerData", () => ({
   careerData: {
     getSavedItems: jest.fn().mockResolvedValue({ status: "ready", data: [] }),
+    savedItemsHere: jest.fn(),
     getAllNotes: jest.fn().mockResolvedValue({ status: "ready", data: [] }),
   },
 }));
-let mockFlushed: (sent: Set<string>, refused: Set<string>) => void = () => undefined;
+let mockChanged: () => void = () => undefined;
 jest.mock("@/lib/careerCache", () => ({
   ...jest.requireActual("@/lib/careerCache"),
-  onQueueFlushed: (listener: typeof mockFlushed) => { mockFlushed = listener; return () => undefined; },
+  onSavesChanged: (listener: typeof mockChanged) => { mockChanged = listener; return () => undefined; },
 }));
 jest.mock("@/components/account/AvatarPicker", () => () => null);
 jest.mock("@/components/account/NameToShowField", () => () => null);
@@ -208,8 +209,8 @@ it("marks a saved item that is only on this device until it was sent, with the p
   read.mockResolvedValueOnce({ status: "real", data: [{ ...row, id: "local_role_D001|dev" }] });
   show();
   expect(await screen.findByText("Role \u00b7 Only on this device")).toBeTruthy();
-  read.mockResolvedValueOnce({ status: "real", data: [{ ...row, id: "row-1" }] });
-  await act(async () => { mockFlushed(new Set(["op-1"]), new Set()); });
+  (careerData.savedItemsHere as jest.Mock).mockResolvedValueOnce({ status: "real", data: [{ ...row, id: "row-1" }] });
+  await act(async () => { mockChanged(); });
   expect(await screen.findByText("Role")).toBeTruthy();
   expect(screen.queryByText(/Only on this device/)).toBeNull();
 });

@@ -26,8 +26,8 @@ it("lists only the stored choices, in the order they are made", () => {
 it("never lists the word for a kind as a name, and shows the name once it is found", () => {
   const path = { programme, domains: [{ id: "D001", name: "Domain" }], subgroups: [{ id: "a-1", name: "Area" }], roles: [{ id: "D001|dev", name: "Role" }, roles[0]] } as never;
   expect(currentRouteRows(path)).toEqual([{ label: "Programme", value: "Computer Science" }, { label: "Role", value: "Developer" }]);
-  expect(currentRouteRows(path, (item) => (item.entityId === "D001" ? "Software" : `Saved ${item.entityType}`))).toContainEqual({ label: "Field", value: "Software" });
-  expect(currentRouteRows(path, () => "Saved domain")).not.toContainEqual(expect.objectContaining({ label: "Field" }));
+  expect(currentRouteRows(path, (item) => (item.entityId === "D001" ? "Software" : `Bookmarked ${item.entityType}`))).toContainEqual({ label: "Field", value: "Software" });
+  expect(currentRouteRows(path, () => "Bookmarked domain")).not.toContainEqual(expect.objectContaining({ label: "Field" }));
   expect(currentRouteItems(path)).toHaveLength(4);
 });
 

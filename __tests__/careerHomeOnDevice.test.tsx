@@ -4,7 +4,7 @@ import { act, render, screen } from "@testing-library/react-native";
 import { ThemeProvider } from "../src/theme";
 
 let mockFocus: () => void = () => {};
-let mockFlushed: (sent: Set<string>, refused: Set<string>) => void = () => {};
+let mockChanged: () => void = () => {};
 jest.mock("expo-router", () => {
   const router = { push: jest.fn(), replace: jest.fn() };
   return {
@@ -14,7 +14,7 @@ jest.mock("expo-router", () => {
 });
 jest.mock("@/lib/careerCache", () => ({
   ...jest.requireActual("@/lib/careerCache"),
-  onQueueFlushed: (listener: typeof mockFlushed) => { mockFlushed = listener; return () => undefined; },
+  onWaitingChanged: (_endpoint: string, listener: typeof mockChanged) => { mockChanged = listener; return () => undefined; },
 }));
 jest.mock("@/lib/adminData", () => ({ adminData: { getMyOrganization: async () => ({ status: "real", data: null }) } }));
 jest.mock("@/hooks/useResponsive", () => ({ useResponsive: () => ({ isMobile: true }) }));
@@ -76,7 +76,7 @@ it.each(TYPES.flatMap((type) => [undefined, "in_progress"].map((resume) => [type
 
   mockGuidance = guidance(false, resume);
   mockSaved = [item(false)];
-  await act(async () => { mockFlushed(new Set(["op-1"]), new Set()); });
+  await act(async () => { mockChanged(); });
   await settle();
   expect(screen.queryByText(/only on this device/i)).toBeNull();
   if (resume) expect(screen.getByText("Your unfinished choices are saved. Continue from the last completed step.")).toBeTruthy();
@@ -89,7 +89,7 @@ it("names the button and the title for where the choices are", async () => {
   expect(screen.getByText("Your guidance")).toBeTruthy();
   expect(screen.getAllByText("Open your guidance").length).toBeGreaterThan(0);
   mockGuidance = guidance(false);
-  await act(async () => { mockFlushed(new Set(), new Set(["op-1"])); });
+  await act(async () => { mockChanged(); });
   await settle();
   expect(screen.getByText("Your saved guidance")).toBeTruthy();
   expect(screen.getAllByText("Open saved guidance").length).toBeGreaterThan(0);
@@ -108,15 +108,13 @@ it("looks again when the learner comes back to Home", async () => {
   expect(claims()).toEqual([]);
 });
 
-it("reads once when opened, not when a flush sent nothing, and keeps the newest answer", async () => {
+it("reads once when opened, and keeps the newest answer", async () => {
   mockType = "jamb";
   const answers: ((value: unknown) => void)[] = [];
   mockGuidanceReads = jest.fn(() => new Promise((resolve) => { answers.push(resolve); }));
   await show();
   expect(answers).toHaveLength(1);
-  await act(async () => { mockFlushed(new Set(), new Set()); });
-  expect(answers).toHaveLength(1);
-  await act(async () => { mockFlushed(new Set(["op-1"]), new Set()); });
+  await act(async () => { mockChanged(); });
   expect(answers).toHaveLength(2);
   await act(async () => { answers[1](guidance(false, "in_progress")); });
   await settle();
@@ -130,6 +128,6 @@ it("a guest is never asked for", async () => {
   mockUser = { id: "g1", username: "Guest", auth_provider: "guest" };
   mockGuidanceReads = jest.fn();
   await show();
-  await act(async () => { mockFocus(); mockFlushed(new Set(["op-1"]), new Set()); });
+  await act(async () => { mockFocus(); mockChanged(); });
   expect(mockGuidanceReads).not.toHaveBeenCalled();
 });

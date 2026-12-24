@@ -47,8 +47,10 @@ import { Feather } from "@expo/vector-icons";
 import { DataStateView, LockedPill } from "@/components/careerIntelligence";
 import { careerData, type GuidanceReportPath, type ReportStatus } from "@/lib/careerData";
 import { readConsideringId } from "@/lib/jsUniversityStep";
-import { isOnlyOnDevice } from "@/lib/personalRows";
-import { onQueueFlushed } from "@/lib/careerCache";
+import { REMOVED_ON_DEVICE } from "@/lib/heldOnDevice";
+import { isOnlyOnDevice, notSavedYet } from "@/lib/personalRows";
+import { useSent } from "@/hooks/useWaitingChanged";
+import { askSavedItems, removeSavedItem, useSavedItems } from "@/lib/savedItems";
 import { useSavedItemNames } from "@/lib/savedItemNames";
 import { openStudentDocument, shareTextSummary } from "@/lib/provisioningData";
 import { LearningPlanShareSheet } from "@/components/careerIntelligence/LearningPlanShareSheet";
@@ -94,7 +96,7 @@ const SAVED_GROUP_ORDER: { type: SavedEntityType; title: string }[] = [
   { type: "opportunity", title: "Opportunities" },
   { type: "organisation", title: "Employers" },
   { type: "elite_pathway", title: "Pathways" },
-  { type: "resource", title: "Saved learning" },
+  { type: "resource", title: "Learning" },
 ];
 
 /** One row that cannot be drawn; the rest of the page still shows. */
@@ -113,14 +115,14 @@ interface PersonalData {
 /** Shared hook: load the personal saved/notes envelopes; refetch on focus and
  *  on demand (after any mutation). Active-guarded so late responses are dropped. */
 function usePersonalData(enabled = true): PersonalData {
-  const [saved, setSaved] = useState<DataState<SavedItem[]> | null>(null);
+  const list = useSavedItems(enabled);
+  const saved = enabled ? list : locked<SavedItem[]>("Create an account to save programmes, schools, domains, roles and notes.");
   const [notes, setNotes] = useState<DataState<Note[]> | null>(null);
 
   const load = useCallback(async (isActive: () => boolean) => {
-    const showSaved = (state: DataState<SavedItem[]>) => { if (isActive()) setSaved(state); };
     // Each is shown as soon as it is known.
     await Promise.all([
-      careerData.getSavedItems({ onLate: showSaved }).then(showSaved),
+      askSavedItems(),
       careerData.getAllNotes().then((state) => { if (isActive()) setNotes(state); }),
     ]);
   }, []);
@@ -129,11 +131,6 @@ function usePersonalData(enabled = true): PersonalData {
   useFocusEffect(
     useCallback(() => {
       if (!enabled) {
-        setSaved(
-          locked<SavedItem[]>(
-            "Create an account to save programmes, schools, domains, roles and notes.",
-          ),
-        );
         setNotes(
           locked<Note[]>(
             "Create an account to keep private notes across your career search.",
@@ -154,10 +151,7 @@ function usePersonalData(enabled = true): PersonalData {
     if (enabled) void load(() => true);
   }, [enabled, load]);
 
-  // What waited on this device has reached the account: show the account's rows.
-  useEffect(() => onQueueFlushed((sentIds, refusedIds) => {
-    if (sentIds.size || refusedIds.size) refresh();
-  }), [refresh]);
+  useSent("/api/career/notes", refresh);
 
   return { saved, notes, refresh };
 }
@@ -167,11 +161,13 @@ function LoadingLine({ text }: { text: string }) {
   return <Text accessibilityLiveRegion="polite" style={[styles.reportNotice, CompassFonts.body, { color: colors.textRole.secondary }]}>{text}</Text>;
 }
 
-/** The Saved domains & roles + My notes blocks — shared by both branches. */
+/** The Domains & roles + My notes blocks — shared by both branches. */
 function PersonalCareerBlocks({ saved, notes, refresh }: PersonalData) {
   const { colors } = useTheme();
   const [editing, setEditing] = useState<Note | null>(null);
   const [actionNotice, setActionNotice] = useState<string | null>(null);
+  // What was removed only here has reached the account.
+  useSent("/api/career/saved", () => setActionNotice((now) => (now === REMOVED_ON_DEVICE ? null : now)));
 
   return (
     <>
@@ -179,9 +175,9 @@ function PersonalCareerBlocks({ saved, notes, refresh }: PersonalData) {
       {/* ── Collections: named groups of saved items ──────────────── */}
       <RowBoundary message={SECTION_UNAVAILABLE}><CollectionsSection saved={saved} /></RowBoundary>
 
-      {/* ── Saved domains & roles (grouped by entity type) ────────── */}
+      {/* ── Domains & roles (grouped by entity type) ────────── */}
       <Text style={[styles.section, CompassFonts.bodyBold, { color: colors.textRole.secondary }]}>
-        Saved domains & roles
+        Domains & roles
       </Text>
       {actionNotice ? <Text accessibilityLiveRegion="polite" style={[styles.reportNotice, CompassFonts.body, { color: colors.textRole.secondary }]}>{actionNotice}</Text> : null}
       {saved ? (
@@ -206,7 +202,7 @@ function PersonalCareerBlocks({ saved, notes, refresh }: PersonalData) {
                       <RowBoundary key={item.id} message={ROW_UNAVAILABLE}>
                         <SavedItemRow
                           item={item}
-                          onRemoved={(label) => { refresh(); setActionNotice(`${label} removed from My World.`); }}
+                          onRemoved={setActionNotice}
                         />
                       </RowBoundary>
                     ))}
@@ -301,7 +297,7 @@ function PersonalPage() {
     >
       <Text style={[styles.eyebrow, { color: colors.accentRole.action }, CompassFonts.bodyBold]}>{WORLD_NAV.eyebrow}</Text>
       <Text accessibilityRole="header" style={[styles.title, { color: colors.textRole.primary }, CompassFonts.displayBold]}>
-        Your saved careers,{"\n"}bookmarks & notes
+        Your careers,{"\n"}bookmarks & notes
       </Text>
 
       {isGuest ? (
@@ -1166,7 +1162,7 @@ function groupSavedByType(
   return [
     ...SAVED_GROUP_ORDER.map(({ type, title }) => ({ title, items: items.filter((i) => i.entityType === type) })),
     // A type this app does not know is still the learner's own: show it, so it can be removed.
-    { title: "Other saved items", items: items.filter((i) => !isSavedEntityType(i.entityType)) },
+    { title: "Other items", items: items.filter((i) => !isSavedEntityType(i.entityType)) },
   ].filter((g) => g.items.length > 0);
 }
 
@@ -1198,16 +1194,13 @@ function SavedItemRow({
   onRemoved,
 }: {
   item: SavedItem;
-  onRemoved: (label: string) => void;
+  /** The row is gone by then, so the page says this. */
+  onRemoved: (message: string) => void;
 }) {
   const { colors } = useTheme();
   const router = useRouter();
   const [removing, setRemoving] = useState(false);
   const [removeNotice, setRemoveNotice] = useState<string | null>(null);
-  /** Removed here, and still to be removed from the account. */
-  const [leaving, setLeaving] = useState(false);
-  // Listed again after a new read: the account still has it.
-  useEffect(() => { setLeaving(false); setRemoveNotice(null); }, [item]);
   const meta = savedItemMeta(item.entityType);
   const onlyHere = isOnlyOnDevice(item);
   const canOpen = isSavedEntityType(item.entityType);
@@ -1240,12 +1233,10 @@ function SavedItemRow({
     setRemoving(true);
     setRemoveNotice(null);
     try {
-      const result = await careerData.removeSavedItem(item.id);
-      if (result.status === "real") onRemoved(name);
-      else {
-        setLeaving(result.status === "pending");
-        setRemoveNotice(result.meta?.notice ?? "This item could not be removed yet.");
-      }
+      const result = await removeSavedItem(item);
+      if (result.status === "real") onRemoved(`${name} removed from My World.`);
+      else if (result.status === "pending") onRemoved(result.meta?.notice ?? REMOVED_ON_DEVICE);
+      else setRemoveNotice(result.meta?.notice ?? "This item could not be removed yet.");
     } catch {
       setRemoveNotice("This item could not be removed yet. Try again.");
     } finally {
@@ -1283,10 +1274,10 @@ function SavedItemRow({
               {meta.label}
             </Text>
           </View>
-          {leaving ? null : <View style={styles.selectedRow}>
+          <View style={styles.selectedRow}>
             <Feather name={item.sending ? "clock" : onlyHere ? "smartphone" : "check-circle"} size={13} color={onlyHere ? colors.textRole.secondary : colors.accentRole.action} />
-            <Text style={[styles.selectedText, { color: onlyHere ? colors.textRole.secondary : colors.accentRole.action }]}>{item.sending ? "Being saved" : onlyHere ? "Only on this device" : "Saved in My World"}</Text>
-          </View>}
+            <Text style={[styles.selectedText, { color: onlyHere ? colors.textRole.secondary : colors.accentRole.action }]}>{notSavedYet(item) ?? "Saved in My World"}</Text>
+          </View>
         </View>
       </TouchableOpacity>
       <TouchableOpacity

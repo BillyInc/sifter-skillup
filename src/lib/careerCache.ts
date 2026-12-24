@@ -51,6 +51,27 @@ function withQueueMutationLock<T>(operation: () => Promise<T>): Promise<T> {
   return result;
 }
 
+const SAVED_CACHE_KEY = "saved_items";
+const savesListeners = new Set<() => void>();
+export const savesChanged = (): void => { [...savesListeners].forEach((listener) => listener()); };
+/** Another tab wrote or removed something in the storage both share. */
+const onStorage = ({ key }: StorageEvent) => {
+  if (key === null || key.startsWith(QUEUE_PREFIX) || (key.startsWith(CACHE_PREFIX) && key.endsWith(`_${SAVED_CACHE_KEY}`))) savesChanged();
+};
+
+/**
+ * Hear when what waits on this device, this device's copy of the saved items or
+ * the account in use may have changed, whichever tab changed it. Look again then.
+ */
+export function onSavesChanged(listener: () => void): () => void {
+  if (IS_WEB && !savesListeners.size) window.addEventListener("storage", onStorage);
+  savesListeners.add(listener);
+  return () => {
+    savesListeners.delete(listener);
+    if (IS_WEB && !savesListeners.size) window.removeEventListener("storage", onStorage);
+  };
+}
+
 interface CacheEntry<T> {
   value: T;
   ts: number;
@@ -171,6 +192,7 @@ export async function setCareerCacheIdentity(
     activeUserId = nextUserId;
     activeDeviceId = nextUserId ? await getOrCreateDeviceId().catch(() => null) : null;
     encryptionKeyPromise = null;
+    savesChanged();
   }
   if (options.dropOthers || (!nextUserId && !options.keepStored && !options.keepOthers)) await dropOtherAccounts();
 }
@@ -207,6 +229,7 @@ export async function clearCareerCacheUserState(options: { keepUnsent?: boolean 
   activeUserId = null;
   activeDeviceId = null;
   encryptionKeyPromise = null;
+  savesChanged();
 }
 
 /** Read a fresh encrypted cached value; returns null if missing or expired. */
@@ -243,7 +266,9 @@ export async function setCached<T>(key: string, value: T, ttlMs: number): Promis
   if (!storageKey) return;
   try {
     const encrypted = await encryptJson({ value, ts: Date.now(), ttl: ttlMs }, storageKey);
-    if (encrypted) await AsyncStorage.setItem(storageKey, encrypted);
+    if (!encrypted) return;
+    await AsyncStorage.setItem(storageKey, encrypted);
+    if (key === SAVED_CACHE_KEY) savesChanged();
   } catch {}
 }
 
@@ -354,6 +379,7 @@ async function saveQueue(queue: WriteOp[], store?: QueueStore): Promise<boolean>
     const encrypted = await encryptJson(queue, storageKey, store?.key);
     if (!encrypted) return false;
     await AsyncStorage.setItem(storageKey, encrypted);
+    savesChanged();
     return true;
   } catch {
     return false;
@@ -741,6 +767,27 @@ export async function heldGuidancePath(): Promise<HeldGuidancePath | null> {
   const queue = await withQueueMutationLock(() => loadQueue());
   const op = queue.filter((item) => isGuidancePut(item) && item.refused).pop();
   return op ? { id: op.id, savedAt: op.createdAt, input: op.body as GuidancePayload } : null;
+}
+
+/**
+ * Hear when writes of one kind began to wait here, or no longer do: sent,
+ * refused or replaced, in this tab or in another. `left` is false when one was only added.
+ */
+export function onWaitingChanged(endpoint: typeof GUIDANCE_ENDPOINT | typeof NOTES_ENDPOINT | typeof SAVED_ENDPOINT, listener: (left: boolean) => void): () => void {
+  const look = async () => (await withQueueMutationLock(() => loadQueue()))
+    .filter((op) => endpointFamily(op.endpoint) === endpoint && (op.ownerUserId ?? activeUserId) === activeUserId)
+    .map((op) => `${op.id}${op.refused ? " refused" : ""}`);
+  let active = true;
+  let known = look();
+  const stop = onSavesChanged(() => {
+    const before = known;
+    known = look();
+    void Promise.all([before, known]).then(([was, is]) => {
+      const left = was.some((id) => !is.includes(id));
+      if (active && (left || is.some((id) => !was.includes(id)))) listener(left);
+    });
+  });
+  return () => { active = false; stop(); };
 }
 
 let lastQueued: { heldBefore?: string } | undefined;

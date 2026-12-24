@@ -97,7 +97,7 @@ describe("CollectionsSection", () => {
     await waitFor(() => expect(screen.getByText("BSc Sociology")).toBeTruthy());
 
     // Add: only items not already in the collection are offered.
-    fireEvent.press(screen.getByRole("button", { name: "Add saved items" }));
+    fireEvent.press(screen.getByRole("button", { name: "Add bookmarks" }));
     expect(await screen.findByRole("checkbox", { name: /Data Analyst/ })).toBeTruthy();
     expect(screen.queryByRole("checkbox", { name: /BSc Sociology/ })).toBeNull();
     fireEvent.press(screen.getByRole("checkbox", { name: /Data Analyst/ }));

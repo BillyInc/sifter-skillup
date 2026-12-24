@@ -29,9 +29,9 @@ export function storedSavedName(item: NameableSavedItem): string | null {
   return label;
 }
 
-/** Honest text for a row whose name is not known (yet). Never the raw id. */
+/** Honest text for a row whose name is not known (yet), also while only this device has it. Never the raw id. */
 export function neutralSavedName(item: NameableSavedItem): string {
-  return `Saved ${savedItemMeta(item.entityType).label.toLowerCase()}`;
+  return `Bookmarked ${savedItemMeta(item.entityType).label.toLowerCase()}`;
 }
 
 /** The name from existing catalogue data, or null when it cannot be found. */

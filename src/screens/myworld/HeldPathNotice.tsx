@@ -6,7 +6,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { invalidateGuidancePathCache } from "@/components/careerIntelligence/GuidanceReportButton";
-import { dropRefusedWrite, heldGuidancePath, onQueueFlushed, type HeldGuidancePath } from "@/lib/careerCache";
+import { dropRefusedWrite, heldGuidancePath, onWaitingChanged, type HeldGuidancePath } from "@/lib/careerCache";
 import { careerData, type GuidanceReportPath } from "@/lib/careerData";
 import { CompassFonts, FontSize, Radius, Spacing, useTheme } from "@/theme";
 
@@ -45,8 +45,7 @@ export function HeldPathNotice({ onChanged }: { onChanged: () => void }) {
   }, []);
   useEffect(() => {
     void load();
-    return onQueueFlushed((sentIds, refusedIds) => {
-      if (!sentIds.size && !refusedIds.size) return;
+    return onWaitingChanged("/api/student/guidance-path", () => {
       void load();
       changed.current();
     });

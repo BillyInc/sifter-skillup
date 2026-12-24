@@ -35,8 +35,9 @@ import {
 } from "@/theme";
 import { DataStateView, LockedPill } from "@/components/careerIntelligence";
 import { careerData } from "@/lib/careerData";
-import { onQueueFlushed } from "@/lib/careerCache";
 import { notSavedYet } from "@/lib/personalRows";
+import { useSent } from "@/hooks/useWaitingChanged";
+import { askSavedItems, useSavedItems } from "@/lib/savedItems";
 import { useSavedItemNames } from "@/lib/savedItemNames";
 import { getStartingPoint } from "@/lib/startingPoint";
 import {
@@ -99,7 +100,7 @@ export default function CareerProfileScreen() {
   // Whose starting point is taking too long. A late answer still replaces the card.
   const [slowFor, setSlowFor] = useState<string | null>(null);
   const profileSlow = !profileLoaded && Boolean(user?.id) && slowFor === user?.id;
-  const [saved, setSaved] = useState<DataState<SavedItem[]> | null>(null);
+  const saved = useSavedItems(!isGuest);
   const [notes, setNotes] = useState<DataState<Note[]> | null>(null);
   // Notifications and opportunity subscriptions stay out of this screen
   // until their delivery and preference contract is live.
@@ -107,7 +108,6 @@ export default function CareerProfileScreen() {
   const loadProfileData = useCallback(async (isActive: () => boolean) => {
     if (isGuest) {
       setProfile(null);
-      setSaved(null);
       setNotes(null);
       return;
     }
@@ -119,9 +119,8 @@ export default function CareerProfileScreen() {
         setProfile(sp);
         setProfileFor(user?.id ?? null);
       });
-    const showSaved = (state: DataState<SavedItem[]>) => { if (isActive()) setSaved(state); };
     await Promise.all([
-      careerData.getSavedItems({ onLate: showSaved }).then(showSaved),
+      askSavedItems(),
       careerData.getAllNotes().then((state) => { if (isActive()) setNotes(state); }),
       startingPoint,
     ]);
@@ -137,10 +136,7 @@ export default function CareerProfileScreen() {
     }, [loadProfileData]),
   );
 
-  // What waited on this device has reached the account: show the account's rows.
-  useEffect(() => onQueueFlushed((sentIds, refusedIds) => {
-    if (sentIds.size || refusedIds.size) void loadProfileData(() => true);
-  }), [loadProfileData]);
+  useSent("/api/career/notes", () => void loadProfileData(() => true));
 
   useEffect(() => {
     if (isGuest || !user?.id || profileLoaded) return;

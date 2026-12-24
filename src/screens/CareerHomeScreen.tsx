@@ -38,7 +38,8 @@ import { WorkspaceReturnCard } from "../components/home/WorkspaceReturnCard";
 import { useSavedItemNames } from "@/lib/savedItemNames";
 import { CHOICES_ON_DEVICE } from "@/lib/heldOnDevice";
 import { notSavedYet } from "@/lib/personalRows";
-import { useSavesChanged } from "@/hooks/useSavesChanged";
+import { useGuidanceChanged } from "@/hooks/useWaitingChanged";
+import { askSavedItems, useSavedItems } from "@/lib/savedItems";
 import { getStartingPoint } from "../lib/startingPoint";
 import { getOnboardingDraft } from "../lib/onboardingDraft";
 import { guidanceContextQuery } from "../lib/guidanceRouteContext";
@@ -346,9 +347,10 @@ export default function CareerHomeScreen() {
   const [guidance, setGuidance] = useState<DataState<GuidanceReportPath | null>>(() =>
     pending<GuidanceReportPath | null>("Loading your saved guidance…"),
   );
-  const [saved, setSaved] = useState<DataState<SavedItem[]>>(() =>
-    pending<SavedItem[]>("Loading your saved paths…"),
-  );
+  const savedList = useSavedItems(!isGuest);
+  const saved = isGuest
+    ? locked<SavedItem[]>("Create an account to save programmes, domains and roles.")
+    : savedList ?? pending<SavedItem[]>("Loading your saved paths…");
   const realGuidance = guidance.status === "real" ? guidance.data : null;
   // Until the account has these choices, nothing here calls them saved.
   const guidanceWaits = guidance.meta?.verification === "pending";
@@ -361,24 +363,18 @@ export default function CareerHomeScreen() {
   } : null);
   const nextAction = resumeProfile ? nextStartingPointAction(resumeProfile, realGuidance, openGuidance) : null;
 
-  const newest = useRef({ saved: 0, guidance: 0 });
-  const readSaved = useCallback(() => {
-    const mine = ++newest.current.saved;
-    const show = (state: DataState<SavedItem[]>) => { if (mine === newest.current.saved) setSaved(state); };
-    void careerData.getSavedItems({ onLate: show }).then(show)
-      .catch(() => show(error("Saved paths could not be loaded. Try again.")));
-  }, []);
+  const newest = useRef(0);
   const readGuidance = useCallback(() => {
-    const mine = ++newest.current.guidance;
-    const show = (state: DataState<GuidanceReportPath | null>) => { if (mine === newest.current.guidance) setGuidance(state); };
+    const mine = ++newest.current;
+    const show = (state: DataState<GuidanceReportPath | null>) => { if (mine === newest.current) setGuidance(state); };
     void careerData.getGuidancePath({ onLate: show }).then(show)
       .catch(() => show(error("Saved guidance could not be loaded. Try again.")));
   }, []);
-  useSavesChanged(useCallback(() => {
+  useGuidanceChanged(useCallback(() => {
     if (isGuest) return;
-    readSaved();
+    void askSavedItems();
     readGuidance();
-  }, [isGuest, readGuidance, readSaved]));
+  }, [isGuest, readGuidance]));
 
   const loadCareerHome = useCallback(() => {
     setStartingLoaded(false);
@@ -393,8 +389,7 @@ export default function CareerHomeScreen() {
       setStarting(null);
       setSavedStarting(null);
       setStartingLoaded(true);
-      newest.current = { saved: newest.current.saved + 1, guidance: newest.current.guidance + 1 };
-      setSaved(locked<SavedItem[]>("Create an account to save programmes, domains and roles."));
+      newest.current += 1;
       setGuidance(locked<GuidanceReportPath | null>("Create an account to save and resume guidance."));
       return () => {
         active = false;
@@ -429,12 +424,12 @@ export default function CareerHomeScreen() {
         : null;
       if (draftProfile) setStarting(draftProfile);
     }).catch(() => undefined);
-    readSaved();
+    void askSavedItems();
     readGuidance();
     return () => {
       active = false;
     };
-  }, [isAdmin, isGuest, readGuidance, readSaved, user?.id]);
+  }, [isAdmin, isGuest, readGuidance, user?.id]);
 
   useEffect(() => loadCareerHome(), [loadCareerHome]);
 

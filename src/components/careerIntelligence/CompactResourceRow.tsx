@@ -1,6 +1,7 @@
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
 import type { CareerLearningResource } from "@/types/career";
+import type { SaveWord } from "@/lib/savedItems";
 import { FontSize, Radius, Spacing, useTheme } from "@/theme";
 import { isStudentResource } from "./resourceLinks";
 import { ExternalLinkGuard } from "./ExternalLinkGuard";
@@ -21,18 +22,20 @@ export function resourceKind(resource: CareerLearningResource): string {
   }
 }
 
-export function CompactResourceRow({ resource, contextLevel, onSave, saved = false }: {
+export function CompactResourceRow({ resource, contextLevel, onSave, saveText = "Save" }: {
   resource: CareerLearningResource;
   contextLevel?: "programme" | "domain" | "subgroup" | "role";
   onSave?: () => void;
-  saved?: boolean;
+  saveText?: SaveWord;
 }) {
   const { colors } = useTheme();
   const [savePlacement, setSavePlacement] = React.useState<"measure" | "inline" | "below">("measure");
   if (!resource.url || !isStudentResource(resource, contextLevel)) return null;
   const kind = resourceKind(resource);
   const title = resource.targetName || resource.provider;
-  const saveFitsInline = Boolean(onSave && savePlacement === "inline");
+  // The long word would take the title's room.
+  const saveFitsInline = Boolean(onSave && savePlacement === "inline" && saveText !== "Only on this device");
+  const saveLabel = saveText === "Save" ? `Save ${title}` : `${title} ${saveText.toLowerCase()}`;
   const access = resource.accessType === "free" ? "Free to access"
     : resource.accessType === "paid" ? "Paid; check provider" : "Check current details";
   return (
@@ -59,9 +62,9 @@ export function CompactResourceRow({ resource, contextLevel, onSave, saved = fal
           style={[styles.openButton, { borderColor: colors.accentRole.action }]}
           textStyle={styles.openButtonText}
         />
-        {onSave && saveFitsInline ? <RouteButton label={saved ? "Saved" : "Save"} accessibilityLabel={saved ? `${title} saved` : `Save ${title}`} onPress={onSave} variant="quiet" /> : null}
+        {onSave && saveFitsInline ? <RouteButton label={saveText} accessibilityLabel={saveLabel} onPress={onSave} variant="quiet" /> : null}
       </View>
-      {onSave && !saveFitsInline ? <RouteButton label={saved ? "Saved" : "Save"} accessibilityLabel={saved ? `${title} saved` : `Save ${title}`} onPress={onSave} variant="quiet" style={styles.saveBelow} /> : null}
+      {onSave && !saveFitsInline ? <RouteButton label={saveText} accessibilityLabel={saveLabel} onPress={onSave} variant="quiet" style={styles.saveBelow} /> : null}
     </View>
   );
 }

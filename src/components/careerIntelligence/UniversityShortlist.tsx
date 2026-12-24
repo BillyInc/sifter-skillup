@@ -8,11 +8,14 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useR
 import { StyleSheet, Text, View } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import { useFocusEffect } from "expo-router";
-import { careerData, type JambProgrammeSchool } from "@/lib/careerData";
+import type { JambProgrammeSchool } from "@/lib/careerData";
+import { SAVED_ON_DEVICE } from "@/lib/heldOnDevice";
 import { consideredFor, consideringId, consideringLabel } from "@/lib/jsUniversityStep";
 import { FINISH_ERROR_SESSION_CHANGED, SessionChangedError, checkedWriteHeaders } from "@/lib/onboardingDraft";
+import { isOnlyOnDevice } from "@/lib/personalRows";
+import { askSavedItems, findSaved, removeSavedItem, saveItem, useSavedItems } from "@/lib/savedItems";
 import { CompassFonts, FontSize, Radius, Spacing, useTheme } from "@/theme";
-import type { DataState, SavedItem } from "@/types/career";
+import type { SavedItem } from "@/types/career";
 import { SpacePressable, a11yState } from "../onboarding/a11y";
 import { RouteButton } from "./RouteButton";
 import { SectionLabel } from "./RedesignPrimitives";
@@ -33,54 +36,54 @@ const ShortlistContext = createContext<Shortlist | null>(null);
 
 /** Mount only for a signed-in student, with `key={userId}`: a different account starts from nothing. */
 export function UniversityShortlistProvider({ userId, children }: { userId: string; children: ReactNode }) {
-  const [items, setItems] = useState<SavedItem[]>();
-  const [failed, setFailed] = useState(false);
+  const list = useSavedItems();
+  const items = useMemo(() => (list?.status === "real" ? (list.data ?? []).filter((item) => item.entityType === "school") : undefined), [list]);
+  const [notTheirs, setNotTheirs] = useState(false);
+  const failed = notTheirs || Boolean(list && !items);
   const [busy, setBusy] = useState<string | null>(null);
-  const [message, setMessage] = useState<Shortlist["message"]>(null);
+  const [last, setLast] = useState<{ id: string; text: string; added?: boolean } | null>(null);
+  // What was added is said as it is now: it may have been sent, or removed elsewhere, since.
+  const message = useMemo(() => {
+    if (!last?.added) return last;
+    const item = findSaved(list, { entityType: "school", entityId: last.id });
+    return item ? { ...last, text: isOnlyOnDevice(item) ? SAVED_ON_DEVICE : last.text } : null;
+  }, [last, list]);
   const live = useRef(true);
   // A ref, not state: a second press can arrive before the next render.
   const working = useRef(false);
-  const changes = useRef(0);
   useEffect(() => {
     live.current = true;
     return () => { live.current = false; };
   }, []);
 
   const reload = useCallback(() => {
-    // A list read before a change began can be older than what is shown now.
-    const at = changes.current;
-    const show = (saved: DataState<SavedItem[]>) => {
-      if (!live.current || working.current || at !== changes.current) return;
-      const read = saved.status === "real";
-      setFailed(!read);
-      if (read) setItems((saved.data ?? []).filter((item) => item.entityType === "school"));
-    };
     void (async () => {
       try {
         // In a tab left open, the stored sign-in can be someone else's.
         await checkedWriteHeaders(userId);
-        show(await careerData.getSavedItems({ onLate: show }));
+        if (live.current) setNotTheirs(false);
+        await askSavedItems();
       } catch {
-        if (live.current) setFailed(true);
+        if (live.current) setNotTheirs(true);
       }
     })();
   }, [userId]);
   // Also when the student comes back from another page, where the list can have changed.
   useFocusEffect(useCallback(() => { reload(); }, [reload]));
 
-  const change = useCallback(async (id: string, run: () => Promise<{ status: string; meta?: { notice?: string } }>, apply: (now: SavedItem[]) => SavedItem[], done: string) => {
+  const change = useCallback(async (id: string, run: () => Promise<{ status: string; meta?: { notice?: string } }>, done: string, adds = false) => {
     if (working.current) return;
     working.current = true;
-    changes.current += 1;
     setBusy(id);
-    setMessage(null);
+    setLast(null);
+    let added = false;
     let text = "That was not saved. Try again.";
     try {
       await checkedWriteHeaders(userId);
       const result = await run();
       if (result.status === "real" || result.status === "pending") {
-        if (live.current) setItems((now) => apply(now ?? []));
-        text = result.status === "pending" ? result.meta?.notice ?? done : done;
+        added = adds;
+        text = result.status === "pending" && !adds ? result.meta?.notice ?? done : done;
       } else text = result.meta?.notice ?? text;
     } catch (error) {
       if (error instanceof SessionChangedError) text = FINISH_ERROR_SESSION_CHANGED;
@@ -88,21 +91,16 @@ export function UniversityShortlistProvider({ userId, children }: { userId: stri
       working.current = false;
       if (live.current) {
         setBusy(null);
-        setMessage({ id, text });
+        setLast({ id, text, added });
       }
     }
   }, [userId]);
 
   const add = useCallback((id: string, label: string) => {
-    let saved: SavedItem = { id: `local_school_${id}`, entityType: "school", entityId: id, label, createdAt: new Date().toISOString() };
-    void change(id, async () => {
-      const result = await careerData.saveItem("school", id, label);
-      if (result.data?.id) saved = result.data;
-      return result;
-    }, (now) => [...now.filter((item) => item.entityId !== id), saved], "Added to the universities you are considering. It is in My World too.");
+    void change(id, () => saveItem("school", id, label), "Added to the universities you are considering. It is in My World too.", true);
   }, [change]);
   const remove = useCallback((item: SavedItem) => {
-    void change(item.entityId, () => careerData.removeSavedItem(item.id), (now) => now.filter((entry) => entry.id !== item.id), "Removed from the universities you are considering.");
+    void change(item.entityId, () => removeSavedItem(item), "Removed from the universities you are considering.");
   }, [change]);
 
   const value = useMemo(() => ({ items, failed, busy, message, add, remove, reload }), [items, failed, busy, message, add, remove, reload]);
@@ -169,7 +167,7 @@ export function ConsideringList({ programmeId, schools, nameOf, onOpen }: {
       <Text style={[styles.body, { color: colors.textRole.secondary }]}>This is not a final choice. Keep as many as you like, or remove them all.</Text>
       {rows.map(({ item, schoolId }) => {
         const school = schools.find((entry) => entry.schoolId === schoolId);
-        const name = school ? nameOf(school) : item.label || "A saved university";
+        const name = school ? nameOf(school) : item.label || "A university";
         return (
           <View key={item.id} style={[styles.row, { borderColor: colors.borderRole.subtle, backgroundColor: colors.surface.raised }]}>
             <Text style={[styles.name, { color: colors.textRole.primary }]}>{name}</Text>

@@ -10,11 +10,11 @@ jest.mock("@/lib/careerData", () => ({ careerData: {
 } }));
 const mockHeld = jest.fn();
 const mockDrop = jest.fn();
-let mockFlushed: ((sent: Set<string>, refused: Set<string>) => void) | undefined;
+let mockChanged: (() => void) | undefined;
 jest.mock("@/lib/careerCache", () => ({
   heldGuidancePath: () => mockHeld(),
   dropRefusedWrite: (id: string) => mockDrop(id),
-  onQueueFlushed: (listener: typeof mockFlushed) => { mockFlushed = listener; return () => undefined; },
+  onWaitingChanged: (_endpoint: string, listener: () => void) => { mockChanged = listener; return () => undefined; },
 }));
 const mockInvalidate = jest.fn();
 jest.mock("@/components/careerIntelligence/GuidanceReportButton", () => ({ invalidateGuidancePathCache: () => mockInvalidate() }));
@@ -44,7 +44,7 @@ describe("HeldPathNotice", () => {
     await show();
     expect(screen.toJSON()).toBeNull();
     mockHeld.mockResolvedValue(HELD);
-    await act(async () => { mockFlushed?.(new Set(), new Set(["w1"])); });
+    await act(async () => { mockChanged?.(); });
     expect(screen.getByText("Choose which path to keep")).toBeTruthy();
     expect(onChanged).toHaveBeenCalled();
   });

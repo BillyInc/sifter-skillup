@@ -365,7 +365,7 @@
   },
   {
     "file": "src/screens/MyWorldScreen.tsx",
-    "contains": "Only on this device",
+    "contains": "notSavedYet(item) ??",
     "why": "#457: My World marks items that the account does not have yet"
   },
   {
@@ -564,8 +564,13 @@
     "why": "Home never calls choices saved while they are only on the device"
   },
   {
-    "file": "src/components/careerIntelligence/SaveButton.tsx",
-    "contains": "onlyHere ? \"Only on this device\"",
+    "file": "src/lib/savedItems.ts",
+    "contains": "notSavedYet(item) ? \"Only on this device\"",
     "why": "a save button says Saved only once the account has the item"
+  },
+  {
+    "file": "src/screens/saveStates.dom.test.tsx",
+    "contains": "every view says the same true thing at every step",
+    "why": "every place that shows a save is checked through one sequence"
   }
 ]
