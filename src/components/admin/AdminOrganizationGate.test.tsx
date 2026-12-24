@@ -3,6 +3,7 @@ import React, { useContext, useEffect } from "react";
 import { Text } from "react-native";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { ThemeProvider } from "@/theme";
+import * as careerCache from "@/lib/careerCache";
 import { AdminOrganizationContext } from "@/hooks/useAdminOrganization";
 import { AdminOrganizationGate, AdminOrganizationPage, AdminOrganizationProvider } from "./AdminOrganizationGate";
 
@@ -70,6 +71,26 @@ it("lets a person sign out from the failure", async () => {
   await settle();
   expect(mockSignOut).toHaveBeenCalledTimes(1);
   expect(mockReplace).toHaveBeenCalledWith("/(auth)/sign-in");
+});
+
+it("names what the account has not confirmed before signing out, and lets the person go", async () => {
+  const send = jest.spyOn(careerCache, "flushQueue").mockResolvedValue(0 as never);
+  const waits = jest.spyOn(careerCache, "unsentWork").mockResolvedValue({ saves: 1, removals: 0, notes: 0, guidance: false });
+  mockProfile.mockRejectedValue(new Error("offline"));
+  render(tree());
+  await settle();
+  expect(screen.queryByTestId("sign-out-warning")).toBeNull();
+  fireEvent.press(screen.getByText("Sign out"));
+  await settle();
+  expect(screen.getByTestId("sign-out-warning").props.children).toMatch(/^Not confirmed on your account yet: 1 saved item\./);
+  expect(mockSignOut).not.toHaveBeenCalled();
+  expect(send).toHaveBeenCalledTimes(1); // with a connection it can still be sent
+  send.mockRestore();
+  fireEvent.press(screen.getByText("Sign out anyway"));
+  await settle();
+  expect(mockSignOut).toHaveBeenCalledTimes(1);
+  expect(mockReplace).toHaveBeenCalledWith("/(auth)/sign-in");
+  waits.mockRestore();
 });
 
 it("without a seat, holds type-dependent pages and opens the ones every type shares", async () => {

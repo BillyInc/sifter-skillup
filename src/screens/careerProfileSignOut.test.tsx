@@ -7,9 +7,10 @@ import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { ThemeProvider } from "@/theme";
 
 const mockReplace = jest.fn();
+const mockPush = jest.fn();
 const mockSignOut = jest.fn();
 jest.mock("expo-router", () => ({
-  useRouter: () => ({ replace: mockReplace, push: jest.fn(), back: jest.fn(), canGoBack: () => false }),
+  useRouter: () => ({ replace: mockReplace, push: mockPush, back: jest.fn(), canGoBack: () => false }),
   useFocusEffect: (effect: () => void) => jest.requireActual("react").useEffect(effect, [effect]),
   Link: ({ children }: { children: React.ReactNode }) => children,
 }));
@@ -119,4 +120,36 @@ it("lets a guest end the guest session", async () => {
   await act(async () => { fireEvent.press(screen.getByRole("button", { name: /End guest session/ })); });
   expect(mockSignOut).toHaveBeenCalledTimes(1);
   expect(mockReplace).toHaveBeenCalledWith("/(auth)/sign-in");
+});
+
+describe("an administrator's profile", () => {
+  const link = () => screen.getByRole("button", { name: "Join or set up an organisation" });
+
+  it.each(["educator", "institution_admin"])("offers %s no starting point, and keeps the way to add an organisation", async (account_type) => {
+    mockUser = { ...account, account_type };
+    show();
+    expect(link()).toBeTruthy(); // it does not wait for a starting point
+    await flush();
+    expect(screen.getByText("This is an organisation account. Starting points are for student accounts.")).toBeTruthy();
+    expect(screen.queryByText(/your starting point|Start onboarding/i)).toBeNull();
+    mockPush.mockClear();
+    fireEvent.press(link());
+    expect(mockPush).toHaveBeenCalledWith("/(auth)/onboarding?restart=1");
+  });
+
+  it("does not show answers left from before the account became an organisation's", async () => {
+    (getStartingPoint as jest.Mock).mockResolvedValueOnce({ userType: "senior_secondary", ssClass: "ss2" });
+    mockUser = { ...account, account_type: "educator" };
+    show();
+    await flush();
+    expect(screen.queryByText("Update your starting point")).toBeNull();
+    expect(link()).toBeTruthy();
+  });
+
+  it("an organisation account that has not finished setup is still asked to", async () => {
+    mockUser = { ...account, account_type: "educator", onboarding_completed: false };
+    show();
+    await flush();
+    expect(screen.getByText("Start onboarding")).toBeTruthy();
+  });
 });

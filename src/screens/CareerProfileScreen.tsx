@@ -48,6 +48,7 @@ import type {
 } from "../types/onboarding";
 import { TEXT_MIN } from "@/theme/touchTarget";
 import { useAuth } from "@/hooks/useAuth";
+import { isAdminAccount, type AccountType } from "@/lib/accountType";
 import { useSignOutWarning } from "@/hooks/useSignOutWarning";
 import { AccountActionError } from "@/components/account/AccountActionError";
 import { getDisplayName } from "@/lib/displayName";
@@ -80,6 +81,8 @@ export default function CareerProfileScreen() {
   const [actionBusy, setActionBusy] = useState(false);
   const isGuest = user?.auth_provider === "guest";
   const { warning, mayLeave } = useSignOutWarning(signOutOpen);
+  // The setup page refuses these a starting point; it still adds an organisation.
+  const isAdministrator = user?.onboarding_completed === true && isAdminAccount(user.account_type as AccountType | undefined);
 
   const [profile, setProfile] = useState<StartingPointProfile | null>(null);
   // Whose starting point has been read. Until it is this user's, the card says
@@ -189,14 +192,18 @@ export default function CareerProfileScreen() {
         ) : null}
 
         {/*  Starting point  */}
-        <Section title="Your starting point">
+        <Section title={isAdministrator ? "Your organisation account" : "Your starting point"}>
           <View
             style={[
               styles.card,
               { backgroundColor: colors.surface.raised, borderColor: colors.borderRole.subtle },
             ]}
           >
-            {!profileLoaded ? (
+            {isAdministrator ? (
+              <Text style={[styles.cardBody, CompassFonts.bodyBold, { color: colors.textRole.secondary }]}>
+                This is an organisation account. Starting points are for student accounts.
+              </Text>
+            ) : !profileLoaded ? (
               <Text accessibilityLiveRegion="polite" style={[styles.cardBody, CompassFonts.bodyBold, { color: colors.textRole.secondary }]}>
                 {!profileSlow
                   ? "Loading your starting point\u2026"
@@ -220,14 +227,14 @@ export default function CareerProfileScreen() {
                   : "Tell us where you\u2019re starting from so we can tailor the domains, roles and Opportunities we show you."}
               </Text>
             )}
-            {profileLoaded || profileSlow ? <TouchableOpacity
+            {isAdministrator || profileLoaded || profileSlow ? <TouchableOpacity
               accessibilityRole="button"
               activeOpacity={0.7}
               onPress={() => router.push("/(auth)/onboarding?restart=1")}
               style={styles.linkBtn}
             >
               <Text style={[styles.linkText, CompassFonts.bodyBold, { color: colors.accentRole.action }]}>
-                {profile ? "Update your starting point" : user?.onboarding_completed ? "Set your starting point" : "Start onboarding"}
+                {isAdministrator ? "Join or set up an organisation" : profile ? "Update your starting point" : user?.onboarding_completed ? "Set your starting point" : "Start onboarding"}
               </Text>
             </TouchableOpacity> : null}
           </View>
