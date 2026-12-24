@@ -40,7 +40,11 @@ from collections import Counter
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 NS = uuid.UUID("5c1f7e00-0000-4000-8000-0000ca4ee401")  # same namespace as seeds
-NOW = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+# Set SUBJECT_OPTIONS_PARSED_AT to the committed timestamp to regenerate the seed
+# without touching rows whose rule did not change.
+NOW = os.environ.get("SUBJECT_OPTIONS_PARSED_AT") or time.strftime(
+    "%Y-%m-%dT%H:%M:%SZ", time.gmtime()
+)
 # All subject-requirement rows are parsed from the JAMB IBASS brochure. There
 # are no per-programme source pages, so provenance is this single canonical URL
 # (row-level detail lives in source_text). See §0.8 provisioning parity.

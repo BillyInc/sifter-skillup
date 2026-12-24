@@ -6,6 +6,8 @@ programme_mapping, school_programmes, programme_subject_requirements.
 Does NOT touch programme_domain (domain phase)."""
 import gzip, json, re, uuid, os
 
+from _jamb_canonical_names import canonical_keys, canonical_name, catalogue_names
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 NS = uuid.UUID("5c1f7e00-0000-4000-8000-0000ca4ee401")  # fixed namespace for this dataset
 def uid(*parts): return str(uuid.uuid5(NS, "|".join(parts)))
@@ -90,9 +92,12 @@ def waiver_exam_type(note):
         return "olevel"
     return "general"
 
+# Other source files can carry an earlier spelling of a catalogue name.
+_catalogue_names = catalogue_names()
+
 # JAMB-nuance skills profile (Step 3): jamb_name -> unioned skills across component programmes
 try:
-    nuance = load("jamb/jamb_skills_nuance.json")
+    nuance = canonical_keys(load("jamb/jamb_skills_nuance.json"), _catalogue_names)
 except FileNotFoundError:
     nuance = {}
 
@@ -752,7 +757,7 @@ if os.path.exists(_source_rules_path):
     _source_rules_report = json.load(open(_source_rules_path, encoding="utf-8"))
     _source_rows_seen = set()
     for _source_row in _source_rules_report.get("rows", []):
-        _jname = _source_row.get("jamb_name")
+        _jname = canonical_name(_source_row.get("jamb_name") or "", _catalogue_names)
         _jid = uid("jamb", _jname) if _jname else None
         if not _jid or _jid not in _seen_jids:
             continue
@@ -945,7 +950,7 @@ custom_link = {name: name for name in prog_id_by_name}
 seen_jids = set()
 programme_mapping_unresolved = []
 for x in pm["mappings"]:
-    jname = x["jamb_name"]; jid = uid("jamb", jname)
+    jname = canonical_name(x["jamb_name"], _catalogue_names); jid = uid("jamb", jname)
     if jid in seen_jids:   # programme_mapping has UNIQUE(jamb_programme_id)
         continue
     seen_jids.add(jid)
@@ -974,6 +979,72 @@ for x in pm["mappings"]:
         })
     rows["programme_mapping"].append(
         (uid("pm", jname), jid, pid, x["mapping_type"], x.get("mapping_note")))
+
+_missing_mapping_targets = seen_jids - {row[0] for row in rows["jamb_programmes"]}
+if _missing_mapping_targets:
+    raise SystemExit(
+        f"programme_mapping names {len(_missing_mapping_targets)} JAMB identities that no "
+        "offering file defines; record the spelling in jamb_name_aliases.json"
+    )
+
+# ── 4. one row per university requirement ───────────────────────
+# The database allows one exception per (offering, exam layer, text). The same
+# sentence can be printed in two brochure tables, so keep the first row and
+# record the other locators beside its own. Two rows may only be joined when the
+# structured rule is the same as well; anything else needs a source decision.
+def _option_semantics(exception_id):
+    """The rule attached to an exception, without ids or option labels."""
+    result = []
+    for option in rows["school_programme_subject_options"]:
+        if option[1] != exception_id:
+            continue
+        items = sorted(
+            tuple(str(value) for value in item[2:7])
+            for item in rows["school_programme_subject_option_items"]
+            if item[1] == option[0]
+        )
+        result.append((*map(str, option[5:7]), *map(str, option[8:12]), tuple(items)))
+    return sorted(result)
+
+
+_exceptions_by_key = {}
+for _row in rows["school_programme_requirement_exceptions"]:
+    _same_key = _exceptions_by_key.setdefault((_row[1], _row[4], _row[5]), [])
+    if all(_row[0] != _other[0] for _other in _same_key):
+        _same_key.append(_row)
+_merged_exceptions = {}
+_dropped_exception_ids = set()
+for _same_key in _exceptions_by_key.values():
+    if len(_same_key) == 1:
+        continue
+    _kept = _same_key[0]
+    _labels = [_kept[7]]
+    for _other in _same_key[1:]:
+        if _other[8] != _kept[8] or _option_semantics(_other[0]) != _option_semantics(_kept[0]):
+            raise SystemExit(f"one requirement text has two different rules: {_kept[7]} / {_other[7]}")
+        if _other[7] not in _labels:
+            _labels.append(_other[7])
+        _dropped_exception_ids.add(_other[0])
+    _merged_exceptions[_kept[0]] = (*_kept[:7], " || ".join(_labels), *_kept[8:])
+if _dropped_exception_ids:
+    rows["school_programme_requirement_exceptions"] = [
+        _merged_exceptions.get(_row[0], _row)
+        for _row in rows["school_programme_requirement_exceptions"]
+        if _row[0] not in _dropped_exception_ids
+    ]
+    _dropped_option_ids = {
+        _row[0] for _row in rows["school_programme_subject_options"]
+        if _row[1] in _dropped_exception_ids
+    }
+    rows["school_programme_subject_options"] = [
+        _row for _row in rows["school_programme_subject_options"]
+        if _row[0] not in _dropped_option_ids
+    ]
+    rows["school_programme_subject_option_items"] = [
+        _row for _row in rows["school_programme_subject_option_items"]
+        if _row[1] not in _dropped_option_ids
+    ]
+print(f"repeated university requirement rows joined: {len(_dropped_exception_ids)}")
 
 # ── emit SQL ────────────────────────────────────────────────────
 # A duplicated institution code in a brochure extraction must not produce two
