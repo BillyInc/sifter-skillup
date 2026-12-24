@@ -2,8 +2,13 @@
 
 The reading here is deliberately separate from the parser that builds the seed: it has
 its own subject names and looks only at the stored text, the option and its subjects.
+
+The generator keeps a rule only when ``_second_requirement_reader`` finds the same rule
+in the note's own text. The first tests below repeat that check on the committed seed.
 """
 
+import ast
+import json
 import re
 from collections import defaultdict
 from functools import lru_cache
@@ -12,14 +17,14 @@ import pytest
 
 from migrate import sqlio
 from routes import student_pipeline_routes as spr
-from tests.test_seed_load_integrity import _module, seed, seed_files
+from tests.test_seed_load_integrity import CAREER, _module, seed, seed_files
 
 SEED = "seed_career_pilot"
 EXCEPTIONS = "school_programme_requirement_exceptions"
 OPTIONS = "school_programme_subject_options"
 ITEM = re.compile(
     r"INSERT INTO school_programme_subject_option_items .*?SELECT '[^']+', '([^']+)', sc\.id, '(\w+)', "
-    r"(?:NULL|'([^']*)'), (?:NULL|(\d+)), (?:NULL|'[^']*') FROM subject_catalog sc WHERE sc\.code = '(\w+)'"
+    r"(?:NULL|'([^']*)'), (?:NULL|(\d+)), (?:NULL|'([^']*)') FROM subject_catalog sc WHERE sc\.code = '(\w+)'"
 )
 SUBJECTS = {
     "ENG": r"english(?: language)?",
@@ -51,11 +56,11 @@ def _text(value):
 
 @lru_cache(maxsize=None)
 def _options():
-    """(option, its exception, [(role, group, minimum, code)]) for every option."""
+    """(option, its exception, [(role, group, minimum, code, shared key)]) for every option."""
     items = defaultdict(list)
     for path in seed_files(SEED):
         for match in ITEM.finditer(sqlio.read_bytes(path).decode("utf-8-sig")):
-            items[match[1]].append((match[2], match[3], int(match[4] or 0), match[5]))
+            items[match[1]].append((match[2], match[3], int(match[4] or 0), match[6], match[5]))
     exceptions = {_text(row["id"]): row for row in seed(SEED)[EXCEPTIONS]}
     result = []
     for row in seed(SEED)[OPTIONS]:
@@ -81,14 +86,174 @@ def _passes(option):
     return set(re.findall(r"\w+", option["pass_required_codes"]))
 
 
+@lru_cache(maxsize=None)
+def _notes():
+    """{(programme, university): [every stored note]} with its rules in reader form."""
+    rows = seed(SEED)
+    programmes = {row["id"]: _text(row["jamb_name"]) for row in rows["jamb_programmes"]}
+    universities = {row["id"]: _text(row["name"]) for row in rows["schools"]}
+    remarks = {row["id"]: _text(row["remarks"]) for row in rows["school_programmes"]}
+    options = defaultdict(list)
+    for option, _, items in _options():
+        options[option["exception_id"]].append((
+            option["exam_type"], option["rule_scope"], option["min_required"],
+            option["condition_text"], json.loads(option["pass_required_codes"]),
+            [(code, role, group, minimum, shared) for role, group, minimum, code, shared in items],
+        ))
+    result = defaultdict(list)
+    for row in rows[EXCEPTIONS]:
+        result[programmes[row["jamb_programme_id"]], universities[row["school_id"]]].append({
+            "exam": _text(row["exam_type"]),
+            "text": _text(row["requirement_text"]),
+            "status": _text(row["parse_status"]),
+            "shown": remarks[row["school_programme_id"]],
+            "options": options[_text(row["id"])],
+        })
+    return result
+
+
+def _why_not(note, university):
+    parser = _module("_parse_subject_options")
+    return _module("_second_requirement_reader").why_not_confirmed(
+        note["text"], university, note["options"],
+        {"utme": parser.UTME_CODES, "olevel": parser.OLEVEL_CODES},
+    )
+
+
+def test_a_stored_rule_is_the_rule_both_readers_find():
+    stored = [(key, note) for key, notes in _notes().items() for note in notes if note["status"] == "parsed"]
+    assert len(stored) > 500
+    assert [(key, note["text"][:120], why) for key, note in stored if (why := _why_not(note, key[1]))] == []
+
+
+def test_every_other_note_that_may_state_a_requirement_is_held_and_shown():
+    no_rule = _module("_second_requirement_reader").states_no_rule
+    notes = [(key, note) for key, notes in _notes().items() for note in notes if note["status"] != "parsed"]
+    assert {note["status"] for _, note in notes} == {"needs_review", "not_subject_rule"}
+    assert [
+        (key, note["text"][:120]) for key, note in notes
+        if note["options"]
+        # The student sees the whole note, so its exam may not be the hidden Direct Entry route.
+        or note["status"] == "needs_review" and (note["exam"] == "direct_entry" or note["text"] not in note["shown"])
+        or note["status"] == "not_subject_rule" and not no_rule(note["text"])
+    ] == []
+
+
+def test_the_second_reader_shares_no_code_with_the_parser():
+    tree = ast.parse((CAREER / "_second_requirement_reader.py").read_text(encoding="utf-8"))
+    imported = {
+        name for node in ast.walk(tree) if isinstance(node, (ast.Import, ast.ImportFrom))
+        for name in ([node.module] if isinstance(node, ast.ImportFrom) else [alias.name for alias in node.names])
+    }
+    assert imported <= {"re", "typing", "collections"}
+
+
+# (programme, university, words of the note, stored state)
+READ_AGAIN = [
+    ("Biomedical Engineering", "ILORIN", "Accepts a) five (5)", "needs_review"),
+    ("International Studies and", "COVENANT", "one Science subject from Biology", "needs_review"),
+    ("Mathematics", "WESTERN-DEL", "Same as in Industrial Mathematics", "needs_review"),
+    ("Literature in English", "UNIHEZ", "A Pass in Mathematics is required", "needs_review"),
+    ("Political Science", "AAU", "Government and Mathematics are mandatory", "needs_review"),
+    ("Actuarial Science", "ESUTECH", "plus any Social Science subject", "needs_review"),
+    ("Actuarial Science", "UNN", "plus any Social Science subject", "needs_review"),
+    ("Actuarial Science", "OOU", "plus any Social Science subject", "needs_review"),
+    ("Fisheries", "OOU", "any other two (2) relevant subjects", "needs_review"),
+    ("Yoruba", "OAU", "three (3) subjects from Arts and/or", "needs_review"),
+    ("International Studies", "ABU", "preferably French or Arabic", "needs_review"),
+    ("Civil Law", "DELSU", "any other two (2) subjects in Art/Social Science", "parsed"),
+    ("Mathematics", "DELSU", "any two (2) of Physics, Chemistry, Biology and Further", "parsed"),
+    ("Yoruba", "OAU", "and any Arts subject", "parsed"),
+    ("Hausa", "TSUJ", "plus one other Arts subject", "parsed"),
+    ("Hausa", "YSU", "plus one other Arts subject", "parsed"),
+]
+
+
+@pytest.mark.parametrize("programme, university, words, status", READ_AGAIN)
+def test_notes_from_the_last_review(programme, university, words, status):
+    notes = [note for note in _notes()[programme, university] if words in note["text"]]
+    assert [note["status"] for note in notes] == [status]
+    assert bool(notes[0]["options"]) == (status == "parsed")
+
+
+@pytest.mark.parametrize("programme, university, words, exam, chosen, enough", [
+    # An open place takes a subject the rule lists, but one subject fills one place.
+    ("Fisheries", "OOU", "Biology or Agricultural Science", "olevel", "ENG MATH BIO AGRIC ECON", True),
+    ("Fisheries", "OOU", "Biology or Agricultural Science", "olevel", "ENG MATH BIO AGRIC", False),
+    ("Yoruba", "OAU", "and any Arts subject", "olevel", "ENG YOR LIT HIS CRS", True),
+    ("Hausa", "TSUJ", "plus one other Arts subject", "olevel", "HAU ENG LIT HIS CRS", True),
+    ("Hausa", "YSU", "plus one other Arts subject", "olevel", "HAU ENG MATH PHY CHEM", False),
+    ("Mathematics", "DELSU", "any two (2) of Physics, Chemistry, Biology and Further", "olevel", "ENG MATH PHY CHEM BIO", True),
+    ("Civil Law", "DELSU", "in Art/Social Science", "utme", "ENG LIT GOV ECON", True),
+    ("Civil Law", "DELSU", "in Art/Social Science", "utme", "ENG LIT GOV PHY", False),
+])
+def test_an_open_place_accepts_a_listed_subject_once(programme, university, words, exam, chosen, enough):
+    note = next(
+        note for note in _notes()[programme, university]
+        if words in note["text"] and note["status"] == "parsed" and any(rule[0] == exam for rule in note["options"])
+    )
+    _, scope, places, condition, passes, items = next(rule for rule in note["options"] if rule[0] == exam)
+    result = spr._evaluate_school_subject_option(
+        {"exam_type": exam, "rule_scope": scope, "min_required": places, "condition_text": condition,
+         "pass_required_codes": passes},
+        [{"requirement_role": role, "group_key": group, "min_from_group": minimum, "distinct_group_key": shared,
+          "subject_catalog": {"code": code, "name": code}} for code, role, group, minimum, shared in items],
+        {spr._normalise_subject(code) for code in chosen.split()},
+    )
+    assert result["passes"] is enough
+
+
+@pytest.mark.parametrize("text, reason", [
+    ("UTME SUBJECTS: Physics, Mathematics and Chemistry.", None),
+    ("Requires Physics, Mathematics and Chemistry.", "the exam is not stated"),
+    ("UTME SUBJECTS: BENIN requires Physics, Mathematics and Chemistry.", "another university"),
+    ("UTME SUBJECTS: Physics, Mathematics and Chemistry. Same as in Geology.", ""),
+    ("UTME SUBJECTS: Physics, Mathematics and Chemistry. Biology is compulsory.", ""),
+    ("UTME SUBJECTS: Physics, Mathematics and Chemistry or a relevant subject.", ""),
+    ("Women only. UTME SUBJECTS: Physics, Mathematics and Chemistry.", "a sentence without subjects"),
+])
+def test_a_note_agrees_only_when_all_of_it_is_read(text, reason):
+    items = [(code, "required", None, None, None) for code in ("PHY", "MATH", "CHEM")]
+    why = _module("_second_requirement_reader").why_not_confirmed(
+        text, "LAGOS", [("utme", "full", 3, "", [], items)], {"utme": {"PHY", "MATH", "CHEM", "BIO"}, "olevel": set()}
+    )
+    assert why is None if reason is None else why and reason in why
+
+
+@pytest.mark.parametrize("change", [
+    {"places": 4},
+    {"required": ("ENG", "MATH", "PHY")},
+    {"required": ("ENG",)},
+    {"passes": ["MATH"]},
+    {"first": [(code, "one_of", "a", 1, None) for code in ("GOV", "ECON")]},
+    {"first": [(code, "one_of", "a", 1, "k") for code in ("GOV", "HIS")]},
+    {"scope": "partial", "exam": "utme"},
+])
+def test_a_rule_that_differs_from_the_note_is_not_confirmed(change):
+    """The choice "Government or Economics" may also fill the open place, but one subject fills one place."""
+    text = "Requires five (5) 'O' Level credit passes in English Language, Mathematics, Government or Economics and any two (2) other subjects."
+    everything = {"ENG", "MATH", "GOV", "ECON", "HIS", "LIT"}
+
+    def why(exam="olevel", scope="full", places=5, required=("ENG", "MATH"), passes=(), first=None):
+        items = [(code, "required", None, None, None) for code in required]
+        items += first or [(code, "one_of", "a", 1, "k") for code in ("GOV", "ECON")]
+        items += [(code, "one_of", "b", 2, "k") for code in everything - {"ENG", "MATH"}]
+        return _module("_second_requirement_reader").why_not_confirmed(
+            text, "LAGOS", [(exam, scope, places, "", list(passes), items)], {"olevel": everything, "utme": set()}
+        )
+
+    assert why() is None
+    assert why(**change)
+
+
 def test_every_option_is_read_from_a_settled_requirement():
-    assert len(_options()) > 1500
+    assert len(_options()) > 550
     assert _show(row for row in _options() if row[1]["parse_status"] != "parsed") == []
 
 
 def test_an_olevel_option_comes_from_an_olevel_statement():
     rows = [row for row in _options() if row[2] and row[0]["exam_type"] == "olevel"]
-    assert len(rows) > 400
+    assert len(rows) > 300
     assert _show(
         row for row in rows
         if not OLEVEL_WORD.search(row[0]["source_text"])
@@ -99,7 +264,7 @@ def test_an_olevel_option_comes_from_an_olevel_statement():
 
 def test_a_utme_option_comes_from_a_utme_statement():
     rows = [row for row in _options() if row[2] and row[0]["exam_type"] == "utme"]
-    assert len(rows) > 400
+    assert len(rows) > 200
     assert _show(
         row for row in rows
         if re.search(r"credit|\bo\W{0,2}\s?level|\bssce?\b", row[0]["source_text"], re.I)
@@ -137,8 +302,8 @@ def test_the_places_in_an_option_add_up_to_its_minimum():
         option, _, items = row
         if not items:
             continue
-        groups = {group: minimum for role, group, minimum, _ in items if role != "required"}
-        required = {code for role, _, _, code in items if role == "required"} - _passes(option)
+        groups = {group: minimum for role, group, minimum, *_ in items if role != "required"}
+        required = {code for role, _, _, code, _ in items if role == "required"} - _passes(option)
         places = len(required) + sum(groups.values())
         if places != int(option["min_required"]) or (option["exam_type"] == "utme" and places > 3 + ("ENG" in required)):
             wrong.append(row)

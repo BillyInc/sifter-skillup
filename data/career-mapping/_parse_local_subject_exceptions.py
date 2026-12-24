@@ -900,6 +900,8 @@ def _normalized_note(note: str) -> str:
     text = text.replace("`", "")
     text = re.sub(r"(?<![A-Za-z0-9])['\"]?[O0]['\"]?\s*/?\s*Level\b", "O Level", text, flags=re.I)
     text = re.sub(r"\s*Heading continues past line \d+\.?", "", text)
+    # "Art/Social Science" names the Arts group, not the subject Fine Art.
+    text = re.sub(r"\bArt(?=\s*(?:/|\bor\b|\band\b)\s*Social\s+Science)", "Arts", text, flags=re.I)
     # The route label can follow the requirement: ``... [UTME SUBJECTS]``.
     return re.sub(
         r"\s*\[\s*(?:UTME(?:\s+SUBJECTS?)?|O\s*LEVEL|O/L)\s*\]\s*$",
@@ -1023,6 +1025,22 @@ def _close_the_list(text: str, result: dict) -> dict:
     return _held("rule_not_fully_structured") if len(named) > int(result["min_required"]) else result
 
 
+def _let_places_share_subjects(result: dict) -> dict:
+    """An open place also accepts a subject the rule lists, but uses it only once."""
+    allowed = OLEVEL_CODES if result["exam_type"] == "olevel" else LOCAL_UTME_CODES - {"ENG"}
+    required = {part[1] for part in result["parts"] if part[0] == "required"}
+    required -= set(result.get("pass_required_codes") or [])
+    parts = [
+        ("one_of", part[1], sorted(allowed - required), *part[3:])
+        if part[0] == "one_of" and len(part[2]) > (60 if result["exam_type"] == "olevel" else 16) else part
+        for part in result["parts"]
+    ]
+    pools = [set(part[2]) for part in parts if part[0] == "one_of"]
+    if len(set().union(*pools)) < sum(map(len, pools)):
+        parts = [(*part[:3], "distinct_subjects") if part[0] == "one_of" else part for part in parts]
+    return {**result, "parts": parts}
+
+
 def _parse_statement(note: str, baseline_text: str | list | None = None) -> dict:
     """Structure one statement and refuse a result that lost part of it."""
     text = _normalized_note(note)
@@ -1074,7 +1092,8 @@ def _parse_statement(note: str, baseline_text: str | list | None = None) -> dict
         text, result["parts"], result.get("pass_required_codes") or [], result["exam_type"]
     ):
         return _held("subject_not_represented")
-    return _close_the_list(text, result)
+    result = _close_the_list(text, result)
+    return _let_places_share_subjects(result) if result["status"] == "parsed" else result
 
 
 def _parse_statement_grammar(note: str, baseline_text: str | list | None = None) -> dict:
@@ -1634,18 +1653,18 @@ def _parse_statement_grammar(note: str, baseline_text: str | list | None = None)
         return {"status": "needs_review", "reason": "parser_error"}
 
     if re.search(r"\bother\b", body, re.I):
+        # "Other" leaves out the compulsory subjects, which fill their own places.
+        # A subject from an earlier choice may still be used, once.
         required_codes = {part[1] for part in parts if part[0] == "required"}
-        prior_group_codes: set[str] = set()
         normalized_parts = []
         for part in parts:
             if part[0] != "one_of":
                 normalized_parts.append(part)
                 continue
-            codes = sorted(set(part[2]) - required_codes - prior_group_codes)
+            codes = sorted(set(part[2]) - required_codes)
             if not codes or int(part[1]) > len(codes):
                 return {"status": "needs_review", "reason": "overlapping_other_groups"}
             normalized_parts.append((part[0], part[1], codes, *part[3:]))
-            prior_group_codes.update(codes)
         parts = normalized_parts
 
     return {

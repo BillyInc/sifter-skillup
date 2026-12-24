@@ -213,7 +213,7 @@ The Sociology matcher audit dated 2026-10-24 is
 It verifies 98 unique exact Sociology awarders and matching generated offering
 rows; a matchable national O-level rule with Mathematics recorded as a separate
 pass condition; a matchable UTME rule requiring three of the 15 listed Arts or
-Social Science subjects; 8 parsed university-specific full-rule examples; and the
+Social Science subjects; 8 parsed university-specific full-rule examples at that date; and the
 direct Sociology-to-Social-Sciences (D078) evidence link. Never infer a pass
 grade from subject selection, and do not treat IGBINEDION's 'as in' note as a
 a Sociology offering. This local audit does not prove that Supabase has been
@@ -591,11 +591,20 @@ existing view without reordering its columns.
 The committed `seed_career_pilot.sql.gz` contains 244 programme rows (237 CCMAS
 packages plus 7 custom/external rows), 690 institutions, 420 JAMB identities,
 8,116 university offerings, 2,718 requirement-source rows, 3,924 university
-exception rows and 1,648 structured university option rows. These counts, the
+exception rows and 615 structured university option rows. These counts, the
 row floors in `backend/migrate/manifest.toml` and the links between the files
 are checked by `backend/tests/test_seed_load_integrity.py`; change the seed, the
 floor and this paragraph together. Confirm the totals in Supabase after applying
 the seed; local generation is not deployment proof.
+
+A university note keeps a stored rule only when two separate readings of its own
+text agree. `data/career-mapping/_second_requirement_reader.py` shares no code with
+the parser; `_gen_seed.py` compares both and the backend tests repeat the check on
+the committed file. Of the 3,924 notes, 598 keep a rule, 2,153 are held
+(`needs_review`: no stored rule, the student reads the full note and "not
+confirmed") and 1,173 state no UTME or O-level rule. Never copy a rule from
+another programme into a note, and never loosen the second reader to win back a
+rule: confirm the wording with the source first.
 
 Direct Entry remains stored in the generated seed and database for a future
 polytechnic route. The current backend deliberately omits Direct Entry from

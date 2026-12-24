@@ -175,7 +175,7 @@ verify = []
 # Derived from seed_career_pilot.sql VALUES rows with distinct ids (ON CONFLICT (id), no DELETE/UPDATE in the file):
 # programmes 244, schools 690, jamb_programmes 420, programme_mapping 420, programme_subject_requirements 420,
 # jamb_programme_requirement_sources 2718, school_programmes 8116, school_programme_requirement_exceptions 3924,
-# school_programme_subject_options 1648. tests/test_seed_load_integrity.py recounts these from the committed file.
+# school_programme_subject_options 615. tests/test_seed_load_integrity.py recounts these from the committed file.
 # The exception and option floors were 4007 and 1911 for the 2026-10-24 seed, in which commit daea1df6 had restored 112
 # rows from the compressed jamb_subject_scoped_resolution_2026_10_08.json.gz. The plain file of 2026-12-14 replaced it
 # as the generator's input and leaves those rows out: 103 repeat the national rule, 9 were printed for one university.
@@ -192,7 +192,7 @@ verify_rows = [
   { table = "jamb_programme_requirement_sources", min_rows = 2718 },
   { table = "school_programmes", min_rows = 8116 },
   { table = "school_programme_requirement_exceptions", min_rows = 3924 },
-  { table = "school_programme_subject_options", min_rows = 1648 },
+  { table = "school_programme_subject_options", min_rows = 615 },
 ]
 source = "CLAUDE.md 'Canonical 2026-09-11 order'"
 

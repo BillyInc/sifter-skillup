@@ -32,6 +32,8 @@ school_programme_by_id = {}
 # ── 1. programmes: CCMAS canonical ──────────────────────────────
 import glob as _glob
 from _parse_local_subject_exceptions import parse_local_exception, represents_every_named_subject
+from _parse_subject_options import OLEVEL_CODES, UTME_CODES
+from _second_requirement_reader import states_no_rule, why_not_confirmed
 prog_id_by_code = {}          # ccmas_programme_code -> programme uuid (global; pilot bridge uses this)
 prog_id_by_disc_code = {}     # (discipline, code) -> uuid (new-discipline bridges use this)
 prog_id_by_disc_name = {}     # (discipline, name) -> uuid
@@ -281,14 +283,6 @@ def ingest_offerings(path, faculty, degree):
                 if waiver_layer == "direct_entry" and local_rule.get("status") != "not_subject_rule":
                     # The note also speaks to UTME candidates, so it stays visible.
                     waiver_layer = local_rule.get("exam_type") or "general"
-                baseline_field = {
-                    "utme": "utme_subjects",
-                    "olevel": "olevel_requirement",
-                }.get(waiver_layer)
-                if baseline_field and local_rule.get("reason") == "subject_substitution_requires_baseline":
-                    local_rule = parse_local_exception(
-                        note, baseline_text=pr.get(baseline_field), institution=nc
-                    )
                 exception_id = uid("spe", nc, jname, str(waiver_index), note)
                 programme_source = pr.get("source_verification") or {}
                 source_url = (
@@ -357,21 +351,6 @@ ingest_offerings("jamb/education_offerings.json", "Education", "B.Ed")
 # exception notes encountered above.
 rows["school_programmes"] = list(school_programme_by_id.values())
 
-# Resolve only contextual cross-references whose target programme and
-# university-scoped rule are both unambiguous.  A raw ``same as`` note is not
-# guessed from a similarly named programme; it inherits only one exact local
-# option from the same university and keeps the raw exception text as its
-# provenance.
-_jamb_names_by_lower = {str(row[1]).lower(): str(row[1]) for row in rows["jamb_programmes"]}
-_jamb_name_aliases = {
-    "accountancy": "accounting",
-    "political science and international relations": "political science",
-    "political science and public administration": "political science",
-    "business management": "business administration",
-}
-_local_options_by_exception = {
-    str(row[1]): row for row in rows["school_programme_subject_options"]
-}
 _local_items_by_option = {}
 for _item in rows["school_programme_subject_option_items"]:
     _local_items_by_option.setdefault(str(_item[1]), []).append(_item)
@@ -418,219 +397,6 @@ def _parsed_local_rule_signature(local_rule):
         int(local_rule.get("min_required") or 0), tuple(sorted(required)),
         tuple(sorted(grouped)), tuple(sorted(local_rule.get("pass_required_codes") or [])),
     )
-
-def _cross_reference_target(note):
-    m = re.search(
-        r"\b(?:same\s+as\s+in|same\s+as|as\s+in|as\s+for|applicable\s+to)\s+(?:the\s+)?"
-        r"([^.;]+)",
-        note or "",
-        re.I,
-    )
-    if not m:
-        return None
-    candidate = re.sub(r"\b(?:programme|program|requirements?)\b", "", m.group(1), flags=re.I)
-    candidate = re.sub(r"\s+", " ", candidate).strip(" :-").lower()
-    candidate = _jamb_name_aliases.get(candidate, candidate)
-    return _jamb_names_by_lower.get(candidate)
-
-_cross_refs_resolved = 0
-for _exception_index, _exception in enumerate(rows["school_programme_requirement_exceptions"]):
-    if _exception[8] != "needs_review":
-        continue
-    _parsed_ref = parse_local_exception(_exception[5])
-    if _parsed_ref.get("reason") != "cross_reference":
-        continue
-    _target_name = _cross_reference_target(_exception[5])
-    if not _target_name:
-        continue
-    _target_jid = uid("jamb", _target_name)
-    _target_options = [
-        option for option in rows["school_programme_subject_options"]
-        if str(option[3]) == str(_exception[2])
-        and str(option[4]) == _target_jid
-    ]
-    if _exception[4] in {"utme", "olevel"}:
-        _target_options = [option for option in _target_options if option[5] == _exception[4]]
-    _full_target_options = [option for option in _target_options if option[6] == "full"]
-    if _full_target_options:
-        _target_options = _full_target_options
-    else:
-        # A university may explicitly say "same as in [programme]" even
-        # though the referenced programme is not listed as an offering at
-        # that university. In that case, use the referenced programme's
-        # national layer as the source-backed baseline for this offering.
-        _national_requirement = next((
-            row for row in rows["programme_subject_requirements"]
-            if str(row[1]) == _target_jid
-        ), None)
-        _national_column = {"utme": 2, "olevel": 3}.get(_exception[4])
-        _baseline_text = (
-            _national_requirement[_national_column]
-            if _national_requirement and _national_column is not None
-            else None
-        )
-        if _baseline_text:
-            _baseline_note = str(_baseline_text)
-            if not re.search(r"\b(?:UTME|O\s*['’]?\s*Level|O/L|SSCE?|SSC)\b", _baseline_note, re.I):
-                _baseline_note = f"{_exception[4].upper()}: {_baseline_note}"
-            _national_rule = parse_local_exception(_baseline_note)
-            if (
-                _national_rule.get("status") == "parsed"
-                and _national_rule.get("rule_scope") == "full"
-                and _national_rule.get("exam_type") == _exception[4]
-            ):
-                _new_option_id = uid("school_subj_opt", _exception[0], _exception[4])
-                add_school_option(
-                    _new_option_id, _exception[:4],
-                    {**_national_rule, "rule_text": _baseline_text},
-                    f"Inherited national {_exception[4].upper()} requirement from {_target_name}",
-                )
-                rows["school_programme_requirement_exceptions"][_exception_index] = (
-                    *_exception[:8], "parsed"
-                )
-                _cross_refs_resolved += 1
-                continue
-        if not _target_options:
-            continue
-    # Multiple source rows may resolve to the same effective rule.  Deduplicate
-    # those by layer and item semantics, but retain one option for each exam
-    # layer when the reference genuinely supplies both UTME and O-level rules.
-    _unique_target_options = []
-    _seen_target_signatures = set()
-    for _target_option in _target_options:
-        _target_items = tuple(sorted(
-            tuple(str(value) for value in item[2:7])
-            for item in _local_items_by_option.get(str(_target_option[0]), [])
-        ))
-        _signature = (str(_target_option[5]), str(_target_option[6]), str(_target_option[8]), _target_items)
-        if _signature in _seen_target_signatures:
-            continue
-        _seen_target_signatures.add(_signature)
-        _unique_target_options.append(_target_option)
-    # An option holds one rule. When the referenced programme has several rules
-    # for a layer, or a statement still under review, its answer cannot be copied.
-    _target_layers = [option[5] for option in _unique_target_options]
-    if len(set(_target_layers)) != len(_target_layers) or any(
-        row[2] == _exception[2] and row[3] == _target_jid
-        and row[4] != "direct_entry" and row[8] == "needs_review"
-        for row in rows["school_programme_requirement_exceptions"]
-    ):
-        continue
-    for _target_option in _unique_target_options:
-        _new_option_id = uid("school_subj_opt", _exception[0], _target_option[5])
-        rows["school_programme_subject_options"].append(
-            (
-                _new_option_id,
-                _exception[0],
-                _exception[1],
-                _exception[2],
-                _exception[3],
-                _target_option[5],
-                _target_option[6],
-                f"Inherited university {_target_option[5].upper()} rule from {_target_name}",
-                _target_option[8],
-                _target_option[9],
-                _target_option[10],
-                _target_option[11],
-            )
-        )
-        for _item in _local_items_by_option.get(str(_target_option[0]), []):
-            rows["school_programme_subject_option_items"].append(
-                (
-                    uid("school_subj_item", _exception[0], _target_option[5], _item[2] or "required", _item[3]),
-                    _new_option_id,
-                    _item[2],
-                    _item[3],
-                    _item[4],
-                    _item[5],
-                    _item[6],
-                )
-            )
-    rows["school_programme_requirement_exceptions"][_exception_index] = (*_exception[:8], "parsed")
-    _cross_refs_resolved += 1
-print(f"university cross-references resolved: {_cross_refs_resolved}")
-
-# A standalone in-lieu note supplies only one side of a subject rule. When a
-# university's own full programme rule was inherited through an explicit
-# brochure cross-reference (or parsed from another exact source row), compose
-# the substitution into that rule. Keep it partial when zero or multiple
-# distinct baselines can support the replacement.
-_substitutions_composed = 0
-for _exception_index, _exception in enumerate(rows["school_programme_requirement_exceptions"]):
-    _substitution = parse_local_exception(_exception[5])
-    if _substitution.get("reason") != "subject_substitution_requires_baseline":
-        continue
-    _layer = _substitution.get("exam_type")
-    _local_options = [
-        option for option in rows["school_programme_subject_options"]
-        if str(option[1]) == str(_exception[0])
-        and option[5] == _layer
-        and option[6] == "partial"
-    ]
-    if not _local_options:
-        continue
-    _baselines = [
-        option for option in rows["school_programme_subject_options"]
-        if str(option[3]) == str(_exception[2])
-        and str(option[4]) == str(_exception[3])
-        and option[5] == _layer
-        and option[6] == "full"
-    ]
-    _composed_by_signature = {}
-    for _baseline in _baselines:
-        _composed = parse_local_exception(
-            _exception[5], baseline_text=_baseline[9]
-        )
-        if _composed.get("status") != "parsed" or _composed.get("rule_scope") != "full":
-            continue
-        _signature = (
-            int(_composed["min_required"]),
-            repr(_composed["parts"]),
-            tuple(_composed.get("pass_required_codes") or []),
-        )
-        _composed_by_signature.setdefault(_signature, _composed)
-    if len(_composed_by_signature) != 1:
-        continue
-    _composed = next(iter(_composed_by_signature.values()))
-    for _option in _local_options:
-        _option_index = rows["school_programme_subject_options"].index(_option)
-        rows["school_programme_subject_options"][_option_index] = (
-            *_option[:6], "full", _option[7], _composed["min_required"],
-            _composed["rule_text"], _composed.get("condition_text"),
-            json.dumps(_composed.get("pass_required_codes") or []),
-        )
-        _option_id = str(_option[0])
-        rows["school_programme_subject_option_items"] = [
-            item for item in rows["school_programme_subject_option_items"]
-            if str(item[1]) != _option_id
-        ]
-        _group_index = 0
-        for _part in _composed["parts"]:
-            if _part[0] == "required":
-                _codes = [_part[1]]
-                _role = "required"
-                _group_key = None
-                _group_min = None
-                _distinct_group = None
-            else:
-                _, _group_min, _codes, *_tail = _part
-                _role = "one_of"
-                _group_index += 1
-                _group_key = f"group_{_group_index}"
-                _distinct_group = _tail[0] if _tail else None
-            for _subject_code in _codes:
-                rows["school_programme_subject_option_items"].append(
-                    (
-                        uid("school_subj_item", _exception[0], _group_key or "required", _subject_code),
-                        _option[0], _subject_code, _role, _group_key,
-                        _group_min, _distinct_group,
-                    )
-                )
-    rows["school_programme_requirement_exceptions"][_exception_index] = (
-        *_exception[:8], "parsed"
-    )
-    _substitutions_composed += 1
-print(f"in-lieu substitutions composed with university programme rules: {_substitutions_composed}")
 
 # ── 2b. jamb/enrich overlay — richer per-programme requirements ─
 # 101 per-programme files (medical/agriculture/education/engineering/arts_hum)
@@ -984,7 +750,58 @@ if _missing_mapping_targets:
         "offering file defines; record the spelling in jamb_name_aliases.json"
     )
 
-# ── 4. one row per university requirement ───────────────────────
+# ── 4. two readings of every university note ─────────────────────
+# A stored rule is kept only when an independent reader finds the same exams,
+# subjects, choices, counts and open places in the note's own text. Every other
+# note that may state a requirement is held: it keeps no rule, the answer is
+# "not confirmed", and its full text is shown with the offering.
+_options_by_exception = {}
+for _option in rows["school_programme_subject_options"]:
+    _options_by_exception.setdefault(_option[1], {})[_option[0]] = _option
+_items_by_option = {}
+for _item in rows["school_programme_subject_option_items"]:
+    _items_by_option.setdefault(_item[1], []).append(_item[2:7])
+_institution_code_by_id = {school_id: code for code, school_id in rows["schools"].items()}
+_any_subject = {"utme": UTME_CODES, "olevel": OLEVEL_CODES}
+_confirmed_exception_ids = set()
+_held_by_the_gate = {"parsed": 0, "not_subject_rule": 0}
+for _index, _row in enumerate(rows["school_programme_requirement_exceptions"]):
+    _exception_id, _spid, _sid, _jid, _layer, _text, _file, _label, _status = _row
+    if _status == "parsed" and why_not_confirmed(
+        _text, _institution_code_by_id[_sid],
+        [
+            (_option[5], _option[6], _option[8], _option[10], json.loads(_option[11] or "[]"), _items_by_option.get(_option[0], []))
+            for _option in _options_by_exception.get(_exception_id, {}).values()
+        ],
+        _any_subject,
+    ) is None:
+        _confirmed_exception_ids.add(_exception_id)
+        continue
+    if _status == "not_subject_rule" and states_no_rule(_text):
+        continue
+    if _status in _held_by_the_gate:
+        _held_by_the_gate[_status] += 1
+    rows["school_programme_requirement_exceptions"][_index] = (
+        _exception_id, _spid, _sid, _jid, "general" if _layer == "direct_entry" else _layer,
+        _text, _file, _label, "needs_review",
+    )
+    _remarks = school_programme_by_id[_spid][6] or ""
+    if _text not in _remarks:
+        school_programme_by_id[_spid][6] = f"{_remarks} | {_text}" if _remarks else _text
+rows["school_programme_subject_options"] = [
+    _row for _row in rows["school_programme_subject_options"] if _row[1] in _confirmed_exception_ids
+]
+_confirmed_option_ids = {_row[0] for _row in rows["school_programme_subject_options"]}
+rows["school_programme_subject_option_items"] = [
+    _row for _row in rows["school_programme_subject_option_items"] if _row[1] in _confirmed_option_ids
+]
+print(
+    f"university notes read the same way twice: {len(_confirmed_exception_ids)}; "
+    f"held after the second reading: {_held_by_the_gate['parsed']} rules, "
+    f"{_held_by_the_gate['not_subject_rule']} notes stored as stating no rule"
+)
+
+# ── 5. one row per university requirement ───────────────────────
 # The database allows one exception per (offering, exam layer, text). The same
 # sentence can be printed in two brochure tables, so keep the first row and
 # record the other locators beside its own. Two rows may only be joined when the

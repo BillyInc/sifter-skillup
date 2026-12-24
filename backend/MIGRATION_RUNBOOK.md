@@ -94,11 +94,20 @@ Then apply the data files in exactly this order:
 `seed_career_pilot.sql` is the current generated programme/offering load. The
 committed seed contains 244 programme rows, 690
 institutions, 420 JAMB identities, 8,116 university offerings, 3,924
-university exception rows, 1,648 structured university option rows, and
-16,882 structured option items. It contains 98 exact Sociology university
+university exception rows, 615 structured university option rows, and
+9,916 structured option items. It contains 98 exact Sociology university
 offerings. These replace older counts in this runbook; the exact live counts
 must still be confirmed after deployment. Local generation is not proof that
 Supabase was seeded.
+
+A university note keeps a stored rule only when two separate readings of its own
+text agree. `data/career-mapping/_second_requirement_reader.py` shares no code with
+the parser; `_gen_seed.py` compares both and the backend tests repeat the check on
+the committed file. Of the 3,924 notes, 598 keep a rule, 2,153 are held
+(`needs_review`: no stored rule, the student reads the full note and "not
+confirmed") and 1,173 state no UTME or O-level rule. Never copy a rule from
+another programme into a note, and never loosen the second reader to win back a
+rule: confirm the wording with the source first.
 
 `seed_subject_options.sql` is a replacement transaction for the national
 matcher tables. Back up the affected tables before running it. Do not apply it
@@ -114,8 +123,8 @@ workaround. No extra SQL migration is required for that API filtering change.
 
 Do not treat a local seed count or a REST read as proof that SQL was applied.
 The pass-condition migration must be present before `seed_career_pilot.sql`;
-that seed now writes institution-scoped `pass_required_codes` for rules such as
-PLASU Sociology. The matcher requires the named subject and tells students to
+that seed writes institution-scoped `pass_required_codes` for rules that ask
+for a pass only. The matcher requires the named subject and tells students to
 verify its grade separately; subject selection never proves a pass.
 
 The current Sociology subject-matcher reconciliation is recorded in
@@ -126,9 +135,10 @@ institutions. The generated offering seed contains exactly those 98 Sociology
 offerings. Its national O-level rule is five SSC credits in Government or
 History, English Language and three other subjects, plus a separate pass in
 Mathematics. Its national UTME rule is three subjects from the 15 JAMB-listed
-Arts/Social Science choices. The 11 fully parsed university-specific rules
-remain additional checks for their named institutions, including the PLASU
-Mathematics-pass rule and Federal Kashere subject rules. The matcher checks
+Arts/Social Science choices. Five university-specific UTME rules (Covenant,
+Evangel, Federal Kashere, PLASU and Salem) are stored, but each of these
+universities also has a held note, so every university with its own Sociology
+requirement answers "not confirmed" for now. The matcher checks
 selected subjects, not grades. `IGBINEDION` is not in the exact Sociology
 awarder roster; its “as in” note is not treated as an offering. The local
 programme-domain evidence links Sociology directly to Social Sciences (D078)
@@ -142,10 +152,10 @@ seed fails, stop at that file and report the database error.
 ### New, empty database: complete order
 
 This is the only complete order for a database that holds nothing yet. It was
-loaded twice from an empty Postgres 16 with these files and the runner in
+loaded several times from an empty Postgres 16 with these files and the runner in
 `backend/migrate/`, with local stand-ins for the parts Supabase supplies (the
-`anon`, `authenticated` and `service_role` roles, `auth`, `storage` and
-`pg_cron`). That proves the files; it is not evidence about any live project.
+`anon`, `authenticated` and `service_role` roles, `auth`, `storage`, `pg_cron`
+and the `supabase_realtime` publication). That proves the files; it is not evidence about any live project.
 For a database that already holds data, use the preflight and apply only what is
 missing; never use this section.
 
@@ -329,8 +339,8 @@ Expected counts:
 | `subject_catalog` | 91 |
 | `jamb_programme_requirement_sources` | 2,718 |
 | `school_programme_requirement_exceptions` | 3,924 |
-| `school_programme_subject_options` | 1,648 |
-| `school_programme_subject_option_items` | 16,882 |
+| `school_programme_subject_options` | 615 |
+| `school_programme_subject_option_items` | 9,916 |
 | `programme_subject_requirements` | 420 |
 | `programme_subject_rule_records` | 1,260 |
 | `programme_subject_options` | 673 |
