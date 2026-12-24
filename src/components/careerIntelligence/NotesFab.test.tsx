@@ -119,4 +119,16 @@ describe("NotesFab", () => {
     expect(mockRefusedNote).not.toHaveBeenCalled();
     expect(screen.queryByText("Note saved.")).toBeNull();
   });
+
+  it("takes no more text while a note is being saved, which will empty the box", async () => {
+    let answer: (value: unknown) => void = () => undefined;
+    mockUpsertNote.mockImplementationOnce(() => new Promise((resolve) => { answer = resolve; }));
+    await open();
+    fireEvent.changeText(box(), "Idea");
+    await press(screen.getByText("Save note"));
+    expect(box().props.editable).toBe(false);
+    await act(async () => answer({ status: "error", data: null }));
+    expect(box().props.editable).toBe(true);
+    expect(box().props.value).toBe("Idea");
+  });
 });

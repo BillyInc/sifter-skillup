@@ -8,6 +8,7 @@ import { StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-nativ
 import { CompassFonts, FontSize, Radius, Spacing, useTheme } from '@/theme';
 import { TEXT_MIN } from '@/theme/touchTarget';
 import { API } from '@/lib/api';
+import { whileChanging } from '@/lib/careerCache';
 import { DISPLAY_NAME_MAX, getDisplayName, NAME_TO_SHOW_MAX, sanitizeNameToShow, supportsDisplayName, type NameSource } from '@/lib/displayName';
 
 export default function NameToShowField({
@@ -46,7 +47,7 @@ export default function NameToShowField({
     setBusy(true);
     setError(null);
     try {
-      await API.updateMe(useDisplayName ? { display_name: result.value } : { username: result.value });
+      await whileChanging("profile", () => API.updateMe(useDisplayName ? { display_name: result.value } : { username: result.value }));
       await onSaved();
       setEditing(false);
     } catch (e) {

@@ -8,7 +8,8 @@ const savedPaths: Record<string, unknown> = {};
 const mockGuidedOpen = jest.fn();
 type RouteAssertions = { learningFocus?: Array<{ routeKeys?: string[] }> };
 
-jest.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: { id: "student-1" } }) }));
+let mockUser: { id: string } | null = { id: "student-1" };
+jest.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: mockUser }) }));
 jest.mock("../../lib/careerData", () => ({
   careerData: {
     getGuidancePath: jest.fn(async () => ({ status: "real", data: { path: savedPaths.student ?? {} } })),
@@ -75,6 +76,18 @@ describe("GuidanceReportButton learning-focus interaction", () => {
     page.rerender(button(title));
     fireEvent.press(screen.getByRole("button", { name: "Selected" }));
     await waitFor(() => expect((savedPaths.student as Record<string, unknown>)[kind]).toEqual([]));
+  });
+
+  it.each([[true, "Could not save this choice. Try again."], [false, "Create an account to save this report path."]])("after an unexpected error says what fits (signed in: %s)", async (signedIn, text) => {
+    if (!signedIn) mockUser = null;
+    try {
+      jest.requireMock("../../lib/careerData").careerData.saveGuidancePath.mockRejectedValueOnce(new TypeError("unexpected"));
+      render(<ThemeProvider><GuidanceReportButton selection={{ kind: "domains", id: "D1", name: "One" }} /></ThemeProvider>);
+      await act(async () => { fireEvent.press(screen.getByRole("button", { name: "Select" })); });
+      expect(await screen.findByText(text)).toBeTruthy();
+    } finally {
+      mockUser = { id: "student-1" };
+    }
   });
 
   it("builds the next choice on one that is still waiting on this device", async () => {

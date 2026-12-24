@@ -10,6 +10,7 @@ import { DEVICE_OWNER_KEY, clearDeviceOwner, getDeviceOwner, recordDeviceOwner }
 import { getSavedSessionProfile } from "./sessionProfile";
 import { QUESTIONS_KEY, resolveJsStage } from "./beforeYouChoose";
 import { clearAllBrowseState } from "./browseSessionState";
+import { HOME_OPENED_PREFIX } from "./homeVisit";
 import { JS_INTERESTS_KEY, isJsUserType } from "./juniorSecondary";
 
 export async function clearLocalUserState(userId?: string | null): Promise<void> {
@@ -47,6 +48,7 @@ const ACCOUNT_DATA_PREFIXES = [
   "levelup:admin-explore:saved-searches:", // AdminExplorePage.tsx
   "@levelup_professional_stack_", // professionalStack.ts: a professional's self-described role/stack and goal, keyed by user id
   "@levelup_before_you_choose_", // beforeYouChoose.ts: resume marker and JS2 free-text questions (a minor's own words), keyed by user id
+  HOME_OPENED_PREFIX, // homeVisit.ts: that this account opened its Home here
 ] as const;
 
 export const DEVICE_USER_DATA_PREFIXES = [

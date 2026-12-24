@@ -1,6 +1,8 @@
 import React from "react";
+import { StyleSheet } from "react-native";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
-import { ThemeProvider } from "@/theme";
+import { DarkColors, LightColors, ThemeProvider } from "@/theme";
+import { contrastRatio } from "@/theme/contrast";
 
 const mockUseAuth = jest.fn();
 jest.mock("@/hooks/useAuth", () => ({ useAuth: () => mockUseAuth() }));
@@ -185,4 +187,40 @@ it("corrects the mark when a slow account answers after this device's copy was u
   const { onLate } = mockGetSavedItems.mock.calls[0][0];
   await act(async () => onLate({ status: "real", data: [{ id: "s1", entityType: "programme", entityId: "p-1" }] }));
   expect(screen.getByRole("button", { name: "Sociology, saved" })).toBeTruthy();
+});
+
+describe("SaveButton: what it looks like", () => {
+  const row = { entityType: "programme", entityId: "p-1" };
+  const look = async (data: object[], name: string, compact = true) => {
+    mockGetSavedItems.mockResolvedValue({ status: "real", data });
+    const view = setup({ compact });
+    const button = await screen.findByRole("button", { name });
+    const icon = button.findAll((node: { props: Record<string, unknown> }) => typeof node.props.name === "string" && node.props.size !== undefined)[0].props;
+    const { width, height, minHeight, borderWidth, backgroundColor, borderColor } = StyleSheet.flatten(button.props.style);
+    view.unmount();
+    return { width, height, minHeight, borderWidth, backgroundColor, borderColor, icon: icon.name, tint: icon.color };
+  };
+  const { action } = LightColors.accentRole;
+
+  it.each([true, false])("tells saved, only on this device and not saved apart without colour alone (compact: %s)", async (compact) => {
+    const none = await look([], "Sociology, save", compact);
+    const here = await look([{ id: "local_programme_p-1", ...row }], "Sociology, only on this device", compact);
+    const saved = await look([{ id: "s1", ...row }], "Sociology, saved", compact);
+    const outline = LightColors.surface.raised;
+    expect(none).toMatchObject({ backgroundColor: outline, borderColor: LightColors.borderRole.control, icon: "bookmark" });
+    expect(here).toMatchObject({ backgroundColor: outline, borderColor: action, icon: "smartphone", tint: action });
+    expect(saved).toMatchObject({ backgroundColor: action, borderColor: action, icon: "bookmark", tint: LightColors.textRole.inverse });
+    // The same size and border in every state, so nothing moves when it changes.
+    for (const state of [none, here, saved]) {
+      expect(state.borderWidth).toBe(1);
+      expect(state.minHeight).toBeGreaterThanOrEqual(44);
+      if (compact) expect([state.width, state.height]).toEqual([44, 44]);
+    }
+  });
+
+  it.each([["light", LightColors], ["dark", DarkColors]])("keeps every icon readable on its fill in the %s theme", (_name, colors) => {
+    expect(contrastRatio(colors.textRole.inverse, colors.accentRole.action)).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio(colors.accentRole.action, colors.surface.raised)).toBeGreaterThanOrEqual(3);
+    expect(contrastRatio(colors.textRole.secondary, colors.surface.raised)).toBeGreaterThanOrEqual(3);
+  });
 });

@@ -10,6 +10,7 @@ import { a11yState, SpacePressable } from '@/components/onboarding/a11y';
 import { CompassFonts, FontSize, Radius, Spacing, useTheme } from '@/theme';
 import { TEXT_MIN } from '@/theme/touchTarget';
 import { API } from '@/lib/api';
+import { whileChanging } from '@/lib/careerCache';
 import { AVATAR_PRESETS, avatarUrlForPreset, getAvatarPreset, isUploadedAvatar } from '@/lib/avatarPresets';
 import { AVATAR_GUIDANCE, AVATAR_PRIVACY_NOTE, pickAvatarPhoto, type PickedPhoto } from '@/lib/avatarUpload';
 import Avatar, { type AvatarUser } from './Avatar';
@@ -48,7 +49,7 @@ export default function AvatarPicker({
     setBusyId('photo');
     setError(null);
     try {
-      await API.uploadAvatar(pending.blob, pending.name);
+      await whileChanging("profile", () => API.uploadAvatar(pending.blob, pending.name));
       setPending(null);
       await onSaved();
     } catch (e) {
@@ -64,7 +65,7 @@ export default function AvatarPicker({
     setBusyId('remove');
     setError(null);
     try {
-      await API.removeAvatar();
+      await whileChanging("profile", () => API.removeAvatar());
       await onSaved();
     } catch {
       setError('Could not remove your photo. Try again.');
@@ -78,7 +79,7 @@ export default function AvatarPicker({
     setBusyId(id ?? 'default');
     setError(null);
     try {
-      await API.updateMe({ avatar_url: id ? avatarUrlForPreset(id) : null });
+      await whileChanging("profile", () => API.updateMe({ avatar_url: id ? avatarUrlForPreset(id) : null }));
       await onSaved();
     } catch {
       setError('Could not save your avatar. Check your connection and try again.');

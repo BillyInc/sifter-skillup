@@ -53,7 +53,7 @@ import { readFileSync } from "fs";
 import { join } from "path";
 import { harness, jwt } from "@/lib/testing/staleTabHarness";
 import type { CareerPlan, SavedPlan } from "../types/careerPlan";
-import { pendingWrites, setCareerCacheIdentity } from "./careerCache";
+import { pendingWrites, setCareerCacheIdentity, unsentWork } from "./careerCache";
 import { clearAllDeviceUserData, isCachedPlansKey } from "./localUserState";
 import { logger } from "./logger";
 import { cleanPlan, readPlanEntry } from "./planModel";
@@ -412,6 +412,18 @@ describe("update", () => {
     expect(await plansData.update("u1", base(), { toExplore: ["excel"] })).toMatchObject({ reason: "invalid" });
     expect(sent).toEqual([]);
   });
+});
+
+it.each<[string, () => Promise<unknown>]>([
+  ["create", () => plansData.create("u1", ID, planOf())],
+  ["update", () => plansData.update("u1", { id: ID, revision: 1, plan: planOf() } as SavedPlan, { title: "New" })],
+  ["remove", () => plansData.remove("u1", ID)],
+])("a %s is named before a sign-out until it was answered", async (_name, write) => {
+  replies.push("lost");
+  const result = write();
+  expect((await unsentWork())?.others).toEqual(["plan"]);
+  await result;
+  expect(await unsentWork()).toBeNull();
 });
 
 describe("remove", () => {

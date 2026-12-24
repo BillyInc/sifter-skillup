@@ -19,6 +19,7 @@ import {
 import Animated, { useSharedValue, useAnimatedStyle, withSpring, withSequence } from "react-native-reanimated";
 import { Feather } from "@expo/vector-icons";
 import { useTheme, Spacing, Radius, FontSize } from "../../theme";
+import { TOUCH_TARGET_MIN } from "../../theme/touchTarget";
 import { Spring, useReducedMotion } from "../../theme/motion";
 import type { SavedEntityType } from "../../types/career";
 import { useAuth } from "@/hooks/useAuth";
@@ -142,6 +143,13 @@ export function SaveButton({
 
   const text = !saved ? "Save" : busy || item ? saveWord(item, busy) : "Saved";
 
+  // Saved is a solid fill, unsaved an outline (Feather has no filled bookmark).
+  // One that waits here has an outline and the phone My World marks it with, so
+  // the three read apart without relying on hue.
+  const onlyHere = text === "Only on this device";
+  const filled = saved && !onlyHere;
+  const tint = filled ? colors.textRole.inverse : onlyHere ? colors.accentRole.action : colors.textRole.secondary;
+
   // Sent since that was said.
   const message = hint === SAVED_ON_DEVICE && text === "Saved" ? null : hint;
 
@@ -163,24 +171,22 @@ export function SaveButton({
             styles.btn,
             compact ? styles.btnCompact : styles.btnFull,
             {
-              // Saved is a solid fill, unsaved an outline: the two read apart
-              // without relying on hue alone (Feather has no filled bookmark).
-              backgroundColor: saved ? colors.accentRole.action : colors.surface.raised,
+              backgroundColor: filled ? colors.accentRole.action : colors.surface.raised,
               borderColor: saved ? colors.accentRole.action : colors.borderRole.control,
               opacity: busy ? 0.85 : 1,
             },
           ]}
         >
           <Feather
-            name="bookmark"
-            size={compact ? 16 : 15}
-            color={saved ? "#FFFFFF" : colors.textRole.secondary}
+            name={onlyHere ? "smartphone" : "bookmark"}
+            size={compact ? 18 : 15}
+            color={tint}
           />
           {!compact && (
             <Text
               style={[
                 styles.label,
-                { color: saved ? "#FFFFFF" : colors.textRole.secondary },
+                { color: tint },
               ]}
             >
               {text}
@@ -211,12 +217,12 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     gap: Spacing.sm,
-    borderWidth: StyleSheet.hairlineWidth,
+    borderWidth: 1,
     borderRadius: Radius.full,
-    minHeight: 44,
+    minHeight: TOUCH_TARGET_MIN,
   },
   btnFull: { paddingHorizontal: Spacing.lg, paddingVertical: Spacing.sm },
-  btnCompact: { width: 44, height: 44, borderRadius: Radius.full },
+  btnCompact: { width: TOUCH_TARGET_MIN, height: TOUCH_TARGET_MIN },
   label: { fontSize: FontSize.sm, fontWeight: "600" },
   hint: { fontSize: FontSize.sm, fontWeight: "600", maxWidth: 220 },
 });

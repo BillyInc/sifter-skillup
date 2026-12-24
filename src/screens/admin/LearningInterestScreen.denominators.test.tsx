@@ -135,7 +135,7 @@ it.each([[403, /opens for the owner, administrators, deans, HODs and counsellors
   expect(await screen.findByRole("alert")).toHaveTextContent(shown);
 });
 
-it.each([["none", /^Learner interest opens after your organisation is verified\. Send or check your proof in Verification\./], ["ready", /ask your organisation’s owner\.$/], ["error", /ask your organisation’s owner\.$/]] as const)("says what opens it to someone whose seat is: %s", async (seat, shown) => {
+it.each([["none", /^Learner interest opens after your organisation is verified, for its owner, administrators, deans, HODs and counsellors\. Send or check your proof in Verification\./], ["ready", /ask your organisation’s owner\.$/], ["error", /ask your organisation’s owner\.$/]] as const)("says what opens it to someone whose seat is: %s", async (seat, shown) => {
   (useAuth as jest.Mock).mockReturnValue({ user: {} });
   (API.getLearningInterestSchools as jest.Mock).mockRejectedValue(Object.assign(new Error("no"), { status: 403 }));
   render(<ThemeProvider><AdminOrganizationStatusContext.Provider value={seat}><LearningInterestScreen /></AdminOrganizationStatusContext.Provider></ThemeProvider>);
@@ -145,7 +145,8 @@ it.each([["none", /^Learner interest opens after your organisation is verified\.
 it.each([
   ["owner", "pending", /organisation is verified\. Send or check your proof in Verification\.$/],
   ["counsellor", "pending", /organisation is verified\. Its owner can check that in Verification\.$/],
-  [undefined, "pending", /organisation is verified\. Its owner can check that in Verification\.$/],
+  [undefined, "pending", /opens after your organisation is verified, for its owner.*We could not confirm your role\. If you should have access, ask your organisation’s owner\.$/],
+  [undefined, "verified", /^Learner interest opens for the owner.*We could not confirm your role\. If you should have access, ask your organisation’s owner\.$/],
   ["educator", "pending", /This account does not have that access.*ask your organisation’s owner\.$/],
   ["data_viewer", "pending", /This account does not have that access.*ask your organisation’s owner\.$/],
   ["educator", "verified", /ask your organisation’s owner\.$/],

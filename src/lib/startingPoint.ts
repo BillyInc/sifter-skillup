@@ -234,11 +234,12 @@ async function wasProfessional(userId: string): Promise<boolean> {
   }
 }
 
+/** Resolves false when the account did not take it, so it is kept only on this device. */
 export async function saveStartingPoint(
   profile: StartingPointProfile,
   userId?: string | null,
   headers?: Record<string, string>,
-): Promise<void> {
+): Promise<boolean> {
   const js = isJsUserType(profile.userType);
   // A JS student's interests stay on this device: they are not in the request
   // body or in the cached profile, only in their own device-only key.
@@ -283,6 +284,7 @@ export async function saveStartingPoint(
       // Best effort: the choice itself is already stored locally.
     }
   }
+  return serverSaved;
 }
 
 /**

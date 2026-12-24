@@ -22,7 +22,7 @@ import { Platform } from "react-native";
 import type { CareerPlan, PlanChanges, PlanEntry, SavedPlan } from "../types/careerPlan";
 import type { DataState } from "../types/career";
 import { request } from "./api";
-import { getCachedStale, setCached } from "./careerCache";
+import { getCachedStale, setCached, whileChanging } from "./careerCache";
 import { ApiError } from "./errors";
 import { isCachedPlansKey } from "./localUserState";
 import { FINISH_ERROR_SESSION_CHANGED, SessionChangedError, checkedWriteHeaders } from "./onboardingDraft";
@@ -393,4 +393,8 @@ async function remove(userId: string | null | undefined, id: string): Promise<{ 
   return { ok: true };
 }
 
-export const plansData = { list, create, update, remove };
+type Write<Args extends unknown[], T> = (...args: Args) => Promise<T>;
+/** The question before a sign-out names a plan until the account has answered. */
+const named = <Args extends unknown[], T>(write: Write<Args, T>): Write<Args, T> => (...args) => whileChanging("plan", () => write(...args));
+
+export const plansData = { list, create: named(create), update: named(update), remove: named(remove) };

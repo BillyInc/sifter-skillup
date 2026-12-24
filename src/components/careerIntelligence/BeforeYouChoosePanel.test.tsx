@@ -14,6 +14,10 @@ jest.mock("@react-native-async-storage/async-storage", () => ({
   },
 }));
 
+let mockParams: { before?: string } = {};
+const mockSetParams = jest.fn();
+jest.mock("expo-router", () => ({ useRouter: () => ({ setParams: mockSetParams }), useLocalSearchParams: () => mockParams }));
+
 import { ThemeProvider } from "@/theme";
 import { BeforeYouChoosePanel, type BeforeYouChooseActions } from "./BeforeYouChoosePanel";
 import { BeforeYouChooseHomeCard } from "./BeforeYouChooseHomeCard";
@@ -33,7 +37,7 @@ const open = async (stage: JsStage, a = actions(), userId = "u1") => {
 };
 const pressEntry = async (name: RegExp) => { fireEvent.press(screen.getByRole("button", { name })); await flush(); };
 
-beforeEach(() => { mockStore.clear(); resetHarness(jwt("u1")); });
+beforeEach(() => { mockParams = {}; mockSetParams.mockClear(); mockStore.clear(); resetHarness(jwt("u1")); });
 
 describe("BeforeYouChoosePanel stage copy", () => {
   it.each([
@@ -356,5 +360,45 @@ describe("device-only note and interests (JS)", () => {
     await flush();
     expect(screen.queryByText("Saved on this device only for now.")).toBeNull();
     expect(screen.queryByText(/Your interests/)).toBeNull();
+  });
+});
+
+describe("the link to the stream comparison", () => {
+  const panel = () => <ThemeProvider><BeforeYouChoosePanel stage="js3" userId="u1" actions={actions()} /></ThemeProvider>;
+  const heading = () => screen.queryByRole("header", { name: "Streams and programme requirements" });
+
+  it("opens it over an older choice, remembers it, and leaves the address", async () => {
+    await writeResume("u1", "js3", "field_i_like");
+    mockParams = { before: "compare_streams" };
+    render(panel());
+    await flush();
+    expect(heading()).toBeTruthy();
+    expect(screen.getByText(/Continue: Streams and programme requirements/)).toBeTruthy();
+    expect(mockSetParams).toHaveBeenCalledWith({ before: undefined });
+  });
+
+  it("works on an open page, gives way to the next choice, and works a second time", async () => {
+    const view = render(panel());
+    await flush();
+    expect(heading()).toBeNull();
+    for (let visit = 0; visit < 2; visit += 1) {
+      mockParams = { before: "compare_streams" };
+      view.rerender(panel());
+      await flush();
+      expect(heading()).toBeTruthy();
+      mockParams = {};
+      view.rerender(panel());
+      await pressEntry(/^A field I like/);
+      expect(heading()).toBeNull();
+    }
+  });
+
+  it("chooses nothing for any other value", async () => {
+    mockParams = { before: "admission" };
+    render(panel());
+    await flush();
+    expect(screen.queryByText("Different things, connected")).toBeNull();
+    expect(heading()).toBeNull();
+    expect(mockSetParams).not.toHaveBeenCalled();
   });
 });

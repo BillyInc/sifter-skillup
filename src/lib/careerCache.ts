@@ -20,6 +20,7 @@ import { Buffer } from "@craftzdog/react-native-buffer";
 import { API_BASE, API } from "./api";
 import { getOrCreateDeviceId } from "./deviceId";
 import { SessionChangedError, checkedWriteHeaders } from "./onboardingDraft";
+import { localSavedId } from "./personalRows";
 import { endpointFamily, evictOldestNonValuableFirst, isUserDataEndpoint } from "./queueValue";
 
 const CACHE_PREFIX = "@sifter_career_cache_v2_";
@@ -205,7 +206,8 @@ async function dropOtherAccounts(): Promise<void> {
     const foreign = (await AsyncStorage.getAllKeys()).filter(
       (key) => [QUEUE_PREFIX, CACHE_PREFIX, KEY_PREFIX].some((p) => key.startsWith(p) && !(own && key.startsWith(p + own))),
     );
-    if (foreign.length) await AsyncStorage.multiRemove(foreign);
+    // Not in the middle of a flush taking a sent change out of a queue, which would write it back.
+    if (foreign.length) await withQueueMutationLock(() => AsyncStorage.multiRemove(foreign));
   } catch {}
 }
 
@@ -218,7 +220,7 @@ export async function clearCareerCacheUserState(options: { keepUnsent?: boolean 
     const remove = keys.filter((key) =>
       Boolean(namespace && (key.startsWith(`${CACHE_PREFIX}${namespace}_`) || (!options.keepUnsent && key === `${QUEUE_PREFIX}${namespace}`))),
     );
-    if (remove.length) await AsyncStorage.multiRemove(remove);
+    if (remove.length) await withQueueMutationLock(() => AsyncStorage.multiRemove(remove)); // as in dropOtherAccounts
   } catch {}
   if (keyStorageKey && !options.keepUnsent) {
     try {
@@ -266,7 +268,8 @@ export async function setCached<T>(key: string, value: T, ttlMs: number): Promis
   if (!storageKey) return;
   try {
     const encrypted = await encryptJson({ value, ts: Date.now(), ttl: ttlMs }, storageKey);
-    if (!encrypted) return;
+    // Nobody is signed in any more, or somebody else is: leave nothing behind.
+    if (!encrypted || cacheStorageKey(key) !== storageKey) return;
     await AsyncStorage.setItem(storageKey, encrypted);
     if (key === SAVED_CACHE_KEY) savesChanged();
   } catch {}
@@ -301,6 +304,8 @@ export interface WriteOp {
    * One may have reached the server although its reply was lost.
    */
   replaced?: string[];
+  /** Removal of a saved item only: which item it is (see localSavedId), when this device knows. */
+  item?: string;
 }
 
 /** The account a write belongs to, taken when it starts so a switch cannot move it. */
@@ -350,7 +355,7 @@ function isLegacyKeepEndpoint(endpoint: string): boolean {
   return isUserDataEndpoint(endpoint);
 }
 
-export type QueuableOp = Omit<WriteOp, "id" | "createdAt"> & { createdAt?: number };
+export type QueuableOp = Omit<WriteOp, "id" | "createdAt"> & { id?: string; createdAt?: number };
 
 /**
  * One account's stored queue. A flush holds on to the one it started with, so
@@ -380,7 +385,7 @@ async function saveQueue(queue: WriteOp[], store?: QueueStore): Promise<boolean>
   if (!storageKey) return false;
   try {
     const encrypted = await encryptJson(queue, storageKey, store?.key);
-    if (!encrypted) return false;
+    if (!encrypted || (!store && queueStorageKey() !== storageKey)) return false;
     await AsyncStorage.setItem(storageKey, encrypted);
     savesChanged();
     return true;
@@ -406,13 +411,15 @@ export async function queueWrite(
   });
 }
 
+export const newWriteId = (): string => `w_${Date.now()}_${Math.random().toString(36).slice(2)}`;
+
 /** Call inside the mutation lock, with the account whose queue `existing` is. */
 async function appendToQueue(existing: WriteOp[], op: QueuableOp, account: CareerAccount): Promise<WriteOp & { queued: boolean }> {
   requireIdentity(account); // it may have changed while the queue was read
   const entry: WriteOp = {
     ...op,
     ownerUserId: op.ownerUserId || account.userId,
-    id: `w_${Date.now()}_${Math.random().toString(36).slice(2)}`,
+    id: op.id ?? newWriteId(),
     createdAt: op.createdAt ?? Date.now(),
   };
   const queue = [...existing, entry];
@@ -425,7 +432,7 @@ async function appendToQueue(existing: WriteOp[], op: QueuableOp, account: Caree
 }
 
 const SAVED_ENDPOINT = "/api/career/saved";
-const isSavedItemWrite = (op: WriteOp) => endpointFamily(op.endpoint) === SAVED_ENDPOINT;
+const isSavedItemWrite = (op: Pick<WriteOp, "endpoint">) => endpointFamily(op.endpoint) === SAVED_ENDPOINT;
 
 /** This account's saves and removals of items that are not on the server yet, oldest first. */
 export async function waitingSavedWrites(): Promise<WriteOp[]> {
@@ -440,7 +447,14 @@ export interface UnsentWork {
   notes: number;
   /** Choices, not only the step the learner is on. */
   guidance: boolean;
+  // Only ever sent directly, never queued. Absent when there are none.
+  noteEdits?: number;
+  noteDeletions?: number;
+  versionDeletions?: number;
+  others?: OtherChange[];
 }
+
+export type OtherChange = "profile" | "grade" | "collection" | "plan" | "subscription";
 
 const SAVE_MARKS = ["resume", "snapshotId", "createdAt", "updatedAt", "keptAs", "reportPathContext"];
 
@@ -451,26 +465,87 @@ function guidanceChoices(path: PathRecord | undefined): string {
   return comparable(PATH_KEYS.map((key) => (isEmpty(choices[key]) ? null : choices[key])));
 }
 
-/** The same for two writes that save, or that remove, one item. */
-function savedItemKey(op: WriteOp): string {
-  const body = op.body as { entityType?: string; entityId?: string } | undefined;
-  return op.method === "DELETE" ? op.endpoint : JSON.stringify([body?.entityType, body?.entityId]);
+/** The same for two writes about one item. */
+function savedItemKey(op: Change): string {
+  return op.method === "DELETE" ? op.item ?? op.endpoint : localSavedId(op.body as { entityType: string; entityId: string });
 }
 
-/** Counts it, including what was set aside for the learner. Null when there is none. */
+/** The same for two notes on one item. A note that belongs to none is always one more. */
+function noteKey(op: Change): string | undefined {
+  const { id, entityType, entityId } = (op.body ?? {}) as Partial<NotePayload> & { id?: string };
+  if (op.method === "DELETE") return op.item;
+  return id ?? (entityId ? JSON.stringify([entityType, entityId]) : op.id);
+}
+const isNoteEdit = (op: Change) => Boolean((op.body as { id?: string } | undefined)?.id);
+
+/** What is about to be written: all that is needed to name it. A path has no body until it was read and changed. */
+type Change = Pick<WriteOp, "endpoint" | "method" | "body" | "item"> & { id?: string; createdAt?: number; other?: OtherChange };
+
+/** The changes made in this tab that have no answer yet, from the press on. */
+let unanswered: { namespace: string | null; change: Change }[] = [];
+
+/** Run what a press started. Until it ends, the question before a sign-out names the change. */
+export async function whileUnanswered<T>(change: Change, write: () => Promise<T>): Promise<T> {
+  const entry = { namespace: activeNamespace(), change };
+  unanswered.push(entry);
+  savesChanged();
+  try {
+    return await write();
+  } finally {
+    unanswered = unanswered.filter((other) => other !== entry);
+    savesChanged();
+  }
+}
+
+/** The same for a guidance choice, from before the path is read or an earlier choice is done. `mine`: not a student's. */
+export function whileChoosing<T>(mine: boolean, write: () => Promise<T>): Promise<T> {
+  return mine ? whileUnanswered({ endpoint: GUIDANCE_ENDPOINT, method: "PUT" }, write) : write();
+}
+
+/** The same for a change that is only ever sent directly. */
+export function whileChanging<T>(other: OtherChange, write: () => Promise<T>): Promise<T> {
+  return whileUnanswered({ endpoint: "", method: "PUT", other }, write);
+}
+
+/** What waits in the queue, including what was set aside for the learner. Null when there is none. */
+export async function queuedWork(): Promise<UnsentWork | null> {
+  return countWork(await ownQueue());
+}
+
+/** The same with what has no answer yet. A change that is in both is one change. */
 export async function unsentWork(): Promise<UnsentWork | null> {
-  const own = (await withQueueMutationLock(() => loadQueue())).filter((op) => (op.ownerUserId ?? activeUserId) === activeUserId);
-  const saved = own.filter(isSavedItemWrite);
-  // Saving or removing one item twice is still one item.
-  const items = (method: WriteOp["method"]) => new Set(saved.filter((op) => op.method === method).map(savedItemKey)).size;
-  const paths = own.filter(isGuidancePut).map((op) => (op.body as GuidancePayload).path);
+  // First, so that one which goes to the queue meanwhile is not missed.
+  const pressed = unanswered.filter((entry) => entry.namespace === activeNamespace()).map((entry) => entry.change);
+  return countWork([...(await ownQueue()), ...pressed]);
+}
+
+async function ownQueue(): Promise<WriteOp[]> {
+  return (await withQueueMutationLock(() => loadQueue())).filter((op) => (op.ownerUserId ?? activeUserId) === activeUserId);
+}
+
+async function countWork(own: Change[]): Promise<UnsentWork | null> {
+  // Saving or removing one item twice is still one item, and the last press counts, in whichever tab it was.
+  const pressed = own.filter(isSavedItemWrite).sort((a, b) => (a.createdAt ?? 0) - (b.createdAt ?? 0));
+  const saved = [...new Map(pressed.map((op) => [savedItemKey(op), op.method])).values()];
+  const items = (method: WriteOp["method"]) => saved.filter((last) => last === method).length;
+  // Of one note too, only the last press counts.
+  const notes = [...new Map(own.filter((op) => endpointFamily(op.endpoint) === NOTES_ENDPOINT).map((op) => [noteKey(op), op])).values()];
+  const noteDeletions = notes.filter((op) => op.method === "DELETE").length;
+  const noteEdits = notes.filter(isNoteEdit).length;
+  const others = [...new Set(own.flatMap((op) => op.other ?? []))];
+  const puts = own.filter(isGuidancePut);
+  const paths = puts.flatMap((op) => (op.body ? [(op.body as GuidancePayload).path] : []));
   const known = paths.length ? (await lastKnownGuidance())?.data?.path : undefined;
   const knownVersions = new Set(versionsOf(known ?? {}).map((entry) => entry.snapshotId));
   const work = {
     saves: items("POST"),
     removals: items("DELETE"),
-    notes: own.filter((op) => endpointFamily(op.endpoint) === NOTES_ENDPOINT).length,
-    guidance: paths.some((path) => versionsOf(path).some((entry) => !knownVersions.has(entry.snapshotId)) || guidanceChoices(path) !== guidanceChoices(known)),
+    notes: notes.length - noteEdits - noteDeletions,
+    noteEdits: noteEdits || undefined,
+    noteDeletions: noteDeletions || undefined,
+    versionDeletions: new Set(own.filter((op) => op.method === "DELETE" && endpointFamily(op.endpoint) === GUIDANCE_ENDPOINT).map((op) => op.endpoint)).size || undefined,
+    guidance: paths.length < puts.length || paths.some((path) => versionsOf(path).some((entry) => !knownVersions.has(entry.snapshotId)) || guidanceChoices(path) !== guidanceChoices(known)),
+    others: others.length ? others : undefined,
   };
   return Object.values(work).some(Boolean) ? work : null;
 }
@@ -600,7 +675,7 @@ interface GuidancePayload {
  * The cache only ever holds the account's path. One that is waiting is read from
  * the queue, so it is shown for as long as it waits, however old the cache is.
  */
-const isGuidancePut = (op: WriteOp) => op.endpoint === GUIDANCE_ENDPOINT && op.method === "PUT";
+const isGuidancePut = (op: Pick<WriteOp, "endpoint" | "method">) => op.endpoint === GUIDANCE_ENDPOINT && op.method === "PUT";
 const isWaitingPath = (op: WriteOp) => isGuidancePut(op) && !op.refused;
 const isOwnWaitingPath = (op: WriteOp) => isWaitingPath(op) && (op.ownerUserId ?? activeUserId) === activeUserId;
 
@@ -855,7 +930,7 @@ export async function dropRefusedWrite(id: string): Promise<void> {
  * same item replaces the one still waiting instead of adding another. Saving
  * the same text again keeps the waiting one as it is, but tries a refused one anew.
  */
-export async function queueNote(payload: NotePayload, account?: CareerAccount | null): Promise<{ id: string }> {
+export async function queueNote(payload: NotePayload, account?: CareerAccount | null, id?: string): Promise<{ id: string }> {
   const { entityType, entityId, body } = payload;
   return withQueueMutationLock(async () => {
     const owner = requireIdentity(account);
@@ -864,7 +939,7 @@ export async function queueNote(payload: NotePayload, account?: CareerAccount | 
     if (waiting.length === 1 && !waiting[0].refused && (waiting[0].body as NotePayload).body === body) return waiting[0];
     return appendToQueue(
       queue.filter((op) => !waiting.includes(op)),
-      { endpoint: NOTES_ENDPOINT, method: "POST", body: payload },
+      { id, endpoint: NOTES_ENDPOINT, method: "POST", body: payload },
       owner,
     );
   });
@@ -921,6 +996,28 @@ export function flushQueue(): Promise<number> {
   waitingFlush = next;
   flushTail = next.catch(() => undefined);
   return next;
+}
+
+/** What became of one queued write. Neither: it still waits, or another tab sent it. */
+export interface Settled {
+  sent: boolean;
+  refused: boolean;
+  /** The account's answer to a sent guidance path. */
+  path?: GuidanceState;
+}
+const settleListeners = new Set<(id: string, settled: Settled) => void>();
+const settled = (id: string, outcome: Settled) => [...settleListeners].forEach((listener) => listener(id, outcome));
+
+/** Flush, and answer as soon as this write has left the queue or was refused: the rest may take much longer. */
+export function flushUntilSettled(id: string): Promise<Settled> {
+  return new Promise((resolve) => {
+    const listener = (which: string, outcome: Settled) => { if (which === id) resolve(outcome); };
+    settleListeners.add(listener);
+    void flushQueue().catch(() => 0).then(() => {
+      settleListeners.delete(listener);
+      resolve({ sent: false, refused: false });
+    });
+  });
 }
 
 interface Reply {
@@ -984,18 +1081,23 @@ async function runFlush(sentIds: Set<string>, refusedIds: Set<string>, paths: Ma
   // Queue writes may arrive while HTTP replay is in flight. Remove only the
   // operations this pass actually consumed; never overwrite newly queued
   // work with the stale snapshot loaded before the requests.
-  const removeConsumed = () =>
-    withQueueMutationLock(async () => {
+  // Called after each confirmed change, so that one is neither named as
+  // unconfirmed nor sent again if the page closes or a later request fails.
+  const removeConsumed = async () => {
+    await withQueueMutationLock(async () => {
       const current = await loadQueue(store);
       const remaining = current.filter((op) => !consumedIds.has(op.id));
       if (remaining.length !== current.length) await saveQueue(remaining, store);
     });
+    consumedIds.forEach((id) => settled(id, { sent: sentIds.has(id), refused: false, path: paths.get(id) }));
+  };
   const markRefused = (id: string) =>
     withQueueMutationLock(async () => {
       refusedIds.add(id);
       const current = await loadQueue(store);
       const setAside = current.find((op) => op.id === id);
-      const isPath = Boolean(setAside && isGuidancePut(setAside));
+      if (!setAside) return; // removed meanwhile, for example by a sign-out
+      const isPath = isGuidancePut(setAside);
       await saveQueue(
         current
           // One path is set aside at a time: the newest.
@@ -1003,7 +1105,7 @@ async function runFlush(sentIds: Set<string>, refusedIds: Set<string>, paths: Ma
           .map((op) => (op.id === id ? { ...op, refused: true } : op)),
         store,
       );
-    });
+    }).then(() => settled(id, { sent: false, refused: true }));
   // Older builds queued every path save. Only an owner's last one counts.
   const lastPath = new Map<string | undefined, string>();
   queue.filter(isWaitingPath).forEach((op) => lastPath.set(op.ownerUserId ?? account.userId, op.id));
@@ -1072,6 +1174,7 @@ async function runFlush(sentIds: Set<string>, refusedIds: Set<string>, paths: Ma
             consumedIds.add(op.id);
             sentIds.add(op.id);
             paths.set(op.id, saved);
+            await removeConsumed();
             continue;
           }
           if (!mayReplace(op, saved.data)) {
@@ -1127,13 +1230,12 @@ async function runFlush(sentIds: Set<string>, refusedIds: Set<string>, paths: Ma
           flushed += 1;
           consumedIds.add(op.id);
           if (res.ok) sentIds.add(op.id);
-          // A note sent twice becomes two notes, so forget it at once in case
-          // the page closes during the next request.
-          if (isNote) await removeConsumed();
           if (isPath && res.ok && reply?.data) {
             paths.set(op.id, reply.data as GuidanceState);
+            // First, so that the path is always in one of the two.
             await cacheGuidance(account, reply.data as GuidanceState);
           }
+          await removeConsumed();
         } else if (res.status === 401 || res.status === 403) {
           break;
         } else if (!isSaved) {

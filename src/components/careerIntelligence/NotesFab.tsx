@@ -182,7 +182,8 @@ export function NotesFab({ entityType = "global", entityId }: NotesFabProps) {
                 placeholder="Jot something down…"
                 placeholderTextColor={colors.textMuted}
                 multiline
-                editable={!isGuest}
+                // Saving empties the box: nothing may be typed into it until then.
+                editable={!isGuest && !busy}
                 autoFocus={!isGuest && Platform.OS !== "web"}
                 textAlignVertical="top"
               />

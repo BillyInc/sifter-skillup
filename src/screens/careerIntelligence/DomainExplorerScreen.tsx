@@ -20,7 +20,7 @@ import {
   TouchableOpacity,
   type DimensionValue,
 } from "react-native";
-import { useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { Feather } from "@expo/vector-icons";
 import {
   DataStateView,
@@ -60,7 +60,11 @@ export function DomainExplorerScreen({ intent = "explore" }: { intent?: "explore
   const { user } = useAuth();
   const isGuest = !user || user.auth_provider === "guest";
   const [filter, setFilter] = useState("");
-  const [activeFilter, setActiveFilter] = useState<FilterKey>("all");
+  // The address holds the chosen field, so a link opens the list on that field
+  // and Back or a refresh keeps it.
+  const { field } = useLocalSearchParams<{ field?: string | string[] }>();
+  const askedField = ((Array.isArray(field) ? field[0] : field) ?? "").trim().toLowerCase();
+  const setActiveFilter = (key: FilterKey) => router.setParams({ field: key === "all" ? undefined : key });
   const [state, setState] = useState<DataState<DomainClusterGroup[]>>(() =>
     pending<DomainClusterGroup[]>("Loading domains..."),
   );
@@ -113,6 +117,10 @@ export function DomainExplorerScreen({ intent = "explore" }: { intent?: "explore
     () => (state.data ?? []).some((g) => g.domains.some((d) => d.eliteFlag)),
     [state],
   );
+  // A name the catalogue does not have shows the full list.
+  const activeFilter: FilterKey =
+    clusterKeys.find((key) => key.toLowerCase() === askedField) ??
+    (askedField === "elite" && hasElite ? "elite" : "all");
   const filtered = useMemo(() => {
     if (!state.data) return state;
     let data = state.data;
@@ -179,7 +187,7 @@ export function DomainExplorerScreen({ intent = "explore" }: { intent?: "explore
           { color: colors.textRole.muted },
         ]}
       >
-        EXPLORE
+        {intent === "build" ? "BUILD" : "EXPLORE"}
       </Text>
       <Text
         accessibilityRole="header"
@@ -239,6 +247,21 @@ export function DomainExplorerScreen({ intent = "explore" }: { intent?: "explore
         ))}
       </ScrollView>
 
+      {activeFilter !== "all" ? (
+        <View style={styles.fieldNote}>
+          <Text style={[styles.fieldNoteText, { color: colors.textRole.secondary }]}>
+            Showing {activeFilter === "elite" ? "Elite" : activeFilter} only.
+          </Text>
+          <TouchableOpacity accessibilityRole="button" onPress={() => setActiveFilter("all")} style={styles.guestAction}>
+            <Text style={[styles.guestActionText, { color: colors.accentRole.action }]}>Show all fields</Text>
+          </TouchableOpacity>
+        </View>
+      ) : askedField && clusterKeys.length ? (
+        <Text style={[styles.fieldNoteText, { color: colors.textRole.secondary }]}>
+          That field is not in the list right now, so all fields are shown.
+        </Text>
+      ) : null}
+
       <DataStateView state={filtered} empty={(g) => g.length === 0} spinnerOnPending={!filtered.data} onRetry={loadDomains}>
         {(groups) => (
           <View style={styles.masonry}>
@@ -279,7 +302,7 @@ export function DomainExplorerScreen({ intent = "explore" }: { intent?: "explore
                           {g.domains.length} domain
                           {g.domains.length === 1 ? "" : "s"}
                         </Text>
-                        <Text style={[styles.clusterDescription, { color: colors.textRole.secondary }]}>Explore the domains, skills and roles inside this field.</Text>
+                        <Text style={[styles.clusterDescription, { color: colors.textRole.secondary }]}>{intent === "build" ? "Open a domain to see what people build in it." : "Explore the domains, skills and roles inside this field."}</Text>
                       </View>
                     </View>
 
@@ -416,6 +439,8 @@ const styles = StyleSheet.create({
   },
   guestAction: { minHeight: 44, justifyContent: "center", alignSelf: "flex-start", paddingVertical: Spacing.xs },
   guestActionText: { fontSize: FontSize.md, ...CompassFonts.bodySemibold },
+  fieldNote: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: Spacing.md },
+  fieldNoteText: { fontSize: FontSize.md, lineHeight: FontSize.md * 1.5 },
   scroll: {
     paddingVertical: Spacing.lg,
     paddingHorizontal: Spacing.md,
