@@ -1,10 +1,13 @@
-"""Which organisations may bring in people: invite staff, add students, issue claim codes.
+"""Which organisations may bring in people, and who may set up another organisation.
+
+Bringing in people: invite staff, add students, issue claim codes.
 
 ``schools.verification_status`` is unverified, claimed, pending, verified,
 rejected or suspended. A reviewer turned the last two away, so they are closed.
 Every other value, and a row from before the column existed, is open.
 """
 
+from dataclasses import dataclass
 from typing import Optional
 
 from fastapi import HTTPException
@@ -35,3 +38,100 @@ def refuse_if_closed(school: Optional[dict]) -> None:
     status = school.get("verification_status")
     if not status_is_open(status):
         raise HTTPException(status_code=409, detail=CLOSED_REASONS[status])
+
+
+# ── Who may set up or claim another organisation ─────────────────────────────
+
+# The seats that speak for an organisation.
+OWNER_LEVEL_ROLES = frozenset({"owner", "institution_admin", "admin"})
+UNTIL_CLEARED = (
+    "so this account cannot set up or claim another organisation, or become an owner of one, "
+    "until the Sifter team clears it"
+)
+REGISTRATION_NOT_CHECKED = "We could not check your organisations, so nothing was saved. Please try again."
+
+
+@dataclass(frozen=True)
+class RegistrationHold:
+    """Why this person cannot set up another organisation yet."""
+
+    school_id: str
+    status: str  # rejected | suspended | pending (under review after a rejection)
+    organisation: str
+    speaks_for_it: bool  # an active owner-level seat, not a claim that waits
+
+    def message(self, *, can_send_document: bool) -> str:
+        name = self.organisation or "your organisation"
+        if self.status == "suspended":
+            return f"{name} is suspended, {UNTIL_CLEARED}. Message the Sifter team to ask what to do next."
+        if self.status == "pending":
+            return (
+                f"A document for {name} was not accepted, and the Sifter team has not verified the organisation since, "
+                f"{UNTIL_CLEARED}. You can message the Sifter team to ask about it."
+            )
+        following = (
+            "Send another document in Verification, or message the Sifter team."
+            if can_send_document
+            else "Message the Sifter team to ask what to do next."
+        )
+        return f"The verification of {name} was not accepted, {UNTIL_CLEARED}. {following}"
+
+
+def _owner_level(seat: dict) -> bool:
+    """An active owner-level seat, or a claim that waits (staff never have a waiting seat)."""
+    status = seat.get("seat_status")
+    if status == "invited":
+        return True
+    return status in (None, "active") and seat.get("role") in OWNER_LEVEL_ROLES
+
+
+def _rejected_before(svc, school_id: str, user_id: str, claimant: bool) -> bool:
+    """Whether the last document the Sifter team decided on for this organisation was rejected.
+
+    Read for an organisation under review. Only documents from the people who
+    speak for it now count, or for a waiting claim, that person's own.
+    """
+    senders = {user_id}
+    if not claimant:
+        members = svc.table("institution_members").select("*").eq("school_id", school_id).execute().data or []
+        senders |= {m["user_id"] for m in members if _owner_level(m) and m.get("seat_status") != "invited"}
+    sent = (
+        svc.table("institution_verification_submissions")
+        .select("submitted_by, status, submitted_at")
+        .eq("school_id", school_id)
+        .in_("status", ["approved", "rejected"])
+        .execute()
+        .data
+        or []
+    )
+    decided = [s for s in sent if s.get("submitted_by") in senders]
+    return bool(decided) and max(decided, key=lambda s: str(s.get("submitted_at") or ""))["status"] == "rejected"
+
+
+def registration_hold(svc, user_id: str, *, apart_from: Optional[str] = None) -> Optional[RegistrationHold]:
+    """The organisation that keeps this person from setting up another one, or None.
+
+    Decided by the person's own seats, never by their account type. A new
+    document does not clear a rejection; the Sifter team's approval does.
+    ``apart_from`` leaves one organisation out: the one being joined. Raises
+    when something could not be read.
+    """
+    seats = svc.table("institution_members").select("*").eq("user_id", user_id).execute().data or []
+    held = {s["school_id"]: s for s in seats if _owner_level(s) and s.get("school_id") != apart_from}
+    if not held:
+        return None
+    rows = svc.table("schools").select("*").in_("id", list(held)).execute().data or []
+    schools = {row["id"]: row for row in rows}
+    if set(held) - set(schools):
+        raise LookupError("an organisation row could not be read")
+    holds = []
+    for school_id, seat in held.items():
+        status = schools[school_id].get("verification_status")
+        claimant = seat.get("seat_status") == "invited"
+        if not status_is_open(status) or (
+            status == "pending" and _rejected_before(svc, school_id, user_id, claimant)
+        ):
+            name = (schools[school_id].get("official_name") or schools[school_id].get("name") or "").strip()
+            holds.append(RegistrationHold(school_id, status, name, speaks_for_it=not claimant))
+    # Name the one that a new document cannot help first.
+    return min(holds, key=lambda h: ("suspended", "rejected", "pending").index(h.status), default=None)

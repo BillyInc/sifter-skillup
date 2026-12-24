@@ -21,7 +21,7 @@ import { SifterButton } from "@/components/ui";
 import { useAuth } from "@/hooks/useAuth";
 import { API } from "@/lib/api";
 import { saveEducatorProfile } from "@/lib/educatorProfile";
-import { setLocalAccountType } from "@/lib/accountType";
+import { isAdminAccount, setLocalAccountType } from "@/lib/accountType";
 import { adminData } from "@/lib/adminData";
 import { shouldRestoreEducatorDraft } from "@/lib/educatorOnboardingFlow";
 import { adminHomeForProfile } from "@/lib/adminAudience";
@@ -44,6 +44,7 @@ import {
 import { LiveAdmissionSearchField } from "@/components/onboarding/LiveAdmissionSearchField";
 import { OnboardingBackGuard } from "@/components/onboarding/OnboardingBackGuard";
 import { InvitationJoin } from "@/components/onboarding/InvitationJoin";
+import { RegistrationHoldNotice, useRegistrationHold } from "@/components/admin/RegistrationHoldNotice";
 import { featureFlags } from "@/lib/featureFlags";
 import LocalLegalNotice from "@/components/LocalLegalNotice";
 
@@ -157,6 +158,7 @@ export default function EducatorOnboarding({
   const [checkingAccess, setCheckingAccess] = useState(false);
   const [finishing, setFinishing] = useState(false);
   const [finishError, setFinishError] = useState<string | null>(null);
+  const { hold, readAgain } = useRegistrationHold(user?.id);
   const finishErrorRef = useRef<Text | null>(null);
   const accessErrorRef = useRef<Text | null>(null);
   // Announce and focus a failed finish so keyboard and screen-reader users land on it.
@@ -447,6 +449,8 @@ export default function EducatorOnboarding({
       profile.accountType = verification.data.accountType ?? accountType;
       await openAs(profile);
     } catch (e) {
+      // The answer may be that this account cannot set one up: offer the way on.
+      await readAgain();
       setFinishError(
         e instanceof SessionChangedError
           ? FINISH_ERROR_SESSION_CHANGED
@@ -457,6 +461,21 @@ export default function EducatorOnboarding({
     }
   };
 
+  const checkAgain = async () => {
+    setFinishError(null);
+    await readAgain();
+  };
+  // What was typed stays in the form and its draft, and shows again once the hold ends.
+  const holdNotice = hold ? (
+    <RegistrationHoldNotice
+      hold={hold}
+      opensAdminPages={user?.onboarding_completed === true && isAdminAccount(user.account_type as AccountType | undefined)}
+      email={ADMIN_ACCESS_REQUEST_EMAIL}
+      onCheckAgain={checkAgain}
+      titleRef={finishErrorRef}
+    />
+  ) : null;
+  const shownStep = hold && step < 4 ? 1 : step;
   const roleOptions = orgType ? ROLES_FOR[orgType] : [];
 
   return (
@@ -467,12 +486,13 @@ export default function EducatorOnboarding({
       showsVerticalScrollIndicator={false}
     >
       <OnboardingBackGuard />
-      <Stepper step={step} total={4} onBack={step > 1 ? back : onBackToChoices} />
+      <Stepper step={shownStep} total={4} onBack={shownStep > 1 ? back : onBackToChoices} />
 
       {/* Step 1: Your organisation */}
-      {step === 1 ? (
+      {shownStep === 1 ? (
         <View style={{ gap: Spacing.md }}>
           <InvitationJoin key={user?.id ?? "anonymous"} user={user} onJoined={openJoined} />
+          {holdNotice ?? <>
           <Text style={[styles.title, { color: colors.text }]}>
             Your organisation
           </Text>
@@ -551,11 +571,12 @@ export default function EducatorOnboarding({
             size="lg"
             fullWidth
           />
+          </>}
         </View>
       ) : null}
 
       {/* Step 2: Verify your institution */}
-      {step === 2 ? (
+      {shownStep === 2 ? (
         <View style={{ gap: Spacing.lg }}>
           <Text style={[styles.title, { color: colors.text }]}>
             Enter admin access code
@@ -632,7 +653,7 @@ export default function EducatorOnboarding({
       ) : null}
 
       {/* Step 3: Verify your institution */}
-      {step === 3 ? (
+      {shownStep === 3 ? (
         <View style={{ gap: Spacing.lg }}>
           <LocalLegalNotice audience="institution" />
           <Text style={[styles.title, { color: colors.text }]}>
@@ -726,7 +747,9 @@ export default function EducatorOnboarding({
             ) : null}
           </View>
 
-          {finishError ? (
+          {holdNotice}
+
+          {finishError && !hold ? (
             <Text
               ref={finishErrorRef}
               accessibilityRole="alert"
@@ -738,7 +761,7 @@ export default function EducatorOnboarding({
             </Text>
           ) : null}
 
-          <SifterButton
+          {hold ? null : <SifterButton
             label="Send my claim"
             onPress={finish}
             loading={finishing}
@@ -747,7 +770,7 @@ export default function EducatorOnboarding({
             color={colors.accentRole.action}
             size="lg"
             fullWidth
-          />
+          />}
         </View>
       ) : null}
     </ScrollView>

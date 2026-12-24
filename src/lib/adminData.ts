@@ -58,6 +58,13 @@ export interface VerificationProofMeta {
   reviewNote?: string | null;
 }
 
+/** Whether this account may set up another organisation; `reason` says why not. */
+export interface RegistrationAnswer {
+  allowed: boolean;
+  reason: string | null;
+  canSendDocument: boolean;
+}
+
 function toVerificationProof(raw: any): VerificationProofMeta | null {
   if (!raw) return null;
   return {
@@ -142,6 +149,17 @@ export const adminData = {
       return proof.status === "rejected" ? "proof-rejected" : "proof-sent";
     } catch (error) {
       return (error as { status?: number } | null)?.status === 409 ? "none" : "unknown";
+    }
+  },
+
+  /** Null when it could not be read: the server checks again on submit. */
+  async getMyRegistration(headers?: Record<string, string>): Promise<RegistrationAnswer | null> {
+    try {
+      const answer = await request<Partial<RegistrationAnswer> | null>("/api/institutions/me/registration", headers ? { headers } : {});
+      if (typeof answer?.allowed !== "boolean") return null;
+      return { allowed: answer.allowed, reason: answer.reason ?? null, canSendDocument: answer.canSendDocument === true };
+    } catch {
+      return null;
     }
   },
 

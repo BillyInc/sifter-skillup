@@ -1498,7 +1498,9 @@ from routes.plans_routes import router as plans_router
 app.include_router(plans_router)
 
 from routes.institutions_routes import router as institutions_router
-app.include_router(institutions_router)
+from routes.organisation_registration_routes import registration_gate, router as organisation_registration_router
+app.include_router(institutions_router, dependencies=[Depends(registration_gate)])
+app.include_router(organisation_registration_router)
 
 from routes.provisioning_routes import router as provisioning_router
 app.include_router(provisioning_router)
