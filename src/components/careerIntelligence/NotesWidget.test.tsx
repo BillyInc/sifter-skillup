@@ -334,6 +334,23 @@ describe("NotesWidget", () => {
     expect(isDisabled(saveButton(/./))).toBe(true);
   });
 
+  it("a look for one item's waiting note that ends late does not turn Save on for another", async () => {
+    const look = deferred<unknown>();
+    const view = await setup();
+    mockUpsertNote.mockResolvedValueOnce({ status: "pending", data: null });
+    mockQueuedNote.mockReturnValueOnce(look.promise);
+    fireEvent.changeText(input(), "About o1");
+    await save();
+    view.rerender(tree("o2"));
+    await act(async () => {});
+    mockUpsertNote.mockReturnValue(deferred<unknown>().promise);
+    fireEvent.changeText(input(), "About o2");
+    await save();
+    await act(async () => { look.resolve(null); });
+    expect(screen.getByText("Saving…")).toBeTruthy();
+    expect(isDisabled(saveButton(/./))).toBe(true);
+  });
+
   it("says nothing about an item's note once another item is shown", async () => {
     const gate = deferred<unknown>();
     mockUpsertNote.mockReturnValue(gate.promise);
