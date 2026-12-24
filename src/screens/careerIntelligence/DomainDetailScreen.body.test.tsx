@@ -129,6 +129,41 @@ describe("domain page for fields other than Social Sciences", () => {
     expect(pageText()).not.toContain("You can still open an area above");
   });
 
+  it("lists the roles of a field without areas, and opens one", async () => {
+    await open(domain({ subgroups: [], roles: [{ key: "D001|b", name: "senior role", tier: "senior" }, { key: "D001|a", name: "starter role", tier: "entry" }, { key: "D001|c", name: "held role", guidanceAvailable: false }] }));
+    expect(screen.getByRole("header", { name: "Roles in this field" })).toBeTruthy();
+    expect(pageText().indexOf("Starter Role")).toBeLessThan(pageText().indexOf("Senior Role"));
+    expect(screen.queryByText("Held Role")).toBeNull();
+    expect(screen.queryByText("Choose a focused area")).toBeNull();
+    expect(screen.queryByText(/before choosing an area/)).toBeNull();
+    fireEvent.press(screen.getByRole("button", { name: /Starter Role/ }));
+    expect(mockRouter.push).toHaveBeenLastCalledWith(expect.stringContaining("/role/D001|a"));
+  });
+
+  it("draws the overview only when there is something in it", async () => {
+    (careerData.getDomainV2ForStudent as jest.Mock).mockResolvedValue({ status: "real", data: domain({ description: "" }) });
+    render(<ThemeProvider><DomainDetailScreen domainId="D001" /></ThemeProvider>);
+    await screen.findByText("Choose a focused area");
+    expect(screen.queryByText(/^Understand Test Domain/)).toBeNull();
+    screen.unmount();
+    await open(domain());
+    expect(screen.getByText(/^Understand Test Domain/)).toBeTruthy();
+  });
+
+  it("beside areas, lists only the roles no area leads to", async () => {
+    await open(domain({ roles: [{ key: "D001|a", name: "area role", subgroupId: "a1" }, { key: "D001|b", name: "field role" }] }));
+    expect(screen.getByText("Other roles in this field")).toBeTruthy();
+    expect(screen.getByText("Field Role")).toBeTruthy();
+    expect(screen.queryByText("Area Role")).toBeNull();
+  });
+
+  it("shows a long role list in part, with a button for the rest", async () => {
+    await open(domain({ subgroups: [], roles: Array.from({ length: 20 }, (_, i) => ({ key: `D001|r${i}`, name: `role ${i}` })) }));
+    expect(screen.getAllByText("Explore role →")).toHaveLength(12);
+    fireEvent.press(screen.getByRole("button", { name: "Show all 20 roles" }));
+    expect(screen.getAllByText("Explore role →")).toHaveLength(20);
+  });
+
   it("shows only the sections that have items, including optional items without a display band", async () => {
     await open(domain({ contextItems: [
       item("Foundation Skill"),

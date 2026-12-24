@@ -159,8 +159,8 @@ export function streamComparisonView(confirmed: readonly ConfirmedStream[] | nul
 
 /** Strings used by BeforeYouChoosePanel, kept here so the language guard covers exactly what is rendered. */
 export const PANEL_COPY = {
-  careerInMind: "Search for the role. Its page shows the field it belongs to and the programmes connected to it.",
-  fieldILike: "Open a field to see the roles and areas of specialisation inside it, and the programmes connected to it.",
+  careerInMind: "Search for the role. Its page shows what the work is and links to the field it belongs to.",
+  fieldILike: "Open a field to see the roles and areas of specialisation inside it.",
   discover: "Look at several fields before settling on any. This is not a test, and it will not give you a single answer.",
   js1Streams: "A stream is a group of subjects a school offers in senior secondary. You are in JS1, so there is nothing to choose now. Exploring fields first helps you see which subjects matter to the things you like.",
   js2Streams: "Subject choices can connect to programme requirements in different ways, and requirements differ between programmes and institutions. Browse programmes to see the subjects each one lists, then keep your questions for a parent, guardian, teacher or school adviser.",
