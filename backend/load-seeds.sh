@@ -11,8 +11,9 @@
 # to an existing one, follow backend/MIGRATION_RUNBOOK.md and backend/migrate/.
 #
 # This script assumes the schema files are applied; step 1 checks that the tables
-# exist. It is not a record of what any database contains. The seeds are committed
-# as .sql.gz: decompress them into SEED_DIR first.
+# exist. It is not a record of what any database contains. Copy the plain
+# seed_subject_catalog.sql into SEED_DIR (its .gz is an older copy) and decompress
+# the seeds that are committed only as .sql.gz.
 #
 #   Run it yourself: it needs the Supabase database password, which Claude does
 #   not handle. Everything else is staged in ~/levelup-seed.

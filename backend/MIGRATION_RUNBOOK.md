@@ -226,8 +226,45 @@ step 1 to `python -m migrate baseline --preflight PREFLIGHT.json --entries <id> 
 then run `import-baseline baseline.json` and the same with `--apply`. Ordered
 entries use their id, the others their file name with `.sql`.
 `supabase-schema.sql` and `supabase/privy_did_migration.sql` have no manifest
-entry and are not recorded. `PREFLIGHT.json` is the saved result of a read-only
-query you ran after step 1, as described in `backend/migrate/README.md`.
+entry and are not recorded.
+
+`PREFLIGHT.json` is the saved JSON result of the read-only query below, run on the
+same database after step 1. Every `present` must be `true`; if one is not, stop and
+apply that file. Do not use the report of `migrate preflight` here: it cannot prove
+files that replace a function, view or constraint and calls them `unknown`, and
+`baseline` rightly refuses those from it.
+
+```sql
+WITH col(t, c) AS (
+  SELECT table_name, column_name FROM information_schema.columns
+  WHERE table_schema = 'skillup_dev'
+), chk(name, def) AS (
+  SELECT conname, pg_get_constraintdef(oid) FROM pg_constraint
+  WHERE connamespace = 'skillup_dev'::regnamespace
+), fn(name) AS (
+  SELECT proname FROM pg_proc WHERE pronamespace = 'skillup_dev'::regnamespace
+), tables(t) AS (
+  SELECT unnest(ARRAY['users', 'subject_catalog', 'domains', 'domain_roles',
+    'opportunities', 'scholarships', 'claim_codes', 'guidance_report_paths',
+    'student_starting_points', 'saved_items'])
+)
+SELECT json_agg(json_build_object('effect', effect, 'present', present)) FROM (
+  SELECT 'table ' || t AS effect, to_regclass('skillup_dev.' || t) IS NOT NULL AS present FROM tables
+  UNION ALL SELECT 'migration_v2: users.password_hash', EXISTS (SELECT 1 FROM col WHERE t = 'users' AND c = 'password_hash')
+  UNION ALL SELECT 'migration_auth_profile: users.date_of_birth', EXISTS (SELECT 1 FROM col WHERE t = 'users' AND c = 'date_of_birth')
+  UNION ALL SELECT 'privy_did_migration: users.privy_did', EXISTS (SELECT 1 FROM col WHERE t = 'users' AND c = 'privy_did')
+  UNION ALL SELECT 'migration_v2_offline_idempotency', EXISTS (SELECT 1 FROM fn WHERE name = 'try_award_offline_xp_idem')
+  UNION ALL SELECT 'migration_v2_offline_streak', EXISTS (SELECT 1 FROM fn WHERE name = 'touch_user_streak_v2')
+  UNION ALL SELECT 'school_subject_pass_conditions', EXISTS (SELECT 1 FROM col WHERE t = 'school_programme_subject_options' AND c = 'pass_required_codes')
+  UNION ALL SELECT 'jamb_programme_award_fields', EXISTS (SELECT 1 FROM col WHERE t = 'v_jamb_programme_details' AND c = 'duration_years')
+  UNION ALL SELECT 'remove_postutme_from_cutoff_view', to_regclass('skillup_dev.v_cutoffs_by_jamb_programme') IS NOT NULL
+    AND NOT EXISTS (SELECT 1 FROM col WHERE t = 'v_cutoffs_by_jamb_programme' AND c = 'postutme_cutoff')
+  UNION ALL SELECT 'school_faculty_filter', EXISTS (SELECT 1 FROM col WHERE t = 'v_school_jamb_programmes' AND c = 'jamb_faculty')
+  UNION ALL SELECT 'ss3_secondary_starting_point_patch', EXISTS (SELECT 1 FROM chk WHERE name = 'student_starting_points_user_type_check' AND def LIKE '%ss3_secondary%')
+  UNION ALL SELECT 'saved_resource_support', EXISTS (SELECT 1 FROM chk WHERE name = 'saved_items_entity_type_check' AND def LIKE '%resource%')
+  UNION ALL SELECT 'pending_account_type_patch', EXISTS (SELECT 1 FROM chk WHERE name = 'users_account_type_check' AND def LIKE '%pending%')
+) AS effects;
+```
 
 **3. First runner pass.** Dry run, read the plan, then apply with its
 `--plan-sha`:
@@ -245,7 +282,7 @@ rules, and stops, by design, at
 `part-022.sql.gz` in numeric order, then
 `backend/seed_certification_lifecycle.sql`. Do this before step 5, which deletes
 reviewed weak links that the career parts insert. Record
-`seed_career_v2_2026-09-12_parts` and `seed_certification_lifecycle.sql` with
+`seed_career_v2_2026-09-12_parts_gz` and `seed_certification_lifecycle.sql` with
 `baseline` as in step 2.
 
 **5. Second runner pass.** Dry run and apply again, approving the entries that

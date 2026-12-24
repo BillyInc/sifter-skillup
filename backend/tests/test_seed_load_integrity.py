@@ -24,7 +24,7 @@ from migrate import sqlio
 
 BACKEND = Path(__file__).resolve().parents[1]
 CAREER = BACKEND.parent / "data" / "career-mapping"
-CAREER_ENTRY = "seed_career_v2_2026-09-12_parts"
+CAREER_SEED = "seed_career_v2_2026-09-12_parts_gz"
 JAMB_RESOURCES = "seed_jamb_programme_learning_resources_2026-09-23"
 
 INSERT_VALUES = re.compile(
@@ -78,9 +78,16 @@ def read_rows(paths, limit=12):
     return rows
 
 
+def seed_files(name):
+    """The files of an ordered entry, or of the career transport (loaded by hand)."""
+    if name == CAREER_SEED:
+        return sorted((BACKEND / name).glob("part-*.sql.gz"))
+    return mf.entry_files(_entry(name), BACKEND)
+
+
 @lru_cache(maxsize=None)
-def seed(entry_id):
-    return read_rows(mf.entry_files(_entry(entry_id), BACKEND))
+def seed(name):
+    return read_rows(seed_files(name))
 
 
 def ids(entry_id, table, column="id"):
@@ -107,7 +114,6 @@ FLOOR_ENTRIES = [
     (JAMB_RESOURCES, "id"),
     ("seed_subject_rule_records", "id"),
     ("seed_subject_options", "id"),
-    (CAREER_ENTRY, "id"),
 ]
 
 
@@ -117,6 +123,45 @@ def test_row_floors_equal_the_rows_in_the_file(entry_id, key):
     declared = {check.table: check.min_rows for check in entry.verify_rows}
     actual = {table: len(ids(entry_id, table, key)) for table in declared}
     assert declared and actual == declared
+
+
+# Tables one seed fills completely, with the column that identifies a row.
+DOCUMENTED = {
+    "seed_subject_catalog": [("subject_catalog", "code")],
+    "seed_career_pilot": [
+        ("schools", "id"),
+        ("programmes", "id"),
+        ("jamb_programmes", "id"),
+        ("school_programmes", "id"),
+        ("jamb_programme_requirement_sources", "id"),
+        ("school_programme_requirement_exceptions", "id"),
+        ("school_programme_subject_options", "id"),
+    ],
+    "seed_subject_rule_records": [("programme_subject_rule_records", "id")],
+    "seed_subject_options": [("programme_subject_options", "id")],
+    CAREER_SEED: [
+        ("domains", "id"),
+        ("domain_subgroups", "id"),
+        ("domain_roles", "id"),
+        ("domain_tools", "id"),
+        ("domain_role_work_profiles", "id"),
+        ("domain_certifications", "id"),
+        ("jamb_programme_domain", "id"),
+        ("programme_role_score", "id"),
+        ("domain_overlap", "id"),
+    ],
+}
+
+
+@pytest.mark.parametrize("name", DOCUMENTED)
+def test_the_runbook_quotes_the_rows_in_the_file(name):
+    text = (BACKEND / "MIGRATION_RUNBOOK.md").read_text("utf-8")
+    quoted = {
+        table: int(count.replace(",", ""))
+        for table, count in re.findall(r"^\| `(\w+)` \| ([\d,]+) \|$", text, re.M)
+    }
+    actual = {table: len(ids(name, table, key)) for table, key in DOCUMENTED[name]}
+    assert {table: quoted.get(table) for table in actual} == actual
 
 
 def test_the_sociology_ability_floor_names_every_ability_in_the_seed():
@@ -243,13 +288,13 @@ def test_learning_resources_name_a_seeded_programme():
     ],
 )
 def test_career_seed_links_resolve(table, column, target):
-    rows = seed(CAREER_ENTRY)
+    rows = seed(CAREER_SEED)
     assert rows[table]
-    assert broken_links(rows, table, column, ids(CAREER_ENTRY, target)) == []
+    assert broken_links(rows, table, column, ids(CAREER_SEED, target)) == []
 
 
 def test_career_seed_programmes_come_from_the_programme_seed():
-    rows = seed(CAREER_ENTRY)
+    rows = seed(CAREER_SEED)
     programmes = ids("seed_career_pilot", "programmes")
     assert broken_links(rows, "programme_domain", "programme_id", programmes) == []
     assert broken_links(rows, "programme_role_score", "programme_id", programmes) == []
@@ -257,7 +302,7 @@ def test_career_seed_programmes_come_from_the_programme_seed():
 
 
 def test_career_seed_parts_match_their_manifest():
-    paths = mf.entry_files(_entry(CAREER_ENTRY), BACKEND)
+    paths = seed_files(CAREER_SEED)
     parts = json.loads((paths[0].parent / "manifest.json").read_text("utf-8"))["parts"]
     assert [part["path"] for part in parts] == [path.name for path in paths]
     for part, path in zip(parts, paths):

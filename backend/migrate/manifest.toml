@@ -282,37 +282,6 @@ verify = []
 source = "CLAUDE.md 'Career guidance ownership' additive list; runbook table A #8"
 
 [[entry]]
-id = "seed_career_v2_2026-09-12_parts"
-kind = "seed"
-allow_destructive_reason = "the only deletes are for rows this seed must not show, each named by id: the hidden domains and 546 leaked tools; every other row is an upsert"
-parts_glob = "seed_career_v2_2026-09-12_parts_gz/part-*.sql.gz"
-expected_parts = 22
-requires = [
-  "migration_career_v2",
-  "migration_role_tools",
-  "migration_source_backed_career_layers",
-  "seed_career_pilot",
-]
-verify = []
-# Distinct ids in the 22 parts, recounted by tests/test_seed_load_integrity.py.
-verify_rows = [
-  { table = "domains", min_rows = 160 },
-  { table = "domain_subgroups", min_rows = 545 },
-  { table = "domain_roles", min_rows = 5093 },
-  { table = "domain_role_work_profiles", min_rows = 5090 },
-  { table = "domain_tools", min_rows = 48123 },
-  { table = "domain_certifications", min_rows = 240 },
-  { table = "programme_domain", min_rows = 1683 },
-  { table = "programme_role_score", min_rows = 70246 },
-  { table = "jamb_programme_domain", min_rows = 3163 },
-  { table = "domain_overlap", min_rows = 4000 },
-]
-manual_only = true
-approval = "new or explicitly approved staging database only, together with migration_career_v2; never over careers that are already live"
-note = "Career taxonomy data. Apply the 22 parts by hand in numeric order, straight after seed_career_pilot and before migration_programme_domain_review_corrections_2026-09-18, then record the entry with `baseline`. It is manual so that a populated database is never reseeded by a run."
-source = "CLAUDE.md 'Current career seed transport (generated 2026-09-12)'; MIGRATION_RUNBOOK.md 'Correct order for the current career seed'"
-
-[[entry]]
 id = "migration_career_resources_v1"
 kind = "schema"
 path = "migration_career_resources_v1.sql"
@@ -1135,47 +1104,51 @@ reason = "Documented as 'every file in the directory in numeric order' but only 
 
 [[unordered]]
 path = "seed_career_v2_2026-08-29_parts_gz"
-reason = "Superseded or unreviewed career transport; seed_career_v2_2026-09-12_parts is the documented one. Never load two career transports into one database."
+reason = "Superseded or unreviewed career transport; seed_career_v2_2026-09-12_parts_gz is the documented one. Never load two career transports into one database."
 
 [[unordered]]
 path = "seed_career_v2_2026-08-31_parts_gz"
-reason = "Superseded or unreviewed career transport; seed_career_v2_2026-09-12_parts is the documented one. Never load two career transports into one database."
+reason = "Superseded or unreviewed career transport; seed_career_v2_2026-09-12_parts_gz is the documented one. Never load two career transports into one database."
 
 [[unordered]]
 path = "seed_career_v2_2026-09-01_parts_gz"
-reason = "Superseded or unreviewed career transport; seed_career_v2_2026-09-12_parts is the documented one. Never load two career transports into one database."
+reason = "Superseded or unreviewed career transport; seed_career_v2_2026-09-12_parts_gz is the documented one. Never load two career transports into one database."
+
+[[unordered]]
+path = "seed_career_v2_2026-09-12_parts_gz"
+reason = "The documented career transport. Loaded by hand into a new or explicitly approved staging database only, after seed_career_pilot and before migration_programme_domain_review_corrections_2026-09-18 (MIGRATION_RUNBOOK.md 'New, empty database: complete order'). It stays outside the ordered list so that a database whose careers came from an earlier load keeps a valid ledger. Its links, counts and checksums are checked by tests/test_seed_load_integrity.py."
 
 [[unordered]]
 path = "seed_career_v2_2026-09-25_domain_subgroup_labels_parts_gz"
-reason = "Superseded or unreviewed career transport; seed_career_v2_2026-09-12_parts is the documented one. Never load two career transports into one database."
+reason = "Superseded or unreviewed career transport; seed_career_v2_2026-09-12_parts_gz is the documented one. Never load two career transports into one database."
 
 [[unordered]]
 path = "seed_career_v2_2026-09-25_mapping_corrected_parts_gz"
-reason = "Superseded or unreviewed career transport; seed_career_v2_2026-09-12_parts is the documented one. Never load two career transports into one database."
+reason = "Superseded or unreviewed career transport; seed_career_v2_2026-09-12_parts_gz is the documented one. Never load two career transports into one database."
 
 [[unordered]]
 path = "seed_career_v2_2026-09-25_taxonomy_names_parts_gz"
-reason = "Superseded or unreviewed career transport; seed_career_v2_2026-09-12_parts is the documented one. Never load two career transports into one database."
+reason = "Superseded or unreviewed career transport; seed_career_v2_2026-09-12_parts_gz is the documented one. Never load two career transports into one database."
 
 [[unordered]]
 path = "seed_career_v2_2026-09-25_taxonomy_names_verified_parts_gz"
-reason = "Superseded or unreviewed career transport; seed_career_v2_2026-09-12_parts is the documented one. Never load two career transports into one database."
+reason = "Superseded or unreviewed career transport; seed_career_v2_2026-09-12_parts_gz is the documented one. Never load two career transports into one database."
 
 [[unordered]]
 path = "seed_career_v2_2026-09-25_uncertainty_resolved_final_parts_gz"
-reason = "Superseded or unreviewed career transport; seed_career_v2_2026-09-12_parts is the documented one. Never load two career transports into one database."
+reason = "Superseded or unreviewed career transport; seed_career_v2_2026-09-12_parts_gz is the documented one. Never load two career transports into one database."
 
 [[unordered]]
 path = "seed_career_v2_2026-09-25_uncertainty_resolved_parts_gz"
-reason = "Superseded or unreviewed career transport; seed_career_v2_2026-09-12_parts is the documented one. Never load two career transports into one database."
+reason = "Superseded or unreviewed career transport; seed_career_v2_2026-09-12_parts_gz is the documented one. Never load two career transports into one database."
 
 [[unordered]]
 path = "seed_career_v2_preview_2026-08-25_parts_gz"
-reason = "Superseded or unreviewed career transport; seed_career_v2_2026-09-12_parts is the documented one. Never load two career transports into one database."
+reason = "Superseded or unreviewed career transport; seed_career_v2_2026-09-12_parts_gz is the documented one. Never load two career transports into one database."
 
 [[unordered]]
 path = "seed_career_v2_preview_2026-08-26_parts_gz"
-reason = "Superseded or unreviewed career transport; seed_career_v2_2026-09-12_parts is the documented one. Never load two career transports into one database."
+reason = "Superseded or unreviewed career transport; seed_career_v2_2026-09-12_parts_gz is the documented one. Never load two career transports into one database."
 
 [[unordered]]
 path = "seed_career_v2_role_reconciled_2026-10-07.sql.gz"
@@ -1187,7 +1160,7 @@ reason = "Unfinished role reconciliation: tool rows name 971 roles, and work pro
 
 [[unordered]]
 path = "seed_certification_lifecycle.sql"
-reason = "Run by hand straight after seed_career_v2_2026-09-12_parts, which is manual; record it with `baseline`."
+reason = "Run by hand straight after seed_career_v2_2026-09-12_parts_gz, which is loaded by hand; record it with `baseline`."
 
 [[unordered]]
 path = "seed_contextual_career_items_parts_gz"
