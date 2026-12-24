@@ -155,4 +155,7 @@ class Review:
                     after_reject=STATUS_AFTER["rejected"] if speaks else self.status,
                 )
             )
-        return sorted(cases, key=lambda c: not c.waits)
+        # What waits comes first, except when nothing was sent since a last decision the status does not follow.
+        sent = max((str(c.marks[0]["submitted_at"]) for c in cases if c.waits), default="")
+        unfinished = last is not None and not follows and decided_at(last) > sent
+        return sorted(cases, key=lambda c: (not (unfinished and c.last), not c.waits))

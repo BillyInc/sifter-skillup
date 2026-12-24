@@ -506,11 +506,13 @@ A1, R1, A2, R2 = ("approve", "d1"), ("reject", "d1"), ("approve", "d2"), ("rejec
     ("rejected", ("approved", 4), ("rejected", 5), [A2, A1]),
     # The status does not follow the last decision: only that one can be rejected again.
     ("verified", ("approved", 4), ("rejected", 5), [A2, R2, A1]),
-    ("rejected", ("approved", 5), ("rejected", 4), [A2, A1, R1]),
-    ("pending", ("rejected", 5), ("approved", 4), [A2, A1, R1]),
+    ("rejected", ("approved", 5), ("rejected", 4), [A1, R1, A2]),
+    ("pending", ("rejected", 5), ("approved", 4), [A1, R1, A2]),
     # What waits comes first and can always be decided on.
     ("verified", ("pending", None), ("approved", 5), [A1, R1]),
-    ("pending", ("pending", None), ("approved", 5), [A1, R1, A2, R2]),
+    ("pending", ("approved", 1), ("pending", None), [A2, R2, A1, R1]),
+    # Nothing was sent since the last decision and the status does not follow it: that one comes first.
+    ("pending", ("pending", None), ("approved", 5), [A2, R2, A1, R1]),
     ("suspended", ("pending", None), ("approved", 5), []),
 ])
 def test_what_can_be_decided(base, status, first, second, offered):
@@ -518,6 +520,12 @@ def test_what_can_be_decided(base, status, first, second, offered):
     for document, (mark, hour) in (("d1", first), ("d2", second)):
         _doc(base, document).update(status=mark, reviewed_at=hour and T[hour])
     assert [(action, on) for action, on, _ in _on_offer(_open()) if action in MARK] == offered
+
+
+def test_what_waits_comes_before_a_decision_that_stands(base):
+    _two(base, "verified", second="approved")
+    _doc(base, "d2")["reviewed_at"] = T[5]
+    assert [c["decideOn"] for c in _open()["cases"]] == ["d1", "d2"]
 
 
 def test_a_decided_claim_from_outside_is_not_decided_again(base):
@@ -600,8 +608,8 @@ def test_a_half_saved_decision_is_repeated_whoever_else_sent_one(base, action, f
     base.broken.add(("PATCH", SCHOOLS))
     assert _decide(action, document=document).json()["detail"].endswith("decide again to finish.")
     base.broken.clear()
-    (last,) = [c for c in _open()["cases"] if c["last"]]
-    assert (last["decideOn"], last["waits"]) == (document, False)
+    first = _open()["cases"][0]
+    assert (first["decideOn"], first["waits"], first["last"]) == (document, False, True)
     assert _decide(action, document=document).status_code == 200
     assert _school(base)["verification_status"] == SAYS[MARK[action]]
 
