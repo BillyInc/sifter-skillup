@@ -174,6 +174,8 @@ def test_a_condition_is_a_whole_sentence_of_the_requirement():
     ("UTME: requires five (5) 'O' Level credit passes from any Social Science or Arts subjects.", "parsed", "olevel", []),
     ("UTME: requires Five 'O' Level credit passes in English Language and Mathematics, Government or History, "
      "Economics, Geography, Commerce and Civic Education.", "needs_review", None, None),
+    ("UTME: accepts five (5) 'O' Level credit passes in English Language, Mathematics, Physics, Chemistry and "
+     "Biology. DIRECT ENTRY: accepts NCE. UTME: requires 'O' Level credit pass in Geography.", "needs_review", None, None),
     ("Accepts a) 'O' Level credit pass in Chemistry; b) ND/HND upper credit in Engineering.", "needs_review", None, None),
     ("UTME SUBJECTS: Mathematics, Chemistry, Biology, Physics and Geography.", "needs_review", None, None),
 ])
@@ -283,3 +285,56 @@ def test_a_pass_subject_is_named_in_the_note_to_the_student():
     assert spr._evaluate_school_subject_option(option, items, {"biology", "chemistry"})["passes"] is False
 
 
+
+
+class _Query:
+    """A query that returns only the columns it selected, as the API does."""
+
+    def __init__(self, rows):
+        self.rows, self.columns = rows, "*"
+
+    def select(self, columns, **_):
+        self.columns = columns
+        return self
+
+    def __getattr__(self, _name):
+        return lambda *args, **kwargs: self
+
+    def execute(self):
+        names = {name.strip() for name in re.sub(r"\([^)]*\)", "", self.columns).split(",")}
+        rows = [{k: v for k, v in row.items() if self.columns == "*" or k in names} for row in self.rows]
+        return type("Result", (), {"data": rows})()
+
+
+@pytest.mark.parametrize("status, selected, expected", [
+    # Three credits and a pass: the pass subject is not a fourth credit.
+    ("parsed", {"english language", "biology", "mathematics", "chemistry"}, "needs_confirmation"),
+    ("parsed", {"english language", "biology", "mathematics"}, "local_condition_gap"),
+    ("needs_review", {"english language", "biology", "mathematics", "chemistry"}, "needs_confirmation"),
+])
+def test_a_chosen_university_keeps_its_own_answer(monkeypatch, status, selected, expected):
+    pair = {"school_id": "s1", "jamb_programme_id": "jp1"}
+    option, items = _rule("local", "olevel", "partial", ["English Language", "Biology", "Mathematics"], passes=["MATH"])
+    items[2]["subject_catalog"]["code"] = "MATH"
+    tables = {
+        "schools": [{"id": "s1"}],
+        "school_programmes": [{**pair, "id": "sp1"}],
+        "v_school_jamb_programmes": [
+            {**pair, "school_name": "Example", "institution_type": "university", "jamb_name": "Example"}
+        ],
+        "school_programme_requirement_exceptions": [
+            {**pair, "exam_type": "olevel", "requirement_text": "text", "parse_status": status}
+        ],
+        "school_programme_subject_options": [{**pair, **option, "min_required": 3}] if status == "parsed" else [],
+        "school_programme_subject_option_items": [{**item, "option_id": "local"} for item in items],
+    }
+    # The joined subject columns are part of the item query.
+    service = type("Service", (), {"table": lambda self, name: _Query(tables.get(name, []))})()
+    monkeypatch.setattr(spr, "_svc", lambda: service)
+    monkeypatch.setattr(spr, "_filter_user_facing_school_rows", lambda rows, _svc: rows)
+    row = spr._attach_school_context(
+        [{"jambProgrammeId": "jp1", "eligibilityStatus": "eligible"}], set(), selected, "s1"
+    )[0]
+    assert row["schoolOfferings"][0]["universityEligibilityStatus"] == expected
+    assert row["eligibilityStatus"] == "olevel_grade_check_required"
+    assert "Confirm it with the university" in row["verificationNotes"][-1]

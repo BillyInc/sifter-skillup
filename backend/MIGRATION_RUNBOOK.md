@@ -303,19 +303,19 @@ python -m migrate apply --approval-ref REF --approve \
 It finishes with exit 0 and every ordered entry recorded.
 
 **6. Check.** Run the post-apply checks below, then the two matcher audits. The
-audits read the plain `.sql` seeds, which are committed only as `.sql.gz`, so
-unpack them first. They also load the backend settings, which refuse a short or
+audits read plain `.sql` seeds; three of them are committed only as `.sql.gz`, so
+unpack those first. They also load the backend settings, which refuse a short or
 repetitive `JWT_SECRET`; any random value will do. From the repository root:
 
 ```text
-gunzip -k backend/seed_subject_catalog.sql.gz backend/seed_career_pilot.sql.gz
+gunzip -k backend/seed_career_pilot.sql.gz
 gunzip -k backend/seed_subject_rule_records.sql.gz backend/seed_subject_options.sql.gz
 export JWT_SECRET="$(python -c 'import secrets; print(secrets.token_urlsafe(48))')"
 python data/career-mapping/_audit_subject_option_seed.py
 python data/career-mapping/_audit_subject_match_exhaustive.py
 ```
 
-Delete the four unpacked `.sql` files afterwards; they are not committed.
+Delete the three unpacked `.sql` files afterwards; they are not committed.
 
 Expected counts:
 
