@@ -36,6 +36,7 @@ from auth import Auth
 from auth_rate_limit import client_ip
 from avatar_storage import UploadRateLimiter
 from database import db
+from earlier_sign_ins import can_sign_in_again
 from logger import log
 from models import ResponseModel
 from routes.student_pipeline_routes import _path_with_selected_learning_snapshot
@@ -1778,9 +1779,8 @@ async def dismiss_merge_candidate(
 
 class ClaimRequest(BaseModel):
     code: str
-    # Login identity to attach so the student can sign in again from any device.
-    # Either phone or email works (equal weight); at least one is required when
-    # the account has no other durable credential yet.
+    # Sent by earlier app versions: accepted and not used. An account's address
+    # is set only by a sign-in that confirms it.
     phone: Optional[str] = None
     email: Optional[str] = None
 
@@ -1833,6 +1833,10 @@ claim_ip_limiter = UploadRateLimiter(
 # revoked, expired, lost a race), so a guesser learns nothing about whether a
 # code exists.
 _CLAIM_REJECTED = "Invalid or expired code. Check it, or ask your school to reissue it."
+_CLAIM_NEEDS_SIGN_IN = (
+    "Create an account with your email first, so you can sign in again later. "
+    "Then enter this code there. It has not been used."
+)
 
 
 def _claim_scopes(request: Optional[Request], current_user: dict) -> list:
@@ -1985,18 +1989,11 @@ async def claim_account(
         school_id = cc["school_id"]
         caller_id = current_user["id"]
 
-        if caller_id == provisioned_id:
-            # Normal claim: the caller IS the provisioned account (first login via
-            # code). The shell has no durable credential yet, so require one
-            # (phone or email, equal weight) — otherwise the student could never
-            # sign back in.
-            has_identity = bool((payload.phone or "").strip() or (payload.email or "").strip())
-            already_has = bool(current_user.get("phone") or current_user.get("email"))
-            if not has_identity and not already_has:
-                raise HTTPException(
-                    status_code=400,
-                    detail="Add a phone number or email so you can sign in again later.",
-                )
+        if not can_sign_in_again(current_user):
+            # Claimed now, the account would be lost with this session. Sign-up
+            # confirms an address with an emailed code, and the code on the card
+            # then moves the school's guidance to that account. It stays unused here.
+            raise HTTPException(status_code=400, detail=_CLAIM_NEEDS_SIGN_IN)
 
         # Atomic redeem: succeeds for exactly one caller.
         redeemed_stamp = _now()
@@ -2013,10 +2010,6 @@ async def claim_account(
 
         if caller_id == provisioned_id:
             updates = {"claim_state": "claimed", "last_login": _now()}
-            if payload.phone:
-                updates["phone"] = payload.phone.strip()
-            if payload.email:
-                updates["email"] = payload.email.strip().lower()
             claimed_rows = _users().update(updates).eq("id", provisioned_id).execute()
             if not (getattr(claimed_rows, "data", None) or []):
                 # The shell was removed (e.g. merged away by an admin) between
@@ -2032,8 +2025,6 @@ async def claim_account(
                     real_student_id=caller_id,
                     school_id=school_id,
                     own_claim_code_id=claim_id,
-                    phone=payload.phone,
-                    email=payload.email,
                 )
             except MergeInProgress:
                 # Another caller's redeem of the shell is in flight: transient.

@@ -157,7 +157,7 @@ def _users(d):
 
 def _redeem(code="ACME-SS1-ABCDEF12", uid="guest-1", **extra):
     return asyncio.run(claim_account(
-        payload=ClaimRequest(code=code, **extra), request=None, current_user={"id": uid}))
+        payload=ClaimRequest(code=code, **extra), request=None, current_user={"id": uid, "email": f"{uid}@example.com"}))
 
 
 def _regen(d, uid="prov-1"):
@@ -179,6 +179,24 @@ def test_merge_refuses_a_claimed_target_and_deletes_nothing(db):
     assert "prov-1" in _users(db)
 
 
+@pytest.mark.parametrize("own", [
+    {"email": "ada@example.com", "phone": "0700"}, {"email": None, "phone": None},
+])
+def test_a_claim_leaves_the_students_own_address_and_phone_as_they_are(db, own):
+    _users(db)["guest-1"].update(own)
+    _users(db)["prov-1"].update(email="school@example.com", phone="0999")
+    assert _redeem(phone="0801", email="Typed@example.com").data["claimed"] is True
+    student = _users(db)["guest-1"]
+    assert {k: student[k] for k in own} == own
+    assert student["student_class"] == "SS1"
+
+
+def test_an_in_place_claim_leaves_the_address_and_phone_as_they_are(db):
+    _users(db)["prov-1"].update(email="ada@example.com", phone=None)
+    assert _redeem(uid="prov-1", phone="0801", email="typed@example.com").data["claimed"] is True
+    assert (_users(db)["prov-1"]["email"], _users(db)["prov-1"]["phone"]) == ("ada@example.com", None)
+
+
 def test_merge_refused_after_writes_rolls_the_real_user_back(db):
     # The shell is claimed AFTER the pre-write checks, while the real user's
     # writes are being applied: the guarded delete then removes nothing.
@@ -196,7 +214,7 @@ def test_merge_refused_after_writes_rolls_the_real_user_back(db):
     with pytest.raises(rec.MergeRefused):
         rec.merge_provisioned_into_student(
             provisioned_student_id="prov-1", real_student_id="guest-1",
-            school_id="school-1", phone="0801")
+            school_id="school-1")
     assert "prov-1" in _users(db)
     guest = _users(db)["guest-1"]
     assert (guest["student_class"], guest["stream"], guest["phone"]) == ("JSS3", None, "0700")

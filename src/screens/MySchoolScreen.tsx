@@ -89,8 +89,6 @@ export default function MySchoolScreen() {
   useEffect(() => {
     if (linkClaim) setClaimCode(linkClaim);
   }, [linkClaim]);
-  const [phone, setPhone] = useState("");
-  const [email, setEmail] = useState("");
   const [claimBusy, setClaimBusy] = useState(false);
   const [claimMsg, setClaimMsg] = useState<string | null>(null);
   const [claimErr, setClaimErr] = useState<string | null>(null);
@@ -175,11 +173,7 @@ export default function MySchoolScreen() {
     }
     setClaimBusy(true);
     try {
-      await studentAccountApi.claim({
-        code,
-        phone: phone.trim() || undefined,
-        email: email.trim() || undefined,
-      });
+      await studentAccountApi.claim({ code });
       // Used: take it out of the address too, so a refresh does not offer it again.
       setClaimCode("");
       if (linkClaim) router.setParams({ claim: undefined });
@@ -192,7 +186,7 @@ export default function MySchoolScreen() {
     } finally {
       setClaimBusy(false);
     }
-  }, [claimCode, phone, email, refreshUser, loadConsentRequests, loadSchools, router, guestAuthPath, linkClaim, user?.auth_provider]);
+  }, [claimCode, refreshUser, loadConsentRequests, loadSchools, router, guestAuthPath, linkClaim, user?.auth_provider]);
 
   const doAffiliate = useCallback(async () => {
     setAffErr(null);
@@ -336,29 +330,14 @@ export default function MySchoolScreen() {
           </Text>
           <Text style={[styles.cardBody, { color: colors.textRole.muted }, CompassFonts.body]}>
             If your school set up an account for you, enter the code from your
-            card to make it yours. Add a phone number (or email) so you can log in
-            again later.
+            card to make it yours.{" "}
+            {isGuest ? "You will create an account first." : "You keep signing in the way you do now."}
           </Text>
           <ClearableInput
             value={claimCode}
             onChangeText={setClaimCode}
             autoCapitalize="characters"
             placeholder="Claim code"
-            placeholderTextColor={colors.textRole.muted}
-          />
-          <ClearableInput
-            value={phone}
-            onChangeText={setPhone}
-            keyboardType="phone-pad"
-            placeholder="Phone number"
-            placeholderTextColor={colors.textRole.muted}
-          />
-          <ClearableInput
-            value={email}
-            onChangeText={setEmail}
-            keyboardType="email-address"
-            autoCapitalize="none"
-            placeholder="Email (optional)"
             placeholderTextColor={colors.textRole.muted}
           />
           {claimErr && <Text style={[styles.err, { color: colors.accentRole.danger }]}>{claimErr}</Text>}

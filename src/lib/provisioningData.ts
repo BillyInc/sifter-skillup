@@ -626,10 +626,10 @@ export const provisioningData = {
 // ─── Student-side (not admin-gated) ───────────────────────────
 export const studentAccountApi = {
   /** Redeem a printed claim code → own the account (auto-merges if already a user). */
-  async claim(input: { code: string; phone?: string; email?: string }): Promise<{ claimed: boolean; schoolId: string }> {
+  async claim(input: { code: string }): Promise<{ claimed: boolean; schoolId: string }> {
     const w = await request<{ claimed: boolean; school_id: string }>(`/api/provisioning/students/claim`, {
       method: "POST",
-      body: JSON.stringify({ code: input.code, phone: input.phone ?? null, email: input.email ?? null }),
+      body: JSON.stringify({ code: input.code }),
     });
     return { claimed: w.claimed, schoolId: w.school_id };
   },
