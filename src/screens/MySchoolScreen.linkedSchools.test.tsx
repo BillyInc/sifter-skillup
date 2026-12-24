@@ -21,6 +21,8 @@ let mockUser: { id: string; auth_provider: string };
 jest.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: mockUser, refreshUser: jest.fn() }) }));
 const mockAffiliations = jest.fn();
 jest.mock("@/lib/careerData", () => ({ careerData: { getMyAffiliations: () => mockAffiliations() } }));
+const mockReader = jest.fn();
+jest.mock("@/lib/startingPoint", () => ({ readStartingPoint: (...a: unknown[]) => mockReader(...a) }));
 const mockApi = {
   listConsentRequests: jest.fn(), respondToConsentRequest: jest.fn(), affiliate: jest.fn(), claim: jest.fn(),
   grantConsent: jest.fn(), revokeConsent: jest.fn(),
@@ -53,6 +55,7 @@ beforeEach(() => {
   jest.clearAllMocks();
   signIn("u1");
   mockAffiliations.mockResolvedValue(real("Hill"));
+  mockReader.mockResolvedValue({ answered: true, profile: { userType: "senior_secondary" } });
   mockApi.listConsentRequests.mockResolvedValue([]);
   for (const name of ["respondToConsentRequest", "claim", "grantConsent", "revokeConsent"] as const) mockApi[name].mockResolvedValue(undefined);
 });
@@ -250,4 +253,99 @@ it("tells a guest that an account comes first, and takes the code to sign-up", a
   await act(async () => { fireEvent.press(screen.getByText("Claim my account")); });
   expect(mockApi.claim).not.toHaveBeenCalled();
   expect(mockRouter.replace).toHaveBeenCalledWith("/(auth)/signup?claim=HILL-SS2-1");
+});
+
+describe("a JS student", () => {
+  const RULE = "Only a secondary school can see a JS1, JS2 or JS3 student by name, and only on its student list.";
+  const LIST = "you on its student list: your name, the class a school recorded for you and whether career guidance is saved for you. It can open your saved path and career report only once a school records you in SS1, SS2 or SS3.";
+  const linked = (institutionType: string | null) => ({ status: "real", data: [{ id: "a", schoolId: "Hill", schoolName: "Hill School", institutionType }] });
+  const request = { id: "r1", schoolId: "Hill", schoolName: "Hill School", scope: "progress" };
+
+  it.each(["tutorial_centre", "university", null])("is not told that an organisation of type %s can see their progress", async (type) => {
+    mockReader.mockResolvedValue({ answered: true, profile: { userType: "js2" } });
+    mockAffiliations.mockResolvedValue(linked(type));
+    mockApi.listConsentRequests.mockResolvedValue([request]);
+    await open();
+    expect(screen.getAllByText(RULE)).toHaveLength(2); // the linked school and its request
+    expect(screen.queryByText(/whole saved path|can see your progress|Share your individual|Share lets it see|This lets/)).toBeNull();
+    expect(screen.queryByText("Share")).toBeNull();
+    expect(screen.getByText("Hill School only sees anonymous totals. If you shared before, press Keep private to end that.")).toBeTruthy();
+    await press("Keep private from Hill School");
+    expect(mockApi.revokeConsent).toHaveBeenCalledTimes(3);
+    expect(screen.getByText("Private. Your school only sees anonymous totals.")).toBeTruthy();
+  });
+
+  it("known only from the school's record is treated the same", async () => {
+    mockReader.mockResolvedValue({ answered: true, profile: null, schoolRecord: { schoolId: "Lake", stage: "js1" } });
+    mockAffiliations.mockResolvedValue(linked("tutorial_centre"));
+    await open();
+    expect(screen.queryByText("Share")).toBeNull();
+  });
+
+  it("a claimed card that changes the recorded class changes the page at once", async () => {
+    mockReader.mockResolvedValue({ answered: true, profile: null, schoolRecord: { schoolId: "Hill", stage: "js2" } });
+    mockAffiliations.mockResolvedValue(linked("secondary_school"));
+    await open();
+    expect(screen.getByText("Let Hill School see you on its student list?")).toBeTruthy();
+    mockReader.mockResolvedValue({ answered: true, profile: null, schoolRecord: { schoolId: "Hill", stage: "ss2" } });
+    fireEvent.changeText(screen.getByPlaceholderText("Claim code"), "HILL-1");
+    fireEvent.press(screen.getByText("Claim my account"));
+    await act(async () => undefined);
+    expect(await screen.findByText("Share your individual progress with Hill School?")).toBeTruthy();
+  });
+
+  it("is told that a secondary school gets a line of its list, not the saved path or report", async () => {
+    mockReader.mockResolvedValue({ answered: true, profile: { userType: "js2" } });
+    mockAffiliations.mockResolvedValue(linked("secondary_school"));
+    mockApi.listConsentRequests.mockResolvedValue([request]);
+    await open();
+    expect(screen.getByText("Let Hill School see you on its student list?")).toBeTruthy();
+    expect(screen.getByText(`This lets Hill School see ${LIST} You can turn it off anytime.`)).toBeTruthy();
+    expect(screen.getByText(`Share lets it see ${LIST}`)).toBeTruthy(); // its request
+    expect(screen.queryByText(/whole saved path/)).toBeNull();
+    await press("Share with Hill School");
+    expect(mockApi.grantConsent).toHaveBeenCalledWith("Hill", "progress", expect.anything());
+    expect(screen.getByText("Sharing is on. Your school can see you on its student list.")).toBeTruthy();
+  });
+
+  it.each(["senior_secondary", "ss3_secondary", "jamb"])("a student at stage %s still reads that the path and report open", async (userType) => {
+    mockReader.mockResolvedValue({ answered: true, profile: { userType } });
+    mockAffiliations.mockResolvedValue(linked("secondary_school"));
+    await open();
+    expect(screen.getByText(/^This lets Hill School see your whole saved path and your career report/)).toBeTruthy();
+    expect(screen.queryByText(/student list/)).toBeNull();
+  });
+
+  it("a request from a school that is not on the list states the rule beside what sharing gives", async () => {
+    mockReader.mockResolvedValue({ answered: true, profile: { userType: "js2" } });
+    mockAffiliations.mockResolvedValue({ status: "real", data: [] });
+    mockApi.listConsentRequests.mockResolvedValue([request]);
+    await open();
+    expect(screen.getByText(`Share lets it see ${LIST} ${RULE}`)).toBeTruthy();
+  });
+
+  it.each(["tutorial_centre", "secondary_school"])("while the stage cannot be read, the page promises nothing (%s)", async (type) => {
+    mockReader.mockResolvedValue({ answered: false, profile: null });
+    mockAffiliations.mockResolvedValue(linked(type));
+    await open();
+    expect(screen.getByText(new RegExp(RULE))).toBeTruthy();
+    await press("Share my progress with Hill School");
+    expect(screen.getByText("Sharing is on.")).toBeTruthy();
+  });
+
+  it("the next account's stage is read for itself", async () => {
+    mockReader.mockResolvedValue({ answered: true, profile: { userType: "js2" } });
+    mockAffiliations.mockResolvedValue(linked("tutorial_centre"));
+    const view = await open();
+    let answer: (value: unknown) => void = () => undefined;
+    mockReader.mockReturnValue(new Promise((resolve) => { answer = resolve; }));
+    signIn("u2");
+    view.rerender(page());
+    await act(async () => undefined);
+    expect(screen.getByText("Share your individual progress with Hill School?")).toBeTruthy(); // not read yet
+    await act(async () => answer({ answered: true, profile: { userType: "jamb" } }));
+    expect(screen.queryByText(new RegExp(RULE))).toBeNull();
+    await press("Share my progress with Hill School");
+    expect(screen.getByText("Sharing is on. Your school can see your progress.")).toBeTruthy();
+  });
 });

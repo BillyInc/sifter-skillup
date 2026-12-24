@@ -50,10 +50,6 @@ jest.mock("@/components/onboarding/OlevelGradePicker", () => ({
 }));
 jest.mock("@/hooks/useBrowseScroll", () => ({ useBrowseScroll: () => ({ ref: { current: null }, onScroll: () => {}, onContentSizeChange: () => {}, onLayout: () => {} }) }));
 jest.mock("@/lib/exploreNav", () => ({ useExploreNav: () => ({ programme: jest.fn() }) }));
-jest.mock("@/lib/adminLearnerAudience", () => ({
-  adminLearnerAudienceForOrg: () => null,
-  learnerStageLabel: () => "",
-}));
 jest.mock("@expo/vector-icons", () => ({ Feather: () => null }));
 
 import AdmissionBrowseScreen from "./AdmissionBrowseScreen";
@@ -369,4 +365,96 @@ it("grades entered by one account are not shown to the next", async () => {
   await flush();
   await flush();
   expect(shown()).toEqual({});
+});
+
+describe("an administrator who guides a student", () => {
+  const NOTE = "Grades entered here are the student's. They are used for this check only and are not saved, so enter them again next time.";
+  const guided = (id?: string) => ({
+    mode: "subjects", exam_type: "olevel", user_type: "jamb", olevel_subjects: mockAll.join(","),
+    admin: "1", admin_type: "tutorial_centre", class_name: "jamb",
+    ...(id ? { guidance_student_id: id, guidance_target: "authorised_student" } : { guidance_target: "self" }),
+  });
+  const openFor = async (id?: string) => {
+    mockParams = guided(id);
+    const ui = render(<AdmissionBrowseScreen />);
+    await flush();
+    await flush();
+    return ui;
+  };
+  const gradeCalls = () => harness.seen.filter((r) => r.path.includes("subject-grades") || r.path.includes("starting-point"));
+
+  it.each([["a student", "s1"], ["someone without an account", undefined]])("for %s: the check uses the typed grades, and the administrator's own are not read or changed", async (_who, id) => {
+    saved({ Biology: "B3" });
+    await openFor(id);
+    expect(gradeCalls()).toEqual([]);
+    expect(shown()).toEqual({});
+    expect(screen.getByText(NOTE)).toBeTruthy();
+    await edit({ Mathematics: "A1" });
+    expect(await cont()).toEqual([]);
+    expect(harness.seen.some((r) => r.path.includes("by-subjects") && r.body.includes("A1"))).toBe(true);
+    expect(gradeCalls()).toEqual([]);
+    await edit({});
+    expect(await cont()).toEqual([]);
+    // No grade is removed from anywhere, so none is announced.
+    await edit({ Biology: "B3", Mathematics: "A1" });
+    await tap("subjects-other");
+    expect(notice()).toBeNull();
+  });
+
+  it("what is saved for the student has the matches without the grades, and an older copy is shown without them", async () => {
+    const check = { status: "not_met", conditions: [{ status: "not_met", required: "Credit in Mathematics", explanation: "Your Mathematics grade (E8) is below a credit (C6).", entered: "E8" }] };
+    const row = { id: "p1", jambProgrammeId: "p1", jambName: "Nursing", matchBasis: "olevel", matchedSubjectCount: 5, matchedSubjects: mockAll, eligibilityStatus: "olevel_grade_not_met", gradeCheck: check };
+    harness.responses.push(["by-subjects", real([row])]);
+    await openFor("s1");
+    await edit({ Mathematics: "E8" });
+    await cont();
+    expect(screen.getByText(/a grade you entered may not meet/)).toBeTruthy();
+    const stored = async () => {
+      harness.seen.length = 0;
+      await act(async () => { await new Promise((r) => setTimeout(r, 450)); });
+      return wrote("/api/provisioning/students/s1/guidance-path").map((r) => r.body).join();
+    };
+    const matches = await stored();
+    expect(matches).toContain("Nursing");
+    fireEvent.press(screen.getByRole("button", { name: "See this programme Nursing" }));
+    const chosen = await stored();
+    expect(JSON.parse(chosen).path.resume.selected.jambName).toBe("Nursing");
+    expect(matches + chosen).not.toMatch(/E8|gradeCheck|olevel_grade_not_met/);
+    screen.unmount();
+
+    harness.responses.unshift(["/api/provisioning/students/s1/guidance-path", { path: { resume: { mode: "subjects", olevelSubjectText: mockAll.join(", "), candidates: [row], selected: null } } }]);
+    await openFor("s1");
+    expect(screen.getAllByText(/Nursing/).length).toBeGreaterThan(0);
+    expect(screen.queryByText(/a grade you entered may not meet/)).toBeNull();
+  });
+
+  it("the next student starts without the last one's grades", async () => {
+    const ui = await openFor("s1");
+    await edit({ Mathematics: "A1" });
+    expect(shown()).toEqual({ Mathematics: "A1" });
+    mockParams = guided("s2");
+    ui.rerender(<AdmissionBrowseScreen />);
+    await flush();
+    expect(shown()).toEqual({});
+  });
+
+  it("a page that already read the account's own grades neither shows nor changes them for a student", async () => {
+    saved({ Biology: "B3" });
+    mockParams = { mode: "subjects", exam_type: "olevel", user_type: "jamb", class_name: "jamb", olevel_subjects: mockAll.join(",") };
+    const ui = render(<AdmissionBrowseScreen />);
+    await flush();
+    await flush();
+    expect(shown()).toEqual({ Biology: "B3" });
+    mockParams = guided("s1");
+    ui.rerender(<AdmissionBrowseScreen />);
+    await flush();
+    expect(shown()).toEqual({});
+    await edit({ Mathematics: "A1" });
+    expect(await cont()).toEqual([]);
+  });
+
+  it("a student's own page has no such note", async () => {
+    await open();
+    expect(screen.queryByText(NOTE)).toBeNull();
+  });
 });

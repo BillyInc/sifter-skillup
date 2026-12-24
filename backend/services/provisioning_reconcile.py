@@ -13,6 +13,7 @@ from typing import Optional
 from database import db
 from logger import log
 from services import guidance_path
+from services.class_stage import JS_LABELS, class_stage_label
 
 _SCHEMA = "skillup_dev"
 _CANDIDATE_STATUSES_TO_SKIP = {"confirmed", "dismissed"}
@@ -497,6 +498,20 @@ def _own_stages(student_id: str) -> Optional[frozenset]:
     return frozenset({"ss3" if user_type == "ss3_secondary" else user_type})
 
 
+def _keeps_js_stage(prior_user: dict, own_stages: Optional[frozenset], school_id: str) -> bool:
+    """True when the student is recorded as JS1-JS3 and only a secondary school may change that.
+
+    The stage on the account, the class and the student's own starting point all
+    count. A school whose type is not recorded has not been confirmed as one.
+    Raises when the type cannot be read, like ``_own_stages``.
+    """
+    recorded = [_as_dict(prior_user.get("settings")).get("provisionedUserType"), prior_user.get("student_class")]
+    if not any(class_stage_label(value) in JS_LABELS for value in [*recorded, *(own_stages or ())]):
+        return False
+    rows = _svc().table("schools").select("institution_type").eq("id", school_id).limit(1).execute().data
+    return str((rows or [{}])[0].get("institution_type") or "").strip().lower() != "secondary_school"
+
+
 def _with_recorded_stage(
     provisioned: dict, prior_user: dict, own_stages: Optional[frozenset]
 ) -> Optional[dict]:
@@ -623,8 +638,12 @@ def merge_provisioned_into_student(
     elif own_programme:
         # The path stays the student's, so the direction that opens its report is too.
         updates["chosen_direction"] = {"programme_id": own_programme}
-    settings = _with_recorded_stage(provisioned, prior_user, _own_stages(real_student_id))
-    if settings:
+    own_stages = _own_stages(real_student_id)
+    settings = _with_recorded_stage(provisioned, prior_user, own_stages)
+    if _keeps_js_stage(prior_user, own_stages, school_id):
+        for field in ("student_class", "stream"):
+            updates.pop(field, None)
+    elif settings:
         updates["settings"] = settings
     if not prior_user.get("provisioning_school_id"):
         # The same three values an account claimed in place has. "claimed" is what

@@ -40,7 +40,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { LiveSubjectMultiSelect, MAX_OLEVEL_SUBJECTS } from "@/components/onboarding/LiveSubjectMultiSelect";
 import { OlevelGradePicker } from "@/components/onboarding/OlevelGradePicker";
 import { GradeCheckNote } from "@/components/careerIntelligence/GradeCheckNote";
-import { UTME_SCORE_COPY, gradesToSave, mergeGrades, pruneGrades, removedGradesNotice, sameGrades, type OlevelExamBody } from "@/lib/olevelGrades";
+import { UTME_SCORE_COPY, gradesToSave, mergeGrades, pruneGrades, removedGradesNotice, sameGrades, withoutGradeResults, type OlevelExamBody } from "@/lib/olevelGrades";
 import { hasNoGradeStore } from "@/lib/savedAnswers";
 import { useExploreNav } from "@/lib/exploreNav";
 import { isGuidanceContextCompatible } from "@/lib/guidanceRouteContext";
@@ -141,6 +141,9 @@ function readParam(value: string | string[] | undefined): string {
 function normalizeGuidanceStage(stage: GuidanceResumeSnapshot["stage"]): GuidanceResumeSnapshot["stage"] {
   return stage === "fields" ? "domains" : stage;
 }
+
+const GUIDED_GRADES_NOTE =
+  "Grades entered here are the student's. They are used for this check only and are not saved, so enter them again next time.";
 
 const GRADES_NOT_READ =
   "We could not read the grades saved in your account, so they are not shown. Grades you enter here are used for this check only, and the saved ones stay as they are.";
@@ -263,6 +266,9 @@ export default function AdmissionBrowseScreen() {
   // must not hydrate another account's checkpoint.
   const guidanceTarget = requestedGuidanceTarget || (guidanceStudentId ? "authorised_student" : "");
   const guidanceEntry = readParam(params.guidance_entry);
+  // Someone else is being guided: the grades on this page are that student's,
+  // so the signed-in account's own are neither read nor written.
+  const gradesForLearner = isAdminExplore || Boolean(guidanceStudentId);
   const guidanceContextShape = { guidanceTarget, guidanceStudentId };
   const staleGuidanceRoute = isAdminExplore && (
     guidanceTarget === "authorised_student"
@@ -418,7 +424,7 @@ export default function AdmissionBrowseScreen() {
         ? olevelSubjects.length >= 5 && olevelSubjects.length <= MAX_OLEVEL_SUBJECTS
         : subjects.length === 4 && olevelSubjects.length >= 5 && olevelSubjects.length <= MAX_OLEVEL_SUBJECTS;
   const canMatchSubjects = hasSubjectContext && !subjectLimitExceeded;
-  const gradesNotice = earlySecondary || subjectExamType === "utme"
+  const gradesNotice = gradesForLearner || earlySecondary || subjectExamType === "utme"
     ? null
     : removedGradesNotice(olevelGrades, olevelSubjects, Object.keys(savedGradesRef.current.grades).length > 0);
   // Why Continue is unavailable, from the same counts that gate it.
@@ -624,7 +630,7 @@ export default function AdmissionBrowseScreen() {
     ).catch(() => {});
   };
   const changedGrades = () => {
-    if (earlySecondary || subjectExamType === "utme") return null;
+    if (gradesForLearner || earlySecondary || subjectExamType === "utme") return null;
     const next = gradesToSave(olevelGrades, olevelSubjects, Object.keys(savedGradesRef.current.grades).length > 0);
     return next && (!sameGrades(next, savedGradesRef.current.grades) || olevelExamBody !== savedGradesRef.current.body) ? next : null;
   };
@@ -645,20 +651,24 @@ export default function AdmissionBrowseScreen() {
   // when the store is unavailable or empty). Falls back to the on-device copy.
   const gradesSeededRef = useRef(false);
   const gradesUserRef = useRef(userId);
+  const gradesLearner = gradesForLearner ? `learner:${guidanceStudentId}` : "";
+  const gradesLearnerRef = useRef(gradesLearner);
   useEffect(() => {
     // Grades loaded or entered for a previous account must not stay on screen
     // (or count as "saved") after a user switch in a tab that stays mounted.
     // Same-user re-runs (context flips) keep what the student typed.
     const previousUser = gradesUserRef.current;
     gradesUserRef.current = userId;
-    if (previousUser !== userId && (previousUser || gradesSeededRef.current)) {
+    const learnerChanged = gradesLearnerRef.current !== gradesLearner;
+    gradesLearnerRef.current = gradesLearner;
+    if (learnerChanged || (previousUser !== userId && (previousUser || gradesSeededRef.current))) {
       gradesSeededRef.current = false;
       savedGradesRef.current = { grades: {}, body: "waec" };
       setOlevelGrades({});
       setOlevelExamBody("waec");
     }
-    if (previousUser !== userId) examBodyChosenRef.current = false;
-    if (earlySecondary) return;
+    if (learnerChanged || previousUser !== userId) examBodyChosenRef.current = false;
+    if (earlySecondary || gradesForLearner) return;
     setGradesRead("reading");
     let alive = true;
     (async () => {
@@ -711,7 +721,7 @@ export default function AdmissionBrowseScreen() {
       if (!examBodyChosenRef.current) setOlevelExamBody(body);
     })();
     return () => { alive = false; };
-  }, [earlySecondary, gradesAttempt, userId]);
+  }, [earlySecondary, gradesAttempt, gradesForLearner, gradesLearner, userId]);
 
   useEffect(() => {
     if (!subjectLimitExceeded) return;
@@ -781,13 +791,13 @@ export default function AdmissionBrowseScreen() {
       if (resume.subjectExamType) setSubjectExamType(resume.subjectExamType);
       if (resume.contextClass !== undefined) setContextClass(resume.contextClass);
       if (resume.stream !== undefined) setStream(resume.stream);
-      if (resume.candidates) setCandidates(resume.candidates);
-      if (resume.selected !== undefined) setSelected(resume.selected);
+      if (resume.candidates) setCandidates(resume.candidates.map(withoutGradeResults));
+      if (resume.selected !== undefined) setSelected(resume.selected && withoutGradeResults(resume.selected));
       if (resume.schools) setSchools(resume.schools);
       if (resume.selectedAdmissionSchool !== undefined) setSelectedAdmissionSchool(resume.selectedAdmissionSchool);
       if (resume.domains !== undefined) setDomains(resume.domains);
       if (resume.programmeDetail !== undefined) setProgrammeDetail(resume.programmeDetail);
-      if (resume.selectedSubjectMatch !== undefined) setSelectedSubjectMatch(resume.selectedSubjectMatch);
+      if (resume.selectedSubjectMatch !== undefined) setSelectedSubjectMatch(resume.selectedSubjectMatch && withoutGradeResults(resume.selectedSubjectMatch));
       if (resume.chosenSchool !== undefined) setChosenSchool(resume.chosenSchool);
       if (resume.offerings) setOfferings(resume.offerings);
       guidanceCompleteRef.current = hasCompletedPath;
@@ -1027,8 +1037,9 @@ export default function AdmissionBrowseScreen() {
         subjectExamType,
         contextClass,
         stream,
-        candidates: candidates.slice(0, 80),
-        selected,
+        // Grades are for this check only, so no copy of them is stored.
+        candidates: candidates.slice(0, 80).map(withoutGradeResults),
+        selected: selected && withoutGradeResults(selected),
         schools,
         selectedAdmissionSchool,
         domains,
@@ -1691,6 +1702,9 @@ export default function AdmissionBrowseScreen() {
               examBody={olevelExamBody}
               onChange={updateGrades}
             />
+          ) : null}
+          {gradesForLearner && subjectExamType !== "utme" && !earlySecondary && olevelSubjects.length ? (
+            <Text style={[styles.hint, { color: colors.text }]}>{GUIDED_GRADES_NOTE}</Text>
           ) : null}
           {gradesRead === "failed" && signedInStudent && subjectExamType !== "utme" && !earlySecondary && olevelSubjects.length ? (
             <View style={{ gap: Spacing.sm, alignItems: "flex-start" }}>
