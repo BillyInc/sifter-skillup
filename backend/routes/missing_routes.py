@@ -37,6 +37,7 @@ from avatar_storage import public_avatar_url, scrub_embedded_avatars
 from models import ResponseModel
 from legal_versions import analytics_consent_is_current
 from public_name import public_name, publicize_user_row, run_with_public_name_columns
+from services.streaks import is_paused_streak_event
 
 
 def _analytics_consented(user: dict) -> bool:
@@ -641,6 +642,10 @@ async def trigger_notification(
     body.type = _clean_notification_text(body.type, 40)
     body.data = _clean_notification_data(body.data)
     body.channels = [c for c in (body.channels or ["push"]) if c in _NOTIFICATION_CHANNELS] or ["push"]
+
+    # No streak reminder goes out, or into the notification list, while streaks are paused.
+    if is_paused_streak_event(body.type):
+        return ResponseModel(data={"sent": [], "channels": body.channels})
 
     # Fetch target user's push tokens
     tokens_result = (

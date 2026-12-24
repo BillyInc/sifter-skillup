@@ -36,6 +36,7 @@ import {
   Shadow, AnimPreset, Brand,
 } from '../../theme';
 import { readableOn } from '../../theme/contrast';
+import { streaksEnabled } from '../../lib/streaks';
 import { TOUCH_TARGET_MIN } from '../../theme/touchTarget';
 
 // Re-exported so existing `import { TOUCH_TARGET_MIN } from '@/components/ui'` keeps working.
@@ -841,7 +842,11 @@ interface StreakBadgeProps {
   style?: StyleProp<ViewStyle>;
 }
 
-export function StreakBadge({ streak, atRisk, style }: StreakBadgeProps) {
+export function StreakBadge(props: StreakBadgeProps) {
+  return streaksEnabled() ? <ActiveStreakBadge {...props} /> : null;
+}
+
+function ActiveStreakBadge({ streak, atRisk, style }: StreakBadgeProps) {
   const { colors } = useTheme();
   const shakeAnim  = useRef(new Animated.Value(0)).current;
   const scaleAnim  = useRef(new Animated.Value(1)).current;

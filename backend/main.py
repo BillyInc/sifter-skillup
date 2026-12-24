@@ -43,6 +43,7 @@ from privacy import (
 )
 from profile_validation import DisplayNameError, validate_display_name
 from legal_versions import CURRENT_PRIVACY_VERSION, CURRENT_TERMS_VERSION
+from services.streaks import paused_streak_answer, streak_for_badges, streaks_enabled
 
 # App setup
 @asynccontextmanager
@@ -1301,6 +1302,8 @@ async def delete_me(
 
 @app.post("/api/users/streak", response_model=ResponseModel)
 async def check_streak(current_user: dict = Depends(Auth.get_current_user)):
+    if not streaks_enabled():
+        return ResponseModel(data=paused_streak_answer(current_user))
     today = date.today().isoformat()
     last = current_user.get("last_played") or today
     diff = (date.today() - date.fromisoformat(last)).days
@@ -1366,7 +1369,7 @@ async def complete_level(level_data: LevelComplete, background_tasks: Background
         db.get_service_client().table("transactions").insert({
             "user_id": user_id, "type": "earn", "amount": xp, "balance_after": new_points, "description": award,
         }).execute()
-    background_tasks.add_task(_check_achievements, user_id, completed, current_user.get("streak", 1))
+    background_tasks.add_task(_check_achievements, user_id, completed, streak_for_badges(current_user))
     return ResponseModel(data={"xp_earned": xp, "new_points": new_points, "next_level": next_level, "python_chapters_completed": python_chapters, "quant_unlocked": len(python_chapters) >= settings.QUANT_DEV_PYTHON_GATE_CHAPTERS})
 
 

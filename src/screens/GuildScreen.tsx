@@ -16,6 +16,7 @@ import { API, API_BASE } from '@/lib/api';
 import { getDisplayName } from '@/lib/displayName';
 import { getPublicName } from '@/lib/publicName';
 import { streakEngine, type StreakStatus } from '@/lib/StreakEngine';
+import { streaksEnabled } from '@/lib/streaks';
 import { resolveTrackContext } from '@/lib/trackContext';
 import {
   WebShell, WebPageHeader, WebRow, WebCol, WebCard, useIsWebWide,
@@ -306,7 +307,7 @@ export default function GuildScreen() {
                           <Text style={[s.rank, { color: i < 3 ? myGuild.accent : colors.textRole.muted }]}>#{i + 1}</Text>
                           <View style={{ flex: 1 }}>
                             <Text style={[s.memberName, { color: colors.textRole.primary }]}>{m.id === user?.id ? (getDisplayName(user) ?? getPublicName(m)) : getPublicName(m)}{m.id === user?.id ? ' (You)' : ''}</Text>
-                            <Text style={{ color: colors.textRole.muted, fontSize: 11 }}>Streak {m.streak}d</Text>
+                            {streaksEnabled() ? <Text style={{ color: colors.textRole.muted, fontSize: 11 }}>Streak {m.streak}d</Text> : null}
                           </View>
                           <Text style={[s.pts, { color: colors.textRole.secondary }]}>{m.points?.toLocaleString()} XP</Text>
                         </View>
@@ -418,19 +419,21 @@ export default function GuildScreen() {
                       <Text style={{ color: m.is_current_user ? colors.accentRole.action : colors.textRole.primary, fontSize: 12, fontWeight: m.is_current_user ? '800' : '700' }}>
                         {m.is_current_user ? (getDisplayName(user) ?? getPublicName(m)) : getPublicName(m)}{m.is_current_user ? ' (You)' : ''}
                       </Text>
-                      <Text style={{ color: colors.textRole.muted, fontSize: 10 }}>{m.points?.toLocaleString()} XP · Streak {m.streak}d</Text>
+                      <Text style={{ color: colors.textRole.muted, fontSize: 10 }}>{m.points?.toLocaleString()} XP{streaksEnabled() ? ` · Streak ${m.streak}d` : ''}</Text>
                     </View>
                   </View>
                 ))}
               </WebCard>
 
-              <WebCard accentBar accentColor={colors.green}>
-                <Text style={[s.webStreakLabel, { color: colors.green }]}>Your Streak</Text>
-                <Text style={[s.webStreakNumber, { color: colors.green }]}>{streak?.streak ?? 0} Days</Text>
-                <Text style={[s.webStreakSub, { color: colors.textRole.secondary }]}>
-                  {streak?.completedToday ? 'Lesson completed today.' : `${Math.max(0, Math.floor(streak?.hoursLeft ?? 0))} hours left to protect it.`}
-                </Text>
-              </WebCard>
+              {streaksEnabled() ? (
+                <WebCard accentBar accentColor={colors.green}>
+                  <Text style={[s.webStreakLabel, { color: colors.green }]}>Your Streak</Text>
+                  <Text style={[s.webStreakNumber, { color: colors.green }]}>{streak?.streak ?? 0} Days</Text>
+                  <Text style={[s.webStreakSub, { color: colors.textRole.secondary }]}>
+                    {streak?.completedToday ? 'Lesson completed today.' : `${Math.max(0, Math.floor(streak?.hoursLeft ?? 0))} hours left to protect it.`}
+                  </Text>
+                </WebCard>
+              ) : null}
             </WebCol>
           </WebRow>
         </WebShell>
@@ -566,7 +569,7 @@ export default function GuildScreen() {
                           {m.is_current_user ? (getDisplayName(user) ?? getPublicName(m)) : getPublicName(m)}{m.is_current_user ? ' ← You' : ''}
                         </Text>
                         <Text style={{ color: colors.textRole.muted, fontSize: 11 }}>
-                          🔥 {m.streak} day streak · {(m as any).levels_completed ?? 0} levels
+                          {streaksEnabled() ? `🔥 ${m.streak} day streak · ` : ''}{(m as any).levels_completed ?? 0} levels
                         </Text>
                       </View>
                       <Text style={[s.lbXP, { color: colors.textRole.secondary }]}>{m.points?.toLocaleString()} XP</Text>

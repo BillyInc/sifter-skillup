@@ -14,6 +14,7 @@ import * as Notifications from 'expo-notifications';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Platform } from 'react-native';
 import { NOTIFICATION_CONFIG } from '../theme';
+import { streaksEnabled } from './streaks';
 
 // ─── Types ─────────────────────────────────────────────────────────────────────
 
@@ -93,11 +94,11 @@ const PUSH_COPY: Record<PushTriggerType, (ctx?: any) => { title: string; body: s
   }),
   daily_reminder: (_ctx) => ({
     title: '⚡ Your desk is waiting',
-    body: 'A 5-minute lesson today keeps the streak alive.',
+    body: streaksEnabled() ? 'A 5-minute lesson today keeps the streak alive.' : 'Pick up where you left off.',
   }),
   lesson_complete: (ctx: { xp: number }) => ({
     title: `+${ctx.xp} XP earned`,
-    body: 'Great work. Come back tomorrow to keep the streak.',
+    body: streaksEnabled() ? 'Great work. Come back tomorrow to keep the streak.' : 'Great work.',
   }),
   stage_up: (ctx: { stageName: string }) => ({
     title: `🎉 You evolved: ${ctx.stageName}`,
@@ -186,6 +187,7 @@ class NotificationEngineClass {
     secondsFromNow: number,
     ctx?: any,
   ): Promise<void> {
+    if (type.startsWith('streak') && !streaksEnabled()) return;
     await this.ready();
     if (!this.state!.pushOptIn) return;
     if (!this.canSend(type)) return;
@@ -248,6 +250,10 @@ class NotificationEngineClass {
     },
     backendBaseUrl: string,
   ): Promise<void> {
+    if (!streaksEnabled()) {
+      if (type === 'streakLost') return;
+      payload = { ...payload, streak: undefined };
+    }
     await this.ready();
     if (!this.state!.emailOptIn) return;
     if (!this.canSend(type)) return;

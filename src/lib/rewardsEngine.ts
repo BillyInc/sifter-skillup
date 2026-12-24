@@ -13,6 +13,7 @@ import { REWARD_TABLE, type RewardEvent } from '../theme/rewards';
 import type { Badge, UserProfile, MerchandiseItem } from '../types/social';
 import { badgeDefinitions } from '../data/badgeDefinitions';
 import { API } from './api';
+import { streaksEnabled } from './streaks';
 
 // ─── Types ─────────────────────────────────────────────────────────────────────
 
@@ -66,6 +67,11 @@ export const rewardsEngine = {
       if (context.streakDays >= 100) result.xp = 200;
       else if (context.streakDays >= 30) result.xp = 100;
       else result.xp = 50;
+    }
+
+    // Streaks are paused: a streak milestone pays nothing and is not sent.
+    if (event === 'streak_milestone' && !streaksEnabled()) {
+      return { ...result, xp: 0, merch_credits: 0, token_amount: 0, cash_cents: 0 };
     }
 
     // ── Resolve badge definitions ─────────────────────────────────────────────
@@ -139,7 +145,7 @@ export const rewardsEngine = {
       } else if (def.category === 'level_milestone') {
         const stage = Number(def.metadata?.stage ?? 0);
         if (profile.xp_stage >= stage) shouldUnlock = true;
-      } else if (def.category === 'streak') {
+      } else if (def.category === 'streak' && streaksEnabled()) {
         const days = Number(def.metadata?.days ?? 0);
         if (profile.streak >= days) shouldUnlock = true;
       }

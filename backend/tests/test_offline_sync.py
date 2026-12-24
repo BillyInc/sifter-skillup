@@ -548,6 +548,11 @@ class TestStreakCheck:
     on a real advance, capped + idempotent payment, fail-closed on bad dates.
     """
 
+    @pytest.fixture(autouse=True)
+    def _streaks_on(self, monkeypatch):
+        """Streaks are paused by default; these cover them switched on."""
+        monkeypatch.setattr(offline_sync.settings, "STREAKS_ENABLED", True)
+
     def _streak_item(self, item_id, date=None):
         body = {} if date is None else {"date": date}
         return {

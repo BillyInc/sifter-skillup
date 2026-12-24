@@ -29,6 +29,7 @@ import {
   Platform,
 } from 'react-native';
 import { Colors, Spacing, Radius, FontSize, Shadow } from '../theme';
+import { streaksEnabled } from './streaks';
 
 // ─────────────────────────────────────────────────────────────
 // Types
@@ -257,7 +258,7 @@ export const Toast = {
     }),
 
   streakMaintained: (days: number) =>
-    triggerInAppToast({
+    streaksEnabled() && triggerInAppToast({
       type: 'streak',
       emoji: '🔥',
       title: `${days}-day streak!`,
@@ -266,7 +267,7 @@ export const Toast = {
     }),
 
   streakAtRisk: () =>
-    triggerInAppToast({
+    streaksEnabled() && triggerInAppToast({
       type: 'warning',
       emoji: '⚠️',
       title: 'Streak at risk!',

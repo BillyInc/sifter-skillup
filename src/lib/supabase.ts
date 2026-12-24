@@ -1,6 +1,7 @@
 import 'react-native-url-polyfill/auto';
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { streaksEnabled } from './streaks';
 
 // ── Env-driven Supabase credentials ─────────────────────────
 // Set in .env:
@@ -165,7 +166,7 @@ export const DB = {
   },
 
   async checkStreak(userId: string) {
-    if (!supabase) return undefined;
+    if (!supabase || !streaksEnabled()) return undefined;
     const user = await this.getUser(userId);
     if (!user) return;
     const today = new Date().toISOString().split('T')[0];

@@ -125,11 +125,11 @@ describe('native RouteIntegrityGuard', () => {
     render(<RouteIntegrityGuard />);
     await act(async () => {});
   };
-  it.each(['/feed', '/referral', '/leaderboard', '/merchandise', '/myworld/game-profile', '/community'])('sends signed-in %s to My World', async (path) => {
+  it.each(['/feed', '/streaks', '/referral', '/leaderboard', '/merchandise', '/myworld/game-profile', '/community'])('sends signed-in %s to My World', async (path) => {
     await visit(path);
     await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/(tabs)/myworld'));
   });
-  it.each(['/feed', '/referral', '/leaderboard', '/merchandise', '/myworld/game-profile', '/community'])('sends an administrator on %s to their own home', async (path) => {
+  it.each(['/feed', '/streaks', '/referral', '/leaderboard', '/merchandise', '/myworld/game-profile', '/community'])('sends an administrator on %s to their own home', async (path) => {
     mockUser = school;
     // The organisation type is read after the account is known, as in a browser.
     const profile = { accountType: 'institution_admin', organizationType: 'university' } as EducatorProfile;
@@ -141,7 +141,7 @@ describe('native RouteIntegrityGuard', () => {
     expect(new Set(mockReplace.mock.calls.map(([href]) => href))).toEqual(new Set(['/(admin)/dashboard']));
     slow.mockRestore();
   });
-  it.each(['/feed', '/referral', '/leaderboard', '/merchandise', '/myworld/game-profile', '/community'])('sends signed-out %s to sign-in', async (path) => {
+  it.each(['/feed', '/streaks', '/referral', '/leaderboard', '/merchandise', '/myworld/game-profile', '/community'])('sends signed-out %s to sign-in', async (path) => {
     mockUser = null;
     await visit(path);
     await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/(auth)/sign-in'));

@@ -15,6 +15,7 @@ from models import (
     ChallengeJoin, ChallengeSubmit,
     ResponseModel, XPEvent,
 )
+from services.streaks import is_paused_streak_event
 
 router = APIRouter(prefix="/api/v2", tags=["phase5"])
 
@@ -44,6 +45,9 @@ async def record_xp_event(
     # Reject non-positive or abusively large client-supplied awards.
     if event.xp_amount <= 0 or event.xp_amount > MAX_XP_PER_EVENT:
         raise HTTPException(422, f"xp_amount must be between 1 and {MAX_XP_PER_EVENT}")
+
+    if is_paused_streak_event(event.event_type):
+        return ResponseModel(data={"xp_earned": 0, "new_points": current_user.get("points", 0)})
 
     # Atomic increment via RPC — avoids the read-then-write race entirely.
     new_points = db.get_service_client().rpc(

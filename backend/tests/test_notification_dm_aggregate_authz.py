@@ -7,6 +7,7 @@ import routes.community_routes as cr
 import routes.entrepreneurship_routes as er
 import routes.missing_routes as mr
 from auth import Auth
+from config import settings
 
 
 class _Result:
@@ -104,6 +105,8 @@ ME = {"id": "00000000-0000-4000-8000-000000000001", "auth_provider": "email", "a
 @pytest.fixture
 def fake(monkeypatch):
     f = FakeDB()
+    # The reminders sent here are streak reminders, paused by default.
+    monkeypatch.setattr(settings, "STREAKS_ENABLED", True)
     for mod in (cr, er, mr):
         monkeypatch.setattr(mod.db, "get_service_client", lambda f=f: f, raising=False)
     monkeypatch.setattr(mr.db, "get_client", lambda f=f: f, raising=False)

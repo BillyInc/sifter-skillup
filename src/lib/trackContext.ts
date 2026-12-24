@@ -1,5 +1,6 @@
 import { getAllFieldDetails, getFieldDetail, type FieldDetail, type FieldSkillTrack } from '../data/fieldDetails';
 import { getField } from '../data/fields';
+import { streaksEnabled } from './streaks';
 import { getFieldVisualTheme, getTrackVisualTheme } from './visualThemes';
 
 type UserLike = {
@@ -134,7 +135,7 @@ function buildOverviewContext(): TrackContext {
     trackName: 'Dashboard',
     worldName: 'Sifter LevelUp',
     tagline: 'Choose a live track and step into its world.',
-    description: 'Browse your active islands, track options, guilds, streaks, and portfolio from one reference-style dashboard.',
+    description: `Browse your active islands, track options, guilds,${streaksEnabled() ? ' streaks,' : ''} and portfolio from one reference-style dashboard.`,
     color: '#111111',
     emoji: '✦',
     artFieldId: 'crypto',

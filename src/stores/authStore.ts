@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { API } from '../lib/api';
+import { streaksEnabled } from '../lib/streaks';
 import type { UserProfile } from '../types/api';
 
 export type { UserProfile } from '../types/api';
@@ -39,7 +40,7 @@ export const useAuthStore = create<AuthState>((set) => ({
     try {
       const profile = await API.getMe();
       set({ user: profile, loading: false, ...computeGates(profile) });
-      API.checkStreak().catch(() => {});
+      if (streaksEnabled()) API.checkStreak().catch(() => {});
     } catch {
       set({ user: null, loading: false, ...computeGates(null) });
     }
@@ -49,21 +50,21 @@ export const useAuthStore = create<AuthState>((set) => ({
     const data = await API.authTelegram(initData);
     await API.saveToken(data.token);
     set({ user: data.user, ...computeGates(data.user) });
-    API.checkStreak().catch(() => {});
+    if (streaksEnabled()) API.checkStreak().catch(() => {});
   },
 
   authBaseWallet: async (address: string, signature: string, message: string) => {
     const data = await API.authBaseWallet(address, signature, message);
     await API.saveToken(data.token);
     set({ user: data.user, ...computeGates(data.user) });
-    API.checkStreak().catch(() => {});
+    if (streaksEnabled()) API.checkStreak().catch(() => {});
   },
 
   authGuest: async () => {
     const data = await API.authGuest();
     await API.saveToken(data.token);
     set({ user: data.user, ...computeGates(data.user) });
-    API.checkStreak().catch(() => {});
+    if (streaksEnabled()) API.checkStreak().catch(() => {});
   },
 
   signOut: async () => {
