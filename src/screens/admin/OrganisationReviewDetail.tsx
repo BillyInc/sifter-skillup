@@ -160,7 +160,9 @@ export function OrganisationReviewDetail({ userId, id }: { userId: string; id: s
       <PlanDialog visible={asking !== null} title={title} onClose={() => { if (!busy) setAsking(null); }} initialFocus={needsReason ? undefined : cancel}>
         {asking?.item ? <PlanText>{`This marks ${docs(asking.item)} from ${asking.item.sender ?? "this person"} as ${asking.action === "approve" ? "approved" : "rejected"}.`}</PlanText> : null}
         <PlanText>{after === data.status ? `The organisation stays ${statusWords(after)}.` : outcome(after)}</PlanText>
+        {asking?.item?.documentOnly ? <PlanText>This decision is about the document only, not about the organisation.</PlanText> : null}
         {othersWait && (asking?.action === "reject" || asking?.action === "lift") ? <PlanText>Another document still waits. It changes nothing until someone decides on it.</PlanText> : null}
+        {asking && !asking.item && data.canRecord ? <PlanText>Your name is saved with the document, but not the date and time. Its decision stays as it is.</PlanText> : null}
         {asking?.action === "lift" && !data.canRecord ? <PlanText>There is no document to save this with, so your name and the time cannot be stored. Keep your own note.</PlanText> : null}
         {asking?.action === "approve" && asking.item?.seat === "invited" ? <PlanText>{CLAIM_NOTE}</PlanText> : null}
         {needsReason ? (
@@ -218,13 +220,14 @@ function CaseBox({ item, box, status, userId, id, onAsk }: { item: ReviewCase; b
   };
   const from = item.waits ? `from ${sender}` : `${fileName} from ${sender}`;
   const last = mark === "approved" ? "approve" : "reject";
+  const becomes = last === "approve" ? item.afterApprove : item.afterReject;
   return (
     <View role="group" accessibilityLabel={`${item.waits ? "Documents" : "Decided documents"} from ${sender}`} style={box}>
       <Text accessibilityRole="header" {...headingLevel(3)} style={[styles.sender, CompassFonts.bodyBold, WRAP_LONG_WORDS, { color: colors.textRole.primary }]}>{sender}</Text>
       <PlanText>{seatWords(item)}</PlanText>
       {item.documents.map((row) => <DocumentRow key={row.id} row={row} userId={userId} id={id} />)}
-      {!item.waits && item.last && item.canReject ? (
-        <PlanText strong>{`The last decision was ${MARK_WORDS[mark]} and the organisation is ${statusWords(status)}. Choose ${label(last)} to make it ${statusWords(last === "approve" ? item.afterApprove : item.afterReject)}.`}</PlanText>
+      {!item.waits && item.last && item.canApprove && becomes !== status ? (
+        <PlanText strong>{`The last decision was ${MARK_WORDS[mark]} and the organisation is ${statusWords(status)}. Choose ${label(last)} to make it ${statusWords(becomes)}.`}</PlanText>
       ) : null}
       {item.canApprove || item.canReject ? (
         <View style={planStyles.actions}>
@@ -262,7 +265,9 @@ function DocumentRow({ row, userId, id }: { row: ReviewDocument; userId: string;
       <PlanText strong>{row.fileName}</PlanText>
       <PlanText>{`${MARK_WORDS[row.mark]} · sent ${when(row.sentAt)}`}</PlanText>
       <PlanText muted>{`${Math.max(1, Math.round(row.fileSize / 1024)).toLocaleString("en-GB")} KB · ${row.method.replace(/_/g, " ")}`}</PlanText>
-      {row.decidedAt ? <PlanText>{`Last decision ${when(row.decidedAt)} by ${row.decidedBy ?? "someone who is no longer listed"}`}</PlanText> : null}
+      {row.decidedAt ? <PlanText>{`Decided ${when(row.decidedAt)}`}</PlanText> : null}
+      {row.decidedAt || row.decidedBy ? <PlanText>{`Last saved by ${row.decidedBy ?? "someone who is no longer listed"}`}</PlanText> : null}
+      {row.documentOnly ? <PlanText>About this document only, not about the organisation</PlanText> : null}
       {row.reason ? <PlanText>{`Reason: ${row.reason}`}</PlanText> : null}
       <PlanButton label={busy ? "Opening…" : "Open document"} accessibilityLabel={`Open document ${row.fileName}`} busy={busy} onPress={() => void open()} />
       {message ? <PlanAlert message={message} /> : null}

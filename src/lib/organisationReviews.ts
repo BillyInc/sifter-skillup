@@ -29,8 +29,11 @@ export interface ReviewDocument {
   mark: "pending" | "approved" | "rejected";
   sentAt: string;
   decidedAt: string | null;
+  /** Who decided, or suspended or restored the organisation since: that is saved on the document decided on last. */
   decidedBy: string | null;
   reason: string | null;
+  /** The decision was not one on the organisation. */
+  documentOnly: boolean;
 }
 
 /** One person's documents that wait, or the ones already decided, newest first, and what a decision on them does. */
@@ -51,6 +54,8 @@ export interface ReviewCase {
   canReject: boolean;
   afterApprove: string;
   afterReject: string;
+  /** A decision here marks the documents and leaves the organisation as it is. */
+  documentOnly: boolean;
 }
 
 export interface OrganisationReview {

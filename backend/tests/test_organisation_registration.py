@@ -17,6 +17,7 @@ import routes.institutions_routes as ir
 import routes.organisation_registration_routes as org
 import tests.client_over_http as over_http
 from auth import Auth
+from services.organisation_review import DOCUMENT_ONLY
 from services.organisation_status import REGISTRATION_NOT_CHECKED
 
 ADDRESS = "1 Main Street, Lagos"
@@ -243,7 +244,7 @@ def _sent(world, *rows):
         ([("u1", "approved"), ("u1", "rejected"), ("u1", "pending")], False),
         ([("partner", "rejected"), ("u1", "pending")], False),
         ([("claimant", "rejected"), ("u1", "pending")], True),
-        ([("teacher", "rejected"), ("u1", "pending")], False),  # an administrator when it was sent
+        ([("teacher", "rejected"), ("u1", "pending")], False),  # has a seat, and may have been an administrator
     ],
 )
 def test_a_new_document_does_not_clear_a_rejection(world, rows, allowed):
@@ -272,6 +273,7 @@ def test_a_waiting_claim_answers_for_its_own_documents(world, by, allowed):
 COLLEAGUES = {
     "still an owner": ("owner", "active"), "an administrator": ("admin", "active"), "left": ("owner", "revoked"),
     "another role now": ("counsellor", "active"), "another role, then left": ("counsellor", "revoked"),
+    "educator, then left": ("educator", "revoked"),
     "paused": ("owner", "suspended"), "no seat": None,
 }
 MINE = {"owner": ("owner", "active"), "administrator": ("admin", "active"), "waiting claim": ("educator", "invited")}
@@ -286,6 +288,25 @@ def test_an_approved_document_counts_whatever_the_seat_of_its_sender_is_now(worl
     _sent(world, ("u1", "rejected"), ("colleague", "approved"), ("u1", "pending"))
     assert _registration(world) == {"allowed": True, "reason": None, "canSendDocument": False}
     assert _verify(world).json()["success"] is True
+
+
+@pytest.mark.parametrize("seat", COLLEAGUES.values(), ids=COLLEAGUES)
+def test_a_rejected_document_counts_like_an_approved_one(world, seat):
+    """Except of an ended educator seat, which may have been only a claim."""
+    _status(world, "pending")
+    if seat:
+        world.tables[SEATS].append(_seat("colleague", "s1", *seat))
+    _sent(world, ("u1", "approved"), ("colleague", "rejected"), ("u1", "pending"))
+    assert _registration(world)["allowed"] is (seat == ("educator", "revoked"))
+
+
+def test_an_approval_of_a_document_only_does_not_clear_an_owner(world):
+    _status(world, "pending")
+    world.tables[SEATS].append(_seat("claimant", "s1", "educator", "revoked"))
+    _sent(world, ("u1", "rejected"), ("claimant", "approved"), ("u1", "pending"))
+    assert _registration(world)["allowed"] is True
+    world.tables[SENT][1]["review_note"] = DOCUMENT_ONLY
+    assert _registration(world)["allowed"] is False
 
 
 @pytest.mark.parametrize("claim", ["educator", "owner"])
@@ -355,7 +376,7 @@ def test_the_decision_and_its_day_are_asked_for(world, monkeypatch):
     _status(world, "pending")
     _sent(world, ("u1", "rejected"))
     _registration(world)
-    assert asked == [{"submitted_by", "status", "submitted_at", "reviewed_at"}]
+    assert asked == [{"submitted_by", "status", "submitted_at", "reviewed_at", "review_note"}]
 
 
 @pytest.mark.parametrize("sent, allowed", [(("approved", "rejected"), True), (("rejected", "approved"), False)])

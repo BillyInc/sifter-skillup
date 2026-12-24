@@ -9,7 +9,9 @@
 # Each one only applies to what the reviewer saw. The first write is always the
 # one that leaves the organisation no more open than before, and the same
 # decision can be sent again until the second is saved too. What a decision
-# does is one rule, in services/organisation_review.py.
+# does is one rule, in services/organisation_review.py. After its writes every
+# decision reads the organisation again and settles the status with that rule,
+# because someone else may have decided in the same moment.
 #
 # review_note is sent to the organisation by GET /api/institutions/verification-proof,
 # so the reason is written for the organisation. There is no internal note.
@@ -18,6 +20,7 @@ from __future__ import annotations
 
 import re
 import uuid
+from dataclasses import dataclass, replace
 from datetime import datetime, timedelta, timezone
 from typing import Callable, Iterator, Literal, Optional
 
@@ -28,7 +31,7 @@ from auth import Auth
 from database import db
 from logger import log
 from models import ResponseModel
-from services.organisation_review import SUSPENDED, Case, Review, decided_at
+from services.organisation_review import DOCUMENT_ONLY, SUSPENDED, Case, Review, about_document_only, decided_at
 
 
 async def review_staff(current_user: dict = Depends(Auth.get_current_user)) -> dict:
@@ -49,6 +52,8 @@ PAGE = 50
 READ_AT_ONCE = 1000  # rows of one answer
 IDS_AT_ONCE = 100  # ids in one address
 LINK_SECONDS = 60
+SHORT_NOTE = 200  # characters of a note that can be part of an address
+SETTLE_TRIES = 5
 _BUCKET = "verification-proofs"
 _DOCUMENTS = "institution_verification_submissions"
 _LIST_COLUMNS = "id, name, official_name, institution_type, city, state, verification_status"
@@ -64,6 +69,7 @@ OWN_SEAT = "You have a seat in this organisation, so another member of the Sifte
 NOT_OFFERED = "This decision is not available for the organisation as it is now."
 CHANGED = "This organisation changed since you opened it, so nothing was saved. Read the latest details before you decide."
 NO_REASON = "Write a reason first."
+NEW_STATUS = "the organisation's new status"
 FIRST_UNCLEAR = "We could not confirm that your decision was saved. Read the latest details, then try again if needed."
 
 Status = Literal["waiting", "all", "verified", "rejected", "suspended", "unverified"]
@@ -216,7 +222,8 @@ def _detail(review: Review) -> dict:
             "sentAt": row["submitted_at"],
             "decidedAt": row.get("reviewed_at"),
             "decidedBy": names.get(row.get("reviewed_by")) or None,
-            "reason": row.get("review_note"),
+            "reason": (row.get("review_note") or "").removesuffix(DOCUMENT_ONLY).strip() or None,
+            "documentOnly": about_document_only(row),
         }
 
     def case(item: Case) -> dict:
@@ -234,6 +241,7 @@ def _detail(review: Review) -> dict:
             "canReject": item.reject,
             "afterApprove": item.after_approve,
             "afterReject": item.after_reject,
+            "documentOnly": not item.speaks,
         }
 
     decides = not review.own_seat
@@ -253,7 +261,7 @@ def _detail(review: Review) -> dict:
         "canSuspend": decides and (review.status != SUSPENDED or review.record is not None),
         "canLift": decides and review.status == SUSPENDED,
         "afterLift": review.after_lift,
-        # Where who, when and why of a suspension or its lifting go. Without a document there is no place for them.
+        # Where who and why of a suspension or its lifting go. Without a document there is no place for them.
         "canRecord": review.record is not None,
     }
 
@@ -316,8 +324,11 @@ def _mark(rows: list, values: dict) -> int:
         .in_("id", [r["id"] for r in rows])
         .eq("status", rows[0]["status"])
     )
-    if len(rows) == 1:
-        query = _exactly(query, "reviewed_at", rows[0].get("reviewed_at"))
+    # A suspension keeps the time and the mark, so who and why tell whether it was recorded meanwhile.
+    for column in ("reviewed_at", "reviewed_by", "review_note"):
+        value = rows[0].get(column)
+        if all(row.get(column) == value for row in rows) and len(str(value)) <= SHORT_NOTE:
+            query = _exactly(query, column, value)
     return len(_rows(query))
 
 
@@ -341,7 +352,7 @@ def _second(write, *, done: str, left: str) -> None:
     if not saved:
         raise HTTPException(
             status_code=409,
-            detail=f"{done} Someone else or a new document changed the organisation meanwhile, so {left} was not saved. "
+            detail=f"{done} Someone else or a new document changed the organisation meanwhile, so {left} could not be saved. "
             "Read the latest details before you decide again.",
         )
 
@@ -357,47 +368,117 @@ def _first(write):
     return saved
 
 
-def _decide_on_documents(review: Review, decision: Decision, trail: dict) -> str:
+@dataclass(frozen=True)
+class Written:
+    """What one decision wrote, before the organisation is read again."""
+
+    seen: Review  # what it was based on
+    done: str
+    message: str  # when the organisation has the status ``after``
+    after: Optional[str]  # None: this decision is not about the status
+    saved: bool = True  # False: someone else was ahead of the status write
+
+
+def _again(review: Review) -> Review:
+    return _review(review.school["id"], review.reviewer)
+
+
+def _settle(written: Written) -> Review:
+    """Read the organisation again and make its status follow a decision made in the same moment.
+
+    Everyone reads again after their own last write, so whoever does that last
+    sees every decision and corrects the status. A correction that someone else
+    was ahead of changes nothing, and the next look decides.
+    """
+    for _ in range(SETTLE_TRIES):
+        now = _again(written.seen)
+        status = now.to_correct(written.seen)
+        if status is None:
+            break
+        _second(lambda: _set_status(now, status) or True, done=written.done, left=NEW_STATUS)
+    return now
+
+
+def _answer(written: Written, now: Optional[Review]) -> str:
+    """The message, or 409 when the status does not follow the last decision because of someone else."""
+    if now is None:  # could not be read again
+        unsettled = not written.saved
+    else:
+        unsettled = now.to_correct(written.seen) or (not written.saved and not now.follows)
+    if unsettled:
+        _second(lambda: False, done=written.done, left=NEW_STATUS)
+    if now is None or written.after in (None, now.status):
+        return written.message
+    return (
+        f"{written.done} Someone else or a new document changed the organisation in the same moment. "
+        f"It is now {_words(now.status)}."
+    )
+
+
+def _words(status: str) -> str:
+    return "under review" if status == "pending" else status
+
+
+def _decide_on_documents(review: Review, decision: Decision, trail: dict) -> Written:
     approve = decision.action == "approve"
     case = next((c for c in review.cases if c.marks[0]["id"] == decision.documentId), None)
     if not case or not (case.approve if approve else case.reject):
         raise HTTPException(status_code=409, detail=NOT_OFFERED)
     mark, after = ("approved", case.after_approve) if approve else ("rejected", case.after_reject)
     rows = case.marks
+    trail = {"reviewed_at": _now(review), **trail}
+    if not case.speaks:
+        trail["review_note"] = f"{trail['review_note'] or ''} {DOCUMENT_ONLY}".strip()
     # The mark first. It is what two reviewers compete for, and alone it opens nothing.
     marked = _first(lambda: _mark(rows, {"status": mark, **trail}))
     if marked < len(rows):
         raise HTTPException(
             status_code=409,
-            detail=f"{marked} of {len(rows)} documents {'is' if marked == 1 else 'are'} marked {mark}. Someone else decided on the "
+            detail=f"{marked} of {len(rows)} documents {'is' if marked == 1 else 'are'} marked {mark}. Someone else changed the "
             "others meanwhile, so you did not change the organisation's status. Read the latest details before you decide again.",
         )
     done = f"The {'document is' if len(rows) == 1 else 'documents are'} marked {mark}."
+    if not case.speaks:
+        return Written(review, done, f"{done} This decision does not change the organisation's status.", None)
     if after == review.status:
-        return f"{done} The organisation's status did not change."
-    _second(lambda: _set_status(review, after), done=done, left="the organisation's new status")
-    return f"{done} The organisation is now {after}."
+        return Written(review, done, f"{done} The organisation stays {after}.", after)
+    saved = []
+    _second(lambda: saved.append(_set_status(review, after)) or True, done=done, left=NEW_STATUS)
+    return Written(review, done, f"{done} The organisation is now {after}.", after, saved[0])
 
 
-def _suspend(review: Review, trail: dict) -> str:
+def _suspend(review: Review, trail: dict) -> Written:
+    if review.status == SUSPENDED:
+        if not review.record:
+            raise HTTPException(status_code=409, detail=NOT_OFFERED)
+        _first(lambda: _mark([review.record], trail))
+        return Written(review, "Your reason is saved.", "The organisation is suspended. Your reason is saved.", SUSPENDED)
     # The status first: the organisation is closed even if the reason cannot be saved.
-    if review.status == SUSPENDED and not review.record:
-        raise HTTPException(status_code=409, detail=NOT_OFFERED)
-    if review.status != SUSPENDED:
-        _first(lambda: _set_status(review, SUSPENDED))
-    done = "The organisation is suspended."
-    if not review.record:
-        return f"{done} There is no document to save them with, so your name and reason could not be stored."
-    _second(lambda: _mark([review.record], trail), done=done, left="your name and reason")
-    return f"{done} Your reason is saved."
+    _first(lambda: _set_status(review, SUSPENDED))
+    done, records = "The suspension is saved.", []
+
+    def record() -> bool:
+        # Someone may have decided meanwhile, so the record goes with the document decided on last now.
+        now = _again(review)
+        records.append(now.record)
+        return now.status == SUSPENDED and (not now.record or bool(_mark([now.record], trail)))
+
+    _second(record, done=done, left="your name and reason")
+    kept = (
+        "Your reason is saved."
+        if records[-1]
+        else "There is no document to save them with, so your name and reason could not be stored."
+    )
+    return Written(review, done, f"The organisation is suspended. {kept}", SUSPENDED)
 
 
-def _lift(review: Review, trail: dict) -> str:
-    # The record first: until the status is written the organisation stays suspended.
-    after, record = review.after_lift, review.record
-    more = None
+def _lift(review: Review, trail: dict) -> Written:
+    after, record, more = review.after_lift, review.record, {}
+    unsaved = " There is no document to save it with, so your name could not be stored."
     if record:
+        # The record first: until the status is written the organisation stays suspended.
         _first(lambda: _mark([record], trail))
+        unsaved = ""
         if after == "pending":  # as if the document had been sent to an open organisation
             more = {
                 "verification_proof_submitted_at": record["submitted_at"],
@@ -406,12 +487,13 @@ def _lift(review: Review, trail: dict) -> str:
         _second(
             lambda: _set_status(review, after, more),
             done="Your decision is recorded on the document.",
-            left="that the suspension is lifted",
+            left="the lifting of the suspension",
         )
     else:
         _first(lambda: _set_status(review, after))
-    unsaved = "" if record else " There is no document to save it with, so your name could not be stored."
-    return f"The suspension is lifted. The organisation is now {'under review' if after == 'pending' else after}.{unsaved}"
+    done = "The suspension is lifted."
+    seen = replace(review, school={**review.school, **more})
+    return Written(seen, done, f"{done} The organisation is now {_words(after)}.{unsaved}", after)
 
 
 def _now(review: Review) -> str:
@@ -448,30 +530,29 @@ def decide_on_organisation(
         raise HTTPException(status_code=403, detail=OWN_SEAT)
     if review.version != decision.version:
         raise HTTPException(status_code=409, detail=CHANGED)
-    trail = {
-        "reviewed_at": _now(review),
-        "reviewed_by": current_user["id"],
-        "review_note": reason or None,
-    }
+    trail = {"reviewed_by": current_user["id"], "review_note": reason or None}
     if decision.action in ("approve", "reject"):
-        message = _decide_on_documents(review, decision, trail)
+        written = _decide_on_documents(review, decision, trail)
     elif decision.action == "suspend":
-        message = _suspend(review, trail)
+        written = _suspend(review, trail)
     elif review.status == SUSPENDED:
-        message = _lift(review, trail)
+        written = _lift(review, trail)
     else:
         raise HTTPException(status_code=409, detail=NOT_OFFERED)
     log.info(
         "organisation reviews: decided",
         action=decision.action, school_id=review.school["id"], reviewer=current_user["id"], was=review.status,
     )
+    now = after = None
     try:
-        now = _review(organisation_id, current_user["id"])
-        seen = {d["id"] for d in review.documents}
-        if any(d["status"] == "pending" and d["id"] not in seen for d in now.documents):
-            message += " Another document arrived while you were deciding. It is still waiting."
+        now = _settle(written)
         after = _detail(now)
+    except HTTPException:
+        raise
     except Exception as exc:  # noqa: BLE001
         log.warning("organisation reviews: read after a decision failed", error=type(exc).__name__)
-        after = None
+    message = _answer(written, now)
+    seen = {d["id"] for d in review.documents}
+    if now and any(d["status"] == "pending" and d["id"] not in seen for d in now.documents):
+        message += " Another document arrived while you were deciding. It is still waiting."
     return ResponseModel(data={"message": message, "organisation": after}, message=message)

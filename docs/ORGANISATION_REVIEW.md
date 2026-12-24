@@ -38,9 +38,32 @@ decide on it.
 ## What a decision does
 
 **The rule:** the organisation's status follows the Sifter team's last
-decision, by the time it was made, on a document from someone who speaks for
-the organisation, whoever that is. A document that waits changes nothing until
-someone decides on it.
+decision, by the time it was made, on any of its documents. A document that
+waits changes nothing until someone decides on it. The page, what is saved,
+lifting a suspension and the check on setting up another organisation all read
+that decision from `last_decision` in `backend/services/organisation_review.py`.
+
+Some documents come from a person who claimed the organisation and has no seat.
+While the organisation has an active owner or administrator:
+
+| Sender now | Approval | Rejection |
+| --- | --- | --- |
+| Has or had a seat with any role other than educator, also after leaving | counts | counts |
+| Has an active or paused educator seat, or no seat is stored | counts | counts |
+| Claim that waits | document only | document only |
+| Ended educator seat, decided on now | document only | document only |
+| Ended educator seat, decided on earlier | counts, unless it was saved as document only | does not count |
+
+Every claim starts with the educator role, so an ended educator seat can be a
+claim that ended or a colleague whose role was changed before they left. An
+approval that was not saved as "document only" verified the organisation at the
+time, so it still counts. Two limits follow: a rejection of such a colleague's
+document no longer counts after they left, and an approval that was entered
+directly in the database counts for an ended claim too. While an organisation
+has no active owner or administrator, documents of a claim decide about it.
+
+"Document only" is stored as a sentence at the end of `review_note`, which the
+sender of the document can read.
 
 | Decision | Document | Organisation | Reason |
 | --- | --- | --- | --- |
@@ -52,10 +75,6 @@ someone decides on it.
 - The dialog says what the organisation becomes before anything is saved.
 - Sending a document starts a new review, as before: the status becomes under
   review until the next decision. A document sent during a suspension does not.
-- Someone who only claimed an organisation that has an active owner or admin
-  does not speak for it, also after the claim ended. Their document is marked
-  and the organisation keeps its status. A colleague who left or changed role
-  still counts.
 - An approval can be made again on a document that was already decided on,
   unless the organisation is verified by the last decision. To close a verified
   organisation without a new document, suspend it.
@@ -64,10 +83,15 @@ someone decides on it.
 - Approving a document does not open a seat. That is a separate step.
 - Who, when and why are stored on the document (`reviewed_by`, `reviewed_at`,
   `review_note`), and the latest decision replaces the one before it. A
-  suspension and its lifting are stored on the document that was decided on
-  last. Without a document they cannot be stored, and the dialog says so. The
-  reason is sent to the organisation with its document, so it is not a place
-  for internal notes.
+  suspension and its lifting put who and why on the document that was decided on
+  last and leave its mark and time as they are, so they never change which
+  decision is the last. When a suspension was made or lifted is not stored, and
+  who made the decision before it is replaced. Without a document nothing of it
+  can be stored, and the dialog says so. The reason is sent to the organisation
+  with its document, so it is not a place for internal notes.
+- Two people can decide in the same moment. After saving, every decision reads
+  the organisation again and corrects the status if it does not follow the last
+  decision. When something could not be saved, the page says what.
 - If only half of a decision is saved, the page says which half. The same
   decision stays on offer until both halves are saved.
 - One decision marks up to 100 waiting documents of one person.

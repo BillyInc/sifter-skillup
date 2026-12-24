@@ -35,11 +35,11 @@ const PATH = "/api/staff/organisation-reviews";
 const row = (id: string, name: string, over = {}) => ({ id, name, type: "secondary_school", place: "Ikeja, Lagos", status: "pending", waitingSince: "2026-12-01T10:00:00Z", ...over });
 const document_ = (over = {}) => ({
   id: "d1", fileName: "letter.pdf", contentType: "application/pdf", fileSize: 20480, method: "document_upload", mark: "pending",
-  sentAt: "2026-12-01T10:00:00Z", decidedAt: null, decidedBy: null, reason: null, ...over,
+  sentAt: "2026-12-01T10:00:00Z", decidedAt: null, decidedBy: null, reason: null, documentOnly: false, ...over,
 });
 const case_ = (over = {}) => ({
   sender: "Ada Obi", role: "owner", seat: "active", documents: [document_()], waits: true, last: false, decideOn: "d1", deciding: 1,
-  canApprove: true, canReject: true, afterApprove: "verified", afterReject: "rejected", ...over,
+  canApprove: true, canReject: true, afterApprove: "verified", afterReject: "rejected", documentOnly: false, ...over,
 });
 const review = (over = {}) => ({
   id: "o1", name: "Acme College", type: "secondary_school", address: "1 Road, Ikeja", status: "pending", version: "v1", ownSeat: false,
@@ -197,7 +197,9 @@ describe("one organisation", () => {
   it("shows its details, who sent what and earlier decisions", async () => {
     detail = () => review({ cases: [case_({ documents: [document_(), document_({ id: "d0", fileName: "old.pdf", mark: "rejected", decidedAt: "2026-11-02T10:00:00Z", decidedBy: "Tolu Ade", reason: "Not readable" })] })] });
     await show("o1");
-    for (const text of ["Acme College", "Status: Under review", "Secondary school", "1 Road, Ikeja", "Ada Obi", "Owner", "letter.pdf", "Waiting for a decision · sent 1 Dec 2026", "Last decision 2 Nov 2026", "by Tolu Ade", "Reason: Not readable"]) expect(page()).toContain(text);
+    for (const text of ["Acme College", "Status: Under review", "Secondary school", "1 Road, Ikeja", "Ada Obi", "Owner", "letter.pdf", "Waiting for a decision · sent 1 Dec 2026", "Decided 2 Nov 2026", "Last saved by Tolu Ade", "Reason: Not readable"]) expect(page()).toContain(text);
+    expect(page().match(/Last saved by/g)).toHaveLength(1);
+    expect(page()).not.toContain("not about the organisation");
     expect(named("Lift suspension")).toBeUndefined();
   });
 
@@ -238,6 +240,7 @@ describe("one organisation", () => {
     expect(dialog()!.textContent).toContain("Suspend Acme College?");
     expect(dialog()!.textContent).toContain("Only the Sifter team can lift the suspension.");
     expect(dialog()!.textContent).toContain("your name and reason cannot be stored");
+    expect(dialog()!.textContent).not.toContain("Your name is saved");
     write("Complaint");
     await press("Suspend", dialog()!);
     expect(sent()).toEqual([{ path: "/o1/decision", version: "v1", action: "suspend", reason: "Complaint" }]);
@@ -248,20 +251,22 @@ describe("one organisation", () => {
     await show("o1");
     expect(named("Approve from Ada Obi")).toBeUndefined();
     await press("Save a new reason");
+    expect(dialog()!.textContent).toContain("Your name is saved with the document, but not the date and time.");
     expect(dialog()!.textContent).toContain("Save a new reason for Acme College?The organisation stays Suspended.");
     await press("Cancel");
     await press("Lift suspension");
     expect(dialog()!.textContent).toContain("Lift the suspension of Acme College?The organisation becomes Verified.");
+    expect(dialog()!.textContent).toContain("Your name is saved with the document, but not the date and time.");
     await press("Lift suspension", dialog()!);
     expect(sent()).toEqual([{ path: "/o1/decision", version: "v1", action: "lift" }]);
   });
 
   it("says that a claim stays without access and that the status stays", async () => {
-    detail = () => review({ status: "verified", cases: [case_({ seat: "invited", role: "educator", afterApprove: "verified", afterReject: "verified", deciding: 2 })] });
+    detail = () => review({ status: "verified", cases: [case_({ seat: "invited", role: "educator", afterApprove: "verified", afterReject: "verified", deciding: 2, documentOnly: true })] });
     await show("o1");
     expect(page()).toContain("Claimed this organisation, no access yet");
     await press("Approve 2 documents from Ada Obi");
-    expect(dialog()!.textContent).toContain("This marks these 2 documents from Ada Obi as approved.The organisation stays Verified.");
+    expect(dialog()!.textContent).toContain("This marks these 2 documents from Ada Obi as approved.The organisation stays Verified.This decision is about the document only, not about the organisation.");
     expect(dialog()!.textContent).toContain("Approving the document does not open their access.");
   });
 
@@ -280,12 +285,30 @@ describe("one organisation", () => {
     expect(named(`${instead} letter.pdf from Ada Obi`)).toBeDefined();
     await press(`${again} letter.pdf from Ada Obi`);
     expect(dialog()!.textContent).toContain(`This marks letter.pdf from Ada Obi as ${mark}.The organisation becomes ${becomes}.`);
+    expect(dialog()!.textContent).not.toContain("but not the date and time");
     if (mark === "rejected") {
       expect(dialog()!.textContent).toContain("Another document still waits. It changes nothing until someone decides on it.");
       write("Wrong name");
     }
     await press(mark === "approved" ? "Approve" : "Reject", dialog()!);
     expect(sent()[0]).toMatchObject({ action: mark === "approved" ? "approve" : "reject", documentId: "d1" });
+  });
+
+  it("a last approval that can only be made again is explained too", async () => {
+    detail = () => review({ status: "rejected", cases: [decided("approved", { canReject: false })] });
+    await show("o1");
+    expect(page()).toContain("The last decision was Approved and the organisation is Rejected. Choose Approve again to make it Verified.");
+  });
+
+  it("marks a decision about a document only, and who saved something on one that waits", async () => {
+    detail = () => review({ cases: [
+      decided("approved", { last: false, documents: [document_({ mark: "approved", decidedAt: "2026-11-02T10:00:00Z", documentOnly: true })] }),
+      case_({ documents: [document_({ id: "d2", decidedBy: "Tolu Ade" })], decideOn: "d2" }),
+    ] });
+    await show("o1");
+    expect(page()).toContain("Last saved by someone who is no longer listedAbout this document only, not about the organisation");
+    expect(page()).toContain("Last saved by Tolu Ade");
+    expect(page().match(/Decided /g)).toHaveLength(1);
   });
 
   it("an earlier decision that still stands has no notice", async () => {
@@ -329,6 +352,19 @@ describe("one organisation", () => {
     decide = () => ({ message: "Saved.", organisation: null });
     await press("Reject", dialog()!);
     expect(sent()[1].version).toBe("v9");
+  });
+
+  it("reads the organisation again when the answer to a decision has no details", async () => {
+    decide = () => {
+      detail = () => review({ status: "verified", version: "v2", cases: [decided("approved", { canApprove: false, canReject: false })] });
+      return { message: "The organisation is now verified.", organisation: null };
+    };
+    await show("o1");
+    await press("Approve from Ada Obi");
+    await press("Approve", dialog()!);
+    expect(page()).toContain("Status: Verified");
+    expect(live()).toBe("The organisation is now verified.");
+    expect(named("Approve from Ada Obi")).toBeUndefined();
   });
 
   it("two presses send one decision", async () => {
