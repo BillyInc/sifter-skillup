@@ -174,7 +174,10 @@ export default function MySchoolScreen() {
   }, [userId, isGuest, stillHere]);
 
   // This page stays mounted when someone else signs in: start from nothing.
+  // The code stays: a guest's card is still in the box after they sign up.
   useEffect(() => {
+    setClaimMsg(null);
+    setClaimErr(null);
     setSchools([]);
     setSchoolsErr(false);
     setSharing({});
@@ -213,13 +216,13 @@ export default function MySchoolScreen() {
       await loadConsentRequests();
       await loadSchools();
       await loadReader(); // the card may have changed the recorded class
-      setClaimMsg("Your account is now yours. You're all set.");
+      if (stillHere()) setClaimMsg("Your account is now yours. You're all set.");
     } catch (e) {
-      setClaimErr((e as Error)?.message ?? "Could not claim the account.");
+      if (stillHere()) setClaimErr((e as Error)?.message ?? "Could not claim the account.");
     } finally {
       setClaimBusy(false);
     }
-  }, [claimCode, refreshUser, loadConsentRequests, loadSchools, loadReader, router, guestAuthPath, linkClaim, user?.auth_provider]);
+  }, [claimCode, refreshUser, loadConsentRequests, loadSchools, loadReader, router, guestAuthPath, linkClaim, stillHere, user?.auth_provider]);
 
   const doAffiliate = useCallback(async () => {
     setAffErr(null);

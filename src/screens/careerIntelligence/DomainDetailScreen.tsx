@@ -388,7 +388,7 @@ function DomainBody({
   );
 }
 
-/** Fields hold up to 47 roles; a phone shows the first ones and a button for the rest. */
+/** A field can hold many roles: the page shows the first ones and a button for the rest. */
 const FIELD_ROLES_FIRST = 12;
 
 const refinedStyles = StyleSheet.create({

@@ -325,6 +325,8 @@ export function ReferenceShell({ children }: { children: React.ReactNode }) {
     return () => clearTimeout(timer);
   }, [searchIntent, searchQuery, overlayVisible, searchSchoolId, searchUserType]);
 
+  const resetSearch = () => { setSearchQuery(""); setSearchIntent(null); setOverlayScope("all"); };
+
   const profileRead = searchReader !== null && searchReader.userId === user?.id;
   const universitiesHidden = hidesUniversities({
     jsUserTypes: featureFlags.jsUserTypes,
@@ -369,7 +371,7 @@ export function ReferenceShell({ children }: { children: React.ReactNode }) {
   };
 
   return (
-    <SearchLauncherProvider onOpen={(query, scope) => { if (query !== undefined) setSearchQuery(query); if (scope) setOverlayScope(scope); setOverlayVisible(true); }}>
+    <SearchLauncherProvider onOpen={(query, scope) => { if (query !== undefined) setSearchQuery(query); if (scope) setOverlayScope(scope); setOverlayVisible(true); }} onClear={resetSearch}>
     <PersistentLearningPlanDockProvider viewportBottom={dockBottom} openViewportBottom={openTrayBottom} viewportTop={insets.top} hidden={authPageInFront} section={activeId}>
     <View style={[styles.root, { backgroundColor: colors.surface.base }]}>
       {isWide ? <SkipToContent /> : null}
@@ -597,7 +599,7 @@ export function ReferenceShell({ children }: { children: React.ReactNode }) {
 
       <SearchOverlay
         visible={overlayVisible}
-        onClose={() => { setOverlayVisible(false); setSearchQuery(""); setSearchIntent(null); setOverlayScope("all"); }}
+        onClose={() => { setOverlayVisible(false); resetSearch(); }}
         value={searchQuery}
         onChangeText={setSearchQuery}
         scope={overlayScope}

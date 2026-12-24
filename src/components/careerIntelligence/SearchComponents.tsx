@@ -161,16 +161,17 @@ export function SearchResultRow({
           borderColor: colors.borderRole.subtle,
           opacity: result.locked ? 0.62 : 1,
         },
+        saveType ? styles.resultRowSave : null,
         style,
       ]}
     >
-      {/* Save stands beside the button, never inside it. */}
+      {/* Save stands beside the button, never inside it; the arrow is part of the button. */}
       <TouchableOpacity
         activeOpacity={0.75}
         accessibilityRole="button"
         onPress={() => onPress?.(result)}
         disabled={disabled}
-        style={styles.resultPress}
+        style={[styles.resultPress, saveType ? null : styles.resultPressWide]}
       >
       <View
         style={[
@@ -234,14 +235,14 @@ export function SearchResultRow({
           ) : null}
         </View>
       </View>
-      </TouchableOpacity>
-      {saveType ? (
-        <SaveButton entityType={saveType} entityId={result.id} label={result.title} compact />
-      ) : null}
       {result.locked ? (
         <Feather name="lock" size={14} color={colors.state.locked} />
       ) : onPress ? (
         <Feather name="chevron-right" size={16} color={colors.textRole.muted} />
+      ) : null}
+      </TouchableOpacity>
+      {saveType ? (
+        <SaveButton entityType={saveType} entityId={result.id} label={result.title} compact />
       ) : null}
     </View>
   );
@@ -822,11 +823,13 @@ const styles = StyleSheet.create({
     minHeight: 56,
     borderWidth: StyleSheet.hairlineWidth,
     borderRadius: Radius.md,
-    paddingRight: Spacing.md,
     flexDirection: "row",
     alignItems: "center",
     gap: Spacing.sm,
   },
+  resultRowSave: { paddingRight: Spacing.md },
+  /** Without Save the button reaches the row's edge. */
+  resultPressWide: { paddingRight: Spacing.md },
   resultPress: {
     flex: 1,
     minWidth: 0,

@@ -23,7 +23,7 @@ import {
 } from "../../theme";
 import { TOUCH_TARGET_MIN, controlMinHeight } from "../../theme/touchTarget";
 import { useResponsive } from "../../hooks/useResponsive";
-import { a11yState, a11yToggle } from "../onboarding/a11y";
+import { SpacePressable, a11yState, a11yToggle } from "../onboarding/a11y";
 
 export function SectionLabel({
   children,
@@ -305,10 +305,11 @@ export function ListRow({
       opacity: locked ? 0.68 : 1,
     },
   ];
-  // A row that opens something is a button; one that can be ticked is a checkbox.
+  // A row that opens something is a button; one that can be ticked is a
+  // checkbox, which must also answer to Space.
   const row = (
-    <TouchableOpacity
-      activeOpacity={0.78}
+    <SpacePressable
+      pressedOpacity={0.78}
       onPress={onPress}
       disabled={disabled}
       accessibilityRole={selected === undefined ? "button" : "checkbox"}
@@ -358,16 +359,17 @@ export function ListRow({
           </>
         )}
       </View>
-      {right ? null : locked ? (
+      {locked ? (
         <Feather name="lock" size={15} color={colors.state.locked} />
       ) : selected ? (
         <Feather name="check-circle" size={17} color={colors.accentRole.action} />
       ) : onPress ? (
         <Feather name="chevron-right" size={17} color={colors.textRole.muted} />
       ) : null}
-    </TouchableOpacity>
+    </SpacePressable>
   );
-  // The row's own action (Save) stands beside the button, never inside it.
+  // The row's own action (Save) stands beside the button, never inside it. The
+  // arrow is part of the button: it is what tells the learner the row opens.
   return right ? <View style={[frame, styles.listRowSplit, style]}>{row}{right}</View> : row;
 }
 

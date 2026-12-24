@@ -55,7 +55,7 @@ import { BeforeYouChoosePanel } from "@/components/careerIntelligence/BeforeYouC
 import { exploreJsStage, resolveJsStage } from "@/lib/beforeYouChoose";
 import { featureFlags } from "@/lib/featureFlags";
 import { exactResultsFirst } from "@/lib/exactMatchFirst";
-import { useSearchLauncher } from "@/components/shell/searchLauncher";
+import { useClearSearchField, useSearchLauncher } from "@/components/shell/searchLauncher";
 import { parseExploreQuery, searchScopeForExplore } from "@/lib/exploreQuery";
 import { browseStateKey, readBrowseState, writeBrowseState } from "@/lib/browseSessionState";
 import { useBrowseScroll } from "@/hooks/useBrowseScroll";
@@ -134,6 +134,7 @@ export default function ExploreScreen({
   const exploreNav = useExploreNav();
   const responsive = useResponsive();
   const openSearch = useSearchLauncher();
+  const clearSearchField = useClearSearchField();
   const launchSearch = (term?: string, scope?: import("@/types/career").SearchScope) => {
     if (typeof window !== "undefined") {
       window.dispatchEvent(new CustomEvent("sifter:open-global-search", { detail: term ?? "" }));
@@ -279,9 +280,11 @@ export default function ExploreScreen({
   );
 
   // Back to the Explore landing. The address drops the search too, so a refresh
-  // or a return from another page does not bring it back.
+  // or a return from another page does not bring it back, and so does the
+  // search field in the header.
   const clearSearch = () => {
     restored.current = null;
+    clearSearchField();
     setQuery("");
     setFilter("all");
     writeBrowseState(browseKey, { scrollY: 0 });
@@ -365,7 +368,7 @@ export default function ExploreScreen({
           <TouchableOpacity
             activeOpacity={0.8}
             accessibilityRole="button"
-            accessibilityLabel="Clear search"
+            accessibilityLabel="Clear search results"
             onPress={clearSearch}
             style={[styles.searchClear, { minHeight: controlMinHeight(36, responsive), borderColor: colors.borderRole.subtle, backgroundColor: colors.surface.raised }]}
           >
@@ -507,7 +510,7 @@ export default function ExploreScreen({
                         title={d.name}
                         subtitle={d.cluster}
                         meta="Domain route"
-                        right={!isGuest ? <RowSave entityType="domain" entityId={d.id} label={d.name} /> : undefined}
+                        right={!isGuest ? <SaveButton entityType="domain" entityId={d.id} label={d.name} compact /> : undefined}
                       />
                     </StaggerReveal>
                   ))}
@@ -623,7 +626,7 @@ export default function ExploreScreen({
                           title={p.name}
                           subtitle={meta}
                           meta={p.institutionType ?? "Programme"}
-                          right={!isGuest ? <RowSave entityType="programme" entityId={p.id} label={p.name} /> : undefined}
+                          right={!isGuest ? <SaveButton entityType="programme" entityId={p.id} label={p.name} compact /> : undefined}
                         />
                       </StaggerReveal>
                     );
@@ -1129,17 +1132,6 @@ function DataLimitedState() {
 }
 
 // ─── Styles ──────────────────────────────────────────────────────
-
-/** Quick-save beside the row's chevron, so the row still reads as navigable. */
-function RowSave({ entityType, entityId, label }: { entityType: "domain" | "programme"; entityId: string; label: string }) {
-  const { colors } = useTheme();
-  return (
-    <View style={{ flexDirection: "row", alignItems: "center", gap: Spacing.xs }}>
-      <SaveButton entityType={entityType} entityId={entityId} label={label} compact />
-      <Feather name="chevron-right" size={17} color={colors.textRole.muted} />
-    </View>
-  );
-}
 
 function buildExtendedSearchGroups(
   data: CareerSearchResult,

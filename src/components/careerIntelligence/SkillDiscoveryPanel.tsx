@@ -23,7 +23,7 @@ import { ExternalLinkGuard } from "./ExternalLinkGuard";
 import { MappingFeedbackButton } from "./MappingFeedbackButton";
 import { SaveButton } from "./SaveButton";
 import { isStudentLearningResource, studentSafeUrl } from "@/lib/studentCareerBoundary";
-import { a11yState, a11yToggle } from "@/components/onboarding/a11y";
+import { SpacePressable, a11yState, a11yToggle } from "@/components/onboarding/a11y";
 
 type Intent = "learned" | "intended";
 type SkillPath = SkillDiscoveryResult["paths"][number];
@@ -243,9 +243,9 @@ export function SkillDiscoveryPanel({ adminType }: SkillDiscoveryPanelProps) {
               <Text style={[styles.help, { color: colors.textRole.muted }]}>{adminType === "secondary_school" ? "Choose one or more class levels to guide the next-step context." : "The same item can point to different next steps for different learner stages."}</Text>
               <View style={styles.optionRow}>
                 {(adminAudience?.learnerTypes ?? []).map((item) => (
-                  <TouchableOpacity key={item} onPress={() => setAdminLearnerTypes((current) => current.includes(item) ? (current.length > 1 ? current.filter((value) => value !== item) : current) : [...current, item])} accessibilityRole={adminType === "secondary_school" ? "checkbox" : "radio"} accessibilityState={adminType === "secondary_school" ? { checked: adminLearnerTypes.includes(item) } : { selected: adminLearnerTypes.includes(item) }} style={[styles.option, { borderColor: adminLearnerTypes.includes(item) ? colors.accentRole.action : colors.borderRole.subtle, backgroundColor: adminLearnerTypes.includes(item) ? colors.accentRole.action : colors.surface.raised }]}>
+                  <SpacePressable key={item} onPress={() => setAdminLearnerTypes((current) => current.includes(item) ? (current.length > 1 ? current.filter((value) => value !== item) : current) : [...current, item])} accessibilityRole="checkbox" {...a11yState({ checked: adminLearnerTypes.includes(item) })} style={[styles.option, { borderColor: adminLearnerTypes.includes(item) ? colors.accentRole.action : colors.borderRole.subtle, backgroundColor: adminLearnerTypes.includes(item) ? colors.accentRole.action : colors.surface.raised }]}>
                     <Text style={{ color: adminLearnerTypes.includes(item) ? colors.textRole.inverse : colors.textRole.primary, fontSize: FontSize.sm, fontWeight: "700" }}>{learnerStageLabel(item, adminType)}</Text>
-                  </TouchableOpacity>
+                  </SpacePressable>
                 ))}
               </View>
             </View>
@@ -254,9 +254,9 @@ export function SkillDiscoveryPanel({ adminType }: SkillDiscoveryPanelProps) {
               <SectionLabel>WHAT ARE YOU ADDING?</SectionLabel>
               <View style={styles.optionRow}>
                 {(["learned", "intended"] as Intent[]).map((item) => (
-                  <TouchableOpacity key={item} onPress={() => setIntent(item)} accessibilityRole="radio" {...a11yState({ checked: intent === item })} style={[styles.option, { borderColor: intent === item ? colors.accentRole.action : colors.borderRole.subtle, backgroundColor: intent === item ? colors.accentRole.action : colors.surface.raised }]}>
+                  <SpacePressable key={item} onPress={() => setIntent(item)} accessibilityRole="radio" {...a11yState({ checked: intent === item })} style={[styles.option, { borderColor: intent === item ? colors.accentRole.action : colors.borderRole.subtle, backgroundColor: intent === item ? colors.accentRole.action : colors.surface.raised }]}>
                     <Text style={{ color: intent === item ? colors.textRole.inverse : colors.textRole.primary, fontSize: FontSize.sm, fontWeight: "700" }}>{labelForIntent(item)}</Text>
-                  </TouchableOpacity>
+                  </SpacePressable>
                 ))}
               </View>
             </View>
@@ -297,7 +297,7 @@ export function SkillDiscoveryPanel({ adminType }: SkillDiscoveryPanelProps) {
             <View style={styles.field}>
               <View style={styles.sectionHeading}><View style={{ flex: 1 }}><Text style={[styles.helpStrong, { color: colors.textRole.secondary }]}>How should the map combine your items?</Text><Text style={[styles.help, { color: colors.textRole.muted }]}>{match === "both" ? "All: show routes connected to every selected item." : "Any: show routes connected to at least one selected item."}</Text></View></View>
               <View style={styles.optionRow}>
-                {(["both", "either"] as const).map((option) => <TouchableOpacity key={option} onPress={() => setMatch(option)} accessibilityRole="radio" {...a11yState({ checked: match === option })} style={[styles.option, { borderColor: match === option ? colors.accentRole.action : colors.borderRole.subtle, backgroundColor: match === option ? colors.surface.subtle : colors.surface.raised }]}><Text style={{ color: colors.textRole.primary, fontSize: FontSize.sm, fontWeight: "700" }}>{option === "both" ? "All selected items" : "Any selected item"}</Text></TouchableOpacity>)}
+                {(["both", "either"] as const).map((option) => <SpacePressable key={option} onPress={() => setMatch(option)} accessibilityRole="radio" {...a11yState({ checked: match === option })} style={[styles.option, { borderColor: match === option ? colors.accentRole.action : colors.borderRole.subtle, backgroundColor: match === option ? colors.surface.subtle : colors.surface.raised }]}><Text style={{ color: colors.textRole.primary, fontSize: FontSize.sm, fontWeight: "700" }}>{option === "both" ? "All selected items" : "Any selected item"}</Text></SpacePressable>)}
               </View>
             </View>
           ) : null}

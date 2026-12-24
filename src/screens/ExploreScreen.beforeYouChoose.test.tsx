@@ -7,6 +7,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react-native";
 
 const mockPush = jest.fn();
 const mockSetParams = jest.fn();
+const mockClearField = jest.fn();
 let mockPerson = 0;
 let mockParams: Record<string, string> = {};
 let mockFound: unknown = null;
@@ -21,7 +22,7 @@ jest.mock("@/components/animations/StaggerReveal", () => {
   const { View } = require("react-native");
   return { StaggerReveal: ({ children }: { children: React.ReactNode }) => <View>{children}</View> };
 });
-jest.mock("@/components/shell/searchLauncher", () => ({ useSearchLauncher: () => jest.fn() }));
+jest.mock("@/components/shell/searchLauncher", () => ({ useSearchLauncher: () => jest.fn(), useClearSearchField: () => mockClearField }));
 // The real barrel loads large data-backed components; Explore needs only these.
 jest.mock("@/components/careerIntelligence", () => {
   const { Text } = require("react-native");
@@ -32,7 +33,7 @@ jest.mock("@/components/careerIntelligence", () => {
     LockedPill: () => null,
     TierBadgeView: () => null,
     ExploreGuide: () => null,
-    FilterChip: ({ label }: { label: string }) => <Text>{label}</Text>,
+    FilterChip: ({ label, active, onPress }: { label: string; active?: boolean; onPress?: () => void }) => <Text onPress={onPress} accessibilityState={{ selected: active }}>{label}</Text>,
     ListRow: ({ title }: { title: string }) => <Text>{title}</Text>,
     SearchResultsGroup: ({ results }: { results: { title: string }[] }) => <Text>{results.map((item) => item.title).join()}</Text>,
     SectionLabel: Label,
@@ -225,6 +226,7 @@ describe("Explore Before You Choose gate", () => {
     const wait = () => act(async () => { await new Promise((r) => setTimeout(r, 320)); });
     beforeEach(() => {
       mockSetParams.mockClear();
+      mockClearField.mockClear();
       mockParams = { q: "computer", scope: "programmes" };
       mockFound = { domains: [], roles: [], programmes: [{ id: "p2", name: "Computer Engineering" }, { id: "p1", name: "Computer" }] };
     });
@@ -243,11 +245,27 @@ describe("Explore Before You Choose gate", () => {
       mockStarting = { userType: "js1" };
       await mount();
       await wait();
-      fireEvent.press(screen.getByRole("button", { name: "Clear search" }));
+      fireEvent.press(screen.getByRole("button", { name: "Clear search results" }));
+      expect(mockClearField).toHaveBeenCalledTimes(1);
       expect(mockSetParams).toHaveBeenCalledWith({ q: undefined, scope: undefined });
       expect(screen.queryByText(/Results for/)).toBeNull();
       expect(screen.getByText("Browse by type")).toBeTruthy();
       expect(screen.getByTestId("byc-panel")).toBeTruthy();
+    });
+
+    it("Clear also returns to all kinds of result, so the next search is not narrowed", async () => {
+      mockStarting = { userType: "senior_secondary", ssClass: "ss1" };
+      await mount();
+      await wait();
+      const on = (label: string) => screen.getAllByText(label)[0].props.accessibilityState?.selected;
+      expect([on("All"), on("Programmes")]).toEqual([false, true]);
+      fireEvent.press(screen.getByRole("button", { name: "Clear search results" }));
+      const page = window as unknown as { dispatchEvent?: () => boolean };
+      const before = page.dispatchEvent;
+      page.dispatchEvent = () => true; // a browser has it; this renderer does not
+      fireEvent.press(screen.getByText("Nursing")); // a suggested search
+      page.dispatchEvent = before;
+      expect([on("All"), on("Programmes")]).toEqual([true, false]);
     });
   });
 
