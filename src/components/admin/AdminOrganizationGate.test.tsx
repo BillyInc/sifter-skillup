@@ -248,6 +248,22 @@ it.each(["/guidance", "/students", "/session", "/verify", "/workspace-profile"])
   expect(mockPush).toHaveBeenCalledWith("/(admin)/analytics");
 });
 
+it("leaves Organisation reviews to the page itself, whatever the seat", async () => {
+  mockPath = "/organisation-reviews/o1";
+  for (const [user, profile] of [
+    [{ id: "a1", is_internal_staff: true }, null],
+    [{ id: "a1", is_internal_staff: true }, { organizationType: "university", role: "owner" }],
+    [{ id: "a1" }, { organizationType: "secondary_school", role: "owner" }],
+  ] as const) {
+    mockUser = user;
+    mockProfile.mockResolvedValue(profile);
+    const view = render(tree());
+    await settle();
+    expect(screen.getByText(/page for/)).toBeTruthy();
+    view.unmount();
+  }
+});
+
 it("keeps every page for internal staff who hold a seat", async () => {
   mockUser = { id: "a1", is_internal_staff: true };
   mockProfile.mockResolvedValue({ organizationType: "secondary_school", role: "owner" });

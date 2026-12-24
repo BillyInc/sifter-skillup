@@ -19,6 +19,6 @@ it("shows the full menu again once the organisation is confirmed", () => {
 });
 
 it("lists for staff without a seat only the pages that work without an organisation", () => {
-  expect(keys(null, true).sort()).toEqual(["account-settings", "explore", "feedback", "learning-interest", "market-intelligence"]);
+  expect(keys(null, true).sort()).toEqual(["account-settings", "explore", "feedback", "learning-interest", "market-intelligence", "organisation-reviews"]);
   expect(keys({ organizationType: "secondary_school", role: "owner" } as EducatorProfile, true)).toEqual(expect.arrayContaining(["guidance", "students", "verify"]));
 });

@@ -12,6 +12,8 @@ from typing import Optional
 
 from fastapi import HTTPException
 
+from services.organisation_review import last_decided, last_decision
+
 NOT_ADDED = "no students can be added and no new claim codes can be made"
 CLOSED_REASONS = {
     "rejected": (
@@ -92,33 +94,25 @@ def _owner_level(seat: dict) -> bool:
 def _rejected_before(svc, school_id: str, user_id: str, claimant: bool) -> bool:
     """Whether the last document the Sifter team decided on for this organisation was rejected.
 
-    Read for an organisation under review. A rejection counts when it was sent
-    by someone who speaks for the organisation now, or for a waiting claim, by
-    that person. An approval counts also when the sender has left or has another
-    role now, since they may have been an owner when they sent it. For an owner
-    or administrator, one sent by somebody whose claim still waits is about that
-    claim and does not count. The last one is the one decided last.
+    Read for an organisation under review, with the rule its status follows:
+    ``last_decision`` in services/organisation_review.py. A waiting claim
+    answers for its own documents instead: a rejection counts when that person
+    sent the document, and an approval whoever did.
     """
-    senders = {user_id}
-    waiting = set()
-    if not claimant:
-        members = svc.table("institution_members").select("*").eq("school_id", school_id).execute().data or []
-        waiting = {m["user_id"] for m in members if m.get("seat_status") == "invited"}
-        senders |= {m["user_id"] for m in members if _owner_level(m)} - waiting
     sent = (
         svc.table("institution_verification_submissions")
-        .select("submitted_by, status, submitted_at, reviewed_at")
+        .select("submitted_by, status, submitted_at, reviewed_at, review_note")
         .eq("school_id", school_id)
         .in_("status", ["approved", "rejected"])
         .execute()
         .data
         or []
     )
-    counted = [
-        s for s in sent
-        if s.get("submitted_by") in senders or (s["status"] == "approved" and s.get("submitted_by") not in waiting)
-    ]
-    last = max(counted, key=lambda s: str(s.get("reviewed_at") or s.get("submitted_at") or ""), default=None)
+    if claimant:
+        last = last_decided([s for s in sent if s["status"] == "approved" or s.get("submitted_by") == user_id])
+    else:
+        members = svc.table("institution_members").select("*").eq("school_id", school_id).execute().data or []
+        last = last_decision(sent, members)
     return last is not None and last["status"] == "rejected"
 
 
