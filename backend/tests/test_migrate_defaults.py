@@ -454,7 +454,6 @@ def test_real_duplicates_are_pinned_to_the_sql_copy_with_evidence():
     assert pinned == {
         "seed_subject_catalog",
         "migration_guidance_ownership_and_sociology_resources_2026-09-11",
-        "migration_sociology_domain_tool_path_2026-09-18",
     }
     for entry in manifest.entries:
         if entry.id in pinned:

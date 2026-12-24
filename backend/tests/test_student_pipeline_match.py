@@ -47,6 +47,9 @@ class _FakeQuery:
     def limit(self, *args, **kwargs):
         return self
 
+    def range(self, *args, **kwargs):
+        return self
+
     def execute(self):
         return _FakeResult(self._data)
 
@@ -1058,7 +1061,9 @@ def test_subject_match_preserves_authoritative_school_identity(monkeypatch):
 
 def test_verified_university_rule_can_add_a_discovery_match(monkeypatch):
     tables = {
-        "school_programme_requirement_exceptions": [{"id": "ex1", "parse_status": "parsed"}],
+        "school_programme_requirement_exceptions": [
+            {"id": "ex1", "school_id": "s1", "jamb_programme_id": "jp1", "parse_status": "parsed"}
+        ],
         "school_programme_subject_options": [{
             "id": "local1",
             "exception_id": "ex1",
@@ -1257,7 +1262,9 @@ def test_selected_university_full_rule_overrides_national_match(monkeypatch):
             "institution_type": "university",
             "jamb_programme_id": "jp1",
         }],
-        "school_programme_requirement_exceptions": [{"id": "ex1", "parse_status": "parsed"}],
+        "school_programme_requirement_exceptions": [
+            {"id": "ex1", "school_id": "s1", "jamb_programme_id": "jp1", "parse_status": "parsed"}
+        ],
         "school_programme_subject_options": [{
             "id": "local1",
             "exception_id": "ex1",

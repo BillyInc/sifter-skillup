@@ -82,6 +82,16 @@ python data/career-mapping/_audit_subject_option_seed.py
 python data/career-mapping/_audit_subject_match_exhaustive.py
 ```
 
+The four generated subject and programme seeds are committed only as `.sql.gz`.
+Pack each regenerated file with the repository tool (CRLF line ends, no
+timestamp, so an unchanged seed gives an unchanged file), then run
+`backend/tests/test_seed_load_integrity.py`, which checks links, repeated keys
+and the runner's row floors:
+
+```powershell
+python data/career-mapping/split_large_artifacts.py pack-sql backend/seed_career_pilot.sql backend/seed_career_pilot.sql.gz
+```
+
 If the course/JAMB audit filename differs in the local checkout, use the
 checked-in audit script whose name begins `_audit_course_and_jamb_mapping`.
 The manual confirmation source is
@@ -103,6 +113,11 @@ backend/migration_subject_rule_records.sql
 backend/migration_student_pipeline_live.sql
 backend/migration_school_faculty_filter_2026-09-09.sql
 ```
+
+`migration_student_pipeline_live.sql` needs the career tables and
+`migration_admission_intelligence.sql`, which an existing project already has. A
+new, empty database has neither: use the complete order in
+`backend/MIGRATION_RUNBOOK.md` instead of this list.
 
 Then apply any requested additive onboarding, identity, institution, consent,
 verification, guidance-report, or account-lifecycle migrations only after the
@@ -407,14 +422,33 @@ first error. The faculty-filter migration must follow
 `migration_student_pipeline_live.sql` because it appends `jamb_faculty` to an
 existing view without reordering its columns.
 
-The latest local `seed_career_pilot.sql` contains 243 CCMAS/custom programme
-rows (237 CCMAS packages plus 6 custom/external rows), 861
-institutions, 420 JAMB identities, 9,130 university offerings, 2,706
-requirement-source rows, 3,884 university exception rows, 1,998 structured
-university option rows, and 12,813 structured option items. Confirm those
-totals in Supabase after applying the seed; local generation is not deployment
-proof. Do not rely on the older 596/604 option or 7,793/8,007 item counts in
-historical notes.
+The committed `seed_career_pilot.sql.gz` contains 244 programme rows (237 CCMAS
+packages plus 7 custom/external rows), 690 institutions, 420 JAMB identities,
+8,116 university offerings, 2,718 requirement-source rows, 3,924 university
+exception rows and 461 structured university option rows. These counts, the
+row floors in `backend/migrate/manifest.toml` and the links between the files
+are checked by `backend/tests/test_seed_load_integrity.py`; change the seed, the
+floor and this paragraph together. Confirm the totals in Supabase after applying
+the seed; local generation is not deployment proof.
+
+A university note keeps a stored rule only when two readings of its own text agree.
+`data/career-mapping/_second_requirement_reader.py` shares no code with the parser,
+but both follow the same exam conventions, so agreement is a check and not proof.
+`_gen_seed.py` compares both and the backend tests repeat the check on the committed
+file. Of the 3,924 notes, 447 keep a rule, 2,304 are held (`needs_review`: no stored
+rule, the student reads the full note and is asked to confirm) and 1,173 state no
+UTME or O-level rule. Never copy a rule from another programme into a note, and
+never loosen the second reader to win back a rule: confirm the wording with the
+source first.
+
+The sources do not settle which subjects "Science", "Social Science", "Arts",
+"Commercial" and similar words include. A university rule that uses one is held for
+both exams, and so is an open choice without a number ("any other subjects"). Do not
+add a category list to the second reader. One held UTME or O-level note also stops
+every other stored rule of that offering: the programme search gives no
+university-specific match for it and its row asks to confirm, while the national
+answer stays. The national rules still use their own category lists; whether those
+lists are right is an owner decision, recorded in pull request #479.
 
 Direct Entry remains stored in the generated seed and database for a future
 polytechnic route. The current backend deliberately omits Direct Entry from
@@ -424,67 +458,10 @@ filtering policy, not a reason to create another migration.
 
 ### Fresh or explicitly approved staging database: full order
 
-Apply the following groups in order, keeping each SQL file's transaction
-intact:
-
-```text
-# 1. Base application
-supabase-schema.sql
-backend/migration_v2.sql
-backend/migration_v2_atomic.sql
-backend/migration_auth_profile.sql
-backend/migration_fcm_device_tokens.sql
-backend/migration_v2_offline_idempotency.sql
-backend/migration_v2_offline_streak.sql
-
-# 2. Career, subject, admission, and resource schema
-backend/migration_career_base_registry.sql
-backend/migration_subject_catalog.sql
-backend/migration_career_pilot.sql
-backend/migration_subject_rule_records.sql
-backend/migration_career_v2.sql       # staging/empty rebuild only
-backend/migration_admission_intelligence.sql
-backend/migration_role_tools.sql
-backend/migration_source_backed_career_layers.sql
-backend/migration_enrichment_v1.sql
-backend/migration_market_intelligence_v1.sql
-backend/migration_role_detail_enrichment.sql
-backend/migration_career_resources_v1.sql
-
-# 3. Provisioning, onboarding, guidance, and institution access
-backend/migration_provisioning.sql
-backend/migration_school_identity.sql
-backend/migration_institution_team_access.sql
-backend/migration_student_pipeline_live.sql
-backend/migration_school_faculty_filter_2026-09-09.sql
-backend/migration_ss3_secondary_starting_point_patch.sql
-backend/migration_provisioning_guidance_variants.sql
-backend/migration_guidance_report_paths.sql
-backend/migration_saved_resource_support.sql
-backend/migration_student_consent_requests.sql
-backend/migration_institution_verification_proof.sql
-
-# 4. Current auth/account/admin patches
-backend/migration_goal_apply_now.sql
-backend/migration_pending_account_type_patch.sql
-backend/migration_signup_auth_apply_now_patch.sql
-backend/migration_auth_onboarding_security_patch.sql
-backend/migration_account_lifecycle_patch.sql
-backend/migration_admin_access_grant.sql
-backend/migration_internal_staff.sql
-backend/migration_feedback_storage.sql
-backend/migration_user_feedback.sql
-
-# 5. Data seeds
-backend/seed_subject_catalog.sql
-backend/seed_career_pilot.sql
-backend/seed_subject_rule_records.sql
-backend/seed_subject_options.sql
-backend/seed_career_v2.sql
-backend/seed_phase8_9_enrichment.sql
-backend/seed_career_resources_v1_parts/part-001.sql ... final part
-backend/patch_subject_catalog_streams.sql
-```
+`backend/MIGRATION_RUNBOOK.md`, section "New, empty database: complete order",
+is the one list for this case. It names every schema and data file in the order
+that was loaded from an empty Postgres 16, which steps are applied by hand, and
+which ones the migration runner applies. Do not keep a second list here.
 
 ### Current career seed transport (generated 2026-09-12)
 
@@ -495,9 +472,12 @@ transport directory contains 22 gzip-compressed parts, each below 41 MB, and
 is the form intended for repository storage. It was generated after the
 source-backed ISCO subgroup repair, source-link rebuild, and current Nigerian
 population-gate reconciliation. It contains 160 visible domains, 545
-subgroups, 5,093 roles, 48,163 tools and 5,090 role work-profile rows.
+subgroups, 5,093 roles, 48,123 tools and 5,090 role work-profile rows.
 Reviewed bounded/local-only states remain explicit and are not replaced with
-invented Nigerian mappings.
+invented Nigerian mappings. It is the authoritative career transport: the later
+2026-09-25 and 2026-10-07 directories are unfinished, name roles they do not
+contain, and must not be loaded. `_repair_career_seed_transport.py` applies the
+generator's later row rules to the committed parts without regenerating them.
 
 For a fresh or explicitly approved staging database, the career-specific order
 for this current development seed is:
@@ -590,7 +570,7 @@ detail and subgroup/role pages remain unavailable. Do not call this a complete
 seed. `migration_career_v2.sql` is a staging/rebuild migration and drops
 taxonomy tables; do not run it against a populated project without a backup and
 explicit approval. On an approved staging rebuild, apply the current career
-schema files, the 2026-09-01 compressed career seed parts in numeric order, and
+schema files, the 2026-09-12 compressed career seed parts in numeric order, and
 then the live pipeline/view migrations. On the current project, the user must
 first decide whether that controlled taxonomy rebuild is approved; the app-side
 faculty fallback works even before the faculty view patch is applied.
@@ -604,7 +584,7 @@ backend/migration_jamb_domain_mapping_corrections_2026-09-08.sql # only when an 
 ```
 
 The correction file is idempotent and repairs the older 147 adjacent links
-mislabelled as functional. The authoritative 2026-09-01 career seed already
+mislabelled as functional. The authoritative 2026-09-12 career seed already
 contains the corrected mapping, so do not apply the correction as a substitute
 for the career seed itself.
 
@@ -1089,11 +1069,11 @@ Then apply the subject data in this order:
 3. `backend/seed_subject_rule_records.sql`
 4. `backend/seed_subject_options.sql`
 
-Current generated coverage is 46 catalog subjects, 420 JAMB programme names,
-9,130 unique university offerings, 604 national matcher options, 8,007 option
+Current generated coverage is 91 catalog subjects, 420 JAMB programme names,
+8,116 unique university offerings, 673 national matcher options, 17,399 option
 items, and 1,260 typed requirement records. The typed records preserve
 conditions, cross-references, direct-entry requirements, source variants, and
-25 explicitly source-missing layers. Only directly matchable records become
+13 explicitly source-missing layers. Only directly matchable records become
 subject-picker options; missing source text must never be guessed.
 
 Subject wording policy is explicit. “Any other subject” is an open slot over

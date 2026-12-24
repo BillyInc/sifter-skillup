@@ -154,10 +154,9 @@ requires = [
   "migration_subject_catalog",
 ]
 verify = []
-# Derived from seed_subject_catalog.sql: one multi-row INSERT with 82 distinct `code` values (ON CONFLICT (code)), and no DELETE.
-# Note: CLAUDE.md quotes 46 catalog subjects, the file inserts 82; the file is authoritative, the doc figure looks stale.
+# Derived from seed_subject_catalog.sql: rows with 91 distinct `code` values (ON CONFLICT (code)), and no DELETE.
 verify_rows = [
-  { table = "subject_catalog", min_rows = 82 },
+  { table = "subject_catalog", min_rows = 91 },
 ]
 authoritative = "sql"
 authoritative_reason = "the .sql is the later generation (last commit 2026-10-22, f01424d, 'AGR/AGRIC split and 36 dropped catalog rows') and is the file the local audits read (_audit_subject_option_seed.py:30, _audit_subject_match_exhaustive.py:42); the .sql.gz was last committed 2026-10-17 and differs in alias lists, the HSC/CSC/STORE/HEC/TD/AUTO/CAT aliases and a stale header comment"
@@ -175,20 +174,25 @@ requires = [
 verify = []
 # Derived from seed_career_pilot.sql VALUES rows with distinct ids (ON CONFLICT (id), no DELETE/UPDATE in the file):
 # programmes 244, schools 690, jamb_programmes 420, programme_mapping 420, programme_subject_requirements 420,
-# jamb_programme_requirement_sources 2715, school_programmes 8116, school_programme_requirement_exceptions 4007,
-# school_programme_subject_options 1911. 420 JAMB identities matches CLAUDE.md; the other CLAUDE.md figures (243 programmes,
-# 861 institutions, 9,130 offerings, 2,706 sources, 3,884 exceptions, 1,998 options) differ from the file and are not used.
-# school_programme_subject_option_items (22,179 conditional INSERT..SELECT statements) is deliberately not checked.
+# jamb_programme_requirement_sources 2718, school_programmes 8116, school_programme_requirement_exceptions 3924,
+# school_programme_subject_options 461. tests/test_seed_load_integrity.py recounts these from the committed file.
+# The exception and option floors were 4007 and 1911 for the 2026-10-24 seed, in which commit daea1df6 had restored 112
+# rows from the compressed jamb_subject_scoped_resolution_2026_10_08.json.gz. The plain file of 2026-12-14 replaced it
+# as the generator's input and leaves those rows out: 103 repeat the national rule, 9 were printed for one university.
+# _gen_seed.py takes the 9 from the compressed file again (2 as options, 7 held for review because they use a
+# category such as "Arts subject" without its subjects). The option count is lower because an option is now emitted
+# only when two readings agree on the whole statement; the other notes keep their text with parse_status needs_review.
+# school_programme_subject_option_items (conditional INSERT..SELECT statements) is deliberately not checked.
 verify_rows = [
   { table = "programmes", min_rows = 244 },
   { table = "schools", min_rows = 690 },
   { table = "jamb_programmes", min_rows = 420 },
   { table = "programme_mapping", min_rows = 420 },
   { table = "programme_subject_requirements", min_rows = 420 },
-  { table = "jamb_programme_requirement_sources", min_rows = 2715 },
+  { table = "jamb_programme_requirement_sources", min_rows = 2718 },
   { table = "school_programmes", min_rows = 8116 },
-  { table = "school_programme_requirement_exceptions", min_rows = 4007 },
-  { table = "school_programme_subject_options", min_rows = 1911 },
+  { table = "school_programme_requirement_exceptions", min_rows = 3924 },
+  { table = "school_programme_subject_options", min_rows = 461 },
 ]
 source = "CLAUDE.md 'Canonical 2026-09-11 order'"
 
@@ -240,12 +244,12 @@ requires = [
   "migration_student_pipeline_live",
 ]
 verify = []
-# Derived from seed_subject_options.sql: 578 programme_subject_options statements with 578 distinct ids (each guarded by
-# WHERE EXISTS on jamb_programmes, satisfied by the required seed_career_pilot). CLAUDE.md quotes 604, the file has 578.
-# programme_subject_option_items (8,800 statements) is NOT checked: its UNIQUE(option_id, subject_id, requirement_role,
+# Derived from seed_subject_options.sql: 673 programme_subject_options statements with 673 distinct ids (each guarded by
+# WHERE EXISTS on jamb_programmes, satisfied by the required seed_career_pilot), one per matchable rule record.
+# programme_subject_option_items is NOT checked: its UNIQUE(option_id, subject_id, requirement_role,
 # group_key) plus ON CONFLICT DO NOTHING can legitimately collapse rows, so no safe floor can be derived.
 verify_rows = [
-  { table = "programme_subject_options", min_rows = 578 },
+  { table = "programme_subject_options", min_rows = 673 },
 ]
 approval = "replacement seed: back up the two matcher tables yourself first (the runner takes no backup); must be applied in the same run as seed_subject_rule_records; explicit approval"
 must_apply_with = ["seed_subject_rule_records"]
@@ -499,8 +503,8 @@ requires = [
   "migration_career_resources_v1",
 ]
 verify = []
-authoritative = "sql"
-authoritative_reason = "the .sql is later (last commit 2026-10-22 vs 2026-10-18); the .sql.gz resource VALUES rows (10 rows, lines 163-172) use a shortened third column and append 'Access: ...' to the description; the .sql keeps the full access text in that column; no other difference"
+# access_type must be one of free, paid, mixed, dynamic (migration_career_resources_v1.sql:25); the fuller wording
+# about access is kept in the description, which is what the API returns next to accessType.
 approval = "scoped delete-then-reinsert: DELETE FROM career_learning_resources for the social_sciences_domain_tool_path_v1 layer (line 134); approve after you have taken a _bak snapshot yourself (the runner takes none)"
 source = "MIGRATION_RUNBOOK.md 'Authoritative D078/Sociology apply order (15 October 2026)' step 1 #18"
 
@@ -573,7 +577,7 @@ verify = []
 # the 7 ability titles are matched by name.
 verify_rows = [
   { table = "programme_curriculum_outcomes", min_rows = 236 },
-  { table = "programme_abilities", min_rows = 7, where = [{ column = "display_title", op = "in", values = ["Build your Sociology foundation", "Apply what you learn", "Investigate new problems"] }] },
+  { table = "programme_abilities", min_rows = 7, where = [{ column = "display_title", op = "in", values = ["Build your Sociology foundation", "Apply what you learn", "Investigate new problems", "Communicate your findings", "Work with social research data", "Use information tools", "Build wider skills for future work"] }] },
 ]
 approval = "scoped delete-then-reinsert: DELETE FROM programme_curriculum_outcomes and programme_abilities for the Sociology programme, then re-insert in the same file; approve after you have taken a _bak snapshot yourself (the runner takes none)"
 source = "MIGRATION_RUNBOOK.md 'Authoritative D078/Sociology apply order (15 October 2026)' step 2 #2"
@@ -1102,63 +1106,63 @@ reason = "Documented as 'every file in the directory in numeric order' but only 
 
 [[unordered]]
 path = "seed_career_v2_2026-08-29_parts_gz"
-reason = "Career taxonomy seed transport (staging/empty rebuild only per CLAUDE.md). Many dated transports exist (2026-08-25 ... 2026-10-07); the docs call 2026-09-12 'current' but later ones exist, so which one is authoritative is ambiguous."
+reason = "Superseded or unreviewed career transport; seed_career_v2_2026-09-12_parts_gz is the documented one. Never load two career transports into one database."
 
 [[unordered]]
 path = "seed_career_v2_2026-08-31_parts_gz"
-reason = "Career taxonomy seed transport (staging/empty rebuild only per CLAUDE.md). Many dated transports exist (2026-08-25 ... 2026-10-07); the docs call 2026-09-12 'current' but later ones exist, so which one is authoritative is ambiguous."
+reason = "Superseded or unreviewed career transport; seed_career_v2_2026-09-12_parts_gz is the documented one. Never load two career transports into one database."
 
 [[unordered]]
 path = "seed_career_v2_2026-09-01_parts_gz"
-reason = "Career taxonomy seed transport (staging/empty rebuild only per CLAUDE.md). Many dated transports exist (2026-08-25 ... 2026-10-07); the docs call 2026-09-12 'current' but later ones exist, so which one is authoritative is ambiguous."
+reason = "Superseded or unreviewed career transport; seed_career_v2_2026-09-12_parts_gz is the documented one. Never load two career transports into one database."
 
 [[unordered]]
 path = "seed_career_v2_2026-09-12_parts_gz"
-reason = "Career taxonomy seed transport (staging/empty rebuild only per CLAUDE.md). Many dated transports exist (2026-08-25 ... 2026-10-07); the docs call 2026-09-12 'current' but later ones exist, so which one is authoritative is ambiguous."
+reason = "The documented career transport. Loaded by hand into a new or explicitly approved staging database only, after seed_career_pilot and before migration_programme_domain_review_corrections_2026-09-18 (MIGRATION_RUNBOOK.md 'New, empty database: complete order'). It stays outside the ordered list so that a database whose careers came from an earlier load keeps a valid ledger. Its links, counts and checksums are checked by tests/test_seed_load_integrity.py."
 
 [[unordered]]
 path = "seed_career_v2_2026-09-25_domain_subgroup_labels_parts_gz"
-reason = "Career taxonomy seed transport (staging/empty rebuild only per CLAUDE.md). Many dated transports exist (2026-08-25 ... 2026-10-07); the docs call 2026-09-12 'current' but later ones exist, so which one is authoritative is ambiguous."
+reason = "Superseded or unreviewed career transport; seed_career_v2_2026-09-12_parts_gz is the documented one. Never load two career transports into one database."
 
 [[unordered]]
 path = "seed_career_v2_2026-09-25_mapping_corrected_parts_gz"
-reason = "Career taxonomy seed transport (staging/empty rebuild only per CLAUDE.md). Many dated transports exist (2026-08-25 ... 2026-10-07); the docs call 2026-09-12 'current' but later ones exist, so which one is authoritative is ambiguous."
+reason = "Superseded or unreviewed career transport; seed_career_v2_2026-09-12_parts_gz is the documented one. Never load two career transports into one database."
 
 [[unordered]]
 path = "seed_career_v2_2026-09-25_taxonomy_names_parts_gz"
-reason = "Career taxonomy seed transport (staging/empty rebuild only per CLAUDE.md). Many dated transports exist (2026-08-25 ... 2026-10-07); the docs call 2026-09-12 'current' but later ones exist, so which one is authoritative is ambiguous."
+reason = "Superseded or unreviewed career transport; seed_career_v2_2026-09-12_parts_gz is the documented one. Never load two career transports into one database."
 
 [[unordered]]
 path = "seed_career_v2_2026-09-25_taxonomy_names_verified_parts_gz"
-reason = "Career taxonomy seed transport (staging/empty rebuild only per CLAUDE.md). Many dated transports exist (2026-08-25 ... 2026-10-07); the docs call 2026-09-12 'current' but later ones exist, so which one is authoritative is ambiguous."
+reason = "Superseded or unreviewed career transport; seed_career_v2_2026-09-12_parts_gz is the documented one. Never load two career transports into one database."
 
 [[unordered]]
 path = "seed_career_v2_2026-09-25_uncertainty_resolved_final_parts_gz"
-reason = "Career taxonomy seed transport (staging/empty rebuild only per CLAUDE.md). Many dated transports exist (2026-08-25 ... 2026-10-07); the docs call 2026-09-12 'current' but later ones exist, so which one is authoritative is ambiguous."
+reason = "Superseded or unreviewed career transport; seed_career_v2_2026-09-12_parts_gz is the documented one. Never load two career transports into one database."
 
 [[unordered]]
 path = "seed_career_v2_2026-09-25_uncertainty_resolved_parts_gz"
-reason = "Career taxonomy seed transport (staging/empty rebuild only per CLAUDE.md). Many dated transports exist (2026-08-25 ... 2026-10-07); the docs call 2026-09-12 'current' but later ones exist, so which one is authoritative is ambiguous."
+reason = "Superseded or unreviewed career transport; seed_career_v2_2026-09-12_parts_gz is the documented one. Never load two career transports into one database."
 
 [[unordered]]
 path = "seed_career_v2_preview_2026-08-25_parts_gz"
-reason = "Career taxonomy seed transport (staging/empty rebuild only per CLAUDE.md). Many dated transports exist (2026-08-25 ... 2026-10-07); the docs call 2026-09-12 'current' but later ones exist, so which one is authoritative is ambiguous."
+reason = "Superseded or unreviewed career transport; seed_career_v2_2026-09-12_parts_gz is the documented one. Never load two career transports into one database."
 
 [[unordered]]
 path = "seed_career_v2_preview_2026-08-26_parts_gz"
-reason = "Career taxonomy seed transport (staging/empty rebuild only per CLAUDE.md). Many dated transports exist (2026-08-25 ... 2026-10-07); the docs call 2026-09-12 'current' but later ones exist, so which one is authoritative is ambiguous."
+reason = "Superseded or unreviewed career transport; seed_career_v2_2026-09-12_parts_gz is the documented one. Never load two career transports into one database."
 
 [[unordered]]
 path = "seed_career_v2_role_reconciled_2026-10-07.sql.gz"
-reason = "Not mentioned in MIGRATION_RUNBOOK.md or CLAUDE.md, so no documented order."
+reason = "Unfinished role reconciliation: tool rows name 971 roles, and work profiles 1,222 roles, that the file does not contain, so it cannot load."
 
 [[unordered]]
 path = "seed_career_v2_role_reconciled_2026-10-07_parts_gz"
-reason = "Not mentioned in MIGRATION_RUNBOOK.md or CLAUDE.md, so no documented order."
+reason = "Unfinished role reconciliation: tool rows name 971 roles, and work profiles 1,222 roles, that the parts do not contain, so they cannot load."
 
 [[unordered]]
 path = "seed_certification_lifecycle.sql"
-reason = "Runbook: 'run after the career seed has completed' - which career seed transport that means is ambiguous."
+reason = "Run by hand straight after seed_career_v2_2026-09-12_parts_gz, which is loaded by hand; record it with `baseline`."
 
 [[unordered]]
 path = "seed_contextual_career_items_parts_gz"

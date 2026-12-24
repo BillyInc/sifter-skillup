@@ -2252,6 +2252,57 @@ def get_jamb_programme_schools(jamb_programme_id: str, year: Optional[int] = Que
         return ResponseModel(data=_coming_soon("The university list for this programme is temporarily unavailable."))
 
 
+def _all_rows(build_query: Any) -> list[dict]:
+    """Read every page of a query.
+
+    One request returns at most 1,000 rows. A missing page would hide a
+    university's held note or part of its rule, so an error reaches the caller.
+    """
+    rows: list[dict] = []
+    while True:
+        page = build_query().order("id").range(len(rows), len(rows) + 999).execute().data or []
+        rows.extend(page)
+        if len(page) < 1000:
+            return rows
+
+
+def _rows_for_ids(svc: Any, table: str, columns: str, column: str, values: list[Any]) -> list[dict]:
+    """Every row for a list of ids, a few ids at a time to keep the address short."""
+    ids = sorted({str(value) for value in values if value})
+    return [
+        row for start in range(0, len(ids), 100)
+        for row in _all_rows(lambda start=start: svc.table(table).select(columns).in_(column, ids[start : start + 100]))
+    ]
+
+
+def _note_is_held(note: dict) -> bool:
+    """True for a UTME or O-level note that waits for a person to confirm it."""
+    return note.get("exam_type") != "direct_entry" and (note.get("parse_status") or "needs_review") == "needs_review"
+
+
+def _settled_school_options(svc: Any, options: list[dict]) -> list[dict]:
+    """Keep the rules of offerings where every note was read.
+
+    The exam label of a held note is not certain, so one held note stops the
+    university's own rules for both exams, as it does in the offering's status.
+    """
+    notes = _rows_for_ids(
+        svc, "school_programme_requirement_exceptions",
+        "id, school_id, jamb_programme_id, exam_type, parse_status",
+        "school_id", [option.get("school_id") for option in options],
+    )
+    parsed = {str(note.get("id")) for note in notes if note.get("parse_status") == "parsed"}
+    held = {
+        (str(note.get("school_id")), str(note.get("jamb_programme_id")))
+        for note in notes if _note_is_held(note)
+    }
+    return [
+        option for option in options
+        if str(option.get("exception_id")) in parsed
+        and (str(option.get("school_id")), str(option.get("jamb_programme_id"))) not in held
+    ]
+
+
 def _evaluate_school_subject_option(
     option: dict,
     item_rows: list[dict],
@@ -2284,7 +2335,7 @@ def _evaluate_school_subject_option(
         name = catalog.get("name") or ""
         norm = _normalise_subject(name)
         code = str(catalog.get("code") or "").strip().upper()
-        if code in pass_codes:
+        if code in pass_codes and row.get("requirement_role") == "required":
             pass_required.append({"name": name, "norm": norm})
             continue
         if row.get("requirement_role") == "required":
@@ -2327,7 +2378,11 @@ def _evaluate_school_subject_option(
 
     minimum_required = int(option.get("min_required") or 0)
     exam_type = str(option.get("exam_type") or "")
-    pass_norms = {row["norm"] for row in pass_required if row["norm"]}
+    # A pass-only subject is not one of the credits, unless the rule also lists
+    # it among the subjects a credit can come from.
+    creditable = {row["norm"] for names in grouped.values() for row in names}
+    pass_norms = {row["norm"] for row in pass_required if row["norm"]} - creditable
+    pass_names = " and ".join(row["name"] for row in pass_required)
     credit_subject_count = len(selected_norm - pass_norms)
     minimum_gap = max(0, minimum_required - credit_subject_count) if exam_type == "olevel" else 0
     if minimum_gap:
@@ -2341,7 +2396,7 @@ def _evaluate_school_subject_option(
         "missingSubjects": list(dict.fromkeys(missing)),
         "gradeVerificationRequired": bool(pass_required and all(row["norm"] in selected_norm for row in pass_required)),
         "verificationNotes": (
-            ["The university requires a pass in Mathematics. This matcher checks selected subjects, not grades, so confirm the grade with the university."]
+            [f"The university asks for at least a pass in {pass_names}. This matcher checks selected subjects, not grades, so confirm the grade with the university."]
             if pass_required and all(row["norm"] in selected_norm for row in pass_required)
             else []
         ),
@@ -2364,6 +2419,58 @@ def _evaluate_school_subject_option(
     return result
 
 
+def _local_rule_status(
+    options: list[dict],
+    items_by_option: dict[str, list[dict]],
+    selected_by_exam: dict[str, set[str] | None],
+) -> str:
+    """Combine the rules of one university offering into one honest answer.
+
+    Every exam layer has to agree before the offering reads as met, and a
+    condition without subjects can only be confirmed by the university.
+    """
+    outcomes: dict[str, list[tuple[bool, bool]]] = {}
+    needs_confirmation = False
+    for option in options:
+        exam_type = str(option.get("exam_type") or "")
+        selected = selected_by_exam.get(exam_type)
+        if not selected:
+            continue
+        item_rows = items_by_option.get(str(option.get("id")), [])
+        if not item_rows:
+            needs_confirmation = True
+            continue
+        result = _evaluate_school_subject_option(option, item_rows, selected)
+        if result.get("gradeVerificationRequired"):
+            # The subject is selected; only the university can check the pass.
+            needs_confirmation = True
+        outcomes.setdefault(exam_type, []).append(
+            (option.get("rule_scope") == "full", bool(result["passes"]))
+        )
+    condition_gap = False
+    full_rule_met = False
+    for layer in outcomes.values():
+        full = [passes for is_full, passes in layer if is_full]
+        if full and not any(full):
+            return "local_rule_gap"
+        full_rule_met = full_rule_met or bool(full)
+        if full and not all(full):
+            # Two recorded rules for one exam disagree about this selection.
+            needs_confirmation = True
+        if any(not passes for is_full, passes in layer if not is_full):
+            if full:
+                needs_confirmation = True
+            else:
+                condition_gap = True
+    if condition_gap:
+        return "local_condition_gap"
+    if needs_confirmation:
+        return "needs_confirmation"
+    if not outcomes:
+        return "structured"
+    return "eligible_local_rule" if full_rule_met else "local_condition_met"
+
+
 def _match_verified_school_subject_options(
     selected_norm: set[str],
     exam_type: str,
@@ -2375,24 +2482,26 @@ def _match_verified_school_subject_options(
 
     These rules supplement the national JAMB rule for discovery and are used
     directly when a university is already selected. Partial, conditional, or
-    still-reviewed exception rows never create an eligibility match.
+    still-reviewed exception rows never create an eligibility match, and neither
+    does any rule of an offering that also has a held note.
     """
     if exam_type not in {"utme", "olevel"}:
         return []
     svc = _svc()
     try:
-        query = (
-            svc.table("school_programme_subject_options")
-            .select(
-                "id, exception_id, school_id, jamb_programme_id, exam_type, rule_scope, "
-                "option_label, min_required, source_text, condition_text, pass_required_codes"
+        def full_rules() -> Any:
+            query = (
+                svc.table("school_programme_subject_options")
+                .select(
+                    "id, exception_id, school_id, jamb_programme_id, exam_type, rule_scope, "
+                    "option_label, min_required, source_text, condition_text, pass_required_codes"
+                )
+                .eq("exam_type", exam_type)
+                .eq("rule_scope", "full")
             )
-            .eq("exam_type", exam_type)
-            .eq("rule_scope", "full")
-        )
-        if school_id:
-            query = query.eq("school_id", school_id)
-        options = query.limit(5000).execute().data or []
+            return query.eq("school_id", school_id) if school_id else query
+
+        options = _all_rows(full_rules)
         # Keep the predicate in Python as well as in the database query. This
         # protects tests and older adapters whose fluent query mock does not
         # apply every filter.
@@ -2405,46 +2514,25 @@ def _match_verified_school_subject_options(
         if not options:
             return []
 
-        exception_ids = [str(row.get("exception_id")) for row in options if row.get("exception_id")]
-        if not exception_ids:
-            return []
-        exceptions = (
-            svc.table("school_programme_requirement_exceptions")
-            .select("id, parse_status")
-            .in_("id", exception_ids)
-            .eq("parse_status", "parsed")
-            .limit(5000)
-            .execute()
-        ).data or []
-        exceptions = [row for row in exceptions if row.get("parse_status") == "parsed"]
-        parsed_exception_ids = {str(row.get("id")) for row in exceptions if row.get("id")}
-        options = [
-            row for row in options
-            if str(row.get("exception_id")) in parsed_exception_ids
-        ]
-        if not options:
-            return []
-
-        option_ids = [row.get("id") for row in options if row.get("id")]
-        item_rows = (
-            svc.table("school_programme_subject_option_items")
-            .select(
-                "option_id, requirement_role, group_key, min_from_group, distinct_group_key, "
-                "subject_catalog(name, code)"
-            )
-            .in_("option_id", option_ids)
-            .limit(20000)
-            .execute()
-        ).data or []
+        options = _settled_school_options(svc, options)
+        item_rows = _rows_for_ids(
+            svc, "school_programme_subject_option_items",
+            "option_id, requirement_role, group_key, min_from_group, distinct_group_key, "
+            "subject_catalog(name, code)",
+            "option_id", [row.get("id") for row in options],
+        )
         items_by_option: dict[str, list[dict]] = {}
         for row in item_rows:
             items_by_option.setdefault(str(row.get("option_id")), []).append(row)
 
         best_by_pair: dict[tuple[str, str], dict] = {}
         for option in options:
+            option_items = items_by_option.get(str(option.get("id")), [])
+            if not option_items:
+                continue
             result = _evaluate_school_subject_option(
                 option,
-                items_by_option.get(str(option.get("id")), []),
+                option_items,
                 selected_norm,
                 *([grades_by_norm] if grades_by_norm else []),
             )
@@ -2487,7 +2575,8 @@ def _verified_school_programme_rule_keys(school_id: str | None) -> dict[str, set
 
     A national match may be used as a discovery fallback, but it must not be
     presented as eligible for a selected university when that university has a
-    parsed full rule that the selected subjects do not satisfy.
+    parsed full rule that the selected subjects do not satisfy. An offering with
+    a held note keeps the national match, and its row asks to confirm.
     """
     if not school_id:
         return {}
@@ -2509,27 +2598,9 @@ def _verified_school_programme_rule_keys(school_id: str | None) -> dict[str, set
             and row.get("jamb_programme_id")
             and row.get("exception_id")
         ]
-        if not options:
-            return {}
-        exception_ids = [str(row["exception_id"]) for row in options]
-        parsed = (
-            _svc()
-            .table("school_programme_requirement_exceptions")
-            .select("id, parse_status")
-            .in_("id", exception_ids)
-            .eq("parse_status", "parsed")
-            .limit(5000)
-            .execute()
-        ).data or []
-        parsed_ids = {
-            str(row.get("id"))
-            for row in parsed
-            if row.get("id") and row.get("parse_status") == "parsed"
-        }
         result: dict[str, set[str]] = {"utme": set(), "olevel": set()}
-        for row in options:
-            if str(row.get("exception_id")) in parsed_ids:
-                result[str(row["exam_type"])].add(str(row["jamb_programme_id"]))
+        for row in _settled_school_options(_svc(), options):
+            result[str(row["exam_type"])].add(str(row["jamb_programme_id"]))
         return result
     except Exception as exc:  # noqa: BLE001
         log.debug("verified selected-university rule coverage unavailable", error=str(exc))
@@ -2588,12 +2659,11 @@ def _attach_school_details(
 
     overrides: dict[tuple[str, str], dict] = {}
     try:
-        rows = (
-            svc.table("school_programmes")
-            .select("id, school_id, jamb_programme_id, utme_subjects, olevel_requirement, remarks")
-            .in_("school_id", school_ids)
-            .execute()
-        ).data or []
+        rows = _rows_for_ids(
+            svc, "school_programmes",
+            "id, school_id, jamb_programme_id, utme_subjects, olevel_requirement, remarks",
+            "school_id", school_ids,
+        )
         overrides = {
             (str(r.get("school_id")), str(r.get("jamb_programme_id"))): r
             for r in rows
@@ -2605,29 +2675,24 @@ def _attach_school_details(
     local_options_by_pair: dict[tuple[str, str], list[dict]] = {}
     local_items_by_option: dict[str, list[dict]] = {}
     try:
-        local_options = (
-            svc.table("school_programme_subject_options")
-            .select(
-                "id, exception_id, school_programme_id, school_id, jamb_programme_id, "
-                "exam_type, rule_scope, option_label, min_required, source_text, condition_text"
-            )
-            .in_("school_id", school_ids)
-            .execute()
-        ).data or []
+        local_options = _rows_for_ids(
+            svc, "school_programme_subject_options",
+            "id, exception_id, school_programme_id, school_id, jamb_programme_id, "
+            "exam_type, rule_scope, option_label, min_required, source_text, condition_text, "
+            "pass_required_codes",
+            "school_id", school_ids,
+        )
         for option in local_options:
             key = (str(option.get("school_id")), str(option.get("jamb_programme_id")))
             local_options_by_pair.setdefault(key, []).append(option)
         option_ids = [row.get("id") for row in local_options if row.get("id")]
         if option_ids:
-            local_items = (
-                svc.table("school_programme_subject_option_items")
-                .select(
-                    "option_id, requirement_role, group_key, min_from_group, distinct_group_key, "
-                    "subject_catalog(name, code)"
-                )
-                .in_("option_id", option_ids)
-                .execute()
-            ).data or []
+            local_items = _rows_for_ids(
+                svc, "school_programme_subject_option_items",
+                "option_id, requirement_role, group_key, min_from_group, distinct_group_key, "
+                "subject_catalog(name, code)",
+                "option_id", option_ids,
+            )
             for row in local_items:
                 local_items_by_option.setdefault(str(row.get("option_id")), []).append(row)
     except Exception as exc:  # noqa: BLE001
@@ -2636,16 +2701,14 @@ def _attach_school_details(
         log.debug("structured university subject rules unavailable", error=str(exc))
 
     exceptions_by_pair: dict[tuple[str, str], list[dict]] = {}
+    notes_were_read = True
     try:
-        exception_rows = (
-            svc.table("school_programme_requirement_exceptions")
-            .select(
-                "school_id, jamb_programme_id, exam_type, requirement_text, "
-                "source_file, source_label, parse_status"
-            )
-            .in_("school_id", school_ids)
-            .execute()
-        ).data or []
+        exception_rows = _rows_for_ids(
+            svc, "school_programme_requirement_exceptions",
+            "school_id, jamb_programme_id, exam_type, requirement_text, "
+            "source_file, source_label, parse_status",
+            "school_id", school_ids,
+        )
         for row in exception_rows:
             key = (str(row.get("school_id")), str(row.get("jamb_programme_id")))
             exceptions_by_pair.setdefault(key, []).append(
@@ -2661,6 +2724,7 @@ def _attach_school_details(
         # Older databases may not have the evidence table yet. Keep the
         # offering usable, but do not pretend that exception evidence was read.
         log.debug("school-specific requirement evidence unavailable", error=str(exc))
+        notes_were_read = False
 
     for item in items:
         sid = str(item.get("schoolId")) if item.get("schoolId") else ""
@@ -2702,25 +2766,15 @@ def _attach_school_details(
         local_status = "none"
         if any(row.get("parseStatus") == "needs_review" for row in exception_rows):
             local_status = "needs_confirmation"
+        elif local_options and not notes_were_read:
+            # A held note may exist, so the stored rule cannot answer alone.
+            local_status = "needs_confirmation"
         elif local_options:
-            selected_by_exam = {"utme": utme_selected, "olevel": olevel_selected}
-            evaluated = []
-            for option in local_options:
-                selected = selected_by_exam.get(str(option.get("exam_type") or ""))
-                if selected is not None:
-                    evaluated.append((option, _evaluate_school_subject_option(
-                        option, local_items_by_option.get(str(option.get("id")), []), selected
-                    )))
-            if not evaluated:
-                local_status = "structured"
-            elif any(result[1]["passes"] and result[0].get("rule_scope") == "full" for result in evaluated):
-                local_status = "eligible_local_rule"
-            elif any(result[1]["passes"] for result in evaluated):
-                local_status = "local_condition_met"
-            elif any(option.get("rule_scope") == "full" for option, _result in evaluated):
-                local_status = "local_rule_gap"
-            else:
-                local_status = "local_condition_gap"
+            local_status = _local_rule_status(
+                local_options,
+                local_items_by_option,
+                {"utme": utme_selected, "olevel": olevel_selected},
+            )
         elif exception_rows:
             local_status = "structured" if any(
                 row.get("parseStatus") == "parsed" for row in exception_rows
@@ -2757,7 +2811,7 @@ def _attach_school_details(
             utme=item.get("universityUtmeSubjects"),
             olevel=item.get("universityOlevelRequirement"),
             exceptions=exception_rows,
-            local_options=local_options,
+            local_options=local_options if notes_were_read else [],
         )
         item["universityRequirementStatus"] = requirement_status
         item["universityRequirementNotice"] = requirement_notice
@@ -2768,6 +2822,33 @@ def _attach_school_details(
             or exception_rows
         )
     return items
+
+
+def _matches_its_row_supports(
+    matches: list[dict], utme_selected: set[str], olevel_selected: set[str]
+) -> list[dict]:
+    """Drop a university match that the same offering's own row contradicts.
+
+    A match is found one exam at a time. The row looks at every rule and note of
+    the offering, so it can still say "not met" or "confirm".
+    """
+    if not matches:
+        return matches
+    pairs = {(row["universityMatchSchoolId"], row["jambProgrammeId"]) for row in matches}
+    status = {
+        (row["schoolId"], row["jambProgrammeId"]): row["universityEligibilityStatus"]
+        for row in _attach_school_details(
+            [{"schoolId": school, "jambProgrammeId": programme} for school, programme in sorted(pairs)],
+            utme_selected, olevel_selected,
+        )
+    }
+    return [
+        row for row in matches
+        if (found := status.get((row["universityMatchSchoolId"], row["jambProgrammeId"])))
+        not in _UNCONFIRMED_LOCAL_STATUSES
+        # A pass to confirm is said on the match itself.
+        or (found == "needs_confirmation" and row.get("gradeVerificationRequired"))
+    ]
 
 
 @router.get("/programmes/by-subjects", response_model=ResponseModel)
@@ -3061,6 +3142,13 @@ async def _programmes_by_subjects_core(
             if exam in {"olevel", "combined"} and olevel_norm
             else []
         )
+
+        if not selected_school_id:
+            supported = _matches_its_row_supports(
+                [*local_utme_matches, *local_olevel_matches], utme_norm, olevel_norm
+            )
+            local_utme_matches = [row for row in local_utme_matches if row in supported]
+            local_olevel_matches = [row for row in local_olevel_matches if row in supported]
 
         # Merge verified university alternatives without collapsing the
         # national result. A local rule may supply either layer; for combined
@@ -3724,6 +3812,10 @@ def _jamb_details_for_ids(ids: list[str]) -> dict[str, dict]:
     return {r["jamb_programme_id"]: _jamb_detail_out(r) for r in rows}
 
 
+_UNCONFIRMED_LOCAL_STATUSES = {"needs_confirmation", "local_condition_gap", "local_rule_gap"}
+_CONFIRM_WITH_UNIVERSITY = "This university records its own requirement. Confirm it with the university before you decide."
+
+
 def _attach_school_context(
     items: list[dict],
     utme_selected: set[str] | None = None,
@@ -3839,6 +3931,14 @@ def _attach_school_context(
             item["schoolOfferings"] = offerings
             item["schoolNames"] = list(dict.fromkeys(row["schoolName"] for row in offerings))[:3]
             item["schoolCount"] = len(offerings)
+            if (
+                selected_school_id
+                and item.get("eligibilityStatus") == "eligible"
+                and any(row["universityEligibilityStatus"] in _UNCONFIRMED_LOCAL_STATUSES for row in offerings)
+            ):
+                # The national rule fits, but this university records more.
+                item["eligibilityStatus"] = "olevel_grade_check_required"
+                item["verificationNotes"] = [*(item.get("verificationNotes") or []), _CONFIRM_WITH_UNIVERSITY]
         return items
     except Exception as exc:  # noqa: BLE001
         log.debug("subject match university context unavailable", error=str(exc))
