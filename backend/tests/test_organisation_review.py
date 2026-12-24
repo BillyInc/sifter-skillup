@@ -645,6 +645,13 @@ def test_a_claim_that_ended_since_the_page_was_opened(base):
     assert _decide("approve", seen).json()["detail"] == reviews.CHANGED
 
 
+def test_the_approval_of_an_ended_claim_can_be_made_again_but_not_turned_into_a_rejection(base):
+    ended = [OWNER_AND_CLAIM[0], {**OWNER_AND_CLAIM[1], "seat_status": "revoked"}]
+    _put(base, "pending", _document("c1", "claimant", status="approved", reviewed_at=T[3]), seats=[dict(s) for s in ended])
+    [case] = _open()["cases"]
+    assert (case["last"], case["canApprove"], case["canReject"], case["afterApprove"]) == (True, True, False, "verified")
+
+
 def test_a_suspension_is_not_recorded_with_a_document_that_is_not_about_the_organisation(base):
     _put(base, "claimed", _document("c1", "claimant"), seats=[dict(seat) for seat in OWNER_AND_CLAIM])
     assert (_open()["canRecord"], _open()["afterLift"]) == (False, "unverified")
@@ -913,6 +920,15 @@ def test_a_document_in_the_same_moment_keeps_the_review_open(base):
     assert (_school(base)["verification_status"], _doc(base, "d2")["status"]) == ("verified", "pending")
 
 
+def test_an_earlier_decision_on_a_document_that_arrived_meanwhile_does_not_stay(base):
+    def arrives_and_is_rejected():
+        base.tables[SENT].append(_document("d2", day=5, status="rejected", reviewed_at=T[5]))
+        _school(base).update(verification_status="rejected", verification_proof_submitted_at=T[5])
+    base.before[("PATCH", SCHOOLS)] = arrives_and_is_rejected
+    assert _decide("approve").status_code == 200
+    assert _school(base)["verification_status"] == "verified"
+
+
 @pytest.mark.parametrize("action", ["suspend", "lift"])
 def test_a_reason_written_in_the_same_moment_is_not_replaced(base, action):
     _put(base, "suspended", _document("d1", status="approved"))
@@ -923,6 +939,16 @@ def test_a_reason_written_in_the_same_moment_is_not_replaced(base, action):
     assert _school(base)["verification_status"] == "suspended"
 
 
+@pytest.mark.parametrize("change", [{"reviewed_by": "staff2"}, {"reviewed_at": T[5]}, {"review_note": "Theirs"}])
+def test_any_change_of_a_decision_in_the_same_moment_is_kept(base, change):
+    _put(base, "verified", _document("d1", status="approved", reviewed_at=T[4]))
+    base.before[("PATCH", SENT)] = lambda: _doc(base).update(change)
+    answer = _decide("suspend")
+    assert answer.status_code == 409
+    assert _doc(base) == {**_document("d1", status="approved", reviewed_at=T[4]), **change}
+    assert _school(base)["verification_status"] == "suspended"
+
+
 def test_documents_that_two_reviewers_shared_in_the_same_moment(base):
     base.tables[SENT].append(_document("d2", day=2))
     base.before[("PATCH", SENT)] = lambda: _doc(base).update(status="rejected", reviewed_at=T[3], reviewed_by="staff2")
@@ -930,6 +956,50 @@ def test_documents_that_two_reviewers_shared_in_the_same_moment(base):
     assert answer.status_code == 409 and answer.json()["detail"].startswith("1 of 2 documents is marked approved. Someone else")
     assert (_school(base)["verification_status"], _doc(base)["reviewed_by"], _doc(base, "d2")["status"]) == ("pending", "staff2", "approved")
     assert _decide("approve", document="d2").status_code == 200
+    assert _school(base)["verification_status"] == "verified"
+
+
+def test_a_reason_saved_meanwhile_with_a_document_that_waits_is_kept(base):
+    base.tables[SENT].append(_document("d2", day=2))
+    base.before[("PATCH", SENT)] = lambda: _doc(base, "d2").update(reviewed_by="staff2", review_note="Theirs")
+    assert _decide("approve", document="d2").status_code == 409
+    assert _trail(_doc(base, "d2")) == ("staff2", "Theirs", None)
+
+
+def test_a_correction_that_someone_else_made_first_is_fine(base):
+    def rejected():
+        _school(base).update(verification_status="rejected")
+        base.before[("PATCH", SCHOOLS)] = lambda: _school(base).update(verification_status="verified")
+    base.before[("PATCH", SCHOOLS)] = rejected
+    answer = _decide("approve")
+    assert (answer.status_code, answer.json()["message"]) == (200, "The document is marked approved. The organisation is now verified.")
+    assert ("PATCH", SCHOOLS) not in base.before
+
+
+def test_a_status_that_keeps_changing_is_not_announced_as_saved(base):
+    def changes():
+        status = _school(base)["verification_status"]
+        _school(base).update(verification_status="unverified" if status == "rejected" else "rejected")
+        base.before[("PATCH", SCHOOLS)] = changes
+    base.after[("PATCH", SCHOOLS)] = changes
+    answer = _decide("approve")
+    assert answer.status_code == 409 and answer.json()["detail"].startswith("The document is marked approved. Someone else")
+
+
+def test_a_status_that_was_not_saved_is_not_announced_when_it_cannot_be_read(base):
+    def changes():
+        _school(base).update(verification_status="rejected")
+        base.broken.add(("GET", SCHOOLS))
+    base.before[("PATCH", SCHOOLS)] = changes
+    answer = _decide("approve")
+    assert answer.status_code == 409 and "new status could not be saved" in answer.json()["detail"]
+
+
+def test_a_document_decided_on_while_a_suspension_is_lifted(base):
+    _put(base, "suspended", _document("d1"))
+    _school(base)["verification_proof_submitted_at"] = None
+    base.after[("PATCH", SCHOOLS)] = lambda: _doc(base).update(status="approved", reviewed_at=T[5], reviewed_by="staff2")
+    assert _decide("lift").json()["message"].endswith("It is now verified.")
     assert _school(base)["verification_status"] == "verified"
 
 
