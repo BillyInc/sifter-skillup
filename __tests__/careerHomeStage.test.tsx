@@ -119,9 +119,13 @@ it.each(["institution_admin", "educator"])("offers a %s the way back, never the 
   // Left behind by a setup that the server then refused.
   mockStarting = { userType: "graduate", programmeName: "Law" };
   mockUser = { id: "u1", username: "Bola", auth_provider: "email", account_type };
+  const look = jest.fn(async () => []);
+  mockRequests = look;
   renderHome();
   await screen.findByText("Back to my workspace");
   await act(async () => undefined);
+  mockRequests = async () => [];
+  expect(look).not.toHaveBeenCalled(); // a permission request is a learner's
   expect(screen.queryByText("Start onboarding")).toBeNull();
   expect(screen.queryByText("Your starting point")).toBeNull();
   expect(screen.queryByTestId("graduate-home")).toBeNull();

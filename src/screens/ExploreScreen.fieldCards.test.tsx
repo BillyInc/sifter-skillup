@@ -7,6 +7,7 @@ let mockWide = false;
 let mockUser: unknown;
 let mockStarting: unknown;
 let mockParams: Record<string, string> = {};
+let mockWasProfessional = false;
 jest.mock("expo-router", () => ({
   useRouter: () => ({ push: mockPush, replace: jest.fn(), back: jest.fn(), setParams: jest.fn() }),
   useLocalSearchParams: () => mockParams,
@@ -32,7 +33,7 @@ jest.mock("@/components/careerIntelligence/SaveButton", () => ({ SaveButton: () 
 jest.mock("@/components/careerIntelligence/SkillDiscoveryPanel", () => ({ SkillDiscoveryPanel: () => null }));
 jest.mock("@/components/careerIntelligence/BeforeYouChoosePanel", () => ({ BeforeYouChoosePanel: () => null }));
 jest.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: mockUser }) }));
-jest.mock("@/lib/startingPoint", () => ({ getStartingPoint: () => Promise.resolve(mockStarting) }));
+jest.mock("@/lib/startingPoint", () => ({ getStartingPoint: () => Promise.resolve(mockStarting), wasProfessional: () => Promise.resolve(mockWasProfessional) }));
 jest.mock("@/lib/careerData", () => ({
   careerData: { searchCareer: (_q: string, _i: unknown, userType: string) => Promise.resolve({
     status: "real", data: { userType, domains: [], roles: [], programmes: [], universities: [{ id: "s1", name: "Test University" }] },
@@ -53,6 +54,7 @@ beforeEach(() => {
   mockPush.mockClear();
   mockWide = false;
   mockParams = {};
+  mockWasProfessional = false;
   mockStarting = { userType: "graduate" };
   mockUser = { id: `f${++person}`, auth_provider: "email" };
 });
@@ -62,6 +64,12 @@ describe("field cards", () => {
     const known = new Set(Object.values(DOMAIN_CLUSTER));
     expect(CLUSTER_HEROES.filter((card) => !known.has(card.cluster))).toEqual([]);
     expect(new Set(CLUSTER_HEROES.map((card) => card.cluster)).size).toBe(8);
+  });
+
+  it("the Agriculture card names the domains it opens, and no others", () => {
+    const card = CLUSTER_HEROES.find((item) => item.id === "agri")!;
+    expect(Object.entries(DOMAIN_CLUSTER).filter(([, cluster]) => cluster === card.cluster).map(([id]) => id)).toEqual(["D047", "D048"]);
+    expect(card.description).toBe("Agricultural science and food science");
   });
 
   it.each([false, true])("open the list on their own field (wide screen: %s)", async (wide) => {
@@ -125,7 +133,37 @@ it.each([["professional", false], ["jamb", true]])("a university found by a %s m
   mockParams = { q: "test", scope: "universities" };
   await mount();
   await settle(320);
-  const found = String(screen.getByTestId("group").props.children);
+  const found = screen.getAllByTestId("group").map((group) => String(group.props.children)).join();
   expect(found).toContain("Test University");
   expect(/admission requirements|Check university requirements/.test(found)).toBe(mentions);
+});
+
+describe("a professional", () => {
+  const admission = /jamb|admission|universit|utme|programme|requirement/i;
+  it.each([
+    ["profile read", { userType: "professional" }, false], ["profile not read, type known", null, true],
+  ])("has no study entry or filter (%s)", async (_name, profile, known) => {
+    mockStarting = profile;
+    mockWasProfessional = known;
+    await mount();
+    expect(screen.getByText("Explore roles and fields")).toBeTruthy();
+    expect(screen.queryAllByText(admission).map((line) => String(line.props.children)).filter((line) => !/not a guarantee of admission/.test(line))).toEqual([]);
+    screen.unmount();
+    for (const scope of ["programmes", "universities"]) {
+      mockParams = { q: "test", scope };
+      await mount();
+      await settle(320);
+      expect(screen.queryByText("Programmes")).toBeNull();
+      expect(screen.queryByText("Universities")).toBeNull();
+      expect(screen.getByText("Domains")).toBeTruthy();
+      expect(screen.getAllByTestId("group").length).toBeGreaterThan(1); // a link's filter that is not offered shows everything
+      screen.unmount();
+    }
+  });
+
+  it("is not assumed when nothing says so", async () => {
+    mockStarting = null;
+    await mount();
+    expect(screen.getByText("Find a programme and university")).toBeTruthy();
+  });
 });
