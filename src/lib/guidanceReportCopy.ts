@@ -43,14 +43,14 @@ function bodyText(facts: GuidanceReportFacts): string {
   if (onDeviceOnly) {
     if (facts.olderVersionOpen) return "You can read or reopen this version here, but it cannot be printed yet.";
     return sociologyProgramme
-      ? "Your Sociology route can be reopened, but it cannot be printed yet."
+      ? "Your Social Sciences route can be reopened, but it cannot be printed yet."
       : "Your choices are kept here so you can read or change them.";
   }
   if (facts.checkingReport) return `Your saved route for ${programmeName}. Checking whether it can be printed.`;
   if (sociologyProgramme) {
     return facts.ready
-      ? `Your saved ${sociologyProgramme} route is ready to print with ${institution}. University-specific admission requirements are included only when a university is selected.`
-      : "Your saved Sociology route can be reopened, but it cannot be printed yet.";
+      ? `Your saved Social Sciences route is ready to print with ${institution}. University-specific admission requirements are included only when a university is selected.`
+      : "Your saved Social Sciences route can be reopened, but it cannot be printed yet.";
   }
   if (facts.ready) return `Your saved route connects ${programmeName} with ${institution}. Open the report when you are ready to print, save or share it.`;
   if (facts.olderVersionOpen) return "This saved route is not complete enough to create a report.";
@@ -99,7 +99,7 @@ export function guidanceReportCopy(facts: GuidanceReportFacts) {
     deleted: "Version deleted from My World.",
     deleteFailed: "This version could not be deleted. Try again when you are online.",
     versionGone: "That version is no longer available. Select another version to continue.",
-    cannotReopen: "This Sociology route could not be restored from its details. Select another version or try again later.",
+    cannotReopen: "This Social Sciences route could not be restored from its details. Select another version or try again later.",
     cannotCheck: "Your route could not be checked, so nothing was printed. Try again when you are online.",
   };
 }

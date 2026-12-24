@@ -31,7 +31,7 @@ it("says saved again once the account has them", () => {
 it.each([
   [{}, "Your choices are kept here so you can read or change them.", /^This path is only on this device/],
   [{ olderVersionOpen: true }, "You can read or reopen this version here, but it cannot be printed yet.", /^Your latest choices are only on this device/],
-  [{ sociologyProgramme: "Sociology" }, "Your Sociology route can be reopened, but it cannot be printed yet.", /^This path is only on this device/],
+  [{ sociologyProgramme: "Sociology" }, "Your Social Sciences route can be reopened, but it cannot be printed yet.", /^This path is only on this device/],
   [{ roleOnly: true }, "Open your choices to keep reading or to change them.", new RegExp(CHOICES_ON_DEVICE)],
 ] as const)("words %j on the device", (facts, body, note) => {
   const copy = guidanceReportCopy({ ...base, ...facts });

@@ -9,6 +9,7 @@ import {
 } from "@/lib/d078RouteProjection";
 import { DEFAULT_D078_STACK_ID, INITIAL_D078_SELECTION, nextD078RouteId, normalizeD078RouteStacks, serializeD078RouteStacks, type D078RouteStack, type D078RouteStackState } from "@/lib/d078RouteStacks";
 import { isD078RouteKey, isD078Snapshot, isSplitD078Snapshot, NO_PROGRAMME } from "@/lib/d078SnapshotShape";
+import { savedRouteTitle } from "@/lib/sociologyReader";
 
 export { d078ProgrammeIdFromSnapshot, isD078Snapshot, selectSavedSnapshot, type D078Snapshot } from "@/lib/d078SnapshotShape";
 
@@ -238,7 +239,7 @@ export function d078ShareInputFromSnapshot(snapshot: unknown, programmeId?: stri
   const stopPoint = role ? `Stop point: ${role}` : area ? `Stop point: ${area}` : "Stop point: Field only";
   const added = selection.addedItemIds.map((id) => d078Node(id)?.label ?? id);
   return {
-    routeLabel: "Sociology · Social Sciences & Behavioural Research",
+    routeLabel: savedRouteTitle(snapshot, "Social Sciences & Behavioural Research"),
     focusNames: [...choices, ...added].slice(0, 3),
     routeDetails: [
       choices.length ? `Methods and designs: ${choices.join(", ")}` : "No method or design selected yet",
@@ -275,7 +276,7 @@ export function d078ShareInputForAllRoutesFromSnapshot(snapshot: unknown, progra
     return { number: index + 1, choices, added, details };
   });
   return {
-    routeLabel: `Sociology · Social Sciences & Behavioural Research${routes.length > 1 ? ` · ${routes.length} separate routes` : ""}`,
+    routeLabel: `${savedRouteTitle(snapshot, "Social Sciences & Behavioural Research")}${routes.length > 1 ? ` · ${routes.length} separate routes` : ""}`,
     focusNames: routes.flatMap((route) => [...route.choices, ...route.added]).slice(0, 3),
     routeDetails: routes.length === 1
       ? routes[0].details

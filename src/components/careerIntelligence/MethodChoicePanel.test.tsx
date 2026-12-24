@@ -46,10 +46,10 @@ describe("D078 method and combination picker", () => {
       }
     }
     expect(screen.queryByLabelText("Search methods and combined designs")).toBeNull();
-    expect(screen.queryByText("How this fits your programme")).toBeNull();
+    expect(screen.queryByText(/^How this fits/)).toBeNull();
     expect(screen.queryByText(/introduces quantitative \(using numbers such as counts, measurements or scores[^)]*\) research \([^)]*\) and expects you to apply appropriate statistics/i)).toBeNull();
     fireEvent.press(screen.getByRole("button", { name: "See more about Quantitative methods (working with numbers)" }));
-    expect(screen.getByText("How this fits your programme")).toBeTruthy();
+    expect(screen.getByText("How this fits a Sociology programme")).toBeTruthy();
     expect(screen.getByText(/introduces quantitative \(using numbers such as counts, measurements or scores[^)]*\) research \([^)]*\) and expects you to apply appropriate statistics/i)).toBeTruthy();
     expect(screen.queryByText(/Curriculum evidence/)).toBeNull();
     expect(screen.queryByText("SOC 301")).toBeNull();

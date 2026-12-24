@@ -35,6 +35,8 @@ import { isStudentResource, resourcesForItem } from "@/components/careerIntellig
 import { completeSentences, studentFacingCopy, withoutReviewerNotes } from "@/lib/studentExplanation";
 import { d078RouteStacksFromSnapshot, d078SelectionFromSnapshot, supportedD078Selection } from "@/lib/d078Snapshot";
 import { d078ProgrammeIdFromSnapshot } from "@/lib/d078SnapshotShape";
+import { d078RouteTitle, forReader, SociologyReaderProvider, useIsSociologyReader } from "@/lib/sociologyReader";
+import { useSociologyReader } from "@/hooks/useSociologyReader";
 import {
   createD078SeparateRoute,
   nextD078RouteId,
@@ -331,11 +333,14 @@ function displayText(value: unknown, previouslyExplained?: Set<string>): string 
 }
 
 function D078DomainOverviewStep({
+  sociology,
   destinationLabel,
   continueLabel,
   onContinue,
   onBack,
 }: {
+  /** The reader studies or completed Sociology. */
+  sociology: boolean;
   destinationLabel: string;
   continueLabel: string;
   onContinue: () => void;
@@ -401,7 +406,7 @@ function D078DomainOverviewStep({
       </View> : null}
       {orientation?.whereProgrammeFits ? <View style={styles.detailSection}>
         <Text accessibilityRole="header" style={[styles.detailHeading, { color: colors.textRole.primary }, CompassFonts.bodySemibold]}>Where Sociology fits</Text>
-        <Text style={[styles.body, { color: colors.textRole.secondary }]}>{displayText(orientation.whereProgrammeFits, terms)}</Text>
+        <Text style={[styles.body, { color: colors.textRole.secondary }]}>{forReader(displayText(orientation.whereProgrammeFits, terms), sociology)}</Text>
       </View> : null}
       {learningResources.length ? <LearningResourcesBlock resources={learningResources} title="Learning resources for this field" presentation="compact" contextLevel="domain" /> : null}
       <RouteButton label={continueLabel} onPress={onContinue} variant="primary" style={styles.hugSecondaryAction} />
@@ -459,7 +464,10 @@ export function laneLabel(lane: "needed" | "useful" | "optional" | "conditional"
   // A condition can be reviewer notes only; it then says nothing to a learner.
   const when = displayText(condition);
   // Many conditions already read as a full instruction ("Use this only when…").
-  const complete = /^(?:Use|Choose|Optional|Useful|Required|Needed|When|Only|If)\b/i.test(when);
+  // Others start with the task or the item and say when to use it in the same
+  // sentence; the meaning of a term, in brackets, is not part of that.
+  const complete = /^(?:Use|Choose|Optional|(?:An|Advanced) optional|Useful|Required|Needed|When|Only|If)\b/i.test(when)
+    || /^[^.;]*\b(?:when|only if)\b/i.test(when.replace(/\([^()]*\)/g, ""));
   if (lane === "needed") return !methodSelected && when ? (complete ? when : `Needed only when: ${when}`) : "Needed for what you selected";
   if (lane === "optional") return "Optional. Open it if this question fits";
   if (lane === "conditional") return when ? (complete ? when : `Use when: ${when}`) : "Use only when your task calls for it";
@@ -479,6 +487,7 @@ export function ItemCard({ id, selection, onToggle, foundation = false, stepInde
 }) {
   const { colors } = useTheme();
   const relationshipNavigation = useD078RelationshipNavigation();
+  const sociology = useIsSociologyReader();
   const [expanded, setExpanded] = useState(false);
   const [relatedTargetId, setRelatedTargetId] = useState<string | null>(null);
   const isExpanded = expanded || relationshipNavigation?.targetId === id;
@@ -511,7 +520,7 @@ export function ItemCard({ id, selection, onToggle, foundation = false, stepInde
     return item ? [{ id: itemId, label: item.label }] : [];
   });
   const routeContextLabel = [
-    "Sociology",
+    sociology ? "Sociology" : "Social Sciences",
     selection.areaId ? routeProjection.visibleAreas.find((area) => area.areaId === selection.areaId)?.label : undefined,
     contextLevel === "role" && selection.roleId
       ? routeProjection.visibleRoles.find((role) => role.roleId === selection.roleId)?.label
@@ -606,8 +615,8 @@ export function ItemCard({ id, selection, onToggle, foundation = false, stepInde
           <Text style={[styles.detailBody, { color: colors.textRole.secondary }]}>{body}</Text>
         </View>)}
         {programmeLearningContext?.student_note ? <View style={[styles.detailSection, { borderTopColor: colors.borderRole.subtle }]} testID={`d078-curriculum-context-${id}`}>
-            <Text style={[styles.detailHeading, { color: colors.textRole.primary }, CompassFonts.bodySemibold]}>How this relates to your Sociology curriculum</Text>
-            <Text style={[styles.detailBody, { color: colors.textRole.secondary }]}>{displayText(programmeLearningContext.student_note, explainedTerms)}</Text>
+            <Text style={[styles.detailHeading, { color: colors.textRole.primary }, CompassFonts.bodySemibold]}>{sociology ? "How this relates to your Sociology curriculum" : "How this relates to the Sociology curriculum"}</Text>
+            <Text style={[styles.detailBody, { color: colors.textRole.secondary }]}>{forReader(displayText(programmeLearningContext.student_note, explainedTerms), sociology)}</Text>
             {programmeLearningContext.course_refs?.map((course, index) => <View key={`${course.course_code}-${index}`} style={styles.contributionRow}>
               <Text style={[styles.meta, { color: colors.textRole.primary }, CompassFonts.bodySemibold]}>{course.course_code} · {course.course_title}</Text>
               <Text style={[styles.detailBody, { color: colors.textRole.secondary }]}>{displayText(course.evidence, explainedTerms)}</Text>
@@ -1104,9 +1113,9 @@ function d078TrayContext(selection: D078Selection, projection: D078Projection, p
   };
 }
 
-export function d078ShareMessage(route: D078TrayContext, programmeName?: string): string {
+export function d078ShareMessage(route: D078TrayContext, programmeName?: string, sociology = false): string {
   return [
-    `My Sociology learning route${programmeName ? ` from ${programmeName}` : ""}`,
+    `My ${learningRouteName(sociology)} learning route${programmeName ? ` from ${programmeName}` : ""}`,
     route.institutionContextLabel,
     "Field: Social Sciences",
     `Foundations carried forward: ${route.foundations.length ? route.foundations.join("; ") : "not loaded"}`,
@@ -1125,7 +1134,12 @@ function inTurn<T>(save: () => Promise<T>): Promise<T> {
   return turn;
 }
 
-function D078JourneyTray({ changes, onSaved, made, selection, setSelection, projection, context, programmeName, onRemoveChoice, routeStackState, setRouteStackState, onActivateRoute }: {
+/** What the learner's own route is called: by their programme only when that is Sociology. */
+const learningRouteName = (sociology: boolean) => sociology ? "Sociology" : "Social Sciences";
+
+function D078JourneyTray({ sociologyReader, changes, onSaved, made, selection, setSelection, projection, context, programmeName, onRemoveChoice, routeStackState, setRouteStackState, onActivateRoute }: {
+  /** Whether the reader's own programme is Sociology, as known when a handler runs. */
+  sociologyReader: React.MutableRefObject<boolean>;
   changes: React.MutableRefObject<RouteChanges>;
   /** Everything on the page is on the account. */
   onSaved: (routes: D078RouteStackState) => void;
@@ -1232,7 +1246,7 @@ function D078JourneyTray({ changes, onSaved, made, selection, setSelection, proj
     void whileChoosing(!context.guidanceStudentId, () => inTurn(async () => {
       if (page.saved >= made) return; // Save was pressed meanwhile
       try {
-        const result = await saveD078Selection(selection, context, programmeName, routeStackState, userId, { routeIds: page.ids });
+        const result = await saveD078Selection(selection, context, programmeName, routeStackState, userId, { routeIds: page.ids, sociologyReader: sociologyReader.current });
         if (isSaved(result) && result.cleared) setCleared(result.cleared);
         if (made === page.made && !isSaved(result)) {
           setNotice(d078UnsavedNotice(result));
@@ -1273,7 +1287,7 @@ function D078JourneyTray({ changes, onSaved, made, selection, setSelection, proj
     if (!options.kept && page.saved >= made) return routeToPrint(routeStackState, context, userId, page.ids);
     let saved: D078SaveResult | undefined;
     try {
-      saved = await saveD078Selection(selection, context, programmeName, routeStackState, userId, { ...options, routeIds: page.ids });
+      saved = await saveD078Selection(selection, context, programmeName, routeStackState, userId, { ...options, routeIds: page.ids, sociologyReader: sociologyReader.current });
       if (isSaved(saved) && saved.cleared) setCleared(saved.cleared);
       return saved;
     } finally {
@@ -1316,11 +1330,11 @@ function D078JourneyTray({ changes, onSaved, made, selection, setSelection, proj
       // report prints when no version is named. An older route that was only
       // opened is not, so it is named.
       const opened = await openStudentDocument(saved.notCurrent ? `${report}?snapshot_id=${encodeURIComponent(saved.snapshotId)}` : report, {
-        download: "sifter-sociology-learning-route.docx",
+        download: sociologyReader.current ? "sifter-sociology-learning-route.docx" : "sifter-social-sciences-learning-route.docx",
         onRefused: (reason) => { refusal = reason; },
       });
       setNotice(opened
-        ? `${student ? "The student's" : "Your"} Sociology learning-route report was downloaded.${saved.newer ? " It has the newest saved route, which was changed on another page or device." : ""}`
+        ? `${student ? "The student's" : "Your"} ${learningRouteName(sociologyReader.current)} learning-route report was downloaded.${saved.newer ? " It has the newest saved route, which was changed on another page or device." : ""}`
         : refusal
           ? `The route was saved, but it cannot be printed yet. ${refusal}`
           : `${student ? "The student's" : "Your"} route was saved, but its report is unavailable right now. Try again when online.`);
@@ -1332,7 +1346,7 @@ function D078JourneyTray({ changes, onSaved, made, selection, setSelection, proj
     }
   };
   const onShare = () => {
-    const message = routeContexts.map((route, index) => `${routeContexts.length > 1 ? `Route ${index + 1}\n` : ""}${d078ShareMessage(route, programmeName)}`).join("\n\n");
+    const message = routeContexts.map((route, index) => `${routeContexts.length > 1 ? `Route ${index + 1}\n` : ""}${d078ShareMessage(route, programmeName, sociologyReader.current)}`).join("\n\n");
     void shareTextSummary("My LevelUp learning route", message).then((shared) => setNotice(shared ? "Your route summary is ready to share." : "Sharing is unavailable right now. Save the route and try again."));
   };
   const trayWidth = Math.max(200, Math.min(displayMode === "compact" ? 340 : 520, width - 32));
@@ -1421,6 +1435,8 @@ export interface D078SaveOptions {
   replacing?: unknown;
   /** The page's route ids (see RouteChanges). This save adds its own. */
   routeIds?: string[];
+  /** The reader's own programme is Sociology, so the route may be titled by it. */
+  sociologyReader?: boolean;
 }
 
 /**
@@ -1452,7 +1468,7 @@ export async function saveD078Selection(selection: D078Selection, context: Guida
       const currentPath = await pathForRouteProgramme(stored, context, programmeName, continues[0]);
       const now = new Date().toISOString();
       const nextSnapshot = markKept(buildD078SnapshotForSave(
-        currentPath, selection, context.programmeId, programmeName, routeStackState, snapshotId, now,
+        currentPath, selection, context.programmeId, programmeName, routeStackState, snapshotId, now, options.sociologyReader,
       ), kept);
       // Compared as it is stored, not as it reopens: a page can open a route without a choice it no longer offers.
       const current = stored.learningPlanSnapshot;
@@ -1567,6 +1583,7 @@ export function buildD078SnapshotForSave(
   routeStackState: D078RouteStackState | undefined,
   snapshotId: string,
   now: string,
+  sociologyReader = false,
 ) {
   const oldSnapshot = currentPath.learningPlanSnapshot && typeof currentPath.learningPlanSnapshot === "object"
     ? currentPath.learningPlanSnapshot as Record<string, unknown>
@@ -1596,6 +1613,8 @@ export function buildD078SnapshotForSave(
     d078ActiveStackId: activeStackId,
     // Which programme these routes belong to, even when no programme was picked.
     d078RouteKey: routeKey,
+    // Said on every save. My World and the report keep the old title of a version without it.
+    d078RouteTitle: d078RouteTitle(sociologyReader, currentPath.programme?.name ?? programmeName),
     dataVersion: "guided-experience-d078-v1",
     // Each Save creates a new immutable archive version, so its timestamp
     // must describe this version rather than inherit the version it copied.
@@ -1705,6 +1724,7 @@ export function D078MethodAwareJourney({ domainKey, programmeName, programmeConn
 }) {
   // The account acting now: every selection event below is attributed to it.
   const userId = useAuth().user?.id;
+  const { sociology, now: sociologyReader } = useSociologyReader(guidanceContext);
   const changes = useRouteChanges(userId);
   const onSaved = useSavedAddress(changes);
   const { colors } = useTheme();
@@ -1921,8 +1941,8 @@ export function D078MethodAwareJourney({ domainKey, programmeName, programmeConn
     setSelection(cascadeD078Selection({ ...INITIAL_D078_SELECTION, addedItemIds: selection.addedItemIds }));
   };
 
-  return <D078RelationshipNavigationProvider><Animated.View style={[styles.page, stageEntry.entryStyle]}>
-    <D078JourneyPage stage="field" trayRevision={JSON.stringify(routeStackState)} tray={<D078JourneyTray changes={changes} onSaved={onSaved} made={changes.current.made} selection={selection} setSelection={setSelection} projection={projection} context={{ ...guidanceContext, domainId: domainKey }} programmeName={programmeName} routeStackState={routeStackState} setRouteStackState={changeRoutes} />}>
+  return <SociologyReaderProvider value={sociology}><D078RelationshipNavigationProvider><Animated.View style={[styles.page, stageEntry.entryStyle]}>
+    <D078JourneyPage stage="field" trayRevision={JSON.stringify(routeStackState)} tray={<D078JourneyTray sociologyReader={sociologyReader} changes={changes} onSaved={onSaved} made={changes.current.made} selection={selection} setSelection={setSelection} projection={projection} context={{ ...guidanceContext, domainId: domainKey }} programmeName={programmeName} routeStackState={routeStackState} setRouteStackState={changeRoutes} />}>
     <RouteTitleRow
       titleRef={stageEntry.titleRef}
       title={FIELD_TITLE}
@@ -1966,18 +1986,20 @@ export function D078MethodAwareJourney({ domainKey, programmeName, programmeConn
         </View> : null}
         {domainOrientation?.whereProgrammeFits ? <View style={styles.detailSection}>
           <Text accessibilityRole="header" style={[styles.detailHeading, { color: colors.textRole.primary }, CompassFonts.bodySemibold]}>Where Sociology fits</Text>
-          <Text style={[styles.body, { color: colors.textRole.secondary }]}>{displayText(domainOrientation.whereProgrammeFits, domainOverviewTerms)}</Text>
+          <Text style={[styles.body, { color: colors.textRole.secondary }]}>{forReader(displayText(domainOrientation.whereProgrammeFits, domainOverviewTerms), sociology)}</Text>
         </View> : null}
         {domainIntroductionResources.length ? <LearningResourcesBlock resources={domainIntroductionResources} title="Learning resources for this field" presentation="compact" contextLevel="domain" /> : null}
       </View>
     </View>
     <View style={[styles.handoff, { borderColor: colors.borderRole.subtle, backgroundColor: colors.surface.subtle }]}>
-      <Text style={[styles.sectionTitle, { color: colors.textRole.primary }, CompassFonts.displayBold]}>Why your Sociology studies connect</Text>
+      <Text style={[styles.sectionTitle, { color: colors.textRole.primary }, CompassFonts.displayBold]}>{sociology ? "Why your Sociology studies connect" : "How studies connect to this field"}</Text>
       {programmeName ? <Text style={[styles.meta, { color: colors.textRole.muted }]}>{programmeName} → Social Sciences</Text> : null}
-      <Text style={[styles.body, { color: colors.textRole.secondary }]}>{displayText(graph.programme_transition.transfer_summary, domainOverviewTerms)}</Text>
+      <Text style={[styles.body, { color: colors.textRole.secondary }]}>{forReader(displayText(graph.programme_transition.transfer_summary, domainOverviewTerms), sociology)}</Text>
       <View style={styles.detailSection}>
-        <Text style={[styles.detailHeading, { color: colors.textRole.primary }, CompassFonts.bodySemibold]}>What your programme covers</Text>
-        <Text style={[styles.body, { color: colors.textRole.secondary }]}>Your programme brings together themes from its courses. They remain part of your degree context; they are not extra field requirements.</Text>
+        <Text style={[styles.detailHeading, { color: colors.textRole.primary }, CompassFonts.bodySemibold]}>{sociology ? "What your programme covers" : "What a programme covers"}</Text>
+        <Text style={[styles.body, { color: colors.textRole.secondary }]}>{sociology
+          ? "Your programme brings together themes from its courses. They remain part of your degree context; they are not extra field requirements."
+          : "A programme brings together themes from its courses. They remain part of the degree context; they are not extra field requirements."}</Text>
         {programmeThemes.length ? <RouteButton accessibilityLabel={themesExpanded ? "Hide programme themes" : `See all ${programmeThemes.length} programme themes`} label={themesExpanded ? "Hide programme themes" : `See all ${programmeThemes.length} programme themes`} expanded={themesExpanded} onPress={() => setThemesExpanded((value) => !value)} variant="secondary" style={styles.accordionButton} /> : null}
         {themesExpanded ? programmeThemes.map((theme) => <View key={theme.themeKey} style={[styles.themeRow, { borderColor: colors.borderRole.subtle, backgroundColor: colors.surface.raised }]}>
           <Text style={[styles.detailHeading, { color: colors.textRole.primary }, CompassFonts.bodySemibold]}>{displayText(theme.title, domainOverviewTerms)}</Text>
@@ -1988,7 +2010,7 @@ export function D078MethodAwareJourney({ domainKey, programmeName, programmeConn
         <Text style={[styles.detailHeading, { color: colors.textRole.primary }, CompassFonts.bodySemibold]}>What carries into this field</Text>
         <Text style={[styles.compactContextCopy, { color: colors.textRole.secondary }]}>{matchedOutcomes.length
           ? `${matchedOutcomes.length} reviewed course outcomes connect selected Sociology themes to this field. Open them to see the course and outcome wording; they are starting points, not proof that every later skill has already been taught.`
-          : "No individual course outcomes are available to show how your programme connects to this field."}</Text>
+          : `No individual course outcomes are available to show how ${sociology ? "your" : "a"} programme connects to this field.`}</Text>
         {matchedOutcomes.length ? <RouteButton accessibilityLabel={outcomesExpanded ? "Hide matched course outcomes" : `See ${matchedOutcomes.length} matched course outcomes`} label={outcomesExpanded ? "Hide course outcomes" : `See ${matchedOutcomes.length} matched course outcomes`} expanded={outcomesExpanded} onPress={() => setOutcomesExpanded((value) => !value)} variant="secondary" style={styles.accordionButton} /> : null}
         {outcomesExpanded ? matchedOutcomes.map((outcome) => <View key={outcome.outcomeId} style={[styles.themeRow, { borderColor: colors.borderRole.subtle, backgroundColor: colors.surface.raised }]}>
           <Text style={[styles.meta, { color: colors.textRole.muted }]}>{displayText(outcome.themeTitle, domainOverviewTerms)}</Text>
@@ -2045,7 +2067,7 @@ export function D078MethodAwareJourney({ domainKey, programmeName, programmeConn
       <D078AreaResults projection={projection} onOpenArea={navigateArea} headingRef={areaResultsHeadingRef} />
     </Animated.View>}
     </D078JourneyPage>
-  </Animated.View></D078RelationshipNavigationProvider>;
+  </Animated.View></D078RelationshipNavigationProvider></SociologyReaderProvider>;
 }
 
 export function D078AreaRoute({ domainKey, areaId, programmeName, initialSelection, initialRouteStacks, roles, guidanceContext, returnToFieldOnBack = false, domainOverviewAlreadyPresented = true, areaResources = [], domainResources = [] }: {
@@ -2063,6 +2085,7 @@ export function D078AreaRoute({ domainKey, areaId, programmeName, initialSelecti
 }) {
   // The account acting now: every selection event below is attributed to it.
   const userId = useAuth().user?.id;
+  const { sociology, now: sociologyReader } = useSociologyReader(guidanceContext);
   const changes = useRouteChanges(userId);
   const onSaved = useSavedAddress(changes);
   const { colors } = useTheme();
@@ -2148,6 +2171,7 @@ export function D078AreaRoute({ domainKey, areaId, programmeName, initialSelecti
     router.replace(`${exploreNav.base}/domain/${encodeURIComponent(domainKey)}?${query}` as never);
   };
   if (!domainOverviewPresented) return <D078DomainOverviewStep
+    sociology={sociology}
     destinationLabel={area?.label ?? "this area"}
     continueLabel="Continue to the area"
     onBack={returnToField}
@@ -2159,7 +2183,7 @@ export function D078AreaRoute({ domainKey, areaId, programmeName, initialSelecti
       router.replace(`${exploreNav.base}/domain/D078/subgroup/${encodeURIComponent(areaId)}?${routeSelectionQuery(savedAreaRoute.selection, context, savedAreaRoute.stacks, { userId, ids: savedAreaRoute.routeId ? [savedAreaRoute.routeId] : [], made: 0, saved: 0 }, true)}&d078_domain_overview_seen=1` as never);
     } : undefined;
     const methods = hasMethod ? [] : d078MethodsForArea(areaId);
-    return <D078RelationshipNavigationProvider><Animated.View style={[styles.page, stageEntry.entryStyle]}>
+    return <SociologyReaderProvider value={sociology}><D078RelationshipNavigationProvider><Animated.View style={[styles.page, stageEntry.entryStyle]}>
       <Text ref={stageEntry.titleRef} accessibilityRole="header" style={[styles.title, { color: colors.textRole.primary }, CompassFonts.displayBold]}>{hasMethod ? "This area is not in your selected route" : "Choose a method to open this area"}</Text>
       <Text style={[styles.body, { color: colors.textRole.secondary }]}>{openInSavedRoute
         ? "Your route includes a method that leads to this area."
@@ -2168,7 +2192,7 @@ export function D078AreaRoute({ domainKey, areaId, programmeName, initialSelecti
           : "Choose a method or named combined research design on the field page to see the areas it supports."}</Text>
       {openInSavedRoute ? <RouteButton label="Open this area in my route" onPress={openInSavedRoute} variant="primary" style={primaryActionStyle} /> : null}
       <RouteButton label={openInSavedRoute || hasMethod ? "Back to Social Sciences domain" : "Choose a method"} onPress={returnToField} variant={openInSavedRoute ? "secondary" : "primary"} style={openInSavedRoute ? styles.hugSecondaryAction : primaryActionStyle} />
-    </Animated.View></D078RelationshipNavigationProvider>;
+    </Animated.View></D078RelationshipNavigationProvider></SociologyReaderProvider>;
   }
   const visibleAreaMethodContributions = area.methodContributions.filter((contribution) =>
     contribution.taskFamilyIds.length === 0
@@ -2294,8 +2318,8 @@ export function D078AreaRoute({ domainKey, areaId, programmeName, initialSelecti
   // terms on first use while avoiding repeated expansions in its later sections.
   const areaOverviewTerms = new Set<string>();
 
-  return <D078RelationshipNavigationProvider><Animated.View style={[styles.page, stageEntry.entryStyle]}>
-    <D078JourneyPage stage="area" trayRevision={JSON.stringify(routeStackState)} tray={<D078JourneyTray changes={changes} onSaved={onSaved} made={changes.current.made} selection={selection} setSelection={setSelection} onRemoveChoice={removeAreaChoice} projection={projection} context={{ ...guidanceContext, domainId: domainKey, areaId: normalizedAreaId }} programmeName={programmeName} routeStackState={routeStackState} setRouteStackState={changeRoutes} onActivateRoute={(next, state) => router.replace(`${exploreNav.base}/domain/D078?${routeSelectionQuery(next, { ...guidanceContext, domainId: domainKey }, state, changes.current, true)}` as never)} />}>
+  return <SociologyReaderProvider value={sociology}><D078RelationshipNavigationProvider><Animated.View style={[styles.page, stageEntry.entryStyle]}>
+    <D078JourneyPage stage="area" trayRevision={JSON.stringify(routeStackState)} tray={<D078JourneyTray sociologyReader={sociologyReader} changes={changes} onSaved={onSaved} made={changes.current.made} selection={selection} setSelection={setSelection} onRemoveChoice={removeAreaChoice} projection={projection} context={{ ...guidanceContext, domainId: domainKey, areaId: normalizedAreaId }} programmeName={programmeName} routeStackState={routeStackState} setRouteStackState={changeRoutes} onActivateRoute={(next, state) => router.replace(`${exploreNav.base}/domain/D078?${routeSelectionQuery(next, { ...guidanceContext, domainId: domainKey }, state, changes.current, true)}` as never)} />}>
     <RouteButton label="Back to Social Sciences domain" onPress={returnToField} variant="secondary" style={styles.hugSecondaryAction} />
     <View style={styles.hero}>
       <RouteTitleRow
@@ -2506,7 +2530,7 @@ export function D078AreaRoute({ domainKey, areaId, programmeName, initialSelecti
           : "No role here is linked to the methods you selected."}</Text>}
     </View>
     </D078JourneyPage>
-  </Animated.View></D078RelationshipNavigationProvider>;
+  </Animated.View></D078RelationshipNavigationProvider></SociologyReaderProvider>;
 }
 
 export function D078RoleRoute({ areaId, roleId, roleName, roleKey, programmeName, initialSelection, initialRouteStacks, roles, guidanceContext, returnToAreaOnBack = false, domainOverviewAlreadyPresented = true, roleResources = [], domainResources = [] }: {
@@ -2526,6 +2550,7 @@ export function D078RoleRoute({ areaId, roleId, roleName, roleKey, programmeName
 }) {
   // The account acting now: every selection event below is attributed to it.
   const userId = useAuth().user?.id;
+  const { sociology, now: sociologyReader } = useSociologyReader(guidanceContext);
   const changes = useRouteChanges(userId);
   const onSaved = useSavedAddress(changes);
   const { colors } = useTheme();
@@ -2588,6 +2613,7 @@ export function D078RoleRoute({ areaId, roleId, roleName, roleKey, programmeName
     router.replace(`${exploreNav.base}/domain/D078?${query}` as never);
   };
   if (!domainOverviewPresented) return <D078DomainOverviewStep
+    sociology={sociology}
     destinationLabel={`the ${titleCase(roleName)} role`}
     continueLabel={visible && resolvedRoleId && areaId ? "Continue to the role" : "Continue to method choices"}
     onBack={() => areaId ? returnToArea() : returnToDomain()}
@@ -2597,13 +2623,13 @@ export function D078RoleRoute({ areaId, roleId, roleName, roleKey, programmeName
       else returnToDomain();
     }}
   />;
-  if (!visible || !resolvedRoleId || !areaId) return <D078RelationshipNavigationProvider><Animated.View style={[styles.page, stageEntry.entryStyle]}>
+  if (!visible || !resolvedRoleId || !areaId) return <SociologyReaderProvider value={sociology}><D078RelationshipNavigationProvider><Animated.View style={[styles.page, stageEntry.entryStyle]}>
     <Text ref={stageEntry.titleRef} accessibilityRole="header" style={[styles.title, { color: colors.textRole.primary }, CompassFonts.displayBold]}>This role is not in your selected route</Text>
     <Text style={[styles.body, { color: colors.textRole.secondary }]}>{areaId
       ? "Return to the area and choose a role connected to your selected method or named combined research design."
       : "Roles appear after you choose a method, open one of its areas, and choose a type of work with a reviewed connection to the role."}</Text>
     <RouteButton label={areaId ? "Back to area" : "Back to Social Sciences domain"} onPress={() => returnToArea()} variant="primary" style={primaryActionStyle} />
-  </Animated.View></D078RelationshipNavigationProvider>;
+  </Animated.View></D078RelationshipNavigationProvider></SociologyReaderProvider>;
   const roleNode = d078Node(resolvedRoleId);
   const aboutRole = displayText(completeSentences(roleNode?.overview ?? roleNode?.description));
   const routeTaskRoleItemIds = new Set(routeRole.taskContexts.flatMap((context) => context.roleItemIds));
@@ -2654,8 +2680,8 @@ export function D078RoleRoute({ areaId, roleId, roleName, roleKey, programmeName
     router.replace(`${exploreNav.base}/domain/D078?${query}` as never);
   };
 
-  return <D078RelationshipNavigationProvider><Animated.View style={[styles.page, stageEntry.entryStyle]}>
-    <D078JourneyPage stage="role" trayRevision={JSON.stringify(routeStackState)} tray={<D078JourneyTray changes={changes} onSaved={onSaved} made={changes.current.made} selection={selection} setSelection={setSelection} onRemoveChoice={removeChoice} projection={projection} context={{ ...guidanceContext, domainId: "D078", areaId, roleId: resolvedRoleId }} programmeName={programmeName} routeStackState={routeStackState} setRouteStackState={changeRoutes} onActivateRoute={(next, state) => router.replace(`${exploreNav.base}/domain/D078?${routeSelectionQuery(next, { ...guidanceContext, domainId: "D078" }, state, changes.current, true)}` as never)} />}>
+  return <SociologyReaderProvider value={sociology}><D078RelationshipNavigationProvider><Animated.View style={[styles.page, stageEntry.entryStyle]}>
+    <D078JourneyPage stage="role" trayRevision={JSON.stringify(routeStackState)} tray={<D078JourneyTray sociologyReader={sociologyReader} changes={changes} onSaved={onSaved} made={changes.current.made} selection={selection} setSelection={setSelection} onRemoveChoice={removeChoice} projection={projection} context={{ ...guidanceContext, domainId: "D078", areaId, roleId: resolvedRoleId }} programmeName={programmeName} routeStackState={routeStackState} setRouteStackState={changeRoutes} onActivateRoute={(next, state) => router.replace(`${exploreNav.base}/domain/D078?${routeSelectionQuery(next, { ...guidanceContext, domainId: "D078" }, state, changes.current, true)}` as never)} />}>
     <View style={styles.backActions}>
       <RouteButton label={`Back to ${projection.visibleAreas.find((area) => area.areaId === areaId)?.label ?? "area"}`} onPress={() => returnToArea()} variant="secondary" style={styles.hugSecondaryAction} />
       <RouteButton label="Back to Social Sciences domain" onPress={returnToDomain} variant="secondary" style={styles.hugSecondaryAction} />
@@ -2776,7 +2802,7 @@ export function D078RoleRoute({ areaId, roleId, roleName, roleKey, programmeName
     </View> : null}
     {otherAreas.map((area) => <RouteButton key={area.areaId} label={`Also in ${area.label}`} onPress={() => openOtherArea(area.areaId)} variant="secondary" style={styles.hugSecondaryAction} />)}
     </D078JourneyPage>
-  </Animated.View></D078RelationshipNavigationProvider>;
+  </Animated.View></D078RelationshipNavigationProvider></SociologyReaderProvider>;
 }
 
 /**

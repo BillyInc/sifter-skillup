@@ -456,7 +456,7 @@ export interface UnsentWork {
 
 export type OtherChange = "profile" | "grade" | "collection" | "plan" | "subscription";
 
-const SAVE_MARKS = ["resume", "snapshotId", "createdAt", "updatedAt", "keptAs", "reportPathContext"];
+const SAVE_MARKS = ["resume", "snapshotId", "createdAt", "updatedAt", "keptAs", "reportPathContext", "d078RouteTitle"];
 
 /** What the learner chose in a path, without the step they are on and the marks of each save. */
 function guidanceChoices(path: PathRecord | undefined): string {

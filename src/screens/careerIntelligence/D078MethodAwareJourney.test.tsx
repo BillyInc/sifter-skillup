@@ -853,7 +853,7 @@ describe("D078 method-aware journey UI acceptance", () => {
 
     // The reviewed programme-method context lists eight methods and spatial
     // analysis is not one of them, so no Sociology curriculum link is invented.
-    expect(screen.queryByText("How this relates to your Sociology curriculum")).toBeNull();
+    expect(screen.queryByText(/^How this relates to (?:the|your) Sociology curriculum$/)).toBeNull();
     expect(screen.getAllByText(/CESSDA QGIS workshop for social scientists/).length).toBeGreaterThan(0);
     expect(screen.getAllByText("Video").length).toBeGreaterThan(0);
     fireEvent.press(screen.getByRole("button", { name: "See all 9 resources" }));
@@ -1281,7 +1281,7 @@ describe("D078 method-aware journey UI acceptance", () => {
     render(<ThemeProvider><ItemCard id={CHI_SQUARE} selection={INITIAL_D078_SELECTION} contextLevel="domain" /></ThemeProvider>);
     fireEvent.press(screen.getByRole("button", { name: /^See more about Chi-square tests/ }));
 
-    expect(screen.getByText("How this relates to your Sociology curriculum")).toBeTruthy();
+    expect(screen.getByText("How this relates to the Sociology curriculum")).toBeTruthy();
     expect(screen.getByText(/introduces research .* statistics and expects you to apply appropriate analysis/i)).toBeTruthy();
     expect(screen.getByText(/published curriculum record available here confirms the broader statistics foundation, not coverage or mastery of this exact procedure/i)).toBeTruthy();
     expect(screen.getByText("SSC 401 · Research Method II")).toBeTruthy();

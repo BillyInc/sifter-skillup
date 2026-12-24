@@ -50,7 +50,9 @@ _CHECKPOINT_FIELDS = frozenset(
     {"academicContext", "subjects", "discoveryDoor", "resume"}
 )
 # Not choices: they differ between two saves of the same route.
-_NOT_CHOICES = frozenset({"snapshotId", "createdAt", "updatedAt", "keptAs", "share"})
+_NOT_CHOICES = frozenset(
+    {"snapshotId", "createdAt", "updatedAt", "keptAs", "share", "d078RouteTitle"}
+)
 
 
 # What a report reads from a saved route's ``reportPathContext``.

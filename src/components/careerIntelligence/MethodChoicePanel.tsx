@@ -10,6 +10,7 @@ import {
   type CombinationCard,
 } from "@/lib/d078RouteProjection";
 import { RouteButton } from "./RouteButton";
+import { forReader, useIsSociologyReader } from "@/lib/sociologyReader";
 import { studentFacingCopy } from "@/lib/studentExplanation";
 import type { CareerLearningResource } from "@/types/career";
 import { LearningResourcesBlock } from "./LearningResourcesBlock";
@@ -77,6 +78,7 @@ function MethodCard({ id, label, selected, onToggle }: {
   onToggle: () => void;
 }) {
   const { colors } = useTheme();
+  const sociology = useIsSociologyReader();
   const [expanded, setExpanded] = useState(false);
   const node = d078Node(id);
   const methodNode = node as unknown as MethodLearningNode | undefined;
@@ -84,7 +86,7 @@ function MethodCard({ id, label, selected, onToggle }: {
   const programmeContext = data.programme_method_context?.[id];
   const displayLabel = learnerLabel(label);
   const meaning = methodLine(id);
-  const programmeNote = learnerCopy(methodNode?.programme_learning_context?.student_note ?? programmeContext?.student_note);
+  const programmeNote = forReader(learnerCopy(methodNode?.programme_learning_context?.student_note ?? programmeContext?.student_note), sociology);
   const programmeCourseRefs = methodNode?.programme_learning_context?.course_refs ?? [];
   const itemResources = (methodNode?.resources ?? []).filter((resource) => isStudentResource(resource, "domain"));
   const explanations = [
@@ -117,7 +119,7 @@ function MethodCard({ id, label, selected, onToggle }: {
       </View>
       {expanded ? <View style={styles.expandedDetails}>
         {programmeNote ? <View style={[styles.programmeContext, { borderColor: colors.borderRole.subtle, backgroundColor: colors.surface.subtle }]}>
-          <Text style={[styles.subheading, { color: colors.textRole.primary }]}>How this fits your programme</Text>
+          <Text style={[styles.subheading, { color: colors.textRole.primary }]}>{sociology ? "How this fits your programme" : "How this fits a Sociology programme"}</Text>
           <Text style={[styles.meta, { color: colors.textRole.secondary }]}>{programmeNote}</Text>
           {programmeCourseRefs.map((course, index) => <View key={`${course.course_code}-${index}`} style={styles.detailSection}>
             <Text style={[styles.meta, { color: colors.textRole.primary }, CompassFonts.bodySemibold]}>{course.course_code} · {course.course_title}</Text>
