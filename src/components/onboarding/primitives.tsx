@@ -43,7 +43,7 @@ export function Stepper({
   return (
     <View style={styles.stepper}>
       {onBack ? (
-        <TouchableOpacity onPress={onBack} hitSlop={10} style={styles.stepBack}>
+        <TouchableOpacity accessibilityRole="button" onPress={onBack} hitSlop={10} style={styles.stepBack}>
           <Text
             style={[
               styles.stepBackText,

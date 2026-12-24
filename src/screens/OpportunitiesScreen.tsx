@@ -107,7 +107,7 @@ export function OpportunitiesScreen() {
           <Text style={[styles.eyebrow, { color: colors.accentRole.action }, CompassFonts.bodySemibold]}>OPPORTUNITIES</Text>
           <Text accessibilityRole="header" style={[styles.guestTitle, { color: colors.textRole.primary }, CompassFonts.displayBold]}>Opportunities are for your saved direction</Text>
           <Text style={[styles.guestBody, { color: colors.textRole.secondary }]}>Create an account to see opportunities connected to your programmes, domains and roles, and to save the ones you want to revisit.</Text>
-          <TouchableOpacity onPress={() => router.push("/(auth)/signup" as never)} style={styles.guestAction}>
+          <TouchableOpacity accessibilityRole="button" onPress={() => router.push("/(auth)/signup" as never)} style={styles.guestAction}>
             <Text style={[styles.guestActionText, { color: colors.accentRole.action }]}>Create account to start →</Text>
           </TouchableOpacity>
         </View>
@@ -139,6 +139,7 @@ export function OpportunitiesScreen() {
       {/* ── Quick links ────────────────────────────────────── */}
       <View style={styles.quickLinks}>
         <TouchableOpacity
+          accessibilityRole="button"
           onPress={() => opportunitiesNav.scholarships(router)}
           activeOpacity={0.85}
           style={[styles.quickLink, { backgroundColor: colors.surface.raised, borderColor: colors.borderRole.subtle }]}
@@ -149,6 +150,7 @@ export function OpportunitiesScreen() {
           </Text>
         </TouchableOpacity>
         <TouchableOpacity
+          accessibilityRole="button"
           onPress={() => opportunitiesNav.windows(router)}
           activeOpacity={0.85}
           style={[styles.quickLink, { backgroundColor: colors.surface.raised, borderColor: colors.borderRole.subtle }]}

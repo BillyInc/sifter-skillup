@@ -37,6 +37,7 @@ import { ShareExportButton } from "./ShareExportButton";
 import { CareerDisclaimer } from "./CareerDisclaimer";
 import { GuidanceReportButton, type GuidanceReportSelection } from "./GuidanceReportButton";
 import { useAuth } from "@/hooks/useAuth";
+import { SpacePressable, a11yState } from "@/components/onboarding/a11y";
 import { DetailScrollProvider, DetailViewportOverlayProvider } from "./DetailScrollContext";
 
 export interface DetailScaffoldProps<T> {
@@ -110,9 +111,9 @@ export function useInstantPlanCheckRegistration(): ((control: InstantPlanCheckCo
 function InstantPlanCheck({ checked, label, onToggle }: InstantPlanCheckControl) {
   const { colors } = useTheme();
   return (
-    <TouchableOpacity
+    <SpacePressable
       accessibilityRole="checkbox"
-      accessibilityState={{ checked }}
+      {...a11yState({ checked })}
       accessibilityLabel={label}
       accessibilityHint="Adds this to your learning plan"
       onPress={onToggle}
@@ -122,7 +123,8 @@ function InstantPlanCheck({ checked, label, onToggle }: InstantPlanCheckControl)
       }]}
     >
       <Feather name={checked ? "check" : "square"} size={18} color={checked ? "#FFFFFF" : colors.textRole.muted} />
-    </TouchableOpacity>
+      <Text style={[styles.planCheckText, { color: checked ? "#FFFFFF" : colors.textRole.primary }]}>{checked ? "Selected" : "Select"}</Text>
+    </SpacePressable>
   );
 }
 
@@ -226,6 +228,7 @@ export function DetailScaffold<T>({
       >
         <View style={styles.breadcrumbRow}>
           <TouchableOpacity
+            accessibilityRole="button"
             onPress={goBack}
             hitSlop={10}
             style={[styles.back, wideContent ? styles.d078Back : null]}
@@ -325,7 +328,7 @@ function GuestDetailPreview({
       <Text style={[styles.guestDescription, { color: colors.textRole.secondary }]}>
         Create an account to open the full explanation, priority preparation, connected items, and guided next steps.
       </Text>
-      <TouchableOpacity onPress={onContinue} activeOpacity={0.8} style={[styles.guestCta, { backgroundColor: colors.accentRole.action }]}>
+      <TouchableOpacity accessibilityRole="button" onPress={onContinue} activeOpacity={0.8} style={[styles.guestCta, { backgroundColor: colors.accentRole.action }]}>
         <Text style={[styles.guestCtaText, { color: colors.textRole.inverse }]}>Sign in or create account</Text>
       </TouchableOpacity>
     </View>
@@ -374,7 +377,8 @@ const styles = StyleSheet.create({
   titleBlock: { flex: 1, minWidth: 220, gap: 3 },
   titleSpacer: { flex: 1, minWidth: 0 },
   actionsFarRight: { marginLeft: "auto" },
-  planCheck: { width: 36, height: 36, borderRadius: Radius.sm, borderWidth: 1, alignItems: "center", justifyContent: "center" },
+  planCheck: { minHeight: 36, paddingHorizontal: Spacing.sm, flexDirection: "row", gap: Spacing.xs, borderRadius: Radius.sm, borderWidth: 1, alignItems: "center", justifyContent: "center" },
+  planCheckText: { fontSize: FontSize.sm, ...CompassFonts.bodySemibold },
   titleContentRow: { width: "100%", flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: Spacing.md },
   titleText: { flexShrink: 1, minWidth: 0 },
   actions: {
