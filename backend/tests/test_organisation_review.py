@@ -628,12 +628,73 @@ def test_a_decision_about_a_document_only_stays_one(base, action):
         assert _decide("lift").status_code == 200
 
 
-def test_it_counts_once_its_sender_has_a_seat(base):
-    _put(base, "rejected", _document("d1", status="rejected", reviewed_at=T[3]), _document("c1", "claimant", 2),
+def _decided_before_joining(base, action, status):
+    """The owner's document gave this status; the document of a claim that waits is decided the other way."""
+    before = next(mark for mark, says in SAYS.items() if says == status)
+    _put(base, status, _document("d1", status=before, reviewed_at=T[3]), _document("c1", "claimant", 2),
          seats=[dict(seat) for seat in OWNER_AND_CLAIM])
-    assert _decide("approve", document="c1").status_code == 200
-    base.tables["institution_members"][1].update(role="admin", seat_status="active")
-    assert [c["decideOn"] for c in _open()["cases"] if c["last"]] == ["c1"]
+    return _decide(action, document="c1")
+
+
+def _joins(base, role="counsellor"):
+    base.tables["institution_members"][1].update(role=role, seat_status="active")
+
+
+@pytest.mark.parametrize("role", ["counsellor", "educator", "admin", "data_viewer", "owner"])
+@pytest.mark.parametrize("action, status", [("reject", "verified"), ("approve", "rejected")])
+def test_it_stays_one_after_its_sender_has_a_seat(base, action, status, role):
+    assert _decided_before_joining(base, action, status).status_code == 200
+    _joins(base, role)
+    seen = _open()
+    assert (seen["status"], [c["decideOn"] for c in seen["cases"] if c["last"]]) == (status, ["d1"])
+    assert [c["documents"][0]["documentOnly"] for c in seen["cases"] if c["decideOn"] == "c1"] == [True]
+    assert _decide("suspend").status_code == 200
+    assert _decide("lift").json()["message"] == f"The suspension is lifted. The organisation is now {status}."
+    assert (_doc(base, "c1")["review_note"] or "").endswith(DOCUMENT_ONLY)  # the record went with the owner's document
+    # The owner sends a new document: the owner's own last decision still answers for them.
+    base.tables[SENT].append(_document("d3", day=6))
+    _school(base).update(verification_status="pending", verification_proof_submitted_at=T[6])
+    assert (registration_hold(base.client, "owner") is None) == (status == "verified")
+
+
+@pytest.mark.parametrize("action", ["approve", "reject"])
+@pytest.mark.parametrize("status", ["rejected", "pending"])
+def test_it_counts_once_staff_approve_the_document_again(base, action, status):
+    _decided_before_joining(base, action, "rejected")
+    _school(base)["verification_status"] = status
+    assert [o for o in _on_offer(_open()) if o[1] == "c1"] == []  # not while the claim waits
+    _joins(base)
+    assert [o for o in _on_offer(_open()) if o[1] == "c1"] == [("approve", "c1", "verified")]
+    answer = _decide("approve", document="c1", reason="").json()
+    assert answer["message"] == "The document is marked approved. The organisation is now verified."
+    ((shown, last),) = [(c["documents"][0], c["last"]) for c in answer["data"]["organisation"]["cases"] if c["decideOn"] == "c1"]
+    assert (shown["documentOnly"], last, _doc(base, "c1")["review_note"]) == (False, True, None)
+    assert _decide("suspend").status_code == 200
+    assert _open()["afterLift"] == "verified"
+
+
+@pytest.mark.parametrize("when", ["before", "after"])
+@pytest.mark.parametrize("action, status", [("reject", "verified"), ("approve", "rejected")])
+def test_a_claim_that_gets_a_seat_during_the_decision(base, action, status, when):
+    getattr(base, when)[("PATCH", SENT)] = lambda: _joins(base)
+    answer = _decided_before_joining(base, action, status).json()
+    assert answer["message"] == f"The document is marked {MARK[action]}. This decision does not change the organisation's status."
+    assert _school(base)["verification_status"] == answer["data"]["organisation"]["status"] == status
+    assert [c["decideOn"] for c in answer["data"]["organisation"]["cases"] if c["last"]] == ["d1"]
+    assert _writes(base) == [("PATCH", SENT)]
+
+
+@pytest.mark.parametrize("typed", [f"{WHY} {DOCUMENT_ONLY}", f"{WHY} {DOCUMENT_ONLY}\n{DOCUMENT_ONLY} "])
+def test_a_typed_reason_never_makes_a_decision_one_about_a_document_only(base, typed):
+    assert _decide("reject", reason=typed).json()["message"].endswith("The organisation is now rejected.")
+    assert _doc(base)["review_note"] == WHY
+    for action in ("suspend", "lift"):
+        assert _decide(action, reason=typed).status_code == 200
+        assert (_doc(base)["review_note"], _open()["afterLift"]) == (WHY, "rejected")
+    assert _decide("suspend", reason=DOCUMENT_ONLY).json()["detail"] == reviews.NO_REASON
+    _put(base, "verified", _document("c1", "claimant"), seats=[dict(seat) for seat in OWNER_AND_CLAIM])
+    assert _decide("reject", document="c1", reason=typed).status_code == 200
+    assert _doc(base, "c1")["review_note"] == f"{WHY} {DOCUMENT_ONLY}"
 
 
 def test_a_claim_that_ended_since_the_page_was_opened(base):
@@ -1093,6 +1154,15 @@ def test_someone_who_is_always_ahead_is_not_waited_for(base, monkeypatch):
     assert ("approve", "d1", "verified") in _on_offer(_open())
 
 
+def test_the_status_is_corrected_although_others_are_ahead_several_times(base, monkeypatch):
+    real, ahead = reviews._set_status, [False] * 4  # the decision's own write and three corrections
+    monkeypatch.setattr(reviews, "_set_status", lambda *args: ahead.pop() if ahead else real(*args))
+    answer = _decide("approve")
+    assert (answer.status_code, ahead) == (200, [])
+    assert answer.json()["message"] == "The document is marked approved. The organisation is now verified."
+    assert _school(base)["verification_status"] == "verified"
+
+
 def test_a_status_that_changes_right_after_is_not_called_the_old_one(base):
     base.after[("PATCH", SCHOOLS)] = lambda: _school(base).update(verification_status="suspended")
     assert _decide("approve").json()["message"].endswith("in the same moment. It is now suspended.")
@@ -1101,6 +1171,21 @@ def test_a_status_that_changes_right_after_is_not_called_the_old_one(base):
 def test_a_document_that_arrives_just_after_is_mentioned(base):
     base.after[("PATCH", SCHOOLS)] = lambda: base.tables[SENT].append(_document("d2", day=5))
     assert _decide("approve").json()["message"].endswith("Another document arrived while you were deciding. It is still waiting.")
+
+
+def test_a_document_that_arrives_and_is_decided_on_meanwhile_is_not_called_waiting(base):
+    decided = _document("d2", "admin", 5, "approved", reviewed_at=T[5])
+    base.after[("PATCH", SCHOOLS)] = lambda: base.tables[SENT].append(decided)
+    assert _decide("approve").json()["message"] == "The document is marked approved. The organisation is now verified."
+
+
+def test_a_suspension_is_recorded_with_a_document_that_arrives_meanwhile(base):
+    _put(base, "claimed")
+    base.after[("PATCH", SCHOOLS)] = lambda: base.tables[SENT].append(_document("d1"))
+    assert _decide("suspend", document=None).json()["message"] == (
+        "The organisation is suspended. Your reason is saved. Another document arrived while you were deciding. It is still waiting."
+    )
+    assert _trail(_doc(base)) == ("staff", WHY, None)
 
 
 @pytest.mark.parametrize("action, status, first, order", [

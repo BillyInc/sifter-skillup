@@ -311,6 +311,18 @@ describe("one organisation", () => {
     expect(page().match(/Decided /g)).toHaveLength(1);
   });
 
+  it("a decision about a document only is made again for the organisation once its sender has a seat", async () => {
+    detail = () => review({ status: "rejected", cases: [
+      decided("approved", { role: "counsellor", last: false, canReject: false, documents: [document_({ mark: "approved", decidedAt: "2026-11-02T10:00:00Z", documentOnly: true })] }),
+    ] });
+    await show("o1");
+    expect(page()).toContain("About this document only, not about the organisation");
+    expect(page()).not.toContain("The last decision was");
+    await press("Approve again letter.pdf from Ada Obi");
+    expect(dialog()!.textContent).toContain("This marks letter.pdf from Ada Obi as approved.The organisation becomes Verified.");
+    expect(dialog()!.textContent).not.toContain("not about the organisation");
+  });
+
   it("an earlier decision that still stands has no notice", async () => {
     detail = () => review({ status: "rejected", cases: [decided("rejected", { canReject: false })] });
     await show("o1");

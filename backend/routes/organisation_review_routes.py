@@ -31,7 +31,7 @@ from auth import Auth
 from database import db
 from logger import log
 from models import ResponseModel
-from services.organisation_review import DOCUMENT_ONLY, SUSPENDED, Case, Review, about_document_only, decided_at
+from services.organisation_review import DOCUMENT_ONLY, SUSPENDED, Case, Review, about_document_only, decided_at, reason_in
 
 
 async def review_staff(current_user: dict = Depends(Auth.get_current_user)) -> dict:
@@ -222,7 +222,7 @@ def _detail(review: Review) -> dict:
             "sentAt": row["submitted_at"],
             "decidedAt": row.get("reviewed_at"),
             "decidedBy": names.get(row.get("reviewed_by")) or None,
-            "reason": (row.get("review_note") or "").removesuffix(DOCUMENT_ONLY).strip() or None,
+            "reason": reason_in(row.get("review_note")) or None,
             "documentOnly": about_document_only(row),
         }
 
@@ -517,7 +517,7 @@ async def _decision(request: Request, _: dict = Depends(review_staff)) -> Decisi
 def decide_on_organisation(
     organisation_id: str, current_user: dict = Depends(review_staff), decision: Decision = Depends(_decision)
 ):
-    reason = decision.reason.strip()
+    reason = reason_in(decision.reason)
     if decision.action in ("reject", "suspend") and not reason:
         raise HTTPException(status_code=422, detail=NO_REASON)
     try:

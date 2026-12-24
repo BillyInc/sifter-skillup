@@ -44,7 +44,11 @@ lifting a suspension and the check on setting up another organisation all read
 that decision from `last_decision` in `backend/services/organisation_review.py`.
 
 Some documents come from a person who claimed the organisation and has no seat.
-While the organisation has an active owner or administrator:
+While the organisation has an active owner or administrator, a decision on such
+a document is saved as "document only". It never decides for the organisation,
+whatever seat its sender has now or later, until staff approve the same document
+again for the organisation. For every other decision, while the organisation has
+an active owner or administrator:
 
 | Sender now | Approval | Rejection |
 | --- | --- | --- |
@@ -52,7 +56,7 @@ While the organisation has an active owner or administrator:
 | Has an active or paused educator seat, or no seat is stored | counts | counts |
 | Claim that waits | document only | document only |
 | Ended educator seat, decided on now | document only | document only |
-| Ended educator seat, decided on earlier | counts, unless it was saved as document only | does not count |
+| Ended educator seat, decided on earlier | counts | does not count |
 
 Every claim starts with the educator role, so an ended educator seat can be a
 claim that ended or a colleague whose role was changed before they left. An
@@ -63,7 +67,13 @@ directly in the database counts for an ended claim too. While an organisation
 has no active owner or administrator, documents of a claim decide about it.
 
 "Document only" is stored as a sentence at the end of `review_note`, which the
-sender of the document can read.
+sender of the document can read. Only a decision adds it or leaves it out: the
+same sentence at the end of a typed reason is not saved. When the sender gets a
+seat, the page still says that the decision was about the document only. It then
+offers to approve the document again, unless the organisation is already
+verified by the last decision, and says that the organisation becomes verified.
+When some of a person's decided documents count and others are document only,
+the page offers the one that counts.
 
 | Decision | Document | Organisation | Reason |
 | --- | --- | --- | --- |

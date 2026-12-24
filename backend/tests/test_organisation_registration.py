@@ -300,13 +300,19 @@ def test_a_rejected_document_counts_like_an_approved_one(world, seat):
     assert _registration(world)["allowed"] is (seat == ("educator", "revoked"))
 
 
-def test_an_approval_of_a_document_only_does_not_clear_an_owner(world):
+@pytest.mark.parametrize("seat", COLLEAGUES.values(), ids=COLLEAGUES)
+def test_a_decision_about_a_document_only_never_answers_for_an_owner(world, seat):
+    """Whatever seat its sender has now."""
     _status(world, "pending")
-    world.tables[SEATS].append(_seat("claimant", "s1", "educator", "revoked"))
-    _sent(world, ("u1", "rejected"), ("claimant", "approved"), ("u1", "pending"))
+    if seat:
+        world.tables[SEATS].append(_seat("colleague", "s1", *seat))
+    _sent(world, ("u1", "rejected"), ("colleague", "approved"), ("u1", "pending"))
     assert _registration(world)["allowed"] is True
     world.tables[SENT][1]["review_note"] = DOCUMENT_ONLY
     assert _registration(world)["allowed"] is False
+    _sent(world, ("u1", "approved"), ("colleague", "rejected"), ("u1", "pending"))
+    world.tables[SENT][1]["review_note"] = f"No stamp {DOCUMENT_ONLY}"
+    assert _registration(world)["allowed"] is True
 
 
 @pytest.mark.parametrize("claim", ["educator", "owner"])

@@ -7,13 +7,13 @@ document its own mark (pending, approved or rejected).
 
 The rule, in ``last_decision``: the status follows the last decision, by the
 time it was made, on any of the organisation's documents. Approved is verified,
-rejected is rejected. Only documents of a claim that is not a seat are left out,
-see ``counts``. A document that waits changes nothing, and neither does a
-suspension: it never touches a mark or its time. What is offered, what the page
-says a decision does, what is written, what lifting a suspension gives and who
-may set up another organisation (``services/organisation_status.py``) all come
-from this rule, so a decision of which only the mark was saved shows as one the
-status does not follow.
+rejected is rejected. Only a decision about the document of a claim that is not
+a seat is left out, see ``counts``. A document that waits changes nothing, and
+neither does a suspension: it never touches a mark or its time. What is offered,
+what the page says a decision does, what is written, what lifting a suspension
+gives and who may set up another organisation
+(``services/organisation_status.py``) all come from this rule, so a decision of
+which only the mark was saved shows as one the status does not follow.
 """
 
 import hashlib
@@ -74,20 +74,27 @@ def about_document_only(document: dict) -> bool:
     return str(document.get("review_note") or "").endswith(DOCUMENT_ONLY)
 
 
+def reason_in(note: Optional[str]) -> str:
+    """What staff wrote, without the sentence that only a decision itself adds or leaves out."""
+    text = (note or "").strip()
+    while text.endswith(DOCUMENT_ONLY):
+        text = text.removesuffix(DOCUMENT_ONLY).strip()
+    return text
+
+
 def counts(document: dict, seats: list) -> bool:
     """Whether the decision on this document is one on the organisation.
 
-    Always, unless its sender only has a claim. Then one that was stored as
-    about the document only never is. Of an ended claim, any other approval
+    One that was stored as about the document only never is, whatever seat its
+    sender has now, until staff decide on the document again. Any other always
+    is, unless its sender only has a claim. Of an ended claim, an approval
     verified the organisation when it was made, so it still counts; a rejection
     counts for nothing, because it cannot be told whose it was.
     """
-    claim = _claim_only(seats, document["submitted_by"])
-    if claim is None:
-        return True
     if about_document_only(document):
         return False
-    return speaks_for(seats, document["submitted_by"]) or (claim == "ended" and document["status"] == "approved")
+    sender = document["submitted_by"]
+    return speaks_for(seats, sender) or (document["status"] == "approved" and _claim_only(seats, sender) == "ended")
 
 
 def last_decision(documents: list, seats: list) -> Optional[dict]:
