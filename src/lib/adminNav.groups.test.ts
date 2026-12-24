@@ -72,10 +72,10 @@ describe("grouped admin navigation per audience", () => {
     ]);
   });
 
-  it("internal staff without an organisation get the school tree plus Learner interest", () => {
+  it("internal staff without an organisation get the school tree plus Learner interest and Organisation reviews", () => {
     expect(tree(getAdminNavGroups(staff))).toEqual([
       "Home: Home",
-      "Manage: Students | Referrals",
+      "Manage: Students | Referrals | Organisation reviews",
       "Intelligence: Market intelligence | Learner interest",
       "Explore: Knowledge library",
       "Settings: Profile + team | Verification | Feedback | Account settings",
@@ -187,9 +187,10 @@ describe("structure of every audience's tree", () => {
       // Added since, for secondary schools only.
       const addsClasses = ctx.organizationType === "secondary_school" && !ctx.providerSessionOnly
         && ["owner", "admin", "institution_admin", "provisioning_manager"].includes(ctx.role ?? "");
+      // Added since, for Sifter's own staff only: Organisation reviews.
       expect({ id, keys: now }).toEqual({
         id,
-        keys: [...before, ...(addsHome ? ["guidance"] : []), ...(addsClasses ? ["class-subjects"] : [])].sort(),
+        keys: [...before, ...(addsHome ? ["guidance"] : []), ...(addsClasses ? ["class-subjects"] : []), ...(ctx.isInternalStaff ? ["organisation-reviews"] : [])].sort(),
       });
     }
   });

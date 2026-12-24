@@ -25,6 +25,8 @@ import { CompassFonts, FontSize, Radius, Spacing, useTheme } from "@/theme";
 
 /** What staff without a seat can use. The mapping form is opened from Feedback. */
 const STAFF_PAGES = ["analytics", "market-intelligence", "workspace-explore", "explore", "feedback", "expert-dossier"];
+/** Sifter's own staff only, with or without a seat. The page itself answers anyone else. */
+const STAFF_ONLY_PAGE = "organisation-reviews";
 /** Pages that are the same for every organisation type. */
 const TYPE_FREE_PAGES = ["workspace-explore", "explore", "market-intelligence", "analytics", "workspace-profile", "verify", "feedback"];
 /** Anonymous guidance asks for the student's stage itself, so a waiting claim can use it. */
@@ -72,13 +74,14 @@ export function AdminOrganizationPage({ children }: { children: ReactNode }) {
     if (wrongHome) router.replace(home as never);
   }, [home, router, wrongHome]);
 
+  if (segments[0] === STAFF_ONLY_PAGE) return <>{children}</>;
   if (gate?.staffWithoutSeat) {
     if (STAFF_PAGES.includes(segments[0])) return <>{children}</>;
     return (
       <AdminShell title="Staff account" eyebrow="LevelUp">
         <Notice
           title={status === "error" ? "We could not load your organisation" : "This page belongs to an organisation"}
-          body={`${status === "error" ? "This page needs one. Check your connection and try again." : "We found no organisation for this staff account."} Learner interest, Market intelligence, the Knowledge library and Feedback open without one.`}
+          body={`${status === "error" ? "This page needs one. Check your connection and try again." : "We found no organisation for this staff account."} Organisation reviews, Learner interest, Market intelligence, the Knowledge library and Feedback open without one.`}
           primary={{ label: "Open Learner interest", onPress: () => router.push("/(admin)/analytics" as never) }}
           onRetry={retry}
         />

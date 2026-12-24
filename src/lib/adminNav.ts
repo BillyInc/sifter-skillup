@@ -20,6 +20,7 @@ export const ADMIN_NAV_LABELS = {
   students: "Students",
   jambAccounts: "JAMB accounts",
   sessions: "Student sessions",
+  organisationReviews: "Organisation reviews",
   referrals: "Referrals",
   programmeSkillCoverage: "Programme skill coverage",
   domainReachAudit: "Domain reach audit",
@@ -96,6 +97,7 @@ const ADMIN_NAV_PLACEMENT: Record<string, { group: AdminNavGroupKey; order: numb
   session: { group: "manage", order: 1 },
   "jamb-accounts": { group: "manage", order: 2 },
   affiliation: { group: "manage", order: 3 },
+  "organisation-reviews": { group: "manage", order: 4 },
   // Intelligence: programme, market, comparison, then institution analytics.
   "skills-gap": { group: "intelligence", order: 0 },
   "domain-reach": { group: "intelligence", order: 1 },
@@ -263,6 +265,9 @@ export const adminNav = {
   verify(router: Nav) {
     router.push("/(admin)/verify" as never);
   },
+  organisationReviews(router: Nav) {
+    router.push("/(admin)/organisation-reviews" as never);
+  },
   feedback(router: Nav) {
     router.push("/(admin)/feedback" as never);
   },
@@ -376,6 +381,15 @@ const VERIFICATION_ITEM: AdminNavItem = {
   icon: "✅",
   match: "verify",
   go: (n) => adminNav.verify(n),
+};
+
+/** Sifter's own staff, whatever seat they hold. */
+const ORGANISATION_REVIEWS_ITEM: AdminNavItem = {
+  key: "organisation-reviews",
+  label: ADMIN_NAV_LABELS.organisationReviews,
+  icon: "📁",
+  match: "organisation-reviews",
+  go: (n) => adminNav.organisationReviews(n),
 };
 
 // Two-step security lives here, so every role needs a way in.
@@ -513,6 +527,8 @@ export function getAdminNavGroups(
     : [PROFILE_ITEM, AFFILIATION_ITEM];
   // Never guessed: an unknown type or role has no such row.
   if (audience === "school" && canSeeJsStageCounts(ctx)) setupItems.push(CLASS_SUBJECTS_ITEM);
+
+  if (ctx?.isInternalStaff === true) setupItems.push(ORGANISATION_REVIEWS_ITEM);
 
   const visible = [...scopedIntelligence, ...setupItems, ACCOUNT_SETTINGS_ITEM];
   return GROUP_ORDER.flatMap((groupKey) => {
