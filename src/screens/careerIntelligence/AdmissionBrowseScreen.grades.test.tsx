@@ -411,6 +411,21 @@ describe("an administrator who guides a student", () => {
     expect(shown()).toEqual({});
   });
 
+  it("a page that already read the account's own grades neither shows nor changes them for a student", async () => {
+    saved({ Biology: "B3" });
+    mockParams = { mode: "subjects", exam_type: "olevel", user_type: "jamb", class_name: "jamb", olevel_subjects: mockAll.join(",") };
+    const ui = render(<AdmissionBrowseScreen />);
+    await flush();
+    await flush();
+    expect(shown()).toEqual({ Biology: "B3" });
+    mockParams = guided("s1");
+    ui.rerender(<AdmissionBrowseScreen />);
+    await flush();
+    expect(shown()).toEqual({});
+    await edit({ Mathematics: "A1" });
+    expect(await cont()).toEqual([]);
+  });
+
   it("a student's own page has no such note", async () => {
     await open();
     expect(screen.queryByText(NOTE)).toBeNull();

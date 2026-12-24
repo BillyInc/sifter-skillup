@@ -325,10 +325,13 @@ describe("a JS student", () => {
     mockReader.mockResolvedValue({ answered: true, profile: { userType: "js2" } });
     mockAffiliations.mockResolvedValue(linked("tutorial_centre"));
     const view = await open();
-    mockReader.mockResolvedValue({ answered: true, profile: { userType: "jamb" } });
+    let answer: (value: unknown) => void = () => undefined;
+    mockReader.mockReturnValue(new Promise((resolve) => { answer = resolve; }));
     signIn("u2");
     view.rerender(page());
     await act(async () => undefined);
+    expect(screen.getByText("Share your individual progress with Hill School?")).toBeTruthy(); // not read yet
+    await act(async () => answer({ answered: true, profile: { userType: "jamb" } }));
     expect(screen.queryByText(new RegExp(RULE))).toBeNull();
     await press("Share my progress with Hill School");
     expect(screen.getByText("Sharing is on. Your school can see your progress.")).toBeTruthy();
