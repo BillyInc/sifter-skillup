@@ -590,7 +590,8 @@ it("a save in another tab after a removal here that has no answer yet is a save"
 });
 
 describe("the sign-in that is checked is the one that is sent", () => {
-  it.each(DIRECT)("%s", async (_name, write, method, path) => {
+  // A note on an item is sent from the queue, which reads the sign-in again.
+  it.each(DIRECT.map((change) => (change[0] === "a note" ? ["a note", CHANGES[3][1], "POST", change[3]] as typeof change : change)))("%s", async (_name, write, method, path) => {
     // Another sign-in is stored right after the check has read this one.
     harness.swapAfterRead = jwt("u2");
     await write();

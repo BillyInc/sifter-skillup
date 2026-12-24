@@ -81,9 +81,10 @@ import {
   queueGuidancePath,
   queueNote,
   queueWrite,
-  queuedNote,
+  rememberNoteSave,
   savesChanged,
   dropRefusedWrite,
+  dropWaitingNote,
   sendAs,
   sendInOrder,
   setCached,
@@ -1812,13 +1813,11 @@ export const careerData = {
    * NotesWidget and the global NotesFab go through here, so one payload shape
    * and one offline behaviour serve every note the user writes.
    *
-   * Offline-first: a failed request is queued through careerCache and flushed
-   * when connectivity returns, and the caller gets an honest `pending` envelope
-   * rather than a false "saved".
-   *
-   * While a note for the same item is still queued, a new save goes through the
-   * queue too (and is sent straight away). A direct request would be followed by
-   * the older queued text, which would then show as the latest note.
+   * A note on an item goes into the write queue first and is sent from there at
+   * once. The queue has one note per item, the newest, and sends one at a time
+   * in all tabs, so an older text never replaces or follows a newer one. A note
+   * that belongs to no item is sent directly, and queued when that fails. What
+   * still waits gives an honest `pending` envelope rather than a false "saved".
    *
    * A queued note the server refuses is an `error`, not `pending`: it is not
    * waiting for a connection and is not sent again until the next save.
@@ -1827,40 +1826,54 @@ export const careerData = {
     // One id from the press on: two notes that belong to no item can have the same words.
     const op = { id: newWriteId(), endpoint: "/api/career/notes", method: "POST" as const, body: { entityType, entityId, body } };
     const account = careerAccount();
-    return whileUnanswered(op, () => careerData.sendNote(account, op.body, op.id));
+    const done = whileUnanswered(op, () => careerData.sendNote(account, op.body, op.id));
+    if (entityId) rememberNoteSave(entityType, entityId, { body, done });
+    return done;
   },
 
   /** upsertNote's own steps: send it, or keep it here when that fails. */
   async sendNote(account: CareerAccount | null, payload: { entityType: NoteEntityType; entityId?: string; body: string }, writeId: string): Promise<DataState<Note>> {
     const { entityType, entityId } = payload;
-    const waiting = entityId
-      ? await queuedNote(entityType, entityId).catch(() => null)
-      : null;
-    if (!waiting) {
+    const sendNow = () => sendAs(account, (own) =>
+      request<DataState<Note>>(`/api/career/notes`, {
+        method: "POST",
+        body: JSON.stringify(payload),
+        ...(own ? { headers: own } : {}),
+      }));
+    if (!entityId) {
       try {
-        return await sendAs(account, (own) =>
-          request<DataState<Note>>(`/api/career/notes`, {
-            method: "POST",
-            body: JSON.stringify(payload),
-            ...(own ? { headers: own } : {}),
-          }));
+        return await sendNow();
       } catch (cause) {
         const rejected = rejectedWrite<Note>(cause, "Couldn't save that note. Try again.");
         if (rejected) return rejected;
       }
     }
     try {
-      const { id } = await queueNote(payload, account, writeId);
-      const { sent, refused } = await flushUntilSettled(id);
+      const queued = await queueNote(payload, account, writeId).catch((cause) => { if (!entityId) throw cause; });
+      if (!queued) {
+        // This device cannot keep it. After what is being sent now, and nothing older after it.
+        return await takeTurn(account, async () => {
+          const result = await sendNow();
+          if (entityId && result.status === "real") await dropWaitingNote(account, entityType, entityId);
+          return result;
+        });
+      }
+      const { id } = queued;
+      let outcome = await flushUntilSettled(id);
+      // Once more at once, as a connection can fail for a moment.
+      if (outcome.noAnswer && entityId) outcome = await flushUntilSettled(id);
+      const { sent, refused, signIn } = outcome;
       if (sent) return { status: "real", data: null };
+      if (!isCurrentAccount(account)) return comingSoon<Note>("Couldn't save that note right now.");
+      if (signIn) return locked<Note>("Sign in again to save this.");
       if (refused) {
         // General notes have no page of their own: the caller still has the text.
         if (!entityId) await dropRefusedWrite(id);
         return error<Note>("Your note wasn't accepted, so it isn't saved to your account.");
       }
       return pending<Note>(HELD_ON_DEVICE);
-    } catch {
-      return comingSoon<Note>("Couldn't save that note right now.");
+    } catch (cause) {
+      return rejectedWrite<Note>(cause, "Couldn't save that note. Try again.") ?? comingSoon<Note>("Couldn't save that note right now.");
     }
   },
 

@@ -616,5 +616,15 @@
     "contains": "return whileUnanswered({ endpoint: \"/api/career/notes\"",
     "minCount": 2,
     "why": "sign-out names an edited or deleted note until the account has answered"
+  },
+  {
+    "file": "src/lib/careerCache.ts",
+    "contains": "if (start === \"gone\") continue;",
+    "why": "an older text of a note is never sent once a newer one took its place in the queue"
+  },
+  {
+    "file": "src/lib/careerData.ts",
+    "contains": "if (entityId) rememberNoteSave(",
+    "why": "a note goes through the queue, and a page the learner comes back to follows the save that still runs"
   }
 ]

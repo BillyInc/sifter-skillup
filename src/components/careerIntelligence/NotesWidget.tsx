@@ -3,10 +3,11 @@
  *
  * Loads the learner's latest note for this entity and saves on request. Nothing
  * is kept until the learner presses Save, so the line under the box always says
- * where the text actually is: not saved yet, saved, waiting to be sent, or
- * failed (with the text left in place and a retry). A note saved offline is
+ * where the text actually is: not saved yet, being saved, saved, waiting to be
+ * sent, or failed (with the text left in place and a retry). A note saved offline is
  * read back from the queue, and the line changes once it has really been sent,
- * or once the server has refused it.
+ * or once the server has refused it. While a save of this note runs, Save stays
+ * off, also for a learner who left the page and came back.
  */
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
@@ -20,7 +21,7 @@ import {
 import { useTheme, Spacing, Radius, FontSize } from "../../theme";
 import { SifterButton } from "../ui";
 import { careerData } from "../../lib/careerData";
-import { onQueueFlushed, queuedNote, type QueuedNote } from "../../lib/careerCache";
+import { noteBeingSaved, onQueueFlushed, queuedNote, type NoteSave, type QueuedNote } from "../../lib/careerCache";
 import type { SavedEntityType } from "../../types/career";
 import { useAuth } from "@/hooks/useAuth";
 
@@ -36,8 +37,11 @@ type NoteStatus =
 
 function hintFor(
   status: NoteStatus,
-  { unsaved, cleared }: { unsaved: boolean; cleared: boolean },
+  { unsaved, cleared, saving }: { unsaved: boolean; cleared: boolean; saving: boolean },
 ): string {
+  if (saving) {
+    return unsaved ? "Saving your note. What you changed since you pressed Save is not saved yet." : "Saving…";
+  }
   if (status.kind === "failed") {
     return status.signIn
       ? "Your note was not saved. Copy your text, then sign in again to save it."
@@ -73,7 +77,8 @@ export function NotesWidget({ entityType, entityId, style }: NotesWidgetProps) {
   // The text the server (or the offline queue) already has. Anything else in
   // the box is unsaved.
   const [storedBody, setStoredBody] = useState("");
-  const [busy, setBusy] = useState(false);
+  // The text a save that has no answer yet was started with.
+  const [saving, setSaving] = useState<string | null>(null);
   const [status, setStatus] = useState<NoteStatus>({ kind: "idle" });
   const userId = user?.id;
   // Identifies the note on screen, so a reply for another one is ignored.
@@ -97,6 +102,8 @@ export function NotesWidget({ entityType, entityId, style }: NotesWidgetProps) {
       const queued = await queuedNote(entityType, entityId).catch(() => null);
       if (!isCurrent()) return;
       if (queued) {
+        // A newer text, saved in another tab, may have taken the place of this one.
+        setStoredBody(queued.body);
         showQueued(queued);
         return;
       }
@@ -117,6 +124,7 @@ export function NotesWidget({ entityType, entityId, style }: NotesWidgetProps) {
         if (!note) return;
         if (sentIds.has(note.id)) {
           waiting.current = null;
+          setStoredBody(note.body);
           setStatus({ kind: "saved" });
         } else {
           void checkQueued(note.body);
@@ -125,15 +133,51 @@ export function NotesWidget({ entityType, entityId, style }: NotesWidgetProps) {
     [checkQueued],
   );
 
+  // Say what became of a save, whether it was started here or on an earlier visit.
+  const follow = useCallback(async ({ body: sent, done }: NoteSave) => {
+    const isCurrent = () => currentKey.current === noteKey;
+    setSaving(sent);
+    let next: NoteStatus = { kind: "failed" };
+    try {
+      const result = await done;
+      if (result.status === "real") next = { kind: "saved" };
+      else if (result.status === "pending") next = { kind: "queued" };
+      else if (result.status === "locked") next = { kind: "failed", signIn: true };
+    } catch {
+      // Keep the failed state: the text stays in the box for another try.
+    }
+    if (!isCurrent()) return;
+    waiting.current = null;
+    if (next.kind === "failed") {
+      const kept = await queuedNote(entityType, entityId).catch(() => null);
+      if (!isCurrent()) return;
+      if (kept?.body === sent) {
+        // Refused: it stays on this device. Otherwise it is sent after a new sign-in.
+        if (kept.refused) next = { kind: "refused" };
+        else waiting.current = kept;
+      }
+    }
+    if (next.kind !== "failed") setStoredBody(sent);
+    setStatus(next);
+    if (next.kind === "queued") await checkQueued(sent);
+    if (isCurrent()) setSaving(null);
+  }, [entityType, entityId, noteKey, checkQueued]);
+
   useEffect(() => {
     currentKey.current = noteKey;
     edited.current = false;
     waiting.current = null;
     setBody("");
     setStoredBody("");
-    setBusy(false);
+    setSaving(null);
     setStatus({ kind: "idle" });
     if (isGuest) return;
+    const running = noteBeingSaved(entityType, entityId);
+    if (running) {
+      setBody(running.body);
+      void follow(running);
+      return;
+    }
     let active = true;
     void (async () => {
       // A note still waiting to be sent is newer than anything on the server.
@@ -162,7 +206,7 @@ export function NotesWidget({ entityType, entityId, style }: NotesWidgetProps) {
     return () => {
       active = false;
     };
-  }, [entityType, entityId, isGuest, noteKey, showQueued]);
+  }, [entityType, entityId, isGuest, noteKey, showQueued, follow]);
 
   const onChangeText = (text: string) => {
     edited.current = true;
@@ -171,45 +215,19 @@ export function NotesWidget({ entityType, entityId, style }: NotesWidgetProps) {
     if (status.kind === "failed" && !text.trim()) setStatus({ kind: "idle" });
   };
 
-  const onSave = async () => {
-    if (busy) return;
-    const sent = body;
-    const key = noteKey;
-    setBusy(true);
-    let next: NoteStatus = { kind: "failed" };
-    try {
-      const result = await careerData.upsertNote(entityType, entityId, sent);
-      if (result.status === "real") next = { kind: "saved" };
-      else if (result.status === "pending") next = { kind: "queued" };
-      else if (result.status === "locked") next = { kind: "failed", signIn: true };
-    } catch {
-      // Keep the failed state: the text stays in the box for another try.
-    }
-    if (currentKey.current !== key) return;
-    if (next.kind === "failed" && !next.signIn) {
-      // Sent from the queue and refused: it stays on this device.
-      const kept = await queuedNote(entityType, entityId).catch(() => null);
-      if (currentKey.current !== key) return;
-      if (kept?.refused && kept.body === sent) next = { kind: "refused" };
-    }
-    if (next.kind !== "failed") {
-      setStoredBody(sent);
-      waiting.current = null;
-    }
-    setStatus(next);
-    if (next.kind === "queued") await checkQueued(sent);
-    if (currentKey.current === key) setBusy(false);
+  const onSave = () => {
+    void follow({ body, done: careerData.upsertNote(entityType, entityId, body) });
   };
 
   const hasText = body.trim().length > 0;
-  const unsaved = hasText && body !== storedBody;
+  const unsaved = hasText && body !== (saving ?? storedBody);
   const cleared = !hasText && storedBody.length > 0;
   const refused = status.kind === "refused" && hasText && !unsaved;
-  const failed = status.kind === "failed" || refused;
+  const failed = saving === null && (status.kind === "failed" || refused);
   const queued = status.kind === "queued" && hasText && !unsaved;
   const hint = isGuest
     ? "Create an account to keep private notes."
-    : hintFor(status, { unsaved, cleared });
+    : hintFor(status, { unsaved, cleared, saving: saving !== null });
 
   return (
     <View style={[styles.wrap, style]}>
@@ -250,7 +268,7 @@ export function NotesWidget({ entityType, entityId, style }: NotesWidgetProps) {
         onPress={onSave}
         variant="ghost"
         size="sm"
-        loading={busy}
+        loading={saving !== null}
         disabled={isGuest || !(unsaved || queued || refused)}
         fullWidth={false}
         style={{ alignSelf: "flex-start" }}
