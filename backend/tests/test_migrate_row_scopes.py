@@ -148,19 +148,22 @@ def test_every_seed_entry_has_a_row_check():
 
 
 def test_each_row_check_table_is_written_by_its_own_entry():
-    """Guards typos: the checked table must appear as an INSERT target in the entry's SQL.
-    Only the first file of a group is read (every contextual part inserts into both tables)."""
-    manifest = _real_manifest()
-    for seed in manifest.entries:
-        if not seed.verify_rows:
-            continue
-        first = mf.entry_files(seed, BACKEND)[0]
-        text = sqlio.normalise_bytes(sqlio.read_bytes(first)).decode("utf-8")
-        for check in seed.verify_rows:
-            pattern = rf"INSERT\s+INTO\s+(?:skillup_dev\.)?{re.escape(check.table)}\b"
-            assert re.search(pattern, text, re.I), (
-                f"{seed.id}: no INSERT INTO {check.table}"
-            )
+    """Guards typos: every checked table must be an INSERT target in the entry's SQL.
+    A group is read part by part, only until each of its tables has been seen."""
+    for seed in _real_manifest().entries:
+        missing = {check.table for check in seed.verify_rows or []}
+        for path in mf.entry_files(seed, BACKEND) if missing else []:
+            text = sqlio.normalise_bytes(sqlio.read_bytes(path)).decode("utf-8")
+            missing = {
+                table
+                for table in missing
+                if not re.search(
+                    rf"INSERT\s+INTO\s+(?:skillup_dev\.)?{re.escape(table)}\b", text, re.I
+                )
+            }
+            if not missing:
+                break
+        assert not missing, f"{seed.id}: no INSERT INTO {sorted(missing)}"
 
 
 def test_contextual_seed_is_one_group_entry_of_35_parts():
