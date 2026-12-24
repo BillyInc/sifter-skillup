@@ -22,7 +22,7 @@
  */
 import { openExternalUrl } from "@/lib/safeUrl";
 import { guidanceReportCopy } from "@/lib/guidanceReportCopy";
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   View,
   Text,
@@ -120,11 +120,15 @@ function usePersonalData(enabled = true): PersonalData {
   const saved = enabled ? list : locked<SavedItem[]>("Create an account to save programmes, schools, domains, roles and notes.");
   const [notes, setNotes] = useState<DataState<Note[]> | null>(null);
 
+  // The newest request for notes: an answer to an earlier one is not used.
+  const notesAsked = useRef(0);
+
   const load = useCallback(async (isActive: () => boolean) => {
+    const asked = ++notesAsked.current;
     // Each is shown as soon as it is known.
     await Promise.all([
       askSavedItems(),
-      careerData.getAllNotes().then((state) => { if (isActive()) setNotes(state); }),
+      careerData.getAllNotes().then((state) => { if (isActive() && asked === notesAsked.current) setNotes(state); }),
     ]);
   }, []);
 
@@ -1409,6 +1413,8 @@ function NoteEditorSheet({
   }, [note]);
 
   const visible = note !== null;
+  // Open until the save is answered: if it fails, the text is still here to try again.
+  const close = () => { if (!busy) onClose(); };
 
   const save = async () => {
     if (!note || busy) return;
@@ -1463,11 +1469,11 @@ function NoteEditorSheet({
       visible={visible}
       transparent
       animationType="slide"
-      onRequestClose={onClose}
+      onRequestClose={close}
     >
       <Pressable
         style={[styles.sheetBackdrop, { backgroundColor: colors.overlay }]}
-        onPress={onClose}
+        onPress={close}
         accessibilityLabel="Close editor"
       >
         {/* Stop taps inside the sheet from closing it. */}

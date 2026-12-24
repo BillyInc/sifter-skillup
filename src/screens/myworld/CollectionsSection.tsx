@@ -12,7 +12,7 @@
  * and a print / share export of the collection.
  * Not in this slice: sharing with other people.
  */
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   View,
   Text,
@@ -299,21 +299,24 @@ function CollectionDetail({
   const [ordering, setOrdering] = useState(false);
   const [orderProblem, setOrderProblem] = useState<string | null>(null);
 
+  // The newest request: an answer to an earlier one is not used.
+  const itemsAsked = useRef(0);
+  const reading = useRef(false);
+
   const loadItems = useCallback(async () => {
-    setItems(await collectionsData.items(collection.id));
+    const asked = ++itemsAsked.current;
+    reading.current = true;
+    const result = await collectionsData.items(collection.id);
+    if (asked !== itemsAsked.current) return;
+    reading.current = false;
+    setItems(result);
   }, [collection.id]);
 
   useEffect(() => {
-    let active = true;
     setItems(null);
-    void (async () => {
-      const result = await collectionsData.items(collection.id);
-      if (active) setItems(result);
-    })();
-    return () => {
-      active = false;
-    };
-  }, [collection.id]);
+    void loadItems();
+    return () => { itemsAsked.current += 1; };
+  }, [loadItems]);
 
   const members = items?.status === "real" && items.data ? items.data : [];
   const nameOf = useSavedItemNames(members);
@@ -502,6 +505,8 @@ function CollectionDetail({
               ? { ...current, data: current.data.map((m) => (m.savedItemId === savedItemId ? { ...m, note } : m)) }
               : current,
           );
+          // A list asked for before this save can still have the older note.
+          if (reading.current) void loadItems();
           onChanged(note ? "Note saved." : "Note removed.");
         }}
       />
@@ -591,24 +596,28 @@ function OutlineBtn({
 function SheetShell({
   visible,
   title,
+  busy,
   onClose,
   children,
 }: {
   visible: boolean;
   title: string;
+  /** Open until the change is answered: if it fails, what was typed is still here to try again. */
+  busy: boolean;
   onClose: () => void;
   children: React.ReactNode;
 }) {
   const { colors } = useTheme();
+  const close = () => { if (!busy) onClose(); };
   // Keep the Modal mounted and toggle `visible`: react-native-web only paints
   // its portal after a re-render, so mounting it already visible shows nothing.
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={close}>
       <View style={[styles.backdrop, { backgroundColor: colors.overlay }]}>
         {/* Sibling (not parent) of the sheet so its label never swallows the sheet's buttons. */}
         <Pressable
           style={StyleSheet.absoluteFill}
-          onPress={onClose}
+          onPress={close}
           accessibilityRole="button"
           accessibilityLabel="Close dialog"
         />
@@ -671,7 +680,7 @@ function NameSheet({
   };
 
   return (
-    <SheetShell visible={visible} title={mode === "rename" ? "Rename collection" : "New collection"} onClose={onClose}>
+    <SheetShell visible={visible} title={mode === "rename" ? "Rename collection" : "New collection"} busy={busy} onClose={onClose}>
       {mode === "create" && starters.length > 0 ? (
         <View>
           <Text style={[styles.fieldLabel, CompassFonts.bodyBold, { color: colors.textRole.muted }]}>Suggestions</Text>
@@ -714,6 +723,7 @@ function NameSheet({
             setProblem(null);
           }}
           maxLength={NAME_MAX}
+          editable={!busy}
           autoFocus
           returnKeyType="done"
           onSubmitEditing={() => void submit()}
@@ -781,7 +791,7 @@ function NoteSheet({
   };
 
   return (
-    <SheetShell visible={visible} title={item?.note ? "Edit note" : "Add note"} onClose={onClose}>
+    <SheetShell visible={visible} title={item?.note ? "Edit note" : "Add note"} busy={busy} onClose={onClose}>
       <Text style={[styles.muted, CompassFonts.body, { color: colors.textRole.secondary }]}>
         Only you can see this note. It is not shared with anyone.
       </Text>
@@ -793,6 +803,7 @@ function NoteSheet({
             setProblem(null);
           }}
           maxLength={NOTE_MAX}
+          editable={!busy}
           multiline
           autoFocus
           numberOfLines={4}
@@ -853,7 +864,7 @@ function AddItemsSheet({
   };
 
   return (
-    <SheetShell visible={visible} title={`Add to “${collection.name}”`} onClose={onClose}>
+    <SheetShell visible={visible} title={`Add to “${collection.name}”`} busy={busy} onClose={onClose}>
       {addable.length === 0 ? (
         <Text style={[styles.muted, CompassFonts.body, { color: colors.textRole.secondary }]}>
           Every bookmark is already here, or you have none yet. Save programmes, roles and more from Explore, then add them here.
@@ -941,7 +952,7 @@ function ConfirmSheet({
   };
 
   return (
-    <SheetShell visible={visible} title={title} onClose={onClose}>
+    <SheetShell visible={visible} title={title} busy={busy} onClose={onClose}>
       <Text style={[styles.muted, CompassFonts.body, { color: colors.textRole.secondary }]}>{body}</Text>
       {problem ? (
         <Text accessibilityRole="alert" style={[styles.muted, CompassFonts.body, { color: colors.accentRole.danger }]}>{problem}</Text>
@@ -970,8 +981,10 @@ function SheetActions({
       <TouchableOpacity
         accessibilityRole="button"
         accessibilityLabel="Cancel"
+        accessibilityState={{ disabled: busy }}
+        disabled={busy}
         onPress={onClose}
-        style={[styles.outlineBtn, styles.sheetBtn, { borderColor: colors.borderRole.subtle }]}
+        style={[styles.outlineBtn, styles.sheetBtn, { borderColor: colors.borderRole.subtle, opacity: busy ? 0.5 : 1 }]}
       >
         <Text style={[styles.outlineText, CompassFonts.bodySemibold, { color: colors.textRole.primary }]}>Cancel</Text>
       </TouchableOpacity>

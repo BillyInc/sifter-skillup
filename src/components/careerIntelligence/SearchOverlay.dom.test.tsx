@@ -158,3 +158,54 @@ describe("for a keyboard or screen reader", () => {
     expect(onClose).not.toHaveBeenCalled();
   });
 });
+
+describe("with a phone's keyboard open", () => {
+  /** As phone browsers do: the page keeps its height and only the visible part shrinks. */
+  const view = Object.assign(new EventTarget(), { height: 844, offsetTop: 0 });
+  const keyboard = (height: number, offsetTop = 0) => act(() => { Object.assign(view, { height, offsetTop }); view.dispatchEvent(new Event("resize")); });
+  const sheet = (c: HTMLElement) => q(c, '[role="dialog"]')!.parentElement!.style;
+  beforeEach(() => {
+    mockLayout = { isWeb: true, isDesktop: false };
+    Object.assign(view, { height: 844, offsetTop: 0 });
+    Object.defineProperty(window, "visualViewport", { configurable: true, value: view });
+    Object.defineProperty(document.documentElement, "clientHeight", { configurable: true, value: 844 });
+  });
+  afterEach(() => {
+    delete (window as { visualViewport?: unknown }).visualViewport;
+    delete (document.documentElement as { clientHeight?: unknown }).clientHeight;
+  });
+
+  it("stays in the part of the page that is visible, and takes the page again afterwards", () => {
+    const c = open({ value: "stub", results: RESULTS });
+    expect(sheet(c).height).toBe("");
+    keyboard(508);
+    expect([sheet(c).top, sheet(c).height]).toEqual(["0px", "508px"]);
+    keyboard(508, 60);
+    expect([sheet(c).top, sheet(c).height]).toEqual(["60px", "508px"]);
+    keyboard(844);
+    expect(sheet(c).height).toBe("");
+  });
+
+  it("is left alone when the page was only zoomed in on", () => {
+    const c = open({ value: "stub", results: RESULTS });
+    act(() => q(c, "input")!.blur());
+    keyboard(508);
+    expect(sheet(c).height).toBe("");
+  });
+
+  it("keeps the field and Close above the scrolling part, and the choices in it", () => {
+    const c = open({ value: "stub", results: RESULTS });
+    const scrolls = (el: Element) => {
+      for (let at = el.parentElement; at; at = at.parentElement) if (getComputedStyle(at).overflowY === "auto") return true;
+      return false;
+    };
+    const named = (text: string) => buttons(c).find((el) => el.textContent!.includes(text))!;
+    expect(scrolls(q(c, "input")!)).toBe(false);
+    expect(scrolls(q(c, '[aria-label="Close, close search"]')!)).toBe(false);
+    for (const text of ["See all results", "Find a programme", "Programmes", "Stub 2"]) expect(scrolls(named(text))).toBe(true);
+  });
+
+  it("has a field that an iPhone does not zoom in on", () => {
+    expect(px(q(open(), "input")!, "font-size")).toBeGreaterThanOrEqual(16);
+  });
+});
