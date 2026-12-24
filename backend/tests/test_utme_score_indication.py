@@ -19,6 +19,17 @@ from services import utme_score as svc
 
 SCHOOL, PROG = "school-1", "jamb-1"
 
+# What a log line says about itself: when, how long since the start, which process, which line of code.
+_LOG_STAMP = re.compile(
+    r'\d+:\d\d:\d\d[.,]\d+|"(?:timestamp|seconds)": [\d.]+|"(?:process|thread)": \{"id": \d+'
+    r'|", line \d+, in |"line": \d+'
+)
+
+
+def logged_text(*parts):
+    """Everything the lines say, without their stamps: any number can turn up in a clock."""
+    return _LOG_STAMP.sub("", " ".join(parts))
+
 
 def row(**kw):
     base = {
@@ -332,7 +343,7 @@ def test_invalid_score_422_does_not_echo_or_log_the_value(real, caplog, capsys, 
     assert body["detail"] and all(set(e) == {"type", "loc", "msg"} for e in body["detail"])
     assert not re.search(needle, r.text.lower())  # value absent from the body
     out = capsys.readouterr()
-    haystack = " ".join(sunk + [rec.getMessage() for rec in caplog.records] + [out.out, out.err]).lower()
+    haystack = logged_text(*sunk, *[rec.getMessage() for rec in caplog.records], out.out, out.err).lower()
     assert not re.search(needle, haystack)
 
 
@@ -372,7 +383,9 @@ def test_unexpected_failure_after_validation_never_leaks_the_score(real, monkeyp
     weird = Weird([row()])
     monkeypatch.setattr(route, "_svc", lambda: weird)
     sunk = []
-    sink_id = loguru_logger.add(lambda m: sunk.append(str(m)), level="DEBUG", diagnose=True, backtrace=True)
+    sink_id = loguru_logger.add(
+        lambda m: sunk.append(str(m)), level="DEBUG", diagnose=True, backtrace=True, format="{message} | {extra}",
+    )
     try:
         r = raw(real, "377")
     finally:
@@ -382,5 +395,35 @@ def test_unexpected_failure_after_validation_never_leaks_the_score(real, monkeyp
     assert data["status"] == "coming_soon"
     assert data["data"]["state"] == svc.NOT_AVAILABLE and data["data"]["reason"] == "unavailable"
     out = capsys.readouterr()
-    haystack = " ".join(sunk + [out.out, out.err, r.text])
+    haystack = logged_text(*sunk, out.out, out.err, r.text)
     assert not re.search(r"\b377\b", haystack)
+
+
+@pytest.mark.parametrize("serialize", [False, True])
+@pytest.mark.parametrize("message, extra, error, found", [
+    ("read failed", "", "bad row", False),
+    ("read failed for 377", "", "bad row", True),
+    ("read failed", "377", "bad row", True),
+    ("read failed", "", "bad row 377", True),
+])
+def test_logged_text_leaves_out_the_clock_and_nothing_else(serialize, message, extra, error, found):
+    from loguru import logger as loguru_logger
+
+    def stamp(record):
+        record["time"] = record["time"].replace(hour=20, minute=8, second=18, microsecond=377000)
+
+    sunk = []
+    sink_id = loguru_logger.add(
+        lambda m: sunk.append(str(m)), serialize=serialize, diagnose=True, backtrace=False,
+        format="{time:YYYY-MM-DD HH:mm:ss.SSS} | {message} | {extra}",
+    )
+    try:
+        lines = loguru_logger.patch(stamp).bind(seen=extra)
+        try:
+            raise ValueError(error)
+        except ValueError:
+            lines.exception(message)
+    finally:
+        loguru_logger.remove(sink_id)
+    assert "20:08:18.377" in sunk[0]
+    assert bool(re.search(r"\b377\b", logged_text(*sunk))) is found

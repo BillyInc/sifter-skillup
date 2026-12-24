@@ -411,6 +411,31 @@ def test_only_a_secondary_school_asks_a_js_student_to_share(fake, as_user, schoo
     assert (ME in told) == (school == SCHOOL)
 
 
+@pytest.mark.parametrize("record", [
+    {"student_class": "JS2"}, {"student_class": "JSS 3 Gold"}, {"settings": {"provisionedUserType": "js1"}}, "starting point",
+])
+@pytest.mark.parametrize("kind, asked", [
+    ("tutorial_centre", 1), ("university", 1), (None, 1), ("", 1), ("secondary_school", 2),
+])
+def test_any_record_of_a_js_stage_decides_who_may_ask_to_share(fake, as_user, kind, asked, record):  # noqa: F811
+    """Also the class or the stage on the account alone, and an organisation whose type is not recorded."""
+    next(row for row in fake.tables["schools"] if row["id"] == CENTRE)["institution_type"] = kind
+    if record == "starting point":
+        _signed_up_as(fake, "js3")
+        record = {}
+    fake.tables["users"] = [row for row in fake.tables["users"] if row["id"] != ME] + [
+        {"id": ME, "claim_state": "claimed", "settings": {}, **record},
+        {"id": "older", "claim_state": "claimed", "settings": {}, "student_class": "SS2"},
+    ]
+    fake.tables["student_affiliations"].extend(
+        {"id": f"a-{who}", "student_id": who, "school_id": CENTRE, "source": "school_code"} for who in (ME, "older")
+    )
+    answer = as_user(f"admin-{CENTRE}").post("/api/provisioning/consent-requests", json={"scope": "progress"})
+    assert answer.json()["data"]["queued"] == asked
+    told = {row["student_id"] for row in fake.tables["student_consent_requests"]}
+    assert told == ({ME, "older"} if asked == 2 else {"older"})
+
+
 def test_versions_deleted_by_the_student_stay_deleted_when_they_take_the_schools_route(fake, as_user):  # noqa: F811
     fake.tables["guidance_report_paths"].append({
         "id": "mine", "student_id": ME, "path": {"deletedLearningPlanSnapshotIds": ["deleted-by-me"]}, "updated_at": "2026-12-01",
