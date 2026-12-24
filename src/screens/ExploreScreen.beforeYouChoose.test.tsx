@@ -149,12 +149,19 @@ describe("Explore Before You Choose gate", () => {
     it.each([
       [{ userType: "senior_secondary", ssClass: "ss2" }],
       [{ userType: "student" }],
-      [{ userType: "professional" }],
     ])("%j: keeps JAMB programmes / Universities", async (profile) => {
       mockStarting = profile;
       await mount();
       expect(screen.getByText("JAMB programmes")).toBeTruthy();
       expect(screen.getAllByText("Universities")).toHaveLength(1);
+    });
+
+    it("professional: fields, areas, roles and skills only", async () => {
+      mockStarting = { userType: "professional" };
+      await mount();
+      for (const chip of ["Domains", "Areas of specialisation", "Roles", "Skills and tools"]) expect(screen.getByText(chip)).toBeTruthy();
+      expect(screen.queryByText(DOOR)).toBeNull();
+      expect(texts(/jamb|admission|universit|utme|programme|requirement/i).filter((line) => !/not a guarantee of admission/.test(line))).toEqual([]);
     });
 
     it("graduate keeps its #402 wording", async () => {
@@ -175,9 +182,7 @@ describe("Explore Before You Choose gate", () => {
       "%j: no chip, filter or sentence offers one", async (profile) => {
         mockStarting = profile;
         await mount();
-        // This line is about whose programmes Sifter has; it opens nothing.
-        const kept = "University and College of Education programmes come online first.";
-        expect(texts(/universit/i).filter((line) => line !== kept)).toEqual([]);
+        expect(texts(/universit/i)).toEqual([]);
       });
 
     it.each([
@@ -214,7 +219,7 @@ describe("Explore Before You Choose gate", () => {
       "%j keeps them", async (profile) => {
         mockStarting = profile;
         await mount();
-        expect(screen.getAllByText(/^(Universities|University programmes)$/)).toHaveLength(1);
+        expect(screen.queryAllByText(/^(Universities|University programmes)$/)).toHaveLength(profile?.userType === "professional" ? 0 : 1);
         mockParams = { q: "test" };
         screen.unmount();
         await mount();

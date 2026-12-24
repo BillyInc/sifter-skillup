@@ -25,6 +25,15 @@ describe("Explore entry card by user type", () => {
     expect(screen.getByText("I’m studying this programme")).toBeTruthy();
   });
 
+  it.each([
+    [{ programme: "Sociology", university: "Test University" }, "Sociology", /^You are studying this at Test University\. See/],
+    [{ programme: null, university: null }, "The programme I’m studying", /^See the domains, roles and skills/],
+  ])("names an undergraduate's saved programme (%j)", (ownProgramme, title, body) => {
+    render(<ThemeProvider><AdmissionEntryCard isGuest={false} undergraduate ownProgramme={ownProgramme} onPress={() => undefined} /></ThemeProvider>);
+    for (const line of ["MY PROGRAMME", title, body, /Open my programme/, /not guaranteed outcomes/]) expect(screen.getByText(line)).toBeTruthy();
+    expect(screen.queryByText(/Start matching|Choose your university/)).toBeNull();
+  });
+
   it("keeps the admission copy for everyone else", () => {
     renderCard({ undergraduate: false });
     expect(screen.getByText("Find a programme and university")).toBeTruthy();
