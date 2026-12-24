@@ -4,7 +4,7 @@ import { ThemeProvider } from "@/theme";
 
 const mockUseAuth = jest.fn();
 jest.mock("@/hooks/useAuth", () => ({ useAuth: () => mockUseAuth() }));
-jest.mock("./Toast", () => ({ showToast: jest.fn() }));
+jest.mock("./Toast", () => ({ showToast: jest.fn(), clearToast: jest.fn() }));
 
 const mockGetSavedItems = jest.fn();
 const mockSaveItem = jest.fn();
@@ -20,6 +20,7 @@ jest.mock("../../lib/careerData", () => ({
 import { showToast } from "./Toast";
 import { SaveButton } from "./SaveButton";
 
+const SOURCE = "save:programme:p-1";
 const signedIn = { user: { id: "u1", auth_provider: "email" } };
 
 function setup(props: Partial<React.ComponentProps<typeof SaveButton>> = {}) {
@@ -42,17 +43,24 @@ beforeEach(() => {
   mockGetSavedItems.mockResolvedValue({ status: "real", data: [] });
 });
 
-describe("SaveButton: the confirmation message does not cover the row", () => {
-  it("hangs under the button (not over the row text to its left)", async () => {
+describe("SaveButton: where the result is said", () => {
+  const save = async (props = {}) => {
     mockSaveItem.mockResolvedValue({ status: "real", data: { id: "s1" } });
-    setup();
-    const button = await screen.findByRole("button", { name: "Sociology, save" });
-    await act(async () => { fireEvent.press(button); });
-    const message = await screen.findByText("Saved to My World.");
-    const flat = Object.assign({}, ...message.props.style.flat(3).filter(Boolean));
-    expect(flat.position).toBe("absolute");
-    expect(flat.top).toBeGreaterThanOrEqual(44);
-    expect(flat.right).toBeLessThanOrEqual(0);
+    setup(props);
+    await act(async () => { fireEvent.press(await screen.findByRole("button", { name: "Sociology, save" })); });
+  };
+
+  it("uses the app-wide toast in a dense row", async () => {
+    await save();
+    expect(showToast).toHaveBeenCalledTimes(1);
+    expect(showToast).toHaveBeenCalledWith("Saved to My World.", "info", undefined, SOURCE);
+    expect(screen.queryByText("Saved to My World.")).toBeNull();
+  });
+
+  it("writes it under the full-size button, once", async () => {
+    await save({ compact: false });
+    expect(screen.getByText("Saved to My World.")).toBeTruthy();
+    expect(showToast).not.toHaveBeenCalled();
   });
 });
 
@@ -62,10 +70,10 @@ describe("SaveButton: a server rejection is not shown as saved", () => {
     setup();
     const button = await screen.findByRole("button", { name: "Sociology, save" });
     await act(async () => { fireEvent.press(button); });
-    await waitFor(() => expect(showToast).toHaveBeenCalledWith("Couldn't save that. Try again.", "error"));
+    await waitFor(() => expect(showToast).toHaveBeenCalledWith("Couldn't save that. Try again.", "error", undefined, SOURCE));
     const after = await screen.findByRole("button", { name: "Sociology, save" });
     expect(after.props.accessibilityState.selected).toBe(false);
-    expect(screen.queryByText(/saved on this device/i)).toBeNull();
+    expect(showToast).toHaveBeenCalledTimes(1);
   });
 
   it("rolls back with a sign-in message on a locked (401) result", async () => {
@@ -73,7 +81,7 @@ describe("SaveButton: a server rejection is not shown as saved", () => {
     setup();
     const button = await screen.findByRole("button", { name: "Sociology, save" });
     await act(async () => { fireEvent.press(button); });
-    await waitFor(() => expect(showToast).toHaveBeenCalledWith("Sign in again to save this.", "warning"));
+    await waitFor(() => expect(showToast).toHaveBeenCalledWith("Sign in again to save this.", "warning", undefined, SOURCE));
     const after = await screen.findByRole("button", { name: "Sociology, save" });
     expect(after.props.accessibilityState.selected).toBe(false);
   });
@@ -83,7 +91,7 @@ describe("SaveButton: a server rejection is not shown as saved", () => {
     setup();
     const button = await screen.findByRole("button", { name: "Sociology, save" });
     await act(async () => { fireEvent.press(button); });
-    await waitFor(() => expect(screen.getByText(/saved on this device/i)).toBeTruthy());
+    await waitFor(() => expect(showToast).toHaveBeenCalledWith(expect.stringMatching(/saved on this device/i), "info", undefined, SOURCE));
     expect((await screen.findByRole("button", { name: "Sociology, saved" })).props.accessibilityState.selected).toBe(true);
   });
 });
@@ -125,8 +133,7 @@ describe("SaveButton quick-save", () => {
     setup();
     fireEvent.press(await screen.findByRole("button", { name: "Sociology, save" }));
     await waitFor(() => expect(screen.getByRole("button", { name: "Sociology, save" })).toBeTruthy());
-    expect(screen.getByText(/Couldn't save just now/)).toBeTruthy();
-    expect(showToast).toHaveBeenCalledWith(expect.stringMatching(/Couldn't save/), "error");
+    expect(showToast).toHaveBeenCalledWith(expect.stringMatching(/Couldn't save/), "error", undefined, SOURCE);
   });
 
   it("rolls back when the service is not available yet", async () => {
@@ -134,7 +141,7 @@ describe("SaveButton quick-save", () => {
     setup();
     fireEvent.press(await screen.findByRole("button", { name: "Sociology, save" }));
     await waitFor(() => expect(screen.getByRole("button", { name: "Sociology, save" })).toBeTruthy());
-    expect(screen.getByText(/comes online soon/)).toBeTruthy();
+    expect(showToast).toHaveBeenCalledWith(expect.stringMatching(/comes online soon/), "warning", undefined, SOURCE);
   });
 
   it("removes a saved item and restores it if the removal fails", async () => {
@@ -167,7 +174,7 @@ describe("SaveButton quick-save", () => {
     setup();
     fireEvent.press(await screen.findByRole("button", { name: "Sociology, save" }));
     expect(mockSaveItem).not.toHaveBeenCalled();
-    expect(screen.getByText(/Create an account/)).toBeTruthy();
+    expect(showToast).toHaveBeenCalledWith(expect.stringMatching(/Create an account/), "info", undefined, SOURCE);
   });
 });
 

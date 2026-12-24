@@ -83,6 +83,7 @@ export default function ProgrammeCompareScreen() {
 
   const [selectedIds, setSelectedIds] = useState<string[]>(seeded);
   const [query, setQuery] = useState("");
+  const [searchAttempt, setSearchAttempt] = useState(0);
   const [search, setSearch] = useState<DataState<ProgrammeSearchResult[]> | null>(null);
   const [items, setItems] = useState<ComparedProgramme[]>([]);
 
@@ -107,7 +108,7 @@ export default function ProgrammeCompareScreen() {
       active = false;
       clearTimeout(timer);
     };
-  }, [query]);
+  }, [query, searchAttempt]);
 
   useEffect(() => {
     let active = true;
@@ -187,6 +188,7 @@ export default function ProgrammeCompareScreen() {
       {search ? (
         <DataStateView
           state={search}
+          onRetry={() => setSearchAttempt((value) => value + 1)}
           empty={(rows) => rows.length === 0}
           emptyTitle="No programme matches"
           emptyBody="Try the standard programme name, like Nursing or Computer Science."

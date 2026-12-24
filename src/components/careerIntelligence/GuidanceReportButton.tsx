@@ -6,6 +6,8 @@ import { SifterButton } from "../ui";
 import { careerData } from "../../lib/careerData";
 import { onQueueFlushed } from "../../lib/careerCache";
 import { provisioningData } from "../../lib/provisioningData";
+import { isKindWord } from "../../lib/savedItemNames";
+import type { SavedEntityType } from "../../types/career";
 import { useAuth } from "@/hooks/useAuth";
 import { FINISH_ERROR_SESSION_CHANGED, SessionChangedError } from "@/lib/onboardingDraft";
 import { changeGuidancePath, type GuidancePath } from "../../lib/guidanceSave";
@@ -164,6 +166,14 @@ export interface GuidanceReportSelection {
   itemType?: string;
   itemKey?: string;
   programmeId?: string;
+}
+
+const ENTITY_TYPE: Partial<Record<BranchKind, SavedEntityType>> = { programmes: "programme", domains: "domain", subgroups: "subgroup", roles: "role" };
+
+/** A page has only a stand-in title until its record is read, and that must not be stored as the name. */
+function isNamed({ kind, name }: GuidanceReportSelection): boolean {
+  const entityType = ENTITY_TYPE[kind];
+  return !entityType || !isKindWord(entityType, name);
 }
 
 /** Is this choice in the path (and, for a focus item, in this route)? */
@@ -373,7 +383,7 @@ export function GuidanceReportButton({
         variant="ghost"
         size="sm"
         fullWidth={false}
-        disabled={busy}
+        disabled={busy || (!selected && !isNamed(selection))}
       />
       {busy ? <ActivityIndicator size="small" color={colors.textRole.muted} /> : null}
       {selected && selection.kind === "learningFocus" && onOpenPlan ? <TouchableOpacity accessibilityRole="button" accessibilityLabel="Open my learning tray" onPress={onOpenPlan} style={[styles.trayIcon, { borderColor: colors.borderRole.subtle, backgroundColor: colors.surface.subtle }]}>

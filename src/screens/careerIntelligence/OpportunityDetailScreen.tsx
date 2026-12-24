@@ -4,7 +4,7 @@
  * Phase 10 redesign: editorial layout, Feather icons (no emoji), semantic
  * tokens, CompassFonts, responsive layout.
  */
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import {
   View,
   Text,
@@ -26,7 +26,7 @@ import { opportunitiesNav } from "@/lib/opportunitiesNav";
 import { useResponsive } from "@/hooks/useResponsive";
 import { ExternalLinkGuard } from "@/components/careerIntelligence";
 import {
-  comingSoon,
+  pending,
   type DataState,
   type Opportunity,
   type OpportunityType,
@@ -97,17 +97,17 @@ export function OpportunityDetailScreen({
   const resp = useResponsive();
   const isDesktop = resp.isDesktop && resp.isWeb;
   const [state, setState] = useState<DataState<Opportunity>>(() =>
-    comingSoon<Opportunity>("This opportunity is being populated."),
+    pending<Opportunity>("Loading this opportunity..."),
   );
 
-  useEffect(() => {
+  const loadOpportunity = useCallback(() => {
+    setState(pending<Opportunity>("Loading this opportunity..."));
     let active = true;
-    (async () => {
-      const result = await careerData.getOpportunity(opportunityId);
-      if (active) setState(result);
-    })();
+    void careerData.getOpportunity(opportunityId).then((result) => { if (active) setState(result); });
     return () => { active = false; };
   }, [opportunityId]);
+
+  useEffect(() => loadOpportunity(), [loadOpportunity]);
 
   return (
     <DetailScaffold
@@ -115,6 +115,7 @@ export function OpportunityDetailScreen({
       title={state.data?.title ?? "Opportunity"}
       save={{ entityType: "opportunity", entityId: opportunityId, label: state.data?.title }}
       state={state}
+      onRetry={loadOpportunity}
     >
       {(data) => (
         <OpportunityBody

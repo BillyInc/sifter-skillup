@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { Platform } from "react-native";
 import { ScreenErrorBoundary } from "../../src/components/ScreenErrorBoundary";
 import { NoteClaimCode, useClaimInAddress } from "../../src/components/navigation/NoteClaimCode";
+import { AccountLoading } from "../../src/components/shell/AccountLoading";
 import { ReferenceShell } from "../../src/components/shell/ReferenceShell";
 import { SkipToContent } from "../../src/components/shell/SkipToContent";
 import { TabPage } from "../../src/components/shell/WebPageRegions";
@@ -74,7 +75,10 @@ export default function TabsLayout() {
   if (!checking && !redirectHref && notedClaim) setNotedClaim("");
 
   if (checking) {
-    return <NoteClaimCode path={CLAIM_PATH} onNote={setNotedClaim} />;
+    return <>
+      <NoteClaimCode path={CLAIM_PATH} onNote={setNotedClaim} />
+      <AccountLoading />
+    </>;
   }
 
   if (redirectHref) {

@@ -76,6 +76,7 @@ export function CareerChangerScreen() {
   );
 
   // Pivot result (background → fields you can move into).
+  const [pivotAttempt, setPivotAttempt] = useState(0);
   const [pivotState, setPivotState] = useState<DataState<PivotResult>>(() =>
     comingSoon<PivotResult>(),
   );
@@ -116,7 +117,7 @@ export function CareerChangerScreen() {
     return () => {
       active = false;
     };
-  }, [background]);
+  }, [background, pivotAttempt]);
 
   const domainMatches = useMemo(
     () => searchState.data?.domains ?? [],
@@ -261,6 +262,7 @@ export function CareerChangerScreen() {
           <DataStateView
             state={pivotState}
             spinnerOnPending
+            onRetry={() => setPivotAttempt((value) => value + 1)}
             empty={(d) => d.moves.length === 0}
             emptyTitle="No domains to suggest yet"
             emptyBody="We do not have skill overlaps recorded for this domain yet."

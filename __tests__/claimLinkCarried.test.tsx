@@ -183,6 +183,7 @@ describe("opening the card's link", () => {
     const view = await open(<TabsLayout />, `/settings/my-school?claim=${CODE}`);
     await act(async () => mockGo("/build"));
     expect(mockReplace).not.toHaveBeenCalled();
+    expect(screen.getByText("Loading your account…")).toBeTruthy();
     mockLoading = false;
     mockUser = user;
     view.rerender(<ThemeProvider><TabsLayout /></ThemeProvider>);

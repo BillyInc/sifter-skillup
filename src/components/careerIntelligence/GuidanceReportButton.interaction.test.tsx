@@ -60,6 +60,23 @@ describe("GuidanceReportButton learning-focus interaction", () => {
     expect(mockGuidedOpen).toHaveBeenCalledTimes(1);
   });
 
+  it.each([["domains", "D1", "Domain", "One"], ["subgroups", "a1", "Area", "Two"], ["roles", "D1|x", "Role", "Three"]] as const)("lets a %s choice be made once its own name is known", async (kind, id, title, name) => {
+    const { careerData } = jest.requireMock("../../lib/careerData");
+    const button = (shown: string) => <ThemeProvider><GuidanceReportButton selection={{ kind, id, name: shown }} /></ThemeProvider>;
+    const page = render(button(title));
+    await act(async () => { fireEvent.press(screen.getByRole("button", { name: "Select" })); });
+    expect(screen.getByRole("button", { name: "Select" }).props.accessibilityState.disabled).toBe(true);
+    expect(careerData.saveGuidancePath).not.toHaveBeenCalled();
+    page.rerender(button(name));
+    fireEvent.press(screen.getByRole("button", { name: "Select" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Selected" })).toBeTruthy());
+    expect((savedPaths.student as Record<string, unknown>)[kind]).toEqual([expect.objectContaining({ id, name })]);
+    // A choice already made can be taken back while the page loads.
+    page.rerender(button(title));
+    fireEvent.press(screen.getByRole("button", { name: "Selected" }));
+    await waitFor(() => expect((savedPaths.student as Record<string, unknown>)[kind]).toEqual([]));
+  });
+
   it("builds the next choice on one that is still waiting on this device", async () => {
     const { careerData } = jest.requireMock("../../lib/careerData");
     // The next read answers with the path that waits, as careerData does.

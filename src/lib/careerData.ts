@@ -127,11 +127,11 @@ function rejectedWrite<T>(cause: unknown, failure: string): DataState<T> | null 
 }
 
 /**
- * The pathway endpoints answer a failed read with 200, `coming_soon` and
- * "... temporarily unavailable.". That is a failure to retry, not a pathway
+ * The career endpoints answer a failed read with 200, `coming_soon` and
+ * "... temporarily unavailable.". That is a failure to retry, not content
  * that is not published.
  */
-async function pathwayRead<T>(path: string, failure: string): Promise<DataState<T>> {
+async function liveRead<T>(path: string, failure: string): Promise<DataState<T>> {
   try {
     const result = await request<DataState<T>>(path);
     const failed = result.status === "coming_soon" && /temporarily unavailable/i.test(result.meta?.notice ?? "");
@@ -140,6 +140,8 @@ async function pathwayRead<T>(path: string, failure: string): Promise<DataState<
     return error<T>(failure);
   }
 }
+
+const NOTES_READ_FAILED = "We could not load your notes. Check your connection and try again.";
 
 const inFlight = new Map<string, Promise<DataState<unknown>>>();
 
@@ -1124,15 +1126,10 @@ export const careerData = {
     if (query) params.set("q", query);
     if (institutionType) params.set("institution_type", institutionType);
     const qs = params.toString();
-    try {
-      return await request<DataState<ProgrammeSearchResult[]>>(
-        `/api/career/programmes${qs ? `?${qs}` : ""}`,
-      );
-    } catch {
-      return comingSoon<ProgrammeSearchResult[]>(
-        "Programme search is temporarily unavailable.",
-      );
-    }
+    return liveRead(
+      `/api/career/programmes${qs ? `?${qs}` : ""}`,
+      "We could not search programmes. Check your connection and try again.",
+    );
   },
 
   /** Full programme detail incl. its domain links (with match types). */
@@ -1427,34 +1424,28 @@ export const careerData = {
       roleId?: string;
     } & OpportunityFilter = {},
   ): Promise<DataState<Opportunity[]>> {
-    try {
-      const qs = new URLSearchParams();
-      if (params.domainId) qs.set("domain_id", params.domainId);
-      if (params.institutionType) qs.set("institution_type", params.institutionType);
-      if (params.scope) qs.set("scope", params.scope);
-      if (params.type) qs.set("opp_type", params.type);
-      if (params.workMode) qs.set("work_mode", params.workMode);
-      if (params.likelihood) qs.set("likelihood", params.likelihood);
-      if (params.region) qs.set("region", params.region);
-      return await request<DataState<Opportunity[]>>(
-        `/api/career/opportunities${qs.toString() ? `?${qs.toString()}` : ""}`,
-      );
-    } catch {
-      return comingSoon<Opportunity[]>("Find verified Opportunities and entry points that fit your programme, level, and location when they are available.");
-    }
+    const qs = new URLSearchParams();
+    if (params.domainId) qs.set("domain_id", params.domainId);
+    if (params.institutionType) qs.set("institution_type", params.institutionType);
+    if (params.scope) qs.set("scope", params.scope);
+    if (params.type) qs.set("opp_type", params.type);
+    if (params.workMode) qs.set("work_mode", params.workMode);
+    if (params.likelihood) qs.set("likelihood", params.likelihood);
+    if (params.region) qs.set("region", params.region);
+    return liveRead(
+      `/api/career/opportunities${qs.toString() ? `?${qs.toString()}` : ""}`,
+      "We could not load Opportunities. Check your connection and try again.",
+    );
   },
 
   /** A single opportunity's full detail. */
   async getOpportunity(
     opportunityId: string,
   ): Promise<DataState<Opportunity>> {
-    try {
-      return await request<DataState<Opportunity>>(
-        `/api/career/opportunities/${encodeURIComponent(opportunityId)}`,
-      );
-    } catch {
-      return comingSoon<Opportunity>("Review the role, eligibility, deadlines, and next action before you apply.");
-    }
+    return liveRead(
+      `/api/career/opportunities/${encodeURIComponent(opportunityId)}`,
+      "We could not load this opportunity. Check your connection and try again.",
+    );
   },
 
   /** Organisations (employers) list, optionally filtered. */
@@ -1477,24 +1468,15 @@ export const careerData = {
 
   /** Scholarships — a secondary feature. */
   async getScholarships(): Promise<DataState<Scholarship[]>> {
-    try {
-      return await request<DataState<Scholarship[]>>(`/api/career/scholarships`);
-    } catch {
-      return comingSoon<Scholarship[]>("Find funded routes, eligibility rules, deadlines, and what each award actually covers.");
-    }
+    return liveRead(`/api/career/scholarships`, "We could not load scholarships. Check your connection and try again.");
   },
 
   /** Upcoming application windows / deadlines (status derived server-side). */
   async getApplicationWindows(): Promise<DataState<ApplicationWindow[]>> {
-    try {
-      return await request<DataState<ApplicationWindow[]>>(
-        `/api/career/application-windows`,
-      );
-    } catch {
-      return comingSoon<ApplicationWindow[]>(
-        "Track scholarship, fellowship, admission, and job windows before they close.",
-      );
-    }
+    return liveRead(
+      `/api/career/application-windows`,
+      "We could not load application windows. Check your connection and try again.",
+    );
   },
 
   // ─── User-owned (require an account; guests get `locked`) ────
@@ -1594,40 +1576,27 @@ export const careerData = {
     entityType: SavedEntityType,
     entityId: string,
   ): Promise<DataState<Note[]>> {
-    try {
-      const qs = new URLSearchParams({
-        entity_type: entityType,
-        entity_id: entityId,
-      });
-      return await request<DataState<Note[]>>(
-        `/api/career/notes?${qs.toString()}`,
-      );
-    } catch {
-      return comingSoon<Note[]>("Notes are temporarily unavailable.");
-    }
+    const qs = new URLSearchParams({
+      entity_type: entityType,
+      entity_id: entityId,
+    });
+    return liveRead(`/api/career/notes?${qs.toString()}`, NOTES_READ_FAILED);
   },
 
   /** Every note the user has written, for the My World notes hub (grouped by
    *  `category` in the UI). Distinct from {@link getNotes}, which is scoped to a
    *  single entity's detail screen. */
   async getAllNotes(): Promise<DataState<Note[]>> {
-    try {
-      return cleanNotes(await request<DataState<Note[]>>(`/api/career/notes`));
-    } catch {
-      return comingSoon<Note[]>("Notes are temporarily unavailable.");
-    }
+    return cleanNotes(await liveRead<Note[]>(`/api/career/notes`, NOTES_READ_FAILED));
   },
 
   // ─── Phase 7: pivot / bridge / career-changer ────────────────
   /** Career-changer pivot (Scenario A): ranked domains by transferable-skill overlap. */
   async getPivot(fromDomainKey: string): Promise<DataState<PivotResult>> {
-    try {
-      return await request<DataState<PivotResult>>(
-        `/api/career/pivot?from_domain_key=${encodeURIComponent(fromDomainKey)}`,
-      );
-    } catch {
-      return comingSoon<PivotResult>("Pivot suggestions are temporarily unavailable.");
-    }
+    return liveRead(
+      `/api/career/pivot?from_domain_key=${encodeURIComponent(fromDomainKey)}`,
+      "We could not load the fields you can move into. Check your connection and try again.",
+    );
   },
 
   /** Career-changer gap analysis (Scenario B1/B2): overlap with a target domain or role. */
@@ -1919,12 +1888,12 @@ export const careerData = {
   // ─── Phase 7: elite pathways · bridge · special flows ────────
   /** Evidence-gated elite routes for the Elite Pathways hub; no fixed count. */
   async getElitePathways(): Promise<DataState<ElitePathwaySummary[]>> {
-    return pathwayRead(`/api/career/elite-pathways`, "We could not load the published pathways. Check your connection and try again.");
+    return liveRead(`/api/career/elite-pathways`, "We could not load the published pathways. Check your connection and try again.");
   },
 
   /** A single elite pathway (Formation / Pinnacle / bridge plan). */
   async getElitePathway(pathwayId: string): Promise<DataState<ElitePathway>> {
-    return pathwayRead(
+    return liveRead(
       `/api/career/elite-pathways/${encodeURIComponent(pathwayId)}`,
       "We could not load this pathway. Check your connection and try again.",
     );
@@ -1940,7 +1909,7 @@ export const careerData = {
 
   /** A 6-layer bridge plan (Model 5) for a (start → destination) pair. */
   async getBridgePlan(bridgePlanId: string): Promise<DataState<BridgePlan>> {
-    return pathwayRead(
+    return liveRead(
       `/api/career/bridge-plans/${encodeURIComponent(bridgePlanId)}`,
       "We could not load the steps for this pathway. Check your connection and try again.",
     );

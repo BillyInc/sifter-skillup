@@ -305,3 +305,22 @@ describe("programme preview and university downstream", () => {
     expect(screen.getByText("UI: five credits including English and three Arts subjects.")).toBeTruthy();
   });
 });
+
+describe("wording that fits every reader", () => {
+  const field = (domainId: string, matchType: string) => ({ domainId, domainName: `Field ${domainId}`, matchType, courseAnchors: [] });
+  const data = { ...baseProps.data, id: "jamb-archaeology", name: "Archaeology", studentName: "Archaeology", domains: [field("D001", "direct"), field("D002", "functional"), field("D003", "adjacent")] };
+  const undergraduate = { ...baseProps, data, programmeName: "Archaeology", undergraduateContext: true, secondaryUniversityFlow: false, universitySelectionAllowed: false };
+
+  it("describes a field by the programme, not by what the reader has studied", () => {
+    renderBody(undergraduate);
+    expect(screen.getByText("Closely connected to this programme")).toBeTruthy();
+    expect(screen.getByText("Uses things this programme teaches")).toBeTruthy();
+    expect(screen.queryByText(/you studied|You learned/i)).toBeNull();
+  });
+
+  it("points to themes only when there are some", () => {
+    renderBody(undergraduate);
+    expect(screen.queryByText(/The themes below/)).toBeNull();
+    expect(screen.getByText("Read about Archaeology and the fields it can lead to.")).toBeTruthy();
+  });
+});

@@ -82,6 +82,8 @@ export function ScholarshipsScreen() {
       <View style={{ marginTop: Spacing.md }}>
         <DataStateView
           state={state}
+          spinnerOnPending
+          onRetry={loadScholarships}
           empty={(d) => d.length === 0}
           emptyTitle="No scholarships yet"
         >

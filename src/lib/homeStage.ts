@@ -139,7 +139,8 @@ export function subjectReason(
   const olevel = chosen(p.olevelSubjects);
   const utme = chosen(p.jambSubjects);
   if (olevel.length && utme.length) {
-    return `Because you selected ${olevel.length} O-level and ${utme.length} UTME subjects`;
+    const leftOut = olevel.length + utme.length < cleanList(p.olevelSubjects).length + cleanList(p.jambSubjects).length;
+    return `Because you selected ${olevel.length} O-level and ${utme.length} UTME subjects${leftOut ? ", not counting English and Mathematics" : ""}`;
   }
   if (olevel.length) return `Because you selected ${listNames(olevel)}`;
   if (utme.length) return `Because you selected ${listNames(utme)} for UTME`;

@@ -330,5 +330,5 @@ it("the programme page says that the programme is saved once it is", async () =>
   await online();
   expect(row.stored.programme.name).toBe("Sociology");
   expect(waits()).toBe(0);
-  expect(screen.getAllByText("Sociology saved to My World.").length).toBeGreaterThan(0);
+  expect(screen.getAllByText("Sociology added to your learning plan.").length).toBeGreaterThan(0);
 });
