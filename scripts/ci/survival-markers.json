@@ -616,5 +616,15 @@
     "contains": "return whileUnanswered({ endpoint: \"/api/career/notes\"",
     "minCount": 2,
     "why": "sign-out names an edited or deleted note until the account has answered"
+  },
+  {
+    "file": "backend/routes/career_routes.py",
+    "contains": "matcher = SkillMatcher(terms)",
+    "why": "the Skills Matcher compares whole words"
+  },
+  {
+    "file": "backend/routes/career_routes.py",
+    "contains": "paths.sort(key=best_first)",
+    "why": "the closest routes lead the Skills Matcher"
   }
 ]
