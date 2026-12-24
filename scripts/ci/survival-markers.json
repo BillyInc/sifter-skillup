@@ -16,18 +16,6 @@
     "why": "#177: the Semgrep workflow was deleted by a bulk merge once"
   },
   {
-    "file": "backend/routes/student_pipeline_routes.py",
-    "contains": "_settled_school_options(",
-    "minCount": 3,
-    "why": "#479: an offering with a held note gives no firm university answer"
-  },
-  {
-    "file": "data/career-mapping/_second_requirement_reader.py",
-    "contains": "a category the sources do not define",
-    "minCount": 2,
-    "why": "#479: a rule with an undefined subject category is held"
-  },
-  {
     "file": ".gitignore",
     "regex": "^e2e\\*\\.json$",
     "why": "#176: ignore rule for local e2e*.json output"
