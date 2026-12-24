@@ -572,5 +572,11 @@
     "file": "src/screens/saveStates.dom.test.tsx",
     "contains": "every view says the same true thing at every step",
     "why": "every place that shows a save is checked through one sequence"
+  },
+  {
+    "file": "src/lib/savedItems.ts",
+    "contains": "isCurrentAccount(account)",
+    "minCount": 4,
+    "why": "the list of saved items follows the account that pressed"
   }
 ]
