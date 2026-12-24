@@ -87,7 +87,7 @@ it("keeps a wish to learn apart from a skill the graduate has", () => {
 
 it.each([
   ["no_programme", /No completed programme is saved/],
-  ["no_identity", /saved by name only/],
+  ["no_identity", /added by name only/],
   ["unavailable", /could not be loaded/],
   ["none", /No domain links are recorded/],
 ] as const)("%s shows an honest note and no connection list", (status, re) => {

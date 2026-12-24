@@ -8,7 +8,9 @@
  * the item was saved.
  */
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import { onQueueFlushed } from "@/lib/careerCache";
 import { SAVED_ON_DEVICE } from "@/lib/heldOnDevice";
+import { isOnlyOnDevice } from "@/lib/personalRows";
 import {
   View,
   Text,
@@ -57,6 +59,9 @@ export function SaveButton({
   const [hint, setHint] = useState<string | null>(null);
   const hintTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const scale = useSharedValue(1);
+  // A ref, not state: two quick presses can arrive before a re-render, and the
+  // second must not start a second request.
+  const inFlight = useRef(false);
 
   useEffect(() => {
     if (isGuest) return;
@@ -72,6 +77,26 @@ export function SaveButton({
       active = false;
     };
   }, [entityId, entityType, isGuest]);
+
+  // "Saved" only once the account has it: ask again when what waited was sent.
+  const onlyHere = saved && savedItemId !== null && isOnlyOnDevice({ id: savedItemId });
+  useEffect(() => {
+    if (!onlyHere) return undefined;
+    let active = true;
+    const stop = onQueueFlushed((sentIds, refusedIds) => {
+      if (!sentIds.size && !refusedIds.size) return;
+      void careerData.getSavedItems().then((result) => {
+        if (!active || inFlight.current || result.status !== "real" || !result.data) return;
+        const match = result.data.find((item) => item.entityType === entityType && item.entityId === entityId);
+        setSaved(Boolean(match));
+        setSavedItemId(match?.id ?? null);
+      });
+    });
+    return () => {
+      active = false;
+      stop();
+    };
+  }, [entityId, entityType, onlyHere]);
 
   const pop = useCallback(() => {
     if (reduced) return;
@@ -99,10 +124,6 @@ export function SaveButton({
     if (hintTimer.current) clearTimeout(hintTimer.current);
     hintTimer.current = setTimeout(() => setHint(null), 2600);
   };
-
-  // A ref, not state: two quick presses can arrive before a re-render, and the
-  // second must not start a second request.
-  const inFlight = useRef(false);
 
   const onPress = async () => {
     if (inFlight.current) return;
@@ -156,7 +177,7 @@ export function SaveButton({
     }
   };
 
-  const text = saved ? "Saved" : "Save";
+  const text = !saved ? "Save" : busy ? "Saving…" : onlyHere ? "Only on this device" : "Saved";
 
   return (
     <View style={[styles.wrap, style]}>
@@ -167,7 +188,7 @@ export function SaveButton({
           activeOpacity={0.7}
           accessibilityRole="button"
           accessibilityLabel={
-            label ? `${label}, ${saved ? "saved" : "save"}` : saved ? "Remove from My World" : "Save item"
+            label ? `${label}, ${text.toLowerCase()}` : saved ? "Remove from My World" : "Save item"
           }
           accessibilityHint={saved ? "Removes it from My World" : "Saves it to My World"}
           accessibilityState={{ busy, selected: saved }}

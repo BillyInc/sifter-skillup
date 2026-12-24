@@ -15,8 +15,8 @@ export function ReplaceVersionPrompt({ version, onReplace, onCancel }: {
   return <Modal transparent visible animationType="fade" onRequestClose={onCancel}>
     <View style={[styles.backdrop, { backgroundColor: colors.overlay }]}>
       <View accessibilityRole="alert" style={[styles.card, { backgroundColor: colors.surface.raised, borderColor: colors.borderRole.strong }]}>
-        <Text accessibilityRole="header" style={[styles.title, CompassFonts.bodySemibold, { color: colors.textRole.primary }]}>Replace your oldest saved version?</Text>
-        <Text style={[styles.body, CompassFonts.body, { color: colors.textRole.secondary }]}>You already have 20 saved versions, which is the most that can be kept. Saving this one removes the oldest: {versionLabel(version)}.</Text>
+        <Text accessibilityRole="header" style={[styles.title, CompassFonts.bodySemibold, { color: colors.textRole.primary }]}>Replace your oldest version?</Text>
+        <Text style={[styles.body, CompassFonts.body, { color: colors.textRole.secondary }]}>You already have 20 versions, which is the most that can be kept. Saving this one removes the oldest: {versionLabel(version)}.</Text>
         <View style={styles.actions}>
           <RouteButton label="Keep the oldest version" onPress={onCancel} variant="secondary" />
           <RouteButton label="Replace it" onPress={onReplace} variant="quiet" />

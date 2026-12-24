@@ -2161,11 +2161,11 @@ export function D078AreaRoute({ domainKey, areaId, programmeName, initialSelecti
     return <D078RelationshipNavigationProvider><Animated.View style={[styles.page, stageEntry.entryStyle]}>
       <Text ref={stageEntry.titleRef} accessibilityRole="header" style={[styles.title, { color: colors.textRole.primary }, CompassFonts.displayBold]}>{hasMethod ? "This area is not in your selected route" : "Choose a method to open this area"}</Text>
       <Text style={[styles.body, { color: colors.textRole.secondary }]}>{openInSavedRoute
-        ? "The route you saved includes a method that leads to this area."
+        ? "Your route includes a method that leads to this area."
         : methods.length
           ? `These methods lead to it: ${methods.join(", ")}. Choose one or more on the field page, then select this area.`
           : "Choose a method or named combined research design on the field page to see the areas it supports."}</Text>
-      {openInSavedRoute ? <RouteButton label="Open this area in my saved route" onPress={openInSavedRoute} variant="primary" style={primaryActionStyle} /> : null}
+      {openInSavedRoute ? <RouteButton label="Open this area in my route" onPress={openInSavedRoute} variant="primary" style={primaryActionStyle} /> : null}
       <RouteButton label={openInSavedRoute || hasMethod ? "Back to Social Sciences domain" : "Choose a method"} onPress={returnToField} variant={openInSavedRoute ? "secondary" : "primary"} style={openInSavedRoute ? styles.hugSecondaryAction : primaryActionStyle} />
     </Animated.View></D078RelationshipNavigationProvider>;
   }

@@ -284,7 +284,7 @@ export function changeNotes(
   ].filter((x): x is string => Boolean(x));
   return [
     kept.length
-      ? `Your ${list(kept)} stay in your account, but this starting point does not use them.`
+      ? `Your ${list(kept)} are kept, but this starting point does not use them.`
       : "",
     lost("interestAreas")
       ? "Your interests stay on this device, but this starting point does not use them."

@@ -92,7 +92,7 @@ describe("SaveButton: a server rejection is not shown as saved", () => {
     const button = await screen.findByRole("button", { name: "Sociology, save" });
     await act(async () => { fireEvent.press(button); });
     await waitFor(() => expect(showToast).toHaveBeenCalledWith(expect.stringMatching(/saved on this device/i), "info", undefined, SOURCE));
-    expect((await screen.findByRole("button", { name: "Sociology, saved" })).props.accessibilityState.selected).toBe(true);
+    expect((await screen.findByRole("button", { name: "Sociology, only on this device" })).props.accessibilityState.selected).toBe(true);
   });
 });
 
@@ -121,8 +121,8 @@ describe("SaveButton quick-save", () => {
     mockSaveItem.mockReturnValue(gate.promise);
     setup();
     fireEvent.press(await screen.findByRole("button", { name: "Sociology, save" }));
-    // Optimistic: saved is shown before the request resolves.
-    expect(screen.getByRole("button", { name: "Sociology, saved" })).toBeTruthy();
+    // Optimistic: selected at once, and "saved" only when the request resolves.
+    expect(screen.getByRole("button", { name: "Sociology, saving…" }).props.accessibilityState.selected).toBe(true);
     await act(async () => { gate.resolve({ status: "real", data: { id: "s9" } }); });
     expect(screen.getByRole("button", { name: "Sociology, saved" })).toBeTruthy();
     expect(mockSaveItem).toHaveBeenCalledWith("programme", "p-1", "Sociology");
@@ -162,8 +162,8 @@ describe("SaveButton quick-save", () => {
     setup();
     const button = await screen.findByRole("button", { name: "Sociology, save" });
     fireEvent.press(button);
-    fireEvent.press(screen.getByRole("button", { name: "Sociology, saved" }));
-    fireEvent.press(screen.getByRole("button", { name: "Sociology, saved" }));
+    fireEvent.press(screen.getByRole("button", { name: "Sociology, saving…" }));
+    fireEvent.press(screen.getByRole("button", { name: "Sociology, saving…" }));
     await act(async () => { gate.resolve({ status: "real", data: { id: "s9" } }); });
     expect(mockSaveItem).toHaveBeenCalledTimes(1);
     expect(mockRemoveSavedItem).not.toHaveBeenCalled();

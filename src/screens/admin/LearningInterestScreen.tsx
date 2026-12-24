@@ -207,8 +207,8 @@ export function LearningInterestScreen() {
   const organizationStatus = useContext(AdminOrganizationStatusContext);
   const organization = useContext(AdminOrganizationContext);
   const refusedCopy = organizationStatus === "none" ? NO_SEAT_COPY
-    // Verification opens it only for a seat that may use it.
-    : organization && organization.verificationStatus !== "verified" && LEARNER_INTEREST_ROLES.includes(organization.role ?? "") ? (organization.role === "owner" ? UNVERIFIED_OWNER_COPY : UNVERIFIED_MEMBER_COPY)
+    // Verification opens it only for a seat that may use it; an unknown one is not told that it may not.
+    : organization && organization.verificationStatus !== "verified" && (!organization.role || LEARNER_INTEREST_ROLES.includes(organization.role)) ? (organization.role === "owner" ? UNVERIFIED_OWNER_COPY : UNVERIFIED_MEMBER_COPY)
       : SEAT_COPY;
   const { width } = useWindowDimensions();
   // The persistent admin rail consumes 264px on web. Header/content padding and

@@ -3,7 +3,7 @@ import { render, screen, fireEvent, waitFor, act } from "@testing-library/react-
 import { ThemeProvider } from "../src/theme";
 
 const mockPush = jest.fn();
-jest.mock("expo-router", () => ({ useRouter: () => ({ push: mockPush, replace: jest.fn() }) }));
+jest.mock("expo-router", () => ({ useRouter: () => ({ push: mockPush, replace: jest.fn() }), useFocusEffect: (run: () => void) => require("react").useEffect(run, [run]) }));
 jest.mock("@/lib/adminData", () => ({ adminData: { getMyOrganization: async () => ({ status: "real", data: null }) } }));
 jest.mock("@/hooks/useResponsive", () => ({ useResponsive: () => ({ isMobile: true }) }));
 // The real barrel pulls in large data-backed components; Home only needs this one.
@@ -355,7 +355,7 @@ describe("CareerHomeScreen stage-aware Home", () => {
       mockStarting = { userType: "graduate", programmeName: "Law" };
       renderHome();
       await screen.findByTestId("graduate-programme-note");
-      expect(screen.getByTestId("graduate-programme-note").props.children).toMatch(/saved by name only/);
+      expect(screen.getByTestId("graduate-programme-note").props.children).toMatch(/added by name only/);
       expect(mockGetDomains).not.toHaveBeenCalled();
       expect(screen.queryByTestId("graduate-connections")).toBeNull();
     });
@@ -392,7 +392,7 @@ describe("CareerHomeScreen stage-aware Home", () => {
       };
       renderHome();
       await screen.findByTestId("graduate-programme-note");
-      expect(screen.getByTestId("graduate-programme-note").props.children).toMatch(/saved by name only/);
+      expect(screen.getByTestId("graduate-programme-note").props.children).toMatch(/added by name only/);
       expect(mockGetDomains).not.toHaveBeenCalled();
       expect(screen.queryByTestId("graduate-open-programme")).toBeNull();
       expect(screen.queryByText(/Medicine/)).toBeNull();

@@ -406,7 +406,7 @@ export default function ProgrammeDetailRefinedScreen({ programmeId, jambProgramm
         if (initialSchoolId && nextSchools.some((school) => school.schoolId === initialSchoolId)) {
           setSelectedSchoolId(initialSchoolId);
         } else if (initialSchoolId) {
-          setNotice("The saved university is not recorded for this programme. Choose a university from the list below.");
+          setNotice("The university you chose earlier is not recorded for this programme. Choose a university from the list below.");
         }
         return;
       }
@@ -447,7 +447,7 @@ export default function ProgrammeDetailRefinedScreen({ programmeId, jambProgramm
       if (initialSchoolId && nextSchools.some((school) => school.schoolId === initialSchoolId)) {
         setSelectedSchoolId(initialSchoolId);
       } else if (initialSchoolId) {
-        setNotice("The saved university is not recorded for this programme. Choose a university from the list below.");
+        setNotice("The university you chose earlier is not recorded for this programme. Choose a university from the list below.");
       }
     })();
     return () => { active = false; };

@@ -77,11 +77,15 @@ it.each([["sent meanwhile", true], ["still waiting", false]])("saved offline and
   await press("Sociology, save");
   expect(screen.getByText("Saved on this device only. We'll keep trying to send it to your account.")).toBeTruthy();
   down = false;
+  expect(screen.getByText("Only on this device")).toBeTruthy();
+  expect(screen.queryByText("Saved")).toBeNull();
   if (sent) {
     await act(async () => { await flushQueue(); });
+    await settle();
     expect(rows).toHaveLength(1);
+    expect(screen.getByText("Saved")).toBeTruthy();
   }
-  await press("Sociology, saved");
+  await press(sent ? "Sociology, saved" : "Sociology, only on this device");
   expect(screen.getByText("Removed from My World.")).toBeTruthy();
   expect(rows).toEqual([]);
   expect(seen.includes(`DELETE ${SAVED}/row-1`)).toBe(sent);
@@ -91,4 +95,15 @@ it.each([["sent meanwhile", true], ["still waiting", false]])("saved offline and
   // And it can be saved again.
   await press("Sociology, save");
   expect(rows).toHaveLength(1);
+});
+
+it("still waiting after a reload: the button says where it is", async () => {
+  down = true;
+  const first = render(<ThemeProvider><SaveButton entityType="programme" entityId="p-1" label="Sociology" /></ThemeProvider>);
+  await settle();
+  await press("Sociology, save");
+  first.unmount();
+  render(<ThemeProvider><SaveButton entityType="programme" entityId="p-1" label="Sociology" /></ThemeProvider>);
+  await settle();
+  expect(screen.getByRole("button", { name: "Sociology, only on this device" })).toBeTruthy();
 });

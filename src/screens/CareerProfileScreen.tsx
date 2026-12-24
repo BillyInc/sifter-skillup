@@ -35,6 +35,8 @@ import {
 } from "@/theme";
 import { DataStateView, LockedPill } from "@/components/careerIntelligence";
 import { careerData } from "@/lib/careerData";
+import { onQueueFlushed } from "@/lib/careerCache";
+import { notSavedYet } from "@/lib/personalRows";
 import { useSavedItemNames } from "@/lib/savedItemNames";
 import { getStartingPoint } from "@/lib/startingPoint";
 import {
@@ -134,6 +136,11 @@ export default function CareerProfileScreen() {
       };
     }, [loadProfileData]),
   );
+
+  // What waited on this device has reached the account: show the account's rows.
+  useEffect(() => onQueueFlushed((sentIds, refusedIds) => {
+    if (sentIds.size || refusedIds.size) void loadProfileData(() => true);
+  }), [loadProfileData]);
 
   useEffect(() => {
     if (isGuest || !user?.id || profileLoaded) return;
@@ -509,7 +516,7 @@ function summariseStartingPoint(p: StartingPointProfile): string {
       if (p.yearsExperience) parts.push(`${p.yearsExperience} experience`);
       break;
   }
-  return parts.filter(Boolean).join(" / ") || "Profile saved";
+  return parts.filter(Boolean).join(" / ") || "Starting point chosen";
 }
 
 /** Group notes by category; ungrouped fall under "Uncategorised" (always last). */
@@ -565,7 +572,7 @@ function SavedRow({ item }: { item: SavedItem }) {
           {nameOf(item)}
         </Text>
         <Text style={[styles.rowMeta, { color: colors.textRole.muted }]}>
-          {meta.label}
+          {[meta.label, notSavedYet(item)].filter(Boolean).join(" · ")}
         </Text>
       </View>
     </View>

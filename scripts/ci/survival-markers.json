@@ -557,5 +557,15 @@
     "file": "src/screens/MyWorldScreen.tsx",
     "contains": "guidanceReportCopy({",
     "why": "My World never calls a plan saved while it is only on the device"
+  },
+  {
+    "file": "src/screens/CareerHomeScreen.tsx",
+    "contains": "guidanceWaits ? CHOICES_ON_DEVICE",
+    "why": "Home never calls choices saved while they are only on the device"
+  },
+  {
+    "file": "src/components/careerIntelligence/SaveButton.tsx",
+    "contains": "onlyHere ? \"Only on this device\"",
+    "why": "a save button says Saved only once the account has the item"
   }
 ]

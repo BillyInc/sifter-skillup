@@ -42,7 +42,7 @@ import { a11yToggle } from "@/components/onboarding/a11y";
 
 const SAVED_TO_MY_WORLD = "Saved to My World.";
 const SAVED_FOR_STUDENT = "Saved to this student’s guidance path.";
-const OPENING_SAVED_ROUTE = "Opening your saved Social Sciences route…";
+const OPENING_SAVED_ROUTE = "Opening your Social Sciences route…";
 
 type Step = "domains" | "subgroups" | "roles" | "review";
 type Snapshot = Record<string, unknown>;
@@ -414,7 +414,7 @@ export default function GuidedFieldSelectionScreen() {
       () => {
         if (waitingAtPath.current !== pathname) return;
         waitingAtPath.current = null;
-        setNotice("We couldn’t load your saved Social Sciences route. Check your connection, then try again or reload the page.");
+        setNotice("We couldn’t load your Social Sciences route. Check your connection, then try again or reload the page.");
       },
     );
   };

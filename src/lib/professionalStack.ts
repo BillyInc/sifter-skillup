@@ -125,7 +125,7 @@ export const STACK_PLAN_COPY_NOTE =
 export const withPlanCopyNote = (notice: string) => (featureFlags.savedPlans ? `${notice} ${STACK_PLAN_COPY_NOTE}` : notice);
 
 /** Hint beside Update my stack on Home. */
-export const STACK_UPDATE_HINT = "You'll choose Professional again; your saved stack will be filled in.";
+export const STACK_UPDATE_HINT = "You'll choose Professional again; your stack will be filled in.";
 
 export const STACK_CONTEXT_NOTE =
   "Your stack is what you describe about your work. It is context for exploring, not a record of proven skill or a qualification.";

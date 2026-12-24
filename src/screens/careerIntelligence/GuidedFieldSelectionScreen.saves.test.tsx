@@ -187,7 +187,7 @@ it("asks before replacing the oldest of 20, and replaces nothing on No", async (
   mockRow = guidanceRow({ ...lawPath, learningPlanSnapshots: Array.from({ length: 20 }, (_, n) => kept(n)) });
   await show();
   await review();
-  expect(screen.getByText(/removes the oldest: Law, saved/)).toBeTruthy();
+  expect(screen.getByText(/removes the oldest: Law, kept since/)).toBeTruthy();
   await press(screen.getByText("Keep the oldest version"));
   expect(versions().map((entry) => entry.snapshotId)).toContain("v0");
   await press(screen.getByText("Complete review"));

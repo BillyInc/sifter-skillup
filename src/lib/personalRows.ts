@@ -38,3 +38,6 @@ export const cleanCollections = <T>(state: DataState<T[]>) => cleanRows(state, "
 /** The id of a saved item that is on this device but not on the account. */
 export const localSavedId = (item: { entityType: string; entityId: string }) => `local_${item.entityType}_${item.entityId}`;
 export const isOnlyOnDevice = (item: { id: string }) => item.id.startsWith("local_");
+/** What a list says beside an item the account has not confirmed; null once it has. */
+export const notSavedYet = (item: { id: string; sending?: boolean }) =>
+  item.sending ? "Being saved" : isOnlyOnDevice(item) ? "Only on this device" : null;

@@ -199,11 +199,11 @@ export function savedRoute(path: GuidancePath, snapshotId?: string | null): Snap
     .find((entry): entry is Snapshot => entry?.snapshotId === snapshotId);
 }
 
-/** How a version is named to the learner: its programme and when it was saved. */
+/** How a version is named to the learner: its programme and since when it is kept (on this device or in the account). */
 export function versionLabel(version: Snapshot): string {
   const programme = (version.reportPathContext as Snapshot | undefined)?.programme as Snapshot | undefined;
   const saved = typeof version.createdAt === "string" ? new Date(version.createdAt) : null;
-  const date = saved && !Number.isNaN(saved.getTime()) ? `saved ${saved.toLocaleString()}` : "with no saved date";
+  const date = saved && !Number.isNaN(saved.getTime()) ? `kept since ${saved.toLocaleString()}` : "with no date";
   return [typeof programme?.name === "string" ? programme.name : "", date].filter(Boolean).join(", ");
 }
 
