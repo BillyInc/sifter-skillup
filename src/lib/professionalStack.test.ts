@@ -35,6 +35,15 @@ import {
 } from "./professionalStack";
 import { professionalHomeStatus, professionalNextAction } from "./professionalHome";
 import { saveStartingPoint, clearStartingPoint } from "./startingPoint";
+
+it.each([
+  ["real", async () => ({ status: "real" }), true],
+  ["not taken", async () => ({ status: "coming_soon" }), false],
+  ["failed", async () => { throw new Error("offline"); }, false],
+])("saveStartingPoint says whether the account has it (%s)", async (_name, answer, onAccount) => {
+  mockSave.mockImplementationOnce(answer);
+  expect(await saveStartingPoint({ userType: "jamb" } as never, "someone")).toBe(onAccount);
+});
 import { clearAllDeviceUserData, DEVICE_USER_DATA_PREFIXES } from "./localUserState";
 import { addInterest, looksLikeContactDetail, withoutDeviceOnlyFields } from "./juniorSecondary";
 import contactCases from "./__fixtures__/contactDetailCases.json";

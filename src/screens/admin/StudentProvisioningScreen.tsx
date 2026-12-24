@@ -26,6 +26,7 @@ import {
   Platform,
   Modal,
 } from "react-native";
+import { ClosedOrganizationNotice, type ClosedStatus } from "@/components/admin/ClosedOrganizationNotice";
 import { StudentsTabBar } from "@/components/admin/StudentsTabBar";
 import { ADMIN_NAV_LABELS } from "@/lib/adminNav";
 import * as ImagePicker from "expo-image-picker";
@@ -102,6 +103,7 @@ import {
   type DraftImage,
 } from "@/lib/provisioningData";
 import type {
+  OrgRole,
   ProvisionDraft,
   GeneratedStudent,
   ProvisioningMergeCandidate,
@@ -182,9 +184,17 @@ export function StudentProvisioningScreen({
   initialMode = "school",
   initialTab = "add",
   onTabChange,
+  closed,
+  role,
+  onRefused,
 }: {
   initialMode?: "school" | "jamb";
   initialTab?: Tab;
+  /** The organisation cannot add students now. The open form keeps its rows and says why. */
+  closed?: ClosedStatus;
+  role?: OrgRole | null;
+  /** The server refused to add students, so the status may have changed. */
+  onRefused?: () => void;
   /** Lets a route mirror the visible tab into its URL. */
   onTabChange?: (tab: Tab) => void;
 }) {
@@ -246,7 +256,7 @@ export function StudentProvisioningScreen({
         {organizationContextReady && organizationType && !isUniversity ? <>
         {/* Tab switch */}
         {canManage ? <StudentsTabBar tab={tab} onSelect={(t) => { setTab(t); onTabChange?.(t); }} /> : null}
-        {tab === "roster" || !canManage ? <RosterTab organizationType={organizationType} canManage={canManage} canGuide={canGuide} /> : <AddStudentsTab initialMode={effectiveMode} organizationType={organizationType} canUseJs={canUseJs} organizationId={organizationId} organizationContextReady={organizationContextReady} />}
+        {tab === "roster" || !canManage ? <RosterTab organizationType={organizationType} canManage={canManage} canGuide={canGuide} /> : <AddStudentsTab initialMode={effectiveMode} organizationType={organizationType} canUseJs={canUseJs} organizationId={organizationId} organizationContextReady={organizationContextReady} closed={closed} role={role} onRefused={onRefused} />}
         </> : null}
       </View>
     </AdminShell>
@@ -860,7 +870,7 @@ function MergeCandidatesPanel({
 // Add students tab — import → review/select → done
 // ─────────────────────────────────────────────────────────────
 
-function AddStudentsTab({ initialMode = "school", organizationType, canUseJs, organizationId, organizationContextReady }: { initialMode?: "school" | "jamb"; organizationType?: string | null; canUseJs: boolean; organizationId?: string; organizationContextReady: boolean }) {
+function AddStudentsTab({ initialMode = "school", organizationType, canUseJs, organizationId, organizationContextReady, closed, role, onRefused }: { initialMode?: "school" | "jamb"; organizationType?: string | null; canUseJs: boolean; organizationId?: string; organizationContextReady: boolean; closed?: ClosedStatus; role?: OrgRole | null; onRefused?: () => void }) {
   const { colors } = useTheme();
   const { user } = useAuth();
   const [stage, setStage] = useState<AddStage>("import");
@@ -873,6 +883,14 @@ function AddStudentsTab({ initialMode = "school", organizationType, canUseJs, or
   const setError = useCallback((text: string | null, at?: string) => {
     setFailure((last) => (text ? { text, at, key: (last?.key ?? 0) + 1 } : null));
   }, []);
+  const refusal = useRef<string | null>(null);
+  const noteRefusal = useCallback((e: unknown) => {
+    if (errorStatus(e) !== 409) return;
+    refusal.current = failureText(e, "");
+    onRefused?.();
+  }, [onRefused]);
+  // It no longer holds once the organisation may add students again.
+  useEffect(() => { if (!closed) setFailure((last) => (last && last.text === refusal.current ? null : last)); }, [closed]);
   const [drafts, setDrafts] = useState<ProvisionDraft[]>([]);
   const [selected, setSelected] = useState<Record<string, boolean>>({});
   const [generated, setGenerated] = useState<GeneratedStudent[]>([]);
@@ -1007,11 +1025,12 @@ function AddStudentsTab({ initialMode = "school", organizationType, canUseJs, or
       setSelected({});
       setStage("review");
     } catch (e) {
+      noteRefusal(e);
       setError(failureText(e, "Extraction failed. Add students manually."));
     } finally {
       setBusy(false);
     }
-  }, [cleanDraft, clearOnServer, drafts, organizationId, setError, stageFallback]);
+  }, [cleanDraft, clearOnServer, drafts, noteRefusal, organizationId, setError, stageFallback]);
 
   const pickDocumentAndExtract = useCallback(async () => {
     if (Platform.OS !== "web" || typeof document === "undefined") {
@@ -1060,11 +1079,12 @@ function AddStudentsTab({ initialMode = "school", organizationType, canUseJs, or
       setSelected({});
       setStage("review");
     } catch (e) {
+      noteRefusal(e);
       setError(failureText(e, "The document could not be read. Add students manually."));
     } finally {
       setBusy(false);
     }
-  }, [cleanDraft, clearOnServer, drafts, organizationId, setError, stageFallback]);
+  }, [cleanDraft, clearOnServer, drafts, noteRefusal, organizationId, setError, stageFallback]);
 
   const addManualRow = useCallback(async () => {
     setError(null);
@@ -1272,12 +1292,13 @@ function AddStudentsTab({ initialMode = "school", organizationType, canUseJs, or
         );
       }
     } catch (e) {
+      noteRefusal(e);
       setError(e instanceof SessionChangedError ? FINISH_ERROR_SESSION_CHANGED : failureText(e, "Account creation failed."));
     } finally {
       creating.current = false;
       setBusy(false);
     }
-  }, [drafts, organizationId, organizationType, selected, saveDraft, setError, jsPaused, showStream, stageFallback, user?.id]);
+  }, [drafts, noteRefusal, organizationId, organizationType, selected, saveDraft, setError, jsPaused, showStream, stageFallback, user?.id]);
 
   const clearSelectedRows = useCallback(async () => {
     const cleared = new Set(drafts.filter((d) => isDraftTicked(d, selected)).map((d) => d.id));
@@ -1331,14 +1352,15 @@ function AddStudentsTab({ initialMode = "school", organizationType, canUseJs, or
       showsVerticalScrollIndicator={false}
       keyboardShouldPersistTaps="handled"
     >
+      {closed ? <ClosedOrganizationNotice status={closed} role={role} /> : null}
       {stage === "import" && (
         <View style={{ gap: Spacing.md }}>
           <LocalLegalNotice audience="institution" />
-          <Text style={[styles.lede, { color: colors.textMuted }]}>
+          {closed ? null : <Text style={[styles.lede, { color: colors.textMuted }]}>
             Upload a photo of your attendance sheet, result sheet, or class list.
             We read the names into a grid you can correct — nothing is created
             until you review and confirm. The document itself is never stored.
-          </Text>
+          </Text>}
           {jsPaused ? (
             <Text testID="js-paused-note" style={[styles.lede, { color: colors.text }]}>
               JS1, JS2 and JS3 accounts cannot be added at the moment. If your
@@ -1347,7 +1369,7 @@ function AddStudentsTab({ initialMode = "school", organizationType, canUseJs, or
               open their claim cards.
             </Text>
           ) : null}
-          <PrimaryButton
+          {closed ? null : <><PrimaryButton
             label={uploadMenuOpen ? "Close upload options" : "Upload a class list or result"}
             onPress={() => setUploadMenuOpen((open) => !open)}
             busy={busy}
@@ -1359,7 +1381,7 @@ function AddStudentsTab({ initialMode = "school", organizationType, canUseJs, or
               <Text style={[styles.cardHint, { color: colors.textMuted }]}>You can return here before selecting a file.</Text>
             </View>
           ) : null}
-          <PrimaryButton label="Create student account" onPress={() => askBeforeDiscarding(() => void addManualRow())} />
+          <PrimaryButton label="Create student account" onPress={() => askBeforeDiscarding(() => void addManualRow())} /></>}
           {failureNode}
           {drafts.length ? (
             <SecondaryButton
@@ -1379,10 +1401,10 @@ function AddStudentsTab({ initialMode = "school", organizationType, canUseJs, or
           <Text style={[styles.sectionTitle, CompassFonts.displayBold, { color: colors.text }]}>
             Review &amp; select
           </Text>
-          <Text style={[styles.lede, { color: colors.textMuted }]}>
+          {closed ? null : <Text style={[styles.lede, { color: colors.textMuted }]}>
             Correct any unclear names, tick the students you want to create
             accounts for, then create. Ticked rows with a name become accounts.
-          </Text>
+          </Text>}
           {drafts.some((d) => isLocalDraftId(d.id)) ? (
             <Text testID="local-rows-note" style={[styles.cardHint, styles.localRowsNote, { color: colors.textMuted }]}>
               Rows you add by hand are only on this device until you create the accounts. They are removed if you sign out. If your session ends while you are away, they are removed the next time Sifter opens online on this device.
@@ -1501,25 +1523,25 @@ function AddStudentsTab({ initialMode = "school", organizationType, canUseJs, or
                 setStage("import");
               }}
             /> : null}
-            <SecondaryButton label="+ Add another" onPress={addManualRow} />
+            {closed ? null : <SecondaryButton label="+ Add another" onPress={addManualRow} />}
             {tickedCount ? <SecondaryButton label={`Clear selected (${tickedCount})`} onPress={() => void clearSelectedRows()} /> : null}
-            {!manualEntryOnly ? <SecondaryButton
+            {!manualEntryOnly && !closed ? <SecondaryButton
               label={uploadMenuOpen ? "Close upload options" : "Upload more"}
               onPress={() => setUploadMenuOpen((open) => !open)}
             /> : null}
           </View>
-           {!manualEntryOnly && uploadMenuOpen ? (
+           {!manualEntryOnly && !closed && uploadMenuOpen ? (
             <View style={{ gap: Spacing.sm }}>
               <SecondaryButton label="Choose photo or image" onPress={() => askBeforeDiscarding(() => void pickAndExtract())} />
               <SecondaryButton label="Choose PDF or document" onPress={() => askBeforeDiscarding(() => void pickDocumentAndExtract())} />
             </View>
           ) : null}
 
-          <PrimaryButton
+          {closed ? failure ? null : <Text style={[styles.cardHint, { color: colors.textMuted }]}>Your rows are kept. New accounts cannot be created now: the reason is at the top of this page.</Text> : <PrimaryButton
             label={createCount ? `Create ${createCount} account${createCount === 1 ? "" : "s"}` : "Create selected accounts"}
             onPress={generate}
             busy={busy}
-          />
+          />}
           {failure?.at && drafts.some((d) => d.id === failure.at) ? null : failureNode}
         </View>
       )}

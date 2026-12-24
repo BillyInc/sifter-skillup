@@ -30,18 +30,28 @@ export function HeldPathNotice({ onChanged }: { onChanged: () => void }) {
   const [accountReadAt, setAccountReadAt] = useState<string | null | undefined>();
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState("");
+  const latestLoad = useRef(0);
   const changed = useRef(onChanged);
   changed.current = onChanged;
 
   const load = useCallback(async () => {
+    const look = ++latestLoad.current;
     const next = await heldGuidancePath().catch(() => null);
+    let account: Awaited<ReturnType<typeof careerData.getGuidancePath | typeof lastKnownGuidance>> = null;
     if (next) {
-      const account = await careerData.getGuidancePath({ fresh: true });
-      // A newer path that still waits here is not the account's.
-      const known = (await waitingGuidancePath()) ? await lastKnownGuidance() : account;
-      setAccountPath((known?.data?.path as Path | undefined) ?? null);
+      // A newer path that still waits here is not the account's, and the read
+      // answers with that one. Only what the account last said is shown then.
+      const waited = await waitingGuidancePath();
+      account = await careerData.getGuidancePath({ fresh: true });
+      if (waited || (await waitingGuidancePath())) account = await lastKnownGuidance();
+    }
+    // A later look has newer answers.
+    if (look !== latestLoad.current) return;
+    if (next) {
+      // The path and its version come from one answer, so what is replaced is what was shown.
+      setAccountPath((account?.data?.path as Path | undefined) ?? null);
       // Not known when the read failed: then nothing can be replaced yet.
-      setAccountReadAt(account.status === "real" ? account.data?.updatedAt ?? null : undefined);
+      setAccountReadAt(account?.status !== "real" ? undefined : account.data ? account.data.updatedAt : null);
     }
     setHeld(next);
   }, []);

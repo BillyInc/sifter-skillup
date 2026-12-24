@@ -76,6 +76,7 @@ import {
   lastKnownGuidance,
   mergeVersions,
   newestVersions,
+  onItsWay,
   onQueueFlushed,
   queueGuidancePath,
   queueNote,
@@ -274,6 +275,13 @@ function orCopyWhenSlow<T>(
 }
 
 /** `outOfDate`: the account's path changed since it was read, and nothing was written. */
+interface GuidanceSaveInput {
+  source?: "self" | "onboarding" | "explore";
+  path: GuidanceReportPath["path"];
+  continuesSnapshotIds?: string[];
+  expectedUpdatedAt?: string | null;
+}
+
 export type GuidanceSaveState = DataState<GuidanceReportPath> & { outOfDate?: boolean };
 
 const PATH_CHANGED_NOTICE = "Not saved. Your guidance was changed somewhere else at the same time. Try again.";
@@ -1225,15 +1233,17 @@ export const careerData = {
     return orCopyWhenSlow(reading, account, readCopy, options.onLate);
   },
 
-  async saveGuidancePath(input: {
-    source?: "self" | "onboarding" | "explore";
-    path: GuidanceReportPath["path"];
-    continuesSnapshotIds?: string[];
-    expectedUpdatedAt?: string | null;
-  }, headers?: Record<string, string>): Promise<GuidanceSaveState> {
+  saveGuidancePath(input: GuidanceSaveInput, headers?: Record<string, string>): Promise<GuidanceSaveState> {
+    const account = careerAccount();
+    const { expectedUpdatedAt, ...body } = input;
+    const op = { endpoint: "/api/student/guidance-path", method: "PUT" as const, body, ...(expectedUpdatedAt ? { baseUpdatedAt: expectedUpdatedAt } : {}) };
+    return onItsWay(account, op, () => careerData.sendGuidancePath(account, input, headers));
+  },
+
+  /** saveGuidancePath's own steps: send it, or keep it here when that fails. */
+  async sendGuidancePath(account: CareerAccount | null, input: GuidanceSaveInput, headers?: Record<string, string>): Promise<GuidanceSaveState> {
     // Path writes take turns, so they reach the server in the order they were
     // made and an older one still queued cannot follow this one.
-    const account = careerAccount();
     let queuedId = "";
     try {
       const answer = await takeTurn(account, async () => {
@@ -1529,7 +1539,8 @@ export const careerData = {
   saveItem(entityType: SavedEntityType, entityId: string, label?: string): Promise<DataState<SavedItem>> {
     const local: SavedItem = { id: localSavedId({ entityType, entityId }), entityType, entityId, label, createdAt: new Date().toISOString() };
     const showLocal = (items: SavedItem[]) => (items.some((item) => isSameItem(item, local)) ? items : [...items, { ...local, sending: true }]);
-    return savedWrite(local.id, showLocal, async () => {
+    const op = { endpoint: SAVED_ENDPOINT, method: "POST" as const, body: { entityType, entityId, label } };
+    return savedWrite(local.id, showLocal, () => onItsWay(careerAccount(), op, async () => {
       const ticket = await beginWrite(SAVED_ENDPOINT);
       const keepCopy = (saved: SavedItem) =>
         changeSavedCopy(ticket.account, (items) => [...items.filter((item) => !isSameItem(item, local)), saved]);
@@ -1550,7 +1561,7 @@ export const careerData = {
         if (rejected) return rejected;
         if (!isCurrentAccount(ticket.account)) return comingSoon<SavedItem>("Couldn't save that right now.");
         try {
-          const { id } = await queueWrite({ endpoint: SAVED_ENDPOINT, method: "POST", body: { entityType, entityId, label } }, ticket.account);
+          const { id } = await queueWrite(op, ticket.account);
           await keepCopy(local);
           await flushQueue().catch(() => 0);
           return await stillWaits(ticket.account, id)
@@ -1560,14 +1571,14 @@ export const careerData = {
           return comingSoon<SavedItem>("Couldn't save that right now.");
         }
       }
-    });
+    }));
   },
 
   removeSavedItem(savedItemId: string): Promise<DataState<null>> {
     // A save of it that is still on its way could land after the removal.
     const saving = unanswered.filter((entry) => entry.id === savedItemId).map((entry) => entry.done);
     const without = (items: SavedItem[]) => items.filter((item) => item.id !== savedItemId);
-    return savedWrite(savedItemId, without, async () => {
+    const write = async (): Promise<DataState<null>> => {
       const ticket = await beginWrite(SAVED_ENDPOINT);
       const { account } = ticket;
       let id = savedItemId;
@@ -1608,7 +1619,10 @@ export const careerData = {
           return comingSoon<null>();
         }
       }
-    }, true);
+    };
+    // One that only this device has is taken from the queue: there may be nothing to send.
+    const op = { endpoint: `${SAVED_ENDPOINT}/${encodeURIComponent(savedItemId)}`, method: "DELETE" as const };
+    return savedWrite(savedItemId, without, () => (isOnlyOnDevice({ id: savedItemId }) ? write() : onItsWay(careerAccount(), op, write)), true);
   },
 
   async getNotes(
@@ -1808,13 +1822,15 @@ export const careerData = {
    * A queued note the server refuses is an `error`, not `pending`: it is not
    * waiting for a connection and is not sent again until the next save.
    */
-  async upsertNote(
-    entityType: NoteEntityType,
-    entityId: string | undefined,
-    body: string,
-  ): Promise<DataState<Note>> {
-    const payload = { entityType, entityId, body };
+  upsertNote(entityType: NoteEntityType, entityId: string | undefined, body: string): Promise<DataState<Note>> {
     const account = careerAccount();
+    const payload = { entityType, entityId, body };
+    return onItsWay(account, { endpoint: "/api/career/notes", method: "POST", body: payload }, () => careerData.sendNote(account, payload));
+  },
+
+  /** upsertNote's own steps: send it, or keep it here when that fails. */
+  async sendNote(account: CareerAccount | null, payload: { entityType: NoteEntityType; entityId?: string; body: string }): Promise<DataState<Note>> {
+    const { entityType, entityId } = payload;
     const waiting = entityId
       ? await queuedNote(entityType, entityId).catch(() => null)
       : null;

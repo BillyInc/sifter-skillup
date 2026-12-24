@@ -3,11 +3,11 @@
  * uses this to say what the account has not confirmed, before it is removed.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
-import { flushQueue, onQueueFlushed, unsentWork, type UnsentWork } from "@/lib/careerCache";
+import { flushQueue, onQueueFlushed, onSavesChanged, unsentWork, workOnItsWay, type UnsentWork } from "@/lib/careerCache";
 
 const count = (number: number, word: string) => (number ? [`${number} ${word}${number === 1 ? "" : "s"}`] : []);
 
-export function signOutWarning(work: UnsentWork | null): string | null {
+function named(work: UnsentWork | null): string | null {
   const parts = work ? [
     ...count(work.saves, "saved item"),
     ...count(work.removals, "removed item"),
@@ -15,12 +15,20 @@ export function signOutWarning(work: UnsentWork | null): string | null {
     ...(work.guidance ? ["your latest guidance choices"] : []),
   ] : [];
   if (!parts.length) return null;
-  const list = parts.length > 1 ? `${parts.slice(0, -1).join(", ")} and ${parts.at(-1)}` : parts[0];
-  return `Not confirmed on your account yet: ${list}. If you sign out now, this device deletes these changes and cannot send them later.`;
+  return parts.length > 1 ? `${parts.slice(0, -1).join(", ")} and ${parts.at(-1)}` : parts[0];
+}
+
+/** `work` waits on this device. `onItsWay` was sent and has no answer yet: signing out does not stop it. */
+export function signOutWarning(work: UnsentWork | null, onItsWay: UnsentWork | null = null): string | null {
+  const [waits, sending] = [named(work), named(onItsWay)];
+  return [
+    ...(waits ? [`Not confirmed on your account yet: ${waits}. If you sign out now, this device deletes these changes and cannot send them later.`] : []),
+    ...(sending ? [`Still being sent to your account: ${sending}. If sending fails while Sifter is still open, this device keeps it for your next sign-in, unless another account signs in here first.`] : []),
+  ].join(" ") || null;
 }
 
 /** Leaving stays possible when this device cannot say what waits. */
-const readWarning = () => unsentWork().then(signOutWarning).catch(() => null);
+const readWarning = () => Promise.all([unsentWork(), workOnItsWay()]).then(([work, sending]) => signOutWarning(work, sending)).catch(() => null);
 
 /**
  * `warning` is what the dialog says while it is `open`. Call `mayLeave` just
@@ -49,11 +57,11 @@ export function useSignOutWarning(open: boolean): { warning: string | null; mayL
     };
     look();
     // With a connection it can still be sent, and then there is nothing to warn about.
-    const stop = onQueueFlushed(look);
+    const stops = [onQueueFlushed(look), onSavesChanged(look)];
     void flushQueue().catch(() => undefined);
     return () => {
       active = false;
-      stop();
+      stops.forEach((stop) => stop());
     };
   }, [open, show]);
 

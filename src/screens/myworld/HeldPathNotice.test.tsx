@@ -4,9 +4,10 @@ import { ThemeProvider } from "@/theme";
 
 const mockSave = jest.fn();
 let mockAccountPath: unknown;
+let mockRead: jest.Mock | undefined;
 jest.mock("@/lib/careerData", () => ({ careerData: {
   saveGuidancePath: (...a: unknown[]) => mockSave(...a),
-  getGuidancePath: async () => ({ status: "real", data: mockAccountPath ? { path: mockAccountPath, updatedAt: "2026-12-01T10:00:00.000100+00:00" } : null }),
+  getGuidancePath: async () => mockRead ? mockRead() : ({ status: "real", data: mockAccountPath ? { path: mockAccountPath, updatedAt: "2026-12-01T10:00:00.000100+00:00" } : null }),
 } }));
 const mockHeld = jest.fn();
 const mockDrop = jest.fn();
@@ -37,6 +38,8 @@ const press = (name: string) => act(async () => { fireEvent.press(screen.getByRo
 
 beforeEach(() => {
   jest.clearAllMocks();
+  mockRead = undefined;
+  mockNewer = { waiting: null, known: null };
   mockHeld.mockResolvedValue(HELD);
   // Dropping it is what makes the notice go away.
   mockDrop.mockImplementation(async () => { mockHeld.mockResolvedValue(null); });
@@ -97,6 +100,42 @@ describe("HeldPathNotice", () => {
     mockNewer = { waiting: null, known: null };
     expect(screen.getByText(/Known · Known role/)).toBeTruthy();
     expect(screen.queryByText(/Waiting/)).toBeNull();
+  });
+
+  it("replaces only the version of the path it shows", async () => {
+    mockNewer = { waiting: { input: {} }, known: { status: "real", data: { path: named("Known"), updatedAt: "2026-11-30T08:00:00+00:00" } } };
+    await show(named("Waiting"));
+    mockSave.mockResolvedValueOnce({ status: "real", data: null });
+    await press("Use the one on this device");
+    expect(mockSave).toHaveBeenCalledWith({ ...HELD.input, expectedUpdatedAt: "2026-11-30T08:00:00+00:00" });
+  });
+
+  it("looks again before it replaces a path whose version is not known", async () => {
+    mockNewer = { waiting: { input: {} }, known: { status: "real", data: { path: named("Known") } } };
+    await show();
+    await press("Use the one on this device");
+    expect(mockSave).not.toHaveBeenCalled();
+    expect(screen.getByText(/could not check the path on your account/)).toBeTruthy();
+  });
+
+  it("replaces nothing while the account's path could not be read", async () => {
+    mockRead = jest.fn().mockResolvedValue({ status: "error", data: null });
+    await show();
+    await press("Use the one on this device");
+    expect(mockSave).not.toHaveBeenCalled();
+    expect(screen.getByText(/could not check the path on your account/)).toBeTruthy();
+  });
+
+  it("keeps the newest answer when two looks overlap", async () => {
+    let answerFirst!: (value: unknown) => void;
+    mockRead = jest.fn().mockReturnValueOnce(new Promise((resolve) => { answerFirst = resolve; }));
+    await show();
+    mockRead.mockResolvedValueOnce({ status: "real", data: { path: named("Second"), updatedAt: "2026-12-02T00:00:00+00:00" } });
+    await act(async () => { mockChanged?.(); });
+    expect(screen.getByText(/Second · Second role/)).toBeTruthy();
+    await act(async () => { answerFirst({ status: "real", data: { path: named("First"), updatedAt: "2026-12-01T00:00:00+00:00" } }); });
+    expect(screen.getByText(/Second · Second role/)).toBeTruthy();
+    expect(screen.queryByText(/First/)).toBeNull();
   });
 
   it("does not claim a second path when the account has none", async () => {

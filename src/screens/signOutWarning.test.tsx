@@ -44,6 +44,7 @@ import LegalAcceptanceGate from "@/components/LegalAcceptanceGate";
 import { signOutWarning } from "@/hooks/useSignOutWarning";
 import * as careerCache from "@/lib/careerCache";
 import { queueNote, queueWrite, setCareerCacheIdentity } from "@/lib/careerCache";
+import { careerData } from "@/lib/careerData";
 import { jwt, resetHarness } from "@/lib/testing/staleTabHarness";
 import { ThemeProvider } from "@/theme";
 import CareerProfileScreen from "./CareerProfileScreen";
@@ -187,4 +188,42 @@ it("names everything that waits", async () => {
   await show(<CareerProfileScreen />);
   await press("Sign out");
   expect(said()).toMatch(/yet: 1 note\. If/);
+});
+
+/** The first save gets this answer; everything else is answered as usual. */
+const holdSave = (reply: Promise<Response>) => {
+  let held = false;
+  global.fetch = (async (_url: string, init?: RequestInit) => {
+    if (held || init?.method !== "POST") return handle();
+    held = true;
+    return reply;
+  }) as typeof fetch;
+};
+const SENDING = "Still being sent to your account: 1 saved item. If sending fails while Sifter is still open, this device keeps it for your next sign-in, unless another account signs in here first.";
+
+it("counts a save that has no answer yet, and says so differently once it only waits here", async () => {
+  let fail!: () => void;
+  holdSave(new Promise((_resolve, reject) => { fail = () => reject(new TypeError("Network request failed")); }));
+  const saving = careerData.saveItem("programme", "p-1", "Law");
+  await settle();
+  await show(<CareerProfileScreen />);
+  await press("Sign out");
+  expect(said()).toBe(SENDING);
+  expect(signOutWarning({ saves: 1, removals: 0, notes: 0, guidance: false }, { saves: 1, removals: 0, notes: 0, guidance: false })).toBe(`${ONE} ${SENDING}`);
+  await act(async () => { fail(); await saving; });
+  await settle();
+  expect(said()).toBe(ONE);
+});
+
+it("has nothing to say once the account has answered", async () => {
+  let answer!: () => void;
+  holdSave(new Promise((resolve) => { answer = () => { status = 200; resolve(handle()); }; }));
+  const saving = careerData.saveItem("programme", "p-1", "Law");
+  await settle();
+  await show(<CareerProfileScreen />);
+  await press("Sign out");
+  expect(said()).toBe(SENDING);
+  await act(async () => { answer(); await saving; });
+  await settle();
+  expect(said()).toBeNull();
 });

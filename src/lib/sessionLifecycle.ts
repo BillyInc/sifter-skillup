@@ -91,6 +91,8 @@ export async function completeSignOut(options: {
   preserveLocalUserState?: boolean;
   /** The person signing out is a guest: only the guest's own data is removed. */
   guest?: boolean;
+  /** The account was deleted, so nothing may be kept for it. */
+  deleted?: boolean;
   /**
    * Checked before each destructive step; a false answer stops the clean-up.
    * Used by a tab that learned of a sign-out from another tab: if a sign-in
@@ -116,7 +118,7 @@ export async function completeSignOut(options: {
   }
   if (!(await ok())) return;
   // Keeps unsent notes and saves for a "continue later" sign-out.
-  await setCareerCacheIdentity(null, guestId ? { keepOthers: true } : { keepStored: options.preserveLocalUserState });
+  await setCareerCacheIdentity(null, guestId ? { keepOthers: true } : { keepStored: options.preserveLocalUserState, deleted: options.deleted });
   if (!options.preserveLocalUserState) {
     if (!(await ok())) return;
     await switchLocalUser('__signed_out__');

@@ -12,7 +12,7 @@
  * All data-driven blocks read careerData (currently `coming_soon`) through
  * DataStateView, so they degrade gracefully - never mock rows.
  */
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { GlyphIcon } from "@/components/icons/GlyphIcon";
 import {
   View,
@@ -105,8 +105,17 @@ export default function CareerProfileScreen() {
   // Notifications and opportunity subscriptions stay out of this screen
   // until their delivery and preference contract is live.
 
+  // The newest request for notes; an answer to an earlier one is not used.
+  const notesAsked = useRef(0);
+  const loadNotes = useCallback(async () => {
+    const asked = ++notesAsked.current;
+    const state = await careerData.getAllNotes();
+    if (asked === notesAsked.current) setNotes(state);
+  }, []);
+
   const loadProfileData = useCallback(async (isActive: () => boolean) => {
     if (isGuest) {
+      notesAsked.current += 1;
       setProfile(null);
       setNotes(null);
       return;
@@ -121,10 +130,10 @@ export default function CareerProfileScreen() {
       });
     await Promise.all([
       askSavedItems(),
-      careerData.getAllNotes().then((state) => { if (isActive()) setNotes(state); }),
+      loadNotes(),
       startingPoint,
     ]);
-  }, [isGuest, user?.id]);
+  }, [isGuest, loadNotes, user?.id]);
 
   useFocusEffect(
     useCallback(() => {
@@ -136,7 +145,7 @@ export default function CareerProfileScreen() {
     }, [loadProfileData]),
   );
 
-  useSent("/api/career/notes", () => void loadProfileData(() => true));
+  useSent("/api/career/notes", () => { if (!isGuest) void loadNotes(); });
 
   useEffect(() => {
     if (isGuest || !user?.id || profileLoaded) return;

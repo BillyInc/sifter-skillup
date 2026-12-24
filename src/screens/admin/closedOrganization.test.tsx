@@ -4,6 +4,7 @@
  * organisation and seat sees what it saw before.
  */
 import React from "react";
+import { AppState } from "react-native";
 import {
   act,
   fireEvent,
@@ -21,8 +22,11 @@ import { SchoolGuidanceDashboardScreen } from "./SchoolGuidanceDashboardScreen";
 import StudentsRoute from "../../../app/(admin)/students";
 
 const mockPush = jest.fn();
+let mockOpened = 0;
 const mockSetParams = jest.fn();
 let mockParams: Record<string, string> = {};
+let mockComeBack: () => void = () => undefined;
+let mockRefused: () => void = () => undefined;
 jest.mock("expo-router", () => ({
   useRouter: () => ({
     push: mockPush,
@@ -31,6 +35,10 @@ jest.mock("expo-router", () => ({
     setParams: mockSetParams,
   }),
   useLocalSearchParams: () => mockParams,
+  useFocusEffect: (run: () => void) => {
+    mockComeBack = run;
+    jest.requireActual("react").useEffect(run, [run]);
+  },
 }));
 jest.mock("@/hooks/useAuth", () => ({
   useAuth: () => ({ user: { id: "u1" } }),
@@ -41,9 +49,27 @@ jest.mock("./AdminShell", () => ({
 jest.mock("./StudentProvisioningScreen", () => {
   const { Text } = jest.requireActual("react-native");
   return {
-    StudentProvisioningScreen: ({ initialTab }: { initialTab: string }) => (
-      <Text>{`normal page: ${initialTab}`}</Text>
-    ),
+    StudentProvisioningScreen: ({
+      initialTab,
+      closed,
+      onRefused,
+    }: {
+      initialTab: string;
+      closed?: string;
+      onRefused: () => void;
+    }) => {
+      const [opened] = jest.requireActual("react").useState(() => {
+        mockOpened += 1;
+        return mockOpened;
+      });
+      mockRefused = onRefused;
+      return (
+        <>
+          <Text>{`normal page: ${initialTab}`}</Text>
+          <Text>{`form ${opened}, ${closed ?? "open"}`}</Text>
+        </>
+      );
+    },
   };
 });
 jest.mock("@/lib/educatorProfile", () => ({ getEducatorProfile: jest.fn() }));
@@ -64,6 +90,7 @@ jest.mock("@/lib/adminData", () => ({
   },
 }));
 
+let appState: (state: string) => void = () => undefined;
 const mocked = <T,>(fn: T) => fn as unknown as jest.Mock;
 const profileOf = (over: object = {}) =>
   ({
@@ -84,6 +111,7 @@ const answer = (status: string | null, id = "org-1") =>
 beforeEach(() => {
   jest.clearAllMocks();
   mockParams = {};
+  mockOpened = 0;
   answer(null);
   mocked(getAdminProvisioningDrafts).mockResolvedValue([]);
   mocked(provisioningData.listDrafts).mockResolvedValue([]);
@@ -225,10 +253,50 @@ describe("where to go", () => {
 });
 
 describe("a status that changed since sign-in", () => {
-  it("closes the Add students tab", async () => {
-    answer("suspended");
+  it.each([
+    ["on opening the page", async () => {}],
+    ["on coming back to it", async () => { mockComeBack(); }],
+    ["after a refusal", async () => { mockRefused(); }],
+    ["on coming back to the app", async () => { appState("active"); }],
+  ])("tells the open form, which stays (%s)", async (_when, look) => {
+    let appStates: ((state: string) => void)[] = [];
+    const listening = jest
+      .spyOn(AppState, "addEventListener")
+      .mockImplementation((_type, listener) => {
+        appStates.push(listener as never);
+        return { remove: () => { appStates = []; } } as never;
+      });
+    appState = (state) => appStates.forEach((listener) => listener(state));
+    if (_when !== "on opening the page") answer("verified");
+    else answer("suspended");
     await openStudents(profileOf());
+    if (_when !== "on opening the page")
+      expect(screen.getByText("form 1, open")).toBeTruthy();
+    answer("suspended");
+    await act(look);
+    expect(screen.getByText("form 1, suspended")).toBeTruthy();
+    // It opens again with the same form.
+    answer("pending");
+    await act(async () => { mockComeBack(); });
+    expect(screen.getByText("form 1, open")).toBeTruthy();
+    listening.mockRestore();
+  });
+  it("closes the Add students tab when it is opened after that", async () => {
+    mockParams = { tab: "roster" };
+    answer("suspended");
+    const profile = profileOf();
+    await openStudents(profile);
+    mockParams = { tab: "add" };
+    screen.rerender(
+      <ThemeProvider>
+        <AdminOrganizationContext.Provider value={profile}>
+          <StudentsRoute />
+        </AdminOrganizationContext.Provider>
+      </ThemeProvider>,
+    );
+    await act(async () => {});
     expect(screen.getByText(WHY.suspended)).toBeTruthy();
+    expect(screen.queryByText(/normal page/)).toBeNull();
   });
   it("opens it again", async () => {
     answer("pending");

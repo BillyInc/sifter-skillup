@@ -20,6 +20,7 @@ import { Buffer } from "@craftzdog/react-native-buffer";
 import { API_BASE, API } from "./api";
 import { getOrCreateDeviceId } from "./deviceId";
 import { SessionChangedError, checkedWriteHeaders } from "./onboardingDraft";
+import { getSavedSessionProfile } from "./sessionProfile";
 import { endpointFamily, evictOldestNonValuableFirst, isUserDataEndpoint } from "./queueValue";
 
 const CACHE_PREFIX = "@sifter_career_cache_v2_";
@@ -175,6 +176,7 @@ async function decryptJson<T>(
  *  - null with keepStored: a "continue later" sign-out or an expired session.
  *    The account is deselected but its unsent writes stay for when it returns.
  *  - null with keepOthers: a guest signed out. Only the guest's own is removed.
+ *  - null with deleted: the account is gone, so nothing is kept for it.
  *  - an account with dropOthers: a non-guest account signed in. Whatever other
  *    accounts left behind is removed, the same policy as OfflineQueue.dropForeign.
  *  - an account without it (a guest, or a stored session opened again): the
@@ -182,9 +184,14 @@ async function decryptJson<T>(
  */
 export async function setCareerCacheIdentity(
   userId: string | null,
-  options: { keepStored?: boolean; dropOthers?: boolean; keepOthers?: boolean } = {},
+  options: { keepStored?: boolean; dropOthers?: boolean; keepOthers?: boolean; deleted?: boolean } = {},
 ): Promise<void> {
   const nextUserId = userId?.trim() || null;
+  // What is still on its way for an account that is not coming back here is not kept.
+  if (options.deleted || options.keepOthers) sending.forEach((entry) => { if (entry.account.userId === activeUserId) entry.forget = true; });
+  // Nor once somebody else has signed in. A guest leaves other people's work alone.
+  const others = nextUserId ? sending.filter((entry) => entry.account.userId !== nextUserId) : [];
+  if (others.length && (options.dropOthers || !(await guestIsSignedIn()))) others.forEach((entry) => { entry.forget = true; });
   if (!(nextUserId && activeUserId === nextUserId && activeDeviceId)) {
     if (activeUserId && !options.keepStored) {
       await clearCareerCacheUserState({ keepUnsent: Boolean(nextUserId) && !options.dropOthers });
@@ -409,6 +416,14 @@ export async function queueWrite(
 /** Call inside the mutation lock, with the account whose queue `existing` is. */
 async function appendToQueue(existing: WriteOp[], op: QueuableOp, account: CareerAccount): Promise<WriteOp & { queued: boolean }> {
   requireIdentity(account); // it may have changed while the queue was read
+  const { entry, queue: trimmed } = withEntry(existing, op, account);
+  if (!(await saveQueue(trimmed))) throw new Error("CAREER_QUEUE_STORAGE_UNAVAILABLE");
+  // `queued` is false when a full queue evicted this very write (analytics or
+  // an unrecognised endpoint arriving behind a queue of user data).
+  return { ...entry, queued: trimmed.some((queuedOp) => queuedOp.id === entry.id) };
+}
+
+function withEntry(existing: WriteOp[], op: QueuableOp, account: CareerAccount): { entry: WriteOp; queue: WriteOp[] } {
   const entry: WriteOp = {
     ...op,
     ownerUserId: op.ownerUserId || account.userId,
@@ -417,15 +432,11 @@ async function appendToQueue(existing: WriteOp[], op: QueuableOp, account: Caree
   };
   const queue = [...existing, entry];
   // A full queue evicts analytics and unrecognised writes before user data.
-  const trimmed = evictOldestNonValuableFirst(queue, queue.length - MAX_QUEUE_SIZE, (item) => isUserDataEndpoint(item.endpoint));
-  if (!(await saveQueue(trimmed))) throw new Error("CAREER_QUEUE_STORAGE_UNAVAILABLE");
-  // `queued` is false when a full queue evicted this very write (analytics or
-  // an unrecognised endpoint arriving behind a queue of user data).
-  return { ...entry, queued: trimmed.some((queuedOp) => queuedOp.id === entry.id) };
+  return { entry, queue: evictOldestNonValuableFirst(queue, queue.length - MAX_QUEUE_SIZE, (item) => isUserDataEndpoint(item.endpoint)) };
 }
 
 const SAVED_ENDPOINT = "/api/career/saved";
-const isSavedItemWrite = (op: WriteOp) => endpointFamily(op.endpoint) === SAVED_ENDPOINT;
+const isSavedItemWrite = (op: Pick<WriteOp, "endpoint">) => endpointFamily(op.endpoint) === SAVED_ENDPOINT;
 
 /** This account's saves and removals of items that are not on the server yet, oldest first. */
 export async function waitingSavedWrites(): Promise<WriteOp[]> {
@@ -452,14 +463,31 @@ function guidanceChoices(path: PathRecord | undefined): string {
 }
 
 /** The same for two writes that save, or that remove, one item. */
-function savedItemKey(op: WriteOp): string {
+function savedItemKey(op: CountedOp): string {
   const body = op.body as { entityType?: string; entityId?: string } | undefined;
   return op.method === "DELETE" ? op.endpoint : JSON.stringify([body?.entityType, body?.entityId]);
 }
 
+type CountedOp = Pick<WriteOp, "endpoint" | "method" | "body">;
+
 /** Counts it, including what was set aside for the learner. Null when there is none. */
 export async function unsentWork(): Promise<UnsentWork | null> {
-  const own = (await withQueueMutationLock(() => loadQueue())).filter((op) => (op.ownerUserId ?? activeUserId) === activeUserId);
+  return countWork(await ownQueue());
+}
+
+/** The same for what was sent to the account and has no answer yet, without what also waits here. */
+export async function workOnItsWay(): Promise<UnsentWork | null> {
+  const queued = await ownQueue();
+  const same = (op: CountedOp) => `${op.method} ${isSavedItemWrite(op) ? savedItemKey(op) : `${op.endpoint} ${comparable(op.body)}`}`;
+  const waits = new Set(queued.map(same));
+  return countWork(sending.filter((entry) => isCurrentAccount(entry.account) && !waits.has(same(entry.op))).map((entry) => entry.op));
+}
+
+async function ownQueue(): Promise<WriteOp[]> {
+  return (await withQueueMutationLock(() => loadQueue())).filter((op) => (op.ownerUserId ?? activeUserId) === activeUserId);
+}
+
+async function countWork(own: CountedOp[]): Promise<UnsentWork | null> {
   const saved = own.filter(isSavedItemWrite);
   // Saving or removing one item twice is still one item.
   const items = (method: WriteOp["method"]) => new Set(saved.filter((op) => op.method === method).map(savedItemKey)).size;
@@ -473,6 +501,62 @@ export async function unsentWork(): Promise<UnsentWork | null> {
     guidance: paths.some((path) => versionsOf(path).some((entry) => !knownVersions.has(entry.snapshotId)) || guidanceChoices(path) !== guidanceChoices(known)),
   };
   return Object.values(work).some(Boolean) ? work : null;
+}
+
+/** A direct write that has no answer yet. */
+interface Sending {
+  account: CareerAccount;
+  op: QueuableOp;
+  /** Its owner is not coming back to this device, or somebody else uses it now. */
+  forget?: boolean;
+}
+let sending: Sending[] = [];
+
+/**
+ * Run a direct write that queues itself when it fails. If its owner has signed
+ * out by then it cannot, and nobody is told: it is put in the owner's queue
+ * instead, for the next time they sign in here.
+ */
+export async function onItsWay<T extends { status: string }>(account: CareerAccount | null, op: QueuableOp, write: () => Promise<T>): Promise<T> {
+  if (!account) return write();
+  const entry: Sending = { account, op };
+  sending.push(entry);
+  savesChanged();
+  let settled = false;
+  try {
+    const result = await write();
+    settled = result.status === "real" || result.status === "pending";
+    return result;
+  } finally {
+    if (!settled && !isCurrentAccount(account)) await keepForOwner(entry).catch(() => undefined);
+    sending = sending.filter((other) => other !== entry);
+    savesChanged();
+  }
+}
+
+interface SignedIn { id?: string; auth_provider?: string }
+const guestIsSignedIn = async () => (await getSavedSessionProfile<SignedIn>())?.auth_provider === "guest";
+
+async function keepForOwner(entry: Sending): Promise<void> {
+  const { account, op } = entry;
+  const heldKey = await account.key;
+  const signedIn = await getSavedSessionProfile<SignedIn>(); // in any tab
+  if (!heldKey || (signedIn?.id && signedIn.id !== account.userId && signedIn.auth_provider !== "guest")) return;
+  await withQueueMutationLock(async () => {
+    // A full sign-out removed the account's key with its queue. The key it has now, if any, is the one to use.
+    const keyName = `${KEY_PREFIX}${account.namespace}`;
+    const stored = IS_WEB ? await AsyncStorage.getItem(keyName) : await SecureStore.getItemAsync(keyName);
+    const encoded = stored ?? (await heldKey.encoded("base64"));
+    const store: QueueStore = { storageKey: `${QUEUE_PREFIX}${account.namespace}`, key: stored ? await AESEncryptionKey.import(stored, "base64") : heldKey };
+    const queue = await loadQueue(store);
+    if (entry.forget) return;
+    if (!stored) {
+      if (IS_WEB) await AsyncStorage.setItem(keyName, encoded);
+      else await SecureStore.setItemAsync(keyName, encoded);
+    }
+    await saveQueue(withEntry(queue, op, account).queue, store);
+  });
+  if (isCurrentAccount(account)) await flushQueue();
 }
 
 /** Cancel an optimistic save before it has reached the server. */
@@ -600,7 +684,7 @@ interface GuidancePayload {
  * The cache only ever holds the account's path. One that is waiting is read from
  * the queue, so it is shown for as long as it waits, however old the cache is.
  */
-const isGuidancePut = (op: WriteOp) => op.endpoint === GUIDANCE_ENDPOINT && op.method === "PUT";
+const isGuidancePut = (op: Pick<WriteOp, "endpoint" | "method">) => op.endpoint === GUIDANCE_ENDPOINT && op.method === "PUT";
 const isWaitingPath = (op: WriteOp) => isGuidancePut(op) && !op.refused;
 const isOwnWaitingPath = (op: WriteOp) => isWaitingPath(op) && (op.ownerUserId ?? activeUserId) === activeUserId;
 

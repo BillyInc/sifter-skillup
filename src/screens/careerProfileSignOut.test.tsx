@@ -34,8 +34,13 @@ jest.mock("@/lib/careerData", () => ({
   },
 }));
 let mockChanged: () => void = () => undefined;
+let mockNotesSent: (left: boolean) => void = () => undefined;
 jest.mock("@/lib/careerCache", () => ({
   ...jest.requireActual("@/lib/careerCache"),
+  onWaitingChanged: (endpoint: string, listener: typeof mockNotesSent) => {
+    if (endpoint === "/api/career/notes") mockNotesSent = listener;
+    return () => undefined;
+  },
   onSavesChanged: (listener: typeof mockChanged) => { mockChanged = listener; return () => undefined; },
 }));
 jest.mock("@/components/account/AvatarPicker", () => () => null);
@@ -75,6 +80,23 @@ it("says it is loading, not \"Start onboarding\", until the starting point is re
   await act(async () => { finish({ userType: "graduate" }); });
   expect(screen.getByText("Update your starting point")).toBeTruthy();
   expect(screen.queryByText("Loading your starting point\u2026")).toBeNull();
+});
+
+it("keeps the newest notes when an earlier answer arrives last", async () => {
+  const note = (id: string) => ({ status: "real", data: [{ id, entityType: "general", entityId: "g", body: `${id} note`, createdAt: "2026-12-01", updatedAt: "2026-12-01" }] });
+  const answers: ((value: unknown) => void)[] = [];
+  (careerData.getAllNotes as jest.Mock)
+    .mockImplementationOnce(() => new Promise((resolve) => answers.push(resolve)))
+    .mockImplementationOnce(() => new Promise((resolve) => answers.push(resolve)));
+  show();
+  await flush();
+  await act(async () => { mockNotesSent(true); });
+  expect(answers).toHaveLength(2);
+  await act(async () => { answers[1](note("second")); });
+  expect(screen.getByText(/second note/)).toBeTruthy();
+  await act(async () => { answers[0](note("first")); });
+  expect(screen.getByText(/second note/)).toBeTruthy();
+  expect(screen.queryByText(/first note/)).toBeNull();
 });
 
 describe("a starting point request that hangs", () => {

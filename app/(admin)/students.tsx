@@ -6,7 +6,7 @@ import { useOrganizationStatus } from "../../src/hooks/useOrganizationStatus";
 import { canManageStudents } from "../../src/lib/adminSeat";
 import { parseStudentsRouteParams, type StudentsTab } from "../../src/lib/provisioningFlow";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { useContext } from "react";
+import { useContext, useEffect, useRef } from "react";
 
 // The consent-aware student area. Individual visibility is still governed by the
 // server-side rule (provisioned-unclaimed OR active consent) — this screen only
@@ -18,22 +18,30 @@ import { useContext } from "react";
 // Back leaves the page instead of stepping through tab switches.
 //
 // A rejected or suspended organisation gets the reason in place of the Add
-// students tab. The Students tab opens as before.
+// students tab. The Students tab opens as before. When the status changes while
+// the form is open, the form stays with what was typed and shows the reason.
 export default function StudentsRoute() {
   const params = useLocalSearchParams<{ mode?: string; tab?: string }>();
   const router = useRouter();
   const { tab, mode, hasMode } = parseStudentsRouteParams(params);
   const profile = useContext(AdminOrganizationContext);
-  const status = useOrganizationStatus(profile, tab);
+  const { status, readAgain } = useOrganizationStatus(profile, tab);
   const onTabChange = (next: StudentsTab) => router.setParams({ tab: next, mode: hasMode ? mode : undefined });
-  if (profile && tab === "add" && profile.organizationType !== "university" && canManageStudents(profile) && isClosedOrganization(status)) {
-    return <ClosedAddStudentsScreen status={status} profile={profile} routeMode={mode} onTabChange={onTabChange} />;
+  const closed = profile && profile.organizationType !== "university" && canManageStudents(profile) && isClosedOrganization(status) ? status : undefined;
+  const formOpen = useRef(false);
+  const formShown = tab === "add" && (!closed || formOpen.current);
+  useEffect(() => { formOpen.current = formShown; }, [formShown]);
+  if (profile && closed && tab === "add" && !formShown) {
+    return <ClosedAddStudentsScreen status={closed} profile={profile} routeMode={mode} onTabChange={onTabChange} />;
   }
   return (
     <StudentProvisioningScreen
       initialMode={mode}
       initialTab={tab}
       onTabChange={onTabChange}
+      closed={closed}
+      role={profile?.role}
+      onRefused={readAgain}
     />
   );
 }
