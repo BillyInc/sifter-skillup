@@ -494,7 +494,7 @@ export default function EducatorOnboarding({
       {/* Step 1: Your organisation */}
       {shownStep === 1 ? (
         <View style={{ gap: Spacing.md }}>
-          <InvitationJoin key={user?.id ?? "anonymous"} user={user} onJoined={openJoined} formBelow={!hold} />
+          <InvitationJoin key={user?.id ?? "anonymous"} user={user} onJoined={openJoined} reasonBelow={hold?.reason} />
           {holdNotice ?? <>
           <Text style={[styles.title, { color: colors.text }]}>
             Your organisation

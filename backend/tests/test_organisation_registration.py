@@ -201,6 +201,24 @@ def test_one_organisation_is_named_whatever_order_they_are_read_in(world, status
         world.tables[SEATS].reverse()
 
 
+def test_organisations_with_one_status_are_named_in_alphabetical_order(world):
+    world.tables["schools"] = [_school("s0", "Zenith School", "rejected"), _school("s1", "Alpha School", "rejected")]
+    world.tables[SEATS] = [_seat("u1", "s0"), _seat("u1", "s1")]
+    assert "The verification of Alpha School was" in _refused(world, lambda: _verify(world))
+
+
+def test_the_official_name_is_used_where_there_is_one(world):
+    _status(world, "rejected")
+    world.tables["schools"][0]["official_name"] = "First School of Lagos"
+    assert "The verification of First School of Lagos was" in _refused(world, lambda: _verify(world))
+
+
+def test_an_unknown_organisation_id_is_looked_up_by_name(world):
+    _status(world, "rejected")
+    assert _verify(world, organizationId="gone", organizationName="First School").json()["success"] is True
+    _refused(world, lambda: _verify(world, organizationId="gone", organizationName="Listed School"))
+
+
 def test_an_old_document_matters_only_while_the_organisation_is_under_review(world):
     _status(world, "claimed")
     _sent(world, ("u1", "rejected"))
@@ -248,6 +266,88 @@ def test_a_waiting_claim_answers_for_its_own_documents(world, by, allowed):
     world.tables[SEATS].append(_seat("partner", "s1"))
     _sent(world, (by, "rejected"), ("u1", "pending"))
     assert _registration(world)["allowed"] is allowed
+
+
+COLLEAGUES = {
+    "still an owner": ("owner", "active"), "an administrator": ("admin", "active"), "left": ("owner", "revoked"),
+    "another role now": ("counsellor", "active"), "a waiting claim": ("educator", "invited"), "no seat": None,
+}
+
+
+@pytest.mark.parametrize("mine", [("owner", "active"), ("educator", "invited")], ids=["my seat", "my waiting claim"])
+@pytest.mark.parametrize("seat", COLLEAGUES.values(), ids=COLLEAGUES)
+def test_an_approved_document_counts_whoever_sent_it(world, seat, mine):
+    _status(world, "pending", *mine)
+    if seat:
+        world.tables[SEATS].append(_seat("colleague", "s1", *seat))
+    _sent(world, ("u1", "rejected"), ("colleague", "approved"), ("u1", "pending"))
+    assert _registration(world) == {"allowed": True, "reason": None, "canSendDocument": False}
+    assert _verify(world).json()["success"] is True
+
+
+@pytest.mark.parametrize("seat", COLLEAGUES.values(), ids=COLLEAGUES)
+def test_a_rejection_after_an_approval_still_holds(world, seat):
+    _status(world, "pending")
+    if seat:
+        world.tables[SEATS].append(_seat("colleague", "s1", *seat))
+    _sent(world, ("colleague", "approved"), ("u1", "rejected"), ("colleague", "pending"))
+    _refused(world, lambda: _verify(world))
+    world.tables["schools"][0]["verification_status"] = "verified"
+    assert _verify(world).json()["success"] is True
+
+
+@pytest.mark.parametrize("first, second, decided, allowed", [
+    ("approved", "rejected", ("2026-03-05", "2026-03-01"), True),
+    ("approved", "rejected", ("2026-03-01", "2026-03-05"), False),
+    ("rejected", "approved", ("2026-03-05", "2026-03-01"), False),
+    ("rejected", "approved", ("2026-03-05", None), False),  # without its own time, the day it was sent
+    ("approved", "rejected", (None, None), False),
+])
+def test_the_last_document_is_the_one_decided_last(world, first, second, decided, allowed):
+    _status(world, "pending")
+    _sent(world, ("u1", first), ("u1", second), ("u1", "pending"))
+    for row, day in zip(world.tables[SENT], decided):
+        row["reviewed_at"] = day
+    for _ in range(2):
+        assert _registration(world)["allowed"] is allowed
+        world.tables[SENT].reverse()  # the order they are read in
+        for i, row in enumerate(world.tables[SENT]):
+            row["id"] = f"d{i}"
+
+
+def test_the_decision_and_its_day_are_asked_for(world, monkeypatch):
+    """The in-memory server answers with whole rows, so the columns are checked here."""
+    asked, matches = [], over_http._matches
+
+    def noting(row, params):
+        if "submitted_by" in row:
+            asked.append(set(dict(params)["select"].split(",")))
+        return matches(row, params)
+
+    monkeypatch.setattr(over_http, "_matches", noting)
+    _status(world, "pending")
+    _sent(world, ("u1", "rejected"))
+    _registration(world)
+    assert asked == [{"submitted_by", "status", "submitted_at", "reviewed_at"}]
+
+
+@pytest.mark.parametrize("sent, allowed", [(("approved", "rejected"), True), (("rejected", "approved"), False)])
+def test_only_this_organisations_documents_are_read(world, sent, allowed):
+    _status(world, "pending")
+    _sent(world, ("u1", sent[0]), ("u1", sent[1]))
+    world.tables[SENT][1]["school_id"] = "good"
+    assert _registration(world)["allowed"] is allowed
+
+
+@pytest.mark.parametrize("mine, said", [
+    (("owner", "active"), "The last document the Sifter team decided on for First School was not accepted"),
+    (("educator", "invited"),
+     "The last document you sent that the Sifter team decided on for First School was not accepted"),
+])
+def test_the_reason_says_which_documents_were_looked_at(world, mine, said):
+    _status(world, "pending", *mine)
+    _sent(world, ("u1", "rejected"), ("u1", "pending"))
+    assert _refused(world, lambda: _verify(world)).startswith(said)
 
 
 def test_a_document_can_still_be_sent_for_the_first_organisation(world):

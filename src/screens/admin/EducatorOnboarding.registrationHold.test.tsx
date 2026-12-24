@@ -36,6 +36,7 @@ let mockToken = "";
 let mockStep = 1;
 let mockAnswer: Answer | null = null;
 let mockVerify: () => object;
+let mockRefusal = "";
 let mockWait: Promise<void> | null = null;
 const mockSeen: { path: string; auth?: string }[] = [];
 jest.mock("@/lib/api", () => {
@@ -50,6 +51,7 @@ jest.mock("@/lib/api", () => {
     if (path.endsWith("/invitations/open")) {
       return { emailProof: "proof", invitations: [{ id: "i1", organizationName: "Hope College", organizationType: "secondary_school", role: "counsellor", expiresAt: null }] };
     }
+    if (path.endsWith("/accept")) throw new Error(mockRefusal);
     if (path.includes("onboarding-draft") && (opts.method ?? "GET") === "GET") {
       return {
         mode: "educator", choice: "educator", step: mockStep, updatedAt: "2026-01-01T00:00:00.000Z",
@@ -112,6 +114,21 @@ it.each([[HELD, 0], [OPEN, 1]])("points from an invitation to the form below onl
   expect(button("Join Hope College")).toBeTruthy();
   expect(screen.queryAllByText(/Set up a different organisation below/)).toHaveLength(lines);
 });
+
+it.each([[HELD, REASON, 1], [HELD, "Something else.", 0], [OPEN, REASON, 0]])(
+  "shows the reason an invitation was refused once (%#)",
+  async (answer, said, pointers) => {
+    mockRefusal = said;
+    await open(1, answer);
+    await press("Email me a code");
+    fireEvent.changeText(screen.getByLabelText("Code from the email"), "123456");
+    await press("Show my invitations");
+    expect(screen.queryByText(/The reason is below/)).toBeNull();
+    await press("Join Hope College");
+    expect(screen.getAllByText(said)).toHaveLength(1);
+    expect(screen.queryAllByText("This invitation cannot be accepted yet. The reason is below.")).toHaveLength(pointers);
+  },
+);
 
 it("offers Verification only where a document helps", async () => {
   await open(1, { ...HELD, canSendDocument: false });
@@ -222,4 +239,34 @@ it("asks with this account's session and never another's", async () => {
   await open(1, HELD);
   expect(asked()).toHaveLength(1);
   expect(screen.queryByText(REASON)).toBeNull();
+});
+
+it("ignores an earlier answer that arrives after a later one", async () => {
+  let arrive = () => {};
+  mockWait = new Promise((resolve) => { arrive = resolve; });
+  await open(4, OPEN);
+  mockWait = null;
+  await press("Send my claim");
+  expect(screen.getByTestId("registration-hold")).toBeTruthy();
+  mockAnswer = OPEN;
+  arrive();
+  await settle();
+  expect(screen.getByTestId("registration-hold")).toBeTruthy();
+});
+
+it("drops the answer when another account signs in", async () => {
+  await open(1, HELD);
+  expect(screen.getByText(REASON)).toBeTruthy();
+  mockAccount = { ...ADMIN, id: "u2" };
+  mockToken = jwt("u2");
+  mockAnswer = null;
+  screen.rerender(<EducatorOnboarding />);
+  await settle();
+  expect(screen.queryByText(REASON)).toBeNull();
+});
+
+it("does not use an answer that does not say whether it is allowed", async () => {
+  await open(1, { reason: REASON, canSendDocument: true } as Answer);
+  expect(screen.queryByText(REASON)).toBeNull();
+  expect(screen.getByText("Your organisation")).toBeTruthy();
 });

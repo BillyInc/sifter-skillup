@@ -407,6 +407,7 @@ def test_only_the_points_module_pays_points():
     'user["points"] += 50', "user.points += 50", 'user["points"] -= -50', "user.points = 5",
     'user["points"]: int = 5', 'user["points"], x = 5, 1',
     'user.setdefault("points", 1000)', 'setattr(user, "points", 5)', 'user.__setitem__("points", 5)',
+    'object.__setattr__(user, "points", 5)',
 ])
 def test_a_new_place_that_pays_points_is_noticed(line):
     assert _pays_itself(line) == [1]
@@ -415,6 +416,7 @@ def test_a_new_place_that_pays_points_is_noticed(line):
 @pytest.mark.parametrize("line", [
     'user["points"] = 0', 'user.setdefault("points", 0)', 'user.setdefault("points", starting_points())',
     'user["score"] += 50', "points += 50", 'setattr(user, "score", 5)', 'shown = user["points"]',
+    'user["points"]: int', 'user.setdefault("points")',
 ])
 def test_other_lines_are_left_alone(line):
     assert _pays_itself(line) == []

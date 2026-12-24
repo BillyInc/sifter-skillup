@@ -65,8 +65,12 @@ class RegistrationHold:
         if self.status == "suspended":
             return f"{name} is suspended, {UNTIL_CLEARED}. Message the Sifter team to ask what to do next."
         if self.status == "pending":
+            document = (
+                "The last document the Sifter team decided on" if self.speaks_for_it
+                else "The last document you sent that the Sifter team decided on"
+            )
             return (
-                f"The last document the Sifter team decided on for {name} was not accepted, and {name} is under review, "
+                f"{document} for {name} was not accepted, and {name} is under review, "
                 f"{UNTIL_CLEARED}. You can message the Sifter team to ask about it."
             )
         following = (
@@ -88,8 +92,10 @@ def _owner_level(seat: dict) -> bool:
 def _rejected_before(svc, school_id: str, user_id: str, claimant: bool) -> bool:
     """Whether the last document the Sifter team decided on for this organisation was rejected.
 
-    Read for an organisation under review. Only documents from the people who
-    speak for it now count, or for a waiting claim, that person's own.
+    Read for an organisation under review. An approval is the organisation's
+    own, whoever sent the document and whatever their seat is now. A rejection
+    counts when it was sent by someone who speaks for the organisation now, or
+    for a waiting claim, by that person. The last one is the one decided last.
     """
     senders = {user_id}
     if not claimant:
@@ -97,15 +103,16 @@ def _rejected_before(svc, school_id: str, user_id: str, claimant: bool) -> bool:
         senders |= {m["user_id"] for m in members if _owner_level(m) and m.get("seat_status") != "invited"}
     sent = (
         svc.table("institution_verification_submissions")
-        .select("submitted_by, status, submitted_at")
+        .select("submitted_by, status, submitted_at, reviewed_at")
         .eq("school_id", school_id)
         .in_("status", ["approved", "rejected"])
         .execute()
         .data
         or []
     )
-    decided = [s for s in sent if s.get("submitted_by") in senders]
-    return bool(decided) and max(decided, key=lambda s: str(s.get("submitted_at") or ""))["status"] == "rejected"
+    counted = [s for s in sent if s["status"] == "approved" or s.get("submitted_by") in senders]
+    last = max(counted, key=lambda s: str(s.get("reviewed_at") or s.get("submitted_at") or ""), default=None)
+    return last is not None and last["status"] == "rejected"
 
 
 def registration_hold(svc, user_id: str, *, apart_from: Optional[str] = None) -> Optional[RegistrationHold]:
