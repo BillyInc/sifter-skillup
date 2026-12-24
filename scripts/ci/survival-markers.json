@@ -616,15 +616,5 @@
     "contains": "return whileUnanswered({ endpoint: \"/api/career/notes\"",
     "minCount": 2,
     "why": "sign-out names an edited or deleted note until the account has answered"
-  },
-  {
-    "file": "src/lib/api.ts",
-    "contains": "throw Object.assign(new TypeError(CANNOT_REACH), { cause: error });",
-    "why": "a dropped connection is said in the app's own words, not the browser's"
-  },
-  {
-    "file": "src/components/careerIntelligence/SearchComponents.tsx",
-    "contains": "if (readerScrolls.current) Keyboard.dismiss();",
-    "why": "typing a search does not lose the field when the results get shorter"
   }
 ]
