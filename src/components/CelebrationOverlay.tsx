@@ -28,6 +28,7 @@ import {
   Shadow,
   AnimPreset,
 } from '../theme';
+import { streaksEnabled } from '../lib/streaks';
 
 // ─── Types ─────────────────────────────────────────────────────────────────────
 
@@ -209,18 +210,22 @@ export default function CelebrationOverlay({
   const cardAlpha      = useRef(new Animated.Value(0)).current;
 
   // Lesson completion uses copy only; no legacy mascot mark is injected.
-  const copy = type === 'lesson' ? { ...EVENT_COPY[type], emoji: '' } : EVENT_COPY[type];
+  const copy = type === 'lesson'
+    ? { ...EVENT_COPY[type], emoji: '', ...(streaksEnabled() ? null : { sub: 'Nice work.' }) }
+    : EVENT_COPY[type];
+  // Streaks are paused: a streak milestone is not celebrated at all.
+  const open = visible && (type !== 'streak' || streaksEnabled());
 
   // Auto-dismiss timer
   useEffect(() => {
-    if (!visible) return;
+    if (!open) return;
     const t = setTimeout(onDismiss, autoDismissMs);
     return () => clearTimeout(t);
-  }, [autoDismissMs, onDismiss, visible]);
+  }, [autoDismissMs, onDismiss, open]);
 
   // Entrance animation
   useEffect(() => {
-    if (!visible) return;
+    if (!open) return;
     containerScale.setValue(0.9);
     containerAlpha.setValue(0);
     cardScale.setValue(0.7);
@@ -235,14 +240,14 @@ export default function CelebrationOverlay({
         Animated.timing(cardAlpha, { toValue: 1, duration: 200, useNativeDriver: true }),
       ]),
     ]).start();
-  }, [cardAlpha, cardScale, containerAlpha, containerScale, visible]);
+  }, [cardAlpha, cardScale, containerAlpha, containerScale, open]);
 
   const confettiItems = useMemo(() =>
     Array.from({ length: NUM_CONFETTI }, (_, i) => ({ id: i, delay: i * 60 })),
     [],
   );
 
-  if (!visible) return null;
+  if (!open) return null;
 
   return (
     <Modal
@@ -292,7 +297,7 @@ export default function CelebrationOverlay({
           <Text style={[styles.sub, { color: colors.textSoft }]}>{copy.sub}</Text>
 
           {/* Streak badge */}
-          {streak && streak > 0 && (
+          {streaksEnabled() && streak && streak > 0 && (
             <View style={[styles.streakRow, { backgroundColor: colors.orangeSoft }]}>
               <Text style={[styles.streakText, { color: colors.orange }]}>
                 🔥 {streak}-day streak

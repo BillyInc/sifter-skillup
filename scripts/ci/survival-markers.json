@@ -499,6 +499,16 @@
     "why": "own rows go through the server client, limited to the signed-in person"
   },
   {
+    "file": "backend/services/streaks.py",
+    "contains": "return settings.STREAKS_ENABLED is True",
+    "why": "daily streaks and their points stay paused until the server setting is turned on"
+  },
+  {
+    "file": "src/lib/streaks.ts",
+    "contains": "return featureFlags.learningGameEnabled === true;",
+    "why": "the app shows, records and queues no streak while the learning game is off"
+  },
+  {
     "file": "backend/data_files.py",
     "contains": "def read_json(",
     "why": "run-time data files are read packed or plain, beside or inside the backend folder"

@@ -22,6 +22,7 @@ import {
 } from '../theme';
 import { xpEngine }     from '../lib/XPEngine';
 import { streakEngine }  from '../lib/StreakEngine';
+import { streaksEnabled } from '../lib/streaks';
 
 // ─── Hook ─────────────────────────────────────────────────────────────────────
 
@@ -194,11 +195,15 @@ export default function Sidebar() {
           <Text style={[styles.statPillValue, { color: colors.accent }]}>{xpTotal}</Text>
           <Text style={[styles.statPillLabel, { color: colors.textMuted }]}>XP</Text>
         </View>
-        <View style={[styles.statPillDivider, { backgroundColor: colors.border }]} />
-        <View style={styles.statPillItem}>
-          <Text style={[styles.statPillValue, { color: colors.orange }]}>{streak}🔥</Text>
-          <Text style={[styles.statPillLabel, { color: colors.textMuted }]}>Streak</Text>
-        </View>
+        {streaksEnabled() ? (
+          <>
+            <View style={[styles.statPillDivider, { backgroundColor: colors.border }]} />
+            <View style={styles.statPillItem}>
+              <Text style={[styles.statPillValue, { color: colors.orange }]}>{streak}🔥</Text>
+              <Text style={[styles.statPillLabel, { color: colors.textMuted }]}>Streak</Text>
+            </View>
+          </>
+        ) : null}
       </View>
 
       {/* ── Main nav ── */}

@@ -17,6 +17,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import NetInfo from '@react-native-community/netinfo';
 import { AppState } from 'react-native';
 import { getSavedSessionProfile } from './sessionProfile';
+import { isPausedStreakWrite } from './streaks';
 import { tokenSubject } from './tokenSubject';
 import { publishWriteRefusal, publishWriteSettled, releaseAllWriteWatchers } from './writeRefusals';
 
@@ -130,7 +131,7 @@ type SyncListener = (status: 'syncing' | 'idle' | 'failed') => void;
 
 export type EnqueueResult =
   | { queued: true; id: string }
-  | { queued: false; reason: 'no_profile' | 'invalid_body' | 'storage_failed' };
+  | { queued: false; reason: 'no_profile' | 'invalid_body' | 'storage_failed' | 'paused' };
 
 /** How long a write may sit waiting for a fresh sign-in after a 401. */
 export const AUTH_HOLD_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
@@ -326,6 +327,7 @@ export class OfflineQueueManager {
    */
   async init() {
     await this._ensureLoaded();
+    await this._dropPausedStreaks();
     if (!this.unsubscribeNetInfo) this._startNetworkWatcher();
     if (!this.unsubscribeForeground) this._startForegroundWatcher();
     void this._trySync();
@@ -338,6 +340,7 @@ export class OfflineQueueManager {
       maxAttempts?: number;
     },
   ): Promise<EnqueueResult> {
+    if (isPausedStreakWrite(item.endpoint)) return { queued: false, reason: 'paused' };
     await this._ensureLoaded();
     // A body that cannot be serialised can never be sent, and persisting it
     // would make every later save of the whole queue fail.
@@ -558,6 +561,7 @@ export class OfflineQueueManager {
     // Another tab may have enqueued, sent or dropped items since this tab
     // last looked at storage.
     await this._mergeFromStorage(epoch);
+    await this._dropPausedStreaks(epoch);
     if (this.queue.length === 0) return;
     this._notify('syncing');
     let consecutive401 = 0;
@@ -812,6 +816,14 @@ export class OfflineQueueManager {
     item.nextAttemptAt = new Date(
       Date.now() + Math.max(retryDelayMs(count, retryAfter), minDelayMs),
     ).toISOString();
+  }
+
+  /** Forget streak changes queued before streaks were paused; the rest of the queue carries on. */
+  private async _dropPausedStreaks(epoch: number = this.epoch) {
+    const paused = this.queue.filter(i => isPausedStreakWrite(i.endpoint));
+    if (paused.length === 0) return;
+    for (const item of paused) this._remove(item, 'dropped');
+    await this._saveQueue(epoch);
   }
 
   /** Drop writes owned by other accounts that have waited too long. */

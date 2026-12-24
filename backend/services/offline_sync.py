@@ -41,6 +41,7 @@ from models import (
     QueuePriority, ResponseModel, SyncItemResult, SyncStatus,
 )
 from config import settings
+from services.streaks import is_paused_streak_event, paused_streak_answer, streaks_enabled
 
 router = APIRouter(prefix="/api/sync", tags=["offline-sync"])
 
@@ -82,6 +83,8 @@ def _requested_xp(item: Any) -> int:
     client cannot inflate the running total by claiming a huge xp_amount.
     """
     if item.endpoint == "/api/game/xp-event":
+        if isinstance(item.body, dict) and is_paused_streak_event(item.body.get("event_type")):
+            return 0  # Pays nothing, so it must not use up the batch's allowance.
         try:
             requested = int(item.body.get("xp_amount", 0))
         except (AttributeError, TypeError, ValueError):
@@ -452,6 +455,10 @@ async def _handle_streak_check(body: Dict[str, Any], user: dict, ctx: Dict[str, 
     old select-points → add → update read-modify-write, which both bypassed the
     XP caps and lost concurrent point updates.
     """
+    if not streaks_enabled():
+        # Accepted, so the app forgets the item, and nothing is changed or paid.
+        return {**paused_streak_answer(user), "advanced": False, "capped": False}
+
     user_id  = user["id"]
     endpoint = ctx.get("endpoint", "/api/users/streak")
 
@@ -518,6 +525,8 @@ async def _handle_xp_event(body: Dict[str, Any], user: dict, ctx: Dict[str, Any]
     this function (e.g. the xp_events insert below) is recognised as a
     duplicate and pays nothing — the old two-statement version re-granted.
     """
+    if is_paused_streak_event(body.get("event_type")):
+        return {"awarded": 0}
     user_id = user["id"]
     try:
         xp_request = int(body.get("xp_amount", 0))

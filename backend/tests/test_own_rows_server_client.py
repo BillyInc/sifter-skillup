@@ -10,6 +10,7 @@ from types import SimpleNamespace
 import pytest
 
 import main  # noqa: F401  (every route module is loaded before its database is replaced)
+from config import settings
 from legal_versions import CURRENT_PRIVACY_VERSION, CURRENT_TERMS_VERSION
 
 PREFS = {"push": False, "email": False, "hourLocal": 8}
@@ -94,7 +95,9 @@ def _person(user_id):
 
 
 @pytest.fixture
-def tables(mock_db):
+def tables(mock_db, monkeypatch):
+    # The streak write is checked here too, so streaks are switched on (they are paused by default).
+    monkeypatch.setattr(settings, "STREAKS_ENABLED", True)
     data = {
         "users": [_person(ME), _person(OTHER)],
         "game_states": [{"user_id": OTHER, "state": {"board": "theirs"}}],
