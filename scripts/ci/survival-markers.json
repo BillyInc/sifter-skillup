@@ -462,5 +462,25 @@
     "file": "src/screens/CareerProfileScreen.tsx",
     "contains": "useSignOutWarning(",
     "why": "#467: the profile page asks before signing out with unsent changes"
+  },
+  {
+    "file": "src/screens/MySchoolScreen.tsx",
+    "contains": "WHAT_JS_SHARING_SHOWS",
+    "why": "sharing text for a JS student names the student list line, not the saved path or report"
+  },
+  {
+    "file": "src/screens/careerIntelligence/AdmissionBrowseScreen.tsx",
+    "contains": "gradesForLearner",
+    "why": "grades typed while guiding a student stay out of the signed-in account"
+  },
+  {
+    "file": "backend/services/provisioning_reconcile.py",
+    "contains": "def _keeps_js_stage(",
+    "why": "a recorded JS stage is changed by a secondary school only"
+  },
+  {
+    "file": "src/screens/CareerProfileScreen.tsx",
+    "contains": "organisationPlace",
+    "why": "the profile offers a starting point to someone with no place in an organisation"
   }
 ]

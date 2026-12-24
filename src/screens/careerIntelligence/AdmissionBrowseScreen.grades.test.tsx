@@ -50,10 +50,6 @@ jest.mock("@/components/onboarding/OlevelGradePicker", () => ({
 }));
 jest.mock("@/hooks/useBrowseScroll", () => ({ useBrowseScroll: () => ({ ref: { current: null }, onScroll: () => {}, onContentSizeChange: () => {}, onLayout: () => {} }) }));
 jest.mock("@/lib/exploreNav", () => ({ useExploreNav: () => ({ programme: jest.fn() }) }));
-jest.mock("@/lib/adminLearnerAudience", () => ({
-  adminLearnerAudienceForOrg: () => null,
-  learnerStageLabel: () => "",
-}));
 jest.mock("@expo/vector-icons", () => ({ Feather: () => null }));
 
 import AdmissionBrowseScreen from "./AdmissionBrowseScreen";
@@ -369,4 +365,54 @@ it("grades entered by one account are not shown to the next", async () => {
   await flush();
   await flush();
   expect(shown()).toEqual({});
+});
+
+describe("an administrator who guides a student", () => {
+  const NOTE = "Grades entered here are the student's. They are used for this check only and are not saved, so enter them again next time.";
+  const guided = (id?: string) => ({
+    mode: "subjects", exam_type: "olevel", user_type: "jamb", olevel_subjects: mockAll.join(","),
+    admin: "1", admin_type: "tutorial_centre", class_name: "jamb",
+    ...(id ? { guidance_student_id: id, guidance_target: "authorised_student" } : { guidance_target: "self" }),
+  });
+  const openFor = async (id?: string) => {
+    mockParams = guided(id);
+    const ui = render(<AdmissionBrowseScreen />);
+    await flush();
+    await flush();
+    return ui;
+  };
+  const gradeCalls = () => harness.seen.filter((r) => r.path.includes("subject-grades") || r.path.includes("starting-point"));
+
+  it.each([["a student", "s1"], ["someone without an account", undefined]])("for %s: the check uses the typed grades, and the administrator's own are not read or changed", async (_who, id) => {
+    saved({ Biology: "B3" });
+    await openFor(id);
+    expect(gradeCalls()).toEqual([]);
+    expect(shown()).toEqual({});
+    expect(screen.getByText(NOTE)).toBeTruthy();
+    await edit({ Mathematics: "A1" });
+    expect(await cont()).toEqual([]);
+    expect(harness.seen.some((r) => r.path.includes("by-subjects") && r.body.includes("A1"))).toBe(true);
+    expect(gradeCalls()).toEqual([]);
+    await edit({});
+    expect(await cont()).toEqual([]);
+    // No grade is removed from anywhere, so none is announced.
+    await edit({ Biology: "B3", Mathematics: "A1" });
+    await tap("subjects-other");
+    expect(notice()).toBeNull();
+  });
+
+  it("the next student starts without the last one's grades", async () => {
+    const ui = await openFor("s1");
+    await edit({ Mathematics: "A1" });
+    expect(shown()).toEqual({ Mathematics: "A1" });
+    mockParams = guided("s2");
+    ui.rerender(<AdmissionBrowseScreen />);
+    await flush();
+    expect(shown()).toEqual({});
+  });
+
+  it("a student's own page has no such note", async () => {
+    await open();
+    expect(screen.queryByText(NOTE)).toBeNull();
+  });
 });

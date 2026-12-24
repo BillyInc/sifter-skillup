@@ -398,6 +398,31 @@ def test_the_stage_given_at_sign_up_is_the_students_own(fake, as_user, own, ss_c
     assert _get(as_user, "guidance-path", school).status_code == (200 if opens else 403)
 
 
+@pytest.mark.parametrize("record", [
+    {"student_class": "JS2"}, {"student_class": "JSS 3 Gold"}, {"settings": {"provisionedUserType": "js1"}}, "js3",
+])
+@pytest.mark.parametrize("kind, changes", [
+    ("tutorial_centre", False), ("university", False), (None, False), ("", False), ("secondary_school", True),
+])
+def test_a_recorded_js_stage_is_changed_by_a_secondary_school_only(fake, as_user, monkeypatch, kind, changes, record):  # noqa: F811
+    """What the school is told it transferred is its own card, whatever the student had."""
+    next(row for row in fake.tables["schools"] if row["id"] == SCHOOL)["institution_type"] = kind
+    me = next(u for u in fake.tables["users"] if u["id"] == ME)
+    if record == "js3":
+        _signed_up_as(fake, record)
+    else:
+        me.update(copy.deepcopy(record))
+    before = (me.get("student_class"), me.get("stream"), me["settings"].get("provisionedUserType"))
+    told = []
+    merge = provisioning.merge_provisioned_into_student
+    monkeypatch.setattr(provisioning, "merge_provisioned_into_student", lambda **k: told.append(merge(**k)))
+    _card(fake, label="SS 2 Gold", stage="ss2")
+    _claim(as_user)
+    after = (me.get("student_class"), me.get("stream"), me["settings"].get("provisionedUserType"))
+    assert after == (("SS 2 Gold", "science", None if record == "js3" else "ss2") if changes else before)
+    assert told[0]["transferred_fields"] == ["stream", "student_class"]
+
+
 @pytest.mark.parametrize("school, asked", [(CENTRE, 1), (SCHOOL, 2)])
 def test_only_a_secondary_school_asks_a_js_student_to_share(fake, as_user, school, asked):  # noqa: F811
     _signed_up_as(fake, "js1")

@@ -37,6 +37,8 @@ import { careerData } from "@/lib/careerData";
 import { studentAccountApi } from "@/lib/provisioningData";
 import { normaliseClaimCode } from "@/lib/claimLink";
 import { checkedWriteHeaders } from "@/lib/onboardingDraft";
+import { isJsUserType } from "@/lib/juniorSecondary";
+import { readStartingPoint } from "@/lib/startingPoint";
 import { useAuth } from "@/hooks/useAuth";
 import type { StudentConsentRequest } from "@/types/institution";
 
@@ -44,7 +46,15 @@ import type { StudentConsentRequest } from "@/types/institution";
 const WHAT_SHARING_SHOWS =
   "your whole saved path and your career report: your current route, your saved versions and the routes kept automatically, including guidance kept from another school.";
 
-type LinkedSchool = { schoolId: string; schoolName?: string };
+// The same for a JS student: one line of the list. The recorded class decides, as on the server.
+const WHAT_JS_SHARING_SHOWS =
+  "you on its student list: your name, the class a school recorded for you and whether career guidance is saved for you. It can open your saved path and career report only once a school records you in SS1, SS2 or SS3.";
+
+// The server names a JS student to no other organisation, whatever was shared.
+const JS_RULE = "Only a secondary school can see a JS1, JS2 or JS3 student by name, and only on its student list.";
+
+/** `institutionType` is null when none is recorded, and undefined until the list is read. */
+type LinkedSchool = { schoolId: string; schoolName?: string; institutionType?: string | null };
 type Sharing = "shared" | "private";
 
 const withSchool = (schools: LinkedSchool[], school: LinkedSchool) =>
@@ -123,6 +133,24 @@ export default function MySchoolScreen() {
   /** False once someone else is signed in: a late answer is not theirs. */
   const stillHere = useCallback(() => currentUserId.current === userId, [userId]);
 
+  // Whether this is a JS student; undefined while that is not known.
+  const [reader, setReader] = useState<{ userId?: string; js?: boolean }>({});
+  const isJs = reader.userId === userId ? reader.js : undefined;
+  const loadReader = useCallback(async () => {
+    if (!userId || isGuest) return;
+    const { profile, answered, schoolRecord } = await readStartingPoint(userId);
+    const stage = profile?.userType ?? schoolRecord?.stage;
+    if (stillHere()) setReader({ userId, js: stage || answered ? isJsUserType(stage) : undefined });
+  }, [userId, isGuest, stillHere]);
+  /** What sharing gives this school, and what the page says once it is on. `shares` is false when that is nothing. */
+  const sharingWith = (school?: LinkedSchool): { shares: boolean; shows: string; on: string } => {
+    const type = school?.institutionType;
+    if (isJs === false) return { shares: true, shows: WHAT_SHARING_SHOWS, on: "Sharing is on. Your school can see your progress." };
+    if (!isJs) return { shares: true, shows: `${WHAT_SHARING_SHOWS} ${JS_RULE}`, on: "Sharing is on." };
+    if (type === undefined) return { shares: true, shows: `${WHAT_JS_SHARING_SHOWS} ${JS_RULE}`, on: "Sharing is on." };
+    return { shares: type === "secondary_school", shows: WHAT_JS_SHARING_SHOWS, on: "Sharing is on. Your school can see you on its student list." };
+  };
+
   const loadConsentRequests = useCallback(async () => {
     // The privacy migration may not be deployed yet; other school actions
     // remain available while the invitation list is empty.
@@ -139,7 +167,7 @@ export default function MySchoolScreen() {
     if (!stillHere() || load !== newestLoad.current) return;
     const linked = state?.status === "real" ? state.data : null;
     setSchoolsErr(!linked);
-    if (linked) setSchools(linked.filter((s) => s.schoolId).map((s) => ({ schoolId: s.schoolId, schoolName: s.schoolName ?? undefined })));
+    if (linked) setSchools(linked.filter((s) => s.schoolId).map((s) => ({ schoolId: s.schoolId, schoolName: s.schoolName ?? undefined, institutionType: s.institutionType ?? null })));
   }, [userId, isGuest, stillHere]);
 
   // This page stays mounted when someone else signs in: start from nothing.
@@ -156,7 +184,8 @@ export default function MySchoolScreen() {
     useCallback(() => {
       void loadConsentRequests();
       void loadSchools();
-    }, [loadConsentRequests, loadSchools]),
+      void loadReader();
+    }, [loadConsentRequests, loadSchools, loadReader]),
   );
 
   const doClaim = useCallback(async () => {
@@ -298,7 +327,9 @@ export default function MySchoolScreen() {
             <Text style={[styles.cardBody, { color: colors.textRole.muted }, CompassFonts.body]}>
               A school can ask to follow your progress, but it cannot see your individual account until you choose. Your account stays available even when you keep it private.
             </Text>
-            {consentRequests.map((item) => (
+            {consentRequests.map((item) => {
+              const { shares, shows } = sharingWith(schools.find((s) => s.schoolId === item.schoolId));
+              return (
               <View key={item.id} style={[styles.consentBox, { borderColor: colors.borderRole.subtle, backgroundColor: colors.surface.subtle }]}>
                 <Text style={[styles.consentTitle, { color: colors.textRole.primary }, CompassFonts.bodyBold]}>{item.schoolName ?? "Your school"}</Text>
                 {item.schoolAddress ? <Text style={[styles.cardBody, { color: colors.textRole.muted }, CompassFonts.body]}>{item.schoolAddress}</Text> : null}
@@ -306,19 +337,20 @@ export default function MySchoolScreen() {
                   Requested access: {item.scope === "progress" ? "career progress" : item.scope === "full" ? "progress and contact" : "contact"}.
                 </Text>
                 {item.scope !== "contact" ? <Text style={[styles.cardBody, { color: colors.textRole.muted }, CompassFonts.body]}>
-                  Share lets it see {WHAT_SHARING_SHOWS}
+                  {shares ? `Share lets it see ${shows}` : JS_RULE}
                 </Text> : null}
                 {item.message ? <Text style={[styles.cardBody, { color: colors.textRole.primary }, CompassFonts.body]}>{item.message}</Text> : null}
                 <View style={{ flexDirection: "row", gap: Spacing.sm }}>
-                  <TouchableOpacity onPress={() => void respondToRequest(item, "grant")} disabled={requestBusy === item.id} style={[styles.choice, { borderColor: colors.borderRole.subtle, backgroundColor: colors.textRole.primary, opacity: requestBusy === item.id ? 0.6 : 1 }]}>
+                  {!shares ? null : <TouchableOpacity onPress={() => void respondToRequest(item, "grant")} disabled={requestBusy === item.id} style={[styles.choice, { borderColor: colors.borderRole.subtle, backgroundColor: colors.textRole.primary, opacity: requestBusy === item.id ? 0.6 : 1 }]}>
                     <Text style={[styles.choiceText, { color: colors.textRole.inverse }, CompassFonts.bodyBold]}>Share</Text>
-                  </TouchableOpacity>
+                  </TouchableOpacity>}
                   <TouchableOpacity onPress={() => void respondToRequest(item, "decline")} disabled={requestBusy === item.id} style={[styles.choice, { borderColor: colors.borderRole.subtle, opacity: requestBusy === item.id ? 0.6 : 1 }]}>
                     <Text style={[styles.choiceText, { color: colors.textRole.primary }, CompassFonts.bodyBold]}>Keep private</Text>
                   </TouchableOpacity>
                 </View>
               </View>
-            ))}
+              );
+            })}
             {requestErr ? <Text style={[styles.err, { color: colors.accentRole.danger }]}>{requestErr}</Text> : null}
           </View>
         ) : null}
@@ -398,6 +430,7 @@ export default function MySchoolScreen() {
           {schools.map((school) => {
             const name = school.schoolName ?? "your school";
             const choice = sharing[school.schoolId];
+            const { shares, shows, on } = sharingWith(school);
             return (
               <View key={school.schoolId} style={{ gap: Spacing.md }}>
                 <Text style={[styles.cardBody, { color: colors.textRole.primary }, CompassFonts.body]}>
@@ -405,19 +438,19 @@ export default function MySchoolScreen() {
                 </Text>
                 <View style={[styles.consentBox, { borderColor: colors.borderRole.subtle, backgroundColor: colors.surface.subtle }]}>
                   <Text style={[styles.consentTitle, { color: colors.textRole.primary }, CompassFonts.bodyBold]}>
-                    Share your individual progress with {name}?
+                    {!shares ? `Your progress and ${name}` : isJs ? `Let ${name} see you on its student list?` : `Share your individual progress with ${name}?`}
                   </Text>
                   <Text style={[styles.cardBody, { color: colors.textRole.muted }, CompassFonts.body]}>
-                    This lets {name} see {WHAT_SHARING_SHOWS} You can turn it off anytime.
+                    {shares ? `This lets ${name} see ${shows} You can turn it off anytime.` : JS_RULE}
                   </Text>
                   <View style={{ flexDirection: "row", gap: Spacing.sm }}>
-                    {([[true, "shared", "Share"], [false, "private", "Keep private"]] as const).map(([share, value, label]) => (
+                    {([[true, "shared", "Share"], [false, "private", "Keep private"]] as const).filter(([share]) => !share || shares).map(([share, value, label]) => (
                       <TouchableOpacity
                         key={value}
                         onPress={() => void setConsent(school.schoolId, share)}
                         disabled={consentBusy !== null}
                         accessibilityRole="button"
-                        accessibilityLabel={share ? `Share my progress with ${name}` : `Keep private from ${name}`}
+                        accessibilityLabel={share ? `Share ${isJs ? "" : "my progress "}with ${name}` : `Keep private from ${name}`}
                         accessibilityState={{ selected: choice === value, disabled: consentBusy !== null }}
                         style={[
                           styles.choice,
@@ -438,8 +471,10 @@ export default function MySchoolScreen() {
                     <Text accessibilityRole="alert" style={[styles.err, { color: colors.accentRole.danger }]}>That did not go through. Please try again.</Text>
                   ) : null}
                   <Text style={[styles.consentStatus, { color: colors.textRole.muted }, CompassFonts.bodyMedium]}>
-                    {choice === "shared"
-                      ? "Sharing is on. Your school can see your progress."
+                    {!shares && choice !== "private"
+                      ? `${name} only sees anonymous totals. If you shared before, press Keep private to end that.`
+                      : choice === "shared"
+                      ? on
                       : choice === "private"
                         ? "Private. Your school only sees anonymous totals."
                         : "If you shared before, it stays on until you press Keep private. If you never shared, your school only sees anonymous totals."}

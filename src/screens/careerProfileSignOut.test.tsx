@@ -39,6 +39,7 @@ jest.mock("@/screens/PrivacyScreen", () => () => null);
 
 import CareerProfileScreen, { STARTING_POINT_SLOW_MS } from "./CareerProfileScreen";
 import { getStartingPoint } from "@/lib/startingPoint";
+import { getEducatorProfile } from "@/lib/educatorProfile";
 
 beforeEach(() => { mockUser = account; mockReplace.mockClear(); mockSignOut.mockReset().mockResolvedValue(undefined); });
 
@@ -124,6 +125,9 @@ it("lets a guest end the guest session", async () => {
 
 describe("an administrator's profile", () => {
   const link = () => screen.getByRole("button", { name: "Join or set up an organisation" });
+  const seat = getEducatorProfile as jest.Mock;
+  beforeEach(() => seat.mockResolvedValue({ organizationId: "o1" }));
+  afterEach(() => seat.mockResolvedValue(null));
 
   it.each(["educator", "institution_admin"])("offers %s no starting point, and keeps the way to add an organisation", async (account_type) => {
     mockUser = { ...account, account_type };
@@ -144,6 +148,44 @@ describe("an administrator's profile", () => {
     await flush();
     expect(screen.queryByText("Update your starting point")).toBeNull();
     expect(link()).toBeTruthy();
+  });
+
+  it("someone with no place in an organisation is told they can choose a starting point", async () => {
+    seat.mockResolvedValue(null);
+    mockUser = { ...account, account_type: "institution_admin" };
+    show();
+    await flush();
+    expect(screen.getByText("You have no active place in an organisation at the moment. You can choose a student starting point, or join or set up an organisation.")).toBeTruthy();
+    expect(screen.queryByText(/Starting points are for student accounts|organisation account/)).toBeNull();
+    mockPush.mockClear();
+    fireEvent.press(screen.getByRole("button", { name: "Choose a starting point or an organisation" }));
+    expect(mockPush).toHaveBeenCalledWith("/(auth)/onboarding");
+  });
+
+  it("claims neither while it is not known, and asks for the next account itself", async () => {
+    seat.mockRejectedValue(new Error("offline"));
+    mockUser = { ...account, account_type: "educator" };
+    const view = show();
+    await flush();
+    expect(screen.getByText("This is an organisation account.")).toBeTruthy();
+    expect(link()).toBeTruthy();
+    seat.mockResolvedValue(null);
+    mockUser = { ...account, id: "u2", account_type: "educator" };
+    view.rerender(<ThemeProvider><CareerProfileScreen /></ThemeProvider>);
+    await flush();
+    expect(screen.getByText(/^You have no active place/)).toBeTruthy();
+    seat.mockReturnValue(new Promise(() => undefined));
+    mockUser = { ...account, id: "u3", account_type: "educator" };
+    view.rerender(<ThemeProvider><CareerProfileScreen /></ThemeProvider>);
+    await flush();
+    expect(screen.getByText("This is an organisation account.")).toBeTruthy();
+  });
+
+  it("does not ask a student account about an organisation", async () => {
+    seat.mockClear();
+    show();
+    await flush();
+    expect(seat).not.toHaveBeenCalled();
   });
 
   it("an organisation account that has not finished setup is still asked to", async () => {

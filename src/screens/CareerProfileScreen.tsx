@@ -49,6 +49,7 @@ import type {
 import { TEXT_MIN } from "@/theme/touchTarget";
 import { useAuth } from "@/hooks/useAuth";
 import { isAdminAccount, type AccountType } from "@/lib/accountType";
+import { getEducatorProfile } from "@/lib/educatorProfile";
 import { useSignOutWarning } from "@/hooks/useSignOutWarning";
 import { AccountActionError } from "@/components/account/AccountActionError";
 import { getDisplayName } from "@/lib/displayName";
@@ -81,8 +82,12 @@ export default function CareerProfileScreen() {
   const [actionBusy, setActionBusy] = useState(false);
   const isGuest = user?.auth_provider === "guest";
   const { warning, mayLeave } = useSignOutWarning(signOutOpen);
-  // The setup page refuses these a starting point; it still adds an organisation.
+  // The setup page refuses these a starting point while they have a place in an
+  // organisation (AccountTypeGate). Whether they have is asked here too: "in",
+  // "none", or undefined while it is not known. Then neither is claimed.
   const isAdministrator = user?.onboarding_completed === true && isAdminAccount(user.account_type as AccountType | undefined);
+  const [place, setPlace] = useState<{ userId: string; is: "in" | "none" } | null>(null);
+  const organisationPlace = place && place.userId === user?.id ? place.is : undefined;
 
   const [profile, setProfile] = useState<StartingPointProfile | null>(null);
   // Whose starting point has been read. Until it is this user's, the card says
@@ -136,6 +141,19 @@ export default function CareerProfileScreen() {
     const timer = setTimeout(() => setSlowFor(id), STARTING_POINT_SLOW_MS);
     return () => clearTimeout(timer);
   }, [isGuest, profileLoaded, user?.id]);
+
+  useFocusEffect(
+    useCallback(() => {
+      if (!isAdministrator || !user?.id) return undefined;
+      const id = user.id;
+      let active = true;
+      getEducatorProfile(id).then(
+        (seat) => { if (active) setPlace({ userId: id, is: seat ? "in" : "none" }); },
+        () => { if (active) setPlace(null); },
+      );
+      return () => { active = false; };
+    }, [isAdministrator, user?.id]),
+  );
 
   const displayName = getDisplayName(user);
 
@@ -192,7 +210,7 @@ export default function CareerProfileScreen() {
         ) : null}
 
         {/*  Starting point  */}
-        <Section title={isAdministrator ? "Your organisation account" : "Your starting point"}>
+        <Section title={isAdministrator && organisationPlace !== "none" ? "Your organisation account" : "Your starting point"}>
           <View
             style={[
               styles.card,
@@ -201,7 +219,9 @@ export default function CareerProfileScreen() {
           >
             {isAdministrator ? (
               <Text style={[styles.cardBody, CompassFonts.bodyBold, { color: colors.textRole.secondary }]}>
-                This is an organisation account. Starting points are for student accounts.
+                {organisationPlace === "none"
+                  ? "You have no active place in an organisation at the moment. You can choose a student starting point, or join or set up an organisation."
+                  : `This is an organisation account.${organisationPlace === "in" ? " Starting points are for student accounts." : ""}`}
               </Text>
             ) : !profileLoaded ? (
               <Text accessibilityLiveRegion="polite" style={[styles.cardBody, CompassFonts.bodyBold, { color: colors.textRole.secondary }]}>
@@ -235,7 +255,7 @@ export default function CareerProfileScreen() {
               style={styles.linkBtn}
             >
               <Text style={[styles.linkText, CompassFonts.bodyBold, { color: colors.accentRole.action }]}>
-                {isAdministrator ? "Join or set up an organisation" : profile ? "Update your starting point" : user?.onboarding_completed ? "Set your starting point" : "Start onboarding"}
+                {isAdministrator ? organisationPlace === "none" ? "Choose a starting point or an organisation" : "Join or set up an organisation" : profile ? "Update your starting point" : user?.onboarding_completed ? "Set your starting point" : "Start onboarding"}
               </Text>
             </TouchableOpacity> : null}
           </View>
