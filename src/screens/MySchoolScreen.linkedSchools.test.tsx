@@ -349,3 +349,13 @@ describe("a JS student", () => {
     expect(screen.getByText("Sharing is on. Your school can see your progress.")).toBeTruthy();
   });
 });
+
+it("after a claim, shows the success and brings the button back with the next code", async () => {
+  await open();
+  fireEvent.changeText(screen.getByPlaceholderText("Claim code"), "CARD-1");
+  await act(async () => { fireEvent.press(screen.getByText("Claim my account")); });
+  expect(screen.getByText("Your account is now yours. You're all set.")).toBeTruthy();
+  expect(screen.queryByText("Claim my account")).toBeNull();
+  fireEvent.changeText(screen.getByPlaceholderText("Claim code"), "CARD-2");
+  expect(screen.getByText("Claim my account")).toBeTruthy();
+});

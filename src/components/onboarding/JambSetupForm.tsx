@@ -357,7 +357,7 @@ export function JambSetupForm({ value, onChange, onContinue, userId }: SetupForm
             kind="programme"
           />
           <Text style={[styles.note, { color: colors.textMuted }]}>
-            We will show universities with this exact programme identity.
+            We will show universities with this exact programme.
             If a different JAMB programme name appears, it will be shown as a
             separate programme with its own universities and requirements.
           </Text>
