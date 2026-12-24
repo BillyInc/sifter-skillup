@@ -207,6 +207,7 @@ describe("with a phone's keyboard open", () => {
       mockLayout = layout;
       c = open({ value: "stub", results: RESULTS });
       for (const text of ["See all results", "Find a programme", "Programmes"]) expect(scrolls(named(text))).toBe(false);
+      expect(buttons(c).filter((el) => el.textContent!.includes("Find a programme"))).toHaveLength(1);
     }
   });
 
