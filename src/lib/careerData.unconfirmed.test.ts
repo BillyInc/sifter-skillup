@@ -517,9 +517,10 @@ describe("each confirmed change leaves the queue at once", () => {
   });
 
   it("a path that had arrived already leaves at once too", async () => {
-    await offline(choose("p-1"));
+    await offline(() => careerData.saveGuidancePath({ path: { programme: { id: "p-1" } } }));
     await offline(save(NEXT));
-    harness.responses.unshift(["/api/student/guidance-path", { status: "real", data: { path: { programme: { id: "p-1", name: "p-1" } }, updatedAt: "2026-01-01T00:00:00Z" } }]);
+    expect(await pendingWrites()).toBe(2);
+    harness.responses.unshift(["/api/student/guidance-path", { status: "real", data: { path: { programme: { id: "p-1" } }, updatedAt: "2026-01-01T00:00:00Z" } }]);
     const next = holdNext();
     const pass = flushQueue();
     await settle();
@@ -551,6 +552,19 @@ describe("each confirmed change leaves the queue at once", () => {
   });
 });
 
+it("a note that failed, and is refused when it is sent again, is an error", async () => {
+  const online = global.fetch;
+  let posts = 0;
+  global.fetch = (async (url: string, init: RequestInit = {}) => {
+    if (init.method !== "POST") return online(url, init);
+    posts += 1;
+    return posts === 1 ? noAnswer() : REFUSED;
+  }) as typeof fetch;
+  expect(await careerData.upsertNote("programme", "p-1", "mine")).toMatchObject({ status: "error" });
+  expect(posts).toBe(2);
+  expect(await unsentWork()).toEqual({ ...NONE, notes: 1 }); // kept, and still not on the account
+});
+
 it("two presses on Save for the same words are one note, and both are answered as saved", async () => {
   const fails = hold(["POST"]);
   const note = () => careerData.upsertNote("programme", "p-1", "mine");
@@ -562,9 +576,11 @@ it("two presses on Save for the same words are one note, and both are answered a
 });
 
 it("a save in another tab after a removal here that has no answer yet is a save", async () => {
+  harness.responses.unshift(["/api/career/saved", { status: "real", data: [{ id: "row-1", entityType: "programme", entityId: "p-1" }] }]);
   const release = hold(["DELETE"]);
   const removing = careerData.removeSavedItem("local_programme_p-1");
   await settle();
+  expect(await unsentWork()).toEqual({ ...NONE, removals: 1 });
   await new Promise((r) => setTimeout(r, 2));
   const inOtherTab = { endpoint: "/api/career/saved", method: "POST" as const, body: { entityType: "programme", entityId: "p-1" } };
   await queueWrite(inOtherTab);
