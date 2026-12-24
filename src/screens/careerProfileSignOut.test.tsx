@@ -134,7 +134,7 @@ describe("an administrator's profile", () => {
     expect(screen.queryByText(/your starting point|Start onboarding/i)).toBeNull();
     mockPush.mockClear();
     fireEvent.press(link());
-    expect(mockPush).toHaveBeenCalledWith("/(auth)/onboarding?restart=1");
+    expect(mockPush).toHaveBeenCalledWith("/(auth)/onboarding"); // continues a form that was started
   });
 
   it("does not show answers left from before the account became an organisation's", async () => {

@@ -230,7 +230,8 @@ export default function CareerProfileScreen() {
             {isAdministrator || profileLoaded || profileSlow ? <TouchableOpacity
               accessibilityRole="button"
               activeOpacity={0.7}
-              onPress={() => router.push("/(auth)/onboarding?restart=1")}
+              // An organisation form that was started is continued, not cleared.
+              onPress={() => router.push(isAdministrator ? "/(auth)/onboarding" : "/(auth)/onboarding?restart=1")}
               style={styles.linkBtn}
             >
               <Text style={[styles.linkText, CompassFonts.bodyBold, { color: colors.accentRole.action }]}>

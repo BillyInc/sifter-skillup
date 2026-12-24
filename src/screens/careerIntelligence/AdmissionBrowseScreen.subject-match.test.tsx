@@ -19,7 +19,7 @@ const mockParams = {
 jest.mock("expo-router", () => ({ useLocalSearchParams: () => mockParams, useRouter: () => mockRouter }));
 jest.mock("@/lib/careerData", () => ({ careerData: { getProgrammesBySubjects: (...args: unknown[]) => mockGetProgrammesBySubjects(...args) } }));
 jest.mock("@/lib/api", () => ({ API: {} }));
-jest.mock("@/lib/startingPoint", () => ({ getStartingPoint: jest.fn(), saveStartingPoint: jest.fn() }));
+jest.mock("@/lib/startingPoint", () => ({ getStartingPoint: jest.fn(), readStartingPoint: jest.fn(), saveStartingPoint: jest.fn() }));
 jest.mock("@/lib/onboardingDraft", () => ({ clearOnboardingDraft: jest.fn() }));
 jest.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: null, refreshUser: jest.fn() }) }));
 jest.mock("@/components/careerIntelligence", () => ({ invalidateGuidancePathCache: jest.fn() }));

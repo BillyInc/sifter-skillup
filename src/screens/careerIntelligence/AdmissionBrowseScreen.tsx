@@ -25,8 +25,9 @@ import {
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Feather } from "@expo/vector-icons";
 import { careerData } from "@/lib/careerData";
-import { getStartingPoint } from "@/lib/startingPoint";
+import { getStartingPoint, readStartingPoint } from "@/lib/startingPoint";
 import { resolveJsStage } from "@/lib/beforeYouChoose";
+import { isJsUserType } from "@/lib/juniorSecondary";
 import { featureFlags } from "@/lib/featureFlags";
 import { jsStageOf } from "@/lib/jsUniversityStep";
 import { hidesUniversities } from "@/lib/searchResults";
@@ -470,9 +471,11 @@ export default function AdmissionBrowseScreen() {
         // A read under the stored token would return another account's saved
         // subjects in a stale tab: send the checked token, or nothing.
         const headers = await checkedWriteHeaders(userId);
-        const saved = (await getStartingPoint(userId, headers)) ?? null;
+        const { profile: saved, answered, schoolRecord } = await readStartingPoint(userId, headers);
         if (!alive) return;
-        setReader({ userId, js: Boolean(resolveJsStage(saved)) });
+        // Without an answer and without a copy on this device, it is not known.
+        const known = answered || Boolean(saved);
+        setReader({ userId, js: known ? Boolean(resolveJsStage(saved)) || (!saved && isJsUserType(schoolRecord?.stage)) : null });
         if (!undergraduateContext) setSavedStartingPoint(saved);
       } catch (error) {
         // SessionChangedError (stale tab) or any failure: show nothing.
@@ -575,11 +578,15 @@ export default function AdmissionBrowseScreen() {
     setGuidanceComplete(false);
   };
 
+  const gradesWaitRef = useRef(false);
+  // The exam the student chose here stays when the saved grades arrive.
+  const examBodyChosenRef = useRef(false);
   const updateSubjectSelection = (next: string[], kind: "utme" | "olevel") => {
     if (guidanceStudentId) {
       guidanceCompleteRef.current = false;
       setGuidanceComplete(false);
     }
+    gradesWaitRef.current = false; // an earlier Continue was for the earlier choices
     if (kind === "utme") setSubjectText(next.join(", "));
     // Grades stay on the form, so choosing a subject again brings its grade
     // back. The ones Continue would remove are named beside it.
@@ -594,6 +601,8 @@ export default function AdmissionBrowseScreen() {
   };
 
   const updateGrades = (next: { grades: Record<string, string>; examBody: OlevelExamBody }) => {
+    gradesWaitRef.current = false; // an earlier Continue was for the earlier grades
+    if (next.examBody !== olevelExamBody) examBodyChosenRef.current = true;
     setOlevelGrades((prev) => mergeGrades(prev, next.grades, olevelSubjects));
     setOlevelExamBody(next.examBody);
     // Earlier results were computed from the previous grades; never show them
@@ -622,7 +631,6 @@ export default function AdmissionBrowseScreen() {
   // Continue was pressed while the saved grades were still being read. They have
   // joined the form now: save, unless that would remove one the student has not
   // been told about. Then the note beside Continue names it first.
-  const gradesWaitRef = useRef(false);
   useEffect(() => {
     if (gradesRead === "reading" || !gradesWaitRef.current) return;
     gradesWaitRef.current = false;
@@ -649,7 +657,7 @@ export default function AdmissionBrowseScreen() {
       setOlevelGrades({});
       setOlevelExamBody("waec");
     }
-    if (previousUser !== userId) gradesWaitRef.current = false;
+    if (previousUser !== userId) examBodyChosenRef.current = false;
     if (earlySecondary) return;
     setGradesRead("reading");
     let alive = true;
@@ -700,7 +708,7 @@ export default function AdmissionBrowseScreen() {
       savedGradesRef.current = { grades, body };
       // What was typed before this answer wins; the other saved grades join it.
       setOlevelGrades((prev) => ({ ...grades, ...prev }));
-      setOlevelExamBody(body);
+      if (!examBodyChosenRef.current) setOlevelExamBody(body);
     })();
     return () => { alive = false; };
   }, [earlySecondary, gradesAttempt, userId]);
@@ -867,6 +875,8 @@ export default function AdmissionBrowseScreen() {
       // Checked against THIS screen's user; the exact checked token is sent.
       // A stale tab whose stored token is another account's sends nothing, and
       // does not go on to look up programmes with these subjects.
+      // Noted before the check below: the saved grades may arrive during it.
+      gradesWaitRef.current = gradesRead === "reading";
       let gradeHeaders: Record<string, string> | undefined;
       try {
         gradeHeaders = await checkedWriteHeaders(user?.id);
@@ -877,7 +887,6 @@ export default function AdmissionBrowseScreen() {
         return;
       }
       if (gradesRead === "read") storeGrades(newGrades, gradeHeaders);
-      else gradesWaitRef.current = gradesRead === "reading";
     }
     try {
       const state = await careerData.getProgrammesBySubjects(

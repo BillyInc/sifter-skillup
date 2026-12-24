@@ -6,6 +6,7 @@ const mockRouter = { push: jest.fn(), replace: jest.fn(), back: jest.fn() };
 let mockParams: Record<string, string> = {};
 let mockUser: { id: string; auth_provider?: string } | null = { id: "u1" };
 let mockStarting: unknown = null;
+let mockAnswer: Record<string, unknown> = { answered: true };
 const mockGetStartingPoint = jest.fn((..._args: unknown[]) => Promise.resolve(mockStarting));
 const mockCheckedWriteHeaders = jest.fn(async (_id?: string | null): Promise<Record<string, string> | undefined> => ({ Authorization: "Bearer checked" }));
 class MockSessionChangedError extends Error {}
@@ -17,6 +18,7 @@ jest.mock("@/lib/featureFlags", () => ({ featureFlags: { get jsUserTypes() { ret
 jest.mock("@/lib/api", () => ({ API: {} }));
 jest.mock("@/lib/startingPoint", () => ({
   getStartingPoint: (...args: unknown[]) => mockGetStartingPoint(...args),
+  readStartingPoint: async (...args: unknown[]) => ({ profile: (await mockGetStartingPoint(...args)) ?? null, ...mockAnswer }),
   saveStartingPoint: jest.fn(),
 }));
 jest.mock("@/lib/onboardingDraft", () => ({
@@ -237,7 +239,7 @@ describe("search by university", () => {
     const HELD = ["My university", "Your university"];
     // The page brings back what an account last had open, so each test has its own account.
     let accounts = 0;
-    beforeEach(() => { accounts += 1; mockUser = { id: `reader-${accounts}` }; });
+    beforeEach(() => { accounts += 1; mockAnswer = { answered: true }; mockUser = { id: `reader-${accounts}` }; });
     const seen = (ui: ReturnType<typeof renderMatcher>) => HELD.flatMap((text) => ui.queryAllByText(text)).length;
     const hold = () => {
       let answer: (saved: unknown) => void = () => undefined;
@@ -285,6 +287,31 @@ describe("search by university", () => {
       mockUser = { id: "next" };
       ui.rerender(<ThemeProvider><AdmissionBrowseScreen /></ThemeProvider>);
       expect(seen(ui)).toBe(0);
+    });
+
+    it.each([
+      ["nothing on this device", null, false],
+      ["a copy on this device", { userType: "jamb" }, true],
+      ["a JS copy on this device", { userType: "js1" }, false],
+    ])("the account does not answer, with %s", async (_what, copy, offered) => {
+      mockJsOn = true;
+      mockAnswer = { answered: false };
+      mockStarting = copy;
+      const ui = renderMatcher();
+      await waitFor(() => expect(ui.queryAllByText("Loading your profile…").length).toBe(0));
+      await new Promise((r) => setTimeout(r, 20));
+      expect(seen(ui) > 0).toBe(offered);
+      expect(Boolean(ui.queryByText(/^We could not load your profile/))).toBe(copy === null);
+    });
+
+    it.each([["js2", false], ["ss2", true]])("a claimed account without setup is read by the stage %s its school recorded", async (stage, offered) => {
+      mockJsOn = true;
+      mockStarting = null;
+      mockAnswer = { answered: true, schoolRecord: { schoolId: "s1", stage } };
+      const ui = renderMatcher();
+      await ui.findByText(offered ? "Your university" : "Programme name");
+      await new Promise((r) => setTimeout(r, 20));
+      expect(seen(ui) > 0).toBe(offered);
     });
 
     it("says so when the profile cannot be read, and keeps the other searches", async () => {

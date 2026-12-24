@@ -14,7 +14,7 @@ jest.mock("@react-native-async-storage/async-storage", () => ({
   default: { getItem: async () => null, setItem: async () => undefined, removeItem: async () => undefined },
 }));
 jest.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: { id: "u1" } }) }));
-jest.mock("@/lib/startingPoint", () => ({ getStartingPoint: jest.fn(async () => null) }));
+jest.mock("@/lib/startingPoint", () => ({ getStartingPoint: jest.fn(async () => null), readStartingPoint: jest.fn(async () => ({ profile: null, answered: true })) }));
 jest.mock("@/lib/careerData", () => ({
   careerData: {
     searchAdmissionSchools: jest.fn(async () => ({ status: "real", data: [], meta: {} })),

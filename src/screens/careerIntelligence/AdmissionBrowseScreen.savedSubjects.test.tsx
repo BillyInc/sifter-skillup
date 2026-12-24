@@ -19,7 +19,7 @@ jest.mock("@/lib/careerData", () => ({
   },
 }));
 jest.mock("@/lib/api", () => ({ API: {} }));
-jest.mock("@/lib/startingPoint", () => ({ getStartingPoint: jest.fn(async () => mockSaved), saveStartingPoint: jest.fn() }));
+jest.mock("@/lib/startingPoint", () => ({ getStartingPoint: jest.fn(async () => mockSaved), readStartingPoint: jest.fn(async () => ({ profile: mockSaved, answered: true })), saveStartingPoint: jest.fn() }));
 jest.mock("@/lib/onboardingDraft", () => ({
   clearOnboardingDraft: jest.fn(),
   checkedWriteHeaders: jest.fn(async () => undefined),

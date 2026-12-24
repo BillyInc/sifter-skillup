@@ -39,12 +39,13 @@ jest.mock("@/components/onboarding/LiveSubjectMultiSelect", () => ({
 }));
 // The grade picker shows its grades and sets what `mockEdit` holds.
 let mockEdit: Record<string, string> = {};
+let mockBody: string | undefined;
 jest.mock("@/components/onboarding/OlevelGradePicker", () => ({
-  OlevelGradePicker: ({ grades, subjects, onChange }: any) => {
+  OlevelGradePicker: ({ grades, subjects, examBody, onChange }: any) => {
     const R = jest.requireActual("react");
     const { Text } = jest.requireActual("react-native");
     const { pruneGrades } = jest.requireActual("@/lib/olevelGrades");
-    return R.createElement(Text, { testID: "grades", onPress: () => onChange({ grades: mockEdit, examBody: "waec" }) }, JSON.stringify(pruneGrades(grades, subjects)));
+    return R.createElement(Text, { testID: "grades", onPress: () => onChange({ grades: mockEdit, examBody: mockBody ?? examBody }) }, JSON.stringify(pruneGrades(grades, subjects)));
   },
 }));
 jest.mock("@/hooks/useBrowseScroll", () => ({ useBrowseScroll: () => ({ ref: { current: null }, onScroll: () => {}, onContentSizeChange: () => {}, onLayout: () => {} }) }));
@@ -56,7 +57,7 @@ jest.mock("@/lib/adminLearnerAudience", () => ({
 jest.mock("@expo/vector-icons", () => ({ Feather: () => null }));
 
 import AdmissionBrowseScreen from "./AdmissionBrowseScreen";
-import { cancelPendingOnboardingDraft } from "@/lib/onboardingDraft";
+import * as draft from "@/lib/onboardingDraft";
 import { harness, jwt, resetHarness, wrote } from "@/lib/testing/staleTabHarness";
 
 const mockAll = ["English Language", "Mathematics", "Biology", "Chemistry", "Physics"];
@@ -65,14 +66,15 @@ const flush = () => act(async () => { await new Promise((r) => setTimeout(r, 0))
 
 beforeEach(() => {
   mockUser = "u1";
+  mockBody = undefined;
   mockStore.clear();
-  cancelPendingOnboardingDraft();
+  draft.cancelPendingOnboardingDraft();
   resetHarness(jwt("u1"));
 });
 
 const real = (data: unknown) => ({ status: "real", data });
-const saved = (grades: Record<string, string>) =>
-  harness.responses.push(["/api/student/subject-grades", real({ current: { examBody: "waec", grades }, subjectNames: {} })]);
+const saved = (grades: Record<string, string>, examBody = "waec") =>
+  harness.responses.push(["/api/student/subject-grades", real({ current: { examBody, grades }, subjectNames: {} })]);
 const open = async () => {
   mockParams = { mode: "subjects", exam_type: "olevel", user_type: "jamb", olevel_subjects: mockAll.join(",") };
   const ui = render(<AdmissionBrowseScreen />);
@@ -234,6 +236,61 @@ describe("saved grades that this page does not have", () => {
     expect(Boolean(notice())).toBe(subjects === mockOther);
   });
 
+  it.each([
+    ["the grades", () => edit({ Mathematics: "F9" })],
+    ["the subjects", () => tap("subjects-other")],
+  ])("changing %s after Continue asks for a new Continue", async (_what, change) => {
+    let answer: () => void = () => undefined;
+    gate = new Promise<void>((r) => { answer = r; });
+    await open();
+    await edit({ Mathematics: "A1" });
+    await cont();
+    await change();
+    answer();
+    await flush();
+    await flush();
+    expect(wrote("/api/student/subject-grades")).toEqual([]);
+  });
+
+  it("the exam chosen before the saved grades arrive stays chosen", async () => {
+    let answer: () => void = () => undefined;
+    gate = new Promise<void>((r) => { answer = r; });
+    saved({ Biology: "B3" });
+    await open();
+    mockBody = "neco";
+    await edit({ Mathematics: "A1" });
+    await cont();
+    answer();
+    await flush();
+    await flush();
+    expect(wrote("/api/student/subject-grades").map((r) => JSON.parse(r.body))).toEqual([
+      expect.objectContaining({ exam_body: "neco", grades: { Mathematics: "A1", Biology: "B3" } }),
+    ]);
+  });
+
+  it("saves once when the saved grades arrive while Continue is still being prepared", async () => {
+    let answer: () => void = () => undefined;
+    gate = new Promise<void>((r) => { answer = r; });
+    saved({ Biology: "B3" });
+    await open();
+    await edit({ Mathematics: "A1" });
+    let ready: () => void = () => undefined;
+    const real_ = draft.checkedWriteHeaders;
+    const check = jest.spyOn(draft, "checkedWriteHeaders").mockImplementationOnce(async (id) => {
+      await new Promise<void>((r) => { ready = r; });
+      return real_(id);
+    });
+    await cont();
+    answer();
+    await flush();
+    await flush();
+    ready();
+    await flush();
+    await flush();
+    check.mockRestore();
+    expect(wrote("/api/student/subject-grades").map((r) => JSON.parse(r.body).grades)).toEqual([{ Mathematics: "A1", Biology: "B3" }]);
+  });
+
   it("Continue before a read that fails saves nothing later either", async () => {
     let answer: () => void = () => undefined;
     gate = new Promise<void>((r) => { answer = r; });
@@ -273,9 +330,12 @@ describe("saved grades that this page does not have", () => {
 
   it("the next account's saved grades are waited for too", async () => {
     const ui = await open();
+    mockBody = "other"; // chosen by the first account only
+    await edit({});
+    mockBody = undefined;
     let answer: () => void = () => undefined;
     gate = new Promise<void>((r) => { answer = r; });
-    saved({ Chemistry: "C4" });
+    saved({ Chemistry: "C4" }, "neco");
     mockUser = "u2";
     harness.token = jwt("u2");
     ui.rerender(<AdmissionBrowseScreen />);
@@ -285,7 +345,9 @@ describe("saved grades that this page does not have", () => {
     answer();
     await flush();
     await flush();
-    expect(wrote("/api/student/subject-grades").map((r) => JSON.parse(r.body).grades)).toEqual([{ Biology: "C5", Chemistry: "C4" }]);
+    expect(wrote("/api/student/subject-grades").map((r) => JSON.parse(r.body))).toEqual([
+      expect.objectContaining({ exam_body: "neco", grades: { Biology: "C5", Chemistry: "C4" } }),
+    ]);
   });
 
   it("does not speak of an account to a guest", async () => {
