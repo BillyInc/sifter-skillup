@@ -2,6 +2,7 @@
 import React from "react";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { ThemeProvider } from "@/theme";
+import { ApiError } from "@/lib/errors";
 import AdminStudentGuidancePage from "../../../app/(admin)/students/[userId]/guidance";
 
 const mockPush = jest.fn();
@@ -64,4 +65,26 @@ it("does not offer Start while the saved guidance is unknown", async () => {
   expect(screen.queryByText(/(Start|Resume|Review) student guidance/)).toBeNull();
   await act(async () => { fireEvent.press(screen.getByRole("button", { name: "Try again" })); });
   expect(await screen.findByText("Resume student guidance")).toBeTruthy();
+});
+
+it.each([
+  [new ApiError("This student is outside your organisation's guidance scope.", 403), "This student is outside your organisation's guidance scope."],
+  [new ApiError("Request failed (403)", 403), "You do not have access to this student's saved guidance."],
+  [new ApiError("Student not found for your guidance scope.", 404), "Student not found for your guidance scope."],
+  [new ApiError("Service unavailable", 503), "We could not read this student's saved guidance. Check your connection and try again."],
+])("says why the saved guidance cannot be read: %s", async (cause, shown) => {
+  mockPath.mockReset().mockRejectedValue(cause);
+  render(<ThemeProvider><AdminStudentGuidancePage /></ThemeProvider>);
+  await act(async () => { for (let i = 0; i < 6; i++) await Promise.resolve(); });
+  expect(screen.getByRole("alert")).toHaveTextContent(shown);
+});
+
+it.each([
+  ["a university", { programme, university, domains }, /programme\/p1\?.*school_id=u1/],
+  ["no university", { programme, domains }, /programme\/p1\?(?!.*school_id)/],
+])("reopens the programme page when the lookup fails, with %s", async (_, path, href) => {
+  mockJamb.mockResolvedValue({ status: "coming_soon", data: null });
+  await open(path);
+  fireEvent.press(screen.getByRole("button", { name: /(Resume|Review) student guidance/ }));
+  expect(mockPush).toHaveBeenCalledWith(expect.stringMatching(href));
 });

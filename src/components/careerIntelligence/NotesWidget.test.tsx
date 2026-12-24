@@ -217,7 +217,7 @@ describe("NotesWidget", () => {
       mockQueuedNote.mockResolvedValue(REFUSED);
       await finishFlush();
       expect(screen.getByText(LINE)).toBeTruthy();
-      expect(screen.queryByText(/Not sent yet|back online/)).toBeNull();
+      expect(screen.queryByText(/Not sent yet|keep trying/)).toBeNull();
       expect(input().props.value).toBe("Offline");
       mockQueuedNote.mockResolvedValue(null);
       mockUpsertNote.mockResolvedValue({ status: "real", data: null });

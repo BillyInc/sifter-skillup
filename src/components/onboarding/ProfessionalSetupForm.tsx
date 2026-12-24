@@ -15,7 +15,7 @@ import { useTheme, Spacing, FontSize, Brand } from "../../theme";
 import { TOUCH_TARGET_MIN } from "../../theme/touchTarget";
 import { SifterButton } from "../ui";
 import { CONTINUE_HELPER_ID, ContinueHelper } from "./continueHelper";
-import { a11yState, radioGroupKeys, webNoTabStop } from "./a11y";
+import { a11yState, radioGroupKeys, SpacePressable, webNoTabStop } from "./a11y";
 import {
   GOAL_COPY,
   MAX_ROLE_LENGTH,
@@ -365,7 +365,7 @@ export function ProfessionalSetupForm({ value, onChange, onContinue, userId }: S
             const selected = goal === g;
             const tabStop = selected || (!goal && index === 0);
             return (
-              <TouchableOpacity
+              <SpacePressable
                 key={g}
                 role="radio"
                 accessibilityRole="radio"
@@ -387,7 +387,7 @@ export function ProfessionalSetupForm({ value, onChange, onContinue, userId }: S
               >
                 <Text style={[styles.goalTitle, { color: colors.text }]}>{GOAL_COPY[g].label}</Text>
                 <Text style={[styles.caption, { color: colors.textMuted }]}>{GOAL_COPY[g].description}</Text>
-              </TouchableOpacity>
+              </SpacePressable>
             );
           })}
         </View>

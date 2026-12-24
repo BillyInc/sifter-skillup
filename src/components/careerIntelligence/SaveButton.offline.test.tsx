@@ -75,7 +75,7 @@ it.each([["sent meanwhile", true], ["still waiting", false]])("saved offline and
   await settle();
   down = true;
   await press("Sociology, save");
-  expect(screen.getByText("Saved on this device — it will sync when you reconnect.")).toBeTruthy();
+  expect(screen.getByText("Saved on this device only. We'll keep trying to send it to your account.")).toBeTruthy();
   down = false;
   if (sent) {
     await act(async () => { await flushQueue(); });

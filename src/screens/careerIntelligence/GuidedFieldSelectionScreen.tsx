@@ -6,6 +6,7 @@ import { Feather } from "@expo/vector-icons";
 import { DetailScaffold, RouteLine } from "@/components/careerIntelligence";
 import { hasGuidanceReportContextForRoute, isGuidanceReportReadyForRoute } from "@/components/careerIntelligence/GuidanceReportButton";
 import { careerData, PATH_SET_ASIDE_NOTICE, type GuidanceDomainSelection, type GuidanceReportPath } from "@/lib/careerData";
+import { HELD_ON_DEVICE } from "@/lib/heldOnDevice";
 import { useAuth } from "@/hooks/useAuth";
 import { isSessionChangedMessage, trayStatusMessage } from "@/lib/sessionChangedNotice";
 import { SessionChangedAlert } from "@/components/careerIntelligence/SessionChangedAlert";
@@ -41,7 +42,6 @@ import { a11yToggle } from "@/components/onboarding/a11y";
 
 const SAVED_TO_MY_WORLD = "Saved to My World.";
 const SAVED_FOR_STUDENT = "Saved to this student’s guidance path.";
-const HELD_ON_DEVICE = "Held on this device. It will save when you are online.";
 const OPENING_SAVED_ROUTE = "Opening your saved Social Sciences route…";
 
 type Step = "domains" | "subgroups" | "roles" | "review";

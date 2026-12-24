@@ -16,7 +16,15 @@ jest.mock("expo-image-picker", () => ({}));
 jest.mock("expo-clipboard", () => ({}));
 jest.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: { id: "admin-1" } }) }));
 jest.mock("@/lib/educatorProfile", () => ({ getEducatorProfile: async () => ({ organizationType: "tutorial_centre", organizationId: "org-1", role: "owner" }) }));
-jest.mock("@/lib/adminResume", () => ({ getAdminProvisioningDrafts: async () => [], saveAdminProvisioningDrafts: jest.fn(), saveAdminTask: jest.fn() }));
+/** What another tab left typed on this device. */
+let mockTyped: Record<string, unknown>[] = [];
+const mockStore = new Map<string, string>();
+jest.mock("@react-native-async-storage/async-storage", () => ({ __esModule: true, default: {
+  getItem: async (key: string) => mockStore.get(key) ?? null,
+  setItem: async (key: string, value: string) => { mockStore.set(key, value); },
+  removeItem: async (key: string) => { mockStore.delete(key); },
+} }));
+jest.mock("@/lib/adminResume", () => ({ getAdminProvisioningDrafts: async () => mockTyped, saveAdminProvisioningDrafts: jest.fn(), saveAdminTask: jest.fn() }));
 jest.mock("./AdminShell", () => ({ AdminShell: ({ children }: { children: React.ReactNode }) => <>{children}</> }));
 jest.mock("@/components/LocalLegalNotice", () => () => null);
 jest.mock("@/lib/onboardingDraft", () => ({ ...jest.requireActual("@/lib/onboardingDraft"), checkedWriteHeaders: async () => ({}) }));
@@ -49,6 +57,8 @@ const mint = async (items: { draftId: string }[]) => items.flatMap(({ draftId })
 });
 
 beforeEach(() => {
+  mockTyped = [];
+  mockStore.clear();
   drafts = [];
   accounts = [];
   mockPush.mockReset();
@@ -179,4 +189,101 @@ it("names each row's controls and gives the student's starting point to guidance
   await waitFor(() => screen.getByText("2 accounts created"));
   fireEvent.press(screen.getAllByRole("button", { name: "Guide student" })[0]);
   expect(mockPush).toHaveBeenCalledWith(expect.stringContaining("student_type=jamb"));
+});
+
+describe("two tabs with the same typed students", () => {
+  const names = ["Ada", "Bola"];
+  const openTab = async () => {
+    mockTyped = names.map((fullName, i) => ({ id: `local-draft-${i}`, fullName, studentType: "jamb", guardianConsent: false, needsReview: false, status: "draft" }));
+    const view = render(<ThemeProvider><StudentProvisioningScreen initialTab="add" initialMode="jamb" /></ThemeProvider>);
+    await act(async () => undefined);
+    fireEvent.press(await view.findByText("Resume review"));
+    await view.findByRole("button", { name: "Create 2 accounts" });
+    return view;
+  };
+  /** fireEvent only reaches the last screen rendered, so the button's own handler is called. */
+  const create = async (view: ReturnType<typeof render>) => {
+    let button = view.getByRole("button", { name: "Create 2 accounts" });
+    while (!button.props.onPress && button.parent) button = button.parent;
+    await act(async () => { button.props.onPress(); });
+  };
+
+  it("creates each student once, and the second tab says to look in Students", async () => {
+    const first = await openTab();
+    const second = await openTab();
+    await create(first);
+    expect(accounts).toEqual(names);
+    await create(second);
+    expect(accounts).toEqual(names);
+    expect(mockCreate).toHaveBeenCalledTimes(1);
+    expect(second.getByRole("alert")).toHaveTextContent(/They may already have an account from an earlier try: check the Students tab/);
+  });
+
+  it("finishes in the second tab what the first one only staged", async () => {
+    const first = await openTab();
+    const second = await openTab();
+    mockGenerate.mockRejectedValueOnce(Object.assign(new Error("Service unavailable"), { status: 503 }));
+    await create(first);
+    await create(second);
+    expect(mockCreate).toHaveBeenCalledTimes(1);
+    expect(accounts).toEqual(names);
+    expect(drafts).toEqual([]);
+  });
+
+  it("looks for the rows on the server when the first tab had no answer", async () => {
+    const first = await openTab();
+    const second = await openTab();
+    mockCreate.mockImplementationOnce(async (input) => { await stage(input); throw new TypeError("Failed to fetch"); });
+    await create(first);
+    await create(second);
+    expect(mockCreate).toHaveBeenCalledTimes(1);
+    expect(accounts).toEqual(names);
+  });
+
+  it("sends rows the server refused in the first tab", async () => {
+    const first = await openTab();
+    const second = await openTab();
+    mockCreate.mockRejectedValueOnce(Object.assign(new Error("Not allowed."), { status: 403 }));
+    await create(first);
+    expect([...mockStore].join()).not.toMatch(/local-draft/); // a refusal is an answer
+    await create(second);
+    expect(mockCreate).toHaveBeenCalledTimes(2);
+    expect(accounts).toEqual(names);
+  });
+
+  it("keeps only ids on the device", async () => {
+    await create(await openTab());
+    expect([...mockStore].join()).toMatch(/admin_provisioning_sent_v1:admin-1.*local-draft-0/);
+    expect([...mockStore].join()).not.toMatch(/Ada|Bola/);
+  });
+});
+
+it("does not stage the rows again after a server failure that may have kept them", async () => {
+  mockCreate.mockImplementationOnce(async (input) => { await stage(input); throw Object.assign(new Error("Service unavailable"), { status: 503 }); });
+  await typeRows("Ada", "Bola");
+  await press("Create 2 accounts");
+  await press("Create 2 accounts");
+  expect(mockCreate).toHaveBeenCalledTimes(1);
+  expect(accounts).toEqual(["Ada", "Bola"]);
+});
+
+it("goes on when a corrected row already has its account", async () => {
+  await typeRows("Ada", "Bola");
+  mockGenerate.mockImplementationOnce(async (items) => { await mint(items.slice(0, 1)); throw new TypeError("Failed to fetch"); });
+  await press("Create 2 accounts");
+  mockUpdate.mockImplementation(async (id: string) => {
+    if (!drafts.some((row) => row.id === id)) throw Object.assign(new Error("Draft not found."), { status: 404 });
+    return {};
+  });
+  await press("Create 2 accounts");
+  expect(accounts).toEqual(["Ada", "Bola"]);
+  expect(screen.getByText("1 account created")).toBeTruthy();
+});
+
+it("says it could not check when the server's list cannot be read afterwards", async () => {
+  mockGenerate.mockImplementationOnce(async (items) => mint(items.slice(0, 1)));
+  await typeRows("Ada", "Bola");
+  mockList.mockRejectedValue(new TypeError("Failed to fetch"));
+  await press("Create 2 accounts");
+  expect(screen.getByRole("alert")).toHaveTextContent("1 of these students was not created now, and we could not check why. Look in the Students tab before you try again.");
 });

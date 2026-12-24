@@ -388,3 +388,16 @@ it("a claim that failed is not shown to the next person, and a guest's code is s
   expect(screen.queryByText("That code is not valid.")).toBeNull();
   expect(screen.getByPlaceholderText("Claim code").props.value).toBe("CARD-1");
 });
+
+it("a claim that fails after the next person has signed in is not shown to them", async () => {
+  let refuse: (cause: Error) => void = () => undefined;
+  mockApi.claim.mockImplementationOnce(() => new Promise<void>((_, reject) => { refuse = reject; }));
+  const view = await open();
+  fireEvent.changeText(screen.getByPlaceholderText("Claim code"), "CARD-1");
+  await act(async () => { fireEvent.press(screen.getByText("Claim my account")); });
+  signIn("u2");
+  view.rerender(page());
+  await act(async () => { refuse(new Error("That code is not valid.")); });
+  expect(screen.queryByText("That code is not valid.")).toBeNull();
+  expect(screen.getByText("Claim my account")).toBeTruthy();
+});

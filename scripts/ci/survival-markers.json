@@ -532,5 +532,25 @@
     "file": "backend/services/report_gen.py",
     "contains": "def _context_rows(",
     "why": "the printed report uses words and only rows with a value"
+  },
+  {
+    "file": "src/lib/sentDrafts.ts",
+    "contains": "export function inTurnWithOtherTabs",
+    "why": "two tabs with the same typed students create each one once"
+  },
+  {
+    "file": "src/components/LegalAcceptanceGate.tsx",
+    "contains": "SpacePressable",
+    "why": "the acceptance checkboxes answer Space"
+  },
+  {
+    "file": "src/screens/careerIntelligence/D078MethodAwareJourney.tsx",
+    "contains": "d078CatalogueRole(",
+    "why": "a Social Sciences role is matched by its key"
+  },
+  {
+    "file": "src/lib/errors.ts",
+    "contains": "export function readableBody(",
+    "why": "an HTML error page is never shown as text"
   }
 ]

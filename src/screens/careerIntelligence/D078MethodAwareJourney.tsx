@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { AccessibilityInfo, Animated, Easing, findNodeHandle, LayoutAnimation, Platform, StyleSheet, Text, TouchableOpacity, View, useWindowDimensions, type ViewStyle } from "react-native";
+import { AccessibilityInfo, Animated, Easing, findNodeHandle, LayoutAnimation, Platform, StyleSheet, Text, View, useWindowDimensions, type ViewStyle } from "react-native";
+import { a11yState, SpacePressable } from "@/components/onboarding/a11y";
 import { useRouter } from "expo-router";
 import { Feather } from "@expo/vector-icons";
 import { CompassFonts, Radius, Spacing, useTheme } from "@/theme";
@@ -9,6 +10,7 @@ import { RouteButton } from "@/components/careerIntelligence/RouteButton";
 import { ExternalLinkGuard } from "@/components/careerIntelligence/ExternalLinkGuard";
 import { GuidedLearningTray, type D078TrayChoice, type D078TrayContext, type GuidedLearningTrayMode } from "@/components/careerIntelligence/GuidedLearningTray";
 import { careerData, type GuidanceReportPath } from "@/lib/careerData";
+import { HELD_ON_DEVICE } from "@/lib/heldOnDevice";
 import { useAuth } from "@/hooks/useAuth";
 import { trayStatusMessage } from "@/lib/sessionChangedNotice";
 import { SessionChangedAlert } from "@/components/careerIntelligence/SessionChangedAlert";
@@ -453,12 +455,14 @@ function stableD078ItemOrder(ids: string[]): string[] {
   return orderD078ItemsByReviewedSequence(ids);
 }
 
-function laneLabel(lane: "needed" | "useful" | "optional" | "conditional", condition?: string, methodSelected = true): string {
+export function laneLabel(lane: "needed" | "useful" | "optional" | "conditional", condition?: string, methodSelected = true): string {
   // A condition can be reviewer notes only; it then says nothing to a learner.
   const when = displayText(condition);
-  if (lane === "needed") return !methodSelected && when ? `Needed only when: ${when}` : "Needed for what you selected";
+  // Many conditions already read as a full instruction ("Use this only when…").
+  const complete = /^(?:Use|Choose|Optional|Useful|Required|Needed|When|Only|If)\b/i.test(when);
+  if (lane === "needed") return !methodSelected && when ? (complete ? when : `Needed only when: ${when}`) : "Needed for what you selected";
   if (lane === "optional") return "Optional. Open it if this question fits";
-  if (lane === "conditional") return when ? `Use when: ${when}` : "Use only when your task calls for it";
+  if (lane === "conditional") return when ? (complete ? when : `Use when: ${when}`) : "Use only when your task calls for it";
   return "Useful. You can skip it";
 }
 
@@ -1232,7 +1236,7 @@ function D078JourneyTray({ changes, onSaved, made, selection, setSelection, proj
         if (isSaved(result) && result.cleared) setCleared(result.cleared);
         if (made === page.made && !isSaved(result)) {
           setNotice(d078UnsavedNotice(result));
-          if (result === "pending") waitForConnection(WAITS_HERE, null);
+          if (result === "pending") waitForConnection(HELD_ON_DEVICE, null);
         }
         recordSave(isSaved(result));
       } catch (error) {
@@ -1286,7 +1290,7 @@ function D078JourneyTray({ changes, onSaved, made, selection, setSelection, proj
         setReplacing(saved.replaces);
         setNotice(null);
       } else setNotice(isSaved(saved) ? SAVED_VERSION : d078UnsavedNotice(saved));
-      if (saved === "pending") waitForConnection(WAITS_HERE, SAVED_VERSION);
+      if (saved === "pending") waitForConnection(HELD_ON_DEVICE, SAVED_VERSION);
     } catch (error) {
       if (seatRefused(error, context)) setMayNotSave(true);
       setNotice(d078SaveFailureNotice(error, context, "Not saved. Try again."));
@@ -1375,15 +1379,14 @@ function D078JourneyTray({ changes, onSaved, made, selection, setSelection, proj
   </View>;
 }
 
-const WAITS_HERE = "Held on this device. It will save when you are online.";
-const PRINT_WAITS = "Your route is saved on this device and will sync later. Download its report after it has synced.";
+const PRINT_WAITS = "Your route is only on this device. We'll keep trying to send it to your account. You can download its report after that.";
 const PRINT_ONLINE = "The report needs a connection. Try again when you are online.";
 const PRINT_UNSAVED = "This route is not saved yet. Press Save first, then download its report.";
 const SAVED_VERSION = "Saved this route to My World.";
 
 /** Why a route is not on the account. Only a pending one is sent again by itself. */
 function d078UnsavedNotice(result: Exclude<D078SaveResult, D078SavedRoute>): string {
-  if (result === "pending") return WAITS_HERE;
+  if (result === "pending") return HELD_ON_DEVICE;
   return "notice" in result ? result.notice : "Not saved. Try again.";
 }
 
@@ -1898,7 +1901,7 @@ export function D078MethodAwareJourney({ domainKey, programmeName, programmeConn
     setUndoSelection(undefined);
     const restored = projectD078Route(previous);
     const role = restored.visibleRoles.find((entry) => entry.roleId === previous.roleId && entry.areaId === previous.areaId);
-    const apiRole = role && domainRoles.find((entry) => normalizeLabel(entry.name) === normalizeLabel(role.label));
+    const apiRole = role && d078CatalogueRole(domainRoles, role.label);
     if (role && apiRole) {
       const query = `${routeSelectionQuery(previous, { ...guidanceContext, domainId: domainKey, areaId: role.areaId }, routeStackState, changes.current, true)}&d078_role_id=${encodeURIComponent(role.roleId)}&d078_domain_overview_seen=1`;
       router.replace(`${exploreNav.base}/role/${encodeURIComponent(apiRole.key)}?${query}` as never);
@@ -2028,7 +2031,7 @@ export function D078MethodAwareJourney({ domainKey, programmeName, programmeConn
           {selectedDesign.whyCombine ? <View style={styles.detailSection}><Text style={[styles.detailHeading, { color: colors.textRole.primary }, CompassFonts.bodySemibold]}>Why these methods fit together</Text><Text style={[styles.body, { color: colors.textRole.secondary }]}>{displayText(selectedDesign.whyCombine)}</Text></View> : null}
           {selectedDesign.howUsed ? <View style={styles.detailSection}><Text style={[styles.detailHeading, { color: colors.textRole.primary }, CompassFonts.bodySemibold]}>How the work proceeds</Text><Text style={[styles.body, { color: colors.textRole.secondary }]}>{displayText(selectedDesign.howUsed)}</Text></View> : null}
           {selectedDesign.methodContributions.length ? <View style={styles.detailSection}><Text style={[styles.detailHeading, { color: colors.textRole.primary }, CompassFonts.bodySemibold]}>What each method contributes</Text>{selectedDesign.methodContributions.map((contribution) => <View key={contribution.methodId} style={styles.contributionRow}><Text style={[styles.itemTitle, { color: colors.textRole.primary }, CompassFonts.bodySemibold]}>{displayLabel(d078Node(contribution.methodId)?.label ?? contribution.methodId)}</Text><Text style={[styles.body, { color: colors.textRole.secondary }]}>{displayText(contribution.contribution)}</Text></View>)}</View> : null}
-          {selectedDesign.condition ? <View style={styles.detailSection}><Text style={[styles.detailHeading, { color: colors.textRole.primary }, CompassFonts.bodySemibold]}>Use this design when</Text><Text style={[styles.body, { color: colors.textRole.secondary }]}>{displayText(selectedDesign.condition)}</Text></View> : null}
+          {selectedDesign.condition ? <View style={styles.detailSection}><Text style={[styles.detailHeading, { color: colors.textRole.primary }, CompassFonts.bodySemibold]}>When to use this design</Text><Text style={[styles.body, { color: colors.textRole.secondary }]}>{displayText(selectedDesign.condition)}</Text></View> : null}
           {selectedDesign.limits ? <View style={styles.detailSection}><Text style={[styles.detailHeading, { color: colors.textRole.primary }, CompassFonts.bodySemibold]}>Keep in mind</Text><Text style={[styles.body, { color: colors.textRole.secondary }]}>{displayText(selectedDesign.limits)}</Text></View> : null}
         </View> : <View style={styles.section}>
           <Text style={[styles.sectionTitle, { color: colors.textRole.primary }, CompassFonts.displayBold]}>Your selected method route</Text>
@@ -2128,7 +2131,7 @@ export function D078AreaRoute({ domainKey, areaId, programmeName, initialSelecti
   const graphRoles = projection.visibleRoles.filter((role) => role.areaId === normalizedAreaId);
   const roleByGraphId = new Map<string, DomainRoleSummary>();
   graphRoles.forEach((role) => {
-    const apiRole = roles.find((entry) => normalizeLabel(entry.name) === normalizeLabel(role.label));
+    const apiRole = d078CatalogueRole(roles, role.label);
     if (apiRole) roleByGraphId.set(role.roleId, apiRole);
   });
   const returnToField = () => {
@@ -2630,7 +2633,7 @@ export function D078RoleRoute({ areaId, roleId, roleName, roleKey, programmeName
   // selectionBasis has no "method_route" member (d078RouteProjection.ts), so every context is kept.
   const selectedWorkFocusLabels = routeRole.taskContexts.map((context) => context.familyLabel);
   const otherAreas = projection.visibleAreas.filter((area) => area.areaId !== areaId && projection.visibleRoles.some((role) => role.roleId === resolvedRoleId && role.areaId === area.areaId));
-  const apiRole = roles.find((role) => normalizeLabel(role.name) === normalizedRoleName);
+  const apiRole = d078CatalogueRole(roles, roleName);
   const openOtherArea = (nextAreaId: string) => {
     const next = { ...selection, areaId: nextAreaId, roleId: resolvedRoleId };
     recordD078SelectionDelta(userId, selection, next, { ...guidanceContext, domainId: "D078", areaId: nextAreaId, roleId: resolvedRoleId }, routeStackState.activeStackId);
@@ -2775,6 +2778,19 @@ export function D078RoleRoute({ areaId, roleId, roleName, roleKey, programmeName
   </Animated.View></D078RelationshipNavigationProvider>;
 }
 
+/**
+ * The catalogue's record for a role on the route. The key is the identity
+ * ("D078|media scientist"); the name is a display label that may be worded
+ * differently ("Media Researcher"), so it only decides when there is no key.
+ */
+export function d078CatalogueRole<T extends { key?: string | null; name: string }>(roles: T[], routeLabel: string): T | undefined {
+  const label = normalizeLabel(routeLabel);
+  return roles.find((entry) => {
+    const key = /^d078\|(.+)$/i.exec((entry.key ?? "").trim());
+    return normalizeLabel(key ? key[1] : entry.name) === label;
+  });
+}
+
 export function normalizeLabel(value: string): string {
   return value.normalize("NFKC").toLocaleLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
 }
@@ -2823,9 +2839,9 @@ function RouteTitleRow({
   const { colors } = useTheme();
   return <View style={styles.routeTitleRow}>
     <Text ref={titleRef} accessibilityRole="header" style={[styles.title, styles.routeTitleText, { color: colors.textRole.primary }, CompassFonts.displayBold]}>{title}</Text>
-    <TouchableOpacity
+    <SpacePressable
       accessibilityRole="checkbox"
-      accessibilityState={{ checked }}
+      {...a11yState({ checked })}
       accessibilityLabel={checkLabel}
       accessibilityHint="Adds this to your learning plan"
       onPress={onToggle}
@@ -2835,7 +2851,7 @@ function RouteTitleRow({
       }]}
     >
       <Feather name={checked ? "check" : "square"} size={18} color={checked ? "#FFFFFF" : colors.textRole.muted} />
-    </TouchableOpacity>
+    </SpacePressable>
   </View>;
 }
 

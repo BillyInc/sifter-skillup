@@ -4,9 +4,9 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TouchableOpacity,
   View,
 } from "react-native";
+import { a11yState, SpacePressable } from "@/components/onboarding/a11y";
 import { useRouter } from "expo-router";
 
 import { SifterButton } from "@/components/ui";
@@ -258,7 +258,7 @@ export function GuidanceStartScreen() {
 }
 
 function Choice({ title, body, active, onPress, colors }: { title: string; body: string; active: boolean; onPress: () => void; colors: ReturnType<typeof useTheme>["colors"] }) {
-  return <TouchableOpacity accessibilityRole="radio" accessibilityState={{ checked: active }} onPress={onPress} activeOpacity={0.82} style={[styles.choice, { backgroundColor: active ? colors.surface.subtle : colors.card, borderColor: active ? colors.accentRole.action : colors.border }]}><View style={{ flex: 1, gap: 3 }}><Text style={[styles.choiceTitle, { color: colors.text }, CompassFonts.bodySemibold]}>{title}</Text><Text style={[styles.choiceBody, { color: colors.textMuted }]}>{body}</Text></View><Text style={[styles.check, { color: active ? colors.accentRole.action : colors.textMuted }]}>{active ? "●" : "○"}</Text></TouchableOpacity>;
+  return <SpacePressable accessibilityRole="radio" {...a11yState({ checked: active })} onPress={onPress} style={[styles.choice, { backgroundColor: active ? colors.surface.subtle : colors.card, borderColor: active ? colors.accentRole.action : colors.border }]}><View style={{ flex: 1, gap: 3 }}><Text style={[styles.choiceTitle, { color: colors.text }, CompassFonts.bodySemibold]}>{title}</Text><Text style={[styles.choiceBody, { color: colors.textMuted }]}>{body}</Text></View><Text style={[styles.check, { color: active ? colors.accentRole.action : colors.textMuted }]}>{active ? "●" : "○"}</Text></SpacePressable>;
 }
 
 const styles = StyleSheet.create({

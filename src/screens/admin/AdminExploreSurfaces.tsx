@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
+import { a11yState, SpacePressable } from "@/components/onboarding/a11y";
 import { useRouter } from "expo-router";
 import ExploreScreen from "@/screens/ExploreScreen";
 import { adminData } from "@/lib/adminData";
@@ -179,13 +180,13 @@ export function UniversityExploreSurface({ profile, initialQuery = "" }: { profi
         </View>) : <Notice>No university comparison records are available yet. No peer values are estimated.</Notice>}
         {peers.status === "real" && searchablePeers.length ? <View style={{ gap: Spacing.xs }}>
           <TextInputLike value={peerQuery} onChange={setPeerQuery} placeholder="Find a university to compare" />
-          {searchablePeers.slice(0, 8).map((peer) => <TouchableOpacity
+          {searchablePeers.slice(0, 8).map((peer) => <SpacePressable
             key={peer.institutionId}
             accessibilityRole="radio"
-            accessibilityState={{ selected: selectedPeerId === peer.institutionId }}
+            {...a11yState({ checked: selectedPeerId === peer.institutionId })}
             onPress={() => setSelectedPeerId(peer.institutionId)}
             style={[styles.peerChoice, { borderColor: selectedPeerId === peer.institutionId ? colors.accentRole.action : colors.borderRole.subtle, backgroundColor: colors.surface.subtle }]}
-          ><Text style={[styles.body, { color: colors.textRole.primary }]}>{selectedPeerId === peer.institutionId ? "✓  " : "○  "}{peer.institutionName}</Text></TouchableOpacity>)}
+          ><Text style={[styles.body, { color: colors.textRole.primary }]}>{selectedPeerId === peer.institutionId ? "✓  " : "○  "}{peer.institutionName}</Text></SpacePressable>)}
           {searchablePeers.length > 8 ? <Notice>Type more of the university name to narrow the list.</Notice> : null}
         </View> : null}
         {selectedPeerId ? <PeerPortfolioComparison state={comparison} /> : null}

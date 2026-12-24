@@ -4,7 +4,7 @@ import { Text } from "react-native";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { ThemeProvider } from "@/theme";
 import * as careerCache from "@/lib/careerCache";
-import { AdminOrganizationContext } from "@/hooks/useAdminOrganization";
+import { AdminOrganizationContext, AdminOrganizationStatusContext } from "@/hooks/useAdminOrganization";
 import { AdminOrganizationGate, AdminOrganizationPage, AdminOrganizationProvider } from "./AdminOrganizationGate";
 
 const mockProfile = jest.fn();
@@ -254,4 +254,27 @@ it("keeps every page for internal staff who hold a seat", async () => {
   render(tree());
   await settle();
   expect(screen.getByText("page for secondary_school")).toBeTruthy();
+});
+
+it.each([
+  ["cannot be loaded", () => mockProfile.mockRejectedValue(new Error("offline")), "We could not load your organisation", /Check your connection and try again\./, /found no organisation/],
+  ["is not there", () => mockProfile.mockResolvedValue(null), "This page belongs to an organisation", /We found no organisation for this staff account\./, /connection/],
+])("tells staff when their organisation %s", async (_name, answer, title, says, notThis) => {
+  mockUser = { id: "a1", is_internal_staff: true };
+  answer();
+  render(tree());
+  await settle();
+  expect(screen.getByText(title)).toBeTruthy();
+  expect(screen.getByText(says)).toBeTruthy();
+  expect(screen.queryByText(notThis)).toBeNull();
+  expect(buttons()).toEqual(["Open Learner interest", "Try again"]);
+});
+
+it("tells the pages below what is known about the organisation", async () => {
+  mockProfile.mockResolvedValue(null);
+  mockPath = "/analytics";
+  const Seat = () => <Text>seat: {useContext(AdminOrganizationStatusContext)}</Text>;
+  render(<ThemeProvider><AdminOrganizationGate><Seat /></AdminOrganizationGate></ThemeProvider>);
+  await settle();
+  expect(screen.getByText("seat: none")).toBeTruthy();
 });

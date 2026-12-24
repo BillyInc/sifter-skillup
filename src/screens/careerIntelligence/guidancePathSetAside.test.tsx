@@ -53,7 +53,7 @@ import { D078MethodAwareJourney } from "./D078MethodAwareJourney";
 import GuidedFieldSelectionScreen from "./GuidedFieldSelectionScreen";
 
 const SET_ASIDE = "Saved on this device only. Open My World to choose which one to keep.";
-const LATER = /will save when|will sync|sync later/;
+const LATER = /keep trying/;
 const flush = async () => { for (let i = 0; i < 4; i += 1) await act(async () => { await new Promise((r) => setTimeout(r, 0)); }); };
 const press = async (target: Parameters<typeof fireEvent.press>[0]) => { fireEvent.press(target); await flush(); };
 
@@ -85,7 +85,7 @@ describe.each([["D078 route", openD078], ["field selection", openFields]])("%s a
   it("control: a pending path is sent later, and says so", async () => {
     mockSave.mockResolvedValue({ status: "pending", data: null });
     await open();
-    expect(screen.getAllByText("Held on this device. It will save when you are online.").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Held on this device. We'll keep trying to save it to your account.").length).toBeGreaterThan(0);
   });
 });
 

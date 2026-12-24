@@ -16,3 +16,12 @@ export class NetworkError extends Error {
     this.name = 'NetworkError';
   }
 }
+
+/**
+ * A plain-text response body as a message, or "" when there is none a person can
+ * read: a proxy or a stopped server may answer with a whole HTML page.
+ */
+export function readableBody(body: string, limit = 240): string {
+  const text = body.trim();
+  return /^<|<(?:!doctype|html|head|body)\b/i.test(text) ? "" : text.slice(0, limit);
+}

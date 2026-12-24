@@ -70,7 +70,7 @@ import {
   useTheme,
   webContainer,
 } from "@/theme";
-import { a11yState, a11yToggle } from "@/components/onboarding/a11y";
+import { a11yState, a11yToggle, SpacePressable } from "@/components/onboarding/a11y";
 import { exactMatchFirst } from "@/lib/exactMatchFirst";
 
 /**
@@ -1504,7 +1504,7 @@ export default function AdmissionBrowseScreen() {
                       <Text style={[styles.cardMeta, { color: colors.textMuted }]}>{[school.address, school.city, school.state, school.country].filter(Boolean).join(", ")}</Text>
                     ) : null}
                   </View>
-                  <TouchableOpacity
+                  <SpacePressable
                     accessibilityRole="radio"
                     {...a11yState({ checked: false })}
                     accessibilityLabel={`Choose ${school.name}`}
@@ -1513,7 +1513,7 @@ export default function AdmissionBrowseScreen() {
                   >
                     <Feather name="circle" size={22} color={Brand.primary} />
                     <Text style={[styles.selectionLabel, { color: Brand.primaryDeep }]}>Choose</Text>
-                  </TouchableOpacity>
+                  </SpacePressable>
                 </View>
               ))}
             </View>
@@ -1581,7 +1581,7 @@ export default function AdmissionBrowseScreen() {
                               </Text>
                             ) : null}
                           </View>
-                          <TouchableOpacity
+                          <SpacePressable
                             accessibilityRole="radio"
                             {...a11yState({ checked: active })}
                             accessibilityLabel={`${active ? "Selected" : "Select"} ${o.jambName}`}
@@ -1590,7 +1590,7 @@ export default function AdmissionBrowseScreen() {
                           >
                             <Feather name={active ? "check-circle" : "circle"} size={22} color={active ? colors.textInverse : Brand.primary} />
                             <Text style={[styles.selectionLabel, { color: active ? colors.textInverse : Brand.primaryDeep }]}>{active ? "Selected" : "Select"}</Text>
-                          </TouchableOpacity>
+                          </SpacePressable>
                         </View>
                       );
                     })}

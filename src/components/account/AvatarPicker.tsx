@@ -6,6 +6,7 @@
  */
 import React, { useEffect, useState } from 'react';
 import { Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { a11yState, SpacePressable } from '@/components/onboarding/a11y';
 import { CompassFonts, FontSize, Radius, Spacing, useTheme } from '@/theme';
 import { TEXT_MIN } from '@/theme/touchTarget';
 import { API } from '@/lib/api';
@@ -89,18 +90,18 @@ export default function AvatarPicker({
   const cell = (id: string | null, label: string) => {
     const active = selected === id;
     return (
-      <TouchableOpacity
+      <SpacePressable
         key={id ?? 'default'}
         accessibilityRole="radio"
         accessibilityLabel={label}
-        accessibilityState={{ checked: active, selected: active, disabled: busyId !== null }}
+        {...a11yState({ checked: active, disabled: busyId !== null })}
         disabled={busyId !== null}
         onPress={() => { void choose(id); }}
         style={[styles.cell, { borderColor: active ? colors.accentRole.action : colors.borderRole.subtle, borderWidth: active ? 2 : 1, opacity: busyId !== null && busyId !== (id ?? 'default') ? 0.6 : 1 }]}
       >
         <Avatar user={user} presetId={id} size={40} />
         <Text style={[styles.cellLabel, { color: colors.textRole.secondary }]} numberOfLines={1}>{label}</Text>
-      </TouchableOpacity>
+      </SpacePressable>
     );
   };
 

@@ -38,6 +38,12 @@ describe("request() error typing", () => {
     expect(failure.message).toBe("Unauthorized");
   });
 
+  it.each(["<html>bad gateway</html>", "\n<!DOCTYPE html><html><body>502</body></html>", "error: <html><head></head></html>"])("never shows an HTML page as the message: %s", async (body) => {
+    respond(502, body);
+    const failure = (await request("/api/x").catch((e: unknown) => e)) as ApiError;
+    expect([failure.status, failure.message]).toEqual([502, "Request failed (502)"]);
+  });
+
   it("does NOT wrap a transport failure (no response)", async () => {
     global.fetch = jest.fn().mockRejectedValue(new TypeError("Network request failed")) as typeof fetch;
     const failure = (await request("/api/x").catch((e: unknown) => e)) as ApiError;

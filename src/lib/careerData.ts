@@ -11,6 +11,7 @@
  * `coming_soon`. No mock rows are returned here by design.
  */
 import { startingPointBody } from "./professionalStack";
+import { HELD_ON_DEVICE, REMOVED_ON_DEVICE, SAVED_ON_DEVICE } from "./heldOnDevice";
 import {
   type DataState,
   type Programme,
@@ -319,7 +320,7 @@ async function waitingPathState(): Promise<DataState<GuidanceReportPath> | null>
     },
     meta: {
       verification: "pending",
-      notice: "Saved on this device; reconnect to confirm it on your account.",
+      notice: SAVED_ON_DEVICE,
     },
   };
 }
@@ -1261,7 +1262,7 @@ export const careerData = {
     }
     return setAside
       ? comingSoon<GuidanceReportPath>(PATH_SET_ASIDE_NOTICE)
-      : pending<GuidanceReportPath>("Saved on this device — it will sync when you reconnect.");
+      : pending<GuidanceReportPath>(SAVED_ON_DEVICE);
   },
 
   /**
@@ -1516,7 +1517,7 @@ export const careerData = {
           await queueWrite({ endpoint: SAVED_ENDPOINT, method: "POST", body: { entityType, entityId, label } }, ticket.account);
           await keepCopy(local);
           await flushQueue().catch(() => 0);
-          return pending<SavedItem>("Saved on this device — it will sync when you reconnect.");
+          return pending<SavedItem>(SAVED_ON_DEVICE);
         } catch {
           return comingSoon<SavedItem>("Couldn't save that right now.");
         }
@@ -1564,7 +1565,7 @@ export const careerData = {
           await queueWrite({ endpoint, method: "DELETE" }, account);
           await dropFromCopy();
           await flushQueue().catch(() => 0);
-          return pending<null>("Removed on this device — it will sync when you reconnect.");
+          return pending<null>(REMOVED_ON_DEVICE);
         } catch {
           return comingSoon<null>();
         }
@@ -1806,9 +1807,7 @@ export const careerData = {
         if (!entityId) await dropRefusedWrite(id);
         return error<Note>("Your note wasn't accepted, so it isn't saved to your account.");
       }
-      return pending<Note>(
-        "Kept on this device — it'll sync when you're back online.",
-      );
+      return pending<Note>(HELD_ON_DEVICE);
     } catch {
       return comingSoon<Note>("Couldn't save that note right now.");
     } finally {

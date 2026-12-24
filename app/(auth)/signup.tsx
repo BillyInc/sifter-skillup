@@ -15,12 +15,12 @@ import {
   View,
   Text,
   StyleSheet,
-  Pressable,
   ScrollView,
   ActivityIndicator,
   Modal,
   TouchableOpacity,
 } from "react-native";
+import { a11yState, SpacePressable } from "@/components/onboarding/a11y";
 import SignUpScreen from "../../src/screens/SignUpScreen";
 import {
   useTheme,
@@ -62,12 +62,12 @@ function CheckRow({
 }) {
   const { colors } = useTheme();
   return (
-    <Pressable
+    <SpacePressable
       onPress={onToggle}
       disabled={disabled}
       style={styles.checkRow}
       accessibilityRole="checkbox"
-      accessibilityState={{ checked, disabled }}
+      {...a11yState({ checked, disabled })}
     >
       <View
         style={[
@@ -83,7 +83,7 @@ function CheckRow({
       <Text style={[styles.checkLabel, { color: colors.textSoft, opacity: disabled ? 0.55 : 1 }]}>
         {children}
       </Text>
-    </Pressable>
+    </SpacePressable>
   );
 }
 

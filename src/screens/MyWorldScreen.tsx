@@ -21,6 +21,7 @@
  * — never mock rows. Data refreshes on focus and after every mutation.
  */
 import { openExternalUrl } from "@/lib/safeUrl";
+import { CHOICES_ON_DEVICE } from "@/lib/heldOnDevice";
 import React, { useCallback, useEffect, useState } from "react";
 import {
   View,
@@ -99,9 +100,6 @@ const SAVED_GROUP_ORDER: { type: SavedEntityType; title: string }[] = [
 /** One row that cannot be drawn; the rest of the page still shows. */
 const ROW_UNAVAILABLE = "This one can't be shown right now.";
 const SECTION_UNAVAILABLE = "This part of the page can't be shown right now.";
-
-/** For a route that needs no programme, so nothing is said about printing. */
-const ONLY_ON_DEVICE = "These choices are only on this device. They will be sent to your account when you reconnect.";
 
 const UNCATEGORISED = "Uncategorised";
 
@@ -967,11 +965,14 @@ function GuidanceReportCard({ pathVersion }: { pathVersion: number }) {
           : hasD078Snapshot
           ? ready
             ? `Your saved ${answered?.programmeName ?? programme?.name ?? "Sociology"} route is ready to print with ${reportInstitution}. University-specific admission requirements are included only when a university is selected.`
+            : onDeviceOnly ? "Your Sociology route can be reopened, but it cannot be printed yet."
             : "Your saved Sociology route can be reopened, but it cannot be printed yet."
           : ready
           ? `Your saved route connects ${programmeName} with ${reportInstitution}. Open the report when you are ready to print, save or share it.`
           : !currentSelected && selectedVersion !== currentVersion
             ? "This saved route is not complete enough to create a report."
+          : onDeviceOnly
+            ? "Your choices are kept here so you can read or change them."
           : resumeInProgress
             ? "Your choices are saved, but they cannot be printed yet."
             : "Your saved guidance is not complete enough to create a report yet."}
@@ -984,7 +985,7 @@ function GuidanceReportCard({ pathVersion }: { pathVersion: number }) {
         </TouchableOpacity> : null}
       </View> : null}
       {hasSavedPlan ? <View style={[styles.reportPlanSummary, { backgroundColor: colors.surface.subtle, borderColor: colors.borderRole.subtle }]}>
-        <Text style={[styles.reportPlanTitle, CompassFonts.bodyBold, { color: colors.textRole.primary }]}>{nothingCurrentShown ? "No current route. Select a saved one below." : currentWithoutPlanShown ? "No learning plan for this route yet" : "Focused learning plan saved"}</Text>
+        <Text style={[styles.reportPlanTitle, CompassFonts.bodyBold, { color: colors.textRole.primary }]}>{nothingCurrentShown ? "No current route. Select a saved one below." : currentWithoutPlanShown ? "No learning plan for this route yet" : onDeviceOnly && currentSelected ? "Focused learning plan" : "Focused learning plan saved"}</Text>
         {d078Missing || currentWithoutPlanShown || nothingCurrentShown ? null : <Text style={[styles.reportPlanBody, CompassFonts.body, { color: colors.textRole.secondary }]}>
           {hasD078Snapshot ? `${d078RouteSummaries.length} separate Sociology · Social Sciences route${d078RouteSummaries.length === 1 ? "" : "s"}. Each route keeps its own methods, area, role and added learning choices in the report.` : `${learningPlanStacks.length} route${learningPlanStacks.length === 1 ? "" : "s"} · ${learningPlanItemCount} selected learning item${learningPlanItemCount === 1 ? "" : "s"}. Routes remain separate in the report.`}
         </Text>}
@@ -1054,7 +1055,7 @@ function GuidanceReportCard({ pathVersion }: { pathVersion: number }) {
         </TouchableOpacity>
       )}
       {!ready && !checkingReport && !selectedSnapshotUnavailable && !roleOnly && !readerUnknown ? <Text accessibilityRole="alert" style={[styles.reportNotice, CompassFonts.body, { color: colors.textRole.muted }]}>{notReadyReason}</Text> : null}
-      {onDeviceOnly && (roleOnly || readerUnknown) ? <Text accessibilityRole="alert" style={[styles.reportNotice, CompassFonts.body, { color: colors.textRole.muted }]}>{ONLY_ON_DEVICE}</Text> : null}
+      {onDeviceOnly && (roleOnly || readerUnknown) ? <Text accessibilityRole="alert" style={[styles.reportNotice, CompassFonts.body, { color: colors.textRole.muted }]}>{CHOICES_ON_DEVICE}</Text> : null}
       {selectedSnapshotUnavailable ? <Text accessibilityRole="alert" style={[styles.reportNotice, CompassFonts.body, { color: colors.textRole.muted }]}>That saved version is no longer available. Select another saved version to continue.</Text> : null}
       {downloadNotice ? <Text accessibilityLiveRegion="polite" style={[styles.reportNotice, CompassFonts.body, { color: colors.textRole.muted }]}>{downloadNotice}</Text> : null}
       {shareNotice ? <Text accessibilityLiveRegion="polite" style={[styles.reportNotice, CompassFonts.body, { color: colors.textRole.muted }]}>{shareNotice}</Text> : null}

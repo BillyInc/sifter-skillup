@@ -1090,3 +1090,10 @@ def test_the_list_still_loads_when_the_stage_cannot_be_read(routes, monkeypatch)
     monkeypatch.setattr(routes._test_db, "table", unread)
     [student] = _roster(routes, "secondary_school")["students"]
     assert student["student_class"] is None
+
+
+@pytest.mark.parametrize("org", ["tutorial_centre", "jamb_cafe", "university"])
+def test_other_organisations_list_a_student_who_joined_alone_without_a_class(routes, org):
+    _plant_self_joined(routes._test_db, org, "alone", "senior_secondary", "ss2")
+    [student] = _roster(routes, org)["students"]
+    assert (student["user_id"], student["student_class"]) == ("alone", None)

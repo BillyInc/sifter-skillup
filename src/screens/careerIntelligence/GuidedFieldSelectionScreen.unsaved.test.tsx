@@ -136,7 +136,7 @@ async function open(start: Path, student = false, extra: React.ReactNode = null)
 const has = (path: Path, id: string) => (path.domains ?? []).some((entry: { id: string }) => entry.id === id);
 const plan = () => screen.queryByLabelText(/Open learning plan tray/)?.props.accessibilityLabel as string | undefined;
 const retry = () => screen.queryByRole("button", { name: "Try saving your choices again" });
-const SAYS_UNSAVED = /[Nn]ot saved|Nothing was saved|Could not|will save when|will sync|Sign in again/;
+const SAYS_UNSAVED = /[Nn]ot saved|Nothing was saved|Could not|keep trying|Sign in again/;
 /** Everything on the page that says so. */
 const saysUnsaved = () => [...screen.queryAllByText(SAYS_UNSAVED).map((node) => String(node.props.children)), ...(SAYS_UNSAVED.test(plan() ?? "") ? [plan()] : []), ...(retry() ? ["Try again"] : [])];
 

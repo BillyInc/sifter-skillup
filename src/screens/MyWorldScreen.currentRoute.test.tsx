@@ -89,7 +89,7 @@ it.each([[true], [false]])("says where a professional's choices are kept (only o
   mockOnDevice = onDevice;
   mockPath = { roles: [role], resume: { status: "in_progress" } };
   await show();
-  const here = screen.queryByText("These choices are only on this device. They will be sent to your account when you reconnect.");
+  const here = screen.queryByText("These choices are only on this device. We'll keep trying to send them to your account.");
   const saved = screen.queryByText(/Your choices are saved/);
   expect([Boolean(here), Boolean(saved)]).toEqual([onDevice, !onDevice]);
   expect(screen.queryByText(/print/i)).toBeNull();

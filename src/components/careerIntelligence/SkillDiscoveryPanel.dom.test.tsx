@@ -22,14 +22,14 @@ jest.mock("./MappingFeedbackButton", () => ({ MappingFeedbackButton: () => null 
 jest.mock("@/lib/careerData", () => ({ careerData: { discoverBySkills: jest.fn(() => new Promise(() => undefined)), getSavedItems: jest.fn(() => new Promise(() => undefined)) } }));
 
 import { SkillDiscoveryPanel } from "./SkillDiscoveryPanel";
-import { key, mount, qa, type Mounted } from "../onboarding/domTestHarness";
+import { careerData } from "@/lib/careerData";
+import { flush, key, mount, qa, type Mounted } from "../onboarding/domTestHarness";
 
 let m: Mounted;
 afterEach(() => m.unmount());
 
 it.each([
   ["a student's one choice", null, "radio", ["false", "true"]],
-  ["a tutorial centre's one stage", "tutorial_centre", "radio", ["false", "true"]],
   ["a secondary school's several classes", "secondary_school", "checkbox", ["true", "true"]],
 ])("%s says what is chosen and is made with Space", (_name, adminType, role, after) => {
   m = mount(<SkillDiscoveryPanel adminType={adminType} />);
@@ -37,4 +37,15 @@ it.each([
   expect(states()).toEqual(["true", "false"]);
   key(qa(m.container, `[role="${role}"]`)[1], " ");
   expect(states()).toEqual(after);
+});
+
+it.each(["tutorial_centre", "jamb_cafe"])("opens on the stage the server answers for: %s", async (adminType) => {
+  const ask = careerData.discoverBySkills as jest.Mock;
+  ask.mockClear();
+  m = mount(<SkillDiscoveryPanel adminType={adminType} />);
+  const stages = qa(m.container, '[role="radio"]').filter((el) => /O-level|UTME/.test(el.textContent ?? ""));
+  expect(stages.map((el) => [el.textContent, el.getAttribute("aria-checked")])).toEqual([["UTME (JAMB)", "true"]]);
+  expect(m.container.textContent).not.toMatch(/different learner stages/);
+  await flush(300);
+  expect(ask).toHaveBeenCalledWith(expect.objectContaining({ userType: "jamb", adminType }));
 });

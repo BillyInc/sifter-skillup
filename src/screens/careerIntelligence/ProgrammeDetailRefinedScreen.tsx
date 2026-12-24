@@ -8,6 +8,7 @@
  */
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Modal, Platform, StyleSheet, Text, TextInput, TouchableOpacity, View, useWindowDimensions } from "react-native";
+import { a11yState, SpacePressable } from "@/components/onboarding/a11y";
 import { Feather } from "@expo/vector-icons";
 import { useLocalSearchParams, useRouter, type Router } from "expo-router";
 import {
@@ -23,6 +24,7 @@ import {
   ProgrammeTrustPanel,
 } from "@/components/careerIntelligence";
 import { lastKnownGuidance } from "@/lib/careerCache";
+import { HELD_ON_DEVICE } from "@/lib/heldOnDevice";
 import { careerData, type GuidanceReportPath, type JambProgrammeRequirements, type JambProgrammeSchool } from "@/lib/careerData";
 import { FINISH_ERROR_SESSION_CHANGED, SessionChangedError, checkedWriteHeaders } from "@/lib/onboardingDraft";
 import { isJsUserType } from "@/lib/juniorSecondary";
@@ -728,8 +730,8 @@ export default function ProgrammeDetailRefinedScreen({ programmeId, jambProgramm
       try {
         if (sessionOnlyGuidance || (!guidanceStudentId && !canSaveGuidance)) {
           setProgrammePlanNotice(nextSelected
-            ? "Added to your learning plan on this device. It will sync when you are online."
-            : "Removed from your learning plan on this device. It will sync when you are online.");
+            ? "Added to your learning plan on this device only. It is not in an account."
+            : "Removed from your learning plan on this device only. It is not in an account.");
           return;
         }
         const result = await changeGuidancePath({
@@ -754,7 +756,7 @@ export default function ProgrammeDetailRefinedScreen({ programmeId, jambProgramm
           invalidateGuidancePathCache();
           setProgrammePlanNotice(`${programmeName} ${nextSelected ? "added to" : "removed from"} your learning plan.`);
         } else if (result.status === "pending") {
-          const said = result.notice ?? "Held on this device. It will save when you are online.";
+          const said = result.notice ?? HELD_ON_DEVICE;
           setProgrammePlanNotice(said);
           planSaveWaits({ said, then: `${programmeName} ${nextSelected ? "added to" : "removed from"} your learning plan.` });
         } else if (result.status === "failed") {
@@ -800,16 +802,16 @@ export default function ProgrammeDetailRefinedScreen({ programmeId, jambProgramm
       eyebrow="PROGRAMME"
     title={programmeName}
       titleAccessory={!universityOptionsOnly && !isViewOnly ? (
-        <TouchableOpacity
+        <SpacePressable
           accessibilityRole="checkbox"
-          accessibilityState={{ checked: programmeSelected }}
+          {...a11yState({ checked: programmeSelected })}
           accessibilityLabel={`Select ${programmeName} programme`}
           accessibilityHint="Adds this programme to your learning plan and opens the tray"
           onPress={toggleProgrammeSelection}
           style={[styles.programmeSelectCheck, { backgroundColor: programmeSelected ? colors.accentRole.action : colors.surface.raised, borderColor: programmeSelected ? colors.accentRole.action : colors.borderRole.strong }]}
         >
           <Feather name={programmeSelected ? "check" : "square"} size={18} color={programmeSelected ? "#FFFFFF" : colors.textRole.muted} />
-        </TouchableOpacity>
+        </SpacePressable>
       ) : undefined}
       backLabel={universitySelectionRoute
         ? "Back to programme preview"
@@ -1171,14 +1173,14 @@ export function ProgrammeDetailBody({
                  <TouchableOpacity accessibilityRole="button" onPress={onChooseSchool} style={styles.inlineAction}>
                   <Text style={[styles.link, { color: colors.textRole.muted }]}>{step ? "See other universities" : "Change university"}</Text>
                 </TouchableOpacity>
-                {step ? null : <TouchableOpacity
+                {step ? null : <SpacePressable
                   accessibilityRole="checkbox"
-                  accessibilityState={{ checked: comparisonSchoolIds.includes(selectedSchool.schoolId) }}
+                  {...a11yState({ checked: comparisonSchoolIds.includes(selectedSchool.schoolId) })}
                   onPress={() => onToggleComparison(selectedSchool.schoolId)}
                   style={styles.inlineAction}
                 >
                   <Text style={[styles.link, { color: colors.accentRole.action }]}>{comparisonSchoolIds.includes(selectedSchool.schoolId) ? "Selected for comparison" : "Select for comparison"}</Text>
-                </TouchableOpacity>}
+                </SpacePressable>}
                 {!step && comparisonSchoolIds.length > 1 ? <TouchableOpacity accessibilityRole="button" onPress={onOpenComparison} style={styles.inlineAction}>
                   <Text style={[styles.link, { color: colors.accentRole.action }]}>Compare selected universities</Text>
                 </TouchableOpacity> : null}
@@ -1475,10 +1477,10 @@ export function ProgrammeDetailBody({
                     <Feather name={selectedSchoolId === school.schoolId ? "check-circle" : "circle"} size={15} color={selectedSchoolId === school.schoolId ? colors.accentRole.success : colors.accentRole.action} />
                     <Text style={[styles.secondaryText, { color: selectedSchoolId === school.schoolId ? colors.accentRole.success : colors.accentRole.action }]}>{savingSchool === school.schoolId ? "Opening..." : selectedSchoolId === school.schoolId ? "Selected" : "See this university's requirements"}</Text>
                   </TouchableOpacity>}
-                  {step ? null : <TouchableOpacity accessibilityRole="checkbox" accessibilityState={{ checked: comparisonSchoolIds.includes(school.schoolId) }} onPress={() => onToggleComparison(school.schoolId)} style={[styles.compareButton, { borderColor: comparisonSchoolIds.includes(school.schoolId) ? colors.accentRole.success : colors.borderRole.subtle }]}>
+                  {step ? null : <SpacePressable accessibilityRole="checkbox" {...a11yState({ checked: comparisonSchoolIds.includes(school.schoolId) })} onPress={() => onToggleComparison(school.schoolId)} style={[styles.compareButton, { borderColor: comparisonSchoolIds.includes(school.schoolId) ? colors.accentRole.success : colors.borderRole.subtle }]}>
                     <Feather name={comparisonSchoolIds.includes(school.schoolId) ? "check-square" : "square"} size={15} color={comparisonSchoolIds.includes(school.schoolId) ? colors.accentRole.success : colors.textRole.muted} />
                   <Text style={[styles.secondaryText, { color: comparisonSchoolIds.includes(school.schoolId) ? colors.accentRole.success : colors.textRole.primary }]}>{comparisonSchoolIds.includes(school.schoolId) ? "Selected for comparison" : "Add to comparison"}</Text>
-                  </TouchableOpacity>}
+                  </SpacePressable>}
                 </View>
                 <ConsideringToggle school={school} programmeId={shortlistProgrammeId} programmeName={programmeName} name={institutionLabel(school)} />
               </View>
@@ -1582,10 +1584,10 @@ function UniversityComparisonPanel({
               </View>
             ))}
             {school.universityNote ? <Text style={[styles.meta, { color: colors.textRole.muted }]}>Note: {school.universityNote}</Text> : null}
-            <TouchableOpacity accessibilityRole="radio" accessibilityState={{ selected: selectedSchoolId === school.schoolId }} onPress={() => onSelect(school)} style={[styles.primaryButton, { backgroundColor: colors.accentRole.action }]}>
+            <SpacePressable accessibilityRole="radio" {...a11yState({ checked: selectedSchoolId === school.schoolId })} onPress={() => onSelect(school)} style={[styles.primaryButton, { backgroundColor: colors.accentRole.action }]}>
               <Feather name={selectedSchoolId === school.schoolId ? "check-circle" : "circle"} size={16} color="#FFFFFF" />
               <Text style={styles.primaryText}>{selectedSchoolId === school.schoolId ? "Selected" : "Select this university"}</Text>
-            </TouchableOpacity>
+            </SpacePressable>
           </View>
         ))}
       </View>

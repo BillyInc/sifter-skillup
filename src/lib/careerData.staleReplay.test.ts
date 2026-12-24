@@ -907,13 +907,13 @@ describe("what the account holds now", () => {
     timer.mockRestore();
   });
 
-  it("a removal made online leaves no word about reconnecting", async () => {
+  it("a removal made online leaves no word about waiting to be sent", async () => {
     onAccount("a", "b");
     await list();
     expect((await careerData.removeSavedItem("s-a")).status).toBe("real");
     expect(await careerData.getSavedItems()).toEqual({ status: "real", data: [expect.objectContaining({ entityId: "b" })] });
     server.down = true;
-    expect((await careerData.getSavedItems()).meta?.notice).not.toMatch(/reconnect/);
+    expect((await careerData.getSavedItems()).meta?.notice).not.toMatch(/keep trying/);
   });
 
   it("changes made offline are shown, sent, and joined with what another device did", async () => {

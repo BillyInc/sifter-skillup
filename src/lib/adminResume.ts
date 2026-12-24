@@ -1,5 +1,6 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { isFocusedGuidanceHref } from "./guidanceRouteContext";
+import { SENT_DRAFTS_KEY } from "./sentDrafts";
 import type { ProvisionDraft } from "../types/institution";
 
 export interface AdminResumeState {
@@ -112,6 +113,7 @@ export async function clearAdminResume(userId?: string | null): Promise<void> {
       scopedKey(RESUME_KEY, userId),
       scopedKey(TASK_KEY, userId),
       scopedKey(LOCAL_DRAFTS_KEY, userId),
+      scopedKey(SENT_DRAFTS_KEY, userId),
     ]);
   } catch {
     // ignore

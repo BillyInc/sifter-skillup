@@ -8,6 +8,7 @@
  * the item was saved.
  */
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import { SAVED_ON_DEVICE } from "@/lib/heldOnDevice";
 import {
   View,
   Text,
@@ -138,7 +139,7 @@ export function SaveButton({
         setSavedItemId(next && result.data && "id" in result.data ? result.data.id : next ? `local_${entityType}_${entityId}` : null);
         onChange?.(next);
         if (result.status === "pending") {
-          showHint(result.meta?.notice ?? "Saved on this device; it will sync when you reconnect.");
+          showHint(result.meta?.notice ?? SAVED_ON_DEVICE);
         } else showHint(next ? "Saved to My World." : "Removed from My World.");
       } else if (result.status === "error") {
         // The server rejected the write (not offline): roll back, say so, and

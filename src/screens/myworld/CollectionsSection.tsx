@@ -27,6 +27,7 @@ import {
   Share,
   useWindowDimensions,
 } from "react-native";
+import { a11yState, SpacePressable } from "@/components/onboarding/a11y";
 import { Feather } from "@expo/vector-icons";
 import { useTheme, Spacing, Radius, FontSize, CompassFonts } from "@/theme";
 import { collectionsData } from "@/lib/collectionsData";
@@ -863,11 +864,11 @@ function AddItemsSheet({
             const pending = s.id.startsWith("local_");
             const checked = picked.includes(s.id);
             return (
-              <TouchableOpacity
+              <SpacePressable
                 key={s.id}
                 disabled={pending}
                 accessibilityRole="checkbox"
-                accessibilityState={{ checked, disabled: pending }}
+                {...a11yState({ checked, disabled: pending })}
                 accessibilityLabel={`${nameOf(s)}, ${meta.label}${pending ? ", waiting to sync" : ""}`}
                 onPress={() => toggle(s.id)}
                 style={[
@@ -882,7 +883,7 @@ function AddItemsSheet({
                     {meta.label}{pending ? " · waiting to sync" : ""}
                   </Text>
                 </View>
-              </TouchableOpacity>
+              </SpacePressable>
             );
           })}
         </ScrollView>

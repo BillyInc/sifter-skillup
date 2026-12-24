@@ -87,7 +87,7 @@ describe("SaveButton: a server rejection is not shown as saved", () => {
   });
 
   it("keeps the saved state and says so when it is queued on this device (offline)", async () => {
-    mockSaveItem.mockResolvedValue({ status: "pending", data: null, meta: { notice: "Saved on this device — it will sync when you reconnect." } });
+    mockSaveItem.mockResolvedValue({ status: "pending", data: null, meta: { notice: "Saved on this device only. We'll keep trying to send it to your account." } });
     setup();
     const button = await screen.findByRole("button", { name: "Sociology, save" });
     await act(async () => { fireEvent.press(button); });

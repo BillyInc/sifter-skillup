@@ -38,6 +38,7 @@ import {
 } from "@/components/careerIntelligence";
 import { SifterButton, SifterCard, PressableCard } from "@/components/ui";
 import { careerData } from "@/lib/careerData";
+import { announceGlobalSearch } from "@/lib/globalSearchEvent";
 import { useExploreNav, type ExploreNav } from "@/lib/exploreNav";
 import { locked, type DataState, type CareerSearchResult, type SearchResult } from "@/types/career";
 import { useAuth } from "@/hooks/useAuth";
@@ -136,9 +137,7 @@ export default function ExploreScreen({
   const openSearch = useSearchLauncher();
   const clearSearchField = useClearSearchField();
   const launchSearch = (term?: string, scope?: import("@/types/career").SearchScope) => {
-    if (typeof window !== "undefined") {
-      window.dispatchEvent(new CustomEvent("sifter:open-global-search", { detail: term ?? "" }));
-    }
+    announceGlobalSearch(term);
     openSearch(term, scope);
   };
   const isGuest = !user || user.auth_provider === "guest";

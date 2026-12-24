@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, useWindowDimensions, View } from "react-native";
 import { AdminShell } from "./AdminShell";
 import { a11yToggle } from "@/components/onboarding/a11y";
@@ -7,6 +7,7 @@ import { buildLearningInterestCsv } from "@/lib/learningAnalyticsCsv";
 import { describedBy, MetricDefinitionButton, MetricDefinitionPanel, useMetricDefinition } from "@/components/admin/MetricDefinition";
 import { countDisplay, LEARNER_INTEREST_DEFINITIONS, ratioDisplay, type MetricDefinitionText, type RatioDisplay } from "@/lib/kpiDenominators";
 import { useAuth } from "@/hooks/useAuth";
+import { AdminOrganizationContext, AdminOrganizationStatusContext } from "@/hooks/useAdminOrganization";
 import { institutionTypeLabel } from "@/lib/adminAudience";
 import { ADMIN_NAV_LABELS } from "@/lib/adminNav";
 import { CompassFonts, FontSize, Radius, Spacing, useTheme, webContainer } from "@/theme";
@@ -192,9 +193,22 @@ function MetricCard({ title, value, detail, comparison, compact, colors, testPre
   );
 }
 
+const REFUSED = "refused";
+/** Someone in a verified organisation whose seat does not open this page. */
+const SEAT_COPY = "Learner interest opens for the owner, administrators, deans, HODs and counsellors of a verified organisation. This account does not have that access. If it should, ask your organisation’s owner.";
+/** The owner of an organisation still to be verified has nobody to ask, so say what opens it. */
+const UNVERIFIED_OWNER_COPY = "Learner interest opens after your organisation is verified. Send or check your proof in Verification.";
+const UNVERIFIED_MEMBER_COPY = "Learner interest opens after your organisation is verified. Its owner can check that in Verification.";
+const NO_SEAT_COPY = "Learner interest opens after your organisation is verified. Send or check your proof in Verification. If you had access before, your seat may be paused or removed: ask the organisation’s owner.";
+
 export function LearningInterestScreen() {
   const { colors } = useTheme();
   const { user } = useAuth();
+  const organizationStatus = useContext(AdminOrganizationStatusContext);
+  const organization = useContext(AdminOrganizationContext);
+  const refusedCopy = organizationStatus === "none" ? NO_SEAT_COPY
+    : organization && organization.verificationStatus !== "verified" ? (organization.role === "owner" ? UNVERIFIED_OWNER_COPY : UNVERIFIED_MEMBER_COPY)
+      : SEAT_COPY;
   const { width } = useWindowDimensions();
   // The persistent admin rail consumes 264px on web. Header/content padding and
   // the page gutters leave roughly 935px for the nine-column table only above
@@ -237,7 +251,7 @@ export function LearningInterestScreen() {
         setSchoolOptions([]);
         setSchoolId("");
         setSchoolError(failure?.status === 403
-          ? "Learner interest opens for the owner, administrators, deans, HODs and counsellors of a verified organisation. This account does not have that access. If it should, ask your organisation’s owner."
+          ? REFUSED
           : "Could not load your verified institution access. Try refreshing the page.");
       })
       .finally(() => { if (!cancelled) setSchoolLoading(false); });
@@ -400,7 +414,7 @@ export function LearningInterestScreen() {
         <Text style={[styles.sectionTitle, CompassFonts.bodySemibold, { color: colors.textRole.primary }]}>Institution scope</Text>
         <Text style={[styles.help, { color: colors.textRole.secondary }]}>Choose which verified institution’s opted-in learner choices to view. Access is checked by the server.</Text>
         {schoolLoading ? <View style={styles.inlineState}><ActivityIndicator color={colors.accentRole.action} /><Text style={[styles.help, { color: colors.textRole.secondary }]}>Loading your institution access…</Text></View>
-          : schoolError ? <Text accessibilityRole="alert" style={[styles.help, { color: colors.textRole.secondary }]}>{schoolError}</Text>
+          : schoolError ? <Text accessibilityRole="alert" style={[styles.help, { color: colors.textRole.secondary }]}>{schoolError === REFUSED ? refusedCopy : schoolError}</Text>
             : schoolOptions.length > 1 ? <View style={styles.chips}>{schoolOptions.map((school) => chip(`${school.school_name} · ${institutionTypeLabel(school.institution_type)}`, schoolId === school.school_id, () => {
               if (schoolId !== school.school_id) {
                 setData(null);

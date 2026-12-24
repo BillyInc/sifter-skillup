@@ -3,6 +3,7 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { ThemeProvider } from "@/theme";
 import { API } from "@/lib/api";
 import { useAuth } from "@/hooks/useAuth";
+import { AdminOrganizationContext, AdminOrganizationStatusContext } from "@/hooks/useAdminOrganization";
 import { LearningInterestScreen } from "./LearningInterestScreen";
 
 jest.mock("@/lib/api", () => ({ API: { getLearningInterestAnalytics: jest.fn(), getLearningInterestFilterOptions: jest.fn(), getLearningInterestSchools: jest.fn() } }));
@@ -131,5 +132,23 @@ it.each([[403, /opens for the owner, administrators, deans, HODs and counsellors
   (useAuth as jest.Mock).mockReturnValue({ user: {} });
   (API.getLearningInterestSchools as jest.Mock).mockRejectedValue(Object.assign(new Error("no"), { status }));
   render(<ThemeProvider><LearningInterestScreen /></ThemeProvider>);
+  expect(await screen.findByRole("alert")).toHaveTextContent(shown);
+});
+
+it.each([["none", /^Learner interest opens after your organisation is verified\. Send or check your proof in Verification\./], ["ready", /ask your organisation’s owner\.$/], ["error", /ask your organisation’s owner\.$/]] as const)("says what opens it to someone whose seat is: %s", async (seat, shown) => {
+  (useAuth as jest.Mock).mockReturnValue({ user: {} });
+  (API.getLearningInterestSchools as jest.Mock).mockRejectedValue(Object.assign(new Error("no"), { status: 403 }));
+  render(<ThemeProvider><AdminOrganizationStatusContext.Provider value={seat}><LearningInterestScreen /></AdminOrganizationStatusContext.Provider></ThemeProvider>);
+  expect(await screen.findByRole("alert")).toHaveTextContent(shown);
+});
+
+it.each([
+  ["owner", "pending", /organisation is verified\. Send or check your proof in Verification\.$/],
+  ["counsellor", "pending", /organisation is verified\. Its owner can check that in Verification\.$/],
+  ["educator", "verified", /ask your organisation’s owner\.$/],
+] as const)("says what opens it to the %s of a %s organisation", async (role, verificationStatus, shown) => {
+  (useAuth as jest.Mock).mockReturnValue({ user: {} });
+  (API.getLearningInterestSchools as jest.Mock).mockRejectedValue(Object.assign(new Error("no"), { status: 403 }));
+  render(<ThemeProvider><AdminOrganizationStatusContext.Provider value="ready"><AdminOrganizationContext.Provider value={{ role, verificationStatus } as never}><LearningInterestScreen /></AdminOrganizationContext.Provider></AdminOrganizationStatusContext.Provider></ThemeProvider>);
   expect(await screen.findByRole("alert")).toHaveTextContent(shown);
 });

@@ -27,7 +27,7 @@ import type {
 } from '../types/api';
 import type { LearningInterestAnalytics, LearningInterestFilterOption, LearningInterestSchoolOption } from '../types/learningAnalytics';
 import { resolveRequestTimeout } from './requestTimeout';
-import { ApiError } from './errors';
+import { ApiError, readableBody } from './errors';
 import { parseRetryAfter } from './rateLimit';
 
 // Re-export types for call sites that import { UserProfile, Badge, FeedItem } from './api'
@@ -164,7 +164,7 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
       // transport failure (fetch rejects with no response).
       throw new ApiError(
         error ?? detail ?? detailMessage ?? message ??
-        (responseText.trim() ? responseText.trim().slice(0, 240) : `Request failed (${res.status})`),
+        (readableBody(responseText) || `Request failed (${res.status})`),
         res.status,
         res.status === 429
           ? parseRetryAfter(

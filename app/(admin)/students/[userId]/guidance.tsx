@@ -11,6 +11,7 @@ import { getEducatorProfile } from "../../../../src/lib/educatorProfile";
 import { useAuth } from "@/hooks/useAuth";
 import { useVisibleStudentName } from "@/hooks/useVisibleStudentName";
 import { provisioningData } from "../../../../src/lib/provisioningData";
+import { ApiError } from "../../../../src/lib/errors";
 import { careerData } from "../../../../src/lib/careerData";
 import { guidanceContextQuery, type GuidanceRouteContext } from "../../../../src/lib/guidanceRouteContext";
 import { savedGuidanceHref, savedGuidancePathLabel, savedGuidancePlace, type SavedGuidancePlace } from "../../../../src/lib/adminGuidanceResume";
@@ -29,6 +30,12 @@ async function placeToReopen(path: Record<string, unknown>): Promise<SavedGuidan
   return place.schoolId ? { ...place, step: "university", schoolId: place.schoolId } : { step: "programme", programmeId: place.programmeId };
 }
 
+/** A 403 or 404 is an answer about this student, not a connection problem. */
+function refusalReason(cause: unknown): string {
+  if (!(cause instanceof ApiError) || (cause.status !== 403 && cause.status !== 404)) return "";
+  return /^Request failed/.test(cause.message) ? "You do not have access to this student's saved guidance." : cause.message;
+}
+
 export default function AdminStudentGuidancePage() {
   const { colors } = useTheme();
   const router = useRouter();
@@ -38,6 +45,8 @@ export default function AdminStudentGuidancePage() {
   const [resumeState, setResumeState] = useState<"loading" | "failed" | "new" | "resume" | "review">("loading");
   const [saved, setSaved] = useState<{ place: SavedGuidancePlace; label: string }>({ place: { step: "search" }, label: "" });
   const [attempt, setAttempt] = useState(0);
+  // Why the server refused, in its own words. Empty when it could not be reached.
+  const [refusal, setRefusal] = useState("");
   const params = useLocalSearchParams<{
     userId?: string | string[];
     student_class?: string | string[];
@@ -87,9 +96,11 @@ export default function AdminStudentGuidancePage() {
               ? "resume"
               : "new",
         );
-      } catch {
+      } catch (cause) {
         // Never "Start": the student may already have saved guidance.
-        if (active) setResumeState("failed");
+        if (!active) return;
+        setRefusal(refusalReason(cause));
+        setResumeState("failed");
       }
     })();
     return () => { active = false; };
@@ -143,7 +154,7 @@ export default function AdminStudentGuidancePage() {
         ) : null}
         {!canGuide ? <Text style={[styles.body, { color: colors.textMuted }]}>Your seat can view students but cannot save guidance for them. Ask the organisation owner if you need to guide this student.</Text>
         : resumeState === "failed" ? <View style={styles.actions}>
-          <Text accessibilityRole="alert" style={[styles.body, { color: colors.text }]}>We could not read this student&apos;s saved guidance. Check your connection and try again.</Text>
+          <Text accessibilityRole="alert" style={[styles.body, { color: colors.text }]}>{refusal || "We could not read this student's saved guidance. Check your connection and try again."}</Text>
           <SifterButton label="Try again" onPress={() => setAttempt((value) => value + 1)} variant="track" color={colors.accentRole.action} size="lg" fullWidth />
         </View>
         : <View style={styles.actions}>

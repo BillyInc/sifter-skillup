@@ -3,6 +3,7 @@ import { clearEducatorProfile } from "./educatorProfile";
 import { clearStartingPoint } from "./startingPoint";
 import { clearOnboardingDraft } from "./onboardingDraft";
 import { LOCAL_DRAFTS_KEY, clearAdminResume } from "./adminResume";
+import { SENT_DRAFTS_KEY } from "./sentDrafts";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { OfflineQueue, clearOfflineData, clearReadCache } from "./offlineQueue";
 import { DEVICE_OWNER_KEY, clearDeviceOwner, getDeviceOwner, recordDeviceOwner } from "./deviceOwner";
@@ -70,6 +71,7 @@ export const ACCOUNT_DATA_KEYS = [
   "@levelup_admin_resume_v1", // adminResume.ts
   "@levelup_admin_task_v1", // adminResume.ts
   LOCAL_DRAFTS_KEY, // adminResume.ts: roster rows (student names, guardian details)
+  SENT_DRAFTS_KEY, // sentDrafts.ts: which of those rows were sent
 ] as const;
 
 const isKeyOf = (name: string, key: string) => key === name || key.startsWith(`${name}:`);

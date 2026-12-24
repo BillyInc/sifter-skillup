@@ -32,7 +32,7 @@ import {
 } from "@/theme";
 import { adminData } from "@/lib/adminData";
 import { ADMIN_NAV_LABELS, adminNav, type Nav } from "@/lib/adminNav";
-import { a11yState } from "@/components/onboarding/a11y";
+import { a11yState, SpacePressable } from "@/components/onboarding/a11y";
 import { AdminShell } from "./AdminShell";
 
 /** The eight categories are fixed by the §6A.5 DB CHECK constraint. */
@@ -129,9 +129,8 @@ export function AdminFeedbackScreen() {
             {CATEGORIES.map((option) => {
               const active = option.key === category;
               return (
-                <TouchableOpacity
+                <SpacePressable
                   key={option.key}
-                  activeOpacity={0.75}
                   accessibilityRole="radio"
                   {...a11yState({ checked: active })}
                   onPress={() => {
@@ -164,7 +163,7 @@ export function AdminFeedbackScreen() {
                   >
                     {option.label}
                   </Text>
-                </TouchableOpacity>
+                </SpacePressable>
               );
             })}
           </View>
