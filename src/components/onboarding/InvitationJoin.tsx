@@ -33,9 +33,12 @@ const errorText = (error: unknown, fallback: string) => {
 export function InvitationJoin({
   user,
   onJoined,
+  reasonBelow,
 }: {
   user: InvitedUser;
   onJoined: (joined: JoinedOrganization) => Promise<void>;
+  /** Why no organisation can be set up now, when that is shown below in place of the form. */
+  reasonBelow?: string;
 }) {
   const { colors } = useTheme();
   const userId = user?.id;
@@ -178,7 +181,7 @@ export function InvitationJoin({
       <Text style={text}>
         Joining signs this account out on your other devices and removes any other way of signing in to it, such as a linked wallet.
       </Text>
-      <Text style={text}>Not what you want? Set up a different organisation below.</Text>
+      {reasonBelow ? null : <Text style={text}>Not what you want? Set up a different organisation below.</Text>}
     </>;
   }
 
@@ -186,7 +189,9 @@ export function InvitationJoin({
     <View style={[styles.panel, { borderColor: colors.borderRole.subtle, backgroundColor: colors.surface.raised }]}>
       {body}
       {error ? (
-        <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={[styles.text, { color: colors.danger }]}>{error}</Text>
+        <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={[styles.text, { color: colors.danger }]}>
+          {error === reasonBelow ? "This invitation cannot be accepted yet. The reason is below." : error}
+        </Text>
       ) : null}
     </View>
   );
