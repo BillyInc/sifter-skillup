@@ -54,6 +54,7 @@ import { graduateUniversityRow, hidesUniversities } from "@/lib/searchResults";
 import { BeforeYouChoosePanel } from "@/components/careerIntelligence/BeforeYouChoosePanel";
 import { exploreJsStage, resolveJsStage } from "@/lib/beforeYouChoose";
 import { featureFlags } from "@/lib/featureFlags";
+import { exactResultsFirst } from "@/lib/exactMatchFirst";
 import { useSearchLauncher } from "@/components/shell/searchLauncher";
 import { parseExploreQuery, searchScopeForExplore } from "@/lib/exploreQuery";
 import { browseStateKey, readBrowseState, writeBrowseState } from "@/lib/browseSessionState";
@@ -237,7 +238,7 @@ export default function ExploreScreen({
     const t = setTimeout(async () => {
       const state = await careerData.searchCareer(q, undefined, searchUserType, searchSchoolId);
       if (active) {
-        setResults(state);
+        setResults(state.data ? { ...state, data: exactResultsFirst(state.data, q) } : state);
         setLoading(false);
       }
     }, 275);
@@ -276,6 +277,19 @@ export default function ExploreScreen({
     ].filter((item) => !universitiesHidden || item.value !== "universities"),
     [universitiesHidden],
   );
+
+  // Back to the Explore landing. The address drops the search too, so a refresh
+  // or a return from another page does not bring it back.
+  const clearSearch = () => {
+    restored.current = null;
+    setQuery("");
+    setFilter("all");
+    writeBrowseState(browseKey, { scrollY: 0 });
+    browseScroll.ref.current?.scrollTo({ y: 0, animated: false });
+    if (routeQuery.text || routeQuery.scope !== "all") {
+      (router as { setParams?: (params: object) => void }).setParams?.({ q: undefined, scope: undefined });
+    }
+  };
 
   const rememberSearch = () => {
     const q = query.trim();
@@ -317,7 +331,7 @@ export default function ExploreScreen({
         </Text>
       </View>
 
-      {!adminAudience ? <ExploreGuide isGuest={isGuest} universitiesHidden={universitiesHidden} /> : null}
+      {!adminAudience && !searching ? <ExploreGuide isGuest={isGuest} universitiesHidden={universitiesHidden} /> : null}
 
       {isGuest ? (
         <View
@@ -339,9 +353,29 @@ export default function ExploreScreen({
       {intro}
 
       {/* ── Search ────────────────────────────────────────────── */}
-      {!isGuest && !adminAudience ? <Text style={[styles.stateLine, { color: colors.textRole.muted }]}>Use Search in the workspace header to find programmes, {universitiesHidden ? "" : "universities, "}domains, roles or skills. The filters below narrow the results shown here.</Text> : null}
+      {!isGuest && !adminAudience && !searching ? <Text style={[styles.stateLine, { color: colors.textRole.muted }]}>Use Search in the header to find programmes, {universitiesHidden ? "" : "universities, "}domains, roles or skills. The results open here.</Text> : null}
 
-      {!isGuest && !adminAudience ? <View style={styles.filterRow}>
+      {/* While a search is open the page is that search: the words, the way out,
+          the filters and the results. The landing returns with Clear. */}
+      {searching ? (
+        <View style={styles.searchHead}>
+          <Text accessibilityRole="header" aria-level={2} style={[styles.searchTitle, { color: colors.textRole.primary }]}>
+            Results for &ldquo;{trimmed}&rdquo;
+          </Text>
+          <TouchableOpacity
+            activeOpacity={0.8}
+            accessibilityRole="button"
+            accessibilityLabel="Clear search"
+            onPress={clearSearch}
+            style={[styles.searchClear, { minHeight: controlMinHeight(36, responsive), borderColor: colors.borderRole.subtle, backgroundColor: colors.surface.raised }]}
+          >
+            <Feather name="x" size={16} color={colors.accentRole.action} />
+            <Text style={[styles.searchClearText, { color: colors.accentRole.action }]}>Clear</Text>
+          </TouchableOpacity>
+        </View>
+      ) : null}
+
+      {!isGuest && !adminAudience && searching ? <View style={styles.filterRow}>
         {filters.map((item) => (
           <FilterChip
             key={item.value}
@@ -352,7 +386,7 @@ export default function ExploreScreen({
         ))}
       </View> : null}
 
-      {jsStage ? (
+      {jsStage && !searching ? (
         <BeforeYouChoosePanel
           stage={jsStage}
           userId={user?.id}
@@ -369,7 +403,7 @@ export default function ExploreScreen({
 
       {/* The main student task belongs immediately below search. It should not
           be buried beneath the skill workspace or field discovery cards. */}
-      {!adminAudience && !jsStage && (isGuest || startingPointResolved) ? (
+      {!adminAudience && !searching && !jsStage && (isGuest || startingPointResolved) ? (
         <AdmissionEntryCard
           isGuest={isGuest}
           undergraduate={startingPoint?.userType === "student"}
@@ -381,7 +415,7 @@ export default function ExploreScreen({
 
       {/* Blueprint section 8: Skills Matcher follows the main search and
           starting points and precedes the broader catalogue categories. */}
-      {!adminAudience ? (
+      {!adminAudience && !searching ? (
         <TouchableOpacity
           activeOpacity={0.88}
           accessibilityRole="button"
@@ -395,14 +429,14 @@ export default function ExploreScreen({
           <View style={styles.admissionLeft}>
             <Text style={[styles.admissionEyebrow, { color: colors.accentRole.action }]}>SKILLS MATCHER</Text>
             <Text style={[styles.admissionTitle, { color: colors.textRole.primary }]}>Start from what you can do</Text>
-            <Text style={[styles.admissionBody, { color: colors.textRole.secondary }]}>Add skills you have or want to learn and see the domains and roles they could connect to.</Text>
+            <Text style={[styles.admissionBody, { color: colors.textRole.secondary }]}>{isGuest ? "Create an account to add the skills you have and see the domains and roles they could connect to." : "Add skills you have or want to learn and see the domains and roles they could connect to."}</Text>
             <Text style={[styles.admissionAction, { color: colors.accentRole.action }]}>Open Skills Matcher <Text style={{ fontSize: 16 }}>→</Text></Text>
           </View>
           <Feather name="arrow-up-right" size={20} color={colors.textRole.muted} />
         </TouchableOpacity>
       ) : null}
 
-      {!adminAudience ? (
+      {!adminAudience && !searching ? (
         <View style={styles.section}>
           <SectionLabel>Browse by type</SectionLabel>
           <Text style={[styles.guestExploreIntro, { color: colors.textRole.secondary }]}>Choose a catalogue area to explore. Opening a result is optional; you can browse without starting a guidance workflow.</Text>
@@ -495,11 +529,10 @@ export default function ExploreScreen({
                             {r.name}
                           </Text>
                           <TierBadgeView tier={asTier(r.tier)} />
-                          {single && !isGuest ? <SaveButton entityType="role" entityId={single.roleKey} label={r.name} compact /> : null}
                         </View>
                         {single ? (
                           <Text
-                            style={[styles.rowMeta, { color: colors.textRole.muted }]}
+                            style={[styles.rowMeta, styles.roleField, { color: colors.textRole.muted }]}
                             numberOfLines={1}
                           >
                             in {single.domainName}
@@ -510,6 +543,8 @@ export default function ExploreScreen({
                               <TouchableOpacity
                                 key={ctx.roleKey}
                                 activeOpacity={0.75}
+                                accessibilityRole="button"
+                                accessibilityLabel={`${r.name} in ${ctx.domainName}`}
                                 onPress={() => exploreNav.role(router, ctx.roleKey)}
                                 style={[
                                   styles.chip,
@@ -539,6 +574,7 @@ export default function ExploreScreen({
                           <PressableCard
                             onPress={() => exploreNav.role(router, single.roleKey)}
                             glowColor={colors.accentRole.action}
+                            aside={!isGuest ? <View style={styles.roleSave}><SaveButton entityType="role" entityId={single.roleKey} label={r.name} compact /></View> : undefined}
                           >
                             {roleBody}
                           </PressableCard>
@@ -557,6 +593,7 @@ export default function ExploreScreen({
                     <SectionLabel>Programmes</SectionLabel>
                     {!isGuest ? <TouchableOpacity
                       activeOpacity={0.8}
+                      accessibilityRole="button"
                       onPress={() =>
                         exploreNav.compare(
                           router,
@@ -703,6 +740,7 @@ function ExploreIdle({
               <StaggerReveal key={c.id} index={i} style={{ width: adminAudience ? 190 : CLUSTER_CARD_W, flexShrink: 0 }}>
                 <TouchableOpacity
                   activeOpacity={0.85}
+                  accessibilityRole="button"
                   onPress={openDomains}
                   style={[styles.clusterCard, adminAudience ? styles.clusterCardCompact : null, { borderColor: c.color + "30" }]}
                 >
@@ -727,6 +765,7 @@ function ExploreIdle({
                 <StaggerReveal key={c.id} index={i} style={{ width: adminAudience ? (columns === 2 ? "48%" : "23%") : cardW, flexShrink: 0 }}>
                   <TouchableOpacity
                     activeOpacity={0.85}
+                    accessibilityRole="button"
                     onPress={openDomains}
                     style={[
                       styles.clusterGridCard,
@@ -751,6 +790,7 @@ function ExploreIdle({
         )}
         <TouchableOpacity
           activeOpacity={0.75}
+          accessibilityRole="button"
           onPress={openDomains}
           style={styles.seeAllLink}
         >
@@ -809,6 +849,7 @@ function ExploreIdle({
             <StaggerReveal key={d.key} index={i}>
               <TouchableOpacity
                 activeOpacity={0.85}
+                accessibilityRole="button"
                 onPress={
                   d.key === "know"
                     ? () => nav.admissionHub(router, "programme", null, {
@@ -891,6 +932,7 @@ export function AdmissionEntryCard({ isGuest, undergraduate, graduate = false, p
   return (
     <TouchableOpacity
       activeOpacity={0.88}
+      accessibilityRole="button"
       onPress={onPress}
       style={[styles.admissionCard, { backgroundColor: colors.surface.raised, borderColor: colors.borderRole.subtle }]}
     >
@@ -925,7 +967,7 @@ function GuestExploreActions({ onCreateAccount }: { onCreateAccount: () => void 
       <Text style={[styles.guestExploreIntro, { color: colors.textRole.secondary }]}>Choose a starting point. We’ll ask you to create an account when you’re ready to continue and save your choices.</Text>
       <View style={styles.guestActionGrid}>
         {actions.map((action) => (
-          <TouchableOpacity key={action.title} activeOpacity={0.86} onPress={onCreateAccount} style={[styles.guestActionCard, { backgroundColor: colors.surface.raised, borderColor: colors.borderRole.subtle }]}>
+          <TouchableOpacity key={action.title} accessibilityRole="button" activeOpacity={0.86} onPress={onCreateAccount} style={[styles.guestActionCard, { backgroundColor: colors.surface.raised, borderColor: colors.borderRole.subtle }]}>
             <View style={[styles.guestActionIcon, { backgroundColor: colors.surface.subtle }]}><Feather name={action.icon} size={18} color={colors.accentRole.action} /></View>
             <Text style={[styles.guestActionTitle, { color: colors.textRole.primary }]}>{action.title}</Text>
             <Text style={[styles.guestActionBody, { color: colors.textRole.secondary }]}>{action.body}</Text>
@@ -971,7 +1013,7 @@ function AdminExploreActions({
       <SectionLabel>{audience === "university" ? "Institution planning" : provider ? "JAMB guidance" : "Secondary-school guidance"}</SectionLabel>
       <View style={styles.adminActionGrid}>
         {items.map((item) => (
-          <TouchableOpacity key={item.title} activeOpacity={0.82} onPress={item.onPress} style={[styles.adminAction, { backgroundColor: colors.surface.raised, borderColor: colors.borderRole.subtle }]}>
+          <TouchableOpacity key={item.title} accessibilityRole="button" activeOpacity={0.82} onPress={item.onPress} style={[styles.adminAction, { backgroundColor: colors.surface.raised, borderColor: colors.borderRole.subtle }]}>
             <Feather name={item.icon} size={18} color={colors.accentRole.action} />
             <Text style={[styles.adminActionTitle, { color: colors.textRole.primary }]}>{item.title}</Text>
             <Text style={[styles.adminActionBody, { color: colors.textRole.secondary }]}>{item.body}</Text>
@@ -1003,7 +1045,7 @@ const DOORS = [
     key: "unsure",
     icon: "\uD83E\uDDED",
     title: "I don't know yet",
-    body: "Enter your strongest subjects and see the programmes you qualify for.",
+    body: "Enter your strongest subjects and see possible programme matches.",
     live: true,
   },
 ];
@@ -1131,13 +1173,13 @@ function buildExtendedSearchGroups(
       })),
     },
     {
-      label: "Subgroups",
+      label: "Areas of specialisation",
       scope: "subgroups" as const,
       items: (data.subgroups ?? []).map((item) => ({
         id: item.id,
         type: "subgroup" as const,
         title: item.name,
-        subtitle: item.domainName ? `In ${item.domainName}` : "Subgroup",
+        subtitle: item.domainName ? `In ${item.domainName}` : "Area of specialisation",
         href: item.domainId ? `${basePath}/domain/${encodeURIComponent(item.domainId)}/subgroup/${encodeURIComponent(item.id)}` : undefined,
         icon: "layers",
       })),
@@ -1574,6 +1616,10 @@ const styles = StyleSheet.create({
   compareText: { fontSize: FontSize.md, ...CompassFonts.bodySemibold },
   rowTitle: { fontSize: FontSize.md, ...CompassFonts.bodySemibold },
   rowMeta: { fontSize: FontSize.md, marginTop: 2 },
+  searchHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: Spacing.md, marginTop: Spacing.md },
+  searchTitle: { flex: 1, minWidth: 0, fontSize: FontSize.lg, lineHeight: FontSize.lg * 1.3, ...CompassFonts.bodySemibold },
+  searchClear: { flexDirection: "row", alignItems: "center", gap: Spacing.xs, borderWidth: 1, borderRadius: Radius.full, paddingHorizontal: Spacing.md },
+  searchClearText: { fontSize: FontSize.md, ...CompassFonts.bodySemibold },
   roleHead: {
     flexDirection: "row",
     alignItems: "center",
@@ -1582,6 +1628,8 @@ const styles = StyleSheet.create({
     padding: Spacing.md,
     paddingBottom: Spacing.xs,
   },
+  roleField: { paddingHorizontal: Spacing.md, paddingBottom: Spacing.sm },
+  roleSave: { paddingRight: Spacing.md },
   chips: {
     flexDirection: "row",
     flexWrap: "wrap",

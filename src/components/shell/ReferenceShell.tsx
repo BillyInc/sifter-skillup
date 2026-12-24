@@ -31,6 +31,7 @@ import { WORLD_NAV } from '@/lib/worldNav';
 import { getActiveNavId, type NavId } from '@/lib/shellNav';
 import { featureFlags } from '@/lib/featureFlags';
 import { hidesUniversities, toSearchGroups, resolveSearchHref } from '@/lib/searchResults';
+import { exactResultsFirst } from '@/lib/exactMatchFirst';
 import { jsStageOf } from '@/lib/jsUniversityStep';
 import { exploreQueryHref } from '@/lib/exploreQuery';
 import { getRecentSearches, addRecentSearch } from '@/lib/recentSearches';
@@ -310,7 +311,7 @@ export function ReferenceShell({ children }: { children: React.ReactNode }) {
         .searchCareer(term, searchIntent ?? undefined, searchUserType, searchSchoolId)
         .then((res) => {
           if (generation !== searchGeneration.current) return;
-          setSearchPayload(res.status === 'real' ? res.data ?? null : null);
+          setSearchPayload(res.status === 'real' && res.data ? exactResultsFirst(res.data, term) : null);
         })
         .catch(() => {
           if (generation !== searchGeneration.current) return;
@@ -429,6 +430,7 @@ export function ReferenceShell({ children }: { children: React.ReactNode }) {
           <View style={[styles.topbarActions, !isWide && styles.topbarActionsPhone]}>
             {focusedGuidance ? (
               <TouchableOpacity
+                accessibilityRole="button"
                 activeOpacity={0.85}
                 onPress={() => {
                   if (guidanceEntry?.startsWith('/')) router.replace(guidanceEntry as any);

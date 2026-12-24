@@ -77,6 +77,7 @@ it("rings the search box in the app's focus colour and drops the browser outline
   const input = q(c, "input")!;
   const box = input.parentElement!;
   expect(input.style.outlineStyle).toBe("none"); // inline, so it beats the Vite shell's stylesheet
+  act(() => input.blur());
   expect(box.style.outlineStyle).toBe("");
   act(() => input.focus());
   expect(box.style.outlineStyle).toBe("solid");
@@ -118,16 +119,15 @@ describe("for a keyboard or screen reader", () => {
 
   it("closes on Escape and gives focus back to what opened it", () => {
     const opener = openFromButton();
-    const dialog = q(m.container, '[role="dialog"][aria-label="Search"]')!;
-    expect(document.activeElement).toBe(dialog); // not the field: no keyboard over the choices
+    expect(q(m.container, '[role="dialog"][aria-label="Search"]')).toBeTruthy();
     key("Escape");
     expect(onClose).toHaveBeenCalledTimes(1);
     expect(q(m.container, '[role="dialog"]')).toBeNull();
     expect(document.activeElement).toBe(opener);
   });
 
-  it("starts in the search field on desktop", () => {
-    mockLayout = { isWeb: true, isDesktop: true };
+  it.each([["a phone", false], ["desktop", true]])("starts in the search field on %s", (_name, isDesktop) => {
+    mockLayout = { isWeb: true, isDesktop };
     openFromButton();
     expect(document.activeElement).toBe(q(m.container, "input"));
   });
