@@ -72,8 +72,8 @@ def test_reset_all_is_unverified_and_drops_the_stale_search_path():
             f"SET search_path TO other; {reset}; CREATE TABLE t (x int);"
         )
         (table,) = [o for o in ops if o.effect.type == "table"]
-        # not "other" (stale); a creator record under the caller's schema, never checked
-        assert (table.effect.schema, table.check) == ("skillup_dev", False), reset
+        # not "other" (stale), not a guessed schema: unknown, and never checked
+        assert (table.effect.schema, table.check) == (pf._RESET_SCHEMA, False), reset
         assert (
             pf.count_data_statements(
                 f"SET search_path TO other; {reset}; CREATE TABLE t (x int);"
@@ -473,8 +473,8 @@ def test_creating_a_foreign_table_is_counted_unverified_not_modelled():
 @pytest.mark.parametrize(
     "reset,schema,checked,unverified",
     [
-        ("SET LOCAL search_path TO DEFAULT", "skillup_dev", False, 3),
-        ("SET SESSION search_path = DEFAULT", "skillup_dev", False, 3),
+        ("SET LOCAL search_path TO DEFAULT", pf._RESET_SCHEMA, False, 3),
+        ("SET SESSION search_path = DEFAULT", pf._RESET_SCHEMA, False, 3),
         # not valid SQL: the server would reject it
         ("SET SCHEMA DEFAULT", "other", True, 1),
     ],
@@ -843,9 +843,8 @@ def test_an_unqualified_object_after_a_search_path_reset_is_never_checked(reset)
     ops = pf.extract_ops(sql)
     t = [o for o in ops if o.effect.type == "table" and o.effect.name == "t"]
     q = [o for o in ops if o.effect.type == "table" and o.effect.name == "q"]
-    # t stays a creator record under the caller's schema (a competitor still weakens)...
-    assert [(o.effect.schema, o.check) for o in t] == [("skillup_dev", False)]
-    assert all(o.effect.schema != pf._RESET_SCHEMA for o in ops)
+    # t keeps the unknown-schema sentinel (it competes in every schema)...
+    assert [(o.effect.schema, o.check) for o in t] == [(pf._RESET_SCHEMA, False)]
     # ...but is never a checked effect; the qualified table still is
     assert [o.check for o in q] == [True]
     assert pf.count_data_statements(sql) >= 3  # the reset, the table, its column
@@ -855,3 +854,106 @@ def test_a_recognised_search_path_after_a_reset_establishes_the_schema_again():
     sql = "RESET search_path; SET search_path TO skillup_dev; CREATE TABLE t (x int);"
     (t,) = [o for o in pf.extract_ops(sql) if o.effect.type == "table"]
     assert (t.effect.schema, t.check) == ("skillup_dev", True)
+
+
+# ------------------------------------------------------------ review of d9638b75
+
+
+def _report(tmp_path, a_sql, b_sql, catalog, b_name="b.sql"):
+    (tmp_path / "a.sql").write_bytes(a_sql)
+    (tmp_path / b_name).write_bytes(b_sql)
+    manifest = _two_entry_manifest(b_name)
+    report = pf.build_report(manifest, tmp_path, catalog)
+    return {e["id"]: e for e in report.document["entries"]}
+
+
+def test_an_unqualified_creator_after_a_reset_competes_in_every_schema(tmp_path):
+    """CodeRabbit's case: the server default may be public, so b may create public.t."""
+    got = _report(
+        tmp_path,
+        b"CREATE TABLE public.t (x int);\n",
+        b"SET search_path TO public; RESET ALL; CREATE TABLE IF NOT EXISTS t (x int);\n",
+        FakeCatalog(relations={"public.t"}, columns={"public.t.x"}),
+    )
+    assert got["a"]["verdict"] != pf.PRESENT, got["a"]
+    strengths = {d.get("strength") for d in got["a"]["details"]}
+    assert strengths == {"weak"}, got["a"]["details"]
+
+
+def test_an_unqualified_drop_after_a_reset_never_supersedes_another_entry(tmp_path):
+    """CodeRabbit's case: the guessed-schema DROP must not retire a's checks of lost."""
+    got = _report(
+        tmp_path,
+        b"CREATE TABLE skillup_dev.keep (x int);\nCREATE TABLE skillup_dev.lost (y int);\n",
+        b"SET search_path TO public; RESET ALL; DROP TABLE IF EXISTS lost;\n",
+        FakeCatalog(relations={"skillup_dev.keep"}, columns={"skillup_dev.keep.x"}),
+    )
+    assert got["a"]["effects_superseded"] == 0, got["a"]
+    assert got["a"]["verdict"] != pf.PRESENT, got["a"]
+
+
+def test_a_qualified_drop_in_another_entry_still_supersedes():
+    """Control: only the unknown-schema form stopped superseding."""
+    ops = pf.extract_ops("DROP TABLE skillup_dev.lost;")
+    assert [o.effect.schema for o in ops] == ["skillup_dev"]
+
+
+def test_a_rename_column_source_is_clipped_like_the_create_so_it_supersedes(tmp_path):
+    long = "c" * 70  # the server keeps the first 63 bytes
+    (tmp_path / "a.sql").write_bytes(
+        f"CREATE TABLE skillup_dev.t ({long} int);\n".encode()
+    )
+    (tmp_path / "b.sql").write_bytes(
+        f"ALTER TABLE skillup_dev.t RENAME COLUMN {long} TO x;\n".encode()
+    )
+    analyses = {
+        r.id: r for r in pf.analyse_manifest(_two_entry_manifest("b.sql"), tmp_path)
+    }
+    assert analyses["a"].superseded == 1  # the column, renamed away by b
+    assert [e.type for e in analyses["a"].effects] == ["table"]
+
+
+def test_a_file_edited_during_the_catalog_checks_makes_no_entry_present(tmp_path):
+    """The freshness pass runs after the catalog queries, so this edit is caught."""
+    b_path = tmp_path / "b.sql"
+
+    class EditingCatalog(FakeCatalog):
+        def relation_kind(self, schema, name):
+            b_path.write_bytes(_A_SQL)  # b now competes with a
+            return super().relation_kind(schema, name)
+
+    got = _report(tmp_path, _A_SQL, b"SELECT 1;\n", EditingCatalog(**_A_CAT))
+    assert got["a"]["verdict"] == pf.UNKNOWN, got["a"]
+    assert "inconsistent read of b" in got["a"]["reason"]
+
+
+def test_an_unpinned_pair_of_differing_copies_makes_no_entry_present(tmp_path):
+    """The .gz copy may be the one that runs, and it creates a competitor of a."""
+    (tmp_path / "b.sql.gz").write_bytes(gzip.compress(_A_SQL))
+    got = _report(tmp_path, _A_SQL, b"SELECT 1;\n", FakeCatalog(**_A_CAT))
+    assert got["b"]["checksum"] is None
+    assert got["a"]["verdict"] == pf.UNKNOWN, got["a"]
+    assert "unreadable input b" in got["a"]["reason"]
+
+
+def test_a_pinned_pair_is_analysed_from_the_pinned_copy(tmp_path):
+    (tmp_path / "a.sql").write_bytes(_A_SQL)
+    (tmp_path / "b.sql").write_bytes(b"SELECT 1;\n")
+    (tmp_path / "b.sql.gz").write_bytes(gzip.compress(_A_SQL))
+    manifest = mf.parse_manifest(
+        {
+            "entry": [
+                {"id": "a", "kind": "schema", "path": "a.sql"},
+                {
+                    "id": "b",
+                    "kind": "schema",
+                    "path": "b.sql",
+                    "requires": ["a"],
+                    "authoritative": "sql",
+                    "authoritative_reason": "test: the .sql copy is the one that ran",
+                },
+            ]
+        }
+    )
+    report = pf.build_report(manifest, tmp_path, FakeCatalog(**_A_CAT))
+    assert report.verdicts()["a"] == pf.PRESENT

@@ -205,7 +205,8 @@ def _split_top_level(text: str) -> list[str]:
 
 
 # The schema an unqualified name lands in after ``RESET search_path`` / ``... DEFAULT``: not a
-# valid identifier, so it can never collide with a real schema; ``_analyse`` resolves it.
+# valid identifier, so it can never collide with a real schema. It stays on the op: the
+# real schema is unknown, so ``analyse_manifest`` matches it against every schema.
 _RESET_SCHEMA = "\x00reset"
 
 
@@ -486,17 +487,14 @@ def _analyse(text: str, default_schema: str = "skillup_dev") -> tuple[list[_Op],
         if op.action == "drop" and (op.rename or _norm_key(op.effect) not in created)
     )
     # An unqualified name after a search_path reset lives in a schema the file cannot
-    # name. Keep it as a creator record under the caller's schema (a competing creator still
-    # weakens), but never check it there: a match would be evidence from a guessed schema.
+    # name. It keeps the ``_RESET_SCHEMA`` sentinel (never a guessed schema) and is never
+    # checked: ``analyse_manifest`` treats it as a possible competitor for the same name in
+    # EVERY schema, and never lets it supersede anything.
     resolved: list[_Op] = []
     for op in ops:
-        if op.effect.schema == _RESET_SCHEMA:
-            effect = replace(op.effect, schema=default_schema)
-            if op.action == "create" and op.check:
-                unverified += 1
-                op = replace(op, effect=effect, check=False)
-            else:
-                op = replace(op, effect=effect)
+        if op.effect.schema == _RESET_SCHEMA and op.action == "create" and op.check:
+            unverified += 1
+            op = replace(op, check=False)
         resolved.append(op)
     return resolved, unverified
 
@@ -828,7 +826,7 @@ def _alter_clause_ops(clause: str, schema: str, table: str) -> list[_Op]:
     if m and not re.match(r"RENAME TO ", clause, re.I):
         return [
             _Op(
-                "drop", Effect("column", schema, m.group(1).lower(), table), rename=True
+                "drop", Effect("column", schema, _ident(m.group(1)), table), rename=True
             ),
             _rename_destination(Effect("column", schema, _ident(m.group(2)), table)),
         ]
@@ -929,6 +927,9 @@ class EntryEffects:
 
 
 UNREADABLE_NOTE = "file unreadable: not parsed"
+# A .sql/.sql.gz pair whose copies differ and neither is pinned: which one runs is unknown,
+# so the entry supplies no creator records and (like an unreadable input) blocks present.
+AMBIGUOUS_NOTE = "source copies differ and none is pinned: not parsed"
 
 
 def _norm_key(effect: Effect) -> tuple[str, ...]:
@@ -948,10 +949,18 @@ def analyse_manifest(
     for entry in manifest.entries:
         try:
             files = mf.entry_files(entry, root)
+            ambiguous = (
+                entry.path is not None
+                and (source := mf.resolve_source(entry, root)).path is None
+                and len(source.candidates) > 1
+            )
         except (OSError, EOFError, zlib.error):
             # resolve_source hashes both copies of a .sql/.sql.gz pair: a corrupt one raises
             # here. Same note as the read path, so build_report treats it the same way.
             items.append((entry.id, entry.kind, None, entry.verify_rows, UNREADABLE_NOTE))
+            continue
+        if ambiguous:
+            items.append((entry.id, entry.kind, None, entry.verify_rows, AMBIGUOUS_NOTE))
             continue
         single = files[0] if (not entry.is_group and len(files) == 1) else None
         note = ""
@@ -1008,15 +1017,29 @@ def analyse_manifest(
     last_action: dict[tuple[str, ...], str] = {}
     creators: dict[tuple[str, ...], set[str]] = {}
     ordered_ids = {e.id for e in manifest.entries}
+    # Objects named after a search_path reset, whose schema is unknown: (kind, table, name).
+    # Any of them (create, drop or rename) may be the same object as a checked one in ANY
+    # schema, so it weakens that object; it never supersedes anything (a guessed-schema
+    # DROP must not retire another entry's checks).
+    unknown_schema: set[tuple[str, str, str]] = set()
     for result, ops in per_entry:
         for op in ops:
             key = _norm_key(op.effect)
+            if op.effect.schema == _RESET_SCHEMA:
+                unknown_schema.add((key[0], key[2], key[3]))
+                continue
             # the order of unordered files is unknown; a rename destination is a creator
             # record only: it must not overwrite a DROP that superseded the old object
             if result.id in ordered_ids and not (op.rename and op.action == "create"):
                 last_action[key] = op.action
             if op.action == "create":
                 creators.setdefault(key, set()).add(result.id)
+
+    def unknown_schema_match(effect: Effect, key: tuple[str, ...]) -> bool:
+        """A reset-scoped op names this object, or its table, in an unknown schema."""
+        if (key[0], key[2], key[3]) in unknown_schema:
+            return True
+        return bool(effect.table) and ("relation", "", effect.table) in unknown_schema
 
     schema_dropped = {
         key[1]
@@ -1067,6 +1090,8 @@ def analyse_manifest(
                 continue
             effect = op.effect
             weaken = len(creators.get(key, ())) > 1  # shared: proves nothing alone
+            if unknown_schema_match(effect, key):
+                weaken = True  # a same-named object in an unknown schema may be this one
             if effect.schema in schema_dropped:
                 # some file drops/renames the whole schema (``DROP SCHEMA ... CASCADE`` then
                 # a re-create): what exists under that name may be an older generation
@@ -1397,6 +1422,18 @@ def build_report(
     entries: list[dict[str, Any]] = []
     checksums = before_checksums = entry_checksums(manifest, root)
     analyses = analyse_manifest(manifest, root, schema)
+    # Catalog checks first: the freshness pass below must come after every read the
+    # verdicts depend on, so a file edited while the catalog was queried is still caught.
+    checks: dict[str, tuple[list[tuple[Effect, str]], list[dict[str, Any]]]] = {}
+    for analysed in analyses:
+        checked: list[tuple[Effect, str]] = []
+        details: list[dict[str, Any]] = []
+        for effect in analysed.effects:
+            result, detail = check_effect(catalog, effect)
+            detail["result"] = result
+            checked.append((effect, result))
+            details.append(detail)
+        checks[analysed.id] = (checked, details)
     # The checksum and the analysis read each file separately. For a parsed single file the
     # checksum is the hash of the very bytes the analysis consumed (so an edit at any point,
     # even A->B->A, leaves a checksum that baseline will refuse against the current file).
@@ -1433,20 +1470,16 @@ def build_report(
     )
     if unstable:
         _HASH_CACHE.clear()  # a stale memo must not make the rerun unstable as well
-    # An input the analysis could not read (truncated or corrupt .gz) supplied no creator
-    # records, so another entry's object can look strong when it is shared: no present
-    # verdict until the transport is repaired, even if the file stays unreadable throughout.
+    # An input the analysis could not read (truncated or corrupt .gz), or an unpinned pair
+    # of differing copies, supplied no creator records, so another entry's object can look
+    # strong when it is shared: no present verdict until it is repaired or pinned.
     unreadable = sorted(
-        a.id for a in analyses if a.note == UNREADABLE_NOTE and a.id not in unstable
+        a.id
+        for a in analyses
+        if a.note in (UNREADABLE_NOTE, AMBIGUOUS_NOTE) and a.id not in unstable
     )
     for analysed in analyses:
-        checked: list[tuple[Effect, str]] = []
-        details: list[dict[str, Any]] = []
-        for effect in analysed.effects:
-            result, detail = check_effect(catalog, effect)
-            detail["result"] = result
-            checked.append((effect, result))
-            details.append(detail)
+        checked, details = checks[analysed.id]
         verdict, reason = decide(checked)
         if verdict == PRESENT and analysed.kind in NEVER_PRESENT_KINDS:
             verdict, reason = (
