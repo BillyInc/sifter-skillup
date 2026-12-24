@@ -17,3 +17,8 @@ it("shows the full menu again once the organisation is confirmed", () => {
   expect(keys({ organizationType: "tutorial_centre", role: "owner", providerSessionOnly: true } as EducatorProfile)).toEqual(expect.arrayContaining(["session", "jamb-accounts"]));
   expect(keys({ organizationType: "university", role: "owner" } as EducatorProfile)).toContain("dashboard");
 });
+
+it("lists for staff without a seat only the pages that work without an organisation", () => {
+  expect(keys(null, true).sort()).toEqual(["account-settings", "explore", "feedback", "learning-interest", "market-intelligence"]);
+  expect(keys({ organizationType: "secondary_school", role: "owner" } as EducatorProfile, true)).toEqual(expect.arrayContaining(["guidance", "students", "verify"]));
+});

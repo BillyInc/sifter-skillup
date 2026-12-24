@@ -7,6 +7,10 @@
  */
 import React, { act } from "react";
 
+import { LiveAdmissionSearchField } from "./LiveAdmissionSearchField";
+import { useTheme } from "@/theme";
+import { click, flush, key, mount, q, qa, type, type Mounted } from "./domTestHarness";
+
 let mockTextRenders = 0;
 jest.mock("react-native", () => {
   const rn = jest.requireActual("react-native-web");
@@ -30,10 +34,6 @@ jest.mock("@/lib/careerData", () => ({
     getSchoolProgrammes: jest.fn(),
   },
 }));
-
-import { LiveAdmissionSearchField } from "./LiveAdmissionSearchField";
-import { useTheme } from "@/theme";
-import { click, flush, key, mount, q, qa, type, type Mounted } from "./domTestHarness";
 
 /** A parent that applies the selection, as OnboardingFlow does. */
 function Controlled({ onSelect, ...rest }: { onSelect?: (item: any) => void } & Record<string, unknown>) {
@@ -258,6 +258,7 @@ describe("school combobox on the web DOM", () => {
     expect(ctx.status().textContent).toMatch(/^No results\./);
     const add = qa(m.container, '[role="button"]').find((b) => b.getAttribute("aria-label") === "Add this school")!;
     expect(add.getAttribute("aria-disabled")).toBe("true");
+    expect(m.container.textContent).toContain("Enter the full address below before you add it.");
     m.unmount();
     ctx = setup({ allowRegister: true, registerAddressRequired: true, registerAddress: "12 Stub Road, Teststad" });
     m = ctx.m;
@@ -267,6 +268,15 @@ describe("school combobox on the web DOM", () => {
     click(add2);
     await flush(10);
     expect(ctx.status().textContent).toBe("STUB register failure");
+  });
+
+  it("names the kind of place it adds, and asks for no address once there is one", async () => {
+    mockSearchSchools.mockResolvedValue({ status: "real", data: [], meta: {} });
+    ctx = setup({ institutionType: "tutorial_centre", allowRegister: true, registerAddressRequired: true, registerAddress: "12 Stub Road, Teststad" });
+    m = ctx.m;
+    await search(ctx, "nowhere");
+    expect(qa(m.container, '[role="button"]').map((b) => b.getAttribute("aria-label"))).toContain("Add this tutorial centre");
+    expect(m.container.textContent).not.toContain("before you add it");
   });
 
   it("moving the active option re-renders only the rows that changed, even with 500 options", async () => {

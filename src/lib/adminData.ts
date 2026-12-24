@@ -508,7 +508,7 @@ export const adminData = {
     } catch (e) {
       return {
         ok: false,
-        message: e instanceof Error ? e.message : "Could not send your feedback.",
+        message: isNetworkFailure(e) ? CANNOT_REACH : e instanceof Error ? e.message : "Could not send your feedback.",
       };
     }
   },
@@ -538,7 +538,7 @@ export const adminData = {
     } catch (e) {
       return {
         ok: false,
-        message: e instanceof Error ? e.message : "Could not send your report.",
+        message: isNetworkFailure(e) ? CANNOT_REACH : e instanceof Error ? e.message : "Could not send your report.",
       };
     }
   },
