@@ -1,12 +1,13 @@
 /** My World on a connection that hangs: each part shows as soon as it is known, and can be corrected later. */
 import React from "react";
-import { act, render, screen } from "@testing-library/react-native";
+import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { ThemeProvider } from "@/theme";
 import type { DataState, SavedItem } from "@/types/career";
 
 type Saved = DataState<SavedItem[]>;
 let mockSaved: (options: { onLate: (state: Saved) => void }) => Promise<Saved>;
 let mockNotes: () => Promise<unknown>;
+const mockUpdateNote = jest.fn();
 let mockPath: () => Promise<unknown>;
 const never = () => new Promise<never>(() => undefined);
 
@@ -22,6 +23,7 @@ jest.mock("@/lib/careerData", () => ({
       getSavedItems: (options: never) => mockSaved(options),
       getAllNotes: () => mockNotes(),
       getGuidancePath: () => mockPath(),
+      updateNote: (...a: unknown[]) => mockUpdateNote(...a),
     } as Record<string, unknown>)[String(name)] ?? (async () => ({ status: "real", data: [] })),
   }),
 }));
@@ -78,4 +80,53 @@ it("marks the item that is only on this device", async () => {
   expect(screen.getAllByText("Only on this device")).toHaveLength(1);
   expect(screen.getAllByText("Saved in My World")).toHaveLength(1);
   expect(screen.getAllByText("Being saved")).toHaveLength(1);
+});
+
+describe("an edited note", () => {
+  const note = (body: string) => ({ id: "n1", entityType: "role", entityId: "r1", entityLabel: "Nurse", category: "Ideas", body, createdAt: "2026-12-01T00:00:00Z", updatedAt: "2026-12-01T00:00:00Z" });
+  const notes = (body: string) => ({ status: "real", data: [note(body)] });
+  let answer: (value: unknown) => void;
+  const editTo = async (text: string) => {
+    mockNotes = async () => notes("Before");
+    await show();
+    fireEvent.press(screen.getByText("Before"));
+    fireEvent.changeText(screen.getByDisplayValue("Before"), text);
+    mockUpdateNote.mockReset().mockImplementationOnce(() => new Promise((resolve) => { answer = resolve; }));
+    await act(async () => { fireEvent.press(screen.getByLabelText("Save note")); });
+  };
+
+  it("stays open until the save is answered, with the text if it failed", async () => {
+    await editTo("After");
+    fireEvent.press(screen.getByLabelText("Close editor"));
+    expect(screen.getByDisplayValue("After")).toBeTruthy();
+    await act(async () => answer({ status: "coming_soon", data: null, meta: { notice: "Not now." } }));
+    expect(screen.getByText("Not now.")).toBeTruthy();
+    mockUpdateNote.mockResolvedValueOnce({ status: "real", data: null });
+    await act(async () => { fireEvent.press(screen.getByLabelText("Save note")); });
+    expect(mockUpdateNote).toHaveBeenLastCalledWith("n1", "After", "Ideas");
+    expect(screen.queryByDisplayValue("After")).toBeNull();
+  });
+
+  it("can be closed again after a failed save", async () => {
+    await editTo("After");
+    await act(async () => answer({ status: "coming_soon", data: null }));
+    fireEvent.press(screen.getByLabelText("Close editor"));
+    expect(screen.queryByDisplayValue("After")).toBeNull();
+  });
+
+  it("is not replaced by a list that was asked for before the save", async () => {
+    await editTo("After");
+    const lists: ((value: unknown) => void)[] = [];
+    mockNotes = () => new Promise((resolve) => { lists.push(resolve); });
+    await act(async () => answer({ status: "real", data: null })); // asks for the list again
+    mockUpdateNote.mockResolvedValueOnce({ status: "real", data: null });
+    fireEvent.press(screen.getByText("Before"));
+    fireEvent.changeText(screen.getByDisplayValue("Before"), "Newest");
+    await act(async () => { fireEvent.press(screen.getByLabelText("Save note")); });
+    expect(lists).toHaveLength(2);
+    await act(async () => lists[1](notes("Newest")));
+    await act(async () => lists[0](notes("After")));
+    expect(screen.getByText("Newest")).toBeTruthy();
+    expect(screen.queryByText("After")).toBeNull();
+  });
 });
