@@ -1,0 +1,105 @@
+/**
+ * The words of the guidance report card in My World.
+ *
+ * Every line that could say where a plan is kept is chosen here, so that one
+ * rule covers them all: while the choices wait on this device (`onDeviceOnly`),
+ * nothing on the card is called saved. That includes the versions listed below
+ * the plan, because a version kept while offline waits here as well.
+ */
+import { CHOICES_ON_DEVICE } from "./heldOnDevice";
+
+export interface GuidanceReportFacts {
+  /** The account has not confirmed these choices. */
+  onDeviceOnly: boolean;
+  /** A listed version other than the current route is open. */
+  olderVersionOpen: boolean;
+  /** A professional whose route has no programme: nothing here asks for one. */
+  roleOnly: boolean;
+  /** It is not known yet who is reading, which decides whether to ask for a programme. */
+  readerUnknown: boolean;
+  /** There is a field, area or role to open. */
+  canOpenRoute: boolean;
+  /** What the heading of the plan is about. */
+  plan: "plan" | "current without plan" | "nothing current";
+  checkingReport: boolean;
+  ready: boolean;
+  /** Set for a Social Sciences route: the programme it belongs to. */
+  sociologyProgramme?: string;
+  programmeName: string;
+  institution: string;
+  resumeInProgress: boolean;
+  /** Why the server would not print it. */
+  refusedBecause?: string;
+}
+
+function bodyText(facts: GuidanceReportFacts): string {
+  const { onDeviceOnly, sociologyProgramme, programmeName, institution } = facts;
+  if (facts.roleOnly) {
+    if (!facts.canOpenRoute) return "Choose a field or a role in Explore and it is kept here.";
+    return onDeviceOnly
+      ? "Open your choices to keep reading or to change them."
+      : "Your choices are saved. Open them to keep reading or to change them.";
+  }
+  if (onDeviceOnly) {
+    if (facts.olderVersionOpen) return "You can read or reopen this version here, but it cannot be printed yet.";
+    return sociologyProgramme
+      ? "Your Sociology route can be reopened, but it cannot be printed yet."
+      : "Your choices are kept here so you can read or change them.";
+  }
+  if (facts.checkingReport) return `Your saved route for ${programmeName}. Checking whether it can be printed.`;
+  if (sociologyProgramme) {
+    return facts.ready
+      ? `Your saved ${sociologyProgramme} route is ready to print with ${institution}. University-specific admission requirements are included only when a university is selected.`
+      : "Your saved Sociology route can be reopened, but it cannot be printed yet.";
+  }
+  if (facts.ready) return `Your saved route connects ${programmeName} with ${institution}. Open the report when you are ready to print, save or share it.`;
+  if (facts.olderVersionOpen) return "This saved route is not complete enough to create a report.";
+  return facts.resumeInProgress
+    ? "Your choices are saved, but they cannot be printed yet."
+    : "Your saved guidance is not complete enough to create a report yet.";
+}
+
+function planTitle({ onDeviceOnly, plan }: GuidanceReportFacts): string {
+  if (plan === "nothing current") return onDeviceOnly ? "No current route. Select one below." : "No current route. Select a saved one below.";
+  if (plan === "current without plan") return "No learning plan for this route yet";
+  return onDeviceOnly ? "Focused learning plan" : "Focused learning plan saved";
+}
+
+/** Why it cannot be printed, or where the choices are. Null when there is nothing to add. */
+function noteText(facts: GuidanceReportFacts): string | null {
+  const asksForProgramme = !facts.roleOnly && !facts.readerUnknown;
+  if (facts.onDeviceOnly) {
+    if (!asksForProgramme) return CHOICES_ON_DEVICE;
+    return facts.olderVersionOpen
+      ? "Your latest choices are only on this device. You can print this version once they have been saved to your account."
+      : "This path is only on this device. You can print it once it has been saved to your account.";
+  }
+  if (facts.ready || facts.checkingReport || !asksForProgramme) return null;
+  return facts.refusedBecause || "Printing is unavailable until a named university, secondary school, or tutorial centre is attached.";
+}
+
+export function guidanceReportCopy(facts: GuidanceReportFacts) {
+  const { onDeviceOnly } = facts;
+  const version = onDeviceOnly ? "Version" : "Saved version";
+  return {
+    body: bodyText(facts),
+    planTitle: planTitle(facts),
+    note: noteText(facts),
+    versionsTitle: `${version}s`,
+    versionsLabel: onDeviceOnly ? "Learning plan versions" : "Saved learning plan versions",
+    stacksLabel: onDeviceOnly ? "Learning plan route stacks" : "Saved learning plan route stacks",
+    editLabel: onDeviceOnly ? "Edit learning plan" : "Edit saved learning plan",
+    twoParts: `These choices ${onDeviceOnly ? "are" : "were saved"} in two parts, shown together here. The printed report may leave some out. To print all of them, open them below and press Save first.`,
+    versionName: (number: number) => `${version} ${number}`,
+    routeName: (number: number) => `${onDeviceOnly ? "Route" : "Saved route"} ${number}`,
+    deleteLabel: (name: string) => `Delete ${version.toLowerCase()} ${name}`,
+    // Said about any version, wherever it is kept, and may stay on screen when that changes.
+    deleteTitle: "Delete this version?",
+    deleteBody: "This removes this version from your My World archive. It will not change your other versions.",
+    deleted: "Version deleted from My World.",
+    deleteFailed: "This version could not be deleted. Try again when you are online.",
+    versionGone: "That version is no longer available. Select another version to continue.",
+    cannotReopen: "This Sociology route could not be restored from its details. Select another version or try again later.",
+    cannotCheck: "Your route could not be checked, so nothing was printed. Try again when you are online.",
+  };
+}

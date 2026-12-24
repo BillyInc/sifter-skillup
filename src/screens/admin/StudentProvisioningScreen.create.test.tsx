@@ -1,5 +1,6 @@
 /** Create accounts: what is ticked is what is created, once, and what went wrong is said beside the button. */
 import React from "react";
+import { Platform } from "react-native";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import { ThemeProvider } from "@/theme";
 import { CANNOT_REACH } from "@/lib/networkFailure";
@@ -27,7 +28,9 @@ jest.mock("@react-native-async-storage/async-storage", () => ({ __esModule: true
 jest.mock("@/lib/adminResume", () => ({ getAdminProvisioningDrafts: async () => mockTyped, saveAdminProvisioningDrafts: jest.fn(), saveAdminTask: jest.fn() }));
 jest.mock("./AdminShell", () => ({ AdminShell: ({ children }: { children: React.ReactNode }) => <>{children}</> }));
 jest.mock("@/components/LocalLegalNotice", () => () => null);
-jest.mock("@/lib/onboardingDraft", () => ({ ...jest.requireActual("@/lib/onboardingDraft"), checkedWriteHeaders: async () => ({}) }));
+/** The stored session: none after a sign-out, and an error when it is someone else's. */
+let mockSession: () => Record<string, string> | undefined = () => ({});
+jest.mock("@/lib/onboardingDraft", () => ({ ...jest.requireActual("@/lib/onboardingDraft"), checkedWriteHeaders: async () => mockSession() }));
 jest.mock("@/lib/provisioningData", () => ({
   provisioningData: {
     getRoster: async () => ({ students: [] }),
@@ -58,6 +61,7 @@ const mint = async (items: { draftId: string }[]) => items.flatMap(({ draftId })
 
 beforeEach(() => {
   mockTyped = [];
+  mockSession = () => ({});
   mockStore.clear();
   drafts = [];
   accounts = [];
@@ -255,6 +259,41 @@ describe("two tabs with the same typed students", () => {
     await create(await openTab());
     expect([...mockStore].join()).toMatch(/admin_provisioning_sent_v1:admin-1.*local-draft-0/);
     expect([...mockStore].join()).not.toMatch(/Ada|Bola/);
+  });
+
+  it.each([["signed out", () => undefined], ["someone else signed in", () => { throw new Error("session_changed"); }]])("writes no ids back when the answer comes after: %s", async (_name, session) => {
+    mockCreate.mockImplementationOnce(async (input) => {
+      const made = await stage(input);
+      mockStore.clear(); // sign-out clears the list
+      mockSession = session;
+      return made;
+    });
+    await create(await openTab());
+    expect(mockCreate).toHaveBeenCalledTimes(1);
+    expect([...mockStore]).toEqual([]);
+  });
+
+  it("clears a removed row's id in turn with a tab that is sending", async () => {
+    const waiting: (() => unknown)[] = [];
+    const request = jest.fn((_name: string, work: () => unknown) => new Promise((resolve) => { waiting.push(() => resolve(work())); }));
+    const nav = Object.getOwnPropertyDescriptor(globalThis, "navigator");
+    const os = jest.replaceProperty(Platform, "OS", "web");
+    try {
+      drafts = [{ id: "s9", fullName: "Ada", studentType: "jamb", status: "draft" }];
+      mockStore.set("@levelup_admin_provisioning_sent_v1:admin-1", JSON.stringify({ "local-old": "s9" }));
+      render(<ThemeProvider><StudentProvisioningScreen initialTab="add" initialMode="jamb" /></ThemeProvider>);
+      await act(async () => undefined);
+      fireEvent.press(await screen.findByText("Resume review"));
+      Object.defineProperty(globalThis, "navigator", { configurable: true, value: { locks: { request } } });
+      await press(/^Remove/);
+      expect(screen.queryByDisplayValue("Ada")).toBeNull(); // nobody waits for the other tab
+      expect([...mockStore].join()).toMatch(/s9/);
+      await act(async () => { waiting.forEach((run) => run()); });
+      expect([...mockStore]).toEqual([]);
+    } finally {
+      os.restore();
+      if (nav) Object.defineProperty(globalThis, "navigator", nav);
+    }
   });
 });
 

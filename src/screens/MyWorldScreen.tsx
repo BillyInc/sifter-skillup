@@ -21,7 +21,7 @@
  * — never mock rows. Data refreshes on focus and after every mutation.
  */
 import { openExternalUrl } from "@/lib/safeUrl";
-import { CHOICES_ON_DEVICE } from "@/lib/heldOnDevice";
+import { guidanceReportCopy } from "@/lib/guidanceReportCopy";
 import React, { useCallback, useEffect, useState } from "react";
 import {
   View,
@@ -708,10 +708,6 @@ function GuidanceReportCard({ pathVersion }: { pathVersion: number }) {
   const lastReady = lastAnswer?.path === path && lastAnswer?.status !== "unknown" && Boolean(lastAnswer?.status.ready);
   const ready = answered ? answered.ready
     : reportStatus === "unknown" && Boolean(programme?.name && institutionName && pathInstitutionLabel);
-  const notReadyReason = onDeviceOnly
-    ? "This path is only on this device. You can print it once it has been saved to your account."
-    : answered?.reason
-      || "Printing is unavailable until a named university, secondary school, or tutorial centre is attached.";
   const reportInstitution = answered?.institutionName
     ? `${answered.institutionTypeLabel}: ${answered.institutionName}`
     : `${pathInstitutionLabel}: ${institutionName}`;
@@ -753,6 +749,33 @@ function GuidanceReportCard({ pathVersion }: { pathVersion: number }) {
       ? (stack as { selectedIds: unknown[] }).selectedIds.length
       : 0)
   ), 0);
+  const currentSelected = !selectedVersion && !selectedSnapshotUnavailable;
+  const currentChoices = [path.programme?.name, ...currentRouteItems(path).map(nameOf)]
+    .filter((name): name is string => typeof name === "string" && Boolean(name));
+  /** Current choices that have no learning plan yet. */
+  const currentWithoutPlan = !currentRoute && currentChoices.length > 0;
+  const currentWithoutPlanShown = currentWithoutPlan && currentSelected;
+  /** Nothing is chosen now; there are only saved routes to select from. */
+  const nothingCurrentShown = !currentRoute && !currentWithoutPlan && currentSelected;
+  /** A professional's route needs no programme, so nobody asks them to choose one. */
+  const roleOnly = noProgrammeChosen && readerType === "professional" && !ready && (currentSelected || selectedVersion === currentVersion);
+  const readerUnknown = noProgrammeChosen && readerType === undefined;
+  const olderVersionOpen = Boolean(selectedVersion) && selectedVersion !== currentVersion;
+  const words = guidanceReportCopy({
+    onDeviceOnly,
+    olderVersionOpen,
+    roleOnly,
+    readerUnknown,
+    canOpenRoute: Boolean(routeOpener),
+    plan: nothingCurrentShown ? "nothing current" : currentWithoutPlanShown ? "current without plan" : "plan",
+    checkingReport,
+    ready,
+    sociologyProgramme: hasD078Snapshot ? answered?.programmeName ?? (typeof programme?.name === "string" ? programme.name : "Sociology") : undefined,
+    programmeName,
+    institution: reportInstitution,
+    resumeInProgress,
+    refusedBecause: answered?.reason ?? undefined,
+  });
   const learningPlanRouteSummaries = learningPlanStacks.map((stack, index) => {
     const saved = stack && typeof stack === "object" ? stack as {
       route?: Record<string, unknown>;
@@ -775,7 +798,7 @@ function GuidanceReportCard({ pathVersion }: { pathVersion: number }) {
       domainName ?? (typeof route.domainId === "string" ? route.domainId : undefined),
       areaName ?? (typeof route.areaId === "string" ? route.areaId : undefined),
       roleName ?? (typeof route.roleId === "string" ? route.roleId : undefined),
-    ].filter(Boolean).join(" · ") || `Saved route ${index + 1}`;
+    ].filter(Boolean).join(" · ") || words.routeName(index + 1);
     return {
       key: `${String(route.domainId ?? "route")}-${String(route.areaId ?? "all")}-${String(route.roleId ?? "all")}-${index}`,
       label: routeLabel,
@@ -805,7 +828,7 @@ function GuidanceReportCard({ pathVersion }: { pathVersion: number }) {
         router.push(href as Href);
         return;
       }
-      setDownloadNotice("This saved Sociology route could not be restored from its saved details. Select another saved version or try again later.");
+      setDownloadNotice(words.cannotReopen);
       return;
     }
     const params = [
@@ -874,12 +897,12 @@ function GuidanceReportCard({ pathVersion }: { pathVersion: number }) {
       if (result.status === "real") {
         setState(result);
         if (selectedSnapshotId === snapshotId) setSelectedSnapshotId(null);
-        setShareNotice("Saved version deleted from My World.");
+        setShareNotice(words.deleted);
       } else {
-        setDownloadNotice(result.meta?.notice ?? "This saved version could not be deleted. Try again when you are online.");
+        setDownloadNotice(result.meta?.notice ?? words.deleteFailed);
       }
     } catch {
-      setDownloadNotice("This saved version could not be deleted. Try again when you are online.");
+      setDownloadNotice(words.deleteFailed);
     }
   };
 
@@ -893,7 +916,7 @@ function GuidanceReportCard({ pathVersion }: { pathVersion: number }) {
     if (reportSnapshotId) return address(reportSnapshotId);
     const now = await careerData.getGuidancePath({ fresh: true });
     if (now.status !== "real" || now.meta?.verification === "pending") {
-      setDownloadNotice("Your saved route could not be checked, so nothing was printed. Try again when you are online.");
+      setDownloadNotice(words.cannotCheck);
       return null;
     }
     const latest = now.data?.path;
@@ -921,22 +944,11 @@ function GuidanceReportCard({ pathVersion }: { pathVersion: number }) {
       : "The editable copy is unavailable right now. Try again when you are online.");
   };
 
-  const currentSelected = !selectedVersion && !selectedSnapshotUnavailable;
-  const currentChoices = [path.programme?.name, ...currentRouteItems(path).map(nameOf)]
-    .filter((name): name is string => typeof name === "string" && Boolean(name));
-  /** Current choices that have no learning plan yet. */
-  const currentWithoutPlan = !currentRoute && currentChoices.length > 0;
-  const currentWithoutPlanShown = currentWithoutPlan && currentSelected;
-  /** Nothing is chosen now; there are only saved routes to select from. */
-  const nothingCurrentShown = !currentRoute && !currentWithoutPlan && currentSelected;
-  /** A professional's route needs no programme, so nobody asks them to choose one. */
-  const roleOnly = noProgrammeChosen && readerType === "professional" && !ready && (currentSelected || selectedVersion === currentVersion);
-  const readerUnknown = noProgrammeChosen && readerType === undefined;
   const openRouteLabel = routeOpener?.kind === "role" ? "Open your role" : routeOpener?.kind === "area" ? "Open your area" : "Open your field";
   const versionRow = (snapshot: Record<string, unknown>, index: number, { ownRow = false, deletable = true }: { ownRow?: boolean; deletable?: boolean } = {}) => {
     // `ownRow`: the current route on a row of its own, not a listed version.
     const createdAt = typeof snapshot.createdAt === "string" ? new Date(snapshot.createdAt) : null;
-    const dateLabel = createdAt && !Number.isNaN(createdAt.getTime()) ? createdAt.toLocaleString() : `Saved version ${index + 1}`;
+    const dateLabel = createdAt && !Number.isNaN(createdAt.getTime()) ? createdAt.toLocaleString() : words.versionName(index + 1);
     const isSelected = ownRow ? currentSelected : snapshot === selectedVersion;
     const ofProgramme = ownRow ? null : otherProgramme(snapshot, path);
     return <View key={String(snapshot.snapshotId)} style={[styles.reportRouteRow, { borderColor: isSelected ? colors.accentRole.action : colors.borderRole.subtle, backgroundColor: isSelected ? colors.surface.raised : "transparent" }]}>
@@ -946,7 +958,7 @@ function GuidanceReportCard({ pathVersion }: { pathVersion: number }) {
         <Text style={[styles.reportRouteMeta, CompassFonts.body, { color: colors.textRole.muted }]}>{!ownRow && snapshot === currentVersion ? "Current route · " : ""}{ofProgramme ? `${ofProgramme.name} · ` : ""}{isSelected ? "Selected for preview and export" : "Tap to preview and export"}</Text>
       </TouchableOpacity>
       {deletable ? <TouchableOpacity onPress={() => confirmDeleteSnapshot(String(snapshot.snapshotId))}
-        accessibilityRole="button" accessibilityLabel={`Delete saved version ${dateLabel}`} style={styles.deleteVersionButton}>
+        accessibilityRole="button" accessibilityLabel={words.deleteLabel(dateLabel)} style={styles.deleteVersionButton}>
         <Feather name="trash-2" size={16} color={colors.textRole.muted} />
       </TouchableOpacity> : null}
     </View>;
@@ -956,27 +968,7 @@ function GuidanceReportCard({ pathVersion }: { pathVersion: number }) {
     <View style={[styles.reportCard, { backgroundColor: colors.surface.raised, borderColor: colors.borderRole.subtle }]}>
       <Text style={[styles.reportEyebrow, CompassFonts.bodyBold, { color: colors.accentRole.action }]}>YOUR GUIDANCE REPORT</Text>
       <Text style={[styles.reportTitle, CompassFonts.displaySemi, { color: colors.textRole.primary }]}>Keep your guidance together</Text>
-      {d078Missing ? <D078RuntimeStatus failed={d078.failed} onRetry={d078.retry} /> : <Text style={[styles.reportBody, CompassFonts.body, { color: colors.textRole.secondary }]}>
-        {roleOnly
-          ? !routeOpener ? "Choose a field or a role in Explore and it is kept here."
-            : onDeviceOnly ? "Open your choices to keep reading or to change them." : "Your choices are saved. Open them to keep reading or to change them."
-          : checkingReport
-          ? `Your saved route for ${programmeName}. Checking whether it can be printed.`
-          : hasD078Snapshot
-          ? ready
-            ? `Your saved ${answered?.programmeName ?? programme?.name ?? "Sociology"} route is ready to print with ${reportInstitution}. University-specific admission requirements are included only when a university is selected.`
-            : onDeviceOnly ? "Your Sociology route can be reopened, but it cannot be printed yet."
-            : "Your saved Sociology route can be reopened, but it cannot be printed yet."
-          : ready
-          ? `Your saved route connects ${programmeName} with ${reportInstitution}. Open the report when you are ready to print, save or share it.`
-          : !currentSelected && selectedVersion !== currentVersion
-            ? "This saved route is not complete enough to create a report."
-          : onDeviceOnly
-            ? "Your choices are kept here so you can read or change them."
-          : resumeInProgress
-            ? "Your choices are saved, but they cannot be printed yet."
-            : "Your saved guidance is not complete enough to create a report yet."}
-      </Text>}
+      {d078Missing ? <D078RuntimeStatus failed={d078.failed} onRetry={d078.retry} /> : <Text style={[styles.reportBody, CompassFonts.body, { color: colors.textRole.secondary }]}>{words.body}</Text>}
       {!hasSavedPlan && (routeRows.length || (routeOpener && !roleOnly)) ? <View accessibilityLabel="Current route" style={[styles.reportPlanSummary, { backgroundColor: colors.surface.subtle, borderColor: colors.borderRole.subtle }]}>
         <Text style={[styles.reportPlanTitle, CompassFonts.bodyBold, { color: colors.textRole.primary }]}>Your current route</Text>
         {routeRows.map((row) => <Text key={row.label} style={[styles.reportPlanBody, CompassFonts.body, { color: colors.textRole.secondary }]}>{row.label}: {row.value}</Text>)}
@@ -985,7 +977,7 @@ function GuidanceReportCard({ pathVersion }: { pathVersion: number }) {
         </TouchableOpacity> : null}
       </View> : null}
       {hasSavedPlan ? <View style={[styles.reportPlanSummary, { backgroundColor: colors.surface.subtle, borderColor: colors.borderRole.subtle }]}>
-        <Text style={[styles.reportPlanTitle, CompassFonts.bodyBold, { color: colors.textRole.primary }]}>{nothingCurrentShown ? "No current route. Select a saved one below." : currentWithoutPlanShown ? "No learning plan for this route yet" : onDeviceOnly && currentSelected ? "Focused learning plan" : "Focused learning plan saved"}</Text>
+        <Text style={[styles.reportPlanTitle, CompassFonts.bodyBold, { color: colors.textRole.primary }]}>{words.planTitle}</Text>
         {d078Missing || currentWithoutPlanShown || nothingCurrentShown ? null : <Text style={[styles.reportPlanBody, CompassFonts.body, { color: colors.textRole.secondary }]}>
           {hasD078Snapshot ? `${d078RouteSummaries.length} separate Sociology · Social Sciences route${d078RouteSummaries.length === 1 ? "" : "s"}. Each route keeps its own methods, area, role and added learning choices in the report.` : `${learningPlanStacks.length} route${learningPlanStacks.length === 1 ? "" : "s"} · ${learningPlanItemCount} selected learning item${learningPlanItemCount === 1 ? "" : "s"}. Routes remain separate in the report.`}
         </Text>}
@@ -995,9 +987,7 @@ function GuidanceReportCard({ pathVersion }: { pathVersion: number }) {
             {route.methods.length ? route.methods.join(" · ") : "No method or design selected yet"}{route.items.length ? `\nAdded: ${route.items.join(" · ")}` : "\nNo extra items added"}
           </Text>
         </View>) : null}
-        {savedInTwoParts ? <Text style={[styles.reportPlanBody, CompassFonts.body, { color: colors.textRole.secondary }]}>
-          These choices were saved in two parts, shown together here. The printed report may leave some out. To print all of them, open them below and press Save first.
-        </Text> : null}
+        {savedInTwoParts ? <Text style={[styles.reportPlanBody, CompassFonts.body, { color: colors.textRole.secondary }]}>{words.twoParts}</Text> : null}
         {currentWithoutPlan ? <View style={styles.reportRouteList} accessibilityLabel="Current route">
           <Text style={[styles.reportRouteLabel, CompassFonts.bodyBold, { color: colors.textRole.primary }]}>Current route</Text>
           <TouchableOpacity onPress={() => setSelectedSnapshotId(null)} accessibilityRole="button" accessibilityState={{ selected: currentWithoutPlanShown }}
@@ -1014,8 +1004,8 @@ function GuidanceReportCard({ pathVersion }: { pathVersion: number }) {
           <Text style={[styles.reportRouteLabel, CompassFonts.bodyBold, { color: colors.textRole.primary }]}>Earlier route</Text>
           {earlierRoutes.map((snapshot, index) => versionRow(snapshot, index, { deletable: false }))}
         </View> : null}
-        {savedSnapshots.length > 0 ? <View style={styles.reportRouteList} accessibilityLabel="Saved learning plan versions">
-          <Text style={[styles.reportRouteLabel, CompassFonts.bodyBold, { color: colors.textRole.primary }]}>Saved versions</Text>
+        {savedSnapshots.length > 0 ? <View style={styles.reportRouteList} accessibilityLabel={words.versionsLabel}>
+          <Text style={[styles.reportRouteLabel, CompassFonts.bodyBold, { color: colors.textRole.primary }]}>{words.versionsTitle}</Text>
           {savedSnapshots.map((snapshot, index) => versionRow(snapshot, index))}
         </View> : null}
         {automaticSnapshots.length > 0 ? <View style={styles.reportRouteList} accessibilityLabel="Routes kept automatically">
@@ -1023,7 +1013,7 @@ function GuidanceReportCard({ pathVersion }: { pathVersion: number }) {
           <Text style={[styles.reportRouteMeta, CompassFonts.body, { color: colors.textRole.muted }]}>Copies of routes that another route replaced. Some may have come from a school that gave you a card. The 10 newest are kept.</Text>
           {automaticSnapshots.map((snapshot, index) => versionRow(snapshot, index))}
         </View> : null}
-        <View style={styles.reportRouteList} accessibilityLabel="Saved learning plan route stacks">
+        <View style={styles.reportRouteList} accessibilityLabel={words.stacksLabel}>
           {learningPlanRouteSummaries.map((summary) => <View key={summary.key} style={[styles.reportRouteRow, { borderColor: colors.borderRole.subtle }]}>
             <Text style={[styles.reportRouteLabel, CompassFonts.bodyBold, { color: colors.textRole.primary }]}>{summary.label}</Text>
             <Text style={[styles.reportRouteMeta, CompassFonts.body, { color: colors.textRole.muted }]}>
@@ -1031,7 +1021,7 @@ function GuidanceReportCard({ pathVersion }: { pathVersion: number }) {
             </Text>
           </View>)}
         </View>
-        {d078Missing || nothingCurrentShown ? null : <TouchableOpacity onPress={editLearningPlan} disabled={selectedSnapshotUnavailable} style={[styles.reportPlanEdit, { borderColor: colors.borderRole.subtle }]} accessibilityRole="button" accessibilityState={{ disabled: selectedSnapshotUnavailable }} accessibilityLabel="Edit saved learning plan">
+        {d078Missing || nothingCurrentShown ? null : <TouchableOpacity onPress={editLearningPlan} disabled={selectedSnapshotUnavailable} style={[styles.reportPlanEdit, { borderColor: colors.borderRole.subtle }]} accessibilityRole="button" accessibilityState={{ disabled: selectedSnapshotUnavailable }} accessibilityLabel={words.editLabel}>
           <Text style={[styles.reportLinkText, CompassFonts.bodyBold, { color: colors.accentRole.action }]}>{currentSelected || selectedVersion === currentVersion ? "Open this route to keep editing" : "Open this version as an editable copy"}</Text>
         </TouchableOpacity>}
       </View> : null}
@@ -1045,7 +1035,7 @@ function GuidanceReportCard({ pathVersion }: { pathVersion: number }) {
             <Text style={[styles.reportLinkText, CompassFonts.bodyBold, { color: colors.accentRole.action }]}>Download editable copy</Text>
           </TouchableOpacity>
         </View>
-      ) : readerUnknown || (!currentSelected && selectedVersion !== currentVersion) ? null : roleOnly ? (
+      ) : readerUnknown || olderVersionOpen ? null : roleOnly ? (
         <TouchableOpacity onPress={() => (routeOpener ? routeOpener.open(router) : router.push("/(tabs)/explore" as never))} accessibilityRole="button" style={[styles.reportLink, styles.reportLinkAlone, { borderColor: colors.borderRole.subtle }]}>
           <Text style={[styles.reportLinkText, CompassFonts.bodyBold, { color: colors.accentRole.action }]}>{routeOpener ? openRouteLabel : "Explore fields and roles"}</Text>
         </TouchableOpacity>
@@ -1054,9 +1044,8 @@ function GuidanceReportCard({ pathVersion }: { pathVersion: number }) {
           <Text style={[styles.reportLinkText, CompassFonts.bodyBold, { color: colors.accentRole.action }]}>Continue</Text>
         </TouchableOpacity>
       )}
-      {!ready && !checkingReport && !selectedSnapshotUnavailable && !roleOnly && !readerUnknown ? <Text accessibilityRole="alert" style={[styles.reportNotice, CompassFonts.body, { color: colors.textRole.muted }]}>{notReadyReason}</Text> : null}
-      {onDeviceOnly && (roleOnly || readerUnknown) ? <Text accessibilityRole="alert" style={[styles.reportNotice, CompassFonts.body, { color: colors.textRole.muted }]}>{CHOICES_ON_DEVICE}</Text> : null}
-      {selectedSnapshotUnavailable ? <Text accessibilityRole="alert" style={[styles.reportNotice, CompassFonts.body, { color: colors.textRole.muted }]}>That saved version is no longer available. Select another saved version to continue.</Text> : null}
+      {words.note && !selectedSnapshotUnavailable ? <Text accessibilityRole="alert" style={[styles.reportNotice, CompassFonts.body, { color: colors.textRole.muted }]}>{words.note}</Text> : null}
+      {selectedSnapshotUnavailable ? <Text accessibilityRole="alert" style={[styles.reportNotice, CompassFonts.body, { color: colors.textRole.muted }]}>{words.versionGone}</Text> : null}
       {downloadNotice ? <Text accessibilityLiveRegion="polite" style={[styles.reportNotice, CompassFonts.body, { color: colors.textRole.muted }]}>{downloadNotice}</Text> : null}
       {shareNotice ? <Text accessibilityLiveRegion="polite" style={[styles.reportNotice, CompassFonts.body, { color: colors.textRole.muted }]}>{shareNotice}</Text> : null}
       <LearningPlanShareSheet
@@ -1069,8 +1058,8 @@ function GuidanceReportCard({ pathVersion }: { pathVersion: number }) {
       <Modal transparent visible={Boolean(pendingDeleteSnapshotId)} animationType="fade" onRequestClose={() => setPendingDeleteSnapshotId(null)}>
         <Pressable style={[styles.deleteSnapshotBackdrop, { backgroundColor: colors.overlay }]} onPress={() => setPendingDeleteSnapshotId(null)}>
           <Pressable style={[styles.deleteSnapshotCard, { backgroundColor: colors.surface.raised, borderColor: colors.borderRole.strong }]} onPress={() => {}}>
-            <Text style={[styles.sheetTitle, CompassFonts.displaySemi, { color: colors.textRole.primary }]}>Delete saved version?</Text>
-            <Text style={[styles.reportBody, CompassFonts.body, { color: colors.textRole.secondary }]}>This removes this version from your My World archive. It will not change your other saved versions.</Text>
+            <Text style={[styles.sheetTitle, CompassFonts.displaySemi, { color: colors.textRole.primary }]}>{words.deleteTitle}</Text>
+            <Text style={[styles.reportBody, CompassFonts.body, { color: colors.textRole.secondary }]}>{words.deleteBody}</Text>
             <View style={styles.sheetActions}>
               <TouchableOpacity onPress={() => setPendingDeleteSnapshotId(null)} style={[styles.sheetDeleteBtn, { borderColor: colors.borderRole.subtle }]} accessibilityRole="button">
                 <Text style={[styles.reportLinkText, CompassFonts.bodyBold, { color: colors.textRole.secondary }]}>Keep version</Text>

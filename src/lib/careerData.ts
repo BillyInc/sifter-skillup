@@ -1298,7 +1298,7 @@ export const careerData = {
         return result;
       });
     } catch {
-      return comingSoon<GuidanceReportPath>("Could not delete this saved version. Check your connection and try again.");
+      return comingSoon<GuidanceReportPath>("Could not delete this version. Check your connection and try again.");
     }
   },
 

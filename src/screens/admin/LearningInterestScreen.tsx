@@ -9,7 +9,7 @@ import { countDisplay, LEARNER_INTEREST_DEFINITIONS, ratioDisplay, type MetricDe
 import { useAuth } from "@/hooks/useAuth";
 import { AdminOrganizationContext, AdminOrganizationStatusContext } from "@/hooks/useAdminOrganization";
 import { institutionTypeLabel } from "@/lib/adminAudience";
-import { ADMIN_NAV_LABELS } from "@/lib/adminNav";
+import { ADMIN_NAV_LABELS, LEARNER_INTEREST_ROLES } from "@/lib/adminNav";
 import { CompassFonts, FontSize, Radius, Spacing, useTheme, webContainer } from "@/theme";
 import type { LearningInterestAnalytics, LearningInterestFilterOption, LearningInterestSchoolOption, LearningInterestSelection } from "@/types/learningAnalytics";
 
@@ -194,7 +194,7 @@ function MetricCard({ title, value, detail, comparison, compact, colors, testPre
 }
 
 const REFUSED = "refused";
-/** Someone in a verified organisation whose seat does not open this page. */
+/** Someone whose seat does not open this page, verified or not. */
 const SEAT_COPY = "Learner interest opens for the owner, administrators, deans, HODs and counsellors of a verified organisation. This account does not have that access. If it should, ask your organisation’s owner.";
 /** The owner of an organisation still to be verified has nobody to ask, so say what opens it. */
 const UNVERIFIED_OWNER_COPY = "Learner interest opens after your organisation is verified. Send or check your proof in Verification.";
@@ -207,7 +207,8 @@ export function LearningInterestScreen() {
   const organizationStatus = useContext(AdminOrganizationStatusContext);
   const organization = useContext(AdminOrganizationContext);
   const refusedCopy = organizationStatus === "none" ? NO_SEAT_COPY
-    : organization && organization.verificationStatus !== "verified" ? (organization.role === "owner" ? UNVERIFIED_OWNER_COPY : UNVERIFIED_MEMBER_COPY)
+    // Verification opens it only for a seat that may use it.
+    : organization && organization.verificationStatus !== "verified" && LEARNER_INTEREST_ROLES.includes(organization.role ?? "") ? (organization.role === "owner" ? UNVERIFIED_OWNER_COPY : UNVERIFIED_MEMBER_COPY)
       : SEAT_COPY;
   const { width } = useWindowDimensions();
   // The persistent admin rail consumes 264px on web. Header/content padding and

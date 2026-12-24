@@ -959,7 +959,9 @@ function AddStudentsTab({ initialMode = "school", organizationType, canUseJs, or
 
   const clearOnServer = useCallback(async (ids: string[]) => {
     await provisioningData.clearDrafts(ids, organizationId);
-    await forgetSentDrafts(user?.id, new Set(ids));
+    // In turn with a tab that is sending rows, or its ids could be lost. Nobody
+    // waits for it: the rows are gone from the server already.
+    void inTurnWithOtherTabs(user?.id, () => forgetSentDrafts(user?.id, new Set(ids))).catch(() => undefined);
   }, [organizationId, user?.id]);
 
   const pickAndExtract = useCallback(async () => {
@@ -1148,6 +1150,13 @@ function AddStudentsTab({ initialMode = "school", organizationType, canUseJs, or
     setBusy(true);
     setError(null);
     let working = drafts;
+    let writeHeaders: Awaited<ReturnType<typeof checkedWriteHeaders>>;
+    /** Sign-out clears the list of sent rows: an answer that comes later does not write it again. */
+    const noteSent = async (sent: ReadonlyMap<string, string>) => {
+      const now = await checkedWriteHeaders(user?.id).catch(() => null);
+      if (now === null || (writeHeaders && !now)) return;
+      await noteSentDrafts(user?.id, sent);
+    };
     /** Rows typed here become the server's drafts; their ticks go with them. */
     const takeServerIds = async (pairs: Map<string, Pick<ProvisionDraft, "id">>) => {
       const ids = [...pairs].map(([local, draft]) => [local, draft.id] as [string, string]);
@@ -1155,7 +1164,7 @@ function AddStudentsTab({ initialMode = "school", organizationType, canUseJs, or
       for (const [local, id] of ids) if (chosenIds.delete(local)) chosenIds.add(id);
       setDrafts((current) => adoptSentDrafts(current, pairs));
       setSelected((current) => moveTicks(current, ids));
-      await noteSentDrafts(user?.id, new Map(ids));
+      await noteSent(new Map(ids));
     };
     const chosen = () => working.filter((d) => chosenIds.has(d.id));
     try {
@@ -1175,7 +1184,7 @@ function AddStudentsTab({ initialMode = "school", organizationType, canUseJs, or
       }
       // Evaluated here, before any request: when the stored session now belongs
       // to someone else this throws SessionChangedError and nothing is sent.
-      const writeHeaders = await checkedWriteHeaders(user?.id);
+      writeHeaders = await checkedWriteHeaders(user?.id);
       await inTurnWithOtherTabs(user?.id, async () => {
         // Another tab showing the same typed rows may have sent them. A row it has
         // the server's id for is that draft; one it only sent is looked for below.
@@ -1193,7 +1202,7 @@ function AddStudentsTab({ initialMode = "school", organizationType, canUseJs, or
         if (typed.length) {
           const typedIds = new Set(typed.map((d) => d.id));
           setDrafts((current) => markSent(current, typedIds));
-          await noteSentDrafts(user?.id, new Map(typed.map((d) => [d.id, ""])));
+          await noteSent(new Map(typed.map((d) => [d.id, ""])));
           let staged: ProvisionDraft[];
           try {
             staged = await provisioningData.createDrafts({

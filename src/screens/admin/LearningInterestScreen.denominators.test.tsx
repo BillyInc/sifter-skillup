@@ -145,6 +145,8 @@ it.each([["none", /^Learner interest opens after your organisation is verified\.
 it.each([
   ["owner", "pending", /organisation is verified\. Send or check your proof in Verification\.$/],
   ["counsellor", "pending", /organisation is verified\. Its owner can check that in Verification\.$/],
+  ["educator", "pending", /This account does not have that access.*ask your organisation’s owner\.$/],
+  ["data_viewer", "pending", /This account does not have that access.*ask your organisation’s owner\.$/],
   ["educator", "verified", /ask your organisation’s owner\.$/],
 ] as const)("says what opens it to the %s of a %s organisation", async (role, verificationStatus, shown) => {
   (useAuth as jest.Mock).mockReturnValue({ user: {} });

@@ -552,5 +552,10 @@
     "file": "src/lib/errors.ts",
     "contains": "export function readableBody(",
     "why": "an HTML error page is never shown as text"
+  },
+  {
+    "file": "src/screens/MyWorldScreen.tsx",
+    "contains": "guidanceReportCopy({",
+    "why": "My World never calls a plan saved while it is only on the device"
   }
 ]

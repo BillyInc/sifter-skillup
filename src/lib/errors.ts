@@ -17,11 +17,17 @@ export class NetworkError extends Error {
   }
 }
 
+const MARKUP = /<(?:!doctype|!--|\/?[a-z][a-z0-9-]*(?=[\s>/]|$))/i;
+
+/** `text` unless it holds HTML, which is never shown to a person as a message. */
+export function withoutMarkup(text: string): string {
+  return MARKUP.test(text) ? "" : text;
+}
+
 /**
  * A plain-text response body as a message, or "" when there is none a person can
  * read: a proxy or a stopped server may answer with a whole HTML page.
  */
 export function readableBody(body: string, limit = 240): string {
-  const text = body.trim();
-  return /^<|<(?:!doctype|html|head|body)\b/i.test(text) ? "" : text.slice(0, limit);
+  return withoutMarkup(body.trim()).slice(0, limit);
 }
