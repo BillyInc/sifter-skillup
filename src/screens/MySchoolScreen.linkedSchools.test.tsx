@@ -282,6 +282,18 @@ describe("a JS student", () => {
     expect(screen.queryByText("Share")).toBeNull();
   });
 
+  it("a claimed card that changes the recorded class changes the page at once", async () => {
+    mockReader.mockResolvedValue({ answered: true, profile: null, schoolRecord: { schoolId: "Hill", stage: "js2" } });
+    mockAffiliations.mockResolvedValue(linked("secondary_school"));
+    await open();
+    expect(screen.getByText("Let Hill School see you on its student list?")).toBeTruthy();
+    mockReader.mockResolvedValue({ answered: true, profile: null, schoolRecord: { schoolId: "Hill", stage: "ss2" } });
+    fireEvent.changeText(screen.getByPlaceholderText("Claim code"), "HILL-1");
+    fireEvent.press(screen.getByText("Claim my account"));
+    await act(async () => undefined);
+    expect(await screen.findByText("Share your individual progress with Hill School?")).toBeTruthy();
+  });
+
   it("is told that a secondary school gets a line of its list, not the saved path or report", async () => {
     mockReader.mockResolvedValue({ answered: true, profile: { userType: "js2" } });
     mockAffiliations.mockResolvedValue(linked("secondary_school"));

@@ -209,13 +209,14 @@ export default function MySchoolScreen() {
       await refreshUser?.();
       await loadConsentRequests();
       await loadSchools();
+      await loadReader(); // the card may have changed the recorded class
       setClaimMsg("Your account is now yours. You're all set.");
     } catch (e) {
       setClaimErr((e as Error)?.message ?? "Could not claim the account.");
     } finally {
       setClaimBusy(false);
     }
-  }, [claimCode, refreshUser, loadConsentRequests, loadSchools, router, guestAuthPath, linkClaim, user?.auth_provider]);
+  }, [claimCode, refreshUser, loadConsentRequests, loadSchools, loadReader, router, guestAuthPath, linkClaim, user?.auth_provider]);
 
   const doAffiliate = useCallback(async () => {
     setAffErr(null);

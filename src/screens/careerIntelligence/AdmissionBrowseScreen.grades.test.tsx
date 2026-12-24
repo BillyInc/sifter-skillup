@@ -401,6 +401,33 @@ describe("an administrator who guides a student", () => {
     expect(notice()).toBeNull();
   });
 
+  it("what is saved for the student has the matches without the grades, and an older copy is shown without them", async () => {
+    const check = { status: "not_met", conditions: [{ status: "not_met", required: "Credit in Mathematics", explanation: "Your Mathematics grade (E8) is below a credit (C6).", entered: "E8" }] };
+    const row = { id: "p1", jambProgrammeId: "p1", jambName: "Nursing", matchBasis: "olevel", matchedSubjectCount: 5, matchedSubjects: mockAll, eligibilityStatus: "olevel_grade_not_met", gradeCheck: check };
+    harness.responses.push(["by-subjects", real([row])]);
+    await openFor("s1");
+    await edit({ Mathematics: "E8" });
+    await cont();
+    expect(screen.getByText(/a grade you entered may not meet/)).toBeTruthy();
+    const stored = async () => {
+      harness.seen.length = 0;
+      await act(async () => { await new Promise((r) => setTimeout(r, 450)); });
+      return wrote("/api/provisioning/students/s1/guidance-path").map((r) => r.body).join();
+    };
+    const matches = await stored();
+    expect(matches).toContain("Nursing");
+    fireEvent.press(screen.getByRole("button", { name: "See this programme Nursing" }));
+    const chosen = await stored();
+    expect(JSON.parse(chosen).path.resume.selected.jambName).toBe("Nursing");
+    expect(matches + chosen).not.toMatch(/E8|gradeCheck|olevel_grade_not_met/);
+    screen.unmount();
+
+    harness.responses.unshift(["/api/provisioning/students/s1/guidance-path", { path: { resume: { mode: "subjects", olevelSubjectText: mockAll.join(", "), candidates: [row], selected: null } } }]);
+    await openFor("s1");
+    expect(screen.getAllByText(/Nursing/).length).toBeGreaterThan(0);
+    expect(screen.queryByText(/a grade you entered may not meet/)).toBeNull();
+  });
+
   it("the next student starts without the last one's grades", async () => {
     const ui = await openFor("s1");
     await edit({ Mathematics: "A1" });

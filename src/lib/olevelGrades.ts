@@ -4,7 +4,7 @@
  * The standard WAEC/NECO bands are applied by the backend; the institution's
  * own rule still applies. No UTME score is captured (no thresholds exist).
  */
-import type { GradeCheck, GradeCheckStatus } from "./careerData";
+import type { GradeCheck, GradeCheckStatus, SubjectProgrammeMatch } from "./careerData";
 
 export const OLEVEL_GRADES = ["A1", "B2", "B3", "C4", "C5", "C6", "D7", "E8", "F9"] as const;
 export type OlevelGrade = (typeof OLEVEL_GRADES)[number];
@@ -130,3 +130,20 @@ export function gradeCheckLabel(check: GradeCheck | null | undefined): GradeLabe
 
 export const GRADE_RESULT_FOOTNOTE =
   "Possible match based on the grades you entered. Confirm with JAMB or the institution.";
+
+/**
+ * A subject match without what grades added to it: the check, which names each
+ * grade entered, and the status a grade changed. For a copy that is stored.
+ */
+export function withoutGradeResults<T extends object>(match: T): T {
+  const { gradeCheck: _check, eligibilityStatus: status, universitySpecificMatches: matches, ...rest } =
+    match as Partial<SubjectProgrammeMatch> & { gradeVerificationRequired?: boolean };
+  const before = status !== "olevel_grade_not_met" ? status
+    : rest.gradeVerificationRequired ? "olevel_grade_check_required"
+      : rest.matchBasis === "combined" ? "eligible" : undefined;
+  return {
+    ...rest,
+    ...(before ? { eligibilityStatus: before } : {}),
+    ...(matches ? { universitySpecificMatches: matches.map(({ gradeCheck: _one, ...one }) => one) } : {}),
+  } as T;
+}

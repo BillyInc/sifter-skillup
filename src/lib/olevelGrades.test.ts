@@ -1,4 +1,4 @@
-import { gradeCheckLabel, gradesToSave, mergeGrades, pruneGrades, removedGradesNotice, sameGrades, isOlevelGrade, OLEVEL_GRADES } from "./olevelGrades";
+import { gradeCheckLabel, gradesToSave, mergeGrades, pruneGrades, removedGradesNotice, sameGrades, isOlevelGrade, OLEVEL_GRADES, withoutGradeResults } from "./olevelGrades";
 
 describe("olevelGrades helpers", () => {
   it("knows the A1-F9 scale", () => {
@@ -69,5 +69,26 @@ describe("olevelGrades helpers", () => {
       expect(`${l?.label} ${l?.reason ?? ""}`).not.toMatch(/admit|admission|eligible|qualif/i);
     }
     expect(gradeCheckLabel(undefined)).toBeNull();
+  });
+});
+
+describe("withoutGradeResults", () => {
+  const check = { status: "not_met", conditions: [{ entered: "F9", explanation: "Your Biology grade (F9) is below a credit." }] };
+
+  it("removes every grade result and keeps the rest of the match", () => {
+    const row = { id: "p1", jambName: "Nursing", matchBasis: "combined", eligibilityStatus: "olevel_grade_not_met", gradeCheck: check,
+      universitySpecificMatches: [{ schoolId: "u1", examType: "olevel", matchedSubjects: ["Biology"], gradeCheck: check }] };
+    expect(withoutGradeResults(row)).toEqual({ id: "p1", jambName: "Nursing", matchBasis: "combined", eligibilityStatus: "eligible",
+      universitySpecificMatches: [{ schoolId: "u1", examType: "olevel", matchedSubjects: ["Biology"] }] });
+    expect(row.gradeCheck).toBe(check);
+  });
+
+  it.each([
+    [{ matchBasis: "combined", gradeVerificationRequired: true, eligibilityStatus: "olevel_grade_not_met" }, "olevel_grade_check_required"],
+    [{ matchBasis: "olevel", eligibilityStatus: "olevel_grade_not_met" }, undefined],
+    [{ matchBasis: "combined", eligibilityStatus: "utme_match_olevel_gap" }, "utme_match_olevel_gap"],
+    [{ id: "p1", jambName: "Law" }, undefined],
+  ])("puts back the status from before the grades: %j", (row, status) => {
+    expect((withoutGradeResults(row) as { eligibilityStatus?: string }).eligibilityStatus).toBe(status);
   });
 });

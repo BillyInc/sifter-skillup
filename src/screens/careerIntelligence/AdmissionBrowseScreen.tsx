@@ -40,7 +40,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { LiveSubjectMultiSelect, MAX_OLEVEL_SUBJECTS } from "@/components/onboarding/LiveSubjectMultiSelect";
 import { OlevelGradePicker } from "@/components/onboarding/OlevelGradePicker";
 import { GradeCheckNote } from "@/components/careerIntelligence/GradeCheckNote";
-import { UTME_SCORE_COPY, gradesToSave, mergeGrades, pruneGrades, removedGradesNotice, sameGrades, type OlevelExamBody } from "@/lib/olevelGrades";
+import { UTME_SCORE_COPY, gradesToSave, mergeGrades, pruneGrades, removedGradesNotice, sameGrades, withoutGradeResults, type OlevelExamBody } from "@/lib/olevelGrades";
 import { hasNoGradeStore } from "@/lib/savedAnswers";
 import { useExploreNav } from "@/lib/exploreNav";
 import { isGuidanceContextCompatible } from "@/lib/guidanceRouteContext";
@@ -791,13 +791,13 @@ export default function AdmissionBrowseScreen() {
       if (resume.subjectExamType) setSubjectExamType(resume.subjectExamType);
       if (resume.contextClass !== undefined) setContextClass(resume.contextClass);
       if (resume.stream !== undefined) setStream(resume.stream);
-      if (resume.candidates) setCandidates(resume.candidates);
-      if (resume.selected !== undefined) setSelected(resume.selected);
+      if (resume.candidates) setCandidates(resume.candidates.map(withoutGradeResults));
+      if (resume.selected !== undefined) setSelected(resume.selected && withoutGradeResults(resume.selected));
       if (resume.schools) setSchools(resume.schools);
       if (resume.selectedAdmissionSchool !== undefined) setSelectedAdmissionSchool(resume.selectedAdmissionSchool);
       if (resume.domains !== undefined) setDomains(resume.domains);
       if (resume.programmeDetail !== undefined) setProgrammeDetail(resume.programmeDetail);
-      if (resume.selectedSubjectMatch !== undefined) setSelectedSubjectMatch(resume.selectedSubjectMatch);
+      if (resume.selectedSubjectMatch !== undefined) setSelectedSubjectMatch(resume.selectedSubjectMatch && withoutGradeResults(resume.selectedSubjectMatch));
       if (resume.chosenSchool !== undefined) setChosenSchool(resume.chosenSchool);
       if (resume.offerings) setOfferings(resume.offerings);
       guidanceCompleteRef.current = hasCompletedPath;
@@ -1037,8 +1037,9 @@ export default function AdmissionBrowseScreen() {
         subjectExamType,
         contextClass,
         stream,
-        candidates: candidates.slice(0, 80),
-        selected,
+        // Grades are for this check only, so no copy of them is stored.
+        candidates: candidates.slice(0, 80).map(withoutGradeResults),
+        selected: selected && withoutGradeResults(selected),
         schools,
         selectedAdmissionSchool,
         domains,
