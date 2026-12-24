@@ -204,7 +204,7 @@ export function WebAuthProvider({ children }: { children: ReactNode }) {
           if (likelyDeleted) {
             await beginSignOut({ guest });
             await API.clearToken();
-            await completeSignOut({ userId: user?.id, guest, deleted: true });
+            await completeSignOut({ userId: user?.id, guest });
             setSignInNotice("maybe-deleted");
           } else await endExpiredSessionOf(user, () => API.clearToken());
           clearSignupLinkNotice();
@@ -219,7 +219,7 @@ export function WebAuthProvider({ children }: { children: ReactNode }) {
       sessionEpoch.current++;
       await beginSignOut({ guest });
       await API.clearToken();
-      await completeSignOut({ userId: user?.id, guest, deleted: true });
+      await completeSignOut({ userId: user?.id, guest });
       clearSignupLinkNotice();
       clearSignInNotice();
       setUser(null);

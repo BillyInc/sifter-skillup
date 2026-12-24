@@ -25,8 +25,8 @@ jest.mock("./careerCache", () => ({
   beginWrite: async () => ({ account: null }),
   sendAs: (_account: unknown, send: () => unknown) => send(),
   takeTurn: async (_account: unknown, send: () => unknown) => send(),
-  onItsWay: (_account: unknown, op: object, write: (op: object) => unknown) => write({ ...op, id: "press-1" }),
-  savedItemEndpoint: (id: string) => `/api/career/saved/${id}`,
+  newWriteId: () => "w_1",
+  whileUnanswered: (_change: object, write: () => unknown) => write(),
   sendInOrder: (_ticket: unknown, send: () => unknown) => send(),
   settleSavedItem: async () => undefined,
   waitingGuidancePath: async () => null,
@@ -141,7 +141,7 @@ describe("the same rule for notes and guidance paths", () => {
     const result = await careerData.upsertNote("programme", "p-1", "hello");
     expect(result.status).toBe("pending");
     expect(mockQueueNote).toHaveBeenCalledTimes(1);
-    expect(mockQueueNote).toHaveBeenCalledWith({ entityType: "programme", entityId: "p-1", body: "hello" }, null, expect.objectContaining({ id: "press-1" }));
+    expect(mockQueueNote).toHaveBeenCalledWith({ entityType: "programme", entityId: "p-1", body: "hello" }, null, expect.any(String));
   });
 
   it("a queued note that is sent at once is reported as saved, another one is not", async () => {
@@ -166,7 +166,7 @@ describe("the same rule for notes and guidance paths", () => {
     const result = await careerData.upsertNote("programme", "p-1", "new");
     expect(result.status).toBe("real");
     expect(mockRequest).not.toHaveBeenCalled();
-    expect(mockQueueNote).toHaveBeenCalledWith({ entityType: "programme", entityId: "p-1", body: "new" }, null, expect.objectContaining({ id: "press-1" }));
+    expect(mockQueueNote).toHaveBeenCalledWith({ entityType: "programme", entityId: "p-1", body: "new" }, null, expect.any(String));
   });
 
   it("says the note was not saved when this device cannot store it", async () => {

@@ -528,7 +528,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (likelyDeleted) {
           await beginSignOut({ guest });
           await API.clearToken();
-          await completeSignOut({ userId: user?.id, guest, deleted: true });
+          await completeSignOut({ userId: user?.id, guest });
           setSignInNotice("maybe-deleted");
         } else await endExpiredSessionOf(user, () => API.clearToken());
         deleteAttemptFailed.current = false;
@@ -542,7 +542,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     sessionEpoch.current++;
     await beginSignOut({ guest });
     await API.clearToken();
-    await completeSignOut({ userId: user?.id, guest, deleted: true });
+    await completeSignOut({ userId: user?.id, guest });
     clearSignInNotice();
     setUser(null);
   }

@@ -193,9 +193,8 @@ export function useBrowserSessionWatch(
           if (!(await API.getToken())) await setCareerCacheIdentity(null, { keepStored: true });
           return;
         }
-        // A full sign-out or a deletion, which the person asked for. This tab
-        // cannot tell which, so it keeps nothing.
-        await completeSignOut({ userId, guard, deleted: true });
+        // A full sign-out or a deletion, which the person asked for.
+        await completeSignOut({ userId, guard });
       } finally {
         reconciling = false;
       }

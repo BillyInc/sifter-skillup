@@ -75,7 +75,7 @@ it("lets a person sign out from the failure", async () => {
 
 it("names what the account has not confirmed before signing out, and lets the person go", async () => {
   const send = jest.spyOn(careerCache, "flushQueue").mockResolvedValue(0 as never);
-  const waits = jest.spyOn(careerCache, "signOutWork").mockResolvedValue({ waits: { saves: 1, removals: 0, notes: 0, guidance: false }, onItsWay: null, kept: [] });
+  const waits = jest.spyOn(careerCache, "unsentWork").mockResolvedValue({ saves: 1, removals: 0, notes: 0, guidance: false });
   mockProfile.mockRejectedValue(new Error("offline"));
   render(tree());
   await settle();

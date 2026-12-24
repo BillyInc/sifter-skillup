@@ -121,17 +121,20 @@ describe("cross-tab preserve marker", () => {
     expect(await AsyncStorage.getItem(DEVICE_OWNER_KEY)).toBe("dave");
   });
 
-  it("a full sign-out in another tab wipes the stored data here too", async () => {
+  it.each([
+    ["another tab", () => handlers.storage({ key: "sifter_auth_token_v2" })],
+    ["a newer page, when this older one is shown again,", () => handlers.pageshow()],
+  ])("a full sign-out in %s wipes the stored data here too", async (_where, notice) => {
     const { onSignedOut } = await mountWatcher();
     await beginSignOut();
     mockToken = null; // that tab may have been closed before it finished
-    await act(async () => { handlers.storage({ key: "sifter_auth_token_v2" }); });
+    await act(async () => { notice(); });
     await waitFor(() => expect(onSignedOut).toHaveBeenCalled());
     await waitFor(() => expect(OfflineQueue.pendingCount).toBe(0));
     expect(await AsyncStorage.getItem(DEVICE_OWNER_KEY)).toBeNull();
     expect(await AsyncStorage.getItem("sifter_offline_queue")).toBeNull();
-    // The account may have been deleted there: nothing of it is put back here.
-    expect(setCareerCacheIdentity).toHaveBeenLastCalledWith(null, { keepStored: undefined, deleted: true });
+    // Nothing kept for a later sign-in.
+    expect(setCareerCacheIdentity).toHaveBeenLastCalledWith(null, { keepStored: undefined });
   });
 
   it("a token that vanished without a sign-out ends the session but keeps the unsent queue", async () => {

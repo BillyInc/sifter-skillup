@@ -15,7 +15,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { trayStatusMessage } from "@/lib/sessionChangedNotice";
 import { SessionChangedAlert } from "@/components/careerIntelligence/SessionChangedAlert";
 import { FINISH_ERROR_SESSION_CHANGED, SessionChangedError } from "@/lib/onboardingDraft";
-import { comparable, waitingGuidancePath } from "@/lib/careerCache";
+import { comparable, waitingGuidancePath, whileChoosing } from "@/lib/careerCache";
 import { useWaitingSave } from "./useWaitingSave";
 import { handOver, useRouteChanges, useSavedAddress, type RouteChanges } from "./d078RouteChanges";
 import { changeGuidancePath, forProgramme, lookUpProgrammeName, markKept, newSnapshotId, sameProgramme, savedRoute, SEAT_REFUSED, isSeatRefused, versionToReplace, type GuidancePath } from "@/lib/guidanceSave";
@@ -1229,7 +1229,7 @@ function D078JourneyTray({ changes, onSaved, made, selection, setSelection, proj
     setUnsaved(false);
     // Saving is deliberately detached from the selection render. The tray and
     // check state are already visible before this queued write can begin.
-    void inTurn(async () => {
+    void whileChoosing(!context.guidanceStudentId, () => inTurn(async () => {
       if (page.saved >= made) return; // Save was pressed meanwhile
       try {
         const result = await saveD078Selection(selection, context, programmeName, routeStackState, userId, { routeIds: page.ids });
@@ -1244,7 +1244,7 @@ function D078JourneyTray({ changes, onSaved, made, selection, setSelection, proj
         if (made === page.made) setNotice(d078SaveFailureNotice(error, context, "Not saved yet. Press Save to try again."));
         recordSave(false);
       }
-    });
+    }));
   });
   const previousDropKey = useRef(dropKey);
   const displayMode = previousDropKey.current !== dropKey && !phone ? "mid" : mode;
@@ -1501,6 +1501,7 @@ async function routeToPrint(shown: D078RouteStackState, context: GuidanceRouteCo
   let found: D078SaveResult = { notice: PRINT_UNSAVED };
   const onPage = comparable({ ...shown, stacks: shown.stacks.map((stack) => ({ ...stack, selection: supportedD078Selection(stack.selection) })) });
   const read = await changeGuidancePath({
+    notAChoice: true,
     userId,
     studentId: context.guidanceStudentId,
     edit: async (stored, onDevice) => {
