@@ -121,6 +121,9 @@ function guidanceExitHref(entry?: string): string | null {
   return page ? `/(admin)/${page}` : null;
 }
 
+/** Staff without a seat: the pages that need no organisation. */
+const STAFF_ROWS = ["learning-interest", "market-intelligence", "explore", "feedback", "account-settings"];
+
 /**
  * The sidebar is built by getAdminNavGroups() in src/lib/adminNav.ts — the
  * single source of truth for admin navigation: groups (Home / Manage /
@@ -139,9 +142,10 @@ export function navGroupsFor(
     role: profile?.role,
     isInternalStaff,
   });
-  if (profile || isInternalStaff) return groups;
+  if (profile) return groups;
+  const rows = isInternalStaff ? STAFF_ROWS : TYPE_FREE_ROWS;
   return groups
-    .map((group) => ({ ...group, items: group.items.filter((item) => TYPE_FREE_ROWS.includes(item.key)) }))
+    .map((group) => ({ ...group, items: group.items.filter((item) => rows.includes(item.key)) }))
     .filter((group) => group.items.length > 0);
 }
 

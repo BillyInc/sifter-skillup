@@ -339,7 +339,7 @@ async def _handle_complete_level(body: Dict[str, Any], user: dict, ctx: Dict[str
         "level":    level_id,
         "score":    score,
         "stars":    3 if is_perfect else (2 if score > 150 else 1),
-    }).execute()
+    }, on_conflict="user_id,level").execute()
 
     # Only write a transaction row when XP actually moved — a same-day repeat
     # replay pays nothing and must not manufacture a fake earn record.

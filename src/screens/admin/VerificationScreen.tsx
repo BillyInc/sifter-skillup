@@ -32,7 +32,8 @@ import {
 } from "@/theme";
 import { adminData } from "@/lib/adminData";
 import type { VerificationProofMeta } from "@/lib/adminData";
-import { getEducatorProfile, needsSecurityCode } from "@/lib/educatorProfile";
+import { CANNOT_REACH, isNetworkFailure } from "@/lib/networkFailure";
+import { getEducatorProfile, needsSecurityCode, typedOrganizationName } from "@/lib/educatorProfile";
 import { OrganizationProblem } from "@/components/admin/AdminOrganizationGate";
 import { useAuth } from "@/hooks/useAuth";
 import type { DataState } from "../../types/career";
@@ -56,7 +57,11 @@ const STATUS_META: Record<
   pending: { label: "Under review", icon: "◑", tint: "gold" },
   verified: { label: "Verified", icon: "●", tint: "green" },
   rejected: { label: "Rejected", icon: "✕", tint: "muted" },
+  suspended: { label: "Suspended", icon: "✕", tint: "muted" },
+  revoked: { label: "Verification withdrawn", icon: "✕", tint: "muted" },
 };
+/** The server can add a status before this app knows it. */
+const UNKNOWN_STATUS = { label: "Not verified", icon: "○", tint: "muted" as const };
 
 function tiersFor(profile: EducatorProfile | null) {
   if (!profile) return [];
@@ -117,6 +122,8 @@ export function VerificationScreen() {
   const [feedback, setFeedback] = useState<string | null>(null);
   const [proof, setProof] = useState<VerificationProofMeta | null>(null);
   const [uploading, setUploading] = useState(false);
+  /** The organisation this person claimed, while the claim waits for approval. */
+  const [claimedName, setClaimedName] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -126,8 +133,11 @@ export function VerificationScreen() {
       adminData.getMyOrganization(),
       adminData.getVerificationProof(),
     ]).then(
-      ([p, o, latestProof]) => {
+      async ([p, o, latestProof]) => {
+        const claim = p || !user?.id ? "none" : await adminData.getWaitingClaim();
+        const typed = claim === "none" || claim === "unknown" || !user?.id ? null : await typedOrganizationName(user.id).catch(() => null);
         if (!active) return;
+        setClaimedName(claim === "none" || claim === "unknown" ? null : typed ?? "Waiting for approval");
         setProfile(
           p && o.data
             ? {
@@ -159,7 +169,7 @@ export function VerificationScreen() {
       : profile?.verificationStatus ?? "unverified";
   // Without a confirmed organisation the only known fact is the proof this
   // person sent; "Unverified" would describe a school that was never read.
-  const meta = profile ? STATUS_META[status] : { label: proof ? "Proof sent" : "Not confirmed yet", icon: "○", tint: "muted" as const };
+  const meta = profile ? STATUS_META[status] ?? UNKNOWN_STATUS : { label: proof ? "Proof sent" : "Not confirmed yet", icon: "○", tint: "muted" as const };
   const tiers = tiersFor(profile);
   const proofGuidance = !profile
     ? "Proof: an official document from the organisation you claimed."
@@ -198,7 +208,7 @@ export function VerificationScreen() {
       );
       setFeedback(profile ? "Proof submitted. Your organisation is now under review." : "Proof submitted. We will review it.");
     } catch (error) {
-      setFeedback(error instanceof Error ? error.message : "Could not submit verification proof.");
+      setFeedback(isNetworkFailure(error) ? CANNOT_REACH : error instanceof Error ? error.message : "Could not submit verification proof.");
     } finally {
       setUploading(false);
     }
@@ -281,8 +291,8 @@ export function VerificationScreen() {
               />
 
               <Row
-                label="Organisation"
-                value={profile ? profile.organizationName || "Not provided" : "No active organisation"}
+                label={claimedName ? "Organisation you claimed" : "Organisation"}
+                value={profile ? profile.organizationName || "Not provided" : claimedName ?? "No active organisation"}
                 colors={colors}
               />
               <Row
@@ -413,7 +423,6 @@ function Row({
       <Text style={[styles.rowLabel, CompassFonts.bodySemibold, { color: colors.textMuted }]}>{label}</Text>
       <Text
         style={[styles.rowValue, CompassFonts.bodyBold, { color: colors.text }]}
-        numberOfLines={1}
       >
         {value}
       </Text>

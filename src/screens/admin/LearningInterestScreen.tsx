@@ -232,7 +232,14 @@ export function LearningInterestScreen() {
           ? current
           : options.length === 1 ? options[0].school_id : "");
       })
-      .catch(() => { if (!cancelled) { setSchoolOptions([]); setSchoolId(""); setSchoolError("Could not load your verified institution access. Try refreshing the page."); } })
+      .catch((failure: { status?: number } | null) => {
+        if (cancelled) return;
+        setSchoolOptions([]);
+        setSchoolId("");
+        setSchoolError(failure?.status === 403
+          ? "Learner interest opens for the owner, administrators, deans, HODs and counsellors of a verified organisation. This account does not have that access. If it should, ask your organisation’s owner."
+          : "Could not load your verified institution access. Try refreshing the page.");
+      })
       .finally(() => { if (!cancelled) setSchoolLoading(false); });
     return () => { cancelled = true; };
   }, [platformScope]);

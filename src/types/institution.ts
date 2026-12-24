@@ -49,7 +49,9 @@ export type VerificationStatus =
   | "claimed" // T1 - claimed an institution; awaiting proof
   | "pending" // proof submitted; under review
   | "verified" // T2 - verified org member
-  | "rejected";
+  | "rejected"
+  | "suspended"
+  | "revoked";
 
 export type VerificationMethod =
   | "email_domain"
@@ -229,6 +231,8 @@ export interface ProvisionDraft {
   guardianConsent: boolean;
   guardianName?: string | null;
   status: "draft" | "generated" | "discarded";
+  /** On this device only: what was sent for this row while no answer has come back. */
+  sentAs?: { name: string; studentType: ProvisionDraft["studentType"] };
 }
 
 /** The career direction picked from the (in-memory) mapping - the only derived

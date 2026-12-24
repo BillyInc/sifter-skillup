@@ -482,5 +482,55 @@
     "file": "src/screens/CareerProfileScreen.tsx",
     "contains": "organisationPlace",
     "why": "the profile offers a starting point to someone with no place in an organisation"
+  },
+  {
+    "file": "backend/database.py",
+    "contains": "def require_saved(",
+    "why": "a write that changed no row is not reported as saved"
+  },
+  {
+    "file": "backend/main.py",
+    "contains": "_with_server_settings(",
+    "why": "a profile update keeps the settings only the server records"
+  },
+  {
+    "file": "backend/tests/test_own_rows_server_client.py",
+    "contains": "class _Client",
+    "why": "own rows go through the server client, limited to the signed-in person"
+  },
+  {
+    "file": "backend/data_files.py",
+    "contains": "def read_json(",
+    "why": "run-time data files are read packed or plain, beside or inside the backend folder"
+  },
+  {
+    "file": "backend/d078_guided_areas.py",
+    "contains": "def d078_role_label_matches(",
+    "why": "a D078 role is known by its key, not its wording"
+  },
+  {
+    "file": "backend/routes/career_routes.py",
+    "contains": "item_type=payload.get(\"itemType\")",
+    "why": "skills can be posted as well as asked for by address"
+  },
+  {
+    "file": "backend/routes/provisioning_routes.py",
+    "contains": "def _starting_point_classes(",
+    "why": "the school list shows the stage a student recorded"
+  },
+  {
+    "file": "backend/routes/institutions_routes.py",
+    "contains": "_EMAIL_ADDRESS.fullmatch(",
+    "why": "an invitation needs one valid email address"
+  },
+  {
+    "file": "backend/routes/learning_analytics_routes.py",
+    "contains": "\"staff_account\"",
+    "why": "choices staff make while guiding are not a learner's interest"
+  },
+  {
+    "file": "backend/services/report_gen.py",
+    "contains": "def _context_rows(",
+    "why": "the printed report uses words and only rows with a value"
   }
 ]

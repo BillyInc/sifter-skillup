@@ -14,7 +14,7 @@
  */
 import React from "react";
 import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
-import { CompassFonts, Radius, useTheme } from "@/theme";
+import { CompassFonts, FontSize, Radius, Spacing, useTheme } from "@/theme";
 
 export type CheckedValue = boolean | "mixed";
 
@@ -26,6 +26,7 @@ export function SelectCheckbox({
   onToggle,
   disabled,
   testID,
+  text,
 }: {
   checked: CheckedValue;
   /** Accessible name, e.g. "Select all 12 students in this view". */
@@ -33,6 +34,8 @@ export function SelectCheckbox({
   onToggle: () => void;
   disabled?: boolean;
   testID?: string;
+  /** Words shown beside the box, part of the same target. */
+  text?: string;
 }) {
   const { colors } = useTheme();
   const on = checked !== false;
@@ -58,7 +61,7 @@ export function SelectCheckbox({
       accessibilityState={{ checked, disabled: Boolean(disabled) }}
       disabled={disabled}
       onPress={onToggle}
-      style={({ pressed }) => [styles.target, pressed && { opacity: 0.7 }]}
+      style={({ pressed }) => [styles.target, text ? styles.targetWithText : null, pressed && { opacity: 0.7 }]}
       {...webProps}
     >
       <View
@@ -74,12 +77,15 @@ export function SelectCheckbox({
           </Text>
         ) : null}
       </View>
+      {text ? <Text style={[styles.text, { color: colors.text }]}>{text}</Text> : null}
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
   target: { minWidth: 44, minHeight: 44, alignItems: "center", justifyContent: "center" },
+  targetWithText: { flexDirection: "row", justifyContent: "flex-start", gap: Spacing.sm },
+  text: { flexShrink: 1, fontSize: FontSize.md },
   box: { width: 24, height: 24, borderWidth: 2, borderRadius: Radius.sm, alignItems: "center", justifyContent: "center" },
   boxOn: { borderWidth: 3 },
   mark: { fontSize: 14, lineHeight: 16 },

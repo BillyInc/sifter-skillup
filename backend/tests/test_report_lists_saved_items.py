@@ -242,7 +242,7 @@ NOT_STARTED = "You have not started a university programme yet"
 def test_only_someone_who_started_a_programme_is_told_it_prepared_them(academic, said):
     html = build_report_html(ReportContext(student_name="Ada", full_path={
         "academicContext": academic, "programme": {"name": "Nursing"},
-        "domains": [{"name": "Nursing and Midwifery", "intent": "primary"}],
+        "domains": [{"name": "Nursing and Midwifery", "intent": "primary", "skills": ["Care planning"]}],
     }))
     assert [text for text in (STARTED, NOT_STARTED) if text in html] == ([said] if said else [])
     assert "These are the additional skills you need." in html

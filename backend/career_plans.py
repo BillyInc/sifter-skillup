@@ -18,7 +18,7 @@ import unicodedata
 from datetime import datetime, timezone
 from typing import Any, Optional
 
-from d078_guided_areas import d078_guided_area_data, d078_role_routes_for_key
+from d078_guided_areas import d078_guided_area_data, d078_role_label_matches, d078_role_routes_for_key
 from database import db
 from logger import log
 from services.contact_details import looks_like_professional_contact_detail
@@ -400,7 +400,7 @@ def resolve_targets(svc, targets: list[Optional[dict]]) -> list[dict]:
                 return result("unknown")
             routes = d078_role_routes_for_key(key)
             if (len(rows) != 1
-                    or any(_identity(r.get("roleName")) != _identity(rows[0].get("role_name")) for r in routes)
+                    or not d078_role_label_matches(key, rows[0].get("role_name"))
                     or not any(r["areaId"] == target["areaId"] for r in routes)):
                 return result("unavailable")
         found = with_parent(rows[0].get("role_name"),

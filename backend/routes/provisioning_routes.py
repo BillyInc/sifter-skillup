@@ -554,6 +554,26 @@ def _starting_point_js_ids(student_ids: List[str]) -> set:
     return found
 
 
+def _starting_point_classes(student_ids: List[str]) -> dict:
+    """The class each student recorded for themselves ("JS2", "SS1"), by id. For rows the
+    caller may already show; a failed read leaves the class blank."""
+    found: dict = {}
+    try:
+        for i in range(0, len(student_ids), 500):
+            rows = _svc().table("student_starting_points").select("user_id, user_type, ss_class").in_(
+                "user_id", student_ids[i:i + 500]
+            ).execute().data or []
+            for row in rows:
+                user_type = _normalise_org_type(row.get("user_type"))
+                stage = {"senior_secondary": row.get("ss_class"), "ss3_secondary": "ss3"}.get(user_type, user_type)
+                label = _class_stage_label(stage)
+                if label in _JS_STAGES or label in {"ss1", "ss2", "ss3"}:
+                    found[row.get("user_id")] = label.upper()
+    except Exception as exc:  # noqa: BLE001
+        log.warning("provisioning: starting-point class lookup failed", error=str(exc))
+    return found
+
+
 def _sees_js_students(current_user: dict, school_id: str) -> bool:
     """JS1-JS3 students are shown only at a confirmed secondary school, and only
     to a seat that manages students there. Fails closed when either is unknown."""
@@ -1629,6 +1649,12 @@ async def get_roster(current_user: dict = Depends(Auth.require_admin)):
                 guidance_complete=bool(u.get("chosen_direction")),
                 student_type=_stored_provisioned_type(u),
             ))
+        if js_allowed:
+            # A student who joined alone has no class on the account, only their own answer.
+            unknown = [s for s in students if not (s.student_class or s.student_type)]
+            classes = _starting_point_classes([s.user_id for s in unknown])
+            for student in unknown:
+                student.student_class = classes.get(student.user_id)
 
         return ResponseModel(data=RosterResponse(
             students=students,

@@ -6,12 +6,15 @@ import { VerificationScreen } from "./VerificationScreen";
 
 const mockProfile = jest.fn();
 jest.mock("expo-router", () => ({ usePathname: () => "/verify", useRouter: () => ({ push: jest.fn(), replace: jest.fn() }), useLocalSearchParams: () => ({}) }));
+const mockClaim = jest.fn();
 const mockPick = jest.fn().mockResolvedValue({ granted: false });
 jest.mock("expo-image-picker", () => ({ requestMediaLibraryPermissionsAsync: () => mockPick() }));
 jest.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: { id: "a1" } }) }));
-jest.mock("@/lib/educatorProfile", () => ({ needsSecurityCode: (error: { status?: number }) => error?.status === 428, getEducatorProfile: () => mockProfile(), saveEducatorProfile: jest.fn() }));
+jest.mock("@/lib/educatorProfile", () => ({ needsSecurityCode: (error: { status?: number }) => error?.status === 428, getEducatorProfile: () => mockProfile(), typedOrganizationName: async () => "Testville College" }));
 jest.mock("./AdminShell", () => ({ AdminShell: ({ children }: { children: React.ReactNode }) => <>{children}</> }));
-jest.mock("@/lib/adminData", () => ({ adminData: { getMyOrganization: () => Promise.resolve({ status: "coming_soon", data: null }), getVerificationProof: () => Promise.resolve(null) } }));
+jest.mock("@/lib/adminData", () => ({ adminData: { getMyOrganization: () => Promise.resolve({ status: "coming_soon", data: null }), getVerificationProof: () => Promise.resolve(null), getWaitingClaim: () => mockClaim() } }));
+
+beforeEach(() => mockClaim.mockReset().mockResolvedValue("none"));
 
 const open = () => render(<ThemeProvider><VerificationScreen /></ThemeProvider>);
 
@@ -37,6 +40,22 @@ it("claims no type or status without an active organisation, but still takes pro
   expect(screen.queryByText(/^Claimed /)).toBeNull();
   fireEvent.press(screen.getByText("Upload proof document"));
   await waitFor(() => expect(mockPick).toHaveBeenCalled());
+});
+
+it.each(["needs-proof", "proof-sent", "proof-rejected"])("names the claimed organisation while the claim waits (%s)", async (claim) => {
+  mockProfile.mockResolvedValue(null);
+  mockClaim.mockResolvedValue(claim);
+  open();
+  expect(await screen.findByText("Testville College")).toBeTruthy();
+  expect(screen.getByText("Organisation you claimed")).toBeTruthy();
+  expect(screen.queryByText("No active organisation")).toBeNull();
+});
+
+it.each([["suspended", "Suspended"], ["revoked", "Verification withdrawn"], ["a_later_status", "Not verified"]])("opens for the status %s", async (verificationStatus, label) => {
+  mockProfile.mockResolvedValue({ organizationType: "secondary_school", organizationName: "Test Org", role: "owner", verificationStatus });
+  open();
+  expect(await screen.findByText(label)).toBeTruthy();
+  expect(screen.getByText("Test Org")).toBeTruthy();
 });
 
 it("offers a retry when the organisation cannot be read", async () => {

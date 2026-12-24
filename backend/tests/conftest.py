@@ -19,9 +19,8 @@ from fastapi.testclient import TestClient
 # Repository transport rule (see CLAUDE.md): generated audit JSON and
 # generated seed SQL are committed only as `.json.gz` / `.sql.gz` transport
 # artifacts; the raw counterparts are not part of the push package. The
-# D078 guided-learning tests (and the production modules they import, e.g.
-# `d078_guided_areas.py` / `d078_guided_content.py`) read the plain file
-# directly, so a clean checkout needs those transports decompressed once
+# D078 guided-learning tests read the plain file directly (the API itself
+# reads either form, see `data_files.py`), so a clean checkout needs those transports decompressed once
 # before the suite runs. This mirrors the repo's existing decompress-before-
 # use convention (see `data/career-mapping/split_large_artifacts.py` and
 # `data/career-mapping/_role_tools_loader.py`), just automated for tests.
