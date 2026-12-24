@@ -11,6 +11,7 @@ import pytest
 
 import auth_rate_limit
 from auth import Auth
+from tests.client_rules import like_the_client
 
 
 def _hash(password: str) -> str:
@@ -35,6 +36,7 @@ class FakeService:
         svc = self
         data = self.tables.get(name, [])
 
+        @like_the_client
         class Q:
             def __init__(self):
                 self._mode = "select"

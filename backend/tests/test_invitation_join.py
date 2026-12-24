@@ -6,6 +6,7 @@ invitation. Every other way in is pinned here as refused.
 """
 import asyncio
 from concurrent.futures import ThreadPoolExecutor
+from functools import partial
 from uuid import uuid4
 
 import jwt
@@ -326,13 +327,13 @@ def test_a_removed_member_who_is_invited_again_can_join_again(world, monkeypatch
     def unique(name):
         query = table(name)
         if name == "institution_member_invites":
-            real = query.execute
+            real = partial(type(query).execute, query)
 
             def execute():
                 rows = world.store[name]
                 if query._mode == "delete":
                     world.store[name] = [r for r in rows if not query._matches(r)]
-                    return real.__self__  # nothing reads the answer
+                    return query  # nothing reads the answer
                 if query._mode == "update" and query._payload.get("status") == "accepted":
                     for r in filter(query._matches, rows):
                         if any(o is not r and o["status"] == "accepted" and o["school_id"] == r["school_id"]

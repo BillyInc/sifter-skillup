@@ -242,12 +242,6 @@ class TestPendingClaimant:
         data = asyncio.run(ir.get_verification_proof(_user("squatter"))).data
         assert data is None
 
-    def test_pending_proof_does_not_overwrite_a_decided_school_status(self):
-        assert ir._proof_may_change_school_status("verified", pending_seat=True) is False
-        assert ir._proof_may_change_school_status("rejected", pending_seat=True) is False
-        assert ir._proof_may_change_school_status("unverified", pending_seat=True) is True
-        assert ir._proof_may_change_school_status("verified", pending_seat=False) is True
-
 
 # --- R8: provisioning role allow-list ---------------------------------------
 

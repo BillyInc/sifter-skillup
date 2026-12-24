@@ -60,6 +60,14 @@ const STATUS_META: Record<
   suspended: { label: "Suspended", icon: "✕", tint: "muted" },
   revoked: { label: "Verification withdrawn", icon: "✕", tint: "muted" },
 };
+/** What the server does with a document sent now (institutions_routes.py, _start_review). */
+const NEXT_DOCUMENT: Partial<Record<VerificationStatus, string>> = {
+  pending: "Your organisation is already under review. Another document is added to that review.",
+  verified:
+    "Sending a new document starts a new review. Your organisation then reads Under review instead of Verified until it is decided.",
+  suspended:
+    "Your organisation is suspended. A document you send is kept for the Sifter team, but it does not lift the suspension.",
+};
 /** The server can add a status before this app knows it. */
 const UNKNOWN_STATUS = { label: "Not verified", icon: "○", tint: "muted" as const };
 
@@ -197,16 +205,32 @@ export function VerificationScreen() {
         verificationMethod: profile?.verificationMethod ?? "document_upload",
       });
       setProof(uploaded);
-      setProfile((current) => current
-        ? {
-            ...current,
-            verificationStatus: "pending",
-            verificationMethod: uploaded.verificationMethod as EducatorProfile["verificationMethod"],
-            verificationProofSubmittedAt: uploaded.submittedAt,
-          }
-        : current,
+      if (!profile) {
+        setFeedback("Proof submitted. We will review it.");
+        return;
+      }
+      // Whether a document changes the status is the server's decision: read it.
+      const { data: now } = await adminData.getMyOrganization();
+      if (now) {
+        setProfile((current) => current
+          ? {
+              ...current,
+              verificationStatus: now.verificationStatus,
+              verificationMethod: uploaded.verificationMethod as EducatorProfile["verificationMethod"],
+              verificationProofSubmittedAt: uploaded.submittedAt,
+            }
+          : current,
+        );
+      }
+      setFeedback(
+        !now
+          ? "Proof submitted. Open this page again to see your organisation’s status."
+          : now.verificationStatus === "pending"
+            ? "Proof submitted. Your organisation is now under review."
+            : now.verificationStatus === "suspended"
+              ? "Proof stored for the Sifter team. Your organisation is still suspended."
+              : "Proof stored for the Sifter team. Your organisation’s status has not changed.",
       );
-      setFeedback(profile ? "Proof submitted. Your organisation is now under review." : "Proof submitted. We will review it.");
     } catch (error) {
       setFeedback(isNetworkFailure(error) ? CANNOT_REACH : error instanceof Error ? error.message : "Could not submit verification proof.");
     } finally {
@@ -380,11 +404,14 @@ export function VerificationScreen() {
                 ]}
               >
                 <Text style={[styles.ctaText, CompassFonts.bodyBold, { color: colors.textInverse }]}>
-                  {uploading ? "Uploading proof..." : proof ? "Replace proof document" : "Upload proof document"}
+                  {uploading ? "Uploading proof..." : proof ? "Send another document" : "Upload proof document"}
                 </Text>
               </TouchableOpacity>
               <Text style={[styles.uploadHint, { color: colors.textMuted }]}>
-                Accepted formats: PDF, JPG, PNG, or WEBP; maximum 10 MB. A successful upload is what starts review.
+                Accepted formats: PDF, JPG, PNG, or WEBP; maximum 10 MB.{" "}
+                {profile
+                  ? NEXT_DOCUMENT[status] ?? "A successful upload starts a review."
+                  : "A document you send is kept for the Sifter team to review."}
               </Text>
               {feedback ? (
                 <View

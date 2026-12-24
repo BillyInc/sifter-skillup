@@ -2728,13 +2728,7 @@ async def save_student_guidance(
         raise HTTPException(status_code=400, detail="Choose a programme or career direction first.")
     _load_school_student(user_id, school_id)
     try:
-        result = (
-            _users()
-            .update({"chosen_direction": direction})
-            .eq("id", user_id)
-            .select("id, chosen_direction")
-            .execute()
-        )
+        result = _users().update({"chosen_direction": direction}).eq("id", user_id).execute()
         if not result.data:
             raise RuntimeError("Student guidance update matched no account")
     except HTTPException:

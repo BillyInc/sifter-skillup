@@ -13,9 +13,13 @@ NOT_ADDED = "no students can be added and no new claim codes can be made"
 CLOSED_REASONS = {
     "rejected": (
         f"Your organisation's verification was not accepted, so {NOT_ADDED}. "
-        "An owner or administrator can send another document in Verification, or contact the Sifter team."
+        "An owner or administrator can send another document in Verification. That starts a new review, "
+        "and students can be added while it runs. You can also contact the Sifter team."
     ),
-    "suspended": f"Your organisation is suspended, so {NOT_ADDED}. Contact the Sifter team to ask about it.",
+    "suspended": (
+        f"Your organisation is suspended, so {NOT_ADDED}. Contact the Sifter team to ask about it. "
+        "Sending another document does not lift the suspension."
+    ),
 }
 STATUS_NOT_CHECKED = "We could not check your organisation's status, so nothing was added. Please try again."
 

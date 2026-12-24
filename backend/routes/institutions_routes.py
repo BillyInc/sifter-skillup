@@ -747,11 +747,27 @@ def _may_submit_proof(member: Optional[dict]) -> bool:
     return _seat_is_active(member) and member.get("role") in _ADMIN_ROLES
 
 
-def _proof_may_change_school_status(current_status: Optional[str], *, pending_seat: bool) -> bool:
-    """A pending claimant's proof never overwrites a status someone already decided."""
-    if not pending_seat:
-        return True
-    return (current_status or "unverified") in {"unverified", "claimed"}
+def _start_review(school_id: str, method: str, submitted_at: str, *, pending_seat: bool) -> bool:
+    """Move the organisation to ``pending`` for a new document; False when its status stays.
+
+    Only the Sifter team lifts a suspension, and a pending claimant's proof never
+    overwrites a status someone already decided. The rule is part of the update,
+    so a status set while the file was uploading is respected too.
+    """
+    may_change = "in.(unverified,claimed)" if pending_seat else "neq.suspended"
+    changed = (
+        _svc()
+        .table("schools")
+        .update({
+            "verification_status": "pending",
+            "verification_method": method,
+            "verification_proof_submitted_at": submitted_at,
+        })
+        .eq("id", school_id)
+        .or_(f"verification_status.is.null,verification_status.{may_change}")
+        .execute()
+    )
+    return bool(changed.data)
 
 
 def _existing_member_row(user_id: str, school_id: str) -> Optional[dict]:
@@ -2783,7 +2799,7 @@ async def submit_verification_proof(
     verification_method: str = Form("document_upload"),
     current_user: dict = Depends(Auth.get_current_user),
 ):
-    """Store one private proof file and atomically move the organisation to review."""
+    """Store one private proof file and, where the status allows it, start a review."""
     org, member = _proof_org_for_user(current_user)
     if not _may_submit_proof(member):
         raise HTTPException(status_code=403, detail="Only an organisation owner or administrator can submit verification proof.")
@@ -2812,6 +2828,7 @@ async def submit_verification_proof(
         raise HTTPException(status_code=503, detail="Verification proof storage is unavailable. Try again after the backend migration is applied.")
 
     submitted_at = datetime.now(timezone.utc).isoformat()
+    inserted: List[dict] = []
     try:
         inserted = (
             _svc()
@@ -2833,25 +2850,12 @@ async def submit_verification_proof(
         )
         if not inserted:
             raise RuntimeError("verification proof insert returned no row")
-        # A pending claimant's proof is stored for the reviewer, but it never
-        # overwrites a verification status someone already decided.
-        if _proof_may_change_school_status(org.get("verification_status"), pending_seat=pending_seat):
-            updated = (
-                _svc()
-                .table("schools")
-                .update({
-                    "verification_status": "pending",
-                    "verification_method": method,
-                    "verification_proof_submitted_at": submitted_at,
-                })
-                .eq("id", org["id"])
-                .select("id")
-                .execute()
-            )
-            if not updated.data:
-                raise RuntimeError("school verification status update returned no row")
+        in_review = _start_review(org["id"], method, submitted_at, pending_seat=pending_seat)
     except Exception as exc:  # noqa: BLE001
         try:
+            # The record goes first: a record must never name a file that is gone.
+            if inserted:
+                _svc().table("institution_verification_submissions").delete().eq("id", inserted[0]["id"]).execute()
             storage.remove([storage_path])
         except Exception:
             pass
@@ -2869,7 +2873,11 @@ async def submit_verification_proof(
             "status": "pending",
             "submitted_at": submitted_at,
         },
-        message="Proof submitted. Your organisation is now under review.",
+        message=(
+            "Proof submitted. Your organisation is now under review."
+            if in_review
+            else "Proof stored for the Sifter team. Your organisation's status has not changed."
+        ),
     )
 
 
