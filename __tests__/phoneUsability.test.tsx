@@ -37,6 +37,7 @@ const mockClear = jest.fn();
 jest.mock("expo-router", () => ({
   useRouter: () => ({ push: jest.fn(), replace: jest.fn(), back: jest.fn() }),
   useFocusEffect: () => undefined,
+  useLocalSearchParams: () => ({}),
 }));
 jest.mock("../src/lib/startingPoint", () => ({
   ...jest.requireActual("../src/lib/startingPoint"),

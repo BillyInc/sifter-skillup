@@ -21,6 +21,8 @@ jest.mock("@/hooks/useResponsive", () => ({ useResponsive: () => ({ isMobile: tr
 jest.mock("../src/components/careerIntelligence", () => ({
   DataStateView: ({ state, children }: { state: { data: unknown }; children: (data: unknown) => unknown }) => (state.data ? children(state.data) : null),
 }));
+// Has its own check on return, and its own tests: here "return" means Home's lists.
+jest.mock("../src/components/home/SchoolRequestNotice", () => ({ SchoolRequestNotice: () => null }));
 jest.mock("../src/components/brand/LevelUpLogo", () => ({ LevelUpLogo: () => null }));
 let mockUser = { id: "u1", username: "Ada", auth_provider: "email" };
 jest.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: mockUser }) }));

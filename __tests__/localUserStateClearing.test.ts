@@ -8,6 +8,7 @@ import {
   reconcileDeviceOwner,
 } from "../src/lib/localUserState";
 import { QUESTIONS_KEY, RESUME_KEY } from "../src/lib/beforeYouChoose";
+import { HOME_OPENED_PREFIX } from "../src/lib/homeVisit";
 import { CONSIDERING_KEY, OPENED_KEY } from "../src/lib/schoolClasses";
 import { saveAdminResume, getAdminResume } from "../src/lib/adminResume";
 
@@ -56,6 +57,12 @@ describe("clearAllDeviceUserData", () => {
     await clearAllDeviceUserData("u1");
     for (const key of DEVICE_USER_DATA_KEYS) expect(await AsyncStorage.getItem(key)).toBeNull();
   });
+});
+
+it("signing out leaves no trace of who opened Home", async () => {
+  await AsyncStorage.setItem(`${HOME_OPENED_PREFIX}u1`, "1");
+  await clearAllDeviceUserData("u1");
+  expect(await AsyncStorage.getItem(`${HOME_OPENED_PREFIX}u1`)).toBeNull();
 });
 
 describe("Before You Choose data (a minor's free-text questions)", () => {

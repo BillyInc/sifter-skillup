@@ -9,6 +9,7 @@
  */
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { AccessibilityInfo, Platform, StyleSheet, Text, TextInput, TouchableOpacity, View, findNodeHandle } from "react-native";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { CompassFonts, FontSize, Radius, Spacing, useTheme } from "@/theme";
 import { useResponsive } from "@/hooks/useResponsive";
 import { JsDeviceOnlyNote } from "./JsDeviceOnlyNote";
@@ -90,6 +91,8 @@ export function BeforeYouChoosePanel({ stage, userId, actions, schoolClasses = f
   const detailRef = useRef<Text>(null);
   // Bumped only by a student's own route choice; a restored resume never moves focus.
   const [focusTick, setFocusTick] = useState(0);
+  // Set when a link chose the route: the page then opens at the top, above the detail.
+  const fromLink = useRef(false);
   const submitting = useRef(false);
   const [saving, setSaving] = useState(false);
 
@@ -131,8 +134,14 @@ export function BeforeYouChoosePanel({ stage, userId, actions, schoolClasses = f
   // Move focus to the revealed detail so keyboard and screen-reader users land on it.
   useEffect(() => {
     if (!focusTick || !active) return;
-    const node = detailRef.current as unknown as { focus?: (o?: { preventScroll?: boolean }) => void } | null;
-    if (Platform.OS === "web") { node?.focus?.({ preventScroll: true }); return; }
+    const node = detailRef.current as unknown as { focus?: (o?: { preventScroll?: boolean }) => void; scrollIntoView?: () => void } | null;
+    const bringIntoView = fromLink.current;
+    fromLink.current = false;
+    if (Platform.OS === "web") {
+      node?.focus?.({ preventScroll: true });
+      if (bringIntoView) node?.scrollIntoView?.();
+      return;
+    }
     try {
       const handle = findNodeHandle(detailRef.current);
       if (handle) AccessibilityInfo.setAccessibilityFocus(handle);
@@ -154,6 +163,22 @@ export function BeforeYouChoosePanel({ stage, userId, actions, schoolClasses = f
       if (owner.current === forUser && stageRef.current === forStage) setResume({ route, stage: forStage, openedAt: new Date().toISOString() });
     }, PANEL_COPY.resumeFailed));
   };
+
+  // A link can name the stream comparison (COMPARE_STREAMS_HREF). It is taken out
+  // of the address once used, so the next route chosen here is not overruled by it
+  // and the same link works again. Runs after the reset above, on purpose.
+  const router = useRouter();
+  const asked = useLocalSearchParams<{ before?: string | string[] }>().before;
+  const wantsStreams = (Array.isArray(asked) ? asked[0] : asked) === "compare_streams";
+  const chooseRef = useRef(choose);
+  chooseRef.current = choose;
+  useEffect(() => {
+    if (!wantsStreams) return;
+    fromLink.current = true;
+    chooseRef.current("compare_streams");
+    router.setParams({ before: undefined });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the router is not a reason to choose again
+  }, [wantsStreams]);
 
   const submitQuestion = async () => {
     if (submitting.current) return;
