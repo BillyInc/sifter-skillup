@@ -52,15 +52,23 @@ export function InvitationJoin({
   const [asking, setAsking] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // A refusal to join that was explained below goes when that reason does.
+  const [refused, setRefused] = useState(false);
+  const [shownBelow, setShownBelow] = useState(reasonBelow);
+  if (shownBelow !== reasonBelow) {
+    setShownBelow(reasonBelow);
+    if (refused && (!reasonBelow || error === shownBelow)) setError(null);
+  }
   const mounted = useRef(true);
   useEffect(() => {
     mounted.current = true;
     return () => { mounted.current = false; };
   }, []);
 
-  const run = async (work: (headers?: Record<string, string>) => Promise<void>, fallback: string) => {
+  const run = async (work: (headers?: Record<string, string>) => Promise<void>, fallback: string, joining = false) => {
     if (busy) return;
     setBusy(true);
+    setRefused(joining);
     setError(null);
     try {
       await work(await checkedWriteHeaders(userId));
@@ -94,7 +102,7 @@ export function InvitationJoin({
     await checkedWriteHeaders(userId);
     await API.saveToken(token);
     await onJoined(joined);
-  }, "Could not accept the invitation. Please try again.");
+  }, "Could not accept the invitation. Please try again.", true);
 
   if (!userId) return null;
 

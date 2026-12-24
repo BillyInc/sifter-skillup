@@ -66,11 +66,11 @@ class RegistrationHold:
             return f"{name} is suspended, {UNTIL_CLEARED}. Message the Sifter team to ask what to do next."
         if self.status == "pending":
             document = (
-                "The last document the Sifter team decided on" if self.speaks_for_it
-                else "The last document you sent that the Sifter team decided on"
+                f"The last document from {name}'s own team that the Sifter team decided on" if self.speaks_for_it
+                else f"The last document you sent that the Sifter team decided on for {name}"
             )
             return (
-                f"{document} for {name} was not accepted, and {name} is under review, "
+                f"{document} was not accepted, and {name} is under review, "
                 f"{UNTIL_CLEARED}. You can message the Sifter team to ask about it."
             )
         following = (
@@ -92,15 +92,19 @@ def _owner_level(seat: dict) -> bool:
 def _rejected_before(svc, school_id: str, user_id: str, claimant: bool) -> bool:
     """Whether the last document the Sifter team decided on for this organisation was rejected.
 
-    Read for an organisation under review. An approval is the organisation's
-    own, whoever sent the document and whatever their seat is now. A rejection
-    counts when it was sent by someone who speaks for the organisation now, or
-    for a waiting claim, by that person. The last one is the one decided last.
+    Read for an organisation under review. A rejection counts when it was sent
+    by someone who speaks for the organisation now, or for a waiting claim, by
+    that person. An approval counts also when the sender has left or has another
+    role now, since they may have been an owner when they sent it. For an owner
+    or administrator, one sent by somebody whose claim still waits is about that
+    claim and does not count. The last one is the one decided last.
     """
     senders = {user_id}
+    waiting = set()
     if not claimant:
         members = svc.table("institution_members").select("*").eq("school_id", school_id).execute().data or []
-        senders |= {m["user_id"] for m in members if _owner_level(m) and m.get("seat_status") != "invited"}
+        waiting = {m["user_id"] for m in members if m.get("seat_status") == "invited"}
+        senders |= {m["user_id"] for m in members if _owner_level(m)} - waiting
     sent = (
         svc.table("institution_verification_submissions")
         .select("submitted_by, status, submitted_at, reviewed_at")
@@ -110,7 +114,10 @@ def _rejected_before(svc, school_id: str, user_id: str, claimant: bool) -> bool:
         .data
         or []
     )
-    counted = [s for s in sent if s["status"] == "approved" or s.get("submitted_by") in senders]
+    counted = [
+        s for s in sent
+        if s.get("submitted_by") in senders or (s["status"] == "approved" and s.get("submitted_by") not in waiting)
+    ]
     last = max(counted, key=lambda s: str(s.get("reviewed_at") or s.get("submitted_at") or ""), default=None)
     return last is not None and last["status"] == "rejected"
 

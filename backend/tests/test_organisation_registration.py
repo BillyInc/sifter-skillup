@@ -270,19 +270,45 @@ def test_a_waiting_claim_answers_for_its_own_documents(world, by, allowed):
 
 COLLEAGUES = {
     "still an owner": ("owner", "active"), "an administrator": ("admin", "active"), "left": ("owner", "revoked"),
-    "another role now": ("counsellor", "active"), "a waiting claim": ("educator", "invited"), "no seat": None,
+    "another role now": ("counsellor", "active"), "another role, then left": ("counsellor", "revoked"),
+    "paused": ("owner", "suspended"), "no seat": None,
 }
+MINE = {"owner": ("owner", "active"), "administrator": ("admin", "active"), "waiting claim": ("educator", "invited")}
 
 
-@pytest.mark.parametrize("mine", [("owner", "active"), ("educator", "invited")], ids=["my seat", "my waiting claim"])
+@pytest.mark.parametrize("mine", MINE.values(), ids=MINE)
 @pytest.mark.parametrize("seat", COLLEAGUES.values(), ids=COLLEAGUES)
-def test_an_approved_document_counts_whoever_sent_it(world, seat, mine):
+def test_an_approved_document_counts_whatever_the_seat_of_its_sender_is_now(world, seat, mine):
     _status(world, "pending", *mine)
     if seat:
         world.tables[SEATS].append(_seat("colleague", "s1", *seat))
     _sent(world, ("u1", "rejected"), ("colleague", "approved"), ("u1", "pending"))
     assert _registration(world) == {"allowed": True, "reason": None, "canSendDocument": False}
     assert _verify(world).json()["success"] is True
+
+
+@pytest.mark.parametrize("claim", ["educator", "owner"])
+@pytest.mark.parametrize("mine", [("owner", "active"), ("admin", "active"), ("owner", None)], ids=str)
+def test_a_decision_on_a_waiting_claim_is_not_one_on_the_organisation(world, mine, claim):
+    _status(world, "pending", *mine)
+    world.tables[SEATS].append(_seat("claimant", "s1", claim, "invited"))
+    _sent(world, ("claimant", "rejected"), ("u1", "pending"))
+    assert _registration(world)["allowed"] is True
+    _sent(world, ("u1", "rejected"), ("claimant", "approved"), ("u1", "pending"))
+    assert _refused(world, lambda: _verify(world)).startswith("The last document from First School's own team")
+    _sent(world, ("u1", "rejected"), ("u1", "approved"), ("claimant", "rejected"), ("u1", "pending"))
+    assert _registration(world)["allowed"] is True
+    world.tables[SENT][1]["status"] = "rejected"
+    world.tables["schools"][0]["verification_status"] = "verified"
+    assert _verify(world).json()["success"] is True
+
+
+@pytest.mark.parametrize("decided, allowed", [(("rejected", "approved"), True), (("approved", "rejected"), False)])
+def test_a_waiting_claim_is_cleared_by_its_own_approval(world, decided, allowed):
+    _status(world, "pending", "educator", "invited")
+    world.tables[SEATS].append(_seat("partner", "s1"))
+    _sent(world, ("u1", decided[0]), ("u1", decided[1]), ("partner", "pending"))
+    assert _registration(world)["allowed"] is allowed
 
 
 @pytest.mark.parametrize("seat", COLLEAGUES.values(), ids=COLLEAGUES)
@@ -340,7 +366,7 @@ def test_only_this_organisations_documents_are_read(world, sent, allowed):
 
 
 @pytest.mark.parametrize("mine, said", [
-    (("owner", "active"), "The last document the Sifter team decided on for First School was not accepted"),
+    (("owner", "active"), "The last document from First School's own team that the Sifter team decided on was not accepted"),
     (("educator", "invited"),
      "The last document you sent that the Sifter team decided on for First School was not accepted"),
 ])
