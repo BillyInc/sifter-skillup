@@ -37,6 +37,7 @@ let mockStep = 1;
 let mockAnswer: Answer | null = null;
 let mockVerify: () => object;
 let mockRefusal = "";
+let mockCodeRefusal = "";
 let mockWait: Promise<void> | null = null;
 const mockSeen: { path: string; auth?: string }[] = [];
 jest.mock("@/lib/api", () => {
@@ -49,6 +50,7 @@ jest.mock("@/lib/api", () => {
     }
     if (path.endsWith("/institutions/verify")) return mockVerify();
     if (path.endsWith("/invitations/open")) {
+      if (mockCodeRefusal) throw new Error(mockCodeRefusal);
       return { emailProof: "proof", invitations: [{ id: "i1", organizationName: "Hope College", organizationType: "secondary_school", role: "counsellor", expiresAt: null }] };
     }
     if (path.endsWith("/accept")) throw new Error(mockRefusal);
@@ -89,6 +91,7 @@ beforeEach(async () => {
   mockReplace.mockClear();
   mockAccount = ADMIN;
   mockWait = null;
+  mockCodeRefusal = "";
   mockSeen.length = 0;
   mockToken = jwt("u1");
   mockVerify = () => { mockAnswer = HELD; throw new Error(REASON); };
@@ -129,6 +132,64 @@ it.each([[HELD, REASON, 1], [HELD, "Something else.", 0], [OPEN, REASON, 0]])(
     expect(screen.queryAllByText("This invitation cannot be accepted yet. The reason is below.")).toHaveLength(pointers);
   },
 );
+
+const showInvitations = async () => {
+  await press("Email me a code");
+  fireEvent.changeText(screen.getByLabelText("Code from the email"), "123456");
+  await press("Show my invitations");
+};
+const POINTER = "This invitation cannot be accepted yet. The reason is below.";
+const LATER = "The last document from First School was not accepted.";
+
+it.each([REASON, LATER])("takes an earlier refusal away when the form is back (%s)", async (said) => {
+  mockRefusal = said;
+  await open(1, HELD);
+  await showInvitations();
+  await press("Join Hope College");
+  expect(screen.getByText(said === REASON ? POINTER : said)).toBeTruthy();
+  mockAnswer = OPEN;
+  await press("Check again");
+  expect(screen.queryByTestId("registration-hold")).toBeNull();
+  expect(screen.getByText("Your organisation")).toBeTruthy();
+  expect(screen.queryAllByRole("alert")).toHaveLength(0);
+  mockRefusal = "Something else.";
+  await press("Join Hope College");
+  expect(screen.getByText("Something else.")).toBeTruthy();
+});
+
+it("keeps a refusal while the reason stays, and drops it for a new one", async () => {
+  mockRefusal = REASON;
+  await open(1, HELD);
+  await showInvitations();
+  await press("Join Hope College");
+  await press("Check again");
+  expect(screen.getByText(POINTER)).toBeTruthy();
+  mockAnswer = { ...HELD, reason: LATER };
+  await press("Check again");
+  expect(screen.getAllByText(LATER)).toHaveLength(1);
+  expect(screen.queryByText(REASON)).toBeNull();
+  expect(screen.queryByText(POINTER)).toBeNull();
+});
+
+it("points below once the notice gives the reason the server gave", async () => {
+  mockRefusal = LATER;
+  await open(1, HELD);
+  await showInvitations();
+  await press("Join Hope College");
+  mockAnswer = { ...HELD, reason: LATER };
+  await press("Check again");
+  expect(screen.getByText(POINTER)).toBeTruthy();
+  expect(screen.getAllByText(LATER)).toHaveLength(1);
+});
+
+it("keeps a message about the code when the form is back", async () => {
+  mockCodeRefusal = "That code is not right.";
+  await open(1, HELD);
+  await showInvitations();
+  mockAnswer = OPEN;
+  await press("Check again");
+  expect(screen.getByText("That code is not right.")).toBeTruthy();
+});
 
 it("offers Verification only where a document helps", async () => {
   await open(1, { ...HELD, canSendDocument: false });

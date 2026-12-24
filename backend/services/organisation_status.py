@@ -68,11 +68,11 @@ class RegistrationHold:
             return f"{name} is suspended, {UNTIL_CLEARED}. Message the Sifter team to ask what to do next."
         if self.status == "pending":
             document = (
-                "The last document the Sifter team decided on" if self.speaks_for_it
-                else "The last document you sent that the Sifter team decided on"
+                f"The last document from {name}'s own team that the Sifter team decided on" if self.speaks_for_it
+                else f"The last document you sent that the Sifter team decided on for {name}"
             )
             return (
-                f"{document} for {name} was not accepted, and {name} is under review, "
+                f"{document} was not accepted, and {name} is under review, "
                 f"{UNTIL_CLEARED}. You can message the Sifter team to ask about it."
             )
         following = (
@@ -94,14 +94,14 @@ def _owner_level(seat: dict) -> bool:
 def _rejected_before(svc, school_id: str, user_id: str, claimant: bool) -> bool:
     """Whether the last document the Sifter team decided on for this organisation was rejected.
 
-    Read for an organisation under review, with the rule its status follows
-    (services/organisation_review.py). A waiting claim answers for its own
-    documents instead: a rejection counts when that person sent the document,
-    and an approval whoever did.
+    Read for an organisation under review, with the rule its status follows:
+    ``last_decision`` in services/organisation_review.py. A waiting claim
+    answers for its own documents instead: a rejection counts when that person
+    sent the document, and an approval whoever did.
     """
     sent = (
         svc.table("institution_verification_submissions")
-        .select("submitted_by, status, submitted_at, reviewed_at")
+        .select("submitted_by, status, submitted_at, reviewed_at, review_note")
         .eq("school_id", school_id)
         .in_("status", ["approved", "rejected"])
         .execute()
