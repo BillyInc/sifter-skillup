@@ -371,13 +371,13 @@ Keep SQL application manual and verify post-apply counts.
 
 | Output | Current contents |
 |---|---:|
-| `seed_career_pilot.sql` | 243 CCMAS/custom programmes, 861 schools, 420 JAMB programme names, 420 mappings, 9,130 unique university offerings, 420 national requirement rows, 3,884 university exceptions, 2,031 university subject options, 12,213 university option items, 2,706 brochure source variants |
-| `seed_subject_catalog.sql` | 46 canonical subjects |
-| `seed_subject_options.sql` | 604 national subject options and 8,007 national option items; replacement seed for directly matchable subject combinations |
-| `seed_subject_rule_records.sql` | 1,260 typed UTME/O-level/direct-entry rule records: 678 matchable, 135 structured source rules, 2 cross-references, 420 direct-entry records, 25 explicit source-missing records |
+| `seed_career_pilot.sql` | 244 CCMAS/custom programmes, 690 schools, 420 JAMB programme names, 420 mappings, 8,116 unique university offerings, 420 national requirement rows, 3,915 university exceptions, 1,819 university subject options, 18,492 university option items, 2,718 brochure source variants |
+| `seed_subject_catalog.sql` | 91 canonical subjects |
+| `seed_subject_options.sql` | 673 national subject options and 17,399 national option items; replacement seed for directly matchable subject combinations |
+| `seed_subject_rule_records.sql` | 1,260 typed UTME/O-level/direct-entry rule records: 673 matchable, 152 structured source rules, 2 cross-references, 420 direct-entry records, 13 explicit source-missing records |
 | `seed_career_v2.sql` | 160 domains, 460 subgroups, 5,038 roles, 47,111 tools, 240 certifications, 2,058 programme-domain links, 70,246 programme-role scores, 709 JAMB-domain links, 4,000 overlaps |
 | `seed_career_v2_preview_2026-08-26_parts_gz/` | Development preview transport: 20 ordered gzip parts for 160 domains, 486 subgroups, 5,050 roles, 47,471 tools, 240 certifications, 1,683 historical programme-domain links, 70,246 programme-role scores, 3,164 JAMB-domain links, and 4,000 overlaps; 11 reviewed no-direct-local-match rows remain explicit |
-| `seed_career_v2_2026-09-12_parts_gz/` | Current development/staging transport: 22 ordered gzip parts for 160 visible domains, 545 supported subgroups, 5,093 roles, 48,163 tools, 240 certifications, 1,683 historical programme-domain links before the evidence-gate cleanup, 70,246 programme-role scores, 3,163 JAMB-domain links, 4,000 overlaps, and 5,090 role work profiles |
+| `seed_career_v2_2026-09-12_parts_gz/` | Current development/staging transport: 22 ordered gzip parts for 160 visible domains, 545 supported subgroups, 5,093 roles, 48,123 tools, 240 certifications, 1,683 historical programme-domain links before the evidence-gate cleanup, 70,246 programme-role scores, 3,163 JAMB-domain links, 4,000 overlaps, and 5,090 role work profiles |
 | `seed_career_resources_v1_parts/` | 160,914 source-backed resource rows in 322 batches, split into pushable SQL transactions |
 | `refresh_jamb_programme_domain_2026-08-17.sql` | 709 JAMB-domain links; standalone replacement only |
 
@@ -385,7 +385,7 @@ Keep SQL application manual and verify post-apply counts.
 
 The older `seed_career_v2.sql` and 2026-08-26 preview counts in historical
 notes are superseded for this refresh. The repaired generator now emits 160
-visible domains, 545 supported ISCO subgroups, 5,093 roles, 48,163 tools,
+visible domains, 545 supported ISCO subgroups, 5,093 roles, 48,123 tools,
 240 certifications and 5,090 role work profiles. The 35 former structural
 review cases are resolved by materializing the roles' existing ISCO sub-major
 ownership and reconciling counts after canonical role deduplication. Roles
@@ -452,7 +452,7 @@ The JAMB inheritance audit resolves all 420 names to an explicit scope, with
 113 full CCMAS, 28 combined CCMAS, 273 course-scoped partial CCMAS, and 6
 separately evidenced external curricula. The university/programme graph is
 complete and structurally valid: all 420 names have a canonical mapping and
-all 9,130 offerings resolve through that chain. This does not mean every
+all 8,116 offerings resolve through that chain. This does not mean every
 source sentence is a machine-matchable subject rule: 172 programme layers still
 need subject parsing review. Their official text is retained for programme
 detail and review, but is not used to manufacture a subject-match result.
@@ -635,7 +635,7 @@ Run after the schema above:
 
 `seed_subject_rule_records.sql` replaces the complete typed rule-record layer.
 `seed_subject_options.sql` deliberately deletes and replaces the national
-parsed-option tables before inserting the current 604 options and 8,007
+parsed-option tables before inserting the current 673 options and 17,399
 items. Run both after `seed_career_pilot.sql`; take a backup before using the
 replacement seed on an existing production database. The rule-record layer
 preserves every source condition and blank cell; only matchable records become
@@ -779,17 +779,12 @@ FROM (
 ) x;
 ```
 
-Expected current counts are 46 subjects, 420 JAMB programmes, 420 national
-   requirement rows, 604 national subject options, 8,007 national option items,
-1,260 typed subject-rule records,
-861 schools, 9,130 unique school-programme offerings, 3,884 university
-exceptions, 2,031 university subject options, 12,213 university option items,
-420 programme mappings, 160 visible domains, 460 subgroups, 5,038 roles,
-2,058 programme-domain links, 709 JAMB-domain links, and 160,914 resource
-rows. The 9,130 offering pairs and all 420 mapping chains were independently
-audited with zero structural errors. The typed rule layer covers every
-national requirement layer; 25 rows are explicitly source-missing and are not
-invented into subject combinations.
+Expected counts for the current files are in `backend/MIGRATION_RUNBOOK.md`,
+section "New, empty database: complete order". The row floors in
+`backend/migrate/manifest.toml` are the same numbers and
+`backend/tests/test_seed_load_integrity.py` compares them with the files. An older
+load can legitimately hold different counts; do not repair a difference by loading
+again.
 All three orphan checks must return zero.
 
 ## Local verification already completed
@@ -798,9 +793,10 @@ All three orphan checks must return zero.
 - Resource FK reconciliation: zero invalid domain, subgroup, or role IDs.
 - JAMB inheritance audit: 420/420 names resolved; zero stale names and zero
   component mismatches.
-- Seed regeneration: all 420 programme mappings link to a programme; the
-  subject-option completeness audit passed for all 604 emitted options.
-- Exhaustive subject matcher audit: 226 O-level options and 378 UTME options,
-  220 negative mutations, and zero independent-oracle mismatches.
+- Seed regeneration: 419 of 420 programme mappings link to a programme and one
+  is left explicitly unresolved; the subject-option completeness audit passed for
+  all 673 emitted options.
+- Exhaustive subject matcher audit: 299 O-level options and 374 UTME options,
+  296 negative mutations, and zero independent-oracle mismatches.
 - Python compilation and JSON parsing passed for the generators and canonical
   artifacts.

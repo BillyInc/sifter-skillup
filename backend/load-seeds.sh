@@ -7,10 +7,12 @@
 # and sudo wants a password) — none of which matter, because the client is
 # already here.
 #
-# The six DDL migrations are ALREADY APPLIED to dev (billy / igvizqgbrxmdtyaujbxu)
-# as of 21 Aug 2026, along with seed_subject_catalog.sql. This script is the
-# remaining ~119 MB of data that could not go through the Supabase MCP, which is
-# one query per HTTP call.
+# HISTORICAL HELPER (August 2026). For a new database, or to add what is missing
+# to an existing one, follow backend/MIGRATION_RUNBOOK.md and backend/migrate/.
+#
+# This script assumes the schema files are applied; step 1 checks that the tables
+# exist. It is not a record of what any database contains. The seeds are committed
+# as .sql.gz: decompress them into SEED_DIR first.
 #
 #   Run it yourself: it needs the Supabase database password, which Claude does
 #   not handle. Everything else is staged in ~/levelup-seed.
@@ -26,7 +28,7 @@
 # opens with
 #     DELETE FROM programme_subject_option_items;
 #     DELETE FROM programme_subject_options;
-# and rebuilds both from scratch (506 -> 740 options, 4,593 -> 7,246 items).
+# and rebuilds both from scratch (673 options, 17,399 items).
 # Those tables are what the subject picker currently runs on, so this script
 # dumps them first and tells you how to restore.
 #
@@ -100,7 +102,7 @@ echo "    -> $BACKUP"
 echo "    restore with:"
 echo "      pg_restore -d \"\$SRC_URL\" --data-only --disable-triggers $BACKUP"
 
-say "3/6  subject catalog (idempotent upsert; already applied, re-run is a no-op)"
+say "3/6  subject catalog (idempotent upsert, safe to re-run)"
 run "$SEED_DIR/seed_subject_catalog.sql"
 
 say "4/6  career pilot — schools, JAMB programmes, offerings (24 MB, slow)"
@@ -117,12 +119,12 @@ for p in $PARTS; do run "$p"; done
 
 say "verification"
 "$PSQL" "$SRC_URL" -c "
-SELECT 'subject_catalog' AS t, COUNT(*) AS rows, 46     AS expected FROM skillup_dev.subject_catalog
+SELECT 'subject_catalog' AS t, COUNT(*) AS rows, 91     AS expected FROM skillup_dev.subject_catalog
 UNION ALL SELECT 'jamb_programmes',                COUNT(*),    420 FROM skillup_dev.jamb_programmes
-UNION ALL SELECT 'programme_subject_options',      COUNT(*),    740 FROM skillup_dev.programme_subject_options
-UNION ALL SELECT 'programme_subject_option_items', COUNT(*),   7246 FROM skillup_dev.programme_subject_option_items
+UNION ALL SELECT 'programme_subject_options',      COUNT(*),    673 FROM skillup_dev.programme_subject_options
+UNION ALL SELECT 'programme_subject_option_items', COUNT(*),  17399 FROM skillup_dev.programme_subject_option_items
 UNION ALL SELECT 'programme_subject_rule_records', COUNT(*),   1260 FROM skillup_dev.programme_subject_rule_records
-UNION ALL SELECT 'school_programmes',              COUNT(*),   9130 FROM skillup_dev.school_programmes
+UNION ALL SELECT 'school_programmes',              COUNT(*),   8116 FROM skillup_dev.school_programmes
 UNION ALL SELECT 'career_learning_resources',      COUNT(*), 160914 FROM skillup_dev.career_learning_resources
 ORDER BY 1;"
 

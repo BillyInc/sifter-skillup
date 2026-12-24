@@ -38,7 +38,7 @@ verification queries for the user to apply manually.
 
 Use this section for the current subject matcher and university-offering
 refresh. It supersedes older subject-pipeline snippets in this document; the
-2026-09-01 compressed career taxonomy seed is a separate, staging-only refresh.
+2026-09-12 compressed career taxonomy seed is a separate, staging-only refresh.
 
 ### Local build order before Supabase
 
@@ -92,10 +92,10 @@ Then apply the data files in exactly this order:
 4. `backend/seed_subject_options.sql`
 
 `seed_career_pilot.sql` is the current generated programme/offering load. The
-latest local generation (2026-10-24) contains 244 programme rows, 690
-institutions, 420 JAMB identities, 8,116 university offerings, 4,007
-university exception rows, 1,911 structured university option rows, and
-22,179 structured option items. It contains 98 exact Sociology university
+committed seed contains 244 programme rows, 690
+institutions, 420 JAMB identities, 8,116 university offerings, 3,915
+university exception rows, 1,819 structured university option rows, and
+18,492 structured option items. It contains 98 exact Sociology university
 offerings. These replace older counts in this runbook; the exact live counts
 must still be confirmed after deployment. Local generation is not proof that
 Supabase was seeded.
@@ -139,14 +139,172 @@ After the four seeds succeed, run the post-apply queries below, then the
 exhaustive matcher audit and the student-pipeline smoke test. If a migration or
 seed fails, stop at that file and report the database error.
 
-### Fresh or explicitly approved staging database
+### New, empty database: complete order
 
-Apply the base, career, subject, admission/resource, provisioning, and auth
-migrations from the full order below. Only after all prerequisite schema files
-are successful should the four current subject seeds above be applied. Apply
-`migration_career_v2.sql` and the large compressed career seed only for an
-approved empty/staging taxonomy rebuild; never use that destructive rebuild to
-repair a populated production project.
+This is the only complete order for a database that holds nothing yet. It was
+loaded twice from an empty Postgres 16 with these files and the runner in
+`backend/migrate/`, with local stand-ins for the parts Supabase supplies (the
+`anon`, `authenticated` and `service_role` roles, `auth`, `storage` and
+`pg_cron`). That proves the files; it is not evidence about any live project.
+For a database that already holds data, use the preflight and apply only what is
+missing; never use this section.
+
+Before starting, enable Supabase Cron (`pg_cron`). Afterwards the server still needs
+`skillup_dev` in the API's exposed schemas and grants for `service_role`; no file here
+gives them.
+
+**1. Apply these files by hand, in this order**, each as one transaction, and
+stop at the first error (`psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -1 -f <file>`).
+They come first because the runner never runs a taxonomy rebuild
+(`migration_career_v2.sql`), and most of the others are outside its ordered list or
+are needed before that rebuild.
+
+```text
+# Accounts and basics
+supabase-schema.sql
+backend/migration_v2.sql
+backend/migration_v2_atomic.sql
+backend/migration_auth_profile.sql
+backend/migration_fcm_device_tokens.sql
+backend/migration_v2_offline_idempotency.sql
+backend/migration_v2_offline_streak.sql
+supabase/privy_did_migration.sql  # Privy sign-in column
+
+# Programmes and subjects
+backend/migration_career_base_registry.sql
+backend/migration_subject_catalog.sql
+backend/migration_career_pilot.sql
+backend/migration_school_subject_pass_conditions_2026-10-24.sql
+backend/migration_jamb_programme_learning_resources_2026-09-23.sql
+backend/migration_subject_rule_records.sql
+
+# Careers, admission and opportunities
+backend/migration_career_v2.sql  # rebuild: new database only
+backend/migration_admission_intelligence.sql
+backend/migration_enrichment_v1.sql
+backend/migration_market_intelligence_v1.sql
+backend/migration_role_detail_enrichment.sql
+backend/migration_certification_lifecycle.sql
+backend/migration_phase7_content.sql  # opportunities and scholarships
+backend/migration_elite_evidence_gate.sql
+backend/migration_entrepreneurship_intelligence.sql  # Build page
+
+# Schools, onboarding and guidance
+backend/migration_provisioning.sql
+backend/migration_school_identity.sql
+backend/migration_institution_team_access.sql
+backend/migration_student_pipeline_live.sql
+backend/migration_jamb_programme_award_fields_2026-09-19.sql
+backend/migration_remove_postutme_from_cutoff_view.sql
+backend/migration_school_faculty_filter_2026-09-09.sql
+backend/migration_ss3_secondary_starting_point_patch.sql
+backend/migration_provisioning_guidance_variants.sql
+backend/migration_guidance_report_paths.sql
+backend/migration_saved_resource_support.sql
+backend/migration_student_consent_requests.sql
+backend/migration_institution_verification_proof.sql
+
+# Accounts, staff and feedback
+backend/migration_goal_apply_now.sql
+backend/migration_pending_account_type_patch.sql
+backend/migration_signup_auth_apply_now_patch.sql
+backend/migration_auth_onboarding_security_patch.sql
+backend/migration_account_lifecycle_patch.sql
+backend/migration_admin_access_grant.sql
+backend/migration_internal_staff.sql
+backend/migration_feedback_storage.sql
+backend/migration_user_feedback.sql
+```
+
+Do not add `migration_jamb_skills_view.sql`; the student pipeline file already
+includes it. Apply `migration_ss3_secondary_starting_point_patch.sql` once, here,
+before the runner reaches `migration_js_user_types_2026-12-17`.
+
+**2. Record what you applied.** From `backend/`, name every manifest entry from
+step 1 to `python -m migrate baseline --preflight PREFLIGHT.json --entries <id> ...
+--operator NAME --reason "applied by hand to a new database" --out baseline.json`,
+then run `import-baseline baseline.json` and the same with `--apply`. Ordered
+entries use their id, the others their file name with `.sql`.
+`supabase-schema.sql` and `supabase/privy_did_migration.sql` have no manifest
+entry and are not recorded. `PREFLIGHT.json` is the saved result of a read-only
+query you ran after step 1, as described in `backend/migrate/README.md`.
+
+**3. First runner pass.** Dry run, read the plan, then apply with its
+`--plan-sha`:
+
+```text
+python -m migrate apply --approval-ref REF --approve seed_subject_rule_records seed_subject_options
+```
+
+It loads the subject catalogue, programmes, offerings, learning links and subject
+rules, and stops, by design, at
+`migration_programme_domain_review_corrections_2026-09-18`.
+
+**4. Load the careers by hand.** Decompress and execute
+`backend/seed_career_v2_2026-09-12_parts_gz/part-001.sql.gz` to
+`part-022.sql.gz` in numeric order, then
+`backend/seed_certification_lifecycle.sql`. Do this before step 5, which deletes
+reviewed weak links that the career parts insert. Record
+`seed_career_v2_2026-09-12_parts` and `seed_certification_lifecycle.sql` with
+`baseline` as in step 2.
+
+**5. Second runner pass.** Dry run and apply again, approving the entries that
+replace or delete rows:
+
+```text
+python -m migrate apply --approval-ref REF --approve \
+  seed_subject_rule_records \
+  seed_subject_options \
+  migration_programme_domain_review_corrections_2026-09-18 \
+  migration_guidance_ownership_and_sociology_resources_2026-09-11 \
+  migration_sociology_domain_tool_path_2026-09-18 \
+  seed_sociology_curriculum_contract_2026-09-17 \
+  migration_guidance_global_2026-09-11
+```
+
+It finishes with exit 0 and every ordered entry recorded.
+
+**6. Check.** Run the post-apply checks below, then
+`_audit_subject_option_seed.py` and `_audit_subject_match_exhaustive.py`.
+
+Expected counts:
+
+| Table | Rows |
+|---|---:|
+| `schools` | 690 |
+| `jamb_programmes` | 420 |
+| `programme_mapping` | 420 |
+| `programmes` | 244 |
+| `school_programmes` | 8,116 |
+| `subject_catalog` | 91 |
+| `jamb_programme_requirement_sources` | 2,718 |
+| `school_programme_requirement_exceptions` | 3,915 |
+| `school_programme_subject_options` | 1,819 |
+| `school_programme_subject_option_items` | 18,492 |
+| `programme_subject_requirements` | 420 |
+| `programme_subject_rule_records` | 1,260 |
+| `programme_subject_options` | 673 |
+| `programme_subject_option_items` | 17,399 |
+| `jamb_programme_learning_resources` | 1,273 |
+| `domains` | 160 |
+| `domain_subgroups` | 545 |
+| `domain_roles` | 5,093 |
+| `domain_tools` | 48,123 |
+| `domain_role_work_profiles` | 5,090 |
+| `domain_certifications` | 240 |
+| `jamb_programme_domain` | 3,163 |
+| `programme_domain` | 1,343 |
+| `programme_domain_evidence` | 1,344 |
+| `programme_role_score` | 70,246 |
+| `domain_overlap` | 4,000 |
+| `programme_curriculum_outcomes` | 236 |
+| `career_context_items` | 123,082 |
+| `career_item_relationships` | 408,173 |
+| `career_areas_of_specialization` | 7 |
+| `career_role_area_routes` | 26 |
+| `d078_role_item_contracts` | 173 |
+
+The database is about 1.3 GB at the end.
 
 ### Required post-apply checks
 
@@ -166,7 +324,7 @@ SELECT count(*) FILTER (WHERE direct_entry IS NOT NULL)
 FROM skillup_dev.school_programmes;
 ```
 
-The expected current seed totals are 420, 420, 420, 2,706, and 9,130 for the
+The expected current seed totals are 420, 420, 420, 2,718, and 8,116 for the
 first five queries. The three offering-field checks should be non-zero and
 match the generated seed's post-load counts. Then run
 `_audit_subject_option_seed.py` and
@@ -189,7 +347,7 @@ compressed, and each contains complete SQL statements in order.
 This is a generated development/staging seed, not a schema migration. It
 contains the corrected ISCO-backed subgroup hierarchy, current source-backed
 context/provenance payload and reviewed no-direct-local-match rows. It contains
-160 visible domains, 545 subgroups, 5,093 roles, 48,163 tools and 5,090 role
+160 visible domains, 545 subgroups, 5,093 roles, 48,123 tools and 5,090 role
 work-profile rows. Apply it to production only after a production preflight,
 backup and explicit approval of the data refresh.
 
@@ -334,7 +492,7 @@ substitute for production deployment verification.
 | 18 | `backend/migration_goal_apply_now.sql` | Consolidated additive patch for auth compatibility, legacy account routing support, school identity, affiliation, provisioning, claim codes and account deletion. | base `users` + `schools` tables |
 | 19 | `backend/migration_institution_verification_proof.sql` | Adds institution proof-submission metadata and the private verification-proofs storage bucket. | #18 + Supabase Storage |
 | 20 | `backend/migration_learning_interest_analytics_2026-10-26.sql` | Opt-in event history for programme, institution, domain, area, role, method/design and learning-item choices. Returns activity counts, route contexts and zero-filled UTC daily activity; affiliated school/state are snapshotted at event time; Cron deletes events after 395 days. | Supabase Cron (`pg_cron`) enabled; `users`, `student_affiliations`, `schools.state`, `schools.official_name`, and verified `institution_members` schema from #13, #15, #17, #18 |
-| 21 | `backend/migration_learning_interest_current_selections_2026-10-28.sql` | Additive current-selection snapshot and aggregate fields, separate from dated activity. Captures explicit post-migration changes and copied D078 route contexts (`selection_copied` affects current snapshot only, not add-action metrics); supports multiple routes per learner/item; refreshes route metadata without rewriting each choice's event-time learner stage/school attribution; clears snapshots on consent withdrawal/staleness or account soft deletion; updates searchable options. No seed or historical backfill. | #20 applied; `users.settings` and `users.is_deleted` are present; backend/frontend with Terms and Privacy `2026-10-28.1` deployed together |
+| 21 | `backend/migration_learning_interest_current_selections_2026-10-28.sql` | Additive current-selection snapshot and aggregate fields, separate from dated activity. Captures explicit post-migration changes and copied D078 route contexts (`selection_copied` affects current snapshot only, not add-action metrics); supports multiple routes per learner/item; refreshes route metadata without rewriting each choice's event-time learner stage/school attribution; clears snapshots on consent withdrawal/staleness or account soft deletion; updates searchable options. No seed or historical backfill. | #20 applied; `users.settings` and `users.is_deleted` are present; backend/frontend with Terms and Privacy `2026-10-29.1` deployed together |
 
 ### School class subjects deployment note (proposed, not applied)
 
@@ -1193,18 +1351,16 @@ cards while retaining the original wording for staff audit.
 | 15 | `backend/seed_career_v2.sql` | 168 domains · 278 sub-groups · 4,092 roles · 7,393 tools · 508 certs · 2,528 programme→domain · 70,560 readiness · 5,573 JAMB→domain · 4,112 overlap. **Gitignored (~39 MB)** — regenerate with `python data/career-mapping/_gen_career_seed.py`. | #14 |
 | 16 | `backend/seed_phase8_9_enrichment.sql` | Admission pilot rows (cut-offs, formulas, competitiveness, floor, snapshot) + Phase 9 enrichment `UPDATE`s. Regenerate with `python data/career-mapping/_gen_enrichment_seed.py`. | #14 and #15 |
 
-The rows above describe the historical production seed path. The new
-`backend/seed_career_v2_preview_2026-08-26_parts_gz/` transport is the current development
-preview and follows the dependency-critical order documented at the top of
-this runbook. Do not substitute it for `seed_career_v2.sql` in production.
+The rows above describe the historical production seed path. The current career
+transport is `backend/seed_career_v2_2026-09-12_parts_gz/`, described below.
 
 ## 2026-09-12 authoritative career seed
 
 The older seed counts above are historical and must not be used for the current
 career refresh. The current source inputs produce 160 visible domains, 545 supported
-subgroups, 5,093 roles, 48,163 tools, 240 certifications, 1,683
+subgroups, 5,093 roles, 48,123 tools, 240 certifications, 1,683
 programme-domain links, 70,246 programme-role scores, 3,163 JAMB-domain links,
-4,000 domain-overlap rows and 5,050 role work profiles.
+4,000 domain-overlap rows and 5,090 role work profiles.
 
 Before rebuilding the current career seed after any role or structure change,
 run these commands from the repository root:

@@ -18,8 +18,9 @@
 -- SS3-patch rerun hazard: migration_ss3_secondary_starting_point_patch.sql
 -- re-creates the same constraint with only the original seven values. Re-running
 -- it after this file silently removes js1/js2/js3 again (and fails if any JS row
--- exists). That already-applied patch file is deliberately NOT edited; if it is
--- ever re-run, re-run this file afterwards.
+-- exists). That patch file is deliberately NOT edited: apply it once, before this
+-- file. If it is ever re-run, re-run this file afterwards. Whether either file has
+-- been applied to a database is answered by a preflight, not by this comment.
 --
 -- What it does NOT do:
 --   * ss_class CHECK ('ss1','ss2','ss3') is unchanged. A JS learner keeps
