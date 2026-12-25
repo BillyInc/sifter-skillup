@@ -3,6 +3,7 @@ CRLF/BOM-stable checksums, data_destructive. Synthetic files only, no database."
 
 import gzip
 import json
+import zlib
 from pathlib import Path
 
 import pytest
@@ -464,3 +465,19 @@ def test_real_duplicates_are_pinned_to_the_sql_copy_with_evidence():
     assert not [
         i for i in mf.validate(manifest, backend) if i.code == "DUPLICATE_SOURCE_DIFFERS"
     ]
+
+
+@pytest.mark.parametrize("exc", [OSError("denied"), EOFError("cut"), zlib.error("bad")])
+def test_an_unreadable_migration_file_is_a_baseline_refusal_not_a_traceback(
+    tmp_path, monkeypatch, exc
+):
+    root = _root(tmp_path)
+
+    def unreadable(entry, root):
+        raise exc
+
+    monkeypatch.setattr("migrate.ledger.mf.entry_checksum", unreadable)
+    with pytest.raises(BaselineError, match="cannot be read"):
+        build_baseline(
+            _manifest(), root, ["migration_a"], root / "preflight.json", "alice"
+        )

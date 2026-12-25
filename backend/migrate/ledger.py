@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import zlib
 from pathlib import Path
 from typing import Any, Mapping, Protocol, Sequence, runtime_checkable
 
@@ -201,6 +202,12 @@ def baseline_rows(
             checksum = mf.entry_checksum(entry, root)
         except FileNotFoundError as exc:
             raise BaselineError(str(exc))
+        except (OSError, EOFError, zlib.error) as exc:
+            # a truncated or corrupt .gz, or an unreadable file: refuse, never a traceback
+            raise BaselineError(
+                f"'{entry_id}': the migration file cannot be read "
+                f"({type(exc).__name__}); repair it and run preflight again"
+            )
         rows.append(
             {
                 "id": entry_id,

@@ -307,7 +307,14 @@ def _analyse(text: str, default_schema: str = "skillup_dev") -> tuple[list[_Op],
         stmt = " ".join(raw.split())
         if not stmt:
             continue
+        path_stmt = bool(
+            re.match(r"(?:SET|RESET)\b", stmt, re.I)
+            and re.search(r"\b(?:SEARCH_PATH|SCHEMA)\b", stmt, re.I)
+            or re.match(r"RESET\s+ALL\b", stmt, re.I)
+        )
         if quoted:  # the name is blanked by masking: skipped, never guessed
+            if path_stmt:  # ``SET search_path = "x"``: the earlier schema is stale
+                schema = _RESET_SCHEMA
             unverified += 1
             continue
         up = stmt.upper()
@@ -323,21 +330,13 @@ def _analyse(text: str, default_schema: str = "skillup_dev") -> tuple[list[_Op],
             ].strip():  # ``TO a, b``: more than the recognised bare word
                 unverified += 1
             continue
-        if (
-            re.match(r"(?:SET|RESET)\b", stmt, re.I)
-            and re.search(r"\b(?:SEARCH_PATH|SCHEMA)\b", stmt, re.I)
-            or re.match(r"RESET\s+ALL\b", stmt, re.I)
-        ):
-            if re.match(r"RESET\b", stmt, re.I) or re.search(
-                r"\bTO\s+DEFAULT\b|=\s*DEFAULT\b", stmt, re.I
-            ):
-                # the path is back at the server's default, which this file cannot see: the
-                # schema from an earlier SET is stale and the caller's schema is only a guess.
-                # Unqualified objects from here on are attributed by the sentinel and demoted
-                # below, until a recognised ``SET search_path`` establishes a schema again.
-                schema = _RESET_SCHEMA
-            # quoted / DEFAULT / FROM CURRENT / list / RESET forms: the schema later statements
-            # land in is no longer known, so the statement is counted, never guessed
+        if path_stmt:
+            # RESET / DEFAULT / FROM CURRENT / any form not recognised above: the schema
+            # later statements land in is no longer known. The schema from an earlier SET is
+            # stale and the caller's schema is only a guess, so unqualified objects from
+            # here on are attributed by the sentinel and demoted below, until a recognised
+            # ``SET search_path`` establishes a schema again. The statement is counted.
+            schema = _RESET_SCHEMA
             unverified += 1
             continue
         m = re.match(

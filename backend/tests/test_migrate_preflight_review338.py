@@ -475,8 +475,13 @@ def test_creating_a_foreign_table_is_counted_unverified_not_modelled():
     [
         ("SET LOCAL search_path TO DEFAULT", pf._RESET_SCHEMA, False, 3),
         ("SET SESSION search_path = DEFAULT", pf._RESET_SCHEMA, False, 3),
-        # not valid SQL: the server would reject it
-        ("SET SCHEMA DEFAULT", "other", True, 1),
+        # not valid SQL, but any unrecognised form drops the tracked schema
+        ("SET SCHEMA DEFAULT", pf._RESET_SCHEMA, False, 3),
+        # quoted and FROM CURRENT forms: the earlier ``other`` must not survive
+        ('SET search_path = "elsewhere"', pf._RESET_SCHEMA, False, 3),
+        ("SET search_path TO 'elsewhere'", pf._RESET_SCHEMA, False, 3),
+        ("SET SCHEMA 'elsewhere'", pf._RESET_SCHEMA, False, 3),
+        ("SET search_path FROM CURRENT", pf._RESET_SCHEMA, False, 3),
     ],
 )
 def test_set_schema_and_search_path_default_forms_are_never_verified_silently(
