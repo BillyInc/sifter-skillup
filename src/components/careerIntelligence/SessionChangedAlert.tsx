@@ -22,5 +22,5 @@ export function SessionChangedAlert({ message }: { message: string | null | unde
 }
 
 const styles = StyleSheet.create({
-  alert: { fontSize: FontSize.sm, lineHeight: FontSize.sm * 1.5, padding: Spacing.md, borderWidth: 1, borderRadius: Radius.md, marginBottom: Spacing.sm },
+  alert: { fontSize: FontSize.md, lineHeight: FontSize.md * 1.5, padding: Spacing.md, borderWidth: 1, borderRadius: Radius.md, marginBottom: Spacing.sm },
 });

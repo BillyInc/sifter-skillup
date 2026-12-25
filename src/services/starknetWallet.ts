@@ -1,5 +1,6 @@
 import { API } from '../lib/api';
 import { API_BASE } from '../lib/config';
+import { readableBody } from '../lib/errors';
 
 export interface EnsuredStarknetWallet {
   address: string;
@@ -25,7 +26,7 @@ export async function ensureStarknetWallet(
 
     if (!response.ok) {
       const text = await response.text().catch(() => '');
-      throw new Error(`Wallet ensure failed (${response.status}): ${text.slice(0, 200)}`);
+      throw new Error([`Wallet ensure failed (${response.status})`, readableBody(text, 200)].filter(Boolean).join(': '));
     }
 
     const payload = await response.json();

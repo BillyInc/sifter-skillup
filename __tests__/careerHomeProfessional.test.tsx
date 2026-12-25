@@ -3,7 +3,8 @@ import { render, screen, fireEvent, waitFor, act } from "@testing-library/react-
 import { ThemeProvider } from "../src/theme";
 
 const mockPush = jest.fn();
-jest.mock("expo-router", () => ({ useRouter: () => ({ push: mockPush, replace: jest.fn() }) }));
+jest.mock("expo-router", () => ({ useRouter: () => ({ push: mockPush, replace: jest.fn() }), useFocusEffect: (run: () => void) => require("react").useEffect(run, [run]) }));
+jest.mock("@/lib/adminData", () => ({ adminData: { getMyOrganization: async () => ({ status: "real", data: null }) } }));
 jest.mock("@/hooks/useResponsive", () => ({ useResponsive: () => ({ isMobile: true }) }));
 // The real barrel pulls in large data-backed components; Home only needs this one.
 jest.mock("../src/components/careerIntelligence", () => ({
@@ -13,6 +14,11 @@ jest.mock("../src/components/brand/LevelUpLogo", () => ({ LevelUpLogo: () => nul
 jest.mock("../src/components/animations/StaggerReveal", () => {
   const { View } = require("react-native");
   return { StaggerReveal: ({ children }: any) => <View>{children}</View> };
+});
+
+jest.mock("../src/components/careerIntelligence/SavePlanSheet", () => {
+  const { Text } = require("react-native");
+  return { SavePlanButton: ({ target }: any) => <Text testID="save-plan">{JSON.stringify(target)}</Text> };
 });
 
 let mockUser: any = { id: "u1", username: "Ada Obi", auth_provider: "email" };
@@ -34,7 +40,7 @@ jest.mock("../src/lib/careerData", () => ({
 }));
 
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { writeProfessional } from "../src/lib/professionalStack";
+import { reconcileProfessional, writeProfessional } from "../src/lib/professionalStack";
 import CareerHomeScreen from "../src/screens/CareerHomeScreen";
 import { getStartingPoint } from "../src/lib/startingPoint";
 
@@ -65,6 +71,8 @@ describe("professional Home (its own user type)", () => {
     expect(screen.getByTestId("professional-goal").props.children.join("")).toContain("Grow in my current role");
     // No admission tile for a professional; the other quick actions remain.
     expect(screen.queryByText("Explore programmes")).toBeNull();
+    // Home has no one role or field, so a plan started here has no target yet.
+    expect(screen.getByTestId("save-plan").props.children).toBe("null");
     expect(mockGetDomains).not.toHaveBeenCalled();
   });
 
@@ -112,6 +120,22 @@ describe("professional Home (its own user type)", () => {
     await waitFor(() => expect(mockUser).toBeTruthy());
     expect(screen.queryByText("Your saved guidance")).toBeNull();
     expect(screen.queryByText(/Medicine/)).toBeNull();
+  });
+
+  it("a device stack that differs from the account is labelled and can be swapped", async () => {
+    await writeProfessional("u1", { professionalStack: { role: "Nurse", items: [] }, professionalGoal: "grow_current_role" });
+    await reconcileProfessional("u1", {
+      status: "real",
+      meta: { accountFields: ["professionalStack", "professionalGoal"] },
+      data: { userId: "u1", userType: "professional", professionalStack: { role: "Welder", items: [] }, professionalGoal: "explore_transition" },
+    });
+    renderHome();
+    await screen.findByText(/Your account has a different version\. This stack and goal are on this device only/);
+    expect(screen.getByTestId("professional-role").props.children.join("")).toBe("Current role: Nurse");
+    fireEvent.press(screen.getByTestId("professional-use-account"));
+    await screen.findByText(/are saved to your account/);
+    expect(screen.getByTestId("professional-role").props.children.join("")).toBe("Current role: Welder");
+    expect(screen.queryByTestId("professional-use-account")).toBeNull();
   });
 
   it("a guest never gets the professional Home", async () => {

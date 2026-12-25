@@ -41,6 +41,7 @@ class _Query:
         self._mode = "select"
         self._payload = None
         self._limit = None
+        self._single = False
 
     def select(self, *_a, **_k):
         self._mode = "select"
@@ -58,6 +59,14 @@ class _Query:
 
     def eq(self, column, value):
         self._filters.append(("eq", column, value))
+        return self
+
+    def delete(self):
+        self._mode = "delete"
+        return self
+
+    def single(self):
+        self._single = True
         return self
 
     def neq(self, column, value):
@@ -109,6 +118,11 @@ class _Query:
             for row in matched:
                 row.update(self._payload)
             return _Result([dict(r) for r in matched])
+        if self._mode == "delete":
+            self._svc.store[self._table] = [r for r in rows if not self._matches(r)]
+            return _Result([dict(r) for r in matched])
+        if self._single:
+            return _Result(dict(matched[0]) if matched else None)
         if self._limit is not None:
             matched = matched[: self._limit]
         return _Result([dict(r) for r in matched])
@@ -140,7 +154,7 @@ GRANT = "2026-01-01T00:00:00+00:00"
 
 
 def _user(uid, email=None):
-    return {"id": uid, "email": email or f"{uid}@example.com", "admin_access_granted_at": GRANT}
+    return {"id": uid, "email": email or f"{uid}@example.com", "admin_access_granted_at": GRANT, "token_version": 0}
 
 
 def _school(svc, school_id="school-b", name="School B", address="1 Main Street, Lagos"):
@@ -171,6 +185,9 @@ def _claim(**over):
 
 
 def _verify(claim, user):
+    # These tests are about the seat; test_invitation_join.py covers the proof.
+    claim.email_proof = claim.email_proof or ir._email_proof(user)
+    ir._svc().store.setdefault("users", []).append(dict(user))
     return asyncio.run(ir.submit_verification(claim, user))
 
 
@@ -283,7 +300,7 @@ class TestInviteConsumption:
         _member(svc, "owner")
         self._invite(svc, status="accepted")
         stale = dict(svc.store["institution_member_invites"][0], status="pending")
-        monkeypatch.setattr(ir, "_invite_for_user", lambda user, school_id: stale)
+        monkeypatch.setattr(ir, "_invite_for_user", lambda *_a: stale)
         with pytest.raises(HTTPException) as exc:
             _verify(_claim(role="owner"), _user("guest", "guest@example.com"))
         assert exc.value.status_code == 409

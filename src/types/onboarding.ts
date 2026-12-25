@@ -102,15 +102,29 @@ export interface StartingPointProfile {
 
   /** Bookkeeping. */
   completedAt?: string;
+  /**
+   * The saved subjects were on screen, so a shorter list is a removal on
+   * purpose. Without it the server keeps saved subjects when a form sends none.
+   */
+  subjectsReviewed?: boolean;
+  /**
+   * The form opened with the saved grades, so clearing them can be saved.
+   * Without it an empty set is never sent: the form may have opened without
+   * grades that the account holds. Kept in the setup draft with the grades, so a
+   * resumed form knows it too; never part of the saved starting point.
+   */
+  gradesShown?: boolean;
 
   /**
-   * Professional: the self-described stack and goal. DEVICE-ONLY: the
-   * starting-point contract does not declare them, so they are stripped from
-   * every request body and the cached profile (see withoutDeviceOnlyFields)
-   * and kept in professionalStack.ts under a key family sign-out wipes.
+   * Professional: the self-described stack and goal. Kept on this device by
+   * professionalStack.ts (a key family sign-out wipes) and stripped from drafts
+   * and the cached profile. Sent to the account only by an explicit save made
+   * while the "saved to your account" notice was visible.
    */
   professionalStack?: { role?: string; items: string[] };
   professionalGoal?: ProfessionalGoal;
+  /** Set by the form on Continue: that notice was on screen. Never sent. */
+  professionalSaveToAccount?: boolean;
 
   /** Prior field domain key from career search (for professionals/changers/graduates). */
   priorFieldDomainKey?: string;

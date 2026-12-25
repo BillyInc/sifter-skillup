@@ -15,15 +15,35 @@ const MODAL_SELECTOR = "[role='dialog'], [role='alertdialog'], [aria-modal='true
 /** Marks the element focused by this module so only it loses its focus ring. */
 export const ROUTE_FOCUS_ATTR = "data-route-focus";
 const SETTLE_TIMEOUT_MS = 3000;
+/** Time for a closing dialog to hand focus back to its opener before the heading takes it. */
+const DIALOG_RETURN_MS = 80;
+/** A page kept mounted behind the current one, e.g. a tab the user has left. */
+const HIDDEN_PAGE_SELECTOR = "[inert], [aria-hidden='true']";
+const TEXT_ENTRY_SELECTOR = "input:not([type='button'], [type='submit'], [type='reset'], [type='checkbox'], [type='radio']), textarea, select, [contenteditable='true']";
 
 /** A dialog is open: its own focus management owns focus. */
 export function isModalOpen(doc: Document = document): boolean {
   return doc.querySelector(MODAL_SELECTOR) !== null;
 }
 
-/** Rendered (not display:none, e.g. a page hidden by Suspense). */
+/**
+ * On the current page: not display:none (a page hidden by Suspense or a stack
+ * navigator) and not inside a tab that is mounted but not showing.
+ */
 function isRendered(el: HTMLElement): boolean {
-  return el.getClientRects().length > 0;
+  return el.getClientRects().length > 0 && !el.closest(HIDDEN_PAGE_SELECTOR);
+}
+
+/** The current page's main region. Pages left mounted by a navigator can hold another one. */
+export function findMain(doc: Document = document): HTMLElement | null {
+  const all = Array.from(doc.querySelectorAll<HTMLElement>(MAIN_CONTENT_SELECTOR));
+  return all.find(isRendered) ?? all[0] ?? null;
+}
+
+/** The user is in a text field that is still on the page. */
+export function isTyping(doc: Document = document): boolean {
+  const el = doc.activeElement as HTMLElement | null;
+  return !!el?.matches?.(TEXT_ENTRY_SELECTOR) && isRendered(el);
 }
 
 export type FocusKind = "heading" | "region" | null;
@@ -34,7 +54,7 @@ export type FocusKind = "heading" | "region" | null;
  */
 export function focusContentHeading(doc: Document = document): FocusKind {
   if (isModalOpen(doc)) return null;
-  const main = doc.querySelector<HTMLElement>(MAIN_CONTENT_SELECTOR);
+  const main = findMain(doc);
   if (!main) return null;
   const heading = Array.from(main.querySelectorAll<HTMLElement>(HEADING_SELECTOR)).find(isRendered) ?? null;
   const target = heading ?? (isRendered(main) ? main : null);
@@ -64,8 +84,6 @@ export function releaseRouteFocus(doc: Document = document): void {
  */
 export function focusContentWhenReady(doc: Document = document, timeoutMs = SETTLE_TIMEOUT_MS): () => void {
   if (focusContentHeading(doc) === "heading") return () => undefined;
-  const main = doc.querySelector<HTMLElement>(MAIN_CONTENT_SELECTOR);
-  if (!main) return () => undefined;
   let done = false;
   let programmatic = false;
   let frame = 0;
@@ -81,7 +99,7 @@ export function focusContentWhenReady(doc: Document = document, timeoutMs = SETT
     if (programmatic) return;
     const t = event.target as Element | null;
     // The user (or a dialog) moved focus somewhere other than the region.
-    if (t && t !== main) finish();
+    if (t && !t.matches?.(MAIN_CONTENT_SELECTOR)) finish();
   };
   const retry = () => {
     frame = 0;
@@ -94,10 +112,40 @@ export function focusContentWhenReady(doc: Document = document, timeoutMs = SETT
   const observer = new MutationObserver(() => {
     if (!done && !frame) frame = requestAnimationFrame(retry);
   });
-  observer.observe(main, { childList: true, subtree: true, attributes: true, attributeFilter: ["style", "hidden", "class"] });
+  // The whole body, not the region: a redirect or an auth check can mount the
+  // region itself after the navigation.
+  observer.observe(doc.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["style", "hidden", "class", "inert", "aria-hidden"] });
   doc.addEventListener("focusin", onFocusIn, true);
   const timer = setTimeout(finish, timeoutMs);
   return finish;
+}
+
+/**
+ * Call after a route change. Leaves a user who is typing alone. When the
+ * navigation came from inside a dialog (the phone menu, search results), waits
+ * for that dialog to close and hand focus back to its opener, then moves focus
+ * to the new page. A dialog that stays open keeps focus. Returns cancel.
+ */
+export function focusAfterNavigation(doc: Document = document, dialogTimeoutMs = SETTLE_TIMEOUT_MS): () => void {
+  if (!isModalOpen(doc)) return isTyping(doc) ? () => undefined : focusContentWhenReady(doc);
+  let cancelSettle: () => void = () => undefined;
+  let returnTimer: ReturnType<typeof setTimeout> | undefined;
+  const observer = new MutationObserver(() => {
+    if (isModalOpen(doc)) return;
+    stopWaiting();
+    returnTimer = setTimeout(() => { cancelSettle = focusContentWhenReady(doc); }, DIALOG_RETURN_MS);
+  });
+  const giveUp = setTimeout(() => stopWaiting(), dialogTimeoutMs);
+  function stopWaiting() {
+    observer.disconnect();
+    clearTimeout(giveUp);
+  }
+  observer.observe(doc.body, { childList: true, subtree: true });
+  return () => {
+    stopWaiting();
+    clearTimeout(returnTimer);
+    cancelSettle();
+  };
 }
 
 /**

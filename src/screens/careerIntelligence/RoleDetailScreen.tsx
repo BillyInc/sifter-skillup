@@ -29,6 +29,10 @@ import {
 } from "@/components/careerIntelligence";
 import { careerData } from "@/lib/careerData";
 import { useExploreNav } from "@/lib/exploreNav";
+import { inGuidedSession } from "@/lib/guidedSession";
+import { parentPageAddress } from "@/lib/parentPageAddress";
+import { hasContextualItems } from "@/components/careerIntelligence/ContextualItemList";
+import { roleTarget } from "@/lib/planView";
 import { guidanceContextQuery } from "@/lib/guidanceRouteContext";
 import type { GuidanceRouteContext } from "@/lib/guidanceRouteContext";
 import {
@@ -48,12 +52,11 @@ import { useResponsive } from "@/hooks/useResponsive";
 import { studentContextSections, studentFacingCopy, studentOutputCopy } from "@/lib/studentExplanation";
 import { contextItemFor, relationshipTargets as resolveRelationshipTargets } from "@/components/careerIntelligence/contextRelations";
 import { isStudentResource, studentItemLinkUrl, studentSafeUrl } from "@/components/careerIntelligence/resourceLinks";
-import { formatCareerLabel } from "@/lib/careerLabels";
+import { endAtSentence, formatCareerLabel } from "@/lib/careerLabels";
 import { studentOptionalRoleLearningItems, studentRoleLearningItems } from "@/lib/roleLearningItems";
 import { ProgrammeOutcomeBridge } from "@/components/careerIntelligence/ProgrammeCurriculumCarryForward";
-import { D078RoleRoute, parseD078Selection } from "@/screens/careerIntelligence/D078MethodAwareJourney";
-import { resolveD078AreaId } from "@/lib/d078RouteProjection";
-import { parseD078RouteStacks } from "@/lib/d078RouteStacks";
+import { D078RuntimeBoundary } from "@/components/careerIntelligence/D078RuntimeBoundary";
+import { parseD078RouteStacks, parseD078Selection } from "@/lib/d078RouteStacks";
 
 const SECTIONS = [
   { key: "overview", label: "Overview" },
@@ -130,6 +133,15 @@ const guidanceContext: GuidanceRouteContext = {
     return loadRole();
   }, [guidanceContext.areaId, isD078RoleKey, loadRole]);
 
+  const backLabel = (() => {
+    if (targetStudentId) return "Back to student guidance";
+    // With a page to return to, Back returns there, whatever that page is.
+    if ((router as { canGoBack?: () => boolean }).canGoBack?.()) return "Back";
+    const isD078Role = state.data?.appearsIn?.[0]?.domainId === "D078";
+    if (guidanceContext.areaId ?? (isD078Role ? undefined : state.data?.subgroupId)) return "Back to area";
+    return state.data?.appearsIn?.[0]?.domainId ?? domainIdFromRoleKey(roleKey) ? "Back to field" : "Back to all fields";
+  })();
+
   const onBack = useCallback(() => {
     const canGoBack = typeof (router as typeof router & { canGoBack?: () => boolean }).canGoBack === "function"
       && (router as typeof router & { canGoBack: () => boolean }).canGoBack();
@@ -140,16 +152,16 @@ const guidanceContext: GuidanceRouteContext = {
     const parentDomain = state.data?.appearsIn?.[0]?.domainId ?? domainIdFromRoleKey(roleKey);
     const parentSubgroup = guidanceContext.areaId ?? (state.data?.appearsIn?.[0]?.domainId === "D078" ? undefined : state.data?.subgroupId);
     if (parentDomain && parentSubgroup) {
-      router.replace(`${exploreNav.base}/domain/${encodeURIComponent(parentDomain)}/subgroup/${encodeURIComponent(parentSubgroup)}` as never);
+      router.replace(inGuidedSession(parentPageAddress(exploreNav.base, parentDomain, params, parentSubgroup)) as never);
     } else if (parentDomain) {
-      router.replace(`${exploreNav.base}/domain/${encodeURIComponent(parentDomain)}` as never);
+      router.replace(inGuidedSession(parentPageAddress(exploreNav.base, parentDomain, params)) as never);
     } else {
-      router.replace(`${exploreNav.base}/domains` as never);
+      router.replace(inGuidedSession(`${exploreNav.base}/domains`) as never);
     }
-  }, [exploreNav.base, guidanceContext.areaId, roleKey, router, state.data]);
+  }, [exploreNav.base, guidanceContext.areaId, params, roleKey, router, state.data]);
 
   if (isD078RoleKey && !guidanceContext.areaId) {
-    return <D078RoleRoute
+    return <D078RuntimeBoundary>{({ D078RoleRoute }) => <D078RoleRoute
       roleId={Array.isArray(params.d078_role_id) ? params.d078_role_id[0] : params.d078_role_id}
       roleName={roleKey.split("|").slice(1).join("|")}
       roleKey={roleKey}
@@ -158,16 +170,17 @@ const guidanceContext: GuidanceRouteContext = {
       domainOverviewAlreadyPresented={false}
       roles={[]}
       guidanceContext={guidanceContext}
-    />;
+    />}</D078RuntimeBoundary>;
   }
 
   return (
     <DetailScaffold
       eyebrow="ROLE"
       title={formatCareerLabel(state.data?.name ?? "Role")}
-      backLabel={targetStudentId ? "Back to student guidance" : "Back to subgroup"}
+      backLabel={backLabel}
       onBack={onBack}
-      save={focusedGuidance ? undefined : { entityType: "role", entityId: roleKey }}
+      save={focusedGuidance ? undefined : { entityType: "role", entityId: roleKey, label: state.data?.name ? formatCareerLabel(state.data.name) : undefined }}
+      planTarget={!state.data ? undefined : roleTarget(state.data, guidanceContext.areaId)}
       reportSelection={isD078RoleKey || state.data?.appearsIn.some((entry) => entry.domainId === "D078") ? undefined : {
         kind: "roles",
         id: roleKey,
@@ -184,13 +197,14 @@ const guidanceContext: GuidanceRouteContext = {
       hideScreenTitle={Boolean(state.data?.appearsIn.some((entry) => entry.domainId === "D078"))}
       hideEyebrow={Boolean(state.data?.appearsIn.some((entry) => entry.domainId === "D078"))}
       requiresAccountForDetails
-      guestDescription={state.data?.description}
+      guestDescription={endAtSentence(state.data?.description)}
     >
-      {(role) => role.appearsIn.some((entry) => entry.domainId === "D078") ? <D078RoleRoute
+      {(role) => role.appearsIn.some((entry) => entry.domainId === "D078") ? <D078RuntimeBoundary>{({ D078RoleRoute, resolveD078AreaId }) => <D078RoleRoute
         areaId={guidanceContext.areaId ? resolveD078AreaId(guidanceContext.areaId) ?? guidanceContext.areaId : undefined}
         roleId={Array.isArray(params.d078_role_id) ? params.d078_role_id[0] : params.d078_role_id}
         roleName={role.name}
         roleKey={role.key}
+        programmeName={role.programmeConnection?.programmeName}
         initialSelection={parseD078Selection(params.d078_selection)}
         initialRouteStacks={parseD078RouteStacks(params.d078_route_stacks, parseD078Selection(params.d078_selection))}
         returnToAreaOnBack={(Array.isArray(params.d078_from_area) ? params.d078_from_area[0] : params.d078_from_area) === "1"}
@@ -198,7 +212,7 @@ const guidanceContext: GuidanceRouteContext = {
         roles={[]}
         guidanceContext={guidanceContext}
         roleResources={role.resources}
-      /> : <RoleBody role={role} roleKey={roleKey} guidanceContext={guidanceContext} />}
+      />}</D078RuntimeBoundary> : <RoleBody role={role} roleKey={roleKey} guidanceContext={guidanceContext} />}
     </DetailScaffold>
   );
 }
@@ -591,6 +605,8 @@ function RoleBody({ role: rawRole, roleKey, guidanceContext }: {
   guidanceContext: GuidanceRouteContext;
 }) {
   const { colors } = useTheme();
+  const router = useRouter();
+  const exploreNav = useExploreNav();
   const role: DomainRoleV2 = {
     ...rawRole,
     contextItems: studentRoleLearningItems(rawRole.contextItems),
@@ -634,14 +650,24 @@ function RoleBody({ role: rawRole, roleKey, guidanceContext }: {
   const skillUrl = (name: string) => {
     return studentItemLinkUrl(contextItemFor(studentContextItems, "skill", name), roleResourceFor(roleResources, "skill", name));
   };
+  const field = parent?.domainId && parent.domainName
+    ? { id: parent.domainId, name: parent.domainName }
+    : role.appearsIn[0]?.domainName
+      ? { id: role.appearsIn[0].domainId, name: role.appearsIn[0].domainName }
+      : null;
+  // The same filters as the lists below, so a card is drawn only with something in it.
+  const hasRoleLearning = roleMethods.length > 0
+    || hasContextualItems({ items: studentContextItems, resources: role.resources, contextLevel: "role", itemScope: "learning-options" });
+  const hasRoleOptions = roleMethods.length > 0
+    || hasContextualItems({ items: selectedRouteTaskOptions, resources: role.resources, itemScope: "learning-options", itemTypes: ROLE_OPTION_ITEM_TYPES });
   return (
     <View style={roleRefinedStyles.page}>
       <HierarchyOrientationCard
         level="role"
         title={formatCareerLabel(role.name)}
         parentLabel={parent?.subgroupName || parent?.domainName || "its parent area"}
-        summary={role.studentOrientation?.shortIntro || role.studentOrientation?.whatPeopleDo || role.studentOrientation?.whatItStudies || role.description}
-        description={role.description}
+        summary={role.studentOrientation?.shortIntro || role.studentOrientation?.whatPeopleDo || role.studentOrientation?.whatItStudies || endAtSentence(role.description)}
+        description={endAtSentence(role.description)}
         workContext={role.workProfile?.workContext}
         orientation={role.studentOrientation}
         activities={[
@@ -649,6 +675,18 @@ function RoleBody({ role: rawRole, roleKey, guidanceContext }: {
           ...(role.workProfile?.workActivities ?? []).map((item) => item.name ?? ""),
         ]}
       />
+      {field ? <TouchableOpacity
+        accessibilityRole="button"
+        onPress={() => exploreNav.domain(router, field.id, guidanceContext)}
+        style={[roleRefinedStyles.card, roleRefinedStyles.fieldLink, { borderColor: colors.borderRole.subtle, backgroundColor: colors.surface.raised }]}
+      >
+        <Feather name="compass" size={17} color={colors.accentRole.action} />
+        <View style={roleRefinedStyles.fieldLinkText}>
+          <Text style={[roleRefinedStyles.copy, { color: colors.textRole.secondary }]}>The field this role belongs to</Text>
+          <Text style={[roleRefinedStyles.subheading, { color: colors.textRole.primary }]}>{formatCareerLabel(field.name)}</Text>
+        </View>
+        <Feather name="chevron-right" size={17} color={colors.textRole.muted} />
+      </TouchableOpacity> : null}
       {visibleAreaRoutes.length ? <View style={[roleRefinedStyles.card, { borderColor: colors.borderRole.subtle, backgroundColor: colors.surface.subtle }]}>
         <View style={roleRefinedStyles.cardHeading}><Feather name="layers" size={17} color={colors.accentRole.action} /><Text style={[roleRefinedStyles.cardTitle, { color: colors.textRole.primary }, CompassFonts.bodySemibold]}>Areas this role can connect to</Text></View>
         <Text style={[roleRefinedStyles.copy, { color: colors.textRole.secondary }]}>A role may fit more than one area. Each route below has its own evidence and, where needed, its own conditions.</Text>
@@ -669,9 +707,9 @@ function RoleBody({ role: rawRole, roleKey, guidanceContext }: {
           </View>;
         })}
       </View> : null}
-      <View style={[roleRefinedStyles.card, { borderColor: colors.borderRole.subtle, backgroundColor: colors.surface.raised }]}>
+      {role.workProfile ? <View style={[roleRefinedStyles.card, { borderColor: colors.borderRole.subtle, backgroundColor: colors.surface.raised }]}>
         <RoleWorkEvidenceBlock profile={role.workProfile} />
-      </View>
+      </View> : null}
       {programmeConnection ? <ProgrammeOutcomeBridge connection={programmeConnection} nextLayer="role" /> : null}
       <GuidanceContinuation programmeName={programmeConnection?.programmeName} connection={programmeConnection} domainId={role.appearsIn[0]?.domainId} domainHasAreas={visibleAreaRoutes.length > 0} domainName={parent?.domainName ?? "Domain"} subgroupName={parent?.subgroupName} roleName={formatCareerLabel(role.name)} domainFoundation={parent?.domainFoundation} domainItems={parent?.domainItems} subgroupItems={parent?.subgroupItems} roleItems={studentContextItems} />
       {(parent?.domainItems?.length || parent?.subgroupItems?.length) ? <View style={[roleRefinedStyles.card, { borderColor: colors.borderRole.subtle, backgroundColor: colors.surface.subtle }]}>
@@ -682,18 +720,18 @@ function RoleBody({ role: rawRole, roleKey, guidanceContext }: {
         {parent?.subgroupItems?.some((item) => item.requirementLevel === "needed") ? <ContextualItemList items={parent.subgroupItems} resources={role.resources} contextLevel="subgroup" itemScope="shared-foundation" title="Compulsory area additions carried forward" learningRoute={{ programmeId: guidanceContext.programmeId, domainId: parent.domainId ?? role.appearsIn[0]?.domainId, areaId: learningAreaId, roleId: roleKey }} domainName={parent.domainName ?? undefined} areaName={parent.subgroupName ?? undefined} roleName={formatCareerLabel(role.name)} learningFocus /> : null}
         {parent?.subgroupItems?.some((item) => item.requirementLevel !== "needed") ? <ContextualItemList items={parent.subgroupItems} resources={role.resources} contextLevel="subgroup" itemScope="learning-options" title="Optional area choices for this role route" learningRoute={{ programmeId: guidanceContext.programmeId, domainId: parent.domainId ?? role.appearsIn[0]?.domainId, areaId: learningAreaId, roleId: roleKey }} domainName={parent.domainName ?? undefined} areaName={parent.subgroupName ?? undefined} roleName={formatCareerLabel(role.name)} learningFocus /> : null}
       </View> : null}
-         <View style={[roleRefinedStyles.card, { borderColor: colors.borderRole.subtle, backgroundColor: colors.surface.raised }]}>
+      {hasRoleLearning ? <View style={[roleRefinedStyles.card, { borderColor: colors.borderRole.subtle, backgroundColor: colors.surface.raised }]}>
          <View style={roleRefinedStyles.cardHeading}><Feather name="layers" size={17} color={colors.accentRole.action} /><Text style={[roleRefinedStyles.cardTitle, { color: colors.textRole.primary }, CompassFonts.bodySemibold]}>Role learning sequence for relevant work</Text></View>
          <Text style={[roleRefinedStyles.copy, { color: colors.textRole.secondary }]}>These reviewed role-owned items are recommended for the bounded work described in each card. They are useful route additions, not universal role blockers or a job-readiness claim.</Text>
          <ContextualItemList items={studentContextItems} resources={role.resources} contextLevel="role" itemScope="learning-options" methods={roleMethods} title="Recommended role capabilities" learningRoute={{ programmeId: guidanceContext.programmeId, domainId: role.appearsIn[0]?.domainId, areaId: learningAreaId, roleId: roleKey }} domainName={parent?.domainName ?? undefined} areaName={parent?.subgroupName ?? undefined} roleName={formatCareerLabel(role.name)} learningFocus />
-       </View>
-         <View style={[roleRefinedStyles.card, { borderColor: colors.borderRole.subtle, backgroundColor: colors.surface.raised }]}>
+       </View> : null}
+      {hasRoleOptions ? <View style={[roleRefinedStyles.card, { borderColor: colors.borderRole.subtle, backgroundColor: colors.surface.raised }]}>
          <View style={roleRefinedStyles.cardHeading}><Feather name="compass" size={17} color={colors.accentRole.action} /><Text style={[roleRefinedStyles.cardTitle, { color: colors.textRole.primary }, CompassFonts.bodySemibold]}>Options for particular tasks in this role</Text></View>
          <Text style={[roleRefinedStyles.copy, { color: colors.textRole.secondary }]}>These cards keep all useful choices for the selected work together: methods, capabilities, tools, knowledge and credentials. Alternatives are choices, while complementary items can be learned together. Tools owned by an area appear here only for the selected area route and remain area-owned.</Text>
          {visibleAreaRoutes.length > 1 && !learningAreaId ? <Text style={[roleRefinedStyles.routeCondition, { color: colors.textRole.muted }]}>Choose an area route above to include that area’s task-linked tools in this role view. Tools from unselected areas are not implied.</Text> : null}
          <ContextualItemList
            items={selectedRouteTaskOptions}
-           itemTypes={["skill", "competency", "method", "knowledge", "tool", "certification"]}
+           itemTypes={ROLE_OPTION_ITEM_TYPES}
            resources={role.resources}
            itemScope="learning-options"
            methods={roleMethods}
@@ -704,16 +742,21 @@ function RoleBody({ role: rawRole, roleKey, guidanceContext }: {
            roleName={formatCareerLabel(role.name)}
            learningFocus
          />
-       </View>
+       </View> : null}
+      {!hasRoleLearning && !hasRoleOptions ? <Text style={[roleRefinedStyles.copy, { color: colors.textRole.muted }]}>No reviewed skills, tools or credentials are listed for this role yet.</Text> : null}
     </View>
   );
 }
+
+const ROLE_OPTION_ITEM_TYPES: CareerContextItem["itemType"][] = ["skill", "competency", "method", "knowledge", "tool", "certification"];
 
 const roleRefinedStyles = StyleSheet.create({
   page: { gap: Spacing.lg, paddingBottom: Spacing.xxl },
   card: { borderWidth: 1, borderRadius: Radius.lg, padding: Spacing.lg, gap: Spacing.sm },
   areaRoute: { borderWidth: 1, borderRadius: Radius.md, padding: Spacing.md, gap: Spacing.xs },
   routeCondition: { gap: Spacing.xs, paddingTop: Spacing.xs },
+  fieldLink: { flexDirection: "row", alignItems: "center" },
+  fieldLinkText: { flex: 1, minWidth: 0 },
   cardHeading: { flexDirection: "row", alignItems: "center", gap: Spacing.sm },
   cardTitle: { flex: 1, fontSize: 18, lineHeight: 25 },
   copy: { fontSize: 16, lineHeight: 24 },
@@ -842,6 +885,7 @@ function RouteIntoSection({
         <View style={styles.domainChips}>
           {appearsIn.map((a) => (
             <TouchableOpacity
+              accessibilityRole="button"
               key={a.domainId}
               onPress={() => exploreNav.domain(router, a.domainId, guidanceContext)}
               style={[
@@ -894,6 +938,7 @@ function RelatedRoleChip({
 }) {
   return (
     <TouchableOpacity
+      accessibilityRole="button"
       onPress={onPress}
       style={[
         styles.relatedChip,

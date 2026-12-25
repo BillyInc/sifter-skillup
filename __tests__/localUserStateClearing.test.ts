@@ -8,6 +8,8 @@ import {
   reconcileDeviceOwner,
 } from "../src/lib/localUserState";
 import { QUESTIONS_KEY, RESUME_KEY } from "../src/lib/beforeYouChoose";
+import { HOME_OPENED_PREFIX } from "../src/lib/homeVisit";
+import { CONSIDERING_KEY, OPENED_KEY } from "../src/lib/schoolClasses";
 import { saveAdminResume, getAdminResume } from "../src/lib/adminResume";
 
 jest.mock("@react-native-community/netinfo", () => ({
@@ -57,8 +59,14 @@ describe("clearAllDeviceUserData", () => {
   });
 });
 
+it("signing out leaves no trace of who opened Home", async () => {
+  await AsyncStorage.setItem(`${HOME_OPENED_PREFIX}u1`, "1");
+  await clearAllDeviceUserData("u1");
+  expect(await AsyncStorage.getItem(`${HOME_OPENED_PREFIX}u1`)).toBeNull();
+});
+
 describe("Before You Choose data (a minor's free-text questions)", () => {
-  const keys = [`${QUESTIONS_KEY}:u1`, `${RESUME_KEY}:u1`, `${QUESTIONS_KEY}:u2`];
+  const keys = [`${QUESTIONS_KEY}:u1`, `${RESUME_KEY}:u1`, `${QUESTIONS_KEY}:u2`, `${CONSIDERING_KEY}:u1`, `${OPENED_KEY}:u1`];
   it("is covered by a declared key family", () => {
     for (const key of keys) expect(DEVICE_USER_DATA_PREFIXES.some((p) => key.startsWith(p))).toBe(true);
   });
@@ -79,7 +87,7 @@ describe("Before You Choose data (a minor's free-text questions)", () => {
 describe("reconcileDeviceOwner", () => {
   async function seedForUserA() {
     await AsyncStorage.setItem("sifter_cache_referral_stats", "{}");
-    await saveAdminResume({ href: "/(admin)/home", label: "Home" } as any, "user-a");
+    await saveAdminResume({ href: "/(admin)/dashboard", label: "Home" } as any, "user-a");
   }
 
   it("keeps the read cache and admin state when the same user returns", async () => {

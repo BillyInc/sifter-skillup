@@ -24,7 +24,10 @@ import {
   webContainer,
 } from "@/theme";
 import { adminData } from "@/lib/adminData";
-import { getEducatorProfile } from "@/lib/educatorProfile";
+import { isValidEmail } from "@/lib/authMessages";
+import { SpacePressable, a11yState, radioGroupKeys, webNoTabStop } from "@/components/onboarding/a11y";
+import { getEducatorProfile, needsSecurityCode } from "@/lib/educatorProfile";
+import { OrganizationProblem } from "@/components/admin/AdminOrganizationGate";
 import { useAuth } from "@/hooks/useAuth";
 import type { DataState } from "../../types/career";
 import type {
@@ -70,16 +73,24 @@ export function InstitutionProfileScreen() {
     status: "pending",
     data: null,
   });
+  const [problem, setProblem] = useState<"code" | "error" | null>(null);
+  const [attempt, setAttempt] = useState(0);
   const [email, setEmail] = useState("");
   const [role, setRole] = useState<OrgRole>("counsellor");
   const [feedback, setFeedback] = useState<string | null>(null);
+  const [emailError, setEmailError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
     let active = true;
-    Promise.all([getEducatorProfile(user?.id), adminData.getOrganizationTeam()]).then(
+    let failure: "code" | "error" | null = null;
+    Promise.all([
+      getEducatorProfile(user?.id).catch((error) => { failure = needsSecurityCode(error) ? "code" : "error"; return null; }),
+      adminData.getOrganizationTeam(),
+    ]).then(
       ([p, t]) => {
         if (!active) return;
+        setProblem(failure);
         setProfile(p);
         setTeam(t);
       },
@@ -87,7 +98,7 @@ export function InstitutionProfileScreen() {
     return () => {
       active = false;
     };
-  }, [user?.id]);
+  }, [user?.id, attempt]);
 
   const canInvite = team.status === "real" ? Boolean(team.data?.canInvite) : false;
   const organization = team.status === "real" ? team.data?.organization ?? null : null;
@@ -96,12 +107,14 @@ export function InstitutionProfileScreen() {
       ? organization.officialName || organization.name
       : profile?.organizationName || "Organisation profile";
   const orgType = institutionTypeLabel(organization?.type || profile?.organizationType) || "Not set";
-  const verification = organization?.verificationStatus || profile?.verificationStatus || "unverified";
+  // No badge without an organisation: "unverified" would describe one that was not read.
+  const verification = organization?.verificationStatus || profile?.verificationStatus || null;
   const memberCount = team.status === "real" ? team.data?.members.length ?? 0 : 0;
-  const pendingInviteCount =
-    team.status === "real"
-      ? team.data?.invites.filter((i) => i.status === "pending").length ?? 0
-      : 0;
+  // The server keeps answered invitations too. Someone who joined is a member.
+  const invites = team.status === "real" ? team.data?.invites ?? [] : [];
+  const pendingInvites = invites.filter((i) => i.status === "pending");
+  const closedInvites = invites.filter((i) => i.status !== "pending" && i.status !== "accepted");
+  const pendingInviteCount = pendingInvites.length;
 
   const selectedRole = useMemo(
     () => ROLE_OPTIONS.find((r) => r.value === role) ?? ROLE_OPTIONS[1],
@@ -111,8 +124,13 @@ export function InstitutionProfileScreen() {
   const invite = async () => {
     const cleanEmail = email.trim().toLowerCase();
     if (!cleanEmail || submitting) return;
-    setSubmitting(true);
     setFeedback(null);
+    if (!isValidEmail(cleanEmail)) {
+      setEmailError("Enter a full email address, such as name@school.edu.ng. Nothing was saved.");
+      return;
+    }
+    setEmailError(null);
+    setSubmitting(true);
     const res = await adminData.inviteOrganizationMember({
       invitedEmail: cleanEmail,
       role,
@@ -120,7 +138,12 @@ export function InstitutionProfileScreen() {
     setSubmitting(false);
     if (res.status === "real") {
       setEmail("");
-      setFeedback("Invitation created. The official can accept it with their own account.");
+      setFeedback(
+        `Invitation saved for ${cleanEmail}. We do not email it, so tell them what to do. ` +
+          `New to LevelUp: sign up with this address and choose "Educator / Institution". ` +
+          `Already using LevelUp with this address: sign in, open Profile, press "Update your starting point" and choose "Educator / Institution". ` +
+          `Then join from the first page. No access code is needed.`,
+      );
       const refreshed = await adminData.getOrganizationTeam();
       setTeam(refreshed);
     } else {
@@ -138,22 +161,23 @@ export function InstitutionProfileScreen() {
         contentContainerStyle={[styles.scroll, webContainer as object]}
         showsVerticalScrollIndicator={false}
       >
+        {problem ? <OrganizationProblem needsCode={problem === "code"} onRetry={() => setAttempt((value) => value + 1)} /> : <>
         <View
           style={[
             styles.hero,
             { backgroundColor: colors.surface.raised, borderColor: colors.borderRole.subtle },
           ]}
         >
-          <View style={{ flex: 1 }}>
+          <View style={styles.heroCopy}>
             <Text style={[styles.kicker, CompassFonts.bodySemibold, { color: colors.textRole.muted }]}>
               ORGANISATION
             </Text>
-            <Text style={[styles.title, CompassFonts.bodySemibold, { color: colors.textRole.primary }]}>{orgName}</Text>
+            <Text accessibilityRole="header" style={[styles.title, CompassFonts.bodySemibold, { color: colors.textRole.primary }]}>{orgName}</Text>
             <View style={styles.statusLine}>
               <Text style={[styles.lede, { color: colors.textRole.secondary }]}>
                 {orgType}
               </Text>
-              <VerificationBadge status={verification} />
+              {verification ? <VerificationBadge status={verification} /> : null}
             </View>
           </View>
           <View style={styles.stats}>
@@ -245,7 +269,9 @@ export function InstitutionProfileScreen() {
 
             <TextInput
               value={email}
-              onChangeText={setEmail}
+              onChangeText={(value) => { setEmail(value); setEmailError(null); }}
+              onSubmitEditing={() => void invite()}
+              accessibilityLabel="Email address of the official"
               editable={canInvite && !submitting}
               keyboardType="email-address"
               autoCapitalize="none"
@@ -261,14 +287,21 @@ export function InstitutionProfileScreen() {
               ]}
             />
 
-            <View style={styles.roleList}>
+            {emailError ? (
+              <Text accessibilityRole="alert" style={[styles.feedback, { color: colors.danger }]}>{emailError}</Text>
+            ) : null}
+
+            <View accessibilityRole="radiogroup" accessibilityLabel="Role for this official" style={styles.roleList} {...radioGroupKeys()}>
               {ROLE_OPTIONS.map((option) => {
                 const active = option.value === role;
                 return (
-                  <TouchableOpacity
+                  <SpacePressable
                     key={option.value}
+                    accessibilityRole="radio"
+                    accessibilityLabel={`${option.label}. ${option.body}`}
+                    {...a11yState({ checked: active })}
+                    {...(active ? null : webNoTabStop())}
                     onPress={() => setRole(option.value)}
-                    activeOpacity={0.8}
                     style={[
                       styles.roleOption,
                       {
@@ -283,13 +316,15 @@ export function InstitutionProfileScreen() {
                     <Text style={[styles.roleBody, { color: colors.textRole.secondary }]}>
                       {option.body}
                     </Text>
-                  </TouchableOpacity>
+                  </SpacePressable>
                 );
               })}
             </View>
 
             <TouchableOpacity
-              onPress={invite}
+              accessibilityRole="button"
+              accessibilityState={{ disabled: !canInvite || !email.trim() || submitting }}
+              onPress={() => void invite()}
               activeOpacity={0.85}
               disabled={!canInvite || !email.trim() || submitting}
               style={[
@@ -312,18 +347,21 @@ export function InstitutionProfileScreen() {
             </TouchableOpacity>
 
             {feedback ? (
-              <Text style={[styles.feedback, { color: colors.textRole.muted }]}>
+              <Text accessibilityRole="alert" style={[styles.feedback, { color: colors.textRole.muted }]}>
                 {feedback}
               </Text>
             ) : null}
           </View>
         </View>
 
-        {team.status === "real" && team.data?.invites.length ? (
-          <View style={styles.section}>
-            <SectionLabel>Pending invitations</SectionLabel>
+        {[
+          { title: "Pending invitations", list: pendingInvites },
+          { title: "Closed invitations", list: closedInvites },
+        ].map(({ title, list }) => list.length ? (
+          <View key={title} style={styles.section}>
+            <SectionLabel>{title}</SectionLabel>
             <View style={styles.rows}>
-              {team.data.invites.map((invite) => (
+              {list.map((invite) => (
                 <TeamRow
                   key={invite.id}
                   primary={invite.invitedEmail}
@@ -332,7 +370,9 @@ export function InstitutionProfileScreen() {
               ))}
             </View>
           </View>
-        ) : null}
+        ) : null)}
+
+        </>}
 
         <DeleteAccountSection />
       </ScrollView>
@@ -416,6 +456,9 @@ const styles = StyleSheet.create({
     flexWrap: "wrap",
     gap: Spacing.lg,
   },
+  // A basis, not flex: 1: the counts wrap below when the name would have less
+  // than this, instead of squeezing it to a letter per line.
+  heroCopy: { flexGrow: 1, flexShrink: 1, flexBasis: 220, minWidth: 0 },
   kicker: {
     fontSize: FontSize.xs,
     letterSpacing: 0.9,
@@ -458,7 +501,7 @@ const styles = StyleSheet.create({
     gap: Spacing.md,
   },
   identityGrid: { flexDirection: "row", flexWrap: "wrap", gap: Spacing.md },
-  identityField: { minWidth: 220, flexGrow: 1, gap: 3 },
+  identityField: { minWidth: 220, maxWidth: "100%", flexGrow: 1, flexShrink: 1, gap: 3 },
   identityLabel: { fontSize: FontSize.xs, textTransform: "uppercase", letterSpacing: 0.5 },
   identityValue: { fontSize: FontSize.sm, lineHeight: FontSize.sm * 1.4 },
   stat: {
@@ -477,8 +520,10 @@ const styles = StyleSheet.create({
   body: { fontSize: FontSize.sm, lineHeight: FontSize.sm * 1.5 },
   grid: { flexDirection: "row", flexWrap: "wrap", gap: Spacing.lg },
   panel: {
-    flex: 1,
-    minWidth: 300,
+    flexGrow: 1,
+    flexShrink: 1,
+    flexBasis: 300,
+    minWidth: 0,
     borderWidth: StyleSheet.hairlineWidth,
     borderRadius: Radius.md,
     padding: Spacing.lg,

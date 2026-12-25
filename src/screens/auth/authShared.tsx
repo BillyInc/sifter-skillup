@@ -23,6 +23,7 @@ import {
   type KeyboardTypeOptions,
   type TextInputProps,
 } from "react-native";
+import { a11yState, SpacePressable } from "@/components/onboarding/a11y";
 import { LinearGradient } from "expo-linear-gradient";
 import {
   useTheme,
@@ -163,6 +164,23 @@ export function AuthScaffold({
   );
 }
 
+/**
+ * Enter submits the form on the web, as in an ordinary web form, and focus stays
+ * in the field so a mistake can be corrected there. Native keyboards keep
+ * their own return key.
+ */
+export function submitOnEnter(onSubmit?: () => void) {
+  return Platform.OS === "web" && onSubmit
+    ? { onSubmitEditing: () => onSubmit(), blurOnSubmit: false }
+    : null;
+}
+
+/**
+ * For the Clear buttons: Tab goes from field to field. Clear is still there for
+ * the mouse, touch and screen readers; a keyboard clears the field itself.
+ */
+export const NOT_A_TAB_STOP = Platform.OS === "web" ? { focusable: false } : null;
+
 // ─── Labelled input (with optional password reveal) ───────────
 export function AuthField({
   label,
@@ -174,6 +192,7 @@ export function AuthField({
   autoFocus,
   hint,
   autoComplete,
+  onSubmit,
 }: {
   label: string;
   value: string;
@@ -185,6 +204,8 @@ export function AuthField({
   hint?: string;
   /** Explicit browser/native autofill policy for each auth form. */
   autoComplete?: TextInputProps["autoComplete"];
+  /** What Enter does on the web: the same as the form's main button. */
+  onSubmit?: () => void;
 }) {
   const { colors } = useTheme();
   const [hidden, setHidden] = useState(!!secure);
@@ -242,12 +263,14 @@ export function AuthField({
            autoComplete={autoComplete}
            onFocus={() => setFocused(true)}
            onBlur={() => setFocused(false)}
+           {...submitOnEnter(onSubmit)}
          />
         {value ? (
           <TouchableOpacity
             accessibilityRole="button"
             accessibilityLabel={`Clear ${label.toLowerCase()}`}
             onPress={() => onChangeText("")}
+            {...NOT_A_TAB_STOP}
             hitSlop={8}
             style={styles.clearBtn}
           >
@@ -255,21 +278,19 @@ export function AuthField({
           </TouchableOpacity>
         ) : null}
         {secure ? (
-          <TouchableOpacity
+          <SpacePressable
             // A switch whose name does not flip: the state ("on"/"off") says
             // whether the value is shown. The name carries the field label so
             // Password and Confirm password are told apart.
             accessibilityRole="switch"
             accessibilityLabel={`Show ${label.toLowerCase()}`}
-            accessibilityState={{ checked: !hidden }}
-            // react-native-web does not map accessibilityState.checked.
-            aria-checked={!hidden}
+            {...a11yState({ checked: !hidden })}
             onPress={() => setHidden((h) => !h)}
             hitSlop={10}
             style={styles.eyeBtn}
           >
             <Text style={styles.eye} accessibilityElementsHidden importantForAccessibility="no" aria-hidden>{hidden ? "👁️" : "🙈"}</Text>
-          </TouchableOpacity>
+          </SpacePressable>
         ) : null}
       </View>
       {hint ? (

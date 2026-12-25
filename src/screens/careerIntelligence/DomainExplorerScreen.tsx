@@ -11,7 +11,7 @@
  * screen is a literal: the header used to claim "168 domains across 37
  * clusters" while getDomainClusters was a stub and the grid was empty.
  */
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   View,
   Text,
@@ -20,7 +20,7 @@ import {
   TouchableOpacity,
   type DimensionValue,
 } from "react-native";
-import { useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { Feather } from "@expo/vector-icons";
 import {
   DataStateView,
@@ -50,6 +50,9 @@ import { useAuth } from "@/hooks/useAuth";
 
 type FilterKey = "all" | "elite" | string;
 
+const countDomains = (groups: DomainClusterGroup[] | null | undefined) =>
+  (groups ?? []).reduce((n, g) => n + g.domains.length, 0);
+
 // ─── Cluster identity map (from shared source) ─────────────
 
 export function DomainExplorerScreen({ intent = "explore" }: { intent?: "explore" | "build" }) {
@@ -60,7 +63,11 @@ export function DomainExplorerScreen({ intent = "explore" }: { intent?: "explore
   const { user } = useAuth();
   const isGuest = !user || user.auth_provider === "guest";
   const [filter, setFilter] = useState("");
-  const [activeFilter, setActiveFilter] = useState<FilterKey>("all");
+  // The address holds the chosen field, so a link opens the list on that field
+  // and Back or a refresh keeps it.
+  const { field } = useLocalSearchParams<{ field?: string | string[] }>();
+  const askedField = ((Array.isArray(field) ? field[0] : field) ?? "").trim().toLowerCase();
+  const setActiveFilter = (key: FilterKey) => router.setParams({ field: key === "all" ? undefined : key });
   const [state, setState] = useState<DataState<DomainClusterGroup[]>>(() =>
     pending<DomainClusterGroup[]>("Loading domains..."),
   );
@@ -97,7 +104,7 @@ export function DomainExplorerScreen({ intent = "explore" }: { intent?: "explore
    */
   const counts = useMemo(() => {
     if (!state.data) return "";
-    const domains = state.data.reduce((n, g) => n + g.domains.length, 0);
+    const domains = countDomains(state.data);
     if (!domains) return "";
     return `${domains} domain${domains === 1 ? "" : "s"} across ${
       state.data.length
@@ -113,6 +120,10 @@ export function DomainExplorerScreen({ intent = "explore" }: { intent?: "explore
     () => (state.data ?? []).some((g) => g.domains.some((d) => d.eliteFlag)),
     [state],
   );
+  // A name the catalogue does not have shows the full list.
+  const activeFilter: FilterKey =
+    clusterKeys.find((key) => key.toLowerCase() === askedField) ??
+    (askedField === "elite" && hasElite ? "elite" : "all");
   const filtered = useMemo(() => {
     if (!state.data) return state;
     let data = state.data;
@@ -145,6 +156,26 @@ export function DomainExplorerScreen({ intent = "explore" }: { intent?: "explore
     return { ...state, data };
   }, [state, filter, activeFilter]);
 
+  const narrowed = activeFilter !== "all" || filter.trim() !== "";
+  const countLine = narrowed && counts
+    ? `Showing ${countDomains(filtered.data)} of ${countDomains(state.data)} domains.`
+    : counts;
+
+  // The row of fields is wider than the page: bring the chosen one into view,
+  // and leave the row alone when it already is.
+  const chipRow = useRef<ScrollView>(null);
+  const chipAt = useRef<Record<string, { x: number; width: number }>>({});
+  const rowX = useRef(0);
+  const rowWidth = useRef(0);
+  const showChosenChip = useCallback(() => {
+    const chip = chipAt.current[activeFilter];
+    if (!chip || !rowWidth.current) return;
+    const hiddenRight = chip.x + chip.width - (rowX.current + rowWidth.current);
+    if (chip.x < rowX.current) chipRow.current?.scrollTo({ x: Math.max(0, chip.x - Spacing.lg), animated: false });
+    else if (hiddenRight > 0) chipRow.current?.scrollTo({ x: Math.min(chip.x, rowX.current + hiddenRight + Spacing.lg), animated: false });
+  }, [activeFilter]);
+  useEffect(() => showChosenChip(), [showChosenChip]);
+
   const clusterColWidth: DimensionValue = (resp.isDesktop ? "48%" : "100%") as DimensionValue;
 
   if (isGuest) {
@@ -155,9 +186,9 @@ export function DomainExplorerScreen({ intent = "explore" }: { intent?: "explore
             <DomainIcon cluster="Technology" size={22} rounded />
           </View>
           <Text style={[styles.eyebrow, { color: colors.accentRole.action }]}>CAREER MAP</Text>
-          <Text style={[styles.guestTitle, { color: colors.textRole.primary }]}>{intent === "build" ? "Things you can build in each domain" : "Explore fields, domains and roles"}</Text>
+          <Text accessibilityRole="header" style={[styles.guestTitle, { color: colors.textRole.primary }]}>{intent === "build" ? "Things you can build in each domain" : "Explore fields, domains and roles"}</Text>
           <Text style={[styles.guestBody, { color: colors.textRole.secondary }]}>{intent === "build" ? "Create an account to explore project, service and venture ideas connected to each field." : "Create an account to browse the full field map and save the domains, subgroups and roles that interest you."}</Text>
-          <TouchableOpacity onPress={() => router.push("/(auth)/signup" as never)} style={styles.guestAction}>
+          <TouchableOpacity accessibilityRole="button" onPress={() => router.push("/(auth)/signup" as never)} style={styles.guestAction}>
             <Text style={[styles.guestActionText, { color: colors.accentRole.action }]}>Create account to start →</Text>
           </TouchableOpacity>
         </View>
@@ -179,9 +210,10 @@ export function DomainExplorerScreen({ intent = "explore" }: { intent?: "explore
           { color: colors.textRole.muted },
         ]}
       >
-        EXPLORE
+        {intent === "build" ? "BUILD" : "EXPLORE"}
       </Text>
       <Text
+        accessibilityRole="header"
         style={[
           styles.title,
           CompassFonts.bodySemibold,
@@ -197,7 +229,7 @@ export function DomainExplorerScreen({ intent = "explore" }: { intent?: "explore
           { color: colors.textRole.secondary },
         ]}
       >
-        {intent === "build" ? "Choose a domain to explore projects, services and ventures that could grow from its work." : "Explore the domains, skills and roles inside each field."} {counts}
+        {intent === "build" ? "Choose a domain to explore projects, services and ventures that could grow from its work." : "Explore the domains, skills and roles inside each field."} {countLine}
       </Text>
 
       {intent === "build" ? <TypeSurfacePrompt surface="build" /> : null}
@@ -210,33 +242,49 @@ export function DomainExplorerScreen({ intent = "explore" }: { intent?: "explore
       />
 
       <ScrollView
+        ref={chipRow}
+        testID="field-chips"
         horizontal
+        onScroll={(event) => { rowX.current = event.nativeEvent.contentOffset.x; }}
+        scrollEventThrottle={16}
+        onLayout={(event) => { rowWidth.current = event.nativeEvent.layout.width; showChosenChip(); }}
         showsHorizontalScrollIndicator={false}
         style={hScroll}
         contentContainerStyle={styles.chipRow}
         keyboardShouldPersistTaps="handled"
       >
-        <FilterChip
-          label="All"
-          active={activeFilter === "all"}
-          onPress={() => setActiveFilter("all")}
-        />
-        {hasElite ? (
-          <FilterChip
-            label="Elite"
-            active={activeFilter === "elite"}
-            onPress={() => setActiveFilter("elite")}
-          />
-        ) : null}
-        {clusterKeys.map((key) => (
-          <FilterChip
+        {["all", ...(hasElite ? ["elite"] : []), ...clusterKeys].map((key) => (
+          <View
             key={key}
-            label={key}
-            active={activeFilter === key}
-            onPress={() => setActiveFilter(key)}
-          />
+            testID={`field-chip-${key}`}
+            onLayout={(event) => {
+              chipAt.current[key] = event.nativeEvent.layout;
+              if (key === activeFilter) showChosenChip();
+            }}
+          >
+            <FilterChip
+              label={key === "all" ? "All" : key === "elite" ? "Elite" : key}
+              active={activeFilter === key}
+              onPress={() => setActiveFilter(key)}
+            />
+          </View>
         ))}
       </ScrollView>
+
+      {activeFilter !== "all" ? (
+        <View style={styles.fieldNote}>
+          <Text style={[styles.fieldNoteText, { color: colors.textRole.secondary }]}>
+            Showing {activeFilter === "elite" ? "Elite" : activeFilter} only.
+          </Text>
+          <TouchableOpacity accessibilityRole="button" onPress={() => setActiveFilter("all")} style={styles.guestAction}>
+            <Text style={[styles.guestActionText, { color: colors.accentRole.action }]}>Show all fields</Text>
+          </TouchableOpacity>
+        </View>
+      ) : askedField && clusterKeys.length ? (
+        <Text style={[styles.fieldNoteText, { color: colors.textRole.secondary }]}>
+          That field is not in the list right now, so all fields are shown.
+        </Text>
+      ) : null}
 
       <DataStateView state={filtered} empty={(g) => g.length === 0} spinnerOnPending={!filtered.data} onRetry={loadDomains}>
         {(groups) => (
@@ -278,7 +326,7 @@ export function DomainExplorerScreen({ intent = "explore" }: { intent?: "explore
                           {g.domains.length} domain
                           {g.domains.length === 1 ? "" : "s"}
                         </Text>
-                        <Text style={[styles.clusterDescription, { color: colors.textRole.secondary }]}>Explore the domains, skills and roles inside this field.</Text>
+                        <Text style={[styles.clusterDescription, { color: colors.textRole.secondary }]}>{intent === "build" ? "Open a domain to see what people build in it." : "Explore the domains, skills and roles inside this field."}</Text>
                       </View>
                     </View>
 
@@ -287,6 +335,7 @@ export function DomainExplorerScreen({ intent = "explore" }: { intent?: "explore
                        {g.domains.map((d) => (
                         <View key={d.id} style={[styles.domainItem, { width: resp.isMobile ? "100%" : "48%" }]}>
                           <TouchableOpacity
+                          accessibilityRole="button"
                           activeOpacity={0.85}
                           onPress={() => intent === "build"
                             ? exploreNav.entrepreneurship(router, { domainId: d.id })
@@ -408,12 +457,14 @@ const styles = StyleSheet.create({
     ...CompassFonts.displaySemi,
   },
   guestBody: {
-    fontSize: FontSize.sm,
-    lineHeight: FontSize.sm * 1.5,
+    fontSize: FontSize.md,
+    lineHeight: FontSize.md * 1.5,
     marginBottom: Spacing.sm,
   },
-  guestAction: { alignSelf: "flex-start", paddingVertical: Spacing.xs },
-  guestActionText: { fontSize: FontSize.sm, ...CompassFonts.bodySemibold },
+  guestAction: { minHeight: 44, justifyContent: "center", alignSelf: "flex-start", paddingVertical: Spacing.xs },
+  guestActionText: { fontSize: FontSize.md, ...CompassFonts.bodySemibold },
+  fieldNote: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: Spacing.md },
+  fieldNoteText: { fontSize: FontSize.md, lineHeight: FontSize.md * 1.5 },
   scroll: {
     paddingVertical: Spacing.lg,
     paddingHorizontal: Spacing.md,
@@ -421,7 +472,7 @@ const styles = StyleSheet.create({
     flexGrow: 1,
   },
   eyebrow: {
-    fontSize: FontSize.xs,
+    fontSize: FontSize.md,
     letterSpacing: 0.9,
     marginTop: Spacing.sm,
   },
@@ -469,15 +520,15 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   clusterName: {
-    fontSize: FontSize.sm,
+    fontSize: FontSize.md,
   },
   clusterCount: {
-    fontSize: FontSize.xs,
+    fontSize: FontSize.md,
     marginTop: 1,
   },
   clusterDescription: {
-    fontSize: FontSize.xs,
-    lineHeight: FontSize.xs * 1.4,
+    fontSize: FontSize.md,
+    lineHeight: FontSize.md * 1.4,
     marginTop: Spacing.xs,
   },
 
@@ -506,7 +557,7 @@ const styles = StyleSheet.create({
       alignItems: "center",
     },
     domainCardSummary: {
-      fontSize: FontSize.sm,
+      fontSize: FontSize.md,
       lineHeight: 20,
       textAlign: "center",
     },
@@ -524,12 +575,12 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   domainCardAction: {
-    fontSize: FontSize.xs,
+    fontSize: FontSize.md,
     ...CompassFonts.bodySemibold,
   },
   domainCardName: {
-    fontSize: FontSize.sm,
-    lineHeight: FontSize.sm * 1.3,
+    fontSize: FontSize.md,
+    lineHeight: FontSize.md * 1.3,
     textAlign: "center",
   },
   eliteBadge: {
@@ -541,7 +592,7 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   eliteText: {
-    fontSize: 9,
+    fontSize: FontSize.md,
     letterSpacing: 0.3,
   },
 });

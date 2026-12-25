@@ -184,6 +184,8 @@ let wipeEpoch = 0;
 /** Drop the pending server write for one user, or for everyone when omitted. */
 export function cancelPendingOnboardingDraft(userId?: string | null): void {
   wipeEpoch += 1;
+  if (userId) latestDrafts.delete(userId);
+  else latestDrafts.clear();
   // A full wipe (sign-in, sign-out) ends every binding. A wipe of one user's
   // draft (clear) keeps it: its DELETE must still be checked against the
   // session that user's form was opened under.
@@ -292,13 +294,33 @@ function queueServerWrite(userId: string, draft: OnboardingDraft, pinned?: Pinne
   return next;
 }
 
-async function getLocalOnboardingDraft(userId?: string | null): Promise<OnboardingDraft | null> {
+/** Rewrite this device's copy of a draft only; nothing is sent. */
+export async function editLocalOnboardingDraft(
+  userId: string,
+  edit: (draft: OnboardingDraft) => OnboardingDraft,
+): Promise<void> {
+  const draft = await getLocalOnboardingDraft(userId);
+  if (draft) await AsyncStorage.setItem(keyFor(userId), JSON.stringify(edit(draft)));
+}
+
+export async function getLocalOnboardingDraft(userId?: string | null): Promise<OnboardingDraft | null> {
   try {
     const raw = await AsyncStorage.getItem(keyFor(userId));
     return raw ? (JSON.parse(raw) as OnboardingDraft) : null;
   } catch {
     return null;
   }
+}
+
+/**
+ * A professional's stack and goal are never in the server draft, so the server
+ * copy winning must not wipe them from this device (both drafts are this
+ * user's: the local one is read under their id).
+ */
+function withDeviceStack(remote: OnboardingDraft, local: OnboardingDraft | null): OnboardingDraft {
+  const { professionalStack, professionalGoal } = local?.studentProfile ?? {};
+  if ((!professionalStack && !professionalGoal) || remote.choice !== "professional" || local?.choice !== remote.choice) return remote;
+  return { ...remote, studentProfile: { ...remote.studentProfile, professionalStack, professionalGoal } };
 }
 
 export async function getOnboardingDraft(
@@ -315,15 +337,33 @@ export async function getOnboardingDraft(
     if (!headers && typeof API?.getToken === "function") return local;
     const remote = await request<OnboardingDraft | null>("/api/users/onboarding-draft", headers ? { headers } : {});
     if (!(await storedTokenIsFor(userId))) return local;
-    if (remote && (!local || String(remote.updatedAt ?? "") >= String(local.updatedAt ?? ""))) {
-      await AsyncStorage.setItem(keyFor(userId), JSON.stringify(remote));
-      return remote;
+    const winner = remote && withDeviceStack(remote, local);
+    if (winner && (!local || String(winner.updatedAt ?? "") >= String(local.updatedAt ?? ""))) {
+      await AsyncStorage.setItem(keyFor(userId), JSON.stringify(winner));
+      return winner;
     }
     if (local) void queueServerWrite(userId, local);
   } catch {
     // Local-first fallback keeps onboarding usable while the server is down.
   }
   return local;
+}
+
+/**
+ * The last draft written on this page, per user. A form tells nobody else what
+ * it holds, but it writes every change here, so this is how the page's way out
+ * (OnboardingBackGuard) knows whether anything was changed.
+ */
+const latestDrafts = new Map<string, OnboardingDraft>();
+const draftListeners = new Set<(userId: string, draft: OnboardingDraft) => void>();
+
+/** Calls `listener` with the draft this user has now, if any, and with every later one. */
+export function watchOnboardingDraft(userId: string, listener: (draft: OnboardingDraft) => void): () => void {
+  const own = (id: string, draft: OnboardingDraft) => { if (id === userId) listener(draft); };
+  draftListeners.add(own);
+  const now = latestDrafts.get(userId);
+  if (now) listener(now);
+  return () => { draftListeners.delete(own); };
 }
 
 export async function saveOnboardingDraft(
@@ -336,6 +376,11 @@ export async function saveOnboardingDraft(
     ...draft,
     updatedAt: draft.updatedAt ?? new Date().toISOString(),
   };
+  if (full.userId) {
+    const { userId } = full;
+    latestDrafts.set(userId, full);
+    draftListeners.forEach((tell) => tell(userId, full));
+  }
   try {
     await AsyncStorage.setItem(keyFor(full.userId), JSON.stringify(full));
   } catch {

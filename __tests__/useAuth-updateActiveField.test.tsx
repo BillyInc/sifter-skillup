@@ -26,15 +26,19 @@ import { render, waitFor, act } from '@testing-library/react-native';
 const mockGetMe = jest.fn();
 const mockUpdateMe = jest.fn();
 const mockPost = jest.fn();
+const mockAuthGuest = jest.fn();
+const mockCheckStreak = jest.fn().mockResolvedValue(undefined);
+jest.mock('../src/lib/featureFlags', () => ({ featureFlags: { learningGameEnabled: false } }));
 
 jest.mock('../src/lib/api', () => ({
   API_BASE: 'http://test',
   API: {
-    authGuest: jest.fn(),
+    authGuest: (...a: unknown[]) => mockAuthGuest(...a),
+    clearToken: jest.fn().mockResolvedValue(undefined),
     saveToken: jest.fn(),
     getMe: (...a: unknown[]) => mockGetMe(...a),
     getToken: jest.fn().mockResolvedValue('tok'),
-    checkStreak: jest.fn().mockResolvedValue(undefined),
+    checkStreak: () => mockCheckStreak(),
     updateMe: (...a: unknown[]) => mockUpdateMe(...a),
     post: (...a: unknown[]) => mockPost(...a),
   },
@@ -65,6 +69,7 @@ jest.mock('../src/lib/logoutState', () => ({
 jest.mock('../src/lib/localUserState', () => ({
   clearLocalUserState: jest.fn().mockResolvedValue(undefined),
   clearAllDeviceUserData: jest.fn().mockResolvedValue(undefined),
+  clearGuestUserData: jest.fn().mockResolvedValue(undefined),
   reconcileDeviceOwner: jest.fn().mockResolvedValue(undefined),
 }));
 
@@ -101,11 +106,14 @@ let updateActiveField: (
   trackName?: string,
 ) => Promise<void>;
 let currentUser: any;
+let signOut: () => Promise<void>;
+let authGuest: () => Promise<void>;
 
 function Probe() {
   const auth = useAuth();
   updateActiveField = auth.updateActiveField;
   currentUser = auth.user;
+  ({ signOut, authGuest } = auth);
   return <Text>{auth.user ? auth.user.id : 'anon'}</Text>;
 }
 
@@ -155,6 +163,20 @@ describe('updateActiveField', () => {
     expect(currentUser.active_field_id).toBe('starknet');
   });
 
+  it('gives the next person nothing when the answer comes after a sign-out', async () => {
+    renderAuth();
+    await waitFor(() => expect(currentUser?.id).toBe('user-1'));
+    let answer!: () => void;
+    mockUpdateMe.mockReturnValueOnce(new Promise<void>((resolve) => { answer = resolve; }));
+    const updating = updateActiveField('starknet', '#ff8a00');
+    mockAuthGuest.mockResolvedValue({ token: 'tok-2', user: { id: 'user-2', active_field_id: 'defi' } });
+    await act(async () => { await signOut(); await authGuest(); });
+    expect(currentUser.id).toBe('user-2');
+    await act(async () => { answer(); await updating; });
+    expect(currentUser.activeFieldId).toBe('defi');
+    expect(mockPost).not.toHaveBeenCalled();
+  });
+
   it('sends exactly one pair of requests per call', async () => {
     renderAuth();
     await waitFor(() => expect(currentUser?.id).toBe('user-1'));
@@ -184,5 +206,22 @@ describe('updateActiveField', () => {
     // the spread guards in the mirrors object are what keep this true.
     expect(currentUser.currentTrackId).toBe('crypto');
     expect(currentUser.currentTrackName).toBe('Crypto');
+  });
+
+  it.each([[false, 0], [true, 1]])('asks for the streak only while streaks are on (%s)', async (on, times) => {
+    const { featureFlags } = jest.requireMock('../src/lib/featureFlags');
+    featureFlags.learningGameEnabled = on;
+    try {
+      renderAuth(); // a session that is opened again
+      await waitFor(() => expect(currentUser?.id).toBe('user-1'));
+      expect(mockCheckStreak).toHaveBeenCalledTimes(times);
+      mockCheckStreak.mockClear();
+      mockAuthGuest.mockResolvedValue({ token: 'tok-2', user: { id: 'user-2' } });
+      await act(async () => { await authGuest(); }); // a new sign-in
+      expect(currentUser.id).toBe('user-2');
+      expect(mockCheckStreak).toHaveBeenCalledTimes(times);
+    } finally {
+      featureFlags.learningGameEnabled = false;
+    }
   });
 });

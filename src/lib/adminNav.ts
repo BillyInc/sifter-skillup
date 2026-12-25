@@ -6,6 +6,7 @@ import type { Router } from "expo-router";
 import type { OrgRole, OrganizationType } from "../types/institution";
 import { adminAudienceForOrg } from "./adminAudience";
 import { ADMIN_EXPLORE_SEGMENT } from "./exploreNav";
+import { canSeeJsStageCounts } from "./jsStageIntelligence";
 
 export type Nav = Pick<Router, "push" | "replace" | "back">;
 
@@ -19,6 +20,7 @@ export const ADMIN_NAV_LABELS = {
   students: "Students",
   jambAccounts: "JAMB accounts",
   sessions: "Student sessions",
+  organisationReviews: "Organisation reviews",
   referrals: "Referrals",
   programmeSkillCoverage: "Programme skill coverage",
   domainReachAudit: "Domain reach audit",
@@ -27,8 +29,10 @@ export const ADMIN_NAV_LABELS = {
   learnerInterest: "Learner interest",
   knowledgeLibrary: "Knowledge library",
   profileTeam: "Profile + team",
+  classSubjects: "Class subjects",
   verification: "Verification",
   feedback: "Feedback",
+  accountSettings: "Account settings",
 } as const;
 
 export interface AdminNavItem {
@@ -93,6 +97,7 @@ const ADMIN_NAV_PLACEMENT: Record<string, { group: AdminNavGroupKey; order: numb
   session: { group: "manage", order: 1 },
   "jamb-accounts": { group: "manage", order: 2 },
   affiliation: { group: "manage", order: 3 },
+  "organisation-reviews": { group: "manage", order: 4 },
   // Intelligence: programme, market, comparison, then institution analytics.
   "skills-gap": { group: "intelligence", order: 0 },
   "domain-reach": { group: "intelligence", order: 1 },
@@ -100,10 +105,13 @@ const ADMIN_NAV_PLACEMENT: Record<string, { group: AdminNavGroupKey; order: numb
   peers: { group: "intelligence", order: 3 },
   "learning-interest": { group: "intelligence", order: 4 },
   explore: { group: "explore", order: 0 },
-  // Settings: workspace profile and team, verification, feedback.
+  // Settings: workspace profile and team, class subjects (set up about once a
+  // year), verification, feedback, own account.
   profile: { group: "settings", order: 0 },
-  verify: { group: "settings", order: 1 },
-  feedback: { group: "settings", order: 2 },
+  "class-subjects": { group: "settings", order: 1 },
+  verify: { group: "settings", order: 2 },
+  feedback: { group: "settings", order: 3 },
+  "account-settings": { group: "settings", order: 4 },
 };
 
 const GROUP_ORDER: AdminNavGroupKey[] = ["home", "manage", "intelligence", "explore", "settings"];
@@ -251,11 +259,21 @@ export const adminNav = {
   affiliation(router: Nav) {
     router.push("/(admin)/affiliation" as never);
   },
+  classSubjects(router: Nav) {
+    router.push("/(admin)/class-subjects" as never);
+  },
   verify(router: Nav) {
     router.push("/(admin)/verify" as never);
   },
+  organisationReviews(router: Nav) {
+    router.push("/(admin)/organisation-reviews" as never);
+  },
   feedback(router: Nav) {
     router.push("/(admin)/feedback" as never);
+  },
+  /** The person's own account: security, name, password, sign out. Shared with the student app. */
+  accountSettings(router: Nav) {
+    router.push("/(tabs)/settings" as never);
   },
   expertDossier(router: Nav) {
     router.push("/(admin)/expert-dossier" as never);
@@ -348,6 +366,15 @@ const AFFILIATION_ITEM: AdminNavItem = {
   go: (n) => adminNav.affiliation(n),
 };
 
+/** Secondary schools only, for a seat that manages students (the server's own rule). */
+const CLASS_SUBJECTS_ITEM: AdminNavItem = {
+  key: "class-subjects",
+  label: ADMIN_NAV_LABELS.classSubjects,
+  icon: "📚",
+  match: "class-subjects",
+  go: (n) => adminNav.classSubjects(n),
+};
+
 const VERIFICATION_ITEM: AdminNavItem = {
   key: "verify",
   label: ADMIN_NAV_LABELS.verification,
@@ -356,14 +383,34 @@ const VERIFICATION_ITEM: AdminNavItem = {
   go: (n) => adminNav.verify(n),
 };
 
+/** Sifter's own staff, whatever seat they hold. */
+const ORGANISATION_REVIEWS_ITEM: AdminNavItem = {
+  key: "organisation-reviews",
+  label: ADMIN_NAV_LABELS.organisationReviews,
+  icon: "📁",
+  match: "organisation-reviews",
+  go: (n) => adminNav.organisationReviews(n),
+};
+
+// Two-step security lives here, so every role needs a way in.
+const ACCOUNT_SETTINGS_ITEM: AdminNavItem = {
+  key: "account-settings",
+  label: ADMIN_NAV_LABELS.accountSettings,
+  icon: "⚙️",
+  match: "settings",
+  go: (n) => adminNav.accountSettings(n),
+};
+
+/** The seats that open Learner interest, as on the server. */
+export const LEARNER_INTEREST_ROLES: readonly string[] = ["owner", "admin", "institution_admin", "dean", "hod", "counsellor"];
+
 /**
  * The admin navigation for an audience, grouped Home / Manage / Intelligence /
  * Explore / Settings.
  *
  * Visibility: which rows an audience may see is derived from the organisation
  * type and role exactly as before this regrouping, and it is a UI convenience
- * only. The organisation type and role come from the device-local educator
- * profile, so nothing here is an access control: the route gate and the server
+ * only, not an access control: the route gate and the server
  * decide who may open a page and read its data. Placement (group and order) is
  * a separate, static table, ADMIN_NAV_PLACEMENT.
  *
@@ -417,7 +464,7 @@ export function getAdminNavGroups(
   }
 
   items.push(
-    ...(ctx?.isInternalStaff || (ctx?.role && ["owner", "admin", "institution_admin", "dean", "hod", "counsellor"].includes(ctx.role))
+    ...(ctx?.isInternalStaff || (ctx?.role && LEARNER_INTEREST_ROLES.includes(ctx.role))
       ? [{
           key: "learning-interest",
           label: ADMIN_NAV_LABELS.learnerInterest,
@@ -470,16 +517,20 @@ export function getAdminNavGroups(
 
   const role = ctx?.role;
   const managementRole = !role || ["owner", "admin", "institution_admin", "dean"].includes(role);
-  const guidanceRole = !role || ["owner", "admin", "institution_admin", "dean", "hod", "counsellor", "course_advisor", "admissions_officer", "provisioning_manager"].includes(role);
-  const learnerRole = !role || ["owner", "admin", "institution_admin", "dean", "hod", "counsellor", "provisioning_manager"].includes(role);
+  const guidanceRole = !role || ["owner", "admin", "institution_admin", "dean", "hod", "counsellor", "course_advisor", "admissions_officer", "provisioning_manager", "educator"].includes(role);
+  const learnerRole = !role || ["owner", "admin", "institution_admin", "dean", "hod", "counsellor", "provisioning_manager", "educator"].includes(role);
   const scopedIntelligence = guidanceRole
     ? items.filter((item) => learnerRole || !["students", "session", "jamb-accounts"].includes(item.key))
-    : items.filter((item) => ["dashboard", "market-intelligence", "domain-reach", "skills-gap", "explore", "peers"].includes(item.key));
+    : items.filter((item) => ["guidance", "dashboard", "market-intelligence", "domain-reach", "skills-gap", "explore", "peers"].includes(item.key));
   const setupItems = managementRole
     ? [PROFILE_ITEM, AFFILIATION_ITEM, VERIFICATION_ITEM]
     : [PROFILE_ITEM, AFFILIATION_ITEM];
+  // Never guessed: an unknown type or role has no such row.
+  if (audience === "school" && canSeeJsStageCounts(ctx)) setupItems.push(CLASS_SUBJECTS_ITEM);
 
-  const visible = [...scopedIntelligence, ...setupItems];
+  if (ctx?.isInternalStaff === true) setupItems.push(ORGANISATION_REVIEWS_ITEM);
+
+  const visible = [...scopedIntelligence, ...setupItems, ACCOUNT_SETTINGS_ITEM];
   return GROUP_ORDER.flatMap((groupKey) => {
     const groupItems = visible
       .filter((item) => ADMIN_NAV_PLACEMENT[item.key]?.group === groupKey)

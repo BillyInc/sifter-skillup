@@ -27,6 +27,6 @@ export default function LocalLegalNotice({ audience }: { audience: Audience }) {
 
 const styles = StyleSheet.create({
   box: { borderWidth: 1, borderRadius: Radius.md, padding: Spacing.md, gap: Spacing.xs },
-  label: { fontSize: FontSize.xs, fontWeight: "800", letterSpacing: 0.8 },
-  text: { fontSize: FontSize.xs, lineHeight: 18 },
+  label: { fontSize: FontSize.md, fontWeight: "800", letterSpacing: 0.8 },
+  text: { fontSize: FontSize.md, lineHeight: 18 },
 });

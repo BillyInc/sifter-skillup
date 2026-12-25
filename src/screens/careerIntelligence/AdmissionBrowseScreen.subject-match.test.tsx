@@ -19,7 +19,7 @@ const mockParams = {
 jest.mock("expo-router", () => ({ useLocalSearchParams: () => mockParams, useRouter: () => mockRouter }));
 jest.mock("@/lib/careerData", () => ({ careerData: { getProgrammesBySubjects: (...args: unknown[]) => mockGetProgrammesBySubjects(...args) } }));
 jest.mock("@/lib/api", () => ({ API: {} }));
-jest.mock("@/lib/startingPoint", () => ({ getStartingPoint: jest.fn(), saveStartingPoint: jest.fn() }));
+jest.mock("@/lib/startingPoint", () => ({ getStartingPoint: jest.fn(), readStartingPoint: jest.fn(), saveStartingPoint: jest.fn() }));
 jest.mock("@/lib/onboardingDraft", () => ({ clearOnboardingDraft: jest.fn() }));
 jest.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: null, refreshUser: jest.fn() }) }));
 jest.mock("@/components/careerIntelligence", () => ({ invalidateGuidancePathCache: jest.fn() }));
@@ -91,6 +91,13 @@ describe("AdmissionBrowseScreen subject-match programme rows", () => {
       subjectMatchSchoolIds: ["uni-national-match", "uni-local-match"],
       subjectMatchBasis: "national_and_university_specific",
     }));
+  });
+
+  it("does not point to a programme name box that is not on the subjects screen", async () => {
+    mockGetProgrammesBySubjects.mockResolvedValueOnce({ status: "real", data: [], meta: {} });
+    const ui = render(<AdmissionBrowseScreen />);
+    await waitFor(() => expect(ui.getByText("None of the stored programme rules accept this subject combination. You can change a subject and try again.")).toBeTruthy());
+    expect(ui.queryByText(/programme name above/)).toBeNull();
   });
 
   it("the shared actionBtn style (Find, Search, Continue, See this programme) is a 44px target", () => {

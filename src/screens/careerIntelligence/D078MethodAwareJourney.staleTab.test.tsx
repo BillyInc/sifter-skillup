@@ -5,6 +5,7 @@
  * token and must show the session-changed alert. The REAL request(),
  * careerData and provisioningData run; only fetch and the token store are faked.
  */
+jest.mock("react-native/Libraries/Utilities/useWindowDimensions", () => ({ __esModule: true, default: () => ({ width: 1280, height: 900, scale: 1, fontScale: 1 }) }));
 jest.mock("@/theme/motion", () => ({ useReducedMotion: () => true }));
 jest.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: { id: "u1" } }) }));
 jest.mock("react-native-safe-area-context", () => ({

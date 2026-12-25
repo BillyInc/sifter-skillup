@@ -122,6 +122,7 @@ export function DomainMappingExplainer({
           </ScrollView>
 
           <TouchableOpacity
+            accessibilityRole="button"
             onPress={onClose}
             activeOpacity={0.85}
             style={[styles.closeBtn, { backgroundColor: Brand.primary }]}

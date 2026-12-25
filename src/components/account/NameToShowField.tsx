@@ -6,8 +6,11 @@
 import React, { useState } from 'react';
 import { StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { CompassFonts, FontSize, Radius, Spacing, useTheme } from '@/theme';
+import { TEXT_MIN } from '@/theme/touchTarget';
 import { API } from '@/lib/api';
+import { whileChanging } from '@/lib/careerCache';
 import { DISPLAY_NAME_MAX, getDisplayName, NAME_TO_SHOW_MAX, sanitizeNameToShow, supportsDisplayName, type NameSource } from '@/lib/displayName';
+import { isNetworkFailure } from '@/lib/networkFailure';
 
 export default function NameToShowField({
   user,
@@ -45,12 +48,12 @@ export default function NameToShowField({
     setBusy(true);
     setError(null);
     try {
-      await API.updateMe(useDisplayName ? { display_name: result.value } : { username: result.value });
+      await whileChanging("profile", () => API.updateMe(useDisplayName ? { display_name: result.value } : { username: result.value }));
       await onSaved();
       setEditing(false);
     } catch (e) {
       const msg = e instanceof Error ? e.message : '';
-      setError(useDisplayName && msg && !/network|fetch|timeout|failed to/i.test(msg) ? msg : 'Could not save your name. Check your connection and try again.');
+      setError(useDisplayName && msg && !isNetworkFailure(e) && !/network|fetch|timeout|failed to/i.test(msg) ? msg : 'Could not save your name. Check your connection and try again.');
     } finally {
       setBusy(false);
     }
@@ -114,15 +117,15 @@ export default function NameToShowField({
 
 const styles = StyleSheet.create({
   wrap: { paddingTop: Spacing.sm, borderTopWidth: 1, gap: 6 },
-  label: { fontSize: FontSize.xs, fontWeight: '900', letterSpacing: 0.4, textTransform: 'uppercase' },
+  label: { fontSize: TEXT_MIN, fontWeight: '900', letterSpacing: 0.4, textTransform: 'uppercase' },
   valueRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: Spacing.sm },
-  value: { flex: 1, fontSize: FontSize.sm, fontWeight: '700' },
+  value: { flex: 1, fontSize: FontSize.md, fontWeight: '700' },
   change: { minHeight: 44, minWidth: 44, alignItems: 'center', justifyContent: 'center', paddingHorizontal: Spacing.sm },
-  changeText: { fontSize: FontSize.sm },
-  input: { borderWidth: 1, borderRadius: Radius.md, paddingHorizontal: Spacing.md, paddingVertical: 10, fontSize: FontSize.sm, minHeight: 44 },
-  error: { fontSize: FontSize.xs },
+  changeText: { fontSize: FontSize.md },
+  input: { borderWidth: 1, borderRadius: Radius.md, paddingHorizontal: Spacing.md, paddingVertical: 10, fontSize: FontSize.md, minHeight: 44 },
+  error: { fontSize: TEXT_MIN },
   actions: { flexDirection: 'row', gap: Spacing.sm },
   btn: { minHeight: 44, borderRadius: Radius.md, borderWidth: 1, paddingHorizontal: Spacing.lg, alignItems: 'center', justifyContent: 'center' },
-  btnText: { fontSize: FontSize.sm },
-  help: { fontSize: FontSize.xs, lineHeight: 17 },
+  btnText: { fontSize: FontSize.md },
+  help: { fontSize: TEXT_MIN, lineHeight: 17 },
 });

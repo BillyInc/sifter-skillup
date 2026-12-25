@@ -14,11 +14,11 @@
  *   - Header: institution name, admin role, Export affordance (AdminShell)
  *   - Stat row: programmes and domains reached. Labour-market figures stay
  *     absent until source-backed demand ingestion exists.
- *   - Intelligence alerts
- *   - Two panels side by side (stacking on narrow): programme/domain mapping
- *     and Market Intelligence, each with [View all →]
- *   - Domain Reach Audit preview: direct/functional/adjacent/unreached +
- *     [Open full audit →]
+ *   - Intelligence alerts, and one line each for alerts and job-market data
+ *     while there is nothing to show
+ *   - Programme/domain mapping, beside Market Intelligence once it has rows
+ *   - Domain Reach Audit preview: direct/functional/adjacent/unreached when
+ *     the audit has figures + [Open full audit →]
  *   - Student Intelligence: affiliated / self-signed-up / provisioned counts
  *     and top domains, with [Open Students →]
  */
@@ -42,6 +42,7 @@ import {
   webContainer,
 } from "@/theme";
 import { adminData } from "@/lib/adminData";
+import { adminAudienceForProfile } from "@/lib/adminAudience";
 import { ADMIN_NAV_LABELS, adminNav, type Nav } from "@/lib/adminNav";
 import { getEducatorProfile } from "@/lib/educatorProfile";
 import { useAuth } from "@/hooks/useAuth";
@@ -69,10 +70,12 @@ import {
   useMetricDefinition,
 } from "@/components/admin/MetricDefinition";
 import {
+  SMALL_NUMBERS_NOTE,
   STUDENT_KPI_DEFINITIONS,
   studentKpis,
   type MetricDefinitionText,
 } from "@/lib/kpiDenominators";
+import { CURRICULUM_PROGRAMMES, CURRICULUM_PROGRAMMES_MEANING } from "@/lib/programmeCounts";
 
 const PREVIEW_ROWS = 5; // a home-screen preview, never the full table
 
@@ -95,6 +98,30 @@ function loadingState<T>(): DataState<T> {
 
 const fmtInt = (n?: number) => (n == null ? "—" : n.toLocaleString());
 const fmtPct = (n?: number) => (n == null ? "—" : `${Math.round(n)}%`);
+
+/**
+ * How many domains a programme maps to. The API sends the first few domains
+ * plus a count of the rest. None gives no text: the API also sends an empty
+ * list when it could not read the mappings, so a zero would be a guess.
+ */
+function mappedDomainsText(row: ProgrammeIntelligenceRow): string | undefined {
+  const n = (row.domains?.length ?? 0) + (row.domainOverflow ?? 0);
+  if (n === 0) return undefined;
+  return `${fmtInt(n)} mapped ${n === 1 ? "domain" : "domains"}`;
+}
+
+/**
+ * True when the audit holds at least one figure. All four at zero is what the
+ * API sends when the audit failed: a real audit always has reached or
+ * unreached domains.
+ */
+const hasReachFigures = (r: DomainReachAudit) =>
+  [
+    r.directDomains,
+    r.functionalDomains,
+    r.adjacentDomains,
+    r.unreachedDomains,
+  ].some((n) => (n ?? 0) > 0);
 
 export function GeneralDashboardScreen() {
   const { colors } = useTheme();
@@ -191,6 +218,27 @@ export function GeneralDashboardScreen() {
     profile?.organizationName ||
     "Your institution";
 
+  // Nothing to show is one line, not a panel. Errors keep the full state.
+  const alertsLine =
+    alerts.status === "pending"
+      ? "Checking for alerts."
+      : alerts.status === "coming_soon"
+        ? "Alerts are not available yet."
+        : alerts.status === "real" && !alerts.data?.length
+          ? "No alerts right now."
+          : null;
+  const marketLine =
+    domains.status === "pending"
+      ? "Checking for job-market data."
+      : domains.status === "coming_soon" ||
+          (domains.status === "real" && !domains.data?.length)
+        ? "Job-market data is not available yet."
+        : null;
+
+  // These two count the courses a university offers. A school or centre, which
+  // opens this page only by its address, offers none.
+  const hasOwnProgrammes = !profile || adminAudienceForProfile(profile) === "university";
+
   return (
     <AdminShell
       title={ADMIN_NAV_LABELS.home}
@@ -236,10 +284,11 @@ export function GeneralDashboardScreen() {
         />
 
         {/* ── Stat row (§5.0) ── */}
+        {hasOwnProgrammes ? <>
         <View style={styles.stats}>
           <StatCard
             icon="🎓"
-            label="Programmes"
+            label={CURRICULUM_PROGRAMMES.title}
             state={summary}
             select={(d) => fmtInt(d.activeProgrammes)}
           />
@@ -257,6 +306,10 @@ export function GeneralDashboardScreen() {
             }
           />
         </View>
+        <Text style={[styles.dataNote, CompassFonts.bodySemibold, { color: colors.textMuted }]}>
+          {CURRICULUM_PROGRAMMES.title}: {CURRICULUM_PROGRAMMES_MEANING}
+        </Text>
+        </> : null}
 
         {summary.status === "real" && summary.data?.dataAsOf ? (
           <Text
@@ -283,12 +336,28 @@ export function GeneralDashboardScreen() {
         {/* ── Workbench: what needs attention, and where to pick up ── */}
         <AdminWorkbench students={students} wide={wide} />
 
-        {/* ── Intelligence alerts ── */}
-        <Section title="Intelligence alerts">
-          <IntelligenceAlerts state={alerts} />
-        </Section>
+        {/* ── Alerts: a section only when there is something to read ── */}
+        {alertsLine ? null : (
+          <Section title="Intelligence alerts">
+            <IntelligenceAlerts state={alerts} />
+          </Section>
+        )}
+        {alertsLine || marketLine ? (
+          <View style={styles.lines}>
+            {alertsLine ? (
+              <Text style={[styles.panelNote, { color: colors.textMuted }]}>
+                {alertsLine}
+              </Text>
+            ) : null}
+            {marketLine ? (
+              <Text style={[styles.panelNote, { color: colors.textMuted }]}>
+                {marketLine}
+              </Text>
+            ) : null}
+          </View>
+        ) : null}
 
-        {/* ── Two-panel row: programme demand + market intelligence ── */}
+        {/* ── Programme mapping, beside market intelligence once it has rows ── */}
         <View style={[styles.grid, wide && styles.gridWide]}>
           <View style={wide ? styles.gridCell : undefined}>
             <Panel
@@ -316,7 +385,7 @@ export function GeneralDashboardScreen() {
                                 .join(" · ")
                             : undefined
                         }
-                        value="Mapped domains"
+                        value={mappedDomainsText(row)}
                       />
                     ))}
                   </View>
@@ -325,33 +394,35 @@ export function GeneralDashboardScreen() {
             </Panel>
           </View>
 
-          <View style={wide ? styles.gridCell : undefined}>
-            <Panel
-              title="Market intelligence"
-              linkLabel="View all"
-              onPress={() => adminNav.marketIntelligence(router as Nav)}
-            >
-              <ComingSoonPanel
-                state={domains}
-                empty={(rows) => rows.length === 0}
-                emptyTitle="No domain ranking yet"
-                emptyBody="Labour-market demand is unavailable until source-backed ingestion is added."
+          {marketLine ? null : (
+            <View style={wide ? styles.gridCell : undefined}>
+              <Panel
+                title="Market intelligence"
+                linkLabel="View all"
+                onPress={() => adminNav.marketIntelligence(router as Nav)}
               >
-                {(rows) => (
-                  <View style={styles.list}>
-                    {rows.slice(0, PREVIEW_ROWS).map((row) => (
-                      <PreviewRow
-                        key={row.domainId}
-                        label={`${row.rank}. ${row.domainName}`}
-                        sub={row.routeNote}
-                        value="Demand unavailable"
-                      />
-                    ))}
-                  </View>
-                )}
-              </ComingSoonPanel>
-            </Panel>
-          </View>
+                <ComingSoonPanel state={domains}>
+                  {(rows) => (
+                    <View style={styles.list}>
+                      {rows.slice(0, PREVIEW_ROWS).map((row) => (
+                        <PreviewRow
+                          key={row.domainId}
+                          label={`${row.rank}. ${row.domainName}`}
+                          sub={row.routeNote}
+                          // The API sends 0 when a domain has no postings record.
+                          value={
+                            row.postingsPerMonth > 0
+                              ? `${fmtInt(row.postingsPerMonth)} postings a month`
+                              : undefined
+                          }
+                        />
+                      ))}
+                    </View>
+                  )}
+                </ComingSoonPanel>
+              </Panel>
+            </View>
+          )}
         </View>
 
         {/* ── Domain Reach Audit preview (View A, §5.1) ── */}
@@ -370,6 +441,13 @@ export function GeneralDashboardScreen() {
           >
             {(data) => {
               const r = data;
+              if (!hasReachFigures(r)) {
+                return (
+                  <Text style={[styles.panelNote, { color: colors.textMuted }]}>
+                    Domain reach figures are not available yet.
+                  </Text>
+                );
+              }
               return (
                 <View style={styles.reach}>
                   <View style={styles.reachRow}>
@@ -398,12 +476,12 @@ export function GeneralDashboardScreen() {
           title="Student intelligence"
         >
           <Text style={[styles.panelNote, { color: colors.textMuted }]}>
-            Aggregate and k-anonymised — no individual record is shown here.
+            Totals only. {SMALL_NUMBERS_NOTE} No individual record is shown here.
           </Text>
           <ComingSoonPanel
             state={students}
             emptyTitle="No affiliated students yet"
-            emptyBody="Affiliation, provisioning and aggregate domain interest appear here once students join."
+            emptyBody="Totals for affiliated students appear here once students join."
           >
             {(data) => {
               const s = data;
@@ -459,7 +537,7 @@ export function GeneralDashboardScreen() {
                     <Text
                       style={[styles.panelNote, { color: colors.textSoft }]}
                     >
-                      Top domains among your students:{" "}
+                      Field mix among your students:{" "}
                       {top
                         .slice(0, 3)
                         .map(
@@ -624,7 +702,8 @@ function PreviewRow({
 }: {
   label: string;
   sub?: string;
-  value: string;
+  /** A real figure, or omitted. Never placeholder text. */
+  value?: string;
 }) {
   const { colors } = useTheme();
   return (
@@ -649,16 +728,18 @@ function PreviewRow({
           </Text>
         ) : null}
       </View>
-      <Text
-        style={[
-          styles.previewValue,
-          CompassFonts.data,
-          { color: colors.textSoft },
-        ]}
-        numberOfLines={1}
-      >
-        {value}
-      </Text>
+      {value ? (
+        <Text
+          style={[
+            styles.previewValue,
+            CompassFonts.data,
+            { color: colors.textSoft },
+          ]}
+          numberOfLines={1}
+        >
+          {value}
+        </Text>
+      ) : null}
     </View>
   );
 }
@@ -747,7 +828,7 @@ const styles = StyleSheet.create({
     minHeight: 52,
   },
   searchIcon: { fontSize: FontSize.md },
-  searchInput: { flex: 1, fontSize: FontSize.sm, minHeight: 40 },
+  searchInput: { flex: 1, minWidth: 0, fontSize: FontSize.sm, minHeight: 40 },
   grid: { gap: Spacing.lg },
   gridWide: { flexDirection: "row", alignItems: "flex-start" },
   gridCell: { flex: 1, minWidth: 260 },
@@ -758,6 +839,7 @@ const styles = StyleSheet.create({
     gap: Spacing.md,
   },
   panelNote: { fontSize: FontSize.sm, lineHeight: FontSize.sm * 1.5 },
+  lines: { gap: Spacing.xs },
   list: { gap: 0 },
   previewRow: {
     flexDirection: "row",

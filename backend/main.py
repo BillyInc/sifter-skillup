@@ -7,7 +7,7 @@ import bcrypt
 import secrets
 import re
 from contextlib import asynccontextmanager
-from datetime import datetime, date, timedelta
+from datetime import datetime, date, timedelta, timezone
 from typing import Optional
 
 from fastapi import FastAPI, Depends, HTTPException, BackgroundTasks, Body, Request, Header, UploadFile, File
@@ -18,7 +18,7 @@ import email_codes
 import db_email_codes
 import email_delivery
 from config import settings
-from database import db
+from database import db, require_saved
 from models import (
     GameState,
     LegalAcceptanceInput,
@@ -32,6 +32,7 @@ from logger import log
 from middleware.session_middleware import DeviceSessionMiddleware
 import auth_rate_limit
 import avatar_storage
+from earlier_sign_ins import ending_update, forget_devices
 from user_sanitize import sanitize_user_row
 from privacy import (
     cooldown_row,
@@ -42,6 +43,8 @@ from privacy import (
 )
 from profile_validation import DisplayNameError, validate_display_name
 from legal_versions import CURRENT_PRIVACY_VERSION, CURRENT_TERMS_VERSION
+from services.points import payable, points_change, points_enabled, starting_points
+from services.streaks import paused_streak_answer, streak_for_badges, streaks_enabled
 
 # App setup
 @asynccontextmanager
@@ -400,7 +403,10 @@ async def confirm_password_reset(body: dict, request: Request):
         # Revoke every session issued before the reset. The counter column is
         # added by migration_token_version_2026-11-21.sql; until it exists the
         # device-session revocation below is the only effect.
-        if "token_version" in user:
+        if not user.get("password_hash"):
+            # The first password of the account: only it opens the account from now on.
+            update.update(ending_update(user))
+        elif "token_version" in user:
             update["token_version"] = Auth.token_version_of(user) + 1
         try:
             service.table("users").update(update).eq("id", user["id"]).execute()
@@ -408,7 +414,8 @@ async def confirm_password_reset(body: dict, request: Request):
             if "token_version" not in update or "token_version" not in str(exc):
                 raise
             log.warning("token_version column unavailable; reset without token revocation")
-            service.table("users").update({"password_hash": password_hash}).eq("id", user["id"]).execute()
+            update.pop("token_version")
+            service.table("users").update(update).eq("id", user["id"]).execute()
         try:
             service.table("active_sessions").update({
                 "is_active": False, "revoked_at": datetime.now().isoformat(),
@@ -763,6 +770,7 @@ async def auth_signup(body: dict, request: Request):
                 return ResponseModel(data={"token": token, "user": sanitize_user_row(user)})
             # A failed post-signup step can leave the user row without credentials.
             # Complete that partial row instead of making the user retry into a 409.
+            # The new password replaces every way the row could be opened before.
             if not existing_user.get("password_hash"):
                 password_hash = await Auth.hash_password(password)
                 user = _update_user_returning(db.get_service_client(), existing_user["id"], {
@@ -777,7 +785,9 @@ async def auth_signup(body: dict, request: Request):
                     "onboarding_completed": False,
                     "account_type": "pending",
                     "last_login": datetime.now().isoformat(),
+                    **ending_update(existing_user),
                 })
+                forget_devices(db.get_service_client(), existing_user["id"])
                 user = _attach_legal_acceptance(db.get_service_client(), user, legal_acceptance)
                 user["onboarding_completed"] = False
                 token = Auth.create_jwt(user["id"], token_version=Auth.token_version_of(user))
@@ -848,16 +858,50 @@ async def auth_login(body: dict, request: Request):
     return ResponseModel(data={"token": token, "user": user})
 
 
+SEAT_KEEPS_WORKSPACE = (
+    "This account belongs to an organisation workspace, so it cannot become a student account. "
+    "Choose \"Back to my workspace\" to return to it. To use LevelUp as a student, create a separate "
+    "account with another email address."
+)
+
+
+def _active_seat(current_user: dict) -> dict | None:
+    """The caller's active organisation seat, or None. The seat is the stored
+    fact; account_type only says which side of the app opens."""
+    from routes.institutions_routes import _is_missing_table_error, _membership_for_user
+    try:
+        return _membership_for_user(current_user, strict=True)
+    except Exception as exc:
+        if _is_missing_table_error(exc):
+            return None
+        log.warning("Organisation seat could not be read", error=str(exc))
+        if current_user.get("account_type") not in ("educator", "institution_admin"):
+            # Setting up a student must not depend on the organisation tables.
+            return None
+        raise HTTPException(
+            status_code=503,
+            detail="We could not check your organisation right now, so nothing was changed. Please try again.",
+        ) from None
+
+
 @app.post("/api/users/onboarding-complete", response_model=ResponseModel)
 async def complete_onboarding(body: dict, current_user: dict = Depends(Auth.get_current_user)):
     updates = {"onboarding_completed": True}
     requested_account_type = body.get("account_type")
     if requested_account_type:
         if requested_account_type == "student":
+            if _active_seat(current_user):
+                raise HTTPException(status_code=409, detail=SEAT_KEEPS_WORKSPACE)
             updates["account_type"] = "student"
         elif requested_account_type in ("educator", "institution_admin"):
             if current_user.get("account_type") != requested_account_type:
-                raise HTTPException(status_code=403, detail="Finish educator verification before completing admin onboarding.")
+                # An account that was switched away gets back the type its own
+                # active seat gives, never the type asked for.
+                seat = _active_seat(current_user)
+                if not seat:
+                    raise HTTPException(status_code=403, detail="Finish educator verification before completing admin onboarding.")
+                from routes.institutions_routes import _normal_account_type
+                requested_account_type = _normal_account_type(None, seat.get("role"))
             updates["account_type"] = requested_account_type
         else:
             raise HTTPException(status_code=400, detail="Choose a valid account type.")
@@ -888,6 +932,19 @@ async def complete_onboarding(body: dict, current_user: dict = Depends(Auth.get_
         user = _update_user_returning(svc, current_user["id"], fallback_updates)
     if updates.get("account_type_selected_at"):
         user["account_type_selected_at"] = updates["account_type_selected_at"]
+    if updates.get("account_type") in ("educator", "institution_admin"):
+        # /api/institutions/verify, which changes the type, already did this; it
+        # is a second attempt in case the row could not be read then.
+        from routes.student_pipeline_routes import clear_professional_stack
+        from services.professional_stack import NotRemovedError
+        try:
+            clear_professional_stack(current_user["id"])
+        except NotRemovedError as exc:
+            log.error("Professional stack not cleared for an educator account", error=str(exc))
+            raise HTTPException(
+                status_code=503,
+                detail="Your workspace is ready, but we could not remove your saved work stack. Please try again.",
+            ) from None
     return ResponseModel(data=sanitize_user_row(user))
 
 
@@ -919,7 +976,7 @@ def _create_user(telegram_id=None, wallet_address=None, username="Student",
         "onboarding_completed": onboarding_completed,
         "is_deleted": False,
         "account_type": account_type,
-        "points": settings.WELCOME_BONUS, "streak": 1,
+        "points": starting_points(), "streak": 1,
         "last_played": date.today().isoformat(), "current_level": 1,
         "completed_levels": [], "perfect_levels": [], "python_chapters_completed": [],
         "active_track": "crypto", "boosters": {"hammer": 3, "lightning": 2, "shuffle": 5},
@@ -978,7 +1035,7 @@ def _update_user_returning(service, user_id: str, updates: dict) -> dict:
     does not expose ``select`` after that filter. Read-after-write keeps the
     response stable across local and deployed client versions.
     """
-    service.table("users").update(dict(updates)).eq("id", user_id).execute()
+    require_saved(service.table("users").update(dict(updates)).eq("id", user_id).execute())
     result = service.table("users").select("*").eq("id", user_id).limit(1).execute()
     return (result.data or [{}])[0]
 
@@ -1009,6 +1066,14 @@ async def get_me(current_user: dict = Depends(Auth.get_current_user)):
 _PRIVILEGED_USER_COLUMNS = frozenset({
     "id", "account_type", "is_internal_staff", "password_hash",
 })
+# Keys inside ``settings`` that only the server records: consent, the stage a school
+# recorded and when the account type was chosen. The profile update keeps them as stored.
+_SERVER_SETTINGS_KEYS = ("legalAcceptance", "provisionedUserType", "account_type_selected_at")
+
+
+def _with_server_settings(sent: Optional[dict], stored: Optional[dict]) -> dict:
+    kept = {k: v for k, v in (sent or {}).items() if k not in _SERVER_SETTINGS_KEYS}
+    return {**kept, **{k: v for k, v in (stored or {}).items() if k in _SERVER_SETTINGS_KEYS}}
 
 
 @app.put("/api/users/me", response_model=ResponseModel)
@@ -1031,8 +1096,10 @@ async def update_me(updates: UserUpdate, current_user: dict = Depends(Auth.get_c
             payload["display_name"] = validate_display_name(payload["display_name"])
         except DisplayNameError as exc:
             raise HTTPException(status_code=400, detail=str(exc))
+    if "settings" in payload:
+        payload["settings"] = _with_server_settings(payload["settings"], current_user.get("settings"))
     try:
-        user = _update_user_returning(db.get_client(), current_user["id"], payload)
+        user = _update_user_returning(db.get_service_client(), current_user["id"], payload)
     except HTTPException:
         raise
     except Exception as exc:
@@ -1041,7 +1108,7 @@ async def update_me(updates: UserUpdate, current_user: dict = Depends(Auth.get_c
             raise HTTPException(status_code=409, detail="Name to show is not available yet.")
         raise
     user.update(payload)
-    user.pop("password_hash", None)
+    user = sanitize_user_row(user)
     if "avatar_url" in payload:
         old_key = avatar_storage.uploaded_key(current_user.get("avatar_url"))
         if old_key and old_key != avatar_storage.uploaded_key(payload["avatar_url"]):
@@ -1155,7 +1222,7 @@ async def record_legal_acceptance(
         "recordedAt": recorded_at,
     }
     user = _update_user_returning(
-        db.get_client(), current_user["id"], {"settings": next_settings}
+        db.get_service_client(), current_user["id"], {"settings": next_settings}
     )
     user.pop("password_hash", None)
     return ResponseModel(data={"accepted": True, "user": sanitize_user_row(user)})
@@ -1218,6 +1285,13 @@ async def delete_me(
     # My World collections are purged immediately (best effort, never fails deletion).
     from routes.collections_routes import purge_user_collections
     purge_user_collections(current_user["id"])
+    # So is a professional's self-described stack (free text; best effort). The hard
+    # delete later removes the whole starting-point row.
+    from routes.student_pipeline_routes import purge_professional_stack
+    purge_professional_stack(current_user["id"])
+    # And saved career plans, which can hold work details; ordinary notes keep their rule.
+    from career_plans import purge_user_plans
+    purge_user_plans(current_user["id"])
     # A deleted sole admin must not keep an active institution seat.
     try:
         from routes.institutions_routes import revoke_user_seats
@@ -1229,21 +1303,26 @@ async def delete_me(
 
 @app.post("/api/users/streak", response_model=ResponseModel)
 async def check_streak(current_user: dict = Depends(Auth.get_current_user)):
+    if not streaks_enabled():
+        return ResponseModel(data=paused_streak_answer(current_user))
     today = date.today().isoformat()
-    last = current_user.get("last_played", today)
+    last = current_user.get("last_played") or today
     diff = (date.today() - date.fromisoformat(last)).days
     new_streak = current_user.get("streak", 1)
+    if diff <= 0:
+        # The app asks every time it opens; today is counted, and its bonus paid, once.
+        return ResponseModel(data={"streak": new_streak, "bonus_earned": 0})
     if diff == 1:
         new_streak += 1
     elif diff > 1:
         new_streak = 1
     bonus = 0
     if new_streak <= len(settings.STREAK_BONUS):
-        bonus = settings.STREAK_BONUS[new_streak - 1]
-    db.get_client().table("users").update({
+        bonus = payable(settings.STREAK_BONUS[new_streak - 1])
+    require_saved(db.get_service_client().table("users").update({
         "streak": new_streak, "last_played": today,
-        "points": current_user["points"] + bonus,
-    }).eq("id", current_user["id"]).execute()
+        **points_change(current_user["points"], bonus),
+    }).eq("id", current_user["id"]).execute())
     return ResponseModel(data={"streak": new_streak, "bonus_earned": bonus})
 
 
@@ -1256,9 +1335,15 @@ async def complete_level(level_data: LevelComplete, background_tasks: Background
     completed = current_user.get("completed_levels", [])
     perfect = current_user.get("perfect_levels", [])
     is_new = str(level_id) not in completed
-    xp = settings.LEVEL_COMPLETE_XP if is_new else 50
+    award = f"{'Completed' if is_new else 'Replayed'} level {level_id}"
+    xp = settings.LEVEL_COMPLETE_XP if is_new else settings.LEVEL_REPLAY_XP
+    if not is_new and db.get_service_client().table("transactions").select("id").eq("user_id", user_id).eq(
+        "description", award
+    ).gte("created_at", datetime.now(timezone.utc).date().isoformat()).limit(1).execute().data:
+        xp = 0  # A replay is paid once per level per day, as in the offline queue.
     if level_data.is_perfect and str(level_id) not in perfect:
         xp += settings.PERFECT_LEVEL_BONUS
+    xp = payable(xp)
     if is_new:
         completed.append(str(level_id))
     if level_data.is_perfect and str(level_id) not in perfect:
@@ -1271,36 +1356,39 @@ async def complete_level(level_data: LevelComplete, background_tasks: Background
                 python_chapters.append(str(chapter))
     new_points = current_user["points"] + xp
     next_level = max(current_user["current_level"], level_id + 1)
-    db.get_client().table("users").update({
-        "points": new_points, "completed_levels": completed, "perfect_levels": perfect,
-        "current_level": next_level, "python_chapters_completed": python_chapters,
-        "active_track": level_data.track,
-    }).eq("id", user_id).execute()
-    db.get_client().table("level_scores").upsert({
+    # One row per person and level, so playing a level again replaces its score.
+    # It is saved before the points: a retry after a failure then pays the level in full, once.
+    require_saved(db.get_service_client().table("level_scores").upsert({
         "user_id": user_id, "level": level_id, "score": level_data.score,
         "stars": 3 if level_data.is_perfect else (2 if level_data.score > 150 else 1),
-    }).execute()
-    db.get_service_client().table("transactions").insert({
-        "user_id": user_id, "type": "earn", "amount": xp, "balance_after": new_points,
-        "description": f"Completed level {level_id} ({level_data.track})",
-    }).execute()
-    background_tasks.add_task(_check_achievements, user_id, completed, current_user.get("streak", 1))
+    }, on_conflict="user_id,level").execute())
+    require_saved(db.get_service_client().table("users").update({
+        **points_change(current_user["points"], xp), "completed_levels": completed, "perfect_levels": perfect,
+        "current_level": next_level, "python_chapters_completed": python_chapters,
+        "active_track": level_data.track,
+    }).eq("id", user_id).execute())
+    if xp:
+        db.get_service_client().table("transactions").insert({
+            "user_id": user_id, "type": "earn", "amount": xp, "balance_after": new_points, "description": award,
+        }).execute()
+    if not points_enabled():
+        background_tasks.add_task(settle_unpaid_level, user_id, level_id, level_data.is_perfect)
+    background_tasks.add_task(_check_achievements, user_id, completed, streak_for_badges(current_user))
     return ResponseModel(data={"xp_earned": xp, "new_points": new_points, "next_level": next_level, "python_chapters_completed": python_chapters, "quant_unlocked": len(python_chapters) >= settings.QUANT_DEV_PYTHON_GATE_CHAPTERS})
 
 
 @app.get("/api/game/state", response_model=ResponseModel)
 async def get_game_state(current_user: dict = Depends(Auth.get_current_user)):
-    result = db.get_client().table("game_states").select("state").eq("user_id", current_user["id"]).execute()
+    result = db.get_service_client().table("game_states").select("state").eq("user_id", current_user["id"]).execute()
     return ResponseModel(data=result.data[0]["state"] if result.data else {})
 
 
 @app.post("/api/game/state", response_model=ResponseModel)
 async def save_game_state(game_state: GameState, current_user: dict = Depends(Auth.get_current_user)):
-    existing = db.get_client().table("game_states").select("id").eq("user_id", current_user["id"]).execute()
-    if existing.data:
-        db.get_client().table("game_states").update({"state": game_state.state, "updated_at": datetime.now().isoformat()}).eq("user_id", current_user["id"]).execute()
-    else:
-        db.get_client().table("game_states").insert({"user_id": current_user["id"], "state": game_state.state}).execute()
+    # One row per person (a database rule), so a single write covers first and later saves.
+    require_saved(db.get_service_client().table("game_states").upsert({
+        "user_id": current_user["id"], "state": game_state.state, "updated_at": datetime.now().isoformat(),
+    }, on_conflict="user_id").execute())
     return ResponseModel(success=True)
 
 
@@ -1326,7 +1414,7 @@ def _chapter_fully_complete(chapter: int, completed: list) -> bool:
 async def _check_achievements(user_id: str, completed: list, streak: int):
     count = len(completed)
     milestones = {1: "first_level", 15: "island_1", 30: "island_2", 45: "island_3", 60: "island_4"}
-    user = db.get_client().table("users").select("achievements").eq("id", user_id).single().execute()
+    user = db.get_service_client().table("users").select("achievements").eq("id", user_id).single().execute()
     if not user.data:
         return
     current = set(user.data.get("achievements", []))
@@ -1339,7 +1427,7 @@ async def _check_achievements(user_id: str, completed: list, streak: int):
         if streak >= s and aid not in current:
             new_ach.append(aid)
     if new_ach:
-        db.get_client().table("users").update({"achievements": list(current | set(new_ach))}).eq("id", user_id).execute()
+        db.get_service_client().table("users").update({"achievements": list(current | set(new_ach))}).eq("id", user_id).execute()
 
 
 # INCLUDE ALL ROUTERS
@@ -1366,7 +1454,7 @@ app.include_router(community_v2_router)
 app.include_router(ai_router)
 app.include_router(scenarios_router)
 
-from services.offline_sync import router as offline_router
+from services.offline_sync import router as offline_router, settle_unpaid_level
 app.include_router(offline_router)
 
 from middleware.device_sessions import router as device_router
@@ -1410,8 +1498,16 @@ app.include_router(career_router)
 from routes.collections_routes import router as collections_router
 app.include_router(collections_router)
 
+from routes.plans_routes import router as plans_router
+app.include_router(plans_router)
+
 from routes.institutions_routes import router as institutions_router
-app.include_router(institutions_router)
+from routes.organisation_registration_routes import registration_gate, router as organisation_registration_router
+app.include_router(institutions_router, dependencies=[Depends(registration_gate)])
+app.include_router(organisation_registration_router)
+
+from routes.organisation_review_routes import router as organisation_review_router
+app.include_router(organisation_review_router)
 
 from routes.provisioning_routes import router as provisioning_router
 app.include_router(provisioning_router)
@@ -1436,6 +1532,9 @@ app.include_router(feedback_router)
 
 from routes.learning_analytics_routes import router as learning_analytics_router
 app.include_router(learning_analytics_router)
+
+from routes.class_subjects_routes import router as class_subjects_router
+app.include_router(class_subjects_router)
 
 if __name__ == "__main__":
     import uvicorn

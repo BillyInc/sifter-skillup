@@ -353,7 +353,7 @@ export function AdmissionInsightScreen({
         eyebrow="ADMISSION"
         title={jambName ? `${jambName} — Admission` : "Admission Intelligence"}
         pdf
-        save={programmeId ? { entityType: "programme", entityId: programmeId } : undefined}
+        save={programmeId ? { entityType: "programme", entityId: programmeId, label: jambName } : undefined}
         state={snapshotState}
       >
         {() => (
@@ -392,7 +392,7 @@ export function AdmissionInsightScreen({
       eyebrow="ADMISSION"
       title={jambName ? `${jambName} — Admission` : "Admission Intelligence"}
       pdf
-      save={programmeId ? { entityType: "programme", entityId: programmeId } : undefined}
+      save={programmeId ? { entityType: "programme", entityId: programmeId, label: jambName } : undefined}
       state={snapshotState}
     >
       {() => (

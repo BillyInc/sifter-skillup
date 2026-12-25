@@ -41,7 +41,7 @@
     <meta property="og:title" content="Sifter LevelUp — what your degree actually teaches you" />
     <meta
       property="og:description"
-      content="Search any Nigerian university programme and see the skills it teaches, the career fields it opens, the roles inside them, and every university that offers it — with entry requirements and cut-offs."
+      content="Search any Nigerian university programme and see the skills it teaches, the career fields it opens, the roles inside them, and every university that offers it — with entry requirements."
     />
     <meta property="og:url" content="https://levelup.com.ng" />
     <meta property="og:image" content="https://levelup.com.ng/og.png" />
@@ -86,11 +86,130 @@
         height: 100%;
         flex: 1;
       }
+      /* The admin shell is one long page, not a <ScrollView>, so with body
+         scrolling off it has to be its own scroll container. The Vite shell
+         scrolls the page instead and does not use this template. flex-start
+         lets the column grow with its content, which the sticky header needs.
+         Screen only: a scroll container prints one page and cuts off the rest. */
+      @media screen {
+        #root .web-admin-shell {
+          align-items: flex-start;
+          flex: 1 1 0;
+          min-height: 0;
+          overflow-y: auto;
+          /* Keep focused controls and the skip link's target clear of the sticky header. */
+          scroll-padding-top: 90px;
+        }
+        /* Knowledge library: the shell holds a navigator whose screens are
+           absolutely positioned <ScrollView>s. Give the content region the height
+           left under the header and let those screens scroll. */
+        #root .web-admin-shell[data-nested-stack] {
+          align-items: stretch;
+        }
+        #root .web-admin-shell[data-nested-stack] .web-admin-main {
+          display: flex;
+          flex-direction: column;
+        }
+        #root .web-admin-shell[data-nested-stack] .web-admin-content {
+          position: relative;
+          display: flex;
+          flex-direction: column;
+          flex: 1 1 0;
+          min-height: 0;
+          width: 100%;
+          padding-bottom: 0;
+        }
+      }
+      @media screen and (max-width: 900px) {
+        #root .web-admin-shell {
+          scroll-padding-top: 144px;
+        }
+      }
+      /* Printing an admin page: every box around the shell (the page, #root and
+         the navigators' full-height wrappers) takes the height of its content,
+         so all rows print. `display` is left alone: it is what keeps the
+         earlier screens a navigator holds hidden. Pages without the admin
+         shell are not matched. */
+      @media print {
+        html:has(.web-admin-shell),
+        body:has(.web-admin-shell),
+        #root:has(.web-admin-shell),
+        #root div:has(.web-admin-shell) {
+          position: static !important;
+          height: auto !important;
+          min-height: 0 !important;
+          overflow: visible !important;
+        }
+        /* Knowledge library: release the navigator inside the shell as well.
+           Its wrappers carry no name to select them by. */
+        #root .web-admin-shell[data-nested-stack] .web-admin-content div {
+          position: static !important;
+          overflow: visible !important;
+        }
+      }
+    </style>
+
+    <!-- Shown until the app draws its first screen. No script needed: it sits
+         beside #root and goes as soon as #root holds a screen. It waits 0.3 s
+         so that a quick load does not flash it, then appears without any movement. -->
+    <style id="first-load">
+      #first-load-message {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        padding: 24px;
+        text-align: center;
+        font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+        color: #4b5563;
+        background: #f7f7f8;
+        animation: first-load-wait 0.3s step-end;
+      }
+      #first-load-message p {
+        margin: 0;
+      }
+      #first-load-message .product {
+        font-size: 28px;
+        font-weight: 700;
+        color: #111214;
+      }
+      /* If the script never arrives, nothing else can say so. The wait is a full
+         minute because reloading starts a slow download again. */
+      #first-load-message .slow {
+        animation: first-load-wait 60s step-end;
+      }
+      /* While the app waits for its fonts, #root holds one empty box: not a screen yet. */
+      #root:has(> * > *) + #first-load-message {
+        display: none;
+      }
+      @supports not selector(:has(a)) {
+        #root:not(:empty) + #first-load-message {
+          display: none;
+        }
+      }
+      @keyframes first-load-wait {
+        from {
+          visibility: hidden;
+        }
+      }
+      @media (scripting: none) {
+        #first-load-message .loading {
+          display: none;
+        }
+      }
     </style>
   </head>
 
   <body>
-    <noscript>You need to enable JavaScript to run this app.</noscript>
     <div id="root"></div>
+    <div id="first-load-message">
+      <p class="product">Sifter LevelUp</p>
+      <p class="loading" role="status">Loading. The first visit can take a while on a slow connection.</p>
+      <p class="loading slow" role="status">This is taking longer than usual. If nothing happens, reload the page.</p>
+      <noscript><p>You need to enable JavaScript to run this app.</p></noscript>
+    </div>
   </body>
 </html>

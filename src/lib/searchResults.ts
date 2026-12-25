@@ -85,18 +85,25 @@ function subgroupRows(result: CareerSearchResult): SearchResult[] {
   }));
 }
 
+/** Searches offered to a professional: fields and a role in the catalogue, no programme to study. */
+export const PROFESSIONAL_SEARCHES = ["Project management", "Data analyst", "Accounting", "Cybersecurity"];
+
+/** The page of one university, which reads its name from the link. */
+export const universityHref = ({ id, name }: { id: string; name: string }, basePath = "/(tabs)/explore") =>
+  `${basePath}/admission?mode=school&school_id=${encodeURIComponent(id)}&school_name=${encodeURIComponent(name)}`;
+
 /**
  * Wording and link for a university result seen by a graduate. The university
  * is where they studied, so it is a programme list, not an admission step.
  * Shared by the search overlay and the Explore results page.
  */
-export function graduateUniversityRow(schoolId: string, basePath = "/(tabs)/explore") {
+export function graduateUniversityRow(school: { id: string; name: string }, basePath?: string) {
   return {
     meta: "Explore programmes",
     actionLabel: "View university programmes",
     contextHint:
       "Open a programme to see the domains, roles and skills it connects to. Your completed programme is background, not an admission step.",
-    href: `${basePath}/admission?mode=school&school_id=${encodeURIComponent(schoolId)}&user_type=graduate`,
+    href: `${universityHref(school, basePath)}&user_type=graduate`,
   };
 }
 
@@ -108,16 +115,14 @@ function universityRows(result: CareerSearchResult): SearchResult[] {
     title: item.name,
     subtitle: [item.city, item.state].filter(Boolean).join(", ") || "University",
     ...(result.userType === "graduate"
-      ? graduateUniversityRow(item.id)
+      ? graduateUniversityRow(item)
       : {
           meta: student ? "Explore programmes" : "View programmes and requirements",
           actionLabel: student ? "Explore university programmes" : "Check university requirements",
           contextHint: student
             ? "Open a programme to follow its domains, subgroups, roles, and next skills."
             : "Review this university's programmes and admission requirements.",
-          href: student
-            ? `/(tabs)/explore/admission?mode=school&school_id=${encodeURIComponent(item.id)}&user_type=student&journey=undergraduate_programmes`
-            : `/(tabs)/explore/admission?mode=school&school_id=${encodeURIComponent(item.id)}`,
+          href: `${universityHref(item)}${student ? "&user_type=student&journey=undergraduate_programmes" : ""}`,
         }),
     icon: "home",
   }));
@@ -179,7 +184,7 @@ function opportunityRows(result: CareerSearchResult): SearchResult[] {
   }));
 }
 
-function programmeRows(result: CareerSearchResult): SearchResult[] {
+function programmeRows(result: CareerSearchResult, universitiesHidden: boolean): SearchResult[] {
   const graduate = result.userType === "graduate";
   const student = result.userType === "student";
   return (result.programmes ?? []).map((p) => ({
@@ -193,7 +198,9 @@ function programmeRows(result: CareerSearchResult): SearchResult[] {
       ? "See the domains, roles and skills this programme connects to. Connections are possible directions, not guaranteed outcomes."
       : student
         ? "Follow what your programme teaches into domains, subgroups, roles, and what to learn next."
-        : "Start with the programme preview, then choose a university.",
+        : universitiesHidden
+          ? "See what it covers, the fields it can lead to and the subjects it asks for."
+          : "Start with the programme preview, then choose a university.",
     href: graduate
       ? `/(tabs)/explore/programme/${encodeURIComponent(p.id)}?user_type=graduate`
       : student
@@ -201,6 +208,19 @@ function programmeRows(result: CareerSearchResult): SearchResult[] {
         : undefined,
     icon: "book",
   }));
+}
+
+/**
+ * A JS1 to JS3 student meets universities only from an opened programme, so
+ * search does not name them. The same while it is not known yet who searches.
+ */
+export function hidesUniversities({ jsUserTypes, signedIn, profileRead, jsStage }: {
+  jsUserTypes: boolean;
+  signedIn: boolean;
+  profileRead: boolean;
+  jsStage: string | null;
+}): boolean {
+  return jsUserTypes && signedIn && (!profileRead || Boolean(jsStage));
 }
 
 /**
@@ -212,6 +232,7 @@ export function toSearchGroups(
   result: CareerSearchResult | null | undefined,
   scope: SearchScope = "all",
   intent?: SearchIntent | null,
+  universitiesHidden = false,
 ): SearchGroup[] {
   if (!result) return [];
 
@@ -227,9 +248,9 @@ export function toSearchGroups(
     (scope === "all" || scope === s) && (!intent || intentScopes[intent].includes(s));
 
   if (wants("programmes")) {
-    groups.push({ label: "Programmes", items: programmeRows(result) });
+    groups.push({ label: "Programmes", items: programmeRows(result, universitiesHidden) });
   }
-  if (wants("universities")) {
+  if (wants("universities") && !universitiesHidden) {
     groups.push({ label: "Universities", items: universityRows(result) });
   }
   if (wants("domains")) {

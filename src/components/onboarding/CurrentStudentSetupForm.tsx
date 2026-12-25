@@ -2,6 +2,7 @@ import React from "react";
 import { View, Text, StyleSheet } from "react-native";
 import { useTheme, Spacing, FontSize, Brand } from "../../theme";
 import { SifterButton } from "../ui";
+import { SavedAnswersNotice } from "./SavedAnswersNotice";
 import { LiveAdmissionSearchField } from "./LiveAdmissionSearchField";
 import type { SetupFormProps } from "../../types/onboarding";
 import LocalLegalNotice from "../LocalLegalNotice";
@@ -15,6 +16,7 @@ export function CurrentStudentSetupForm({ value, onChange, onContinue }: SetupFo
 
   return (
     <View style={styles.form}>
+      <SavedAnswersNotice />
       <View style={styles.heading}>
         <Text style={[styles.title, { color: colors.text }]}>Tell us what you study</Text>
         <Text style={[styles.sub, { color: colors.textSoft }]}>Choose your university first. Then we will show only the programme names recorded for that university.</Text>
@@ -82,7 +84,7 @@ const styles = StyleSheet.create({
   heading: { gap: Spacing.xs },
   title: { fontSize: FontSize.xxl, fontWeight: "900", lineHeight: FontSize.xxl * 1.2 },
   sub: { fontSize: FontSize.md, lineHeight: FontSize.md * 1.5 },
-  note: { fontSize: FontSize.xs, lineHeight: FontSize.xs * 1.5 },
+  note: { fontSize: FontSize.md, lineHeight: FontSize.md * 1.5 },
 });
 
 export default CurrentStudentSetupForm;

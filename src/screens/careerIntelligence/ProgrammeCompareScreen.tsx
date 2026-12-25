@@ -73,6 +73,30 @@ function matchCounts(programme?: Programme | null): Record<DomainMatchType, numb
   return counts;
 }
 
+/** An id is of the curriculum register, or of a programme that only JAMB lists. */
+async function readProgramme(id: string): Promise<DataState<Programme>> {
+  const own = await careerData.getProgrammeForStudent(id);
+  if (own.status === "real" && own.data) return own;
+  const jamb = await careerData.getJambProgramme(id);
+  if (jamb.status !== "real" || !jamb.data) return own;
+  const links = await careerData.getJambProgrammeDomains(id);
+  if (links.status !== "real" || !links.data) return { ...links, data: null };
+  const { jambName, studentName, qualification, degreeType } = jamb.data;
+  return {
+    status: "real",
+    data: {
+      id,
+      name: jambName,
+      displayName: studentName || jambName,
+      discipline: "", // JAMB lists faculties, which students are not shown
+      institutionType: "university",
+      qualification: qualification || degreeType || undefined,
+      domains: links.data.domains,
+    },
+    meta: jamb.meta,
+  };
+}
+
 export default function ProgrammeCompareScreen() {
   const { colors } = useTheme();
   const router = useRouter();
@@ -83,6 +107,7 @@ export default function ProgrammeCompareScreen() {
 
   const [selectedIds, setSelectedIds] = useState<string[]>(seeded);
   const [query, setQuery] = useState("");
+  const [searchAttempt, setSearchAttempt] = useState(0);
   const [search, setSearch] = useState<DataState<ProgrammeSearchResult[]> | null>(null);
   const [items, setItems] = useState<ComparedProgramme[]>([]);
 
@@ -107,7 +132,7 @@ export default function ProgrammeCompareScreen() {
       active = false;
       clearTimeout(timer);
     };
-  }, [query]);
+  }, [query, searchAttempt]);
 
   useEffect(() => {
     let active = true;
@@ -115,7 +140,7 @@ export default function ProgrammeCompareScreen() {
       const rows = await Promise.all(
         selectedIds.map(async (id) => ({
           id,
-          programme: await careerData.getProgrammeForStudent(id),
+          programme: await readProgramme(id),
         })),
       );
       if (active) setItems(rows);
@@ -166,7 +191,7 @@ export default function ProgrammeCompareScreen() {
         <Text style={[styles.eyebrow, { color: colors.textRole.muted }, CompassFonts.bodySemibold]}>
           COMPARE
         </Text>
-        <Text style={[styles.title, CompassFonts.displaySemi, { color: colors.textRole.primary }]}>
+        <Text accessibilityRole="header" style={[styles.title, CompassFonts.displaySemi, { color: colors.textRole.primary }]}>
           Compare programmes side by side
         </Text>
         <Text style={[styles.lede, { color: colors.textRole.secondary }]}>
@@ -187,6 +212,7 @@ export default function ProgrammeCompareScreen() {
       {search ? (
         <DataStateView
           state={search}
+          onRetry={() => setSearchAttempt((value) => value + 1)}
           empty={(rows) => rows.length === 0}
           emptyTitle="No programme matches"
           emptyBody="Try the standard programme name, like Nursing or Computer Science."

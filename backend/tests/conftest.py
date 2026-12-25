@@ -12,6 +12,8 @@ import pytest
 from unittest.mock import MagicMock, patch
 from fastapi.testclient import TestClient
 
+from tests.client_rules import ClientMock, is_query_stand_in, like_the_client
+
 
 # ---------------------------------------------------------------------------
 # D078 / career-mapping gz transport materialization
@@ -19,9 +21,8 @@ from fastapi.testclient import TestClient
 # Repository transport rule (see CLAUDE.md): generated audit JSON and
 # generated seed SQL are committed only as `.json.gz` / `.sql.gz` transport
 # artifacts; the raw counterparts are not part of the push package. The
-# D078 guided-learning tests (and the production modules they import, e.g.
-# `d078_guided_areas.py` / `d078_guided_content.py`) read the plain file
-# directly, so a clean checkout needs those transports decompressed once
+# D078 guided-learning tests read the plain file directly (the API itself
+# reads either form, see `data_files.py`), so a clean checkout needs those transports decompressed once
 # before the suite runs. This mirrors the repo's existing decompress-before-
 # use convention (see `data/career-mapping/split_large_artifacts.py` and
 # `data/career-mapping/_role_tools_loader.py`), just automated for tests.
@@ -62,6 +63,14 @@ def _materialize_gz_transport(path: Path) -> None:
         shutil.copyfileobj(source, destination)
 
 
+def pytest_collection_modifyitems(items):
+    """Every in-memory query class in a test module follows the real client."""
+    for module in {item.module for item in items if getattr(item, "module", None)}:
+        for value in list(vars(module).values()):
+            if isinstance(value, type) and value.__module__.startswith("tests.") and is_query_stand_in(value):
+                like_the_client(value)
+
+
 @pytest.fixture(scope="session", autouse=True)
 def _d078_gz_transports():
     for path in _GZ_TRANSPORT_PATHS:
@@ -91,8 +100,8 @@ def patch_all_db_modules(monkeypatch):
     import database
     original_db = database.db
     mock = MagicMock()
-    mock.get_client.return_value = MagicMock()
-    mock.get_service_client.return_value = MagicMock()
+    mock.get_client.return_value = ClientMock()
+    mock.get_service_client.return_value = ClientMock()
     monkeypatch.setattr(database, "db", mock)
 
     for module in list(sys.modules.values()):

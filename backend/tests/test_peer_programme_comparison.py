@@ -26,6 +26,10 @@ class Query:
     def order(self, *_args, **_kwargs):
         return self
 
+    def range(self, start, end):
+        self.rows = self.rows[start : end + 1]
+        return self
+
     def execute(self):
         rows = self.rows
         for kind, key, value in self.filters:

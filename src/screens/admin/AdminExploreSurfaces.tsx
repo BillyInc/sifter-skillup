@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
+import { a11yState, SpacePressable } from "@/components/onboarding/a11y";
 import { useRouter } from "expo-router";
 import ExploreScreen from "@/screens/ExploreScreen";
 import { adminData } from "@/lib/adminData";
@@ -8,6 +9,7 @@ import { comingSoon } from "@/types/career";
 import { useTheme, CompassFonts, FontSize, Radius, Spacing, webContainer } from "@/theme";
 import type { DataState } from "@/types/career";
 import type { EducatorProfile, InstitutionSummary, PeerInstitutionRow, PeerProgrammeComparison, ProgrammeSkillCoverage } from "@/types/institution";
+import { CURRICULUM_PROGRAMMES, CURRICULUM_PROGRAMMES_MEANING } from "@/lib/programmeCounts";
 
 function Notice({ children }: { children: React.ReactNode }) {
   const { colors } = useTheme();
@@ -152,8 +154,9 @@ export function UniversityExploreSurface({ profile, initialQuery = "" }: { profi
 
       <AdminExploreCard title="Your institution at a glance" body="Only metrics returned for your institution are shown; no national or other-school totals are substituted.">
         {stats ? <View style={styles.capabilityRow}>
-          <Capability title="Programmes recorded" value={stats.activeProgrammes.toLocaleString()} />
+          <Capability title={CURRICULUM_PROGRAMMES.title} value={stats.activeProgrammes.toLocaleString()} />
           <Capability title="Domains connected" value={stats.domainsAccessible.toLocaleString()} />
+          <Notice>{CURRICULUM_PROGRAMMES_MEANING}</Notice>
         </View> : <Notice>{stateNotice(summary, "Loading your institution summary…", "Institution summary is not available yet.")}</Notice>}
       </AdminExploreCard>
 
@@ -172,20 +175,20 @@ export function UniversityExploreSurface({ profile, initialQuery = "" }: { profi
         <TouchableOpacity accessibilityRole="button" onPress={() => router.push("/(admin)/skills-gap" as never)} style={styles.actionLink}><Text style={[styles.link, { color: colors.accentRole.action }]}>Open Programme Intelligence →</Text></TouchableOpacity>
       </AdminExploreCard>
 
-      <AdminExploreCard title="Compare programme portfolios" body="Compare your university with another university. Programme differences use JAMB identities; reach counts describe connected curriculum fields and are not employment demand.">
+      <AdminExploreCard title="Compare programme portfolios" body="Compare your university with another university. Programme differences and course counts use JAMB identities; reach counts describe connected curriculum fields and are not employment demand.">
         {peers.status !== "real" ? <Notice>{stateNotice(peers, "Loading peer comparisons…", "Peer comparison is not available yet.")}</Notice> : comparablePeers.length ? comparablePeers.map((peer) => <View key={peer.institutionId} style={[styles.peerRow, { borderColor: colors.borderRole.subtle }]}>
           <View style={{ flex: 1, gap: 2 }}><Text style={[styles.cardTitle, { color: colors.textRole.primary }]}>{peer.institutionName}</Text>{peer.uniqueDomains?.length ? <Text style={[styles.notice, { color: colors.textRole.muted }]}>Fields your university reaches that this peer does not: {peer.uniqueDomains.join(", ")}</Text> : null}</View>
-          <Text style={[styles.peerStat, CompassFonts.bodySemibold, { color: colors.textRole.secondary }]}>{peer.programmesAccessible} programmes · {peer.domainsAccessible} domains · {peer.specializationsAccessible} specializations · {peer.rolesAccessible} roles</Text>
+          <Text style={[styles.peerStat, CompassFonts.bodySemibold, { color: colors.textRole.secondary }]}>{peer.programmesAccessible} JAMB courses · {peer.domainsAccessible} domains · {peer.specializationsAccessible} specializations · {peer.rolesAccessible} roles</Text>
         </View>) : <Notice>No university comparison records are available yet. No peer values are estimated.</Notice>}
         {peers.status === "real" && searchablePeers.length ? <View style={{ gap: Spacing.xs }}>
           <TextInputLike value={peerQuery} onChange={setPeerQuery} placeholder="Find a university to compare" />
-          {searchablePeers.slice(0, 8).map((peer) => <TouchableOpacity
+          {searchablePeers.slice(0, 8).map((peer) => <SpacePressable
             key={peer.institutionId}
             accessibilityRole="radio"
-            accessibilityState={{ selected: selectedPeerId === peer.institutionId }}
+            {...a11yState({ checked: selectedPeerId === peer.institutionId })}
             onPress={() => setSelectedPeerId(peer.institutionId)}
             style={[styles.peerChoice, { borderColor: selectedPeerId === peer.institutionId ? colors.accentRole.action : colors.borderRole.subtle, backgroundColor: colors.surface.subtle }]}
-          ><Text style={[styles.body, { color: colors.textRole.primary }]}>{selectedPeerId === peer.institutionId ? "✓  " : "○  "}{peer.institutionName}</Text></TouchableOpacity>)}
+          ><Text style={[styles.body, { color: colors.textRole.primary }]}>{selectedPeerId === peer.institutionId ? "✓  " : "○  "}{peer.institutionName}</Text></SpacePressable>)}
           {searchablePeers.length > 8 ? <Notice>Type more of the university name to narrow the list.</Notice> : null}
         </View> : null}
         {selectedPeerId ? <PeerPortfolioComparison state={comparison} /> : null}
@@ -220,8 +223,8 @@ function PeerPortfolioComparison({ state }: { state: DataState<PeerProgrammeComp
     <Text style={[styles.cardTitle, { color: colors.textRole.primary }]}>Portfolio difference: {comparison.peer.institutionName} vs {comparison.current.institutionName}</Text>
     <Text style={[styles.body, { color: colors.textRole.secondary }]}>{missing.length} programme{missing.length === 1 ? " is" : "s are"} listed for the peer university and not listed for your university.</Text>
     <View style={styles.capabilityRow}>
-      <Capability title={comparison.current.institutionName} value={`${comparison.current.programmesAccessible} programmes · ${comparison.current.domainsAccessible} domains · ${comparison.current.specializationsAccessible} specializations · ${comparison.current.rolesAccessible} roles`} />
-      <Capability title={comparison.peer.institutionName} value={`${comparison.peer.programmesAccessible} programmes · ${comparison.peer.domainsAccessible} domains · ${comparison.peer.specializationsAccessible} specializations · ${comparison.peer.rolesAccessible} roles`} />
+      <Capability title={comparison.current.institutionName} value={`${comparison.current.programmesAccessible} JAMB courses · ${comparison.current.domainsAccessible} domains · ${comparison.current.specializationsAccessible} specializations · ${comparison.current.rolesAccessible} roles`} />
+      <Capability title={comparison.peer.institutionName} value={`${comparison.peer.programmesAccessible} JAMB courses · ${comparison.peer.domainsAccessible} domains · ${comparison.peer.specializationsAccessible} specializations · ${comparison.peer.rolesAccessible} roles`} />
     </View>
     {missing.length ? <View style={{ gap: Spacing.xs }}>
       <Text style={[styles.metaEmphasis, { color: colors.textRole.primary }]}>Programmes the peer lists but your university does not</Text>

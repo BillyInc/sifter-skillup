@@ -214,7 +214,7 @@ describe("subjectReason does not attribute the automatically added subjects to t
     expect(subjectReason(p({ userType: "senior_secondary", olevelSubjects: ["English Language", "Mathematics", "Biology"] }))).toBe("Because you selected Biology");
     expect(subjectReason(p({ userType: "senior_secondary", olevelSubjects: ["Biology", "Chemistry"] }))).toBe("Because you selected Biology and Chemistry");
     expect(subjectReason(p({ userType: "jamb", olevelSubjects: ["English Language", "Mathematics", "Biology", "Chemistry"], jambSubjects: ["English Language", "Physics"] }))).toBe(
-      "Because you selected 2 O-level and 1 UTME subjects",
+      "Because you selected 2 O-level and 1 UTME subjects, not counting English and Mathematics",
     );
   });
 });

@@ -45,6 +45,7 @@ const AdminDashboardScreen = lazy(() => import("../../src/screens/admin/GeneralD
 const AdminGuidanceScreen = lazy(() => import("../../src/screens/admin/SchoolGuidanceDashboardScreen"));
 const AdminStudentsScreen = lazy(() => import("../../app/(admin)/students"));
 const AdminVerifyScreen = lazy(() => import("../../src/screens/admin/VerificationScreen"));
+const AdminClassSubjectsScreen = lazy(() => import("../../src/screens/admin/ClassSubjectsScreen"));
 const AdminSkillsGapScreen = lazy(() => import("../../src/screens/admin/SkillsGapScreen"));
 const AdminGuidanceStartScreen = lazy(() => import("../../src/screens/admin/GuidanceStartScreen"));
 
@@ -75,7 +76,6 @@ const GuildScreen = lazy(() => import("../../src/screens/GuildScreen"));
 const FieldsScreen = lazy(() => import("../../src/screens/FieldsScreen"));
 const SkillsScreen = lazy(() => import("../../src/screens/SkillsScreen"));
 const QuantMapScreen = lazy(() => import("../../src/screens/QuantMapScreen"));
-const StreaksScreen = lazy(() => import("../../src/screens/StreaksScreen"));
 const ReferralScreen = lazy(() => import("../../src/screens/ReferralScreen"));
 const MySchoolScreen = lazy(() => import("../../src/screens/MySchoolScreen"));
 const WorldScreen = lazy(() => import("../../src/screens/WorldScreen"));
@@ -104,7 +104,10 @@ const AdminFeedbackScreen = lazy(() => import("../../src/screens/admin/AdminFeed
 const AdminAffiliationScreen = lazy(() => import("../../src/screens/admin/AffiliationScreen"));
 const AdminSessionScreen = lazy(() => import("../../src/screens/admin/SessionModeScreen"));
 const AdminProfileScreen = lazy(() => import("../../src/screens/admin/InstitutionProfileScreen"));
+const AdminOrganizationGate = lazy(() => import("../../src/components/admin/AdminOrganizationGate").then((module) => ({ default: module.AdminOrganizationGate })));
 const AdminStudentGuidanceRoute = lazy(() => import("../../app/(admin)/students/[userId]/guidance"));
+// The page itself, so this address follows the same rule as in the app.
+const StreaksRoute = lazy(() => import("../../app/(tabs)/streaks/index"));
 const DisabledLearningScreen = lazy(() => import("../../src/screens/DisabledLearningScreen"));
 const AccountTypeGate = lazy(() => import("../../src/screens/onboarding/AccountTypeGate"));
 
@@ -705,8 +708,10 @@ function AuthenticatedWebApp({ user, path }: { user: WebUser; path: string }) {
     if (subgroup) return <SubgroupDetailScreen />;
     const role = route.match(/^\/explore\/role\/([^/]+)$/)?.[1];
     if (role) return <RoleDetailScreen roleId={decodeURIComponent(role)} />;
-    if (path.startsWith("/opportunities/opportunity/")) return <OpportunityDetailScreen />;
-    if (path.startsWith("/opportunities/organisation/")) return <OrganisationProfileScreen />;
+    const opportunity = path.match(/^\/opportunities\/opportunity\/([^/]+)/)?.[1];
+    if (opportunity) return <OpportunityDetailScreen opportunityId={decodeURIComponent(opportunity)} />;
+    const organisation = path.match(/^\/opportunities\/organisation\/([^/]+)/)?.[1];
+    if (organisation) return <OrganisationProfileScreen organisationId={decodeURIComponent(organisation)} />;
     if (path === "/opportunities/scholarships") return <ScholarshipsScreen />;
     if (path === "/opportunities/windows") return <ApplicationWindowsScreen />;
     if (path === "/opportunities") return <OpportunitiesScreen />;
@@ -722,7 +727,7 @@ function AuthenticatedWebApp({ user, path }: { user: WebUser; path: string }) {
     if (path === "/skills/interview") return <DisabledLearningScreen area="Interview mode" />;
     if (path === "/skills/lesson") return <DisabledLearningScreen area="Lessons" />;
     if (path === "/skills") return <SkillsScreen />;
-    if (path === "/streaks") return <StreaksScreen />;
+    if (path === "/streaks") return <StreaksRoute />;
     if (path === "/referral") return <ReferralScreen />;
     if (path === "/settings/my-school") return <MySchoolScreen />;
     if (path === "/world") return <WorldScreen />;
@@ -743,6 +748,7 @@ function AuthenticatedWebApp({ user, path }: { user: WebUser; path: string }) {
     if (path === "/admin/students") return <Suspense fallback={<RouteLoading />}><AdminStudentsScreen /></Suspense>;
     if (/^\/admin\/students\/[^/]+\/guidance$/.test(path)) return <Suspense fallback={<RouteLoading />}><AdminStudentGuidanceRoute /></Suspense>;
     if (path === "/admin/verify") return <Suspense fallback={<RouteLoading />}><AdminVerifyScreen /></Suspense>;
+    if (path === "/admin/class-subjects") return <Suspense fallback={<RouteLoading />}><AdminClassSubjectsScreen /></Suspense>;
     if (path === "/admin/skills-gap") return <Suspense fallback={<RouteLoading />}><AdminSkillsGapScreen /></Suspense>;
     if (path === "/admin/analytics") return <Suspense fallback={<RouteLoading />}><AdminLearningInterestScreen /></Suspense>;
     if (path === "/admin/market-intelligence") return <Suspense fallback={<RouteLoading />}><AdminMarketScreen /></Suspense>;
@@ -847,7 +853,7 @@ function AuthenticatedWebApp({ user, path }: { user: WebUser; path: string }) {
       <AdminShell title={ADMIN_NAV_LABELS.knowledgeLibrary}>
         <ExploreBaseProvider base={ADMIN_EXPLORE_BASE}>
           <div className="admin-web-content">
-            <Suspense fallback={<RouteLoading />}>{content()}</Suspense>
+            <Suspense fallback={<RouteLoading />}><AdminOrganizationGate>{content()}</AdminOrganizationGate></Suspense>
           </div>
         </ExploreBaseProvider>
       </AdminShell>
@@ -855,7 +861,7 @@ function AuthenticatedWebApp({ user, path }: { user: WebUser; path: string }) {
     // Every native admin screen owns an AdminShell. Do not wrap it in the
     // student platform shell on Vite: that produced two competing navigation
     // systems and made browser admin pages look like student pages.
-    <Suspense fallback={<RouteLoading />}>{content()}</Suspense>
+    <Suspense fallback={<RouteLoading />}><AdminOrganizationGate>{content()}</AdminOrganizationGate></Suspense>
   ) : <main className={`platform-shell${focusedGuidance ? " is-guidance-workspace" : ""}${isOnboardingWorkspace ? " is-onboarding-workspace" : ""}`}>
     {!focusedGuidance ? <a className="skip-link" href="#main-content" onClick={(event) => { event.preventDefault(); const target = document.getElementById("main-content"); target?.focus(); target?.scrollIntoView?.(); }}>Skip to content</a> : null}
     {isOnboardingWorkspace ? <header className="onboarding-bar" data-focus-scope="onboarding">

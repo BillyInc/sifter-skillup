@@ -3,16 +3,20 @@
  *
  * Stage-aware prompts over existing Explore destinations. It adds no tab and no
  * catalogue content: every action opens a screen that already exists, and where
- * a stage needs data the platform does not hold (JS3 school-confirmed streams)
- * it says so instead of showing a placeholder. The only writes are an on-device
+ * a stage needs data the platform does not hold (a school that has not entered
+ * its classes) it says so instead of showing a placeholder. The only writes are an on-device
  * resume marker and JS2 questions, each behind the stale-session check.
  */
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { AccessibilityInfo, Platform, StyleSheet, Text, TextInput, TouchableOpacity, View, findNodeHandle } from "react-native";
+import { StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { CompassFonts, FontSize, Radius, Spacing, useTheme } from "@/theme";
 import { useResponsive } from "@/hooks/useResponsive";
 import { JsDeviceOnlyNote } from "./JsDeviceOnlyNote";
 import { SessionChangedAlert } from "./SessionChangedAlert";
+import { showAnswer } from "@/lib/bringIntoView";
+import { ClassComparison } from "./ClassComparison";
+import { CLASS_COPY } from "@/lib/schoolClasses";
 import { FINISH_ERROR_SESSION_CHANGED, SessionChangedError } from "@/lib/onboardingDraft";
 import {
   CONCEPTS,
@@ -35,19 +39,23 @@ import {
   type JsStage,
   type ResumeRecord,
 } from "@/lib/beforeYouChoose";
+import { a11yToggle } from "@/components/onboarding/a11y";
 
 export interface BeforeYouChooseActions {
   openRoles: () => void;
   openDomains: () => void;
   openSkillsMatcher: () => void;
   openProgrammeRequirements: () => void;
+  openProgramme: (programmeId: string) => void;
 }
 
 export interface BeforeYouChoosePanelProps {
   stage: JsStage;
   userId: string | null | undefined;
   actions: BeforeYouChooseActions;
-  /** School-confirmed streams. No API supplies these today, so Explore passes null. */
+  /** Read the school's class lists. Off: no request, and the panel is as before. */
+  schoolClasses?: boolean;
+  /** School-confirmed streams passed in directly; unused while `schoolClasses` is on. */
   confirmedStreams?: readonly ConfirmedStream[] | null;
 }
 
@@ -56,7 +64,7 @@ const formatDate = (iso: string) => {
   return Number.isNaN(d.getTime()) ? "" : d.toISOString().slice(0, 10);
 };
 
-export function BeforeYouChoosePanel({ stage, userId, actions, confirmedStreams = null }: BeforeYouChoosePanelProps) {
+export function BeforeYouChoosePanel({ stage, userId, actions, schoolClasses = false, confirmedStreams = null }: BeforeYouChoosePanelProps) {
   const { colors } = useTheme();
   const { isMobile } = useResponsive();
   const copy = STAGE_COPY[stage];
@@ -122,17 +130,10 @@ export function BeforeYouChoosePanel({ stage, userId, actions, confirmedStreams 
     }
   }, []);
 
-  // Move focus to the revealed detail so keyboard and screen-reader users land on it.
+  // Move focus to the revealed detail and bring it on screen: on a phone it
+  // opens below the choices, where a press would seem to do nothing.
   useEffect(() => {
-    if (!focusTick || !active) return;
-    const node = detailRef.current as unknown as { focus?: (o?: { preventScroll?: boolean }) => void } | null;
-    if (Platform.OS === "web") { node?.focus?.({ preventScroll: true }); return; }
-    try {
-      const handle = findNodeHandle(detailRef.current);
-      if (handle) AccessibilityInfo.setAccessibilityFocus(handle);
-    } catch {
-      // Focus is a progressive enhancement; never break the panel for it.
-    }
+    if (focusTick && active) showAnswer(detailRef.current);
   }, [focusTick, active]);
 
   const choose = (route: EntryRoute) => {
@@ -148,6 +149,21 @@ export function BeforeYouChoosePanel({ stage, userId, actions, confirmedStreams 
       if (owner.current === forUser && stageRef.current === forStage) setResume({ route, stage: forStage, openedAt: new Date().toISOString() });
     }, PANEL_COPY.resumeFailed));
   };
+
+  // A link can name the stream comparison (COMPARE_STREAMS_HREF). It is taken out
+  // of the address once used, so the next route chosen here is not overruled by it
+  // and the same link works again. Runs after the reset above, on purpose.
+  const router = useRouter();
+  const asked = useLocalSearchParams<{ before?: string | string[] }>().before;
+  const wantsStreams = (Array.isArray(asked) ? asked[0] : asked) === "compare_streams";
+  const chooseRef = useRef(choose);
+  chooseRef.current = choose;
+  useEffect(() => {
+    if (!wantsStreams) return;
+    chooseRef.current("compare_streams");
+    router.setParams({ before: undefined });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the router is not a reason to choose again
+  }, [wantsStreams]);
 
   const submitQuestion = async () => {
     if (submitting.current) return;
@@ -205,6 +221,9 @@ export function BeforeYouChoosePanel({ stage, userId, actions, confirmedStreams 
   );
 
   const stream = streamComparisonView(confirmedStreams);
+  const classes = schoolClasses && userId && stage !== "js1" ? (
+    <ClassComparison stage={stage} userId={userId} openProgramme={actions.openProgramme} findProgramme={actions.openProgrammeRequirements} />
+  ) : null;
 
   return (
     <View style={styles.wrap} role="region" aria-label="Before You Choose">
@@ -236,7 +255,7 @@ export function BeforeYouChoosePanel({ stage, userId, actions, confirmedStreams 
               <TouchableOpacity
                 key={r.key}
                 accessibilityRole="button"
-                accessibilityState={{ selected }}
+                {...a11yToggle(selected)}
                 accessibilityLabel={`${r.title}. ${r.prompt}`}
                 onPress={() => choose(r.key)}
                 style={[
@@ -280,7 +299,7 @@ export function BeforeYouChoosePanel({ stage, userId, actions, confirmedStreams 
 
           {active === "compare_streams" && stage === "js1" ? (
             <>
-              <Text style={[styles.text, body]}>{PANEL_COPY.js1Streams}</Text>
+              <Text style={[styles.text, body]}>{schoolClasses ? CLASS_COPY.js1 : PANEL_COPY.js1Streams}</Text>
               {link("Browse fields", actions.openDomains)}
             </>
           ) : null}
@@ -288,6 +307,7 @@ export function BeforeYouChoosePanel({ stage, userId, actions, confirmedStreams 
           {active === "compare_streams" && stage === "js2" ? (
             <>
               <Text style={[styles.text, body]}>{PANEL_COPY.js2Streams}</Text>
+              {classes}
               {link(PANEL_COPY.js2Browse, actions.openProgrammeRequirements, PANEL_COPY.js2BrowseHint)}
               <Text accessibilityRole="header" style={[styles.label, CompassFonts.bodyBold, { color: colors.textRole.primary }]}>Questions to ask a trusted adult</Text>
               <Text style={[styles.small, muted]}>{PANEL_COPY.questionsPrivacy} Up to {MAX_QUESTIONS} questions.</Text>
@@ -326,7 +346,7 @@ export function BeforeYouChoosePanel({ stage, userId, actions, confirmedStreams 
 
           {active === "compare_streams" && stage === "js3" ? (
             <>
-              {stream.status === "school_not_confirmed" ? (
+              {classes ?? (stream.status === "school_not_confirmed" ? (
                 <View accessibilityRole="summary" style={[styles.empty, { borderColor: colors.accentRole.warning, backgroundColor: colors.surface.subtle }]}>
                   <Text style={[styles.text, CompassFonts.bodySemibold, { color: colors.textRole.primary }]}>{stream.title}</Text>
                   <Text style={[styles.small, body]}>{stream.body}</Text>
@@ -339,7 +359,7 @@ export function BeforeYouChoosePanel({ stage, userId, actions, confirmedStreams 
                     <Text style={[styles.small, muted]}>{[s.source?.trim() ? `Source: ${s.source.trim()}` : null, s.confirmedOn?.trim() ? `Confirmed ${s.confirmedOn.trim()}` : null].filter(Boolean).join(" · ")}</Text>
                   </View>
                 ))
-              )}
+              ))}
               <Text style={[styles.text, body]}>{PANEL_COPY.js3Requirements}</Text>
               {link("Check a programme's requirements", actions.openProgrammeRequirements)}
             </>
@@ -364,21 +384,21 @@ export function BeforeYouChoosePanel({ stage, userId, actions, confirmedStreams 
 const styles = StyleSheet.create({
   wrap: { gap: Spacing.md, marginBottom: Spacing.lg },
   box: { borderWidth: 1, borderRadius: Radius.lg, padding: Spacing.lg, gap: Spacing.sm },
-  eyebrow: { fontSize: FontSize.xs, letterSpacing: 0.8 },
+  eyebrow: { fontSize: FontSize.md, letterSpacing: 0.8 },
   title: { fontSize: FontSize.lg, lineHeight: FontSize.lg * 1.3 },
-  subtitle: { fontSize: FontSize.md },
-  label: { fontSize: FontSize.sm, marginTop: Spacing.xs },
-  text: { fontSize: FontSize.sm, lineHeight: FontSize.sm * 1.5 },
-  small: { fontSize: FontSize.xs, lineHeight: FontSize.xs * 1.5 },
+  subtitle: { fontSize: FontSize.lg },
+  label: { fontSize: FontSize.md, marginTop: Spacing.xs },
+  text: { fontSize: FontSize.md, lineHeight: FontSize.md * 1.5 },
+  small: { fontSize: FontSize.md, lineHeight: FontSize.md * 1.5 },
   resume: { borderWidth: 1, borderRadius: Radius.md, padding: Spacing.md, minHeight: 44, justifyContent: "center" },
   grid: { flexDirection: "row", flexWrap: "wrap", gap: Spacing.sm },
   entry: { flexGrow: 1, borderWidth: 1, borderRadius: Radius.md, padding: Spacing.md, minHeight: 44, gap: 2 },
-  entryTitle: { fontSize: FontSize.sm },
+  entryTitle: { fontSize: FontSize.md },
   action: { borderWidth: 1, borderRadius: Radius.md, paddingVertical: Spacing.sm, paddingHorizontal: Spacing.md, minHeight: 44, justifyContent: "center", alignSelf: "flex-start" },
-  actionText: { fontSize: FontSize.sm },
+  actionText: { fontSize: FontSize.md },
   qRow: { flexDirection: "row", alignItems: "center", gap: Spacing.sm },
   remove: { minHeight: 44, minWidth: 44, justifyContent: "center", alignItems: "center" },
-  input: { borderWidth: 1, borderRadius: Radius.md, paddingHorizontal: Spacing.md, paddingVertical: Spacing.sm, minHeight: 44, fontSize: FontSize.sm },
+  input: { borderWidth: 1, borderRadius: Radius.md, paddingHorizontal: Spacing.md, paddingVertical: Spacing.sm, minHeight: 44, fontSize: FontSize.md },
   empty: { borderWidth: 1, borderRadius: Radius.md, padding: Spacing.md, gap: Spacing.xs },
   concepts: { gap: 2 },
 });

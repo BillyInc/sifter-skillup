@@ -12,6 +12,7 @@ import React from "react";
 import { View, Text, StyleSheet } from "react-native";
 import { useTheme, Spacing, FontSize, Brand } from "../../theme";
 import { SifterButton } from "../ui";
+import { SavedAnswersNotice } from "./SavedAnswersNotice";
 import { LiveAdmissionSearchField } from "./LiveAdmissionSearchField";
 import type { SetupFormProps } from "../../types/onboarding";
 import LocalLegalNotice from "../LocalLegalNotice";
@@ -41,6 +42,7 @@ export function GraduateSetupForm({
 
   return (
     <View style={styles.form}>
+      <SavedAnswersNotice />
       <View style={styles.heading}>
         <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>
           Tell us what you completed
@@ -138,8 +140,8 @@ const styles = StyleSheet.create({
   heading: { gap: Spacing.xs },
   title: { fontSize: FontSize.xxl, fontWeight: "900", lineHeight: FontSize.xxl * 1.2 },
   sub: { fontSize: FontSize.md, lineHeight: FontSize.md * 1.5 },
-  note: { fontSize: FontSize.xs, lineHeight: FontSize.xs * 1.5 },
-  error: { fontSize: FontSize.sm, lineHeight: FontSize.sm * 1.5 },
+  note: { fontSize: FontSize.md, lineHeight: FontSize.md * 1.5 },
+  error: { fontSize: FontSize.md, lineHeight: FontSize.md * 1.5 },
 });
 
 export default GraduateSetupForm;

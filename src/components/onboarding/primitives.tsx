@@ -21,7 +21,7 @@ import {
 } from "react-native";
 import { useTheme, Spacing, Radius, FontSize, CompassFonts } from "../../theme";
 import { LockedPill } from "../careerIntelligence/ComingSoon";
-import { listboxRole, LiveStatus, SpacePressable, a11yState, focusFieldBox, onboardingFocusScope, webNoTabStop } from "./a11y";
+import { listboxRole, LiveStatus, SpacePressable, a11yState, a11yToggle, focusFieldBox, onboardingFocusScope, webNoTabStop } from "./a11y";
 import { TOUCH_TARGET_MIN } from "../../theme/touchTarget";
 
 export interface ChoiceOption {
@@ -43,7 +43,7 @@ export function Stepper({
   return (
     <View style={styles.stepper}>
       {onBack ? (
-        <TouchableOpacity onPress={onBack} hitSlop={10} style={styles.stepBack}>
+        <TouchableOpacity accessibilityRole="button" onPress={onBack} hitSlop={10} style={styles.stepBack}>
           <Text
             style={[
               styles.stepBackText,
@@ -249,7 +249,7 @@ export function ChoiceChips({
               onPress={() => toggle(o.value)}
               accessibilityRole="button"
               accessibilityLabel={label ? `${label}: ${o.label}` : o.label}
-              accessibilityState={{ selected: on }}
+              {...a11yToggle(on)}
               style={[
                 styles.chip,
                 {
@@ -668,7 +668,7 @@ const styles = StyleSheet.create({
   },
   stepBack: { minWidth: 64, minHeight: TOUCH_TARGET_MIN, justifyContent: "center" },
   stepBackText: { fontSize: FontSize.md },
-  stepLabel: { fontSize: FontSize.sm },
+  stepLabel: { fontSize: FontSize.md },
   stepDots: {
     flexDirection: "row",
     gap: 5,
@@ -686,12 +686,12 @@ const styles = StyleSheet.create({
   optionIcon: { minWidth: 36 },
   optionTitle: { fontSize: FontSize.lg },
   optionSub: {
-    fontSize: FontSize.sm,
-    lineHeight: FontSize.sm * 1.4,
+    fontSize: FontSize.md,
+    lineHeight: FontSize.md * 1.4,
     marginTop: 2,
   },
-  optionCheck: { fontSize: FontSize.xs },
-  fieldLabel: { fontSize: FontSize.sm },
+  optionCheck: { fontSize: FontSize.md },
+  fieldLabel: { fontSize: FontSize.md },
   chipWrap: { flexDirection: "row", flexWrap: "wrap", gap: Spacing.sm },
   chip: {
     borderWidth: 1.5,
@@ -701,7 +701,7 @@ const styles = StyleSheet.create({
     minHeight: 44,
     justifyContent: "center",
   },
-  chipText: { fontSize: FontSize.sm },
+  chipText: { fontSize: FontSize.md },
   select: {
     flexDirection: "row",
     alignItems: "center",
@@ -714,7 +714,7 @@ const styles = StyleSheet.create({
     minHeight: 48,
   },
   selectText: { flex: 1, fontSize: FontSize.md },
-  hint: { fontSize: FontSize.xs },
+  hint: { fontSize: FontSize.md },
   modalOverlay: {
     flex: 1,
     backgroundColor: "rgba(0,0,0,0.4)",
@@ -749,11 +749,11 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
   },
   modalRowText: { flex: 1, fontSize: FontSize.md },
-  selectedText: { fontSize: FontSize.xs },
+  selectedText: { fontSize: FontSize.md },
   empty: {
     paddingVertical: Spacing.lg,
     textAlign: "center",
-    fontSize: FontSize.sm,
+    fontSize: FontSize.md,
   },
   search: {
     flexDirection: "row",
@@ -769,7 +769,7 @@ const styles = StyleSheet.create({
   // 44px minimum rather than collapsing to its text line.
   searchInput: { flex: 1, fontSize: FontSize.md, minHeight: TOUCH_TARGET_MIN },
   clearInputButton: { minHeight: TOUCH_TARGET_MIN, minWidth: TOUCH_TARGET_MIN, alignItems: "center", justifyContent: "center", paddingHorizontal: Spacing.xs },
-  clearInputText: { fontSize: FontSize.xs, fontWeight: "700" },
+  clearInputText: { fontSize: FontSize.md, fontWeight: "700" },
   toggleRow: {
     flexDirection: "row",
     alignItems: "center",

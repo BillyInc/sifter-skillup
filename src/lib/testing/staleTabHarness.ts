@@ -21,6 +21,9 @@ export const harness = {
   responses: [] as [string, unknown][],
 };
 
+/** No grades saved, unless a test says otherwise. */
+const NO_GRADES: [string, unknown] = ["/api/student/subject-grades", { status: "real", data: null }];
+
 export const jwt = (sub: string, n = 1) => {
   const b64 = (o: object) =>
     Buffer.from(JSON.stringify(o)).toString("base64").replace(/=+$/, "").replace(/\+/g, "-").replace(/\//g, "_");
@@ -45,7 +48,8 @@ export function resetHarness(token: string | null) {
   harness.swapAfterRead = null;
   harness.onRequest = null;
   harness.seen.length = 0;
-  harness.responses = [];
+  // An account with nothing saved. Anything but "real" would be a failed read.
+  harness.responses = [["/api/student/guidance-path", { status: "real", data: null }]];
   global.fetch = (async (url: string, init: RequestInit = {}) => {
     const path = String(url).replace("https://example.invalid", "");
     const headers = (init.headers ?? {}) as Record<string, string>;
@@ -56,7 +60,7 @@ export function resetHarness(token: string | null) {
       body: String(init.body ?? ""),
     });
     harness.onRequest?.(path);
-    const hit = harness.responses.find(([part]) => path.includes(part));
+    const hit = [...harness.responses, NO_GRADES].find(([part]) => path.includes(part));
     return {
       ok: true,
       status: 200,

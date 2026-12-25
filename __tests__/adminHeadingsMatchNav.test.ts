@@ -26,8 +26,11 @@ const PAGES: Record<string, keyof typeof ADMIN_NAV_LABELS> = {
   "src/screens/admin/LearningInterestScreen.tsx": "learnerInterest",
   "app/(admin)/workspace-explore/_layout.tsx": "knowledgeLibrary",
   "src/screens/admin/InstitutionProfileScreen.tsx": "profileTeam",
+  "src/screens/admin/ClassSubjectsScreen.tsx": "classSubjects",
   "src/screens/admin/VerificationScreen.tsx": "verification",
+  "src/screens/admin/OrganisationReviewsScreen.tsx": "organisationReviews",
   "src/screens/admin/AdminFeedbackScreen.tsx": "feedback",
+  "src/screens/SettingsScreen.tsx": "accountSettings",
 };
 
 describe("admin page headings match their nav labels", () => {
@@ -63,6 +66,7 @@ describe("admin page headings match their nav labels", () => {
       { organizationType: "university" as const, role: "owner" as const },
       { organizationType: "secondary_school" as const, role: "owner" as const },
       { organizationType: "tutorial_centre" as const, role: "owner" as const },
+      { isInternalStaff: true },
     ]) {
       for (const item of getAdminNavGroups(ctx).flatMap((g) => g.items)) rowLabels.add(item.label);
     }

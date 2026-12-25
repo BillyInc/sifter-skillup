@@ -88,7 +88,7 @@ export function SessionModeScreen() {
 
   useEffect(() => {
     let active = true;
-    getEducatorProfile(user?.id).then((p) => {
+    getEducatorProfile(user?.id).catch(() => null).then((p) => {
       if (!active) return;
       setProfile(p);
       setLoaded(true);
@@ -114,7 +114,7 @@ export function SessionModeScreen() {
       journeyMode: value,
       guidanceTarget: "provider_session",
       resumeStage: "setup",
-      entryPath: "/admin/session",
+      entryPath: "/(admin)/session",
       focused: true,
     });
     const params = [

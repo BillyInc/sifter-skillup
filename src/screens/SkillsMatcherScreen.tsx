@@ -67,7 +67,7 @@ export default function SkillsMatcherScreen({ studentView = false }: { studentVi
           </TouchableOpacity>
         ) : null}
         <Text style={[styles.eyebrow, { color: colors.accentRole.action }]}>SKILLS EXPLORER</Text>
-        <Text style={[CompassFonts.displaySemi, styles.title, { color: colors.textRole.primary }]}>Skills Matcher</Text>
+        <Text accessibilityRole="header" style={[CompassFonts.displaySemi, styles.title, { color: colors.textRole.primary }]}>Skills Matcher</Text>
         <Text style={[styles.description, { color: colors.textRole.secondary }]}>Add skills you have, or switch to skills you want to learn, to see domains, subgroups and roles they could connect to and what may be useful to build next. These are guidance connections, not a promise of a job or income.</Text>
         {universityAdminView ? (
           <View style={[styles.scopeNote, { backgroundColor: colors.surface.subtle, borderColor: colors.borderRole.subtle }]}>

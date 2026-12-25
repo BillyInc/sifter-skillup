@@ -1,9 +1,11 @@
 import React from "react";
-import { render, screen, fireEvent, waitFor, act } from "@testing-library/react-native";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { render, screen, fireEvent, waitFor, act, within } from "@testing-library/react-native";
 import { ThemeProvider } from "../src/theme";
 
 const mockPush = jest.fn();
-jest.mock("expo-router", () => ({ useRouter: () => ({ push: mockPush, replace: jest.fn() }) }));
+jest.mock("expo-router", () => ({ useRouter: () => ({ push: mockPush, replace: jest.fn() }), useFocusEffect: (run: () => void) => require("react").useEffect(run, [run]) }));
+jest.mock("@/lib/adminData", () => ({ adminData: { getMyOrganization: async () => ({ status: "real", data: null }) } }));
 jest.mock("@/hooks/useResponsive", () => ({ useResponsive: () => ({ isMobile: true }) }));
 // The real barrel pulls in large data-backed components; Home only needs this one.
 jest.mock("../src/components/careerIntelligence", () => ({
@@ -28,26 +30,31 @@ jest.mock("../src/components/home/GraduateProfileEditor", () => {
   };
 });
 
+let mockRequests: () => Promise<unknown[]> = async () => [];
+jest.mock("@/lib/provisioningData", () => ({ studentAccountApi: { listConsentRequests: () => mockRequests() } }));
 let mockUser: any = { id: "u1", username: "Ada Obi", auth_provider: "email" };
 jest.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: mockUser }) }));
 
 let mockStarting: any = null;
 jest.mock("../src/lib/startingPoint", () => ({ getStartingPoint: jest.fn(() => Promise.resolve(mockStarting)) }));
-jest.mock("../src/lib/onboardingDraft", () => ({ getOnboardingDraft: jest.fn(() => Promise.resolve(null)) }));
+jest.mock("../src/lib/onboardingDraft", () => ({ getOnboardingDraft: jest.fn(() => Promise.resolve(null)), checkedWriteHeaders: async () => undefined }));
 
+let mockSavedItems: any[] = [];
 let mockGuidance: any = { status: "real", data: null };
 let mockDomains: any = { status: "real", data: { jambName: "Sociology", domains: [] } };
 const mockGetDomains = jest.fn((_id: string) => Promise.resolve(mockDomains));
 jest.mock("../src/lib/careerData", () => ({
   careerData: {
     getJambProgrammeDomains: (id: string) => mockGetDomains(id),
-    getSavedItems: jest.fn(() => Promise.resolve({ status: "real", data: [] })),
+    getSavedItems: jest.fn(() => Promise.resolve({ status: "real", data: mockSavedItems })),
     getGuidancePath: jest.fn(() => Promise.resolve(mockGuidance)),
   },
 }));
 
 import CareerHomeScreen from "../src/screens/CareerHomeScreen";
+import { careerData } from "../src/lib/careerData";
 import { getStartingPoint } from "../src/lib/startingPoint";
+import { forgetThisVisit } from "../src/lib/homeVisit";
 
 const renderHome = () =>
   render(
@@ -62,6 +69,141 @@ beforeEach(() => {
   mockGuidance = { status: "real", data: null };
   mockDomains = { status: "real", data: { jambName: "Sociology", domains: [] } };
   mockGetDomains.mockClear();
+});
+
+it("shows icons, not words, beside saved items", async () => {
+  mockStarting = null;
+  mockSavedItems = [
+    { id: "a", entityType: "domain", entityId: "D001", label: "Software" },
+    { id: "b", entityType: "role", entityId: "D001|dev", label: "Developer" },
+  ];
+  renderHome();
+  await screen.findByText("Software");
+  expect(screen.queryByText("Map")).toBeNull();
+  expect(screen.getAllByText("Role")).toHaveLength(1); // the type line only
+  mockSavedItems = [];
+});
+
+it("lists a saved programme, and every other saved kind, instead of saying nothing is saved", async () => {
+  mockStarting = null;
+  mockSavedItems = [
+    { id: "p", entityType: "programme", entityId: "p1", label: "Computer Science" },
+    { id: "d", entityType: "domain", entityId: "D001", label: "Software" },
+    { id: "o", entityType: "opportunity", entityId: "o1", label: "Trainee scheme" },
+  ];
+  renderHome();
+  fireEvent.press(await screen.findByText("Computer Science"));
+  expect(mockPush).toHaveBeenLastCalledWith("/(tabs)/explore/programme/p1");
+  expect(screen.getByText("Programme")).toBeTruthy();
+  fireEvent.press(screen.getByText("Software"));
+  expect(mockPush).toHaveBeenLastCalledWith("/(tabs)/explore/domain/D001?focus=guidance");
+  fireEvent.press(screen.getByText("Trainee scheme"));
+  expect(mockPush).toHaveBeenLastCalledWith("/(tabs)/myworld");
+  mockSavedItems = [];
+});
+
+it("shows saved items while saved guidance hangs, and the account's list when it comes later", async () => {
+  mockStarting = null;
+  (careerData.getGuidancePath as jest.Mock).mockReturnValueOnce(new Promise(() => undefined));
+  let late: (state: unknown) => void = () => undefined;
+  const list = (label: string) => ({ status: "real", data: [{ id: label, entityType: "domain", entityId: "D001", label }] });
+  (careerData.getSavedItems as jest.Mock).mockImplementationOnce(({ onLate }) => { late = onLate; return Promise.resolve(list("Software")); });
+  renderHome();
+  await screen.findByText("Software");
+  await act(async () => late(list("Banking")));
+  expect(screen.getByText("Banking")).toBeTruthy();
+  expect(screen.queryByText("Software")).toBeNull();
+});
+
+it.each(["institution_admin", "educator"])("offers a %s the way back, never the student setup", async (account_type) => {
+  // Left behind by a setup that the server then refused.
+  mockStarting = { userType: "graduate", programmeName: "Law" };
+  mockUser = { id: "u1", username: "Bola", auth_provider: "email", account_type };
+  const look = jest.fn(async () => []);
+  mockRequests = look;
+  renderHome();
+  await screen.findByText("Back to my workspace");
+  await act(async () => undefined);
+  mockRequests = async () => [];
+  expect(look).not.toHaveBeenCalled(); // a permission request is a learner's
+  expect(screen.queryByText("Start onboarding")).toBeNull();
+  expect(screen.queryByText("Your starting point")).toBeNull();
+  expect(screen.queryByTestId("graduate-home")).toBeNull();
+  expect(screen.getByText("Quick actions")).toBeTruthy();
+});
+
+describe("greeting", () => {
+  beforeEach(async () => {
+    mockStarting = { userType: "jamb" };
+    await AsyncStorage.clear();
+    forgetThisVisit();
+  });
+  const settled = async () => { await screen.findByTestId("stage-home"); await act(async () => undefined); };
+
+  it("says Welcome on the first visit, also when Home is opened again in it, and Welcome back on the next", async () => {
+    for (let i = 0; i < 2; i += 1) {
+      const view = renderHome();
+      await settled();
+      expect(screen.getByText("Welcome,")).toBeTruthy();
+      expect(screen.queryByText(/Welcome back/)).toBeNull();
+      view.unmount();
+    }
+    forgetThisVisit(); // the app was closed and opened
+    renderHome();
+    expect(await screen.findByText("Welcome back,")).toBeTruthy();
+  });
+
+  it("does not tell the next person on this device that they are back", async () => {
+    renderHome().unmount();
+    await act(async () => undefined);
+    forgetThisVisit();
+    const view = renderHome();
+    await screen.findByText("Welcome back,");
+    mockUser = { id: "u2", username: "Bola", auth_provider: "email" };
+    view.rerender(<ThemeProvider><CareerHomeScreen /></ThemeProvider>);
+    expect(screen.queryByText("Welcome back,")).toBeNull();
+    await settled();
+    expect(screen.getByText("Bola")).toBeTruthy();
+    expect(screen.getByText("Welcome,")).toBeTruthy();
+  });
+});
+
+describe("a school's permission request", () => {
+  const asked = { id: "r1", schoolId: "s1", schoolName: "Hill College", scope: "progress", status: "pending" };
+  afterEach(() => { mockRequests = async () => []; });
+
+  it.each([
+    [{ userType: "js1" }], [{ userType: "senior_secondary", ssClass: "ss1" }], [{ userType: "jamb" }],
+    [{ userType: "student" }], [{ userType: "graduate", programmeName: "Law" }], [{ userType: "professional" }], [null],
+  ])("is on Home for %j, with the way to My School and no answer buttons", async (starting) => {
+    mockStarting = starting;
+    mockRequests = async () => [asked];
+    renderHome();
+    const notice = within(await screen.findByTestId("school-request-notice"));
+    expect(notice.getByText("Hill College has sent you a permission request.")).toBeTruthy();
+    expect(notice.getAllByRole("button")).toHaveLength(1);
+    fireEvent.press(notice.getByText("Open My School"));
+    expect(mockPush).toHaveBeenLastCalledWith("/(tabs)/settings/my-school");
+  });
+
+  it("is not looked up for a guest", async () => {
+    mockStarting = null;
+    mockUser = { id: "g1", username: "Guest", auth_provider: "guest" };
+    const look = jest.fn(async () => [asked]);
+    mockRequests = look;
+    renderHome();
+    await screen.findByText("Welcome to");
+    expect(look).not.toHaveBeenCalled();
+    expect(screen.queryByTestId("school-request-notice")).toBeNull();
+  });
+});
+
+it("does not greet a guest by the code the server gave them", async () => {
+  mockStarting = null;
+  mockUser = { id: "g1", username: "Guest_46ac3845", auth_provider: "guest" };
+  renderHome();
+  expect(await screen.findByText("Welcome to")).toBeTruthy();
+  expect(screen.queryByText(/Guest_/)).toBeNull();
 });
 
 describe("CareerHomeScreen stage-aware Home", () => {
@@ -158,20 +300,38 @@ describe("CareerHomeScreen stage-aware Home", () => {
     expect(screen.queryByText("Where your programme can take you")).toBeNull();
   });
 
-  it("every stage shows a Skills Matcher card that opens the student Skills Matcher", async () => {
-    for (const starting of [
-      { userType: "senior_secondary", ssClass: "ss1" },
-      { userType: "jamb" },
-      { userType: "student", programmeName: "Sociology" },
-    ]) {
-      mockStarting = starting;
-      mockPush.mockClear();
-      const { unmount } = renderHome();
-      await screen.findByTestId("stage-home");
-      fireEvent.press(screen.getByTestId("home-skills-matcher"));
-      expect(mockPush).toHaveBeenCalledWith("/(tabs)/explore/skills-matcher");
-      unmount();
-    }
+  const TILES = ["Explore programmes", "Fields and roles", "Skills Matcher", "Opportunities", "My World", "Profile"];
+  it.each([
+    ["ss1", { userType: "senior_secondary", ssClass: "ss1" }, ["Explore programmes", "Fields and roles", "Skills Matcher", "My World"]],
+    ["ss3", { userType: "ss3_secondary", ssClass: "ss3" }, ["Explore programmes", "Fields and roles", "Skills Matcher", "Opportunities", "My World"]],
+    ["jamb", { userType: "jamb" }, ["Explore programmes", "Fields and roles", "Skills Matcher", "Opportunities", "My World"]],
+    ["undergraduate", { userType: "student", programmeName: "Sociology" }, ["Explore programmes", "Fields and roles", "Skills Matcher", "Opportunities", "My World"]],
+    // Their Skills Matcher is the card in their own section, with its own words.
+    ["graduate", { userType: "graduate", programmeName: "Law" }, ["Explore programmes", "Fields and roles", "Opportunities", "My World"]],
+    ["professional", { userType: "professional" }, ["Fields and roles", "Opportunities", "My World"]],
+  ])("%s: what Explore next offers", async (who, starting, tiles) => {
+    mockStarting = starting;
+    renderHome();
+    await screen.findByText("Explore next");
+    const grid = within(screen.getByTestId("explore-next"));
+    expect(TILES.filter((title) => grid.queryByText(title))).toEqual(tiles);
+    fireEvent.press(grid.getByText("Fields and roles"));
+    expect(mockPush).toHaveBeenLastCalledWith("/(tabs)/explore/domains");
+    // One way in to the Skills Matcher, not two.
+    const matcher = screen.getAllByText("Skills Matcher");
+    expect(matcher).toHaveLength(1);
+    fireEvent.press(matcher[0]);
+    expect(mockPush).toHaveBeenLastCalledWith("/(tabs)/explore/skills-matcher");
+  });
+
+  it("a guest is offered nothing new that needs an account, and no Profile tile", async () => {
+    mockStarting = null;
+    mockUser = { id: "g1", username: "Guest", auth_provider: "guest" };
+    renderHome();
+    const grid = within(await screen.findByTestId("explore-next"));
+    expect(TILES.filter((title) => grid.queryByText(title))).toEqual(["Explore programmes", "Opportunities", "My World"]);
+    fireEvent.press(grid.getByText("Opportunities"));
+    expect(mockPush).toHaveBeenLastCalledWith("/(auth)/signup");
   });
 
   it("Home copy no longer mentions portfolio", async () => {
@@ -287,7 +447,7 @@ describe("CareerHomeScreen stage-aware Home", () => {
       mockStarting = { userType: "graduate", programmeName: "Law" };
       renderHome();
       await screen.findByTestId("graduate-programme-note");
-      expect(screen.getByTestId("graduate-programme-note").props.children).toMatch(/saved by name only/);
+      expect(screen.getByTestId("graduate-programme-note").props.children).toMatch(/added by name only/);
       expect(mockGetDomains).not.toHaveBeenCalled();
       expect(screen.queryByTestId("graduate-connections")).toBeNull();
     });
@@ -324,7 +484,7 @@ describe("CareerHomeScreen stage-aware Home", () => {
       };
       renderHome();
       await screen.findByTestId("graduate-programme-note");
-      expect(screen.getByTestId("graduate-programme-note").props.children).toMatch(/saved by name only/);
+      expect(screen.getByTestId("graduate-programme-note").props.children).toMatch(/added by name only/);
       expect(mockGetDomains).not.toHaveBeenCalled();
       expect(screen.queryByTestId("graduate-open-programme")).toBeNull();
       expect(screen.queryByText(/Medicine/)).toBeNull();
@@ -507,4 +667,22 @@ describe("CareerHomeScreen stage-aware Home", () => {
       expect(screen.getByText("Because you selected Biology")).toBeTruthy();
     });
   });
+});
+
+it("shows a padlock on My World to guests only: it opens for everyone else", async () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { Feather } = require("@expo/vector-icons");
+  const icons = () => screen.UNSAFE_getAllByType(Feather).map((node: any) => node.props.name);
+  mockStarting = null;
+  const view = renderHome();
+  await screen.findByText("My World");
+  expect(icons()).toContain("bookmark");
+  expect(icons()).not.toContain("lock");
+  view.unmount();
+  mockUser = { id: "g1", username: "Guest", auth_provider: "guest" };
+  renderHome();
+  await screen.findByText("My World");
+  expect(icons().filter((name: string) => name === "lock")).toHaveLength(2);
+  fireEvent.press(screen.getByText("My World"));
+  expect(mockPush).toHaveBeenCalledWith("/(auth)/signup");
 });

@@ -3,7 +3,7 @@ import { fireEvent, render, screen } from "@testing-library/react-native";
 import { ThemeProvider } from "@/theme";
 
 jest.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: { id: "u1", auth_provider: "email" } }) }));
-jest.mock("./Toast", () => ({ showToast: jest.fn() }));
+jest.mock("./Toast", () => ({ showToast: jest.fn(), clearToast: jest.fn() }));
 jest.mock("../../lib/careerData", () => ({
   careerData: {
     getSavedItems: jest.fn().mockResolvedValue({ status: "real", data: [] }),

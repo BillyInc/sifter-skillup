@@ -118,6 +118,45 @@ describe("LiveSubjectMultiSelect selected summary", () => {
   });
 });
 
+describe("LiveSubjectMultiSelect with a subject its list does not offer", () => {
+  const science = catalogue.filter((row) => row.streamTags.includes("science"));
+  const pick = ["Biology", "Mathematics", "Government"];
+  const show = (value: string[], onChange = jest.fn()) => ({
+    onChange,
+    ui: render(<LiveSubjectMultiSelect label="O-level subjects" value={value} onChange={onChange} stream="science" showSearch={false} minSelected={1} maxSelected={6} />),
+  });
+  beforeEach(() => { mockGetSubjects.mockReset(); });
+
+  it("shows it to be seen and removed, so everything that counts is visible", async () => {
+    mockGetSubjects.mockResolvedValue({ status: "real", data: science, meta: {} });
+    const { ui, onChange } = show(pick);
+    await waitFor(() => expect(ui.getByText("Also chosen, but not in the list below")).toBeTruthy());
+    const ticked = ui.getAllByRole("checkbox").filter((box) => (box.props.accessibilityState?.checked ?? box.props["aria-checked"]) === true).length;
+    const chips = ui.getAllByRole("button", { name: /^Remove / });
+    expect([ticked, chips.length]).toEqual([2, 1]);
+    expect(ui.getByText(`O-level subjects (${ticked + chips.length}/6)`)).toBeTruthy();
+    fireEvent.press(ui.getByRole("button", { name: "Remove Government" }));
+    expect(onChange).toHaveBeenCalledWith(["Biology", "Mathematics"]);
+  });
+
+  it("says nothing extra while the list loads, or when the list has them all", async () => {
+    let answer: (value: unknown) => void = () => undefined;
+    mockGetSubjects.mockReturnValue(new Promise((resolve) => { answer = resolve; }));
+    const { ui } = show(["biology"]);
+    await waitFor(() => expect(mockGetSubjects).toHaveBeenCalled());
+    expect(ui.queryByRole("button", { name: /^Remove / })).toBeNull();
+    await act(async () => { answer({ status: "real", data: science, meta: {} }); });
+    expect(ui.getByText("Biology")).toBeTruthy();
+    expect(ui.queryByRole("button", { name: /^Remove / })).toBeNull();
+  });
+
+  it("keeps the choices removable when the list could not be read", async () => {
+    mockGetSubjects.mockResolvedValue({ status: "error", data: null, meta: {} });
+    const { ui } = show(pick);
+    await waitFor(() => expect(ui.getAllByRole("button", { name: /^Remove / })).toHaveLength(3));
+  });
+});
+
 describe("LiveSubjectMultiSelect accessibility", () => {
   const renderGrid = (props: Record<string, unknown> = {}) => {
     const onChange = jest.fn();
@@ -294,5 +333,18 @@ describe("LiveSubjectMultiSelect compact chips", () => {
     expect(ui.getByText("O-level subjects (1/6)")).toBeTruthy();
     await waitFor(() => expect(ui.getByText("Outside your stream")).toBeTruthy());
     expect(ui.getByRole("button", { name: "Remove Christian Religious Studies" })).toBeTruthy();
+  });
+});
+
+describe("LiveSubjectMultiSelect with a list from the caller", () => {
+  it("fetches nothing and counts picks without a target", () => {
+    mockGetSubjects.mockReset();
+    const ui = render(
+      <LiveSubjectMultiSelect label="Art subjects" value={["History"]} onChange={jest.fn()} catalogue={catalogue.map((subject) => ({ ...subject, aliases: [] }))} countOnly minSelected={0} maxSelected={5} />,
+    );
+    expect(ui.getByRole("checkbox", { name: "Biology" })).toBeTruthy();
+    expect(ui.getByLabelText("Art subjects (1 picked)")).toBeTruthy();
+    expect(ui.getByText("1 subject picked")).toBeTruthy();
+    expect(mockGetSubjects).not.toHaveBeenCalled();
   });
 });

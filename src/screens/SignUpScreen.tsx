@@ -11,12 +11,15 @@ import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { useAuth } from "@/hooks/useAuth";
 import { API } from "@/lib/api";
 import { studentAccountApi } from "@/lib/provisioningData";
+import { CLAIM_SIGN_UP_NOTE, normaliseClaimCode, withClaimCode } from "@/lib/claimLink";
 import { useTheme, Spacing, FontSize, Brand, CompassFonts } from "@/theme";
 import { SifterButton } from "@/components/ui";
 import {
   AuthScaffold,
   AuthField,
   LegalFooter,
+  NOT_A_TAB_STOP,
+  submitOnEnter,
   ErrorNote,
   TermsModal,
   PrivacyModal,
@@ -156,10 +159,9 @@ export default function SignUpScreen() {
     const value = params.school_code;
     return (Array.isArray(value) ? value[0] : value) ?? "";
   });
-  const [claimCode, setClaimCode] = useState(() => {
-    const value = params.claim;
-    return (Array.isArray(value) ? value[0] : value) ?? "";
-  });
+  // From a school's login card. It stays in the address until it is used or cleared.
+  const linkClaim = normaliseClaimCode(params.claim);
+  const [claimCode, setClaimCode] = useState(linkClaim);
   const [confirmPassword, setConfirmPassword] = useState("");
   const [emailCode, setEmailCode] = useState("");
   const [codeSent, setCodeSent] = useState(false);
@@ -195,6 +197,16 @@ export default function SignUpScreen() {
       };
     }, []),
   );
+  // Leaving the page clears the form; the link's code is filled in again on return.
+  useFocusEffect(
+    useCallback(() => {
+      if (linkClaim) setClaimCode(linkClaim);
+    }, [linkClaim]),
+  );
+  const handleClaimChange = (value: string) => {
+    setClaimCode(value.toUpperCase());
+    if (!value.trim() && linkClaim) router.setParams({ claim: undefined });
+  };
 
   const handleEmailChange = (value: string) => {
     setEmail(value);
@@ -296,16 +308,18 @@ export default function SignUpScreen() {
       if (schoolCode.trim()) {
         try { await studentAccountApi.affiliate(schoolCode.trim()); } catch { /* can be linked later from onboarding */ }
       }
+      let unusedClaim = "";
       if (claimCode.trim()) {
         try {
           await studentAccountApi.claim({ code: claimCode.trim() });
         } catch {
-          // The account is already created. The student can retry the same
-          // code from My school without losing the new account.
+          // The account is already created. The code stays with the student
+          // through onboarding, which ends on My school to try it again.
+          unusedClaim = claimCode;
         }
       }
       if (needsOnboarding) {
-        router.replace("/(auth)/onboarding");
+        router.replace(withClaimCode("/(auth)/onboarding", unusedClaim) as any);
       }
     } catch (e: any) {
       setError(friendlySignupError(e, "We could not create your account. Please try again."));
@@ -314,11 +328,15 @@ export default function SignUpScreen() {
     }
   };
 
+  const submit = () => {
+    if (!busy) void (codeSent ? handleCreate() : handleSendCode());
+  };
+
   return (
     <AuthScaffold>
       <TouchableOpacity
         style={styles.back}
-        onPress={() => router.replace("/")}
+        onPress={() => router.replace(withClaimCode("/", claimCode) as any)}
         hitSlop={8}
       >
         <Text style={[styles.backText, { color: colors.accentRole.action }, CompassFonts.bodyBold]}>
@@ -326,9 +344,15 @@ export default function SignUpScreen() {
         </Text>
       </TouchableOpacity>
 
-      <Text style={[styles.title, { color: colors.textRole.primary }, CompassFonts.displayBold]}>
+      <Text accessibilityRole="header" style={[styles.title, { color: colors.textRole.primary }, CompassFonts.displayBold]}>
         {isDevAccount ? "Use a dev account" : "Create your account"}
       </Text>
+
+      {linkClaim && normaliseClaimCode(claimCode) === linkClaim ? (
+        <Text style={[{ color: colors.textRole.secondary, fontSize: FontSize.sm, lineHeight: FontSize.sm * 1.5 }, CompassFonts.body]}>
+          {CLAIM_SIGN_UP_NOTE}
+        </Text>
+      ) : null}
 
       <ErrorNote message={error} />
 
@@ -363,6 +387,7 @@ export default function SignUpScreen() {
             value={firstName}
             onChangeText={setFirstName}
             autoFocus
+            onSubmit={submit}
           />
         </View>
         <View style={{ flex: 1 }}>
@@ -370,6 +395,7 @@ export default function SignUpScreen() {
             label="Last name"
             value={lastName}
             onChangeText={setLastName}
+            onSubmit={submit}
           />
         </View>
       </View>
@@ -378,12 +404,14 @@ export default function SignUpScreen() {
         label="Middle name (optional)"
         value={middleName}
         onChangeText={setMiddleName}
+        onSubmit={submit}
       />
 
       <AuthField
         label="Name to show (optional)"
         value={displayName}
         onChangeText={setDisplayName}
+        onSubmit={submit}
       />
       <Text style={{ color: colors.textRole.muted, fontSize: FontSize.xs, lineHeight: 17 }}>
         This is the name you will see in the app. It is not your legal name, so you can use a nickname or just your first name. Do not use an email address or phone number. You can skip this and change it later in Settings.
@@ -399,6 +427,7 @@ export default function SignUpScreen() {
               placeholder="DD/MM/YYYY"
               placeholderTextColor={colors.textRole.placeholder}
               keyboardType="numbers-and-punctuation"
+              {...submitOnEnter(submit)}
               style={[styles.dateInput, { color: colors.textRole.primary, backgroundColor: colors.surface.subtle, borderColor: colors.borderRole.subtle }, CompassFonts.body]}
             />
             {dateOfBirth ? (
@@ -407,6 +436,7 @@ export default function SignUpScreen() {
                 style={styles.dateClearButton}
                 accessibilityRole="button"
                 accessibilityLabel="Clear date of birth"
+                {...NOT_A_TAB_STOP}
               >
                 <Text style={[styles.dateClearText, { color: colors.textRole.muted }]}>Clear</Text>
               </TouchableOpacity>
@@ -429,6 +459,7 @@ export default function SignUpScreen() {
         keyboardType="email-address"
         placeholder="you@example.com"
         autoComplete="off"
+        onSubmit={submit}
       />
       <AuthField
         label="Password"
@@ -438,6 +469,7 @@ export default function SignUpScreen() {
         placeholder="********"
         hint="At least 8 characters"
         autoComplete="new-password"
+        onSubmit={submit}
       />
       <AuthField
         label="Confirm password"
@@ -446,6 +478,7 @@ export default function SignUpScreen() {
         secure
         placeholder="********"
         autoComplete="new-password"
+        onSubmit={submit}
       />
       <AuthField
         label="School code (optional)"
@@ -453,13 +486,15 @@ export default function SignUpScreen() {
          onChangeText={(value) => setSchoolCode(value.toUpperCase())}
          placeholder="SCHOOL-XXXXXXXX"
          hint="You can also add this during onboarding."
+        onSubmit={submit}
       />
       <AuthField
         label="Student claim code (optional)"
         value={claimCode}
-        onChangeText={(value) => setClaimCode(value.toUpperCase())}
+        onChangeText={handleClaimChange}
         placeholder="SCHOOL-SS1-XXXXXXXX"
         hint="Use this if your school already created your student account."
+        onSubmit={submit}
       />
       {passwordMismatch ? (
         <Text style={[styles.inlineError, { color: colors.accentRole.danger }, CompassFonts.bodyMedium]}>
@@ -474,13 +509,15 @@ export default function SignUpScreen() {
           onChangeText={setEmailCode}
           keyboardType="number-pad"
           placeholder="123456"
+          autoFocus
           hint={devCode ? `Development code: ${devCode} or 000000` : "Enter the 6-digit code sent to your email"}
+          onSubmit={submit}
         />
       ) : null}
 
       <SifterButton
         label={codeSent ? (isDevAccount ? "Use dev account ->" : "Verify & create account ->") : "Send email code ->"}
-        onPress={codeSent ? handleCreate : handleSendCode}
+        onPress={submit}
         loading={busy}
         variant="track"
         color={Brand.primary}
@@ -493,7 +530,7 @@ export default function SignUpScreen() {
         <Text style={[styles.muted, { color: colors.textRole.muted }, CompassFonts.body]}>
           Already have an account?
         </Text>
-        <TouchableOpacity onPress={() => router.replace("/(auth)/sign-in")} hitSlop={8}>
+        <TouchableOpacity onPress={() => router.replace(withClaimCode("/(auth)/sign-in", claimCode) as any)} hitSlop={8}>
           <Text style={[styles.link, { color: colors.accentRole.action }, CompassFonts.bodyBold]}>
             Sign in
           </Text>

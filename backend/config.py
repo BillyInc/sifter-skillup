@@ -288,6 +288,17 @@ class Settings:
     # what is now bounded.
     LEVEL_REPLAY_XP: int       = 50
     STREAK_BONUS: list         = [100, 200, 300, 500, 750, 1000, 1500]
+    # Daily streaks are paused until the training platform is ready. While off,
+    # opening the app or signing in on following days pays nothing and changes no
+    # streak; stored streaks, points and badges stay as they are. The app side is
+    # EXPO_PUBLIC_LEARNING_GAME_ENABLED: turn both on together.
+    # Streak bonuses are points, so they are paid only when POINTS_ENABLED is on too.
+    STREAKS_ENABLED: bool = os.getenv("STREAKS_ENABLED", "false").strip().lower() in ("1", "true", "yes")
+
+    # All points are paused until the training platform is ready (services/points.py).
+    # While off, every award is 0 and new accounts start at 0; levels, lessons,
+    # shares, referrals and offline items are still accepted and stored.
+    POINTS_ENABLED: bool = os.getenv("POINTS_ENABLED", "false").strip().lower() in ("1", "true", "yes")
 
     # ── Withdrawal limits ─────────────────────────────────────
     MIN_WITHDRAWAL: int            = 5000

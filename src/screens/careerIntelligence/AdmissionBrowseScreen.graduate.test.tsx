@@ -14,7 +14,7 @@ jest.mock("@react-native-async-storage/async-storage", () => ({
   default: { getItem: async () => null, setItem: async () => undefined, removeItem: async () => undefined },
 }));
 jest.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: { id: "u1" } }) }));
-jest.mock("@/lib/startingPoint", () => ({ getStartingPoint: jest.fn(async () => null) }));
+jest.mock("@/lib/startingPoint", () => ({ getStartingPoint: jest.fn(async () => null), readStartingPoint: jest.fn(async () => ({ profile: null, answered: true })) }));
 jest.mock("@/lib/careerData", () => ({
   careerData: {
     searchAdmissionSchools: jest.fn(async () => ({ status: "real", data: [], meta: {} })),
@@ -48,13 +48,26 @@ describe("graduate in the admission browser", () => {
   it("lands in school mode for a university link, with graduate wording and no Subjects tab", async () => {
     await open({ mode: "school", school_id: "U1", user_type: "graduate" });
     expect(screen.getByText("UNIVERSITY PROGRAMMES")).toBeTruthy();
-    expect(screen.getByText("Programmes at your university")).toBeTruthy();
+    expect(screen.getByRole("header", { name: "Programmes at your university" })).toBeTruthy();
     expect(screen.getByText(/choose the programme you completed/)).toBeTruthy();
     expect(screen.getByText(/This is not an admission step/)).toBeTruthy();
     expect(screen.queryByText("Subjects")).toBeNull();
     expect(screen.queryByText(/UTME|O-level|subject plan|PROGRAMME DISCOVERY/i)).toBeNull();
     // The linked university's own programme list is what is requested.
     expect((careerData.getSchoolProgrammes as jest.Mock).mock.calls.map((c) => c[0])).toContain("U1");
+  });
+
+  const offer = (schoolId: string, more: object) => ({ schoolId, schoolName: "Short", jambProgrammeId: "j1", jambName: "Law", ...more });
+  it.each([
+    ["the link's name", "Test University", [offer("U1", { officialName: "Another" })], "Test University"],
+    ["the approved name in its own list", undefined, [offer("U2", { officialName: "Wrong" }), offer("U1", { officialName: "The University" })], "The University"],
+    ["the stored name when there is no approved one", undefined, [offer("U1", {})], "Short"],
+    ["that there is none", undefined, [], "Name not available"],
+  ])("names the university of the link: %s", async (_name, school_name, data, shown) => {
+    (careerData.getSchoolProgrammes as jest.Mock).mockResolvedValueOnce({ status: "real", data, meta: {} });
+    await open({ mode: "school", school_id: "U1", user_type: "graduate", ...(school_name ? { school_name } : {}) });
+    expect(screen.getByText(shown)).toBeTruthy();
+    expect(screen.queryByText("Selected university")).toBeNull();
   });
 
   it("ignores mode=subjects for a graduate and shows the programme lookup", async () => {

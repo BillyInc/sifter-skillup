@@ -36,6 +36,7 @@ import {
   Shadow, AnimPreset, Brand,
 } from '../../theme';
 import { readableOn } from '../../theme/contrast';
+import { streaksEnabled } from '../../lib/streaks';
 import { TOUCH_TARGET_MIN } from '../../theme/touchTarget';
 
 // Re-exported so existing `import { TOUCH_TARGET_MIN } from '@/components/ui'` keeps working.
@@ -76,6 +77,7 @@ export function SifterCard({
     return (
       <Animated.View style={[cardStyle, style, { transform: [{ scale }] }]}>
         <TouchableOpacity
+          accessibilityRole="button"
           onPress={onPress}
           onPressIn={onPressIn}
           onPressOut={onPressOut}
@@ -101,13 +103,15 @@ export function SifterCard({
 interface PressableCardProps {
   children: ReactNode;
   onPress: () => void;
+  /** A second action (Save) beside the card's button, never inside it. */
+  aside?: ReactNode;
   style?: StyleProp<ViewStyle>;
   glowColor?: string;
   disabled?: boolean;
 }
 
 export function PressableCard({
-  children, onPress, style, glowColor, disabled,
+  children, onPress, aside, style, glowColor, disabled,
 }: PressableCardProps) {
   const { colors } = useTheme();
   const scale   = useRef(new Animated.Value(1)).current;
@@ -140,9 +144,11 @@ export function PressableCard({
         transform: [{ scale }],
         overflow: 'hidden',
       },
+      aside ? { flexDirection: 'row', alignItems: 'center' } : null,
       style,
     ]}>
       <TouchableOpacity
+        accessibilityRole="button"
         onPress={onPress}
         onPressIn={onPressIn}
         onPressOut={onPressOut}
@@ -152,6 +158,7 @@ export function PressableCard({
       >
         {children}
       </TouchableOpacity>
+      {aside}
     </Animated.View>
   );
 }
@@ -215,7 +222,8 @@ export function SifterButton({
     : variant === 'track'     ? readableOn(bg, colors.accentRole.onFill, Brand.onPrimary)
     : colors.accentRole.onFill;
 
-  const fontSize = size === 'sm' ? FontSize.sm : size === 'lg' ? FontSize.lg : FontSize.md;
+  // 'sm' is narrower (padding), not smaller type: FontSize.sm is 11px, too small for a button label.
+  const fontSize = size === 'lg' ? FontSize.lg : FontSize.md;
 
   return (
     <Animated.View style={[
@@ -528,7 +536,7 @@ export function SectionHeader({ title, icon, action, style }: SectionHeaderProps
         </Text>
       </View>
       {action && (
-        <TouchableOpacity onPress={action.onPress} activeOpacity={0.7}>
+        <TouchableOpacity accessibilityRole="button" onPress={action.onPress} activeOpacity={0.7}>
           <Text style={{
             fontSize: FontSize.sm,
             fontWeight: FontWeight.bold,
@@ -600,7 +608,7 @@ export function Tag({ label, color, onPress, active, style }: TagProps) {
     </View>
   );
 
-  if (onPress) return <TouchableOpacity onPress={onPress} activeOpacity={0.7}>{inner}</TouchableOpacity>;
+  if (onPress) return <TouchableOpacity accessibilityRole="button" onPress={onPress} activeOpacity={0.7}>{inner}</TouchableOpacity>;
   return inner;
 }
 
@@ -834,7 +842,11 @@ interface StreakBadgeProps {
   style?: StyleProp<ViewStyle>;
 }
 
-export function StreakBadge({ streak, atRisk, style }: StreakBadgeProps) {
+export function StreakBadge(props: StreakBadgeProps) {
+  return streaksEnabled() ? <ActiveStreakBadge {...props} /> : null;
+}
+
+function ActiveStreakBadge({ streak, atRisk, style }: StreakBadgeProps) {
   const { colors } = useTheme();
   const shakeAnim  = useRef(new Animated.Value(0)).current;
   const scaleAnim  = useRef(new Animated.Value(1)).current;

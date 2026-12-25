@@ -8,6 +8,7 @@ let mockUser: { id: string; auth_provider?: string } | null = { id: "u1", auth_p
  */
 let mockParams: Record<string, string> = {};
 jest.mock("expo-router", () => ({
+  useFocusEffect: (run: () => void) => jest.requireActual("react").useEffect(run, [run]),
   useLocalSearchParams: () => mockParams,
   usePathname: () => "/explore/programme/jamb-1",
   useRouter: () => ({ push: jest.fn(), replace: jest.fn(), back: jest.fn(), canGoBack: () => false }),

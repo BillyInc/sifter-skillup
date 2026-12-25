@@ -3,11 +3,13 @@
  * (the app-shell dock, or the scaffold's viewport overlay) re-renders ONLY when
  * the screen registers a new renderer, as the real providers do; so the screen
  * must re-register when the tray's status changes. Adding the programme saves
- * the guidance path: the tray first says "Saving to My World…", then the saved
+ * the guidance path: the tray first says "Adding to your learning plan…", then the saved
  * message. The tray renders unmocked.
  */
 let mockParams: Record<string, string> = {};
+jest.mock("react-native/Libraries/Utilities/useWindowDimensions", () => ({ __esModule: true, default: () => ({ width: 1280, height: 900, scale: 1, fontScale: 1 }) }));
 jest.mock("expo-router", () => ({
+  useFocusEffect: (run: () => void) => jest.requireActual("react").useEffect(run, [run]),
   useLocalSearchParams: () => mockParams,
   usePathname: () => "/explore/programme/jamb-1",
   useRouter: () => ({ push: jest.fn(), replace: jest.fn(), back: jest.fn(), canGoBack: () => false }),
@@ -105,17 +107,15 @@ describe.each([
     await flush();
     const registrationsBefore = mockRegistrations;
     fireEvent.press(screen.getByRole("checkbox", { name: "Select Sociology programme" }));
-    // First the tray shows its own "added" notice (it outranks the "Saving to
-    // My World…" status line while the save is in flight)...
+    // While the save is in flight the tray says that, not its own "Added"...
     const host = () => within(screen.getByTestId("tray-host"));
-    expect(host().queryByText("Added to your learning plan.")).toBeTruthy();
-    expect(host().queryByText("Sociology saved to My World.")).toBeNull();
+    expect(host().queryByText("Adding to your learning plan…")).toBeTruthy();
+    expect(host().queryByText("Sociology added to your learning plan.")).toBeNull();
     // ...then the async save finishes and replaces it.
     await flush();
     expect(host().queryAllByTestId("guided-learning-tray").length).toBeGreaterThan(0);
-    expect(host().queryByText("Sociology saved to My World.")).toBeTruthy();
-    expect(host().queryByText("Added to your learning plan.")).toBeNull();
-    expect(host().queryByText("Saving to My World…")).toBeNull();
+    expect(host().queryByText("Sociology added to your learning plan.")).toBeTruthy();
+    expect(host().queryByText("Adding to your learning plan…")).toBeNull();
     // The press batches selection, mode and "Saving…" into one registration and the
     // saved status adds one more; each
     // distinct status registers at most once (no loop).

@@ -38,10 +38,65 @@
     "why": "#405: route-change focus management must never steal focus from an open dialog"
   },
   {
+    "file": "app.json",
+    "contains": "\"sitemap\": false",
+    "why": "#428: Expo Router's generated /_sitemap page stays off the public website"
+  },
+  {
+    "file": "app/+not-found.tsx",
+    "contains": "@/screens/NotFoundScreen",
+    "why": "#428: an unknown address shows our own not-found page"
+  },
+  {
+    "file": "app/_layout.tsx",
+    "contains": "<AppErrorBoundary>",
+    "why": "#428: a crash shows the plain error screen, never the raw error"
+  },
+  {
+    "file": "app/merchandise/index.tsx",
+    "contains": "featureFlags.learningGameEnabled",
+    "why": "#428: the demo shop stays closed while the learning game is off"
+  },
+  {
+    "file": "app/(tabs)/explore/pathways/entrepreneurship.tsx",
+    "contains": "EntrepreneurshipPathwayScreen",
+    "why": "#430: Build opens the honest build ideas page, not the removed pathway template"
+  },
+  {
+    "file": "app/_layout.tsx",
+    "contains": "<WebRouteFocus />",
+    "why": "#431: a route change on the website moves keyboard focus to the new page"
+  },
+  {
+    "file": "app/(tabs)/_layout.tsx",
+    "contains": "<TabPage>{children}</TabPage>",
+    "why": "#431: tabs the visitor has left stay out of the Tab order"
+  },
+  {
+    "file": "app/(auth)/_layout.tsx",
+    "contains": "<WebMainRegion>",
+    "why": "#431: sign-in and setup keep a main region for the skip link and focus"
+  },
+  {
+    "file": "src/screens/MyWorldScreen.tsx",
+    "contains": "useD078Runtime(",
+    "why": "#432: My World asks for the 26 MB D078 data only when a saved plan needs it"
+  },
+  {
+    "file": "app/(tabs)/_layout.tsx",
+    "contains": "\"fullHistory\"",
+    "why": "browser Back from a page opened in My World returns to My World, not to the first tab"
+  },
+  {
     "file": "web/src/WebApp.tsx",
     "contains": "focusContentWhenReady",
     "minCount": 1,
     "why": "#405: the web shell must still import and call route focus management"
+  },
+  {
+    "file": "web/src/adminRouteGate.ts",
+    "contains": "if (isRetiredPath(path)) return",
+    "why": "Web closes the retired learning and referral pages (demo news, salary ranges, reward promises), as native does"
   },
   {
     "file": "backend/routes/provisioning_routes.py",
@@ -69,9 +124,642 @@
     "why": "JS user types stay behind their feature flag until the migration is live"
   },
   {
+    "file": "src/lib/careerCache.ts",
+    "contains": "if (!mayReplace(op, saved.data)) {",
+    "why": "#417: a path saved offline must not overwrite one that was changed elsewhere since"
+  },
+  {
+    "file": "src/screens/careerIntelligence/GuidedFieldSelectionScreen.tsx",
+    "contains": "withPageChanges(path, base, nextPath), stored)",
+    "why": "#417: after a path is set aside or changed elsewhere, an open page must not save its old copy over the account's"
+  },
+  {
+    "file": "src/screens/careerIntelligence/D078MethodAwareJourney.tsx",
+    "contains": "if (made <= page.saved || (triedRef.current.changes === page",
+    "why": "#448: opening, viewing or printing a saved route must not write it again or push the current route out, and an undo that gives an older version must still be saved"
+  },
+  {
+    "file": "src/screens/careerIntelligence/D078MethodAwareJourney.tsx",
+    "contains": "      onSaved(routeStackState);",
+    "why": "a reload after a saved change must show that change, not the older choices the address had"
+  },
+  {
+    "file": "src/lib/guidanceSave.ts",
+    "contains": "getGuidancePath({ fresh: true",
+    "why": "every route save starts from an uncached read; saving after a failed or cached read empties or overwrites the route"
+  },
+  {
     "file": "backend/tests/test_career_resource_visibility.py",
     "contains": "dataState",
     "minCount": 2,
     "why": "#175: fixtures must carry dataState or every row is filtered"
+  },
+  {
+    "file": "backend/routes/career_routes.py",
+    "regex": "is_plan_type\\(|_refuse_plan_row\\(current_user",
+    "minCount": 6,
+    "why": "saved career plans share user_notes: the notes endpoints must hide and refuse plan rows"
+  },
+  {
+    "file": "backend/routes/plans_routes.py",
+    "contains": "target[\"areaId\"] != found[\"areaId\"]",
+    "why": "a saved plan may only store a role's area after it is confirmed to be in the role's field"
+  },
+  {
+    "file": "src/lib/sessionLifecycle.ts",
+    "contains": "await clearTextOnSessionExpiry()",
+    "why": "shared computers: an expired session must remove student names and guardian details typed by an admin, and a JS student's own text"
+  },
+  {
+    "file": "src/hooks/useBrowserSessionWatch.ts",
+    "contains": "if (!signedOutOnPurpose || (await hasPreserveLocalState())) {",
+    "why": "shared computers: a page restored with browser Back after a session expired must not delete the author's unsent notes"
+  },
+  {
+    "file": "src/lib/sessionLifecycle.ts",
+    "contains": "await clearGuestUserData(guestId)",
+    "why": "shared computers: ending a guest session must not delete another learner's unsent writes"
+  },
+  {
+    "file": "src/lib/localUserState.ts",
+    "regex": "clearAccountKeys\\((userId|null)\\)",
+    "minCount": 2,
+    "why": "shared computers: another account signing in, and a full sign-out, must remove every other account's drafts"
+  },
+  {
+    "file": "src/screens/admin/AdminShell.tsx",
+    "contains": "import \"@/styles/sharedWebStyles\";",
+    "why": "the deployed Expo web export has no other stylesheet; without this import the admin side is unstyled"
+  },
+  {
+    "file": "public/index.html",
+    "contains": "#root .web-admin-shell {",
+    "why": "body scrolling is off in the Expo web export, so the admin shell must be its own scroll container"
+  },
+  {
+    "file": "public/index.html",
+    "contains": "#root div:has(.web-admin-shell)",
+    "why": "without the print release an admin page prints its first sheet only and cuts off the rest"
+  },
+  {
+    "file": "app/(auth)/_layout.tsx",
+    "contains": "redirectHref = isExplicitAuthRoute ? null : \"/(tabs)/explore\";",
+    "why": "guests are created with onboarding completed; without this rule every guest sign-up and sign-in button returns to Explore"
+  },
+  {
+    "file": "src/lib/d078RuntimeAccess.web.ts",
+    "contains": "import(\"./d078Runtime\")",
+    "minCount": 1,
+    "why": "the 26 MB D078 data stays out of the website's first download; src/lib/d078FirstLoad.test.ts checks the import graph"
+  },
+  {
+    "file": "src/components/careerIntelligence/DetailScaffold.tsx",
+    "contains": "label: string | undefined };",
+    "why": "every detail page must pass the real name when saving, or My World shows an internal code"
+  },
+  {
+    "file": "backend/routes/provisioning_routes.py",
+    "contains": "guidance_path.merge_checkpoint(",
+    "why": "the admin autosave of unfinished guidance must not wipe a student's saved route and versions"
+  },
+  {
+    "file": "backend/routes/student_pipeline_routes.py",
+    "contains": "guidance_path.write_path(",
+    "minCount": 2,
+    "why": "guidance path saves and deletes merge and check updated_at, so routes are not lost"
+  },
+  {
+    "file": "app/_layout.tsx",
+    "contains": "<WebHistoryKeepsApp />",
+    "why": "without it browser Forward, and Back or Forward after a refresh, mounts the whole website again and loses typed text and unsaved plan drafts"
+  },
+  {
+    "file": "app/_layout.tsx",
+    "contains": "<OnePersonsPages>{children}</OnePersonsPages>",
+    "why": "pages stay open through Back and Forward, so without it the next person who signs in in the same tab sees what the last one typed"
+  },
+  {
+    "file": "index.js",
+    "regex": "\\Aimport \"\\./src/lib/tabPerson\";\\nimport \"expo-router/entry\";",
+    "why": "must run before the router reads the address, or a refresh shows the next person the last one's claim code or search"
+  },
+  {
+    "file": "package.json",
+    "contains": "\"main\": \"index.js\"",
+    "why": "with expo-router/entry as the main file, src/lib/tabPerson.ts runs after the router has read the address"
+  },
+  {
+    "file": "src/hooks/useAuth.tsx",
+    "contains": "setTabPerson(next?.id ?? null);",
+    "why": "tells the tab who is here, so the next account is not handed a claim code or search left in the browser history"
+  },
+  {
+    "file": "src/lib/educatorProfile.ts",
+    "contains": "/api/institutions/me/team",
+    "why": "fix/admin-organisation-type: the admin organisation type comes from the server, never only from this device"
+  },
+  {
+    "file": "app/(admin)/_layout.tsx",
+    "contains": "<AdminOrganizationPage>{children}</AdminOrganizationPage>",
+    "why": "fix/admin-organisation-type: no admin page may render before the organisation type is confirmed"
+  },
+  {
+    "file": "backend/routes/provisioning_routes.py",
+    "contains": "and _member_role(current_user, school_id) in PROVISIONING_WRITE_ROLES",
+    "why": "fix/admin-organisation-type: a read-only seat must not receive JS1-JS3 roster rows"
+  },
+  {
+    "file": "backend/routes/institutions_routes.py",
+    "contains": "member = _membership_for_user(current_user, strict=True)",
+    "why": "fix/admin-organisation-type: a failed read of the seat is a 503, never 'no organisation'"
+  },
+  {
+    "file": "backend/routes/institutions_routes.py",
+    "contains": "org = _org_from_school(school_id, strict=True)",
+    "why": "fix/admin-organisation-type: a failed read of the school is a 503, never 'no organisation'"
+  },
+  {
+    "file": "backend/routes/provisioning_routes.py",
+    "contains": "rows = _without_js_candidates(rows)",
+    "why": "fix/admin-organisation-type: merge candidates follow the roster's JS1-JS3 rule"
+  },
+  {
+    "file": "src/components/admin/AdminOrganizationGate.tsx",
+    "contains": "Start anonymous guidance",
+    "why": "fix/admin-organisation-type: an owner whose claim is waiting can still run anonymous guidance"
+  },
+  {
+    "file": "src/lib/guidanceSave.ts",
+    "contains": "function mergePlan(",
+    "why": "#449: a saved plan is merged choice by choice with what the account holds"
+  },
+  {
+    "file": "src/screens/careerIntelligence/d078RouteChanges.ts",
+    "contains": "export function useSavedAddress(",
+    "why": "#449: the address follows the route once the account has it"
+  },
+  {
+    "file": "backend/routes/provisioning_routes.py",
+    "contains": "not js_allowed and _js_student_ids(",
+    "why": "#450: guidance of JS1-JS3 students opens for confirmed secondary schools only"
+  },
+  {
+    "file": "backend/services/provisioning_reconcile.py",
+    "contains": "def _with_recorded_stage(",
+    "why": "#450: a claimed card keeps the stage the school recorded, and the stage the student gave comes first"
+  },
+  {
+    "file": "public/index.html",
+    "contains": "first-load-wait",
+    "why": "#451: the first page load shows a message while the app arrives"
+  },
+  {
+    "file": "src/screens/auth/authShared.tsx",
+    "contains": "export function submitOnEnter(",
+    "why": "#451: Enter submits the sign-in and sign-up forms"
+  },
+  {
+    "file": "src/screens/admin/StudentProvisioningScreen.tsx",
+    "contains": "async function documentFailure(",
+    "why": "#452: a claim card or report that does not open says why"
+  },
+  {
+    "file": "src/lib/savedAnswers.ts",
+    "contains": "export async function loadSavedAnswers(",
+    "why": "#453: updating a starting point opens with the saved answers"
+  },
+  {
+    "file": "src/components/onboarding/SavedAnswersNotice.tsx",
+    "contains": "export function SavedAnswersNotice(",
+    "why": "#453: the setup forms name the answers that the next form does not use"
+  },
+  {
+    "file": "src/components/home/WorkspaceReturnCard.tsx",
+    "contains": "export function WorkspaceReturnCard(",
+    "why": "#454: organisation accounts have a way back to their workspace from Home"
+  },
+  {
+    "file": "src/lib/sharedLink.ts",
+    "contains": "export const useSharedLink",
+    "why": "#454: a shared link opens after sign-in"
+  },
+  {
+    "file": "src/lib/d078SnapshotShape.ts",
+    "contains": "export function isSplitD078Snapshot(",
+    "why": "#455: My World shows a Social Sciences route once, under its programme"
+  },
+  {
+    "file": "src/lib/guidanceRouteContext.ts",
+    "contains": "export function isFocusedGuidanceHref(",
+    "why": "#456: administrators can leave focused guidance"
+  },
+  {
+    "file": "src/hooks/useVisibleStudentName.ts",
+    "contains": "(row) => row.visible && row.userId === studentId",
+    "why": "#456: guidance names a student only when the roster shows that student"
+  },
+  {
+    "file": "src/lib/careerCache.ts",
+    "contains": "function savedItemSettled(",
+    "why": "#457: the saved list shows what the account holds now"
+  },
+  {
+    "file": "src/screens/MyWorldScreen.tsx",
+    "contains": "notSavedYet(item) ??",
+    "why": "#457: My World marks items that the account does not have yet"
+  },
+  {
+    "file": "src/lib/subjectEdit.ts",
+    "contains": "export async function saveSubjects(",
+    "why": "#458: subjects chosen on the admission page are kept in the account"
+  },
+  {
+    "file": "src/screens/careerIntelligence/GuidedFieldSelectionScreen.tsx",
+    "contains": "Your review is not saved yet.",
+    "why": "#459: the guidance page says when a review is not saved yet"
+  },
+  {
+    "file": "src/lib/guidanceSave.ts",
+    "contains": "focusKey",
+    "why": "#459: a guidance save keeps the choice that was in focus"
+  },
+  {
+    "file": "backend/services/guidance_report.py",
+    "contains": "\"recordedStage\"",
+    "why": "#460: the report names the stage the school recorded"
+  },
+  {
+    "file": "src/lib/kpiDenominators.ts",
+    "contains": "A field mix is never shown for fewer than",
+    "why": "#460: the dashboard states when it shows a field mix"
+  },
+  {
+    "file": "backend/routes/class_subjects_routes.py",
+    "contains": "if not prov._sees_js_students(current_user, school_id):",
+    "why": "#461: class subjects belong to secondary school seats that manage students"
+  },
+  {
+    "file": "backend/main.py",
+    "contains": "app.include_router(class_subjects_router)",
+    "why": "#461: the class subjects endpoints are served"
+  },
+  {
+    "file": "backend/routes/institutions_routes.py",
+    "contains": "def _require_joining_ready(",
+    "why": "#462: invited staff join with their email invitation"
+  },
+  {
+    "file": "src/components/onboarding/InvitationJoin.tsx",
+    "contains": "API.saveToken",
+    "why": "#462: a person who joined by invitation continues into the workspace"
+  },
+  {
+    "file": "backend/services/class_comparison.py",
+    "contains": "if not list_complete:",
+    "why": "#463: a class comparison says when the school list is not complete"
+  },
+  {
+    "file": "app/(tabs)/explore/programme/[id].tsx",
+    "contains": "useRecordOpenedProgramme(",
+    "why": "#463: opened programmes are offered for the class comparison"
+  },
+  {
+    "file": "src/lib/olevelGrades.ts",
+    "contains": "export function removedGradesNotice(",
+    "why": "#464: grades that saving would remove are named first"
+  },
+  {
+    "file": "src/screens/onboarding/AccountTypeGate.tsx",
+    "contains": "ADMIN_NO_STARTING_POINT",
+    "why": "#464: the setup page tells organisation accounts that starting points are for students"
+  },
+  {
+    "file": "src/lib/jsUniversityStep.ts",
+    "contains": "canCompareUniversities",
+    "why": "#465: the university step for JS students compares only what the record supports"
+  },
+  {
+    "file": "src/lib/searchResults.ts",
+    "contains": "export function hidesUniversities(",
+    "why": "#465: JS students meet universities from an opened programme"
+  },
+  {
+    "file": "backend/services/privy_starknet.py",
+    "contains": "_is_confirmed(account)",
+    "why": "#466: a sign-in account is matched by the address the provider confirms"
+  },
+  {
+    "file": "backend/auth.py",
+    "contains": "_TELEGRAM_BOT_TOKEN.fullmatch",
+    "why": "#466: Telegram sign-in needs a configured bot"
+  },
+  {
+    "file": "src/lib/careerCache.ts",
+    "contains": "export async function unsentWork(",
+    "why": "#467: sign-out names the changes that the account has not confirmed"
+  },
+  {
+    "file": "src/screens/CareerProfileScreen.tsx",
+    "contains": "useSignOutWarning(",
+    "why": "#467: the profile page asks before signing out with unsent changes"
+  },
+  {
+    "file": "src/screens/MySchoolScreen.tsx",
+    "contains": "WHAT_JS_SHARING_SHOWS",
+    "why": "sharing text for a JS student names the student list line, not the saved path or report"
+  },
+  {
+    "file": "src/screens/careerIntelligence/AdmissionBrowseScreen.tsx",
+    "contains": "gradesForLearner",
+    "why": "grades typed while guiding a student stay out of the signed-in account"
+  },
+  {
+    "file": "backend/services/provisioning_reconcile.py",
+    "contains": "def _keeps_js_stage(",
+    "why": "a recorded JS stage is changed by a secondary school only"
+  },
+  {
+    "file": "src/screens/CareerProfileScreen.tsx",
+    "contains": "organisationPlace",
+    "why": "the profile offers a starting point to someone with no place in an organisation"
+  },
+  {
+    "file": "backend/database.py",
+    "contains": "def require_saved(",
+    "why": "a write that changed no row is not reported as saved"
+  },
+  {
+    "file": "backend/main.py",
+    "contains": "_with_server_settings(",
+    "why": "a profile update keeps the settings only the server records"
+  },
+  {
+    "file": "backend/tests/test_own_rows_server_client.py",
+    "contains": "class _Client",
+    "why": "own rows go through the server client, limited to the signed-in person"
+  },
+  {
+    "file": "backend/services/streaks.py",
+    "contains": "return settings.STREAKS_ENABLED is True",
+    "why": "daily streaks and their points stay paused until the server setting is turned on"
+  },
+  {
+    "file": "src/lib/streaks.ts",
+    "contains": "return featureFlags.learningGameEnabled === true;",
+    "why": "the app shows, records and queues no streak while the learning game is off"
+  },
+  {
+    "file": "backend/data_files.py",
+    "contains": "def read_json(",
+    "why": "run-time data files are read packed or plain, beside or inside the backend folder"
+  },
+  {
+    "file": "backend/d078_guided_areas.py",
+    "contains": "def d078_role_label_matches(",
+    "why": "a D078 role is known by its key, not its wording"
+  },
+  {
+    "file": "backend/routes/career_routes.py",
+    "contains": "item_type=payload.get(\"itemType\")",
+    "why": "skills can be posted as well as asked for by address"
+  },
+  {
+    "file": "backend/routes/provisioning_routes.py",
+    "contains": "def _starting_point_classes(",
+    "why": "the school list shows the stage a student recorded"
+  },
+  {
+    "file": "backend/routes/institutions_routes.py",
+    "contains": "_EMAIL_ADDRESS.fullmatch(",
+    "why": "an invitation needs one valid email address"
+  },
+  {
+    "file": "backend/routes/learning_analytics_routes.py",
+    "contains": "\"staff_account\"",
+    "why": "choices staff make while guiding are not a learner's interest"
+  },
+  {
+    "file": "backend/services/report_gen.py",
+    "contains": "def _context_rows(",
+    "why": "the printed report uses words and only rows with a value"
+  },
+  {
+    "file": "src/lib/sentDrafts.ts",
+    "contains": "export function inTurnWithOtherTabs",
+    "why": "two tabs with the same typed students create each one once"
+  },
+  {
+    "file": "src/components/LegalAcceptanceGate.tsx",
+    "contains": "SpacePressable",
+    "why": "the acceptance checkboxes answer Space"
+  },
+  {
+    "file": "src/screens/careerIntelligence/D078MethodAwareJourney.tsx",
+    "contains": "d078CatalogueRole(",
+    "why": "a Social Sciences role is matched by its key"
+  },
+  {
+    "file": "src/lib/errors.ts",
+    "contains": "export function readableBody(",
+    "why": "an HTML error page is never shown as text"
+  },
+  {
+    "file": "src/screens/MyWorldScreen.tsx",
+    "contains": "guidanceReportCopy({",
+    "why": "My World never calls a plan saved while it is only on the device"
+  },
+  {
+    "file": "src/screens/CareerHomeScreen.tsx",
+    "contains": "guidanceWaits ? CHOICES_ON_DEVICE",
+    "why": "Home never calls choices saved while they are only on the device"
+  },
+  {
+    "file": "src/lib/savedItems.ts",
+    "contains": "notSavedYet(item) ? \"Only on this device\"",
+    "why": "a save button says Saved only once the account has the item"
+  },
+  {
+    "file": "src/screens/saveStates.dom.test.tsx",
+    "contains": "every view says the same true thing at every step",
+    "why": "every place that shows a save is checked through one sequence"
+  },
+  {
+    "file": "src/lib/savedItems.ts",
+    "contains": "isCurrentAccount(account)",
+    "minCount": 4,
+    "why": "the list of saved items follows the account that pressed"
+  },
+  {
+    "file": "backend/routes/provisioning_routes.py",
+    "contains": "def _require_open_organisation(",
+    "why": "adding students follows the organisation's status"
+  },
+  {
+    "file": "backend/routes/institutions_routes.py",
+    "contains": "def _start_review(",
+    "why": "a new document starts a review by one rule"
+  },
+  {
+    "file": "src/hooks/useAuth.tsx",
+    "contains": "if (streaksEnabled()) API.checkStreak()",
+    "minCount": 2,
+    "why": "signing in asks for a streak only when streaks are on"
+  },
+  {
+    "file": "src/lib/careerCache.ts",
+    "contains": "await removeConsumed();",
+    "minCount": 3,
+    "why": "a confirmed change leaves the queue at once, not when the whole queue was sent"
+  },
+  {
+    "file": "src/lib/careerData.ts",
+    "contains": "return whileUnanswered({ endpoint: \"/api/career/notes\"",
+    "minCount": 2,
+    "why": "sign-out names an edited or deleted note until the account has answered"
+  },
+  {
+    "file": "backend/routes/career_routes.py",
+    "contains": "matcher = SkillMatcher(terms)",
+    "why": "the Skills Matcher compares whole words"
+  },
+  {
+    "file": "backend/routes/career_routes.py",
+    "contains": "paths.sort(key=best_first)",
+    "why": "the closest routes lead the Skills Matcher"
+  },
+  {
+    "file": "backend/skill_matching.py",
+    "contains": "if word in _NOT_A_PLURAL:",
+    "why": "security and securities are two words in the Skills Matcher"
+  },
+  {
+    "file": "backend/skill_matching.py",
+    "contains": "\"crypto\": (\"cryptocurrency\",)",
+    "why": "everyday names meet the skill they mean in the Skills Matcher"
+  },
+  {
+    "file": "backend/skill_matching.py",
+    "contains": "\"excel\": (\"spreadsheet\", \"spreadsheets\")",
+    "why": "Excel counts as a spreadsheet skill, as a partial match"
+  },
+  {
+    "file": "backend/services/points.py",
+    "contains": "return settings.POINTS_ENABLED is True",
+    "why": "points stay paused until the server setting is turned on"
+  },
+  {
+    "file": "src/lib/points.ts",
+    "contains": "return featureFlags.learningGameEnabled === true;",
+    "why": "the app shows and gives no points while the learning game is off"
+  },
+  {
+    "file": "backend/main.py",
+    "contains": "app.include_router(institutions_router, dependencies=[Depends(registration_gate)])",
+    "why": "setting up or joining an organisation follows the status of the ones a person has"
+  },
+  {
+    "file": "backend/main.py",
+    "contains": "app.include_router(organisation_review_router)",
+    "why": "the staff review of organisations is served"
+  },
+  {
+    "file": "backend/routes/organisation_review_routes.py",
+    "contains": "Depends(review_staff)",
+    "why": "the organisation reviews are for the internal staff"
+  },
+  {
+    "file": "backend/routes/institutions_routes.py",
+    "contains": "_check_other_organisations(current_user, invite)",
+    "why": "an invitation is checked as it is when it is taken"
+  },
+  {
+    "file": "backend/routes/institutions_routes.py",
+    "contains": ".eq(\"role\", invite[\"role\"])",
+    "why": "an invitation is taken only with the role that was checked"
+  },
+  {
+    "file": "src/lib/universityRequirement.ts",
+    "contains": "result.issue === \"not_a_rule\"",
+    "why": "contents-page text is not shown as a programme's subjects"
+  },
+  {
+    "file": "backend/services/report_gen.py",
+    "contains": "printable_requirement(label, value)",
+    "why": "contents-page text is not printed as a programme's subjects"
+  },
+  {
+    "file": "src/lib/careerCache.ts",
+    "contains": "if (arrived === null) {",
+    "why": "#495: a note that may have arrived is not sent again while the account's list cannot be read"
+  },
+  {
+    "file": "src/lib/careerData.ts",
+    "contains": "if (entityId) rememberNoteSave(",
+    "why": "#495: a save of an item's note is known after leaving the page, so an older one cannot follow a newer one"
+  },
+  {
+    "file": "backend/routes/student_pipeline_routes.py",
+    "contains": "same = _same_university(svc)",
+    "why": "#500: the courses of both spellings of a university are shown under its approved name"
+  },
+  {
+    "file": "backend/university_search.py",
+    "contains": "if len(word) < 4 or word in _REAL_WORDS or word in _CODE_WORDS:",
+    "why": "#500: a school search never swaps one real name for another"
+  },
+  {
+    "file": "backend/routes/career_routes.py",
+    "contains": "programmes = _search_programmes(",
+    "why": "programme search covers every JAMB programme by its own name"
+  },
+  {
+    "file": "backend/services/guidance_report.py",
+    "contains": "if not university and set_up_university and from_set_up:",
+    "why": "a report joins the set-up university only with the programme it was chosen with"
+  },
+  {
+    "file": "backend/services/guidance_report.py",
+    "contains": "student_role_context_items(svc, role_key, role_key)",
+    "why": "the report and the role page list the same reviewed items"
+  },
+  {
+    "file": "src/lib/guidanceReportCopy.ts",
+    "contains": "const SET_UP_UNIVERSITY = \"University in your set-up: \";",
+    "why": "My World names the set-up university only as such"
+  },
+  {
+    "file": "src/lib/careerCache.ts",
+    "contains": "sifter-career-queue-flush-notes",
+    "why": "#502: notes and other queued changes are sent in two lines, so neither holds up the other"
+  },
+  {
+    "file": "src/lib/startingPoint.ts",
+    "contains": "await markSetupUnsaved(userId, !serverSaved && !js);",
+    "why": "#502: sign-out names set-up details until the account has them"
+  },
+  {
+    "file": "src/lib/programmeIntelligenceExport.ts",
+    "contains": "if (!withReviewRows && isSourceReview(resource)) continue;",
+    "why": "#504: records that are still being checked are exported for Sifter staff only"
+  },
+  {
+    "file": "src/components/onboarding/LiveSubjectMultiSelect.tsx",
+    "contains": "Also chosen, but not in the list below",
+    "why": "#506: every chosen subject is shown, also one that the list for the stream leaves out"
+  },
+  {
+    "file": "src/screens/MyWorldScreen.tsx",
+    "contains": "if (dirty) return setLeaving(true);",
+    "why": "#506: the note editor asks before it drops what was typed"
+  },
+  {
+    "file": "src/screens/myworld/CollectionsSection.tsx",
+    "contains": "if (dirty) return setLeaving(true);",
+    "why": "a note in a collection is not dropped without asking"
+  },
+  {
+    "file": "src/screens/careerIntelligence/AdmissionBrowseScreen.tsx",
+    "contains": ") : stageAwaited ? (",
+    "why": "JS1 is not shown the exam subjects while the account is being read"
   }
 ]

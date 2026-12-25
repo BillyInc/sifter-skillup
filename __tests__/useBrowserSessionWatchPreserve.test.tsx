@@ -1,8 +1,8 @@
 /**
  * Another tab's "continue later" sign-out removes the token too. The watcher in
  * the other tab must tell it from a forced logout: with the preserve marker it
- * clears React state only; without it (expiry, another device) it wipes as
- * before. It also replaces a stale tab's user when the stored token belongs to
+ * clears React state only; a full sign-out wipes. A token that vanished with no
+ * sign-out at all is a lost session: unsent work stays. It also replaces a stale tab's user when the stored token belongs to
  * a different account.
  */
 import React, { useState } from "react";
@@ -12,13 +12,15 @@ import { render, waitFor, act } from "@testing-library/react-native";
 
 import { useBrowserSessionWatch } from "../src/hooks/useBrowserSessionWatch";
 import { OfflineQueue, offlineWrite } from "../src/lib/offlineQueue";
+import { setCareerCacheIdentity } from "../src/lib/careerCache";
 import { DEVICE_OWNER_KEY } from "../src/lib/localUserState";
-import { saveSessionProfile, getSavedSessionProfile } from "../src/lib/sessionProfile";
+import { clearSessionProfile, saveSessionProfile, getSavedSessionProfile } from "../src/lib/sessionProfile";
 import {
   beginSignOut,
   completeSignIn,
   completeSignOut,
 } from "../src/lib/sessionLifecycle";
+import { keepNewPlan, keepPlanEdit, newPlanFor, planEditFor, type NewPlanDraft, type PlanEditDraft } from "../src/lib/planEditDraft";
 import { hasPreserveLocalState, hasExplicitLogout } from "../src/lib/logoutState";
 
 let mockToken: string | null = null;
@@ -93,6 +95,7 @@ async function otherTabSignsOut(preserve: boolean) {
 describe("cross-tab preserve marker", () => {
   it("a 'continue later' sign-out in another tab clears React state but keeps the queue, device owner and drafts", async () => {
     const { onSignedOut } = await mountWatcher();
+    jest.mocked(setCareerCacheIdentity).mockClear();
     await otherTabSignsOut(true);
     await act(async () => { handlers.storage({ key: "sifter_auth_token_v2" }); });
     await waitFor(() => expect(onSignedOut).toHaveBeenCalled());
@@ -103,6 +106,9 @@ describe("cross-tab preserve marker", () => {
     expect(stored).toHaveLength(1);
     expect(stored[0].ownerId).toBe("dave");
     expect(await AsyncStorage.getItem(DEVICE_OWNER_KEY)).toBe("dave");
+    // This tab stops reading that account's sealed notes and saved items too.
+    expect(setCareerCacheIdentity).toHaveBeenCalledTimes(2); // the other tab's sign-out, then this tab
+    expect(setCareerCacheIdentity).toHaveBeenLastCalledWith(null, { keepStored: true });
   });
 
   it("the same applies to a bfcache pageshow after a preserve sign-out", async () => {
@@ -115,14 +121,41 @@ describe("cross-tab preserve marker", () => {
     expect(await AsyncStorage.getItem(DEVICE_OWNER_KEY)).toBe("dave");
   });
 
-  it("without the marker (token expired / removed elsewhere) the stored data is still wiped", async () => {
+  it.each([
+    ["another tab", () => handlers.storage({ key: "sifter_auth_token_v2" })],
+    ["a newer page, when this older one is shown again,", () => handlers.pageshow()],
+  ])("a full sign-out in %s wipes the stored data here too", async (_where, notice) => {
     const { onSignedOut } = await mountWatcher();
-    mockToken = null; // no beginSignOut, no completeSignOut: just gone
-    await act(async () => { handlers.storage({ key: "sifter_auth_token_v2" }); });
+    await beginSignOut();
+    mockToken = null; // that tab may have been closed before it finished
+    await act(async () => { notice(); });
     await waitFor(() => expect(onSignedOut).toHaveBeenCalled());
     await waitFor(() => expect(OfflineQueue.pendingCount).toBe(0));
     expect(await AsyncStorage.getItem(DEVICE_OWNER_KEY)).toBeNull();
     expect(await AsyncStorage.getItem("sifter_offline_queue")).toBeNull();
+    // Nothing kept for a later sign-in.
+    expect(setCareerCacheIdentity).toHaveBeenLastCalledWith(null, { keepStored: undefined });
+  });
+
+  it("a token that vanished without a sign-out ends the session but keeps the unsent queue", async () => {
+    const { onSignedOut } = await mountWatcher();
+    mockToken = null; // no beginSignOut, no completeSignOut: just gone
+    await act(async () => { handlers.storage({ key: "sifter_auth_token_v2" }); });
+    await waitFor(() => expect(onSignedOut).toHaveBeenCalled());
+    await waitFor(async () => expect(await getSavedSessionProfile()).toBeNull());
+    expect(OfflineQueue.pendingCount).toBe(1);
+    expect(await hasPreserveLocalState()).toBe(true);
+  });
+
+  it("a guest who took over offline in another tab is not signed out, and the queue stays", async () => {
+    const { onSignedOut } = await mountWatcher();
+    mockToken = null;
+    await clearSessionProfile(); // as the offline guest start does; it records no sign-out
+    await act(async () => { handlers.pageshow(); });
+    await waitFor(() => expect(onSignedOut).toHaveBeenCalled());
+    await act(async () => { await new Promise((r) => setTimeout(r, 30)); });
+    expect(OfflineQueue.pendingCount).toBe(1);
+    expect(await hasExplicitLogout()).toBe(false);
   });
 
   it("a full sign-out removes a stale marker, and the next sign-in clears it", async () => {
@@ -278,5 +311,32 @@ describe("guest tab and the explicit sign-out flag", () => {
     expect(await hasPreserveLocalState()).toBe(false);
     await beginSignOut({ preserveLocalUserState: true });
     expect(await hasPreserveLocalState()).toBe(true);
+  });
+});
+
+describe("unsaved plan forms, kept in this tab's memory", () => {
+  const typeSome = () => {
+    keepNewPlan("a role", { userId: "dave", id: "plan-1" } as NewPlanDraft);
+    keepPlanEdit({ userId: "dave", title: "Typed" } as PlanEditDraft);
+  };
+  const left = () => [newPlanFor("dave", "a role"), planEditFor("dave")];
+  const show = (user: unknown) => <Watcher user={user} onSignedOut={jest.fn()} onForeignSession={jest.fn()} />;
+
+  it.each([
+    ["nobody", null],
+    ["a guest", { id: "guest_1", auth_provider: "guest" }],
+    ["another account", { id: "erin", auth_provider: "email" }],
+  ])("go when this tab changes from the account to %s", (_who, next) => {
+    const view = render(show({ id: "dave", auth_provider: "email" }));
+    typeSome();
+    view.rerender(show(next));
+    expect(left()).toEqual([null, null]);
+  });
+
+  it("stay when the same account's details are refreshed", () => {
+    const view = render(show({ id: "dave", auth_provider: "email" }));
+    typeSome();
+    view.rerender(show({ id: "dave", auth_provider: "email", first_name: "Dave" }));
+    expect(left()).toEqual([expect.objectContaining({ id: "plan-1" }), expect.objectContaining({ title: "Typed" })]);
   });
 });

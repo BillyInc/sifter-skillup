@@ -23,6 +23,7 @@ import {
 import { isStudentResource } from "./resourceLinks";
 import { programmeThemeForCourse, type ProgrammeThemeKey } from "./programmeCurriculumThemes";
 import { programmePreviewUnavailableMessage } from "@/lib/programmePreview";
+import { placeInResource } from "@/lib/resourceTitle";
 import { explainTechnicalTerms } from "@/lib/studentExplanation";
 import sociologyThemeAbilityLedger from "../../../data/career-mapping/_audit/sociology_theme_student_abilities_2026_10_22.json";
 
@@ -504,10 +505,12 @@ export interface DegreeSkillsProps {
    * describe what the programme covers instead of what they "will" study.
    */
   completed?: boolean;
+  /** The teaser sends the reader to a university. Off where a university is not needed. */
+  universityHint?: boolean;
   color?: string;
 }
 
-export function DegreeSkills({ curriculumContract, resources, variant = "full", completed = false }: DegreeSkillsProps) {
+export function DegreeSkills({ curriculumContract, resources, variant = "full", completed = false, universityHint = true }: DegreeSkillsProps) {
   const { colors } = useTheme();
   const voice = (text: string) => (completed ? completedVoice(text) : text);
   const studyHeading = completed ? "What this programme covers" : "What you will study";
@@ -531,7 +534,7 @@ export function DegreeSkills({ curriculumContract, resources, variant = "full", 
     return (
       <View style={variant === "teaser" ? styles.teaserCard : styles.block}>
         <View style={styles.headingLine}><Feather name="book-open" size={17} color={colors.accentRole.action} /><Text accessibilityRole="header" style={[styles.sectionHeading, { color: colors.textRole.primary }, CompassFonts.bodySemibold]}>{studyHeading}</Text></View>
-        <Text style={[styles.empty, { color: colors.textRole.muted }]}>{programmePreviewUnavailableMessage(curriculumContract?.status)}</Text>
+        <Text style={[styles.empty, { color: colors.textRole.muted }]}>{programmePreviewUnavailableMessage(curriculumContract?.status, false)}</Text>
       </View>
     );
   }
@@ -547,7 +550,7 @@ export function DegreeSkills({ curriculumContract, resources, variant = "full", 
             {abilities.slice(0, 3).map((ability) => <Text key={ability.abilityId} style={[styles.teaserText, { color: colors.textRole.secondary }]}>{learnerCopy(abilitySentence(ability.studentText))}</Text>)}
           </View>
         )}
-        <Text style={[styles.teaserMeta, { color: colors.textRole.muted }]}>Choose a university to see its own entry requirements and the fuller programme explanation.</Text>
+        {universityHint ? <Text style={[styles.teaserMeta, { color: colors.textRole.muted }]}>Choose a university to see its own entry requirements and the fuller programme explanation.</Text> : null}
       </View>
     );
   }
@@ -589,7 +592,7 @@ export function DegreeSkills({ curriculumContract, resources, variant = "full", 
               </View>
               <Text style={[styles.readingTitle, { color: colors.textRole.primary }]}>{learnerCopy(row.title, themeTerms)}</Text>
               {row.learningNeed ? <Text style={[styles.courseMeta, { color: colors.textRole.secondary }]}>Learning need: {learnerCopy(row.learningNeed, themeTerms)}</Text> : null}
-              {row.locator ? <Text style={[styles.courseMeta, { color: colors.textRole.secondary }]}>Where to start: {row.locator}</Text> : null}
+              {placeInResource(row.locator) ? <Text style={[styles.courseMeta, { color: colors.textRole.secondary }]}>Where to start: {placeInResource(row.locator)}</Text> : null}
               {row.access ? <Text style={[styles.courseMeta, { color: colors.textRole.muted }]}>{row.access}</Text> : null}
               <View style={styles.readingActions}>
                 <ExternalLinkGuard url={row.url} label="Open" accessibilityLabel={`Open ${row.title}`} description={learnerCopy(row.description, themeTerms)} style={styles.readingOpen} textStyle={{ color: colors.accentRole.action, fontSize: 16, lineHeight: 20 }} />

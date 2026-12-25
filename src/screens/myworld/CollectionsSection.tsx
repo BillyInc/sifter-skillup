@@ -12,7 +12,7 @@
  * and a print / share export of the collection.
  * Not in this slice: sharing with other people.
  */
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   View,
   Text,
@@ -27,6 +27,7 @@ import {
   Share,
   useWindowDimensions,
 } from "react-native";
+import { a11yState, SpacePressable } from "@/components/onboarding/a11y";
 import { Feather } from "@expo/vector-icons";
 import { useTheme, Spacing, Radius, FontSize, CompassFonts } from "@/theme";
 import { collectionsData } from "@/lib/collectionsData";
@@ -38,7 +39,11 @@ import {
   type DataState,
   type SavedItem,
 } from "@/types/career";
-import { ENTITY_META } from "./entityMeta";
+import { savedItemMeta } from "./entityMeta";
+import { LeaveQuestion, useAskBeforeUnload } from "./planForm";
+import { focusOn } from "./planUi";
+import { isOnlyOnDevice } from "@/lib/personalRows";
+import { useSavedItemNames } from "@/lib/savedItemNames";
 import { GlyphIcon } from "../../components/icons/GlyphIcon";
 
 export const REMOVE_FROM_COLLECTION_COPY =
@@ -225,7 +230,7 @@ function CollectionList({
         <Panel
           icon="folder"
           title="No collections yet"
-          body="Group the programmes, roles and other items you have saved. An item can be in more than one collection."
+          body="Group the programmes, roles and other items you have bookmarked. An item can be in more than one collection."
           actionLabel="Create your first collection"
           onAction={onStart}
         />
@@ -296,31 +301,35 @@ function CollectionDetail({
   const [ordering, setOrdering] = useState(false);
   const [orderProblem, setOrderProblem] = useState<string | null>(null);
 
+  // The newest request: an answer to an earlier one is not used.
+  const itemsAsked = useRef(0);
+  const reading = useRef(false);
+
   const loadItems = useCallback(async () => {
-    setItems(await collectionsData.items(collection.id));
+    const asked = ++itemsAsked.current;
+    reading.current = true;
+    const result = await collectionsData.items(collection.id);
+    if (asked !== itemsAsked.current) return;
+    reading.current = false;
+    setItems(result);
   }, [collection.id]);
 
   useEffect(() => {
-    let active = true;
     setItems(null);
-    void (async () => {
-      const result = await collectionsData.items(collection.id);
-      if (active) setItems(result);
-    })();
-    return () => {
-      active = false;
-    };
-  }, [collection.id]);
+    void loadItems();
+    return () => { itemsAsked.current += 1; };
+  }, [loadItems]);
 
   const members = items?.status === "real" && items.data ? items.data : [];
+  const nameOf = useSavedItemNames(members);
   const savedItems = saved?.status === "real" && saved.data ? saved.data : [];
   const memberIds = new Set(members.map((m) => m.savedItemId));
   const addable = savedItems.filter((s) => !memberIds.has(s.id));
 
   const exportItems = (): ExportItem[] =>
     members.map((m) => ({
-      name: m.label ?? m.entityId,
-      typeLabel: (ENTITY_META[m.entityType] ?? { label: "Item" }).label,
+      name: nameOf(m),
+      typeLabel: savedItemMeta(m.entityType).label,
       note: m.note ?? null,
     }));
 
@@ -354,6 +363,10 @@ function CollectionDetail({
     const previous = items;
     const next = [...members];
     [next[index], next[target]] = [next[target], next[index]];
+    // A list asked for before this move has the old order.
+    const readAgain = reading.current;
+    reading.current = false;
+    itemsAsked.current += 1;
     setItems({ status: "real", data: next.map((m, i) => ({ ...m, position: i })) });
     setOrdering(true);
     setOrderProblem(null);
@@ -362,8 +375,8 @@ function CollectionDetail({
     if (result.status !== "real") {
       setItems(previous);
       setOrderProblem(result.meta?.notice ?? "Could not save the new order. Try again.");
-      void loadItems();
     }
+    if (readAgain || result.status !== "real") void loadItems();
   };
 
   return (
@@ -379,7 +392,7 @@ function CollectionDetail({
         </Text>
       </View>
       <View style={styles.actionRow}>
-        <OutlineBtn label="Add saved items" icon="plus" onPress={onAdd} colors={colors} />
+        <OutlineBtn label="Add bookmarks" icon="plus" onPress={onAdd} colors={colors} />
         <OutlineBtn label="Rename" icon="edit" onPress={onRename} colors={colors} />
         {members.length > 0 ? (
           <OutlineBtn
@@ -408,8 +421,8 @@ function CollectionDetail({
         <Panel
           icon="inbox"
           title="Nothing in this collection yet"
-          body="Add items you have already saved. They stay in My World either way."
-          actionLabel="Add saved items"
+          body="Add items you have already bookmarked. They stay in My World either way."
+          actionLabel="Add bookmarks"
           onAction={onAdd}
         />
       ) : (
@@ -420,8 +433,8 @@ function CollectionDetail({
             </Text>
           ) : null}
           {members.map((item, index) => {
-            const meta = ENTITY_META[item.entityType] ?? { icon: "•", label: "Item" };
-            const name = item.label ?? item.entityId;
+            const meta = savedItemMeta(item.entityType);
+            const name = nameOf(item);
             return (
               <View
                 key={item.savedItemId}
@@ -498,6 +511,8 @@ function CollectionDetail({
               ? { ...current, data: current.data.map((m) => (m.savedItemId === savedItemId ? { ...m, note } : m)) }
               : current,
           );
+          // A list asked for before this save can still have the older note.
+          if (reading.current) void loadItems();
           onChanged(note ? "Note saved." : "Note removed.");
         }}
       />
@@ -587,24 +602,28 @@ function OutlineBtn({
 function SheetShell({
   visible,
   title,
+  busy,
   onClose,
   children,
 }: {
   visible: boolean;
   title: string;
+  /** Open until the change is answered: if it fails, what was typed is still here to try again. */
+  busy: boolean;
   onClose: () => void;
   children: React.ReactNode;
 }) {
   const { colors } = useTheme();
+  const close = () => { if (!busy) onClose(); };
   // Keep the Modal mounted and toggle `visible`: react-native-web only paints
   // its portal after a re-render, so mounting it already visible shows nothing.
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={close}>
       <View style={[styles.backdrop, { backgroundColor: colors.overlay }]}>
         {/* Sibling (not parent) of the sheet so its label never swallows the sheet's buttons. */}
         <Pressable
           style={StyleSheet.absoluteFill}
-          onPress={onClose}
+          onPress={close}
           accessibilityRole="button"
           accessibilityLabel="Close dialog"
         />
@@ -667,7 +686,7 @@ function NameSheet({
   };
 
   return (
-    <SheetShell visible={visible} title={mode === "rename" ? "Rename collection" : "New collection"} onClose={onClose}>
+    <SheetShell visible={visible} title={mode === "rename" ? "Rename collection" : "New collection"} busy={busy} onClose={onClose}>
       {mode === "create" && starters.length > 0 ? (
         <View>
           <Text style={[styles.fieldLabel, CompassFonts.bodyBold, { color: colors.textRole.muted }]}>Suggestions</Text>
@@ -710,6 +729,7 @@ function NameSheet({
             setProblem(null);
           }}
           maxLength={NAME_MAX}
+          editable={!busy}
           autoFocus
           returnKeyType="done"
           onSubmitEditing={() => void submit()}
@@ -751,10 +771,24 @@ function NoteSheet({
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
+  // Asked before typed text is dropped, as in the My World note editor.
+  const [leaving, setLeaving] = useState(false);
+  const stayRef = useRef<View | null>(null);
   const visible = item !== null;
   const itemId = item?.savedItemId;
+  const dirty = item !== null && text.trim() !== (item.note ?? "").trim();
+  useAskBeforeUnload(dirty);
+  const close = () => {
+    if (leaving) return setLeaving(false);
+    if (dirty) return setLeaving(true);
+    onClose();
+  };
+  useEffect(() => {
+    if (leaving) focusOn(stayRef.current);
+  }, [leaving]);
 
   useEffect(() => {
+    setLeaving(false);
     if (item) {
       setText(item.note ?? "");
       setProblem(null);
@@ -777,7 +811,18 @@ function NoteSheet({
   };
 
   return (
-    <SheetShell visible={visible} title={item?.note ? "Edit note" : "Add note"} onClose={onClose}>
+    <SheetShell visible={visible} title={item?.note ? "Edit note" : "Add note"} busy={busy} onClose={close}>
+      {leaving ? (
+        <LeaveQuestion
+          unsure={false}
+          unsureNote=""
+          note="Your changes to this note are not saved."
+          stayRef={stayRef}
+          onStay={() => setLeaving(false)}
+          onLeave={onClose}
+        />
+      ) : (
+      <>
       <Text style={[styles.muted, CompassFonts.body, { color: colors.textRole.secondary }]}>
         Only you can see this note. It is not shared with anyone.
       </Text>
@@ -789,6 +834,7 @@ function NoteSheet({
             setProblem(null);
           }}
           maxLength={NOTE_MAX}
+          editable={!busy}
           multiline
           autoFocus
           numberOfLines={4}
@@ -804,7 +850,9 @@ function NoteSheet({
           {problem}
         </Text>
       ) : null}
-      <SheetActions busy={busy} confirmLabel={problem ? "Try again" : "Save note"} onClose={onClose} onConfirm={() => void save()} />
+      <SheetActions busy={busy} confirmLabel={problem ? "Try again" : "Save note"} onClose={close} onConfirm={() => void save()} />
+      </>
+      )}
     </SheetShell>
   );
 }
@@ -823,6 +871,7 @@ function AddItemsSheet({
   onDone: (count: number) => void;
 }) {
   const { colors } = useTheme();
+  const nameOf = useSavedItemNames(visible ? addable : []);
   const [picked, setPicked] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
@@ -848,24 +897,26 @@ function AddItemsSheet({
   };
 
   return (
-    <SheetShell visible={visible} title={`Add to “${collection.name}”`} onClose={onClose}>
+    <SheetShell visible={visible} title={`Add to “${collection.name}”`} busy={busy} onClose={onClose}>
       {addable.length === 0 ? (
         <Text style={[styles.muted, CompassFonts.body, { color: colors.textRole.secondary }]}>
-          Everything you have saved is already here, or you have not saved anything yet. Save programmes, roles and more from Explore, then add them here.
+          Every bookmark is already here, or you have none yet. Save programmes, roles and more from Explore, then add them here.
         </Text>
       ) : (
         <ScrollView style={styles.pickScroll} contentContainerStyle={styles.pickList}>
           {addable.map((s) => {
-            const meta = ENTITY_META[s.entityType] ?? { icon: "•", label: "Item" };
+            const meta = savedItemMeta(s.entityType);
+            // Without an id on the account it cannot be added yet.
             const pending = s.id.startsWith("local_");
+            const why = isOnlyOnDevice(s) ? "waiting to sync" : pending ? "not ready to add yet" : "";
             const checked = picked.includes(s.id);
             return (
-              <TouchableOpacity
+              <SpacePressable
                 key={s.id}
                 disabled={pending}
                 accessibilityRole="checkbox"
-                accessibilityState={{ checked, disabled: pending }}
-                accessibilityLabel={`${s.label ?? s.entityId}, ${meta.label}${pending ? ", waiting to sync" : ""}`}
+                {...a11yState({ checked, disabled: pending })}
+                accessibilityLabel={`${nameOf(s)}, ${meta.label}${why ? `, ${why}` : ""}`}
                 onPress={() => toggle(s.id)}
                 style={[
                   styles.pickRow,
@@ -874,12 +925,12 @@ function AddItemsSheet({
               >
                 <Feather name={checked ? "check-square" : "square"} size={18} color={checked ? colors.accentRole.action : colors.textRole.muted} />
                 <View style={styles.cardText}>
-                  <Text numberOfLines={2} style={[styles.cardTitle, CompassFonts.bodySemibold, { color: colors.textRole.primary }]}>{s.label ?? s.entityId}</Text>
+                  <Text numberOfLines={2} style={[styles.cardTitle, CompassFonts.bodySemibold, { color: colors.textRole.primary }]}>{nameOf(s)}</Text>
                   <Text style={[styles.muted, { color: colors.textRole.muted }]}>
-                    {meta.label}{pending ? " · waiting to sync" : ""}
+                    {meta.label}{why ? ` · ${why}` : ""}
                   </Text>
                 </View>
-              </TouchableOpacity>
+              </SpacePressable>
             );
           })}
         </ScrollView>
@@ -934,7 +985,7 @@ function ConfirmSheet({
   };
 
   return (
-    <SheetShell visible={visible} title={title} onClose={onClose}>
+    <SheetShell visible={visible} title={title} busy={busy} onClose={onClose}>
       <Text style={[styles.muted, CompassFonts.body, { color: colors.textRole.secondary }]}>{body}</Text>
       {problem ? (
         <Text accessibilityRole="alert" style={[styles.muted, CompassFonts.body, { color: colors.accentRole.danger }]}>{problem}</Text>
@@ -963,8 +1014,10 @@ function SheetActions({
       <TouchableOpacity
         accessibilityRole="button"
         accessibilityLabel="Cancel"
+        accessibilityState={{ disabled: busy }}
+        disabled={busy}
         onPress={onClose}
-        style={[styles.outlineBtn, styles.sheetBtn, { borderColor: colors.borderRole.subtle }]}
+        style={[styles.outlineBtn, styles.sheetBtn, { borderColor: colors.borderRole.subtle, opacity: busy ? 0.5 : 1 }]}
       >
         <Text style={[styles.outlineText, CompassFonts.bodySemibold, { color: colors.textRole.primary }]}>Cancel</Text>
       </TouchableOpacity>
@@ -987,9 +1040,9 @@ function SheetActions({
 const styles = StyleSheet.create({
   wrap: { gap: Spacing.sm },
   headerRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: Spacing.sm, marginTop: Spacing.md },
-  section: { fontSize: FontSize.sm, letterSpacing: 0.5, textTransform: "uppercase" },
+  section: { fontSize: FontSize.md, letterSpacing: 0.5, textTransform: "uppercase" },
   notice: { fontSize: FontSize.md },
-  muted: { fontSize: FontSize.sm, lineHeight: FontSize.sm * 1.5 },
+  muted: { fontSize: FontSize.md, lineHeight: FontSize.md * 1.5 },
   centered: { alignItems: "center", gap: Spacing.sm, padding: Spacing.lg },
   panel: { flexDirection: "row", gap: Spacing.md, padding: Spacing.md, borderWidth: 1, borderRadius: Radius.lg },
   panelText: { flex: 1, gap: 2 },
@@ -1010,7 +1063,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", gap: Spacing.md, padding: Spacing.md, borderWidth: 1, borderRadius: Radius.lg, minHeight: 44 },
   rowIcon: { fontSize: 20 },
   typeChip: { alignSelf: "flex-start", borderRadius: Radius.full, paddingHorizontal: Spacing.sm, paddingVertical: 1, marginTop: 2 },
-  typeChipText: { fontSize: FontSize.sm, letterSpacing: 0.3 },
+  typeChipText: { fontSize: FontSize.md, letterSpacing: 0.3 },
   iconBtn: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
   dimmed: { opacity: 0.35 },
   rowStack: { padding: Spacing.md, borderWidth: 1, borderRadius: Radius.lg, gap: Spacing.xs },
@@ -1027,7 +1080,7 @@ const styles = StyleSheet.create({
   backdrop: { flex: 1, justifyContent: "flex-end", alignItems: "center" },
   sheet: { width: "100%", maxWidth: 520, maxHeight: "90%", borderTopLeftRadius: Radius.xxl, borderTopRightRadius: Radius.xxl, borderWidth: 1, padding: Spacing.lg, paddingBottom: Spacing.xxl, gap: Spacing.sm },
   sheetTitle: { fontSize: FontSize.xl },
-  fieldLabel: { fontSize: FontSize.sm, letterSpacing: 0.5, textTransform: "uppercase", marginTop: Spacing.xs },
+  fieldLabel: { fontSize: FontSize.md, letterSpacing: 0.5, textTransform: "uppercase", marginTop: Spacing.xs },
   chipRow: { flexDirection: "row", flexWrap: "wrap", gap: Spacing.sm, marginTop: Spacing.xs },
   chip: { minHeight: 44, paddingHorizontal: Spacing.md, justifyContent: "center", borderRadius: Radius.full, borderWidth: 1.5 },
   chipText: { fontSize: FontSize.md },

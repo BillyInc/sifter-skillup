@@ -7,8 +7,8 @@
 import React from "react";
 import { View, Text, TouchableOpacity, ActivityIndicator } from "react-native";
 import { Feather } from "@expo/vector-icons";
-import { useTheme, CompassFonts } from "../../theme";
-import { GOAL_COPY, SEARCH_DISCLOSURE, STACK_CONTEXT_NOTE, STACK_DEVICE_NOTE, STACK_UPDATE_HINT, STACK_OUTCOME_NOTE, type ProfessionalGoal, type ProfessionalStack } from "../../lib/professionalStack";
+import { useTheme, CompassFonts, FontSize } from "../../theme";
+import { GOAL_COPY, SEARCH_DISCLOSURE, STACK_CONTEXT_NOTE, STACK_DEVICE_NOTE, STACK_UPDATE_HINT, STACK_OUTCOME_NOTE, withPlanCopyNote, type ProfessionalGoal, type ProfessionalStack } from "../../lib/professionalStack";
 import {
   PROFESSIONAL_COMPARE_NOTE,
   PROFESSIONAL_EMPTY_NOTE,
@@ -21,12 +21,19 @@ export interface ProfessionalHomeProps {
   status: ProfessionalHomeStatus;
   stack: ProfessionalStack | null;
   goal: ProfessionalGoal | undefined;
-  /** Reopens the setup form (pre-filled from this device). */
+  /** Where the shown stack is kept; the device-only note when omitted, none when null. */
+  storageNote?: string | null;
+  emptyNote?: string;
+  /** Given only when the account holds a different version. */
+  onUseAccountVersion?: () => void;
+  /** Reopens the setup form (pre-filled with the saved stack). */
   onEditStack: () => void;
   onSearchRoles: (query?: string) => void;
   onBrowseFields: () => void;
   onOpenSkillsMatcher: () => void;
   onOpenSaved: () => void;
+  /** "Save as a plan", beside the goal. */
+  savePlan?: React.ReactNode;
 }
 
 export function ProfessionalHome(props: ProfessionalHomeProps) {
@@ -38,8 +45,8 @@ export function ProfessionalHome(props: ProfessionalHomeProps) {
 
   return (
     <View style={styles.wrap} testID="professional-home">
-      <View style={[styles.stageStrip, card]}>
-        <View style={{ flex: 1 }}>
+      <View style={[styles.stageStrip, { flexWrap: "wrap" }, card]}>
+        <View style={{ flexGrow: 1, flexShrink: 1 }}>
           <Text style={[styles.eyebrow, { color: colors.textRole.muted }, CompassFonts.bodyBold]}>I am a</Text>
           <Text style={[styles.stageValue, { color: colors.textRole.primary }, CompassFonts.displayBold]} testID="professional-label">
             Professional
@@ -47,7 +54,7 @@ export function ProfessionalHome(props: ProfessionalHomeProps) {
         </View>
         <TouchableOpacity
           accessibilityRole="button"
-          accessibilityLabel="Update my stack and goal. You will choose Professional again; your saved stack will be filled in."
+          accessibilityLabel="Update my stack and goal. You will choose Professional again; your stack will be filled in."
           activeOpacity={0.7}
           onPress={props.onEditStack}
           style={styles.edit}
@@ -67,6 +74,7 @@ export function ProfessionalHome(props: ProfessionalHomeProps) {
         <Text style={[styles.body, { color: colors.textRole.secondary }, CompassFonts.body]}>
           {STACK_OUTCOME_NOTE}
         </Text>
+        {props.savePlan}
       </View>
 
       <View style={[styles.primary, card]} testID="professional-stack">
@@ -80,7 +88,7 @@ export function ProfessionalHome(props: ProfessionalHomeProps) {
         ) : null}
         {status === "empty" ? (
           <Text style={[styles.body, { color: colors.textRole.muted }, CompassFonts.body]} accessibilityLiveRegion="polite" testID="professional-empty">
-            {PROFESSIONAL_EMPTY_NOTE}
+            {props.emptyNote ?? PROFESSIONAL_EMPTY_NOTE}
           </Text>
         ) : null}
         {status === "ready" ? (
@@ -101,9 +109,23 @@ export function ProfessionalHome(props: ProfessionalHomeProps) {
             <Text style={[styles.body, { color: colors.textRole.muted }, CompassFonts.body]}>{STACK_CONTEXT_NOTE}</Text>
           </>
         ) : null}
-        <Text style={[styles.body, { color: colors.textRole.muted }, CompassFonts.body]} testID="professional-device-note">
-          {STACK_DEVICE_NOTE}
-        </Text>
+        {props.storageNote !== null ? (
+          <Text style={[styles.body, { color: colors.textRole.muted, fontSize: FontSize.md, lineHeight: FontSize.md * 1.5 }, CompassFonts.body]} testID="professional-device-note">
+            {props.storageNote ?? withPlanCopyNote(STACK_DEVICE_NOTE)}
+          </Text>
+        ) : null}
+        {props.onUseAccountVersion ? (
+          <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel="Use my account version. It replaces the stack and goal on this device."
+            activeOpacity={0.7}
+            onPress={props.onUseAccountVersion}
+            style={styles.edit}
+            testID="professional-use-account"
+          >
+            <Text style={[styles.editText, { color: colors.accentRole.action }, CompassFonts.bodyBold]}>Use my account version</Text>
+          </TouchableOpacity>
+        ) : null}
       </View>
 
       <View style={[styles.primary, card]} testID="professional-next">
@@ -141,7 +163,7 @@ export function ProfessionalHome(props: ProfessionalHomeProps) {
 
       <TouchableOpacity
         accessibilityRole="button"
-        accessibilityLabel="Open my saved options"
+        accessibilityLabel="Open My World, your saved options"
         activeOpacity={0.88}
         onPress={props.onOpenSaved}
         style={[styles.route, card]}
@@ -150,7 +172,8 @@ export function ProfessionalHome(props: ProfessionalHomeProps) {
         <Feather name="bookmark" size={22} color={colors.accentRole.action} />
         <View style={{ flex: 1, gap: 2 }}>
           <Text style={[styles.eyebrow, { color: colors.accentRole.action }, CompassFonts.bodyBold]}>Continue working</Text>
-          <Text style={[styles.routeTitle, { color: colors.textRole.primary }, CompassFonts.bodyBold]}>Your saved options</Text>
+          <Text style={[styles.routeTitle, { color: colors.textRole.primary }, CompassFonts.bodyBold]}>My World</Text>
+          <Text style={[styles.body, { color: colors.textRole.secondary }, CompassFonts.body]}>Your saved options</Text>
         </View>
         <Feather name="arrow-right" size={18} color={colors.textRole.muted} />
       </TouchableOpacity>

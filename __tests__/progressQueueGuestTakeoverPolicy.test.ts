@@ -7,7 +7,10 @@
  */
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
+import { API } from "../src/lib/api";
+import { onLoginSync } from "../src/lib/offlineStorage";
 import { completeSignIn } from "../src/lib/sessionLifecycle";
+import { jwt } from "../src/lib/testing/staleTabHarness";
 
 jest.mock("../src/lib/careerCache", () => ({ setCareerCacheIdentity: jest.fn().mockResolvedValue(undefined) }));
 
@@ -40,4 +43,15 @@ describe("progress queue on sign-in after continue-later", () => {
     await completeSignIn({ id: "dave" });
     expect(await AsyncStorage.getItem(QUEUE_KEY)).not.toBeNull();
   });
+});
+
+it.each([["dave", true], ["erin", false], [null, false]])("progress read for dave while %s is signed in is kept on this device: %s", async (now, kept) => {
+  const token = jest.spyOn(API, "getToken").mockResolvedValue(now ? jwt(now) : null);
+  const fetched = jest.spyOn(global, "fetch").mockResolvedValue({ ok: true, status: 200, json: async () => ({ total_xp: 10 }), text: async () => JSON.stringify({ total_xp: 10 }) } as Response);
+  await onLoginSync("dave", "https://example.invalid", async () => jwt("dave"));
+  expect(fetched).toHaveBeenCalled();
+  const stored = JSON.parse((await AsyncStorage.getItem(PROGRESS_KEY)) ?? "null");
+  expect(stored?.userId === "dave").toBe(kept);
+  token.mockRestore();
+  fetched.mockRestore();
 });

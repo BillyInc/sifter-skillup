@@ -1,13 +1,13 @@
 /**
- * SubscribeButton — a "🔔 Subscribe" / "Subscribed" toggle for opportunity,
- * organisation and application-window alerts.
+ * SubscribeButton: a "Subscribe" / "Subscribed" toggle for an opportunity,
+ * organisation or application window.
  *
- * Calls careerData.subscribe / unsubscribe. Those methods currently return a
- * `coming_soon` envelope, so the toggle DEGRADES GRACEFULLY: it only flips to
- * the subscribed state when `result.status === 'real'`. Otherwise it surfaces a
- * brief inline "Alerts come online soon" hint and leaves the state untouched.
+ * The starting state comes from the learner's own subscriptions. The server
+ * removes a subscription by its own id (not the listing's id), so that id is
+ * kept from the list or from the subscribe reply. The state only changes when
+ * the server confirms it; a failure says so and leaves it as it was.
  */
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   View,
   Text,
@@ -15,60 +15,136 @@ import {
   type StyleProp,
   type ViewStyle,
 } from "react-native";
-import { useTheme, Spacing, FontSize } from "../../theme";
+import { useTheme, FontSize } from "../../theme";
 import { SifterButton } from "../ui";
 import { careerData } from "../../lib/careerData";
-import type { SubscriptionTarget } from "../../types/career";
+import type {
+  DataState,
+  Subscription,
+  SubscriptionTarget,
+} from "../../types/career";
+import { useAuth } from "@/hooks/useAuth";
 
 export interface SubscribeButtonProps {
   target: SubscriptionTarget;
   targetId: string;
-  /** Initial subscribed state (e.g. from a subscriptions query). */
-  subscribed?: boolean;
   onChange?: (subscribed: boolean) => void;
   style?: StyleProp<ViewStyle>;
 }
 
+// A list shows one button per card. Buttons that load together share one request.
+let listRequest: {
+  userId: string;
+  result: Promise<DataState<Subscription[]>>;
+} | null = null;
+
+function loadSubscriptions(userId: string) {
+  if (listRequest?.userId === userId) return listRequest.result;
+  const request = { userId, result: careerData.getSubscriptions() };
+  listRequest = request;
+  const clear = () => {
+    if (listRequest === request) listRequest = null;
+  };
+  request.result.then(clear, clear);
+  return request.result;
+}
+
+// A list can stay mounted behind the detail screen, so tell every other button
+// for the same item when its subscription changes.
+type ChangeListener = (key: string, subscriptionId: string | null) => void;
+const changeListeners = new Set<ChangeListener>();
+
 export function SubscribeButton({
   target,
   targetId,
-  subscribed: initialSubscribed = false,
   onChange,
   style,
 }: SubscribeButtonProps) {
   const { colors } = useTheme();
-  const [subscribed, setSubscribed] = useState(initialSubscribed);
+  const { user } = useAuth();
+  const userId = user?.id;
+  const itemKey = `${userId ?? ""}|${target}|${targetId}`;
+  const [subscriptionId, setSubscriptionId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [hint, setHint] = useState<string | null>(null);
-  const hintTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [message, setMessage] = useState<string | null>(null);
+  const currentKey = useRef(itemKey);
+  // A ref, not state: two quick presses can arrive before a re-render.
+  const inFlight = useRef(false);
+  const subscribed = subscriptionId !== null;
 
-  const showHint = (msg: string) => {
-    setHint(msg);
-    if (hintTimer.current) clearTimeout(hintTimer.current);
-    hintTimer.current = setTimeout(() => setHint(null), 2600);
-  };
+  useEffect(() => {
+    currentKey.current = itemKey;
+    inFlight.current = false;
+    setSubscriptionId(null);
+    setBusy(false);
+    setMessage(null);
+    if (!userId) return;
+
+    // Once the learner has changed this item, an older list reply is stale.
+    let acceptList = true;
+    const onChanged: ChangeListener = (key, id) => {
+      if (key !== itemKey) return;
+      acceptList = false;
+      setSubscriptionId(id);
+      setMessage(null);
+    };
+    changeListeners.add(onChanged);
+
+    void loadSubscriptions(userId).then(
+      (result) => {
+        if (!acceptList) return;
+        if (result.status !== "real") {
+          setMessage("We couldn't check if you're subscribed.");
+          return;
+        }
+        const match = result.data?.find(
+          (item) => item.target === target && item.targetId === targetId,
+        );
+        setSubscriptionId(match?.id ?? null);
+      },
+      () => {
+        if (acceptList) setMessage("We couldn't check if you're subscribed.");
+      },
+    );
+
+    return () => {
+      acceptList = false;
+      changeListeners.delete(onChanged);
+    };
+  }, [itemKey, target, targetId, userId]);
 
   const onPress = async () => {
-    if (busy) return;
+    if (inFlight.current) return;
+    inFlight.current = true;
     setBusy(true);
-    setHint(null);
+    setMessage(null);
+    const key = itemKey;
+    let confirmed = false;
+    let nextId: string | null = null;
     try {
-      const result = subscribed
-        ? await careerData.unsubscribe(targetId)
-        : await careerData.subscribe(target, targetId);
-
-      if (result.status === "real") {
-        const next = !subscribed;
-        setSubscribed(next);
-        onChange?.(next);
+      if (subscriptionId) {
+        const result = await careerData.unsubscribe(subscriptionId);
+        confirmed = result.status === "real";
       } else {
-        // Not live yet — stay honest, don't flip the subscribed state.
-        showHint(result.meta?.notice ?? "Alerts come online soon");
+        const result = await careerData.subscribe(target, targetId);
+        nextId = result.data?.id ?? null;
+        confirmed = result.status === "real" && nextId !== null;
       }
     } catch {
-      showHint("Couldn't update alerts just now");
-    } finally {
-      setBusy(false);
+      // Not confirmed: the failure message below is shown.
+    }
+    if (confirmed) changeListeners.forEach((notify) => notify(key, nextId));
+    if (currentKey.current !== key) return;
+    inFlight.current = false;
+    setBusy(false);
+    if (confirmed) {
+      onChange?.(nextId !== null);
+    } else {
+      setMessage(
+        subscribed
+          ? "Couldn't unsubscribe just now. Try again."
+          : "Couldn't subscribe just now. Try again.",
+      );
     }
   };
 
@@ -84,8 +160,13 @@ export function SubscribeButton({
         size="sm"
         fullWidth={false}
       />
-      {hint ? (
-        <Text style={[styles.hint, { color: colors.textMuted }]}>{hint}</Text>
+      {message ? (
+        <Text
+          accessibilityLiveRegion="polite"
+          style={[styles.hint, { color: colors.textMuted }]}
+        >
+          {message}
+        </Text>
       ) : null}
     </View>
   );

@@ -40,6 +40,12 @@ function ChipGlyph({ name, color }: { name: "check" | "x"; color: string }) {
   );
 }
 
+/** Names the subjects a stream change took off the list. */
+function removedByStream(before: string[], after: string[]): string {
+  const gone = before.filter((subject) => !after.includes(subject));
+  return `Removed because ${gone.length === 1 ? "it is" : "they are"} not in this stream: ${gone.join(", ")}. You can add ${gone.length === 1 ? "it" : "them"} again from the full subject list.`;
+}
+
 /**
  * Chip surface. A chosen chip is a light tint with a thicker accent border and a
  * check mark rather than a solid orange block, so a full grid stays calm and the
@@ -78,6 +84,8 @@ export function LiveSubjectMultiSelect({
   showSearch = true,
   fixedSubjects = [],
   streamScoped = false,
+  catalogue,
+  countOnly = false,
 }: {
   label: string;
   value: string[] | undefined;
@@ -91,6 +99,10 @@ export function LiveSubjectMultiSelect({
   fixedSubjects?: string[];
   /** Show only stream-tagged subjects until the learner opts into the full catalogue. */
   streamScoped?: boolean;
+  /** Subjects already read by the caller. Given these, nothing is fetched here. */
+  catalogue?: SubjectCatalogItem[];
+  /** Say how many are picked, for a list that has no target number. */
+  countOnly?: boolean;
 }) {
   const { colors } = useTheme();
   const selected = useMemo(() => {
@@ -105,6 +117,8 @@ export function LiveSubjectMultiSelect({
   const [query, setQuery] = useState("");
   const [subjects, setSubjects] = useState<SubjectCatalogItem[]>([]);
   const [catalogueLoaded, setCatalogueLoaded] = useState(false);
+  // An answer of any kind has arrived, so a subject missing from the list really is not in it.
+  const [answered, setAnswered] = useState(false);
   const [loading, setLoading] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [selectionNotice, setSelectionNotice] = useState<string | null>(null);
@@ -151,18 +165,29 @@ export function LiveSubjectMultiSelect({
       : orderSubjectCatalogItems(filteredSubjects, stream, fixedSubjects);
   const requestQuery = streamScoped ? "" : showSearch ? query.trim() : "";
   const requestStream = streamScoped ? undefined : stream;
-  const countLabel =
-    maxSelected <= 4
-      ? `${selected.length}/${maxSelected}`
-      : `${selected.length}/${maxSelected}`;
+  const countLabel = countOnly ? `${selected.length} picked` : `${selected.length}/${maxSelected}`;
 
   const overLimit = selected.length > maxSelected;
   const shownSubjects = streamScoped && stream ? inStreamSubjects : visibleSubjects;
+  // The option grid already shows which subjects are chosen. The full removable
+  // row is kept only where it adds information: search can hide a chosen subject
+  // from the grid, and core / outside-stream subjects carry labels. Without it,
+  // a chosen subject the list does not offer (one from another stream) still
+  // counts towards the limit, so it is shown here to be seen and removed.
+  const allChips = showSearch || fixedSet.size > 0 || Boolean(streamScoped && stream);
+  const chipSubjects = allChips
+    ? selected
+    : answered
+      ? selected.filter((name) => !shownSubjects.some((subject) => subject.name.toLowerCase() === name.toLowerCase()))
+      : [];
   const trimmedQuery = query.trim();
   // Polite announcements. A limit notice replaces the running count so the
   // learner hears why the last choice did not register.
   const selectionStatus =
-    selectionNotice ?? `${selected.length} of ${maxSelected} subjects selected`;
+    selectionNotice ??
+    (countOnly
+      ? `${selected.length} ${selected.length === 1 ? "subject" : "subjects"} picked`
+      : `${selected.length} of ${maxSelected} subjects selected`);
   // The query text is deliberately not part of the message: the field already
   // holds it, and echoing it made every keystroke a new announcement. With only
   // the count in the text, an unchanged count leaves the region untouched.
@@ -204,7 +229,10 @@ export function LiveSubjectMultiSelect({
           ? tags.some((tag) => normalizeSubjectStream(tag) === nextTag)
           : !catalogueLoaded;
       });
-      if (nextSelection.length !== selected.length) onChange(nextSelection);
+      if (nextSelection.length !== selected.length) {
+        setSelectionNotice(removedByStream(selected, nextSelection));
+        onChange(nextSelection);
+      }
       pendingStreamValidation.current = !catalogueLoaded && selected.some((subject) =>
         !fixedSet.has(subject.toLocaleLowerCase())
         && streamTagsByName.current[subject.toLocaleLowerCase()] === undefined,
@@ -222,10 +250,19 @@ export function LiveSubjectMultiSelect({
       return Boolean(nextTag && tags.some((tag) => normalizeSubjectStream(tag) === nextTag));
     });
     pendingStreamValidation.current = undefined;
-    if (nextSelection.length !== selected.length) onChange(nextSelection);
+    if (nextSelection.length !== selected.length) {
+      setSelectionNotice(removedByStream(selected, nextSelection));
+      onChange(nextSelection);
+    }
   }, [catalogueLoaded, fixedSet, onChange, selected, stream, streamScoped, subjects]);
 
   useEffect(() => {
+    if (catalogue) {
+      setSubjects(catalogue);
+      setCatalogueLoaded(true);
+      setAnswered(true);
+      return undefined;
+    }
     let active = true;
     setLoading(true);
     const timer = setTimeout(async () => {
@@ -236,6 +273,7 @@ export function LiveSubjectMultiSelect({
       );
       if (!active) return;
       setLoading(false);
+      setAnswered(true);
       const nextSubjects = state.data ?? [];
       if (state.status === "real" || state.status === "fallback") setCatalogueLoaded(true);
       nextSubjects.forEach((subject) => {
@@ -248,7 +286,7 @@ export function LiveSubjectMultiSelect({
       active = false;
       clearTimeout(timer);
     };
-  }, [examType, requestQuery, requestStream]);
+  }, [catalogue, examType, requestQuery, requestStream]);
 
   // After a chip is removed it unmounts and keyboard focus would fall to the
   // page. Move it to the next removable chip, else the previous one, else the
@@ -343,18 +381,18 @@ export function LiveSubjectMultiSelect({
         </TouchableOpacity>
       ) : null}
 
-      {/* The option grid already shows which subjects are chosen. The removable
-          tag row is kept only where it adds information: search can hide a chosen
-          subject from the grid, and core / outside-stream subjects carry labels. */}
-      {selected.length && (showSearch || fixedSet.size > 0 || (streamScoped && stream)) ? (
+      {chipSubjects.length && !allChips ? (
+        <Text style={[styles.listHeading, { color: colors.textRole.secondary }]}>Also chosen, but not in the list below</Text>
+      ) : null}
+      {chipSubjects.length ? (
         <View
           ref={chipGroupRef}
           role="group"
-          accessibilityLabel="Selected subjects"
+          accessibilityLabel={allChips ? "Selected subjects" : "Also chosen, but not in the list below"}
           {...webNoTabStop()}
           style={styles.wrap}
         >
-          {selected.map((subject) => (
+          {chipSubjects.map((subject) => (
             <SpacePressable
               key={subject}
               ref={(node: any) => {
@@ -474,13 +512,13 @@ export function LiveSubjectMultiSelect({
 }
 
 const styles = StyleSheet.create({
-  label: { fontSize: FontSize.sm, fontWeight: "800" },
-  helper: { fontSize: FontSize.xs, lineHeight: FontSize.xs * 1.45 },
-  warning: { fontSize: FontSize.xs, fontWeight: "700" },
-  listHeading: { fontSize: FontSize.xs, fontWeight: "800", marginTop: Spacing.xs },
+  label: { fontSize: FontSize.md, fontWeight: "800" },
+  helper: { fontSize: FontSize.md, lineHeight: FontSize.md * 1.45 },
+  warning: { fontSize: FontSize.md, fontWeight: "700" },
+  listHeading: { fontSize: FontSize.md, fontWeight: "800", marginTop: Spacing.xs },
   outsideToggle: { minHeight: TOUCH_TARGET_MIN, alignSelf: "flex-start", justifyContent: "center", borderWidth: 1, borderRadius: Radius.sm, paddingHorizontal: Spacing.md },
-  outsideToggleText: { fontSize: FontSize.sm, fontWeight: "800" },
-  outsideLabel: { fontSize: 11, fontWeight: "600", marginTop: 2 },
+  outsideToggleText: { fontSize: FontSize.md, fontWeight: "800" },
+  outsideLabel: { fontSize: FontSize.md, fontWeight: "600", marginTop: 2 },
   wrap: {
     flexDirection: "row",
     flexWrap: "wrap",
@@ -499,8 +537,8 @@ const styles = StyleSheet.create({
   },
   chipText: { flexShrink: 1, minWidth: 0 },
   glyph: { alignItems: "center", justifyContent: "center" },
-  optionText: { fontSize: FontSize.sm, fontWeight: "700" },
-  selectedText: { fontSize: FontSize.sm, fontWeight: "800" },
+  optionText: { fontSize: FontSize.md, fontWeight: "700" },
+  selectedText: { fontSize: FontSize.md, fontWeight: "800" },
 });
 
 export default LiveSubjectMultiSelect;

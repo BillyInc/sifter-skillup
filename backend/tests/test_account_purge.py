@@ -57,3 +57,46 @@ def test_unclaimed_student_hard_delete_purges_content(monkeypatch):
     pr._delete_unclaimed_student(_Q(), "stu-1")
     assert ("purge", "stu-1") in calls
     assert calls.index(("purge", "stu-1")) < len(calls) - 1  # before the user row delete
+
+
+def _plans_db(monkeypatch):
+    import career_plans as cp
+    f = _db(monkeypatch)
+    monkeypatch.setattr(cp, "db", f)
+    for u in (ME, OTHER):
+        f.tables["user_notes"].append({"id": f"p-{u}", "user_id": u, "entity_type": "career_plan"})
+    return cp, f
+
+
+def test_plan_purge_removes_only_that_users_plans_and_keeps_notes(monkeypatch):
+    cp, f = _plans_db(monkeypatch)
+    cp.purge_user_plans(ME)
+    assert [r["id"] for r in f.tables["user_notes"]] == [f"n-{ME}", f"n-{OTHER}", f"p-{OTHER}"]
+
+
+def test_hard_delete_removes_plans_left_behind(monkeypatch):
+    _cp, f = _plans_db(monkeypatch)
+    ap.hard_delete_learner_content(ME)
+    assert {r["user_id"] for r in f.tables["user_notes"]} == {OTHER}
+
+
+def test_plan_purge_failure_never_fails_deletion(monkeypatch):
+    cp, f = _plans_db(monkeypatch)
+    del f.tables["user_notes"]
+    cp.purge_user_plans(ME)
+
+
+def test_account_deletion_purges_plans(monkeypatch, mock_db, login_as, sample_user):
+    from fastapi.testclient import TestClient
+    import career_plans as cp
+    import main
+    from auth import Auth
+    purged = []
+    monkeypatch.setattr(cp, "purge_user_plans", purged.append)
+    main.app.dependency_overrides[Auth.get_current_user] = lambda: dict(sample_user)
+    try:
+        r = TestClient(main.app).delete("/api/users/me")
+    finally:
+        main.app.dependency_overrides.pop(Auth.get_current_user, None)
+    assert r.status_code == 200, r.text
+    assert purged == [sample_user["id"]]

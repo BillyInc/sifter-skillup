@@ -5,6 +5,7 @@
  * backend/tests/test_js_stage_school_owner_only.py.
  */
 import React from "react";
+import { StyleSheet } from "react-native";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import { ThemeProvider } from "@/theme";
 import { resetRememberedRosterFilters } from "@/lib/rosterFilters";
@@ -18,6 +19,8 @@ const mockGenerate = jest.fn();
 const mockChecked = jest.fn();
 const mockPush = jest.fn();
 
+// JS stages are offered only with the JS user types flag on; off is covered in StudentProvisioningScreen.cards.test.tsx.
+jest.mock("@/lib/featureFlags", () => ({ featureFlags: { jsUserTypes: true } }));
 jest.mock("expo-router", () => ({ useRouter: () => ({ push: mockPush }) }));
 jest.mock("expo-image-picker", () => ({}));
 jest.mock("expo-clipboard", () => ({}));
@@ -59,7 +62,7 @@ const renderScreen = (initialTab: "add" | "roster") =>
   );
 
 const useOrg = (organizationType: string) =>
-  mockProfile.mockResolvedValue({ organizationType, organizationId: "org-1" });
+  mockProfile.mockResolvedValue({ organizationType, organizationId: "org-1", role: "owner" });
 
 const openReviewGrid = async () => {
   renderScreen("add");
@@ -121,6 +124,13 @@ describe("stage picker by organisation type", () => {
     for (const label of [...JS, "SS1", "SS2"]) expect(screen.queryByText(label)).toBeNull();
   });
 
+  it("a secondary school seat whose role is not known is offered SS1-SS3 only", async () => {
+    mockProfile.mockResolvedValue({ organizationType: "secondary_school", organizationId: "org-1" });
+    await openReviewGrid();
+    expect(screen.getByText("SS1")).toBeTruthy();
+    for (const label of JS) expect(screen.queryByText(label)).toBeNull();
+  });
+
   it("university: no account creation and no stage control at all", async () => {
     useOrg("university");
     renderScreen("add");
@@ -130,9 +140,14 @@ describe("stage picker by organisation type", () => {
   });
 
   it("an unknown organisation type never gets a JS option, even on the school route", async () => {
-    mockProfile.mockResolvedValue(null);
-    await openReviewGrid();
-    for (const label of JS) expect(screen.queryByText(label)).toBeNull();
+    mockProfile.mockRejectedValueOnce(new Error("offline")).mockResolvedValue({ organizationType: "tutorial_centre", organizationId: "org-1", role: "owner" });
+    render(<ThemeProvider><StudentProvisioningScreen /></ThemeProvider>);
+    fireEvent.press(await screen.findByText("Try again"));
+    expect(screen.queryByText("Create student account")).toBeNull();
+    // The answer, once it comes, decides the stages.
+    fireEvent.press(await screen.findByText("Create student account"));
+    await screen.findByPlaceholderText("Student name");
+    for (const label of [...JS, "SS1"]) expect(screen.queryByText(label)).toBeNull();
   });
 });
 
@@ -157,6 +172,14 @@ describe("creating JS students (secondary school)", () => {
     expect(headers).toEqual({ Authorization: "Bearer checked" });
   });
 
+  it("says that rows added by hand are only on this device and when they are removed, in readable type", async () => {
+    useOrg("secondary_school");
+    await openReviewGrid();
+    const line = screen.getByTestId("local-rows-note");
+    expect(String(line.props.children)).toMatch(/only on this device.*removed if you sign out\. If your session ends while you are away, they are removed the next time Sifter opens online on this device\./);
+    expect(StyleSheet.flatten(line.props.style).fontSize).toBeGreaterThanOrEqual(12);
+  });
+
   it("still requires a stream for an SS stage", async () => {
     useOrg("secondary_school");
     await openReviewGrid();
@@ -177,6 +200,40 @@ describe("creating JS students (secondary school)", () => {
     await waitFor(() => expect(screen.getByText(FINISH_ERROR_SESSION_CHANGED)).toBeTruthy());
     expect(mockCreateDrafts).not.toHaveBeenCalled();
     expect(mockGenerate).not.toHaveBeenCalled();
+  });
+});
+
+describe("the class is asked for and kept, never assumed", () => {
+  const addNamed = async (stage?: string) => {
+    mockProfile.mockResolvedValue({ organizationType: "secondary_school", organizationId: "org-1", role: "owner" });
+    await openReviewGrid();
+    fireEvent.changeText(screen.getByPlaceholderText("Student name"), "Ada");
+    if (stage) fireEvent.press(screen.getByText(stage));
+    if (stage?.startsWith("SS")) fireEvent.press(screen.getByText("Science"));
+    fireEvent.press(screen.getByText(/^Create 1 account/));
+  };
+
+  it("a new row has no class chosen and no stream yet, and nothing is sent without one", async () => {
+    await addNamed();
+    await waitFor(() => expect(screen.getByText("Choose a class for each selected student.")).toBeTruthy());
+    expect(screen.getByText("Choose a class")).toBeTruthy();
+    expect(screen.queryByText("Science")).toBeNull();
+    expect(mockCreateDrafts).not.toHaveBeenCalled();
+    expect(mockGenerate).not.toHaveBeenCalled();
+  });
+
+  it.each([["SS2", "ss2"], ["JS1", "js1"]])("%s stays %s when the server's reply has no stage", async (label, stage) => {
+    mockCreateDrafts.mockImplementation(async ({ manualRows }) =>
+      manualRows.map((r: Record<string, unknown>, i: number) => ({
+        id: `server-${i}`, fullName: r.fullName, studentClass: r.studentClass, stream: r.stream ?? null,
+        studentType: null, needsReview: false, guardianConsent: false, status: "draft",
+      })),
+    );
+    await addNamed(label);
+    await waitFor(() => expect(mockGenerate).toHaveBeenCalled());
+    expect(mockCreateDrafts.mock.calls[0][0].manualRows[0].studentType).toBe(stage);
+    expect(mockGenerate.mock.calls[0][0][0].studentType).toBe(stage);
+    for (const call of mockUpdateDraft.mock.calls) expect(call[1].studentType).toBe(stage);
   });
 });
 

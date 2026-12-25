@@ -13,6 +13,7 @@ import { Brand, FontSize, Radius, Spacing, useTheme } from "@/theme";
 import { TOUCH_TARGET_MIN } from "@/theme/touchTarget";
 import { FINISH_ERROR_SESSION_CHANGED, SessionChangedError, checkedWriteHeaders, flushOnboardingDraft } from "@/lib/onboardingDraft";
 import { listboxRole, LiveStatus, SpacePressable, a11yState, webNoTabStop } from "./a11y";
+import { JambProgrammeChoiceIntro, JambProgrammeChoiceRow } from "./JambProgrammeChoice";
 import { SearchField } from "./primitives";
 
 export type AdmissionSuggestion = {
@@ -54,7 +55,9 @@ const SchoolOptionRow = React.memo(function SchoolOptionRow({
   activeBackground: string;
   activeCue: string;
 }) {
-  const address = [item.address, item.city, item.state, item.country].filter(Boolean).join(", ");
+  // A country alone is not an address.
+  const place = [item.address, item.city, item.state].filter(Boolean);
+  const address = place.length ? [...place, item.country].filter(Boolean).join(", ") : "";
   return (
     <SpacePressable
       nativeID={`${listId}-option-${index}`}
@@ -62,7 +65,7 @@ const SchoolOptionRow = React.memo(function SchoolOptionRow({
       role="option"
       // Options are reached with the arrow keys (aria-activedescendant), not Tab.
       {...webNoTabStop()}
-      accessibilityLabel={[item.name, address || "Address not listed"].join(", ")}
+      accessibilityLabel={[item.name, address].filter(Boolean).join(", ")}
       {...a11yState({ selected: active })}
       onPress={() => onChoose(item)}
       style={[styles.suggestion, active ? { backgroundColor: activeBackground } : null]}
@@ -79,7 +82,7 @@ const SchoolOptionRow = React.memo(function SchoolOptionRow({
         />
       ) : null}
       <Text style={[styles.suggestionText, { color: textColor }]}>{item.name}</Text>
-      <Text style={[styles.suggestionMeta, { color: mutedColor }]}>{address || "Address not listed"}</Text>
+      {address ? <Text style={[styles.suggestionMeta, { color: mutedColor }]}>{address}</Text> : null}
     </SpacePressable>
   );
 });
@@ -377,6 +380,9 @@ export function LiveAdmissionSearchField({
           ? registerError ?? `No results. ${emptyMessage}`
           : "";
   const statusPanelId = `${listId}-status`;
+  const needsAddress = registerAddressRequired && (registerAddress ?? "").trim().length < 8;
+  // Universities come from the record only, so they are never added here.
+  const addNoun = noun === "university" ? "school" : noun;
   const canRegister = kind === "school" && allowRegister && query.trim().length >= MIN_REGISTER_NAME_LENGTH;
 
   // The Try again button disappears when the retry succeeds, which would drop
@@ -480,34 +486,22 @@ export function LiveAdmissionSearchField({
           ]}
         >
           {kind === "programme" && results.length > 1 ? (
-            <View style={styles.variationIntro}>
-              <Text style={[styles.variationTitle, { color: colors.text }]}>
-                JAMB lists more than one programme under “{programmeSearchTerm(query)}”. Choose the one you mean. Each one has its own subjects and its own universities.
-              </Text>
-            </View>
+            <JambProgrammeChoiceIntro name={programmeSearchTerm(query)} />
           ) : null}
           {results.map((r, index) => kind === "programme" ? (
-            <View key={r.id} style={styles.suggestion}>
-              <Text style={[styles.suggestionText, { color: colors.text }]}>{r.name}</Text>
-              <Text numberOfLines={2} style={[styles.suggestionMeta, { color: colors.textMuted }]}>
-                {r.distinction?.trim() || "This is a separate JAMB programme. Its O-level subjects, UTME subjects, and universities are its own."}
-              </Text>
-              <TouchableOpacity
-                accessibilityRole="button"
-                accessibilityLabel={`Choose this programme: ${r.name}`}
-                onPress={() => {
-                  focusChangeRequest.current = Date.now();
-                  programmeQueryBeforeSelection.current = query.trim();
-                  setQuery(r.name);
-                  onSelect(r);
-                  setOpen(false);
-                  setResults([]);
-                }}
-                style={styles.chooseButton}
-              >
-                <Text style={[styles.chooseText, { color: colors.accentRole.action }]}>Choose this programme</Text>
-              </TouchableOpacity>
-            </View>
+            <JambProgrammeChoiceRow
+              key={r.id}
+              name={r.name}
+              distinction={r.distinction}
+              onChoose={() => {
+                focusChangeRequest.current = Date.now();
+                programmeQueryBeforeSelection.current = query.trim();
+                setQuery(r.name);
+                onSelect(r);
+                setOpen(false);
+                setResults([]);
+              }}
+            />
           ) : (
             <SchoolOptionRow
               key={r.id}
@@ -566,15 +560,16 @@ export function LiveAdmissionSearchField({
             <TouchableOpacity
               activeOpacity={0.75}
               accessibilityRole="button"
-              accessibilityLabel={registering ? "Adding school" : "Add this school"}
-              {...a11yState({ disabled: registering || (registerAddressRequired && (registerAddress ?? "").trim().length < 8), busy: registering })}
-              disabled={registering || (registerAddressRequired && (registerAddress ?? "").trim().length < 8)}
+              accessibilityLabel={registering ? `Adding ${addNoun}` : `Add this ${addNoun}`}
+              {...a11yState({ disabled: registering || needsAddress, busy: registering })}
+              disabled={registering || needsAddress}
               onPress={registerTypedInstitution}
-              style={[styles.registerButton, { backgroundColor: Brand.primary }]}
+              style={[styles.registerButton, { backgroundColor: Brand.primary, opacity: needsAddress ? 0.5 : 1 }]}
             >
-              <Text style={styles.registerButtonText}>{registering ? "Adding..." : "Add this school"}</Text>
+              <Text style={styles.registerButtonText}>{registering ? "Adding..." : `Add this ${addNoun}`}</Text>
             </TouchableOpacity>
           ) : null}
+          {canRegister && needsAddress ? <Text style={[styles.suggestionMeta, { color: colors.text }]}>Enter the full address below before you add it.</Text> : null}
           {registerError ? <Text style={[styles.suggestionMeta, { color: colors.danger }]}>{registerError}</Text> : null}
         </View>
       ) : null}
@@ -589,24 +584,23 @@ const styles = StyleSheet.create({
     overflow: "hidden",
   },
   suggestion: {
+    minHeight: TOUCH_TARGET_MIN,
+    justifyContent: "center",
     paddingVertical: 12,
     paddingHorizontal: 12,
   },
   activeCue: { position: "absolute", left: 0, top: 0, bottom: 0, width: 4, borderLeftWidth: 4, pointerEvents: "none" },
   suggestionText: { fontSize: 16, fontWeight: "700" },
-  variationIntro: { paddingHorizontal: Spacing.md, paddingVertical: Spacing.sm, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: "#CBD5E1" },
-  variationTitle: { fontSize: FontSize.xs, lineHeight: FontSize.xs * 1.45, fontWeight: "700" },
-  chooseButton: { minHeight: TOUCH_TARGET_MIN, alignSelf: "flex-start", justifyContent: "center", paddingHorizontal: 10, marginTop: Spacing.xs },
   retryButton: { minHeight: TOUCH_TARGET_MIN, alignSelf: "flex-start", justifyContent: "center", paddingHorizontal: 10 },
   searching: { flexDirection: "row", alignItems: "center", gap: Spacing.sm },
   searchingText: { marginTop: 0 },
-  chooseText: { fontSize: FontSize.sm, fontWeight: "800" },
+  chooseText: { fontSize: FontSize.md, fontWeight: "800" },
   suggestionMeta: { fontSize: 14, lineHeight: 19, marginTop: 2 },
-  helper: { fontSize: FontSize.xs, lineHeight: FontSize.xs * 1.4 },
+  helper: { fontSize: FontSize.md, lineHeight: FontSize.md * 1.4 },
   empty: { borderWidth: 1, borderRadius: Radius.md, padding: Spacing.md, gap: Spacing.sm },
   registerButton: { alignSelf: "flex-start", minHeight: TOUCH_TARGET_MIN, justifyContent: "center", borderRadius: Radius.sm, paddingHorizontal: Spacing.md, paddingVertical: Spacing.sm },
   // White on Brand.primary (#C2410C) is 5.18:1; the dark label it had was 3.45:1.
-  registerButtonText: { color: Brand.onPrimary, fontSize: FontSize.sm, fontWeight: "800" },
+  registerButtonText: { color: Brand.onPrimary, fontSize: FontSize.md, fontWeight: "800" },
   selectedField: {
     minHeight: 58,
     borderWidth: 1,
@@ -618,10 +612,10 @@ const styles = StyleSheet.create({
     gap: Spacing.md,
   },
   selectedCopy: { flex: 1, gap: 2 },
-  selectedLabel: { fontSize: FontSize.xs, fontWeight: "700" },
-  selectedValue: { fontSize: FontSize.sm, fontWeight: "800" },
+  selectedLabel: { fontSize: FontSize.md, fontWeight: "700" },
+  selectedValue: { fontSize: FontSize.md, fontWeight: "800" },
   changeButton: { minHeight: TOUCH_TARGET_MIN, minWidth: TOUCH_TARGET_MIN, alignItems: "center", justifyContent: "center", paddingHorizontal: Spacing.sm },
-  changeText: { fontSize: FontSize.sm, fontWeight: "800" },
+  changeText: { fontSize: FontSize.md, fontWeight: "800" },
 });
 
 export default LiveAdmissionSearchField;

@@ -32,7 +32,10 @@ import {
 import { useAuth } from "@/hooks/useAuth";
 import { useSignInNotice } from "@/lib/signInNotice";
 import { studentAccountApi } from "@/lib/provisioningData";
-import { friendlyLoginError, isValidEmail } from "@/lib/authMessages";
+import { CLAIM_HREF, CLAIM_SIGN_IN_NOTE, normaliseClaimCode, withClaimCode } from "@/lib/claimLink";
+import { isAdminAccount, type AccountType } from "@/lib/accountType";
+import { getSavedSessionProfile } from "@/lib/sessionProfile";
+import { friendlyLoginError, GUEST_SIGN_IN_NOTE, isValidEmail } from "@/lib/authMessages";
 import { GUEST_READY_TEXT, GUEST_THROTTLED_TEXT, RateLimitedError } from "@/lib/rateLimit";
 import { useResponsive } from "@/hooks/useResponsive";
 import { SifterButton, TOUCH_TARGET_MIN } from "@/components/ui";
@@ -64,23 +67,22 @@ export default function AuthScreen({ initialMode = "login" }: { initialMode?: Ex
   const router = useRouter();
   const params = useLocalSearchParams<{ claim?: string | string[]; school_code?: string | string[] }>();
   const { colors, isDark } = useTheme();
-  const { signInEmail, signInGuest } = useAuth();
-  const sessionNotice = useSignInNotice();
+  const { user, signInEmail, signInGuest } = useAuth();
   const resp = useResponsive();
   const isDesktop = resp.isDesktop && resp.isWeb;
 
   // This screen is the login form only. The shared auth entry lives at `/`.
   const [mode, setMode] = useState<Mode>(initialMode);
+  const sessionNotice = useSignInNotice(mode === "login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [schoolCode, setSchoolCode] = useState(() => {
     const value = params.school_code;
     return (Array.isArray(value) ? value[0] : value) ?? "";
   });
-  const [claimCode, setClaimCode] = useState(() => {
-    const value = params.claim;
-    return (Array.isArray(value) ? value[0] : value) ?? "";
-  });
+  // From a school's login card. It stays in the address until it is used or cleared.
+  const linkClaim = normaliseClaimCode(params.claim);
+  const [claimCode, setClaimCode] = useState(linkClaim);
   const [error, setError] = useState("");
   const [emailLoading, setEmailLoading] = useState(false);
   const [guestLoading, setGuestLoading] = useState(false);
@@ -137,14 +139,25 @@ export default function AuthScreen({ initialMode = "login" }: { initialMode?: Ex
       return () => resetLoginFields();
     }, []),
   );
+  // Leaving the page clears the form; the link's code is filled in again on return.
+  useFocusEffect(
+    useCallback(() => {
+      if (linkClaim) setClaimCode(linkClaim);
+    }, [linkClaim]),
+  );
+  const handleClaimChange = (value: string) => {
+    setClaimCode(value.toUpperCase());
+    if (!value.trim() && linkClaim) router.setParams({ claim: undefined });
+  };
 
   const goToSignup = () => {
+    const next = withClaimCode("/(auth)/signup", claimCode);
     setError("");
     resetLoginFields();
     setShowSignupGuard(false);
     // Replace the auth state so an old reset URL cannot remain in the browser
     // history when the user switches to account creation.
-    router.replace("/(auth)/signup" as any);
+    router.replace(next as any);
   };
 
   const requestSignup = () => {
@@ -156,10 +169,11 @@ export default function AuthScreen({ initialMode = "login" }: { initialMode?: Ex
   };
 
   const goToWelcome = () => {
+    const next = withClaimCode("/", claimCode);
     setError("");
     resetLoginFields();
     setShowSignupGuard(false);
-    router.replace("/" as any);
+    router.replace(next as any);
   };
 
   // Android reads the polite live region; VoiceOver ignores accessibilityLiveRegion,
@@ -196,12 +210,15 @@ export default function AuthScreen({ initialMode = "login" }: { initialMode?: Ex
     // Guest entry is not a login submission. Clear any credentials the user
     // may have typed before navigating so the browser does not interpret the
     // guest action as a successful credential submission or offer to save it.
+    const guestClaim = normaliseClaimCode(claimCode);
     resetLoginFields();
     setGuestLoading(true);
     try {
       await signInGuest();
-      router.replace("/(tabs)/explore" as any);
+      // A guest cannot use a claim code. My school shows it and offers an account.
+      router.replace((guestClaim ? withClaimCode(`${CLAIM_HREF}?from=guest`, guestClaim) : "/(tabs)/explore") as any);
     } catch (e) {
+      setClaimCode(guestClaim);
       if (e instanceof RateLimitedError) {
         setGuestCooldown(e.retryAfterSeconds);
         setError(GUEST_THROTTLED_TEXT);
@@ -217,6 +234,7 @@ export default function AuthScreen({ initialMode = "login" }: { initialMode?: Ex
   };
 
   const handleLogin = async () => {
+    if (emailLoading) return;
     setError("");
     setGuestReadyNote("");
     const normalizedEmail = email.trim();
@@ -238,16 +256,19 @@ export default function AuthScreen({ initialMode = "login" }: { initialMode?: Ex
       if (schoolCode.trim()) {
         try { await studentAccountApi.affiliate(schoolCode.trim()); } catch { /* login remains successful; code can be linked later */ }
       }
-      if (claimCode.trim()) {
+      // A claim link opened by a teacher must not move the student's account into the teacher's.
+      const signedIn = claimCode.trim() ? await getSavedSessionProfile<{ account_type?: AccountType }>() : null;
+      if (claimCode.trim() && !isAdminAccount(signedIn?.account_type)) {
         try {
           await studentAccountApi.claim({ code: claimCode.trim() });
           router.replace("/(tabs)/home");
         } catch {
-          router.replace(`/(tabs)/settings/my-school?claim=${encodeURIComponent(claimCode.trim())}` as any);
+          router.replace(withClaimCode(CLAIM_HREF, claimCode) as any);
         }
-      } else {
-        router.replace("/(tabs)/home");
       }
+      // No navigation here: `/` and the auth layout send each account type to
+      // its own home. Going to the student Home from here overrode that and
+      // left admins on it.
     } catch (e) {
       setError(friendlyLoginError(e));
     } finally {
@@ -291,6 +312,7 @@ export default function AuthScreen({ initialMode = "login" }: { initialMode?: Ex
               <View style={styles.brandPanelContent}>
                 <LevelUpLogo size={80} />
                 <Text
+                  accessibilityRole="header"
                   style={[
                     styles.brandHeadline,
                     { color: colors.textRole.primary },
@@ -354,7 +376,9 @@ export default function AuthScreen({ initialMode = "login" }: { initialMode?: Ex
               >
                 CAREER INTELLIGENCE
               </Text>
+              {/* The desktop brand panel has the page heading; phones do not show it. */}
               <Text
+                accessibilityRole={isDesktop ? undefined : "header"}
                 style={[
                   styles.tagline,
                   { color: colors.textRole.secondary },
@@ -408,6 +432,7 @@ export default function AuthScreen({ initialMode = "login" }: { initialMode?: Ex
                     setError("");
                     setGuestReadyNote("");
                     resetLoginFields();
+                    setClaimCode(linkClaim);
                     setMode("login");
                   }}
                   variant="ghost"
@@ -516,6 +541,7 @@ export default function AuthScreen({ initialMode = "login" }: { initialMode?: Ex
               </TouchableOpacity>
 
               <Text
+                accessibilityRole="header"
                 style={[
                   styles.formTitle,
                   { color: colors.textRole.primary },
@@ -531,7 +557,7 @@ export default function AuthScreen({ initialMode = "login" }: { initialMode?: Ex
                   CompassFonts.body,
                 ]}
               >
-                Return to your saved guidance, maps, and learning progress.
+                Log in to see what is saved to your account.
               </Text>
 
               {sessionNotice ? (
@@ -544,6 +570,16 @@ export default function AuthScreen({ initialMode = "login" }: { initialMode?: Ex
                 </Text>
               ) : null}
 
+              {user?.auth_provider === "guest" ? (
+                <Text style={[styles.formSub, { color: colors.textRole.secondary }, CompassFonts.body]}>
+                  {GUEST_SIGN_IN_NOTE}
+                </Text>
+              ) : null}
+              {linkClaim && normaliseClaimCode(claimCode) === linkClaim ? (
+                <Text style={[styles.formSub, { color: colors.textRole.secondary }, CompassFonts.body]}>
+                  {CLAIM_SIGN_IN_NOTE}
+                </Text>
+              ) : null}
               <ErrorNote message={error} />
 
               <AuthField
@@ -554,6 +590,7 @@ export default function AuthScreen({ initialMode = "login" }: { initialMode?: Ex
                 placeholder="you@example.com"
                 autoFocus
                 autoComplete="email"
+                onSubmit={handleLogin}
               />
 
               <AuthField
@@ -563,6 +600,7 @@ export default function AuthScreen({ initialMode = "login" }: { initialMode?: Ex
                 secure
                 placeholder="Password"
                 autoComplete="current-password"
+                onSubmit={handleLogin}
               />
               <AuthField
                 label="School code (optional)"
@@ -570,20 +608,22 @@ export default function AuthScreen({ initialMode = "login" }: { initialMode?: Ex
                 onChangeText={(value) => setSchoolCode(value.toUpperCase())}
                 placeholder="SCHOOL-XXXXXXXX"
                 hint="Link your account to your school after signing in."
+                onSubmit={handleLogin}
               />
               <AuthField
                 label="Student claim code (optional)"
                 value={claimCode}
-                onChangeText={(value) => setClaimCode(value.toUpperCase())}
+                onChangeText={handleClaimChange}
                 placeholder="SCHOOL-SS1-XXXXXXXX"
                 hint="Use this if your school already created your student account."
+                onSubmit={handleLogin}
               />
 
               <TouchableOpacity
                 accessibilityRole="link"
                 style={{ alignSelf: "flex-end", minHeight: TOUCH_TARGET_MIN, justifyContent: "center" }}
                 onPress={() =>
-                  router.replace("/(auth)/forgot-password?intent=reset" as any)
+                  router.replace(withClaimCode("/(auth)/forgot-password?intent=reset", claimCode) as any)
                 }
                 hitSlop={8}
               >

@@ -7,7 +7,6 @@ This module does not alter or re-adjudicate role-fit routes.
 
 from __future__ import annotations
 
-import json
 import hashlib
 import re
 from urllib.parse import urlparse
@@ -15,9 +14,13 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
+try:
+    from data_files import data_file, data_file_exists, read_json
+except ModuleNotFoundError:  # The audit scripts load this file as part of the ``backend`` package.
+    from .data_files import data_file, data_file_exists, read_json
 
-ROOT = Path(__file__).resolve().parents[1]
-MASTER_PATH = ROOT / "data/career-mapping/_audit/D078_MASTER_GUIDED_EXPERIENCE_RECONCILIATION_2026_10_12.json"
+
+MASTER_PATH = data_file("data/career-mapping/_audit/D078_MASTER_GUIDED_EXPERIENCE_RECONCILIATION_2026_10_12.json")
 DOMAIN = "D078"
 _DOMAIN_RESEARCH_FOUNDATION_ORDER = {
     "d078-research-question-design": 1,
@@ -83,8 +86,8 @@ _D078_DOMAIN_SEQUENCE: dict[str, dict[str, Any]] = {
     "d078-networkx-tool": {"band": "tool_support", "kind": "complementary", "order": 86, "group": "network_tools", "why": "Use NetworkX alongside a network method when programmable graph analysis is needed."},
     "d078-mesa-tool": {"band": "tool_support", "kind": "complementary", "order": 87, "group": "agent_based_tools", "why": "Use Mesa alongside agent-based modelling when a runnable simulation is needed."},
 }
-ROLE_GRAPH_PATH = ROOT / "data/career-mapping/_audit/D078_PROGRAMME_TO_ROLE_LEARNING_PATH_GRAPH_2026_10_15.json"
-ROLE_TOOL_PATH = ROOT / "data/career-mapping/_audit/D078_ROLE_TOOL_ROUTE_ENRICHMENT_2026_10_16.json"
+ROLE_GRAPH_PATH = data_file("data/career-mapping/_audit/D078_PROGRAMME_TO_ROLE_LEARNING_PATH_GRAPH_2026_10_15.json")
+ROLE_TOOL_PATH = data_file("data/career-mapping/_audit/D078_ROLE_TOOL_ROUTE_ENRICHMENT_2026_10_16.json")
 DOMAIN_SOURCE_SECTIONS = (
     "existing_inventory",
     "foundation_and_route_additions",
@@ -100,7 +103,7 @@ SOCIOLOGY_PROGRAMME_CONTEXT = (
 
 
 def _read(path: Path) -> dict[str, Any]:
-    return json.loads(path.read_text(encoding="utf-8-sig"))
+    return read_json(path)
 
 
 @lru_cache(maxsize=1)
@@ -1918,7 +1921,7 @@ def _role_tool_task_copy(row: dict[str, Any], role_name: str) -> tuple[str, str]
 @lru_cache(maxsize=1)
 def _d078_role_tools_by_owner() -> dict[str, list[dict[str, Any]]]:
     """Load source-backed optional role tools without reclassifying role fit."""
-    if not ROLE_TOOL_PATH.exists():
+    if not data_file_exists(ROLE_TOOL_PATH):
         return {}
     artifact = _read(ROLE_TOOL_PATH)
     grouped: dict[str, list[dict[str, Any]]] = {}

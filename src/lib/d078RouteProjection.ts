@@ -1,4 +1,7 @@
 import routeData from "@/data/d078MethodAwareUiData.json";
+import { nameResourcesOf } from "./resourceTitle";
+
+export { INITIAL_D078_SELECTION } from "./d078RouteStacks";
 
 type RouteNode = {
   id: string;
@@ -269,6 +272,7 @@ export function isD078SelectableAlternativeEdge(edge: D078TypedRelationshipEdge)
 }
 
 const data = routeData as unknown as UiRouteData;
+nameResourcesOf(Object.values(data.nodes_by_id));
 export const D078_SOCIETY_KNOWLEDGE_ITEM_ID = "runtime-item:domain:d078:d078-society-and-social-world-knowledge";
 const edgesByRelationship = new Map<string, D078TypedRelationshipEdge[]>();
 const edgesByRelationshipAndSource = new Map<string, Map<string, D078TypedRelationshipEdge[]>>();
@@ -554,13 +558,6 @@ export type D078Projection = {
   requestedRoleHidden: boolean;
   orphanedItemIds: string[];
   taskFamilyIdsByArea: Record<string, string[]>;
-};
-
-export const INITIAL_D078_SELECTION: D078Selection = {
-  methodIds: [],
-  combinationIds: [],
-  componentMethodIds: {},
-  addedItemIds: [],
 };
 
 const unique = <T,>(values: T[]): T[] => [...new Set(values)];
@@ -1547,8 +1544,14 @@ export function cascadeD078Selection(selection: D078Selection): D078Selection {
       selectableD078ItemIds(initialProjection, selection.areaId, selection).has(id)),
   };
   const finalProjection = projectD078Route(familyScopedSelection);
+  // An area or role ticked for the plan leaves it with the last method that leads there.
+  const { planAreaId, planRoleId, ...rest } = familyScopedSelection;
+  const planArea = finalProjection.visibleAreas.some((area) => area.areaId === planAreaId);
+  const planRole = planArea && finalProjection.visibleRoles.some((role) => role.roleId === planRoleId && role.areaId === planAreaId);
   return {
-    ...familyScopedSelection,
+    ...rest,
+    ...(planArea ? { planAreaId } : {}),
+    ...(planRole ? { planRoleId } : {}),
     ...(finalProjection.requestedAreaHidden ? { areaId: undefined, roleId: undefined } : {}),
     ...(!finalProjection.requestedAreaHidden && finalProjection.requestedRoleHidden ? { roleId: undefined } : {}),
   };

@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { MAIN_CONTENT_ID, SkipToContent } from "./SkipToContent";
 import {
   Modal,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -12,26 +13,31 @@ import {
   useWindowDimensions,
 } from 'react-native';
 import Animated, { useSharedValue, useAnimatedStyle, withSpring } from 'react-native-reanimated';
-import { useGlobalSearchParams, usePathname, useRouter } from 'expo-router';
+import { useGlobalSearchParams, usePathname, useRouter, useSegments } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Feather } from '@expo/vector-icons';
 import { FontSize, CompassFonts, Radius, Spacing, useTheme } from '@/theme';
 import { useAuth } from '@/hooks/useAuth';
+import { a11yState } from '@/components/onboarding/a11y';
 import Avatar from '@/components/account/Avatar';
 import { resolveTrackContext, type TrackContext } from '@/lib/trackContext';
 import { SearchOverlay, SearchBar } from '@/components/careerIntelligence';
-import { TOUCH_TARGET_MIN } from '@/components/ui';
+import { TEXT_MIN, TOUCH_TARGET_MIN } from '@/theme/touchTarget';
+import { DOCK_GAP, NOTES_FAB_SPACE, WIDE_DOCK_BOTTOM } from '@/components/careerIntelligence/floatingClearance';
 import { Spring, useReducedMotion } from '@/theme/motion';
 import { careerData } from '@/lib/careerData';
 // The fourth destination names itself the same way everywhere; see worldNav.
 import { WORLD_NAV } from '@/lib/worldNav';
 import { getActiveNavId, type NavId } from '@/lib/shellNav';
-import { toSearchGroups, resolveSearchHref } from '@/lib/searchResults';
+import { featureFlags } from '@/lib/featureFlags';
+import { hidesUniversities, PROFESSIONAL_SEARCHES, toSearchGroups, resolveSearchHref } from '@/lib/searchResults';
+import { exactResultsFirst } from '@/lib/exactMatchFirst';
+import { jsStageOf } from '@/lib/jsUniversityStep';
 import { exploreQueryHref } from '@/lib/exploreQuery';
 import { getRecentSearches, addRecentSearch } from '@/lib/recentSearches';
 import { useSidebarNav } from '@/hooks/useResponsive';
 import type { CareerSearchResult, SearchIntent, SearchScope } from '@/types/career';
-import { getStartingPoint } from '@/lib/startingPoint';
+import { getStartingPoint, wasProfessional } from '@/lib/startingPoint';
 import { SearchLauncherProvider } from '@/components/shell/searchLauncher';
 import { PersistentLearningPlanDockProvider } from '@/components/careerIntelligence/PersistentLearningPlanDock';
 
@@ -102,10 +108,13 @@ function NavList({
   items,
   activeId,
   onNavigate,
+  touch = false,
 }: {
   items: ShellNavItem[];
   activeId: NavId;
   onNavigate: (item: ShellNavItem) => void;
+  /** Full touch-height rows (the phone drawer); the desktop sidebar stays compact. */
+  touch?: boolean;
 }) {
   const { colors } = useTheme();
 
@@ -121,9 +130,10 @@ function NavList({
             accessibilityRole="tab"
             accessibilityLabel={item.label}
             // Active state is otherwise conveyed by colour alone.
-            accessibilityState={{ selected: active }}
+            {...a11yState({ selected: active })}
             style={[
               styles.navItem,
+              touch && styles.navItemTouch,
               {
                 backgroundColor: active ? colors.textRole.primary : colors.surface.raised,
                 borderColor: active ? colors.textRole.primary : colors.borderRole.subtle,
@@ -153,9 +163,47 @@ function NavList({
   );
 }
 
+/**
+ * One top-bar control. The visible 34px box is the same everywhere; on phones
+ * it sits inside a 44px target (real box size: react-native-web ignores hitSlop).
+ */
+function TopbarButton({
+  touch,
+  accessibilityLabel,
+  onPress,
+  expanded,
+  children,
+}: {
+  touch: boolean;
+  accessibilityLabel: string;
+  onPress: () => void;
+  expanded?: boolean;
+  children: React.ReactNode;
+}) {
+  return (
+    <TouchableOpacity
+      activeOpacity={0.85}
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
+      {...a11yState({ expanded })}
+      style={touch ? styles.topbarTouch : null}
+    >
+      {children}
+    </TouchableOpacity>
+  );
+}
+
+/** Below this width six 12px tab labels cannot keep an 8px gap, so they are 11px. */
+const TAB_LABEL_FULL_WIDTH = 344;
+const TAB_MARKER_W = 16;
+const TAB_MARKER_H = 3;
+
 export function ReferenceShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
+  // Sign-in, sign-up and setup open over this shell, which stays mounted.
+  const authPageInFront = useSegments()[0] === '(auth)';
   // This shell sits above the nested Explore stack. Use global params so a
   // focus marker added by a programme/domain/subgroup/role route reaches the
   // shell and hides the complete app navigation chrome, not only the current
@@ -172,11 +220,15 @@ export function ReferenceShell({ children }: { children: React.ReactNode }) {
   const [overlayScope, setOverlayScope] = useState<SearchScope>("all");
   const [searchIntent, setSearchIntent] = useState<SearchIntent | null>(null);
   const [searchUserType, setSearchUserType] = useState<string | null>(null);
+  /** The account whose profile was read, and its JS stage. */
+  const [searchReader, setSearchReader] = useState<{ userId: string; jsStage: string | null } | null>(null);
   const [searchSchoolId, setSearchSchoolId] = useState<string | null>(null);
   // These two were previously destructured WITHOUT setters, so results were
   // permanently [] and the overlay could never return anything.
   const [searchPayload, setSearchPayload] = useState<CareerSearchResult | null>(null);
   const [overlayLoading, setOverlayLoading] = useState(false);
+  const [searchFailed, setSearchFailed] = useState(false);
+  const [searchTry, setSearchTry] = useState(0);
   const [recentSearches, setRecentSearches] = useState<string[]>([]);
   const routeTrackId = readParam(params.trackId);
   const routeTrackName = readParam(params.trackName);
@@ -202,24 +254,33 @@ export function ReferenceShell({ children }: { children: React.ReactNode }) {
   const guidanceEntry = readParam(params.guidance_entry);
 
   useEffect(() => {
-    let active = true;
     if (!user?.id || isGuest) {
       setSearchUserType(null);
       setSearchSchoolId(null);
-      return () => { active = false; };
+      return;
     }
     // Account type identifies the student shell, while the starting-point
     // profile distinguishes an undergraduate from JAMB and secondary users.
     setSearchUserType(user.account_type === 'student' ? 'student' : null);
     setSearchSchoolId(null);
-    void getStartingPoint(user.id).then((profile) => {
+  }, [isGuest, user?.account_type, user?.id]);
+
+  // Read again each time search opens: the student can have changed class since.
+  const profileReadFor = useRef<string | null>(null);
+  useEffect(() => {
+    let active = true;
+    if (!user?.id || isGuest || (!overlayVisible && profileReadFor.current === user.id)) return undefined;
+    void getStartingPoint(user.id).then(async (saved) => {
+      const profile = saved ?? ((await wasProfessional(user.id)) ? { userType: 'professional' as const } : null);
       if (active) {
+        profileReadFor.current = user.id;
         setSearchUserType(profile?.userType ?? (user.account_type === 'student' ? 'student' : null));
         setSearchSchoolId(profile?.preferredSchoolId ?? null);
+        setSearchReader({ userId: user.id, jsStage: jsStageOf(profile?.userType, profile?.ssClass) });
       }
     });
     return () => { active = false; };
-  }, [isGuest, user?.account_type, user?.id]);
+  }, [isGuest, overlayVisible, user?.account_type, user?.id]);
 
   // Load the user's real search history when the overlay opens. Empty until
   // they have actually searched -- the overlay hides the section in that case.
@@ -240,6 +301,7 @@ export function ReferenceShell({ children }: { children: React.ReactNode }) {
   const searchGeneration = useRef(0);
   useEffect(() => {
     const term = searchQuery.trim();
+    setSearchFailed(false);
     if (!overlayVisible || term.length < 2) {
       setSearchPayload(null);
       setOverlayLoading(false);
@@ -253,11 +315,13 @@ export function ReferenceShell({ children }: { children: React.ReactNode }) {
         .searchCareer(term, searchIntent ?? undefined, searchUserType, searchSchoolId)
         .then((res) => {
           if (generation !== searchGeneration.current) return;
-          setSearchPayload(res.status === 'real' ? res.data ?? null : null);
+          setSearchPayload(res.status === 'real' && res.data ? exactResultsFirst(res.data, term) : null);
+          setSearchFailed(res.status === 'error' || res.status === 'coming_soon');
         })
         .catch(() => {
           if (generation !== searchGeneration.current) return;
           setSearchPayload(null);
+          setSearchFailed(true);
         })
         .finally(() => {
           if (generation === searchGeneration.current) setOverlayLoading(false);
@@ -265,32 +329,47 @@ export function ReferenceShell({ children }: { children: React.ReactNode }) {
     }, 250);
 
     return () => clearTimeout(timer);
-  }, [searchIntent, searchQuery, overlayVisible, searchSchoolId, searchUserType]);
+  }, [searchIntent, searchQuery, overlayVisible, searchSchoolId, searchTry, searchUserType]);
 
+  const resetSearch = () => { setSearchQuery(""); setSearchIntent(null); setOverlayScope("all"); };
+
+  const profileRead = searchReader !== null && searchReader.userId === user?.id;
+  const universitiesHidden = hidesUniversities({
+    jsUserTypes: featureFlags.jsUserTypes,
+    signedIn: Boolean(user?.id) && !isGuest,
+    profileRead,
+    jsStage: searchReader?.jsStage ?? null,
+  });
   const overlayResults = useMemo(
-    () => toSearchGroups(searchPayload, overlayScope, searchIntent),
-    [searchIntent, searchPayload, overlayScope],
+    () => toSearchGroups(searchPayload, overlayScope, searchIntent, universitiesHidden),
+    [searchIntent, searchPayload, overlayScope, universitiesHidden],
   );
 
-  const tabDotX = useSharedValue(0);
-  const tabW = (width - Spacing.md * 2 - Spacing.xs * (MOBILE_NAV.length - 1)) / MOBILE_NAV.length;
-  const stride = useSharedValue(tabW + Spacing.xs);
-  const baseLeft = useSharedValue(Spacing.md + tabW / 2 - 8);
-  const activeIdx = MOBILE_NAV.findIndex(n => n.id === activeMobileId);
-
+  // Tabs are as wide as their labels need, so the marker follows the measured
+  // centre of the active tab instead of assuming equal columns.
+  const [tabCentres, setTabCentres] = useState<Partial<Record<NavId, number>>>({});
+  const activeCentre = tabCentres[activeMobileId];
+  const markerX = useSharedValue(0);
+  const markerPlaced = useRef(false);
   useEffect(() => {
-    const nextW = (width - Spacing.md * 2 - Spacing.xs * (MOBILE_NAV.length - 1)) / MOBILE_NAV.length;
-    stride.value = nextW + Spacing.xs;
-    baseLeft.value = Spacing.md + nextW / 2 - 8;
-  }, [width, stride, baseLeft]);
+    if (activeCentre === undefined) return;
+    const x = activeCentre - TAB_MARKER_W / 2;
+    // The first placement is not a move: no slide in from the left edge.
+    markerX.value = markerPlaced.current ? withSpring(x, reduced ? Spring.press : Spring.arrive) : x;
+    markerPlaced.current = true;
+  }, [activeCentre, markerX, reduced]);
+  const markerStyle = useAnimatedStyle(() => ({ transform: [{ translateX: markerX.value }] }));
 
-  useEffect(() => {
-    tabDotX.value = withSpring(Math.max(0, activeIdx), reduced ? Spring.press : Spring.arrive);
-  }, [activeIdx, tabDotX, reduced]);
-
-  const dotAnimStyle = useAnimatedStyle(() => ({
-    transform: [{ translateX: baseLeft.value + tabDotX.value * stride.value }],
-  }));
+  const tabbarPad = Math.max(insets.bottom, Spacing.sm);
+  // The learning-plan dock floats above the tab bar, and above the notes button
+  // on the pages that have one (Explore's stack, outside focused guidance).
+  const notesButtonShown = !focusedGuidance && activeMobileId === 'explore';
+  // Open, the learning-plan tray needs the height more than the notes button does.
+  const tabbarHeight = Spacing.sm + TOUCH_TARGET_MIN + tabbarPad;
+  const openTrayBottom = isWide ? WIDE_DOCK_BOTTOM : tabbarHeight + DOCK_GAP;
+  const dockBottom = notesButtonShown ? (isWide ? 0 : tabbarHeight) + NOTES_FAB_SPACE : openTrayBottom;
+  const narrowTabs = width < TAB_LABEL_FULL_WIDTH;
+  const narrowTitle = !isWide && width < 360;
 
   const goTo = (item: ShellNavItem) => {
     setDrawerOpen(false);
@@ -298,8 +377,8 @@ export function ReferenceShell({ children }: { children: React.ReactNode }) {
   };
 
   return (
-    <SearchLauncherProvider onOpen={(query, scope) => { if (query !== undefined) setSearchQuery(query); if (scope) setOverlayScope(scope); setOverlayVisible(true); }}>
-    <PersistentLearningPlanDockProvider>
+    <SearchLauncherProvider onOpen={(query, scope) => { if (query !== undefined) setSearchQuery(query); if (scope) setOverlayScope(scope); setOverlayVisible(true); }} onClear={resetSearch}>
+    <PersistentLearningPlanDockProvider viewportBottom={dockBottom} openViewportBottom={openTrayBottom} viewportTop={insets.top} hidden={authPageInFront} section={activeId}>
     <View style={[styles.root, { backgroundColor: colors.surface.base }]}>
       {isWide ? <SkipToContent /> : null}
       {isWide && (
@@ -315,7 +394,7 @@ export function ReferenceShell({ children }: { children: React.ReactNode }) {
         >
           <View style={styles.brandRow}>
             <View style={[styles.brandBadge, { backgroundColor: colors.textRole.primary }]}>
-              <Text style={styles.brandBadgeText}>S</Text>
+              <Text style={[styles.brandBadgeText, { color: colors.textRole.inverse }]}>S</Text>
             </View>
             <View>
               <Text style={[styles.brandTitle, { color: colors.textRole.primary }]}>Sifter</Text>
@@ -332,37 +411,34 @@ export function ReferenceShell({ children }: { children: React.ReactNode }) {
         <View
           style={[
             styles.topbar,
+            !isWide && styles.topbarPhone,
             focusedGuidance && styles.focusTopbar,
             {
-              paddingTop: Math.max(insets.top, Spacing.md),
+              paddingTop: Math.max(insets.top, isWide ? Spacing.md : Spacing.sm),
               backgroundColor: colors.surface.raised,
               borderBottomColor: colors.borderRole.subtle,
             },
           ]}
         >
-          <View style={styles.topbarLeft}>
+          <View style={[styles.topbarLeft, !isWide && styles.topbarGapPhone]}>
             {!isWide && (
-              <TouchableOpacity
-                activeOpacity={0.85}
-                onPress={() => setDrawerOpen(true)}
-                accessibilityRole="button"
-                accessibilityLabel="Open navigation menu"
-                accessibilityState={{ expanded: drawerOpen }}
-                style={[styles.topbarIconBtn, { backgroundColor: colors.surface.subtle }]}
-              >
-                <Feather name="menu" size={18} color={colors.textRole.primary} />
-              </TouchableOpacity>
+              <TopbarButton touch accessibilityLabel="Open navigation menu" expanded={drawerOpen} onPress={() => setDrawerOpen(true)}>
+                <View style={[styles.topbarIconBtn, { backgroundColor: colors.surface.subtle }]}>
+                  <Feather name="menu" size={18} color={colors.textRole.primary} />
+                </View>
+              </TopbarButton>
             )}
 
-            <View>
-              <Text style={[styles.pageEyebrow, { color: colors.textRole.muted }]}>{focusedGuidance ? 'Sifter guidance' : pageMeta.eyebrow}</Text>
-              <Text style={[styles.pageTitle, { color: colors.textRole.primary }]}>{focusedGuidance ? 'Choose your next step' : pageMeta.title}</Text>
+            <View style={styles.pageMeta}>
+              <Text numberOfLines={1} style={[styles.pageEyebrow, { color: colors.textRole.muted }]}>{focusedGuidance ? 'Sifter guidance' : pageMeta.eyebrow}</Text>
+              <Text style={[styles.pageTitle, narrowTitle && styles.pageTitleNarrow, { color: colors.textRole.primary }]}>{focusedGuidance ? 'Choose your next step' : pageMeta.title}</Text>
             </View>
           </View>
 
-          <View style={styles.topbarActions}>
+          <View style={[styles.topbarActions, !isWide && styles.topbarActionsPhone]}>
             {focusedGuidance ? (
               <TouchableOpacity
+                accessibilityRole="button"
                 activeOpacity={0.85}
                 onPress={() => {
                   if (guidanceEntry?.startsWith('/')) router.replace(guidanceEntry as any);
@@ -382,7 +458,11 @@ export function ReferenceShell({ children }: { children: React.ReactNode }) {
                     setSearchQuery(value);
                     setOverlayVisible(true);
                   }}
-                  onFocus={() => setOverlayVisible(true)}
+                  // On web a click or typing opens the overlay, not focus: closing it
+                  // hands focus back to this field, which would open it again.
+                  {...(Platform.OS === 'web'
+                    ? { onClick: () => setOverlayVisible(true) }
+                    : { onFocus: () => setOverlayVisible(true) })}
                    placeholder="What do you want to find or do?"
                    style={styles.searchStub}
                 />
@@ -390,102 +470,88 @@ export function ReferenceShell({ children }: { children: React.ReactNode }) {
             )}
 
             {!isWide && (
-              <TouchableOpacity
-                activeOpacity={0.85}
-                onPress={() => setOverlayVisible(true)}
-                accessibilityRole="button"
-                accessibilityLabel="Open contextual search"
-                style={[styles.topbarIconBtn, { backgroundColor: colors.surface.subtle }]}
-              >
-                <Feather name="search" size={18} color={colors.textRole.primary} />
-              </TouchableOpacity>
+              <TopbarButton touch accessibilityLabel="Open contextual search" onPress={() => setOverlayVisible(true)}>
+                <View style={[styles.topbarIconBtn, { backgroundColor: colors.surface.subtle }]}>
+                  <Feather name="search" size={18} color={colors.textRole.primary} />
+                </View>
+              </TopbarButton>
             )}
 
-            <TouchableOpacity
-              activeOpacity={0.85}
-              onPress={toggle}
-              accessibilityRole="button"
-              accessibilityLabel={isDark ? 'Switch to light theme' : 'Switch to dark theme'}
-              style={[styles.topbarIconBtn, { backgroundColor: colors.surface.subtle }]}
-            >
-              <Feather name={isDark ? 'sun' : 'moon'} size={16} color={colors.textRole.primary} />
-            </TouchableOpacity>
+            <TopbarButton touch={!isWide} accessibilityLabel={isDark ? 'Switch to light theme' : 'Switch to dark theme'} onPress={toggle}>
+              <View style={[styles.topbarIconBtn, { backgroundColor: colors.surface.subtle }]}>
+                <Feather name={isDark ? 'sun' : 'moon'} size={16} color={colors.textRole.primary} />
+              </View>
+            </TopbarButton>
 
             {!isGuest ? (
-              <TouchableOpacity
-                activeOpacity={0.85}
-                onPress={() => router.push('/(tabs)/profile' as any)}
-                accessibilityRole="button"
-                accessibilityLabel="Open your profile"
-              >
+              <TopbarButton touch={!isWide} accessibilityLabel="Open your profile" onPress={() => router.push('/(tabs)/profile' as any)}>
                 <Avatar user={user} size={34} />
-              </TouchableOpacity>
+              </TopbarButton>
             ) : null}
 
             </> : null}
           </View>
         </View>
 
-        <View nativeID={MAIN_CONTENT_ID} tabIndex={-1} style={[styles.content, !isWide && { paddingBottom: 18 }]}>{children}</View>
+        <View role="main" nativeID={MAIN_CONTENT_ID} tabIndex={-1} style={styles.content}>{children}</View>
 
-        {!isWide && (() => {
-          const DOT_W = 16;
-          const DOT_H = 3;
-          return (
-            <View
-              style={[
-                styles.mobileTabbar,
-                {
-                  paddingBottom: Math.max(insets.bottom, Spacing.sm),
-                  backgroundColor: colors.surface.raised,
-                  borderTopColor: colors.borderRole.subtle,
-                },
-              ]}
-            >
+        {!isWide ? (
+          <View
+            style={[
+              styles.mobileTabbar,
+              {
+                paddingBottom: tabbarPad,
+                backgroundColor: colors.surface.raised,
+                borderTopColor: colors.borderRole.subtle,
+              },
+            ]}
+          >
+            {activeCentre !== undefined ? (
               <Animated.View
+                testID="tab-marker"
                 style={[
-                  dotAnimStyle,
-                  {
-                    position: 'absolute',
-                    bottom: Math.max(insets.bottom, Spacing.sm) + 2,
-                    width: DOT_W,
-                    height: DOT_H,
-                    borderRadius: DOT_H / 2,
-                    backgroundColor: colors.accentRole.action,
-                  },
+                  styles.tabMarker,
+                  markerStyle,
+                  { bottom: tabbarPad - TAB_MARKER_H, backgroundColor: colors.accentRole.action },
                 ]}
               />
-              {MOBILE_NAV.map(item => {
-                const active = item.id === activeMobileId;
-                return (
-                  <TouchableOpacity
-                    key={item.id}
-                    activeOpacity={0.85}
-                    onPress={() => router.push(item.href as any)}
-                    accessibilityRole="tab"
-                    accessibilityLabel={item.label}
-                    accessibilityState={{ selected: active }}
-                    style={styles.mobileTab}
+            ) : null}
+            {MOBILE_NAV.map(item => {
+              const active = item.id === activeMobileId;
+              return (
+                <TouchableOpacity
+                  key={item.id}
+                  activeOpacity={0.85}
+                  onPress={() => router.push(item.href as any)}
+                  onLayout={({ nativeEvent: { layout } }) => {
+                    const centre = layout.x + layout.width / 2;
+                    setTabCentres(prev => (prev[item.id] === centre ? prev : { ...prev, [item.id]: centre }));
+                  }}
+                  accessibilityRole="tab"
+                  accessibilityLabel={item.label}
+                  {...a11yState({ selected: active })}
+                  style={[styles.mobileTab, narrowTabs && styles.mobileTabNarrow]}
+                >
+                  <Feather
+                    name={item.icon}
+                    size={16}
+                    color={active ? colors.accentRole.action : colors.textRole.muted}
+                  />
+                  <Text
+                    numberOfLines={1}
+                    style={[
+                      styles.mobileTabLabel,
+                      narrowTabs && styles.mobileTabLabelNarrow,
+                      { color: active ? colors.textRole.primary : colors.textRole.muted },
+                    ]}
                   >
-                    <Feather
-                      name={item.icon}
-                      size={16}
-                      color={active ? colors.accentRole.action : colors.textRole.muted}
-                    />
-                    <Text
-                      style={[
-                        styles.mobileTabLabel,
-                        { color: active ? colors.textRole.primary : colors.textRole.muted },
-                      ]}
-                    >
-                      {item.label}
-                    </Text>
-                  </TouchableOpacity>
-                );
-              })}
-            </View>
-          );
-        })()}
+                    {item.label}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+        ) : null}
       </View>
 
       <Modal visible={drawerOpen && !isWide} animationType="fade" transparent onRequestClose={() => setDrawerOpen(false)}>
@@ -512,7 +578,7 @@ export function ReferenceShell({ children }: { children: React.ReactNode }) {
             <View style={styles.drawerHeader}>
               <View style={styles.brandRow}>
                 <View style={[styles.brandBadge, { backgroundColor: colors.textRole.primary }]}>
-                  <Text style={styles.brandBadgeText}>S</Text>
+                  <Text style={[styles.brandBadgeText, { color: colors.textRole.inverse }]}>S</Text>
                 </View>
                 <View>
                   <Text style={[styles.brandTitle, { color: colors.textRole.primary }]}>Sifter</Text>
@@ -523,13 +589,14 @@ export function ReferenceShell({ children }: { children: React.ReactNode }) {
                 onPress={() => setDrawerOpen(false)}
                 accessibilityRole="button"
                 accessibilityLabel="Close navigation menu"
+                style={styles.drawerClose}
               >
                 <Feather name="x" size={18} color={colors.textRole.muted} />
               </TouchableOpacity>
             </View>
 
             <ScrollView showsVerticalScrollIndicator={false}>
-              <NavList items={primaryNav} activeId={activeId} onNavigate={goTo} />
+              <NavList touch items={primaryNav} activeId={activeId} onNavigate={goTo} />
 
             </ScrollView>
           </Pressable>
@@ -538,7 +605,7 @@ export function ReferenceShell({ children }: { children: React.ReactNode }) {
 
       <SearchOverlay
         visible={overlayVisible}
-        onClose={() => { setOverlayVisible(false); setSearchQuery(""); setSearchIntent(null); setOverlayScope("all"); }}
+        onClose={() => { setOverlayVisible(false); resetSearch(); }}
         value={searchQuery}
         onChangeText={setSearchQuery}
         scope={overlayScope}
@@ -546,8 +613,11 @@ export function ReferenceShell({ children }: { children: React.ReactNode }) {
         intent={searchIntent}
         onIntentChange={(intent) => { setSearchIntent(intent); setOverlayScope("all"); }}
         userType={searchUserType}
+        universitiesHidden={universitiesHidden}
         searchContext={searchPayload?.searchContext}
         loading={overlayLoading}
+        error={searchFailed}
+        onRetry={() => setSearchTry((n) => n + 1)}
         results={overlayResults}
         onResultPress={(result) => {
           const href = resolveSearchHref(result);
@@ -567,7 +637,7 @@ export function ReferenceShell({ children }: { children: React.ReactNode }) {
         }}
         recentSearches={recentSearches}
         onRecentPress={(term) => setSearchQuery(term)}
-        suggestions={SEARCH_SUGGESTIONS}
+        suggestions={searchUserType === 'professional' ? PROFESSIONAL_SEARCHES : SEARCH_SUGGESTIONS}
         onSuggestionPress={(term) => setSearchQuery(term)}
         isGuest={isGuest}
         onSignIn={() => {
@@ -606,7 +676,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   brandBadgeText: {
-    color: '#fff',
     fontSize: 14,
     ...CompassFonts.displayBold,
   },
@@ -615,7 +684,7 @@ const styles = StyleSheet.create({
     ...CompassFonts.bodySemibold,
   },
   brandSub: {
-    fontSize: 9,
+    fontSize: TEXT_MIN,
     ...CompassFonts.bodySemibold,
     letterSpacing: 1,
   },
@@ -632,6 +701,7 @@ const styles = StyleSheet.create({
     borderRadius: Radius.full,
     borderWidth: 0,
   },
+  navItemTouch: { minHeight: TOUCH_TARGET_MIN },
   navActiveDot: {
     position: 'absolute',
     left: -2,
@@ -698,6 +768,21 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: 10,
   },
+  topbarPhone: {
+    // The 44px targets carry their own space around the 34px boxes.
+    paddingHorizontal: 8,
+    paddingBottom: Spacing.sm,
+    gap: 2,
+  },
+  topbarGapPhone: { gap: 2 },
+  topbarActionsPhone: { gap: 0 },
+  topbarTouch: {
+    width: TOUCH_TARGET_MIN,
+    height: TOUCH_TARGET_MIN,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  pageMeta: { flexShrink: 1, minWidth: 0 },
   focusTopbar: {
     minHeight: 62,
   },
@@ -708,7 +793,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   pageEyebrow: {
-    fontSize: 10,
+    fontSize: TEXT_MIN,
     ...CompassFonts.bodySemibold,
     letterSpacing: 0.8,
     textTransform: 'uppercase',
@@ -718,6 +803,7 @@ const styles = StyleSheet.create({
     ...CompassFonts.bodySemibold,
     marginTop: 1,
   },
+  pageTitleNarrow: { fontSize: 14 },
   topbarActions: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -732,7 +818,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   focusExitText: {
-    fontSize: FontSize.sm,
+    fontSize: TEXT_MIN,
     ...CompassFonts.bodySemibold,
   },
   searchWrap: {
@@ -762,35 +848,42 @@ const styles = StyleSheet.create({
   content: {
     flex: 1,
   },
+  // In the column, not floating over it: pages and the notes button end above
+  // the bar instead of behind it.
   mobileTabbar: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    bottom: 0,
     borderTopWidth: StyleSheet.hairlineWidth,
-    paddingHorizontal: Spacing.md,
     paddingTop: Spacing.sm,
     flexDirection: 'row',
-    justifyContent: 'space-between',
-    gap: Spacing.xs,
   },
   mobileTab: {
-    flex: 1,
-    // Was 42 — just under the 44pt minimum, and this is the app's primary
-    // navigation. Uses the shared constant so it cannot drift again.
+    // Label-sized columns that share the spare width. Six equal columns would be
+    // 53px at 320, narrower than "Opportunities", which then runs into its neighbours.
+    flexGrow: 1,
+    flexShrink: 1,
+    flexBasis: 'auto',
+    minWidth: TOUCH_TARGET_MIN,
     minHeight: TOUCH_TARGET_MIN,
     alignItems: 'center',
     justifyContent: 'center',
     flexDirection: 'column',
     gap: 2,
     borderRadius: Radius.full,
-    paddingHorizontal: 2,
+    paddingHorizontal: 4,
   },
+  mobileTabNarrow: { paddingHorizontal: 2 },
   mobileTabLabel: {
-    fontSize: 10,
-    lineHeight: 12,
+    fontSize: TEXT_MIN,
+    lineHeight: 15,
     textAlign: 'center',
     ...CompassFonts.bodySemibold,
+  },
+  mobileTabLabelNarrow: { fontSize: 11 },
+  tabMarker: {
+    position: 'absolute',
+    left: 0,
+    width: TAB_MARKER_W,
+    height: TAB_MARKER_H,
+    borderRadius: TAB_MARKER_H / 2,
   },
   drawerOverlay: {
     flex: 1,
@@ -808,6 +901,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     marginBottom: Spacing.xl,
+  },
+  drawerClose: {
+    width: TOUCH_TARGET_MIN,
+    height: TOUCH_TARGET_MIN,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   drawerSecondary: {
     marginTop: Spacing.lg,

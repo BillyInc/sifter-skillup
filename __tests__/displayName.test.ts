@@ -27,6 +27,9 @@ describe('getDisplayName', () => {
   it('never returns the generic placeholders', () => {
     expect(getDisplayName({ username: 'Student' })).toBeNull();
     expect(getDisplayName({ username: 'guest' })).toBeNull();
+    expect(getDisplayName({ username: 'Guest_46ac3845' })).toBeNull();
+    expect(getGreetingName({ username: 'Guest_46ac3845', first_name: 'Ada' })).toBe('Ada');
+    expect(getDisplayName({ username: 'Guest_house' })).toBe('Guest_house');
     expect(getDisplayName(null)).toBeNull();
   });
   it('collapses whitespace', () => {

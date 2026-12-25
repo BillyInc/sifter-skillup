@@ -310,8 +310,9 @@ describe("LiveAdmissionSearchField accessibility", () => {
     const listbox = ui.getByLabelText("Your university suggestions");
     expect(listbox.props.role).toBe("listbox");
     expect(ui.getByRole("option", { name: "Alpha University, Lagos, Lagos, Nigeria" })).toBeTruthy();
-    // No address data: the visible fallback text is part of the name.
-    expect(ui.getByRole("option", { name: "Beta University, Address not listed" })).toBeTruthy();
+    // Without an address only the name is shown.
+    expect(ui.getByRole("option", { name: "Beta University" })).toBeTruthy();
+    expect(ui.queryByText(/not listed/i)).toBeNull();
     const status = ui.getByText("2 results available");
     expect(status.props.accessibilityLiveRegion).toBe("polite");
     expect(status.props["aria-live"]).toBe("polite");
@@ -319,6 +320,18 @@ describe("LiveAdmissionSearchField accessibility", () => {
     expect(input.props.role).toBe("combobox");
     expect(input.props["aria-expanded"]).toBe(true);
     expect(input.props["aria-controls"]).toBe(listbox.props.nativeID);
+  });
+
+  it("does not show a country alone as an address", async () => {
+    mockSearchAdmissionSchools.mockResolvedValue({ status: "real", meta: {}, data: [
+      { id: "s1", name: "Alpha University", institutionType: "university", country: "Nigeria" },
+      { id: "s2", name: "Beta University", institutionType: "university", state: "Lagos", country: "Nigeria" },
+    ] });
+    const { ui } = renderSchool();
+    await search(ui);
+    expect(ui.getByRole("option", { name: "Alpha University" })).toBeTruthy();
+    expect(ui.queryByText("Nigeria")).toBeNull();
+    expect(ui.getByText("Lagos, Nigeria")).toBeTruthy();
   });
 
   it("moves aria-activedescendant with the arrow keys and selects the active option with Enter", async () => {

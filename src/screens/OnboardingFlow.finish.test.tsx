@@ -11,6 +11,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import OnboardingFlow, {
   FINISH_ERROR_FORBIDDEN,
   FINISH_ERROR_NAVIGATION,
+  FINISH_ERROR_NAVIGATION_ON_DEVICE,
   FINISH_ERROR_NETWORK,
   FINISH_ERROR_SERVER,
   FINISH_ERROR_SESSION,
@@ -42,7 +43,7 @@ jest.mock("@/hooks/useAuth", () => ({
 jest.mock("@/hooks/useResponsive", () => ({ useResponsive: () => ({ isDesktop: false }) }));
 jest.mock("expo-router", () => ({ useRouter: () => ({ replace: mockReplace }) }));
 jest.mock("@/components/onboarding/OnboardingBackGuard", () => ({ OnboardingBackGuard: () => null }));
-const mockSaveStartingPoint = jest.fn(async (..._a: unknown[]) => {});
+const mockSaveStartingPoint = jest.fn(async (..._a: unknown[]): Promise<boolean | void> => {});
 jest.mock("@/lib/startingPoint", () => ({ saveStartingPoint: (...a: unknown[]) => mockSaveStartingPoint(...a) }));
 jest.mock("@/lib/careerData", () => ({ careerData: {} }));
 jest.mock("@/lib/provisioningData", () => ({ studentAccountApi: {} }));
@@ -100,6 +101,8 @@ describe("failed finish", () => {
     ["500", new ApiError("boom <html>internal</html>", 500), FINISH_ERROR_SERVER],
     ["401", new ApiError("Unauthorized", 401), FINISH_ERROR_SESSION],
     ["403", new ApiError("Forbidden", 403), FINISH_ERROR_FORBIDDEN],
+    // An organisation's account cannot become a student account: the server's own words.
+    ["409", new ApiError("This account belongs to an organisation workspace.", 409), "This account belongs to an organisation workspace."],
   ])("%s: shows an announced error and does not navigate", async (_n, error, copy) => {
     mockComplete.mockRejectedValueOnce(error);
     await flush();
@@ -114,6 +117,17 @@ describe("failed finish", () => {
     expect(mockSetPending).not.toHaveBeenCalled();
     expect(screen.queryByText("Opening your guidance")).toBeNull(); // locked overlay released
     expect(screen.getByTestId("continue")).toBeTruthy(); // still on the form
+  });
+
+  it("a refusal offers the way back to the workspace instead of a Retry that cannot work", async () => {
+    mockComplete.mockRejectedValueOnce(new ApiError("This account belongs to an organisation workspace.", 409));
+    await flush();
+    await press();
+    expect(screen.queryByText("Retry")).toBeNull();
+    fireEvent.press(screen.getByRole("button", { name: "Back to my workspace" }));
+    await flush();
+    expect(mockComplete.mock.calls.map(([body]) => body.account_type)).toEqual(["student", "institution_admin"]);
+    expect(mockReplace.mock.calls).toEqual([["/(admin)/guidance"]]);
   });
 
   it("keeps the entered data and the saved draft", async () => {
@@ -333,6 +347,15 @@ describe("router.replace throwing", () => {
     expect(mockReplace).toHaveBeenCalledTimes(2);
     expect(screen.queryByRole("alert")).toBeNull();
   });
+
+  it.each([[false, FINISH_ERROR_NAVIGATION_ON_DEVICE], [true, FINISH_ERROR_NAVIGATION]])("says where the details are (on the account: %s)", async (onAccount, copy) => {
+    mockSaveStartingPoint.mockResolvedValueOnce(onAccount);
+    mockReplace.mockImplementationOnce(() => { throw new Error("no route"); });
+    await flush();
+    await press();
+    expect(screen.getByText(copy)).toBeTruthy();
+    expect(copy.includes("were saved")).toBe(onAccount);
+  });
 });
 
 describe("focus after a failure (WCAG 2.4.3)", () => {
@@ -383,5 +406,27 @@ describe("focus after a failure (WCAG 2.4.3)", () => {
     await flush();
     await press();
     expect(spy).not.toHaveBeenCalled();
+  });
+});
+
+describe("a school claim code still to be used", () => {
+  const CODE = "PROBE-SS2-0123456789AB";
+
+  it("setup ends on My school with the code, which is never queued in storage", async () => {
+    screen.unmount();
+    render(<OnboardingFlow initialPersona="senior_secondary" initialProfile={FILLED} claimCode={CODE} />);
+    await flush();
+    await press();
+    expect(mockReplace.mock.calls).toEqual([[`/(tabs)/settings/my-school?claim=${CODE}`]]);
+    expect(JSON.stringify([mockSetPending.mock.calls, [...mockStore]])).not.toContain(CODE);
+  });
+
+  it("a value that is not a code changes nothing", async () => {
+    screen.unmount();
+    render(<OnboardingFlow initialPersona="senior_secondary" initialProfile={FILLED} claimCode="../../admin" />);
+    await flush();
+    await press();
+    expect(mockReplace).toHaveBeenCalledTimes(1);
+    expect(String(mockReplace.mock.calls[0][0])).not.toMatch(/my-school|admin/);
   });
 });

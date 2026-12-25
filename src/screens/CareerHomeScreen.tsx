@@ -8,7 +8,7 @@
  *
  * Semantic tokens + CompassFonts (BRIEF chrome).
  */
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   View,
   Text,
@@ -33,6 +33,15 @@ import { LevelUpLogo } from "../components/brand/LevelUpLogo";
 import { DataStateView } from "../components/careerIntelligence";
 import { StaggerReveal } from "../components/animations/StaggerReveal";
 import { careerData } from "../lib/careerData";
+import { isAdminAccount } from "../lib/accountType";
+import { WorkspaceReturnCard } from "../components/home/WorkspaceReturnCard";
+import { SchoolRequestNotice } from "../components/home/SchoolRequestNotice";
+import { openedHomeBefore } from "../lib/homeVisit";
+import { useSavedItemNames } from "@/lib/savedItemNames";
+import { CHOICES_ON_DEVICE } from "@/lib/heldOnDevice";
+import { notSavedYet } from "@/lib/personalRows";
+import { useGuidanceChanged } from "@/hooks/useWaitingChanged";
+import { askSavedItems, useSavedItems } from "@/lib/savedItems";
 import { getStartingPoint } from "../lib/startingPoint";
 import { getOnboardingDraft } from "../lib/onboardingDraft";
 import { guidanceContextQuery } from "../lib/guidanceRouteContext";
@@ -47,9 +56,11 @@ import {
 } from "../types/career";
 import type { StartingPointProfile, UserType } from "../types/onboarding";
 import { getGreetingName } from "../lib/displayName";
+import { GlyphIcon } from "../components/icons/GlyphIcon";
+import { savedItemMeta } from "./myworld/entityMeta";
 import { exploreNav } from "../lib/exploreNav";
 import { BeforeYouChooseHomeCard } from "../components/careerIntelligence/BeforeYouChooseHomeCard";
-import { resolveJsStage } from "../lib/beforeYouChoose";
+import { COMPARE_STREAMS_HREF, resolveJsStage } from "../lib/beforeYouChoose";
 import {
   resolveHomeStage,
   homeRoutesFor,
@@ -67,46 +78,52 @@ import { GraduateHome } from "../components/home/GraduateHome";
 import { GraduateProfileEditor } from "../components/home/GraduateProfileEditor";
 import { graduateConnectionsStatus, graduateProgramme, isGraduate } from "../lib/graduateHome";
 import { ProfessionalHome } from "../components/home/ProfessionalHome";
-import { isProfessional, professionalHomeStatus } from "../lib/professionalHome";
-import { readProfessional, type StoredProfessional } from "../lib/professionalStack";
+import { SavePlanButton } from "../components/careerIntelligence/SavePlanSheet";
+import { isProfessional, PROFESSIONAL_EMPTY_ACCOUNT_NOTE, professionalHomeStatus } from "../lib/professionalHome";
+import { accountStoresProfessional, chooseAccountVersion, readProfessional, stackStorage, type StoredProfessional } from "../lib/professionalStack";
 import { exploreQueryHref } from "../lib/exploreQuery";
+import { WORLD_NAV } from "../lib/worldNav";
 
-const QUICK = [
-  {
-    icon: "Search",
-    title: "Explore programmes",
-    body: "Find programmes, universities and connected domains",
-    href: "/(tabs)/explore" as const,
-    locked: false,
-  },
-  {
-    icon: "Brief",
-    title: "Opportunities",
-    body: "Internships, entry roles and application windows",
-    href: "/(tabs)/opportunities" as const,
-    locked: false,
-  },
-  {
-    icon: "Lock",
-    title: "My World",
-    body: "Your saved items, notes and collections",
-    href: "/(tabs)/myworld" as const,
-    locked: true,
-  },
-  {
-    icon: "User",
-    title: "Profile",
-    body: "Your account, saved items and notes",
-    href: "/(tabs)/profile" as const,
-    locked: false,
-  },
-];
+type QuickAction = {
+  title: string;
+  body: string;
+  icon: keyof typeof Feather.glyphMap;
+  href: string;
+  /** A guest is asked to create an account first. */
+  needsAccount?: boolean;
+};
 
-const QUICK_ICONS: Record<string, keyof typeof Feather.glyphMap> = {
-  Search: "search",
-  Brief: "briefcase",
-  Lock: "lock",
-  User: "user",
+const PROGRAMMES: QuickAction = {
+  title: "Explore programmes",
+  body: "Find programmes, universities and connected domains",
+  icon: "search",
+  href: "/(tabs)/explore",
+};
+const FIELDS: QuickAction = {
+  title: "Fields and roles",
+  body: "Browse the fields and see the roles in each one",
+  icon: "map",
+  href: "/(tabs)/explore/domains",
+};
+const SKILLS: QuickAction = {
+  title: "Skills Matcher",
+  body: "Add skills you have or want to learn and see where they could connect",
+  icon: "compass",
+  href: "/(tabs)/explore/skills-matcher",
+};
+const OPPORTUNITIES: QuickAction = {
+  title: "Opportunities",
+  body: "Internships, entry roles and application windows",
+  icon: "briefcase",
+  href: "/(tabs)/opportunities",
+  needsAccount: true,
+};
+const MY_WORLD: QuickAction = {
+  title: "My World",
+  body: "Your saved items, notes and collections",
+  icon: WORLD_NAV.icon,
+  href: "/(tabs)/myworld",
+  needsAccount: true,
 };
 
 const USER_TYPE_LABEL: Record<UserType, string> = {
@@ -172,12 +189,13 @@ function summariseStartingPoint(p: StartingPointProfile): string {
       break;
     }
   }
-  return bits.length ? bits.join(" / ") : "Profile saved";
+  return bits.length ? bits.join(" / ") : "Starting point chosen";
 }
 
 function nextStartingPointAction(
   p: StartingPointProfile,
   guidance: GuidanceReportPath | null,
+  openGuidance: string,
 ): {
   label: string;
   href: string;
@@ -289,11 +307,11 @@ function nextStartingPointAction(
   const domainId = recordText(savedDomain, "id", "domainId", "domainKey");
   if (roleId) {
     const query = guidanceContextQuery({ entryPath: homeEntryPath, focused: true });
-    return { label: "Open saved guidance", href: `/(tabs)/explore/role/${encodeURIComponent(roleId)}?${query}` };
+    return { label: openGuidance, href: `/(tabs)/explore/role/${encodeURIComponent(roleId)}?${query}` };
   }
   if (domainId) {
     const query = guidanceContextQuery({ entryPath: homeEntryPath, focused: true });
-    return { label: "Open saved guidance", href: `/(tabs)/explore/domain/${encodeURIComponent(domainId)}?${query}` };
+    return { label: openGuidance, href: `/(tabs)/explore/domain/${encodeURIComponent(domainId)}?${query}` };
   }
 
   return {
@@ -318,7 +336,20 @@ export default function CareerHomeScreen() {
   const { user } = useAuth();
   const { isMobile } = useResponsive();
   const isGuest = user?.auth_provider === "guest";
+  // Someone who works in an organisation can open student pages, but has no
+  // starting point here and is never offered the student setup.
+  const isAdmin = isAdminAccount(user?.account_type as never);
   const name = getGreetingName(user);
+  // Whose visit it is, so that one person's return is never said to another.
+  const [backAgain, setBackAgain] = useState<string | null>(null);
+  const isBack = Boolean(user?.id) && backAgain === user?.id;
+  useEffect(() => {
+    if (!user?.id || isGuest) return undefined;
+    let active = true;
+    const id = user.id;
+    void openedHomeBefore(id).then((before) => { if (active && before) setBackAgain(id); });
+    return () => { active = false; };
+  }, [isGuest, user?.id]);
 
   const [starting, setStarting] = useState<StartingPointProfile | null>(null);
   const [startingLoaded, setStartingLoaded] = useState(false);
@@ -332,17 +363,34 @@ export default function CareerHomeScreen() {
   const [guidance, setGuidance] = useState<DataState<GuidanceReportPath | null>>(() =>
     pending<GuidanceReportPath | null>("Loading your saved guidance…"),
   );
-  const [saved, setSaved] = useState<DataState<SavedItem[]>>(() =>
-    pending<SavedItem[]>("Loading your saved paths…"),
-  );
+  const savedList = useSavedItems(!isGuest);
+  const saved = isGuest
+    ? locked<SavedItem[]>("Create an account to save programmes, domains and roles.")
+    : savedList ?? pending<SavedItem[]>("Loading your saved paths…");
   const realGuidance = guidance.status === "real" ? guidance.data : null;
+  // Until the account has these choices, nothing here calls them saved.
+  const guidanceWaits = guidance.meta?.verification === "pending";
+  const openGuidance = guidanceWaits ? "Open your guidance" : "Open saved guidance";
   const guidanceUserType = recordText(realGuidance?.path.academicContext, "userType") as UserType | "";
   const resumeProfile = starting ?? (realGuidance ? {
     userType: guidanceUserType || "student",
     ssClass: recordText(realGuidance.path.academicContext, "class") as StartingPointProfile["ssClass"],
     stream: recordText(realGuidance.path.academicContext, "stream") as StartingPointProfile["stream"],
   } : null);
-  const nextAction = resumeProfile ? nextStartingPointAction(resumeProfile, realGuidance) : null;
+  const nextAction = resumeProfile ? nextStartingPointAction(resumeProfile, realGuidance, openGuidance) : null;
+
+  const newest = useRef(0);
+  const readGuidance = useCallback(() => {
+    const mine = ++newest.current;
+    const show = (state: DataState<GuidanceReportPath | null>) => { if (mine === newest.current) setGuidance(state); };
+    void careerData.getGuidancePath({ onLate: show }).then(show)
+      .catch(() => show(error("Saved guidance could not be loaded. Try again.")));
+  }, []);
+  useGuidanceChanged(useCallback(() => {
+    if (isGuest) return;
+    void askSavedItems();
+    readGuidance();
+  }, [isGuest, readGuidance]));
 
   const loadCareerHome = useCallback(() => {
     setStartingLoaded(false);
@@ -357,17 +405,18 @@ export default function CareerHomeScreen() {
       setStarting(null);
       setSavedStarting(null);
       setStartingLoaded(true);
-      setSaved(locked<SavedItem[]>("Create an account to save programmes, domains and roles."));
+      newest.current += 1;
       setGuidance(locked<GuidanceReportPath | null>("Create an account to save and resume guidance."));
       return () => {
         active = false;
       };
     }
+    if (isAdmin) setStarting(null);
     // Start every Home request together, but reveal the starting point as soon
     // as its own endpoint responds. A slow onboarding-draft or saved-guidance
     // request must not hold the first orientation card hostage.
-    const startingPromise = getStartingPoint(user?.id);
-    const draftPromise = getOnboardingDraft(user?.id);
+    const startingPromise = isAdmin ? Promise.resolve(null) : getStartingPoint(user?.id);
+    const draftPromise = isAdmin ? Promise.resolve(null) : getOnboardingDraft(user?.id);
     let startingResolved = false;
     void startingPromise.then((sp) => {
       startingResolved = true;
@@ -391,33 +440,23 @@ export default function CareerHomeScreen() {
         : null;
       if (draftProfile) setStarting(draftProfile);
     }).catch(() => undefined);
-    void Promise.all([
-      careerData.getSavedItems(),
-      careerData.getGuidancePath(),
-    ]).then(([items, path]) => {
-      if (!active) return;
-      setSaved(items);
-      setGuidance(path);
-    }).catch(() => {
-      if (!active) return;
-      setSaved(error<SavedItem[]>("Saved paths could not be loaded. Try again."));
-      setGuidance(error<GuidanceReportPath | null>("Saved guidance could not be loaded. Try again."));
-    });
+    void askSavedItems();
+    readGuidance();
     return () => {
       active = false;
     };
-  }, [isGuest, user?.id]);
+  }, [isAdmin, isGuest, readGuidance, user?.id]);
 
   useEffect(() => loadCareerHome(), [loadCareerHome]);
 
-  // Only saved domains & roles belong in "Your domains".
-  const filterDomainsRoles = (items: SavedItem[]): DataState<SavedItem[]> => ({
-    ...saved,
-    data:
-      items.filter(
-        (it) => it.entityType === "domain" || it.entityType === "role",
-      ) ?? null,
-  });
+  const savedNameOf = useSavedItemNames(saved.data ?? []);
+  const openSaved = (it: SavedItem) => {
+    if (it.entityType === "programme") exploreNav.programme(router, it.entityId);
+    else if (it.entityType === "role" || it.entityType === "domain")
+      router.push(`/(tabs)/explore/${it.entityType}/${encodeURIComponent(it.entityId)}?focus=guidance` as never);
+    // My World opens every other kind.
+    else router.push("/(tabs)/myworld");
+  };
   const earlySecondary = starting?.userType === "senior_secondary" &&
     (starting.ssClass === "ss1" || starting.ssClass === "ss2");
   const activeProgrammes = realGuidance?.path.programmes?.length
@@ -457,7 +496,7 @@ export default function CareerHomeScreen() {
   // the links are unavailable the block simply stays hidden.
   const graduate = !isGuest && startingLoaded && isGraduate(starting);
   const professional = !isGuest && startingLoaded && isProfessional(starting);
-  // The professional's stack and goal are device-only: read from this device.
+  // Read from this device; getStartingPoint has already applied the account's copy.
   const [proStored, setProStored] = useState<{ loaded: boolean; value: StoredProfessional | null }>({ loaded: false, value: null });
   useEffect(() => {
     if (!professional) {
@@ -472,6 +511,7 @@ export default function CareerHomeScreen() {
       live = false;
     };
   }, [professional, user?.id]);
+  const proStorage = stackStorage(user?.id, proStored.value);
   const graduateHref =
     graduate && nextAction?.href.startsWith("/(tabs)/explore/programme/")
       ? nextAction.href
@@ -523,16 +563,21 @@ export default function CareerHomeScreen() {
     );
   const openStageRoute = (route: HomeRoute) =>
     exploreNav.admissionHub(router, route.mode, null, route.options);
-  // JS students get the same reduced tiles as SS1/SS2, and no programme or
-  // university tile (admission is not their question yet).
-  const homeQuickActions = earlySecondary || jsStage
-    ? QUICK.filter((item) =>
-        item.title !== "Entrepreneurship" && item.title !== "Opportunities" &&
-        !(jsStage && item.title === "Explore programmes"))
-    // A professional is not choosing a programme: no admission tile.
-    : professional
-      ? QUICK.filter((item) => item.title !== "Explore programmes")
-      : QUICK;
+  const quickActions = isGuest
+    // Browsing every field, and adding skills, need an account.
+    ? [PROGRAMMES, OPPORTUNITIES, MY_WORLD]
+    // Admission is not a JS student's question yet, and there is nothing to apply for.
+    : jsStage
+      ? [FIELDS, SKILLS, MY_WORLD]
+      // Graduates and professionals have their own Skills Matcher card above; a
+      // professional is not choosing a programme.
+      : professional
+        ? [FIELDS, OPPORTUNITIES, MY_WORLD]
+        : graduate
+          ? [PROGRAMMES, FIELDS, OPPORTUNITIES, MY_WORLD]
+          : earlySecondary
+            ? [PROGRAMMES, FIELDS, SKILLS, MY_WORLD]
+            : [PROGRAMMES, FIELDS, SKILLS, OPPORTUNITIES, MY_WORLD];
 
   // A graduate only sees saved guidance that was itself saved as a graduate;
   // O-level/UTME subjects and programmes from another journey are omitted.
@@ -548,7 +593,7 @@ export default function CareerHomeScreen() {
           <Text style={[styles.contextTitle, { color: colors.textRole.primary }, CompassFonts.bodyBold]}>
             {stage
               ? "Continue where you left off"
-              : realGuidance.path.resume?.status === "in_progress" ? "Guidance in progress" : "Your saved guidance"}
+              : realGuidance.path.resume?.status === "in_progress" ? "Guidance in progress" : guidanceWaits ? "Your guidance" : "Your saved guidance"}
           </Text>
           {activeProgrammeNames.length ? (
             <Text style={[styles.contextMeta, { color: colors.textRole.secondary }, CompassFonts.body]}>
@@ -580,14 +625,14 @@ export default function CareerHomeScreen() {
               Roles: {activeRoleNames.join(", ")}
             </Text>
           ) : null}
-          {realGuidance.path.resume?.status === "in_progress" ? (
+          {guidanceWaits || realGuidance.path.resume?.status === "in_progress" ? (
             <Text style={[styles.contextMeta, { color: colors.textRole.muted }, CompassFonts.body]}>
-              Your unfinished choices are saved. Continue from the last completed step.
+              {guidanceWaits ? CHOICES_ON_DEVICE : "Your unfinished choices are saved. Continue from the last completed step."}
             </Text>
           ) : null}
-          <TouchableOpacity activeOpacity={0.7} onPress={() => nextAction && router.push(nextAction.href as any)}>
+          <TouchableOpacity accessibilityRole="button" activeOpacity={0.7} onPress={() => nextAction && router.push(nextAction.href as any)}>
             <Text style={[styles.cardLinkText, { color: colors.accentRole.action }, CompassFonts.bodyBold]}>
-              {earlySecondary ? "Continue" : "Open saved guidance"}
+              {earlySecondary ? "Continue" : openGuidance}
             </Text>
           </TouchableOpacity>
         </View>
@@ -607,7 +652,7 @@ export default function CareerHomeScreen() {
           {name ? (
             <>
               <Text style={[styles.hi, { color: colors.textRole.muted }, CompassFonts.body]}>
-                Welcome back,
+                {isBack ? "Welcome back," : "Welcome,"}
               </Text>
               <Text style={[styles.brand, { color: colors.textRole.primary }, CompassFonts.displayBold]}>
                 {name}
@@ -643,11 +688,16 @@ export default function CareerHomeScreen() {
         </View>
       ) : null}
 
+      {isGuest ? null : <WorkspaceReturnCard key={user?.id} />}
+
+      {isGuest || isAdmin || !user?.id ? null : <SchoolRequestNotice key={user.id} userId={user.id} />}
+
       {jsStage ? (
         <BeforeYouChooseHomeCard
           stage={jsStage}
           userId={user?.id}
           onOpen={() => router.push("/(tabs)/explore" as never)}
+          onCompareStreams={() => router.push(COMPARE_STREAMS_HREF as never)}
         />
       ) : null}
 
@@ -661,11 +711,19 @@ export default function CareerHomeScreen() {
             })}
             stack={proStored.value?.stack ?? null}
             goal={proStored.value?.goal}
+            storageNote={proStorage.note}
+            emptyNote={accountStoresProfessional(user?.id) ? PROFESSIONAL_EMPTY_ACCOUNT_NOTE : undefined}
+            onUseAccountVersion={
+              proStorage.differs
+                ? () => void chooseAccountVersion(user?.id).then((value) => setProStored({ loaded: true, value }))
+                : undefined
+            }
             onEditStack={() => router.push("/(auth)/onboarding?restart=1" as never)}
             onSearchRoles={(query) => router.push(exploreQueryHref("/(tabs)/explore", { text: query ?? "", scope: "roles" }) as never)}
             onBrowseFields={() => exploreNav.domains(router)}
             onOpenSkillsMatcher={() => exploreNav.skillsMatcher(router)}
             onOpenSaved={() => router.push("/(tabs)/myworld" as never)}
+            savePlan={<SavePlanButton target={null} />}
           />
           {contextCardEl}
         </>
@@ -725,7 +783,6 @@ export default function CareerHomeScreen() {
             onEditStage={() => router.push("/(auth)/onboarding?restart=1")}
             connections={stage.key === "undergraduate" ? connections : undefined}
             onOpenDomain={openStageDomain}
-            onOpenSkillsMatcher={() => exploreNav.skillsMatcher(router)}
           />
           {contextCardEl}
         </>
@@ -734,6 +791,8 @@ export default function CareerHomeScreen() {
       {contextCardEl}
 
       {/* Your starting point */}
+      {isAdmin ? null : (
+      <>
       <Text style={[styles.section, { color: colors.textRole.muted }, CompassFonts.bodyBold]}>
         {isGuest ? "Build your starting point" : "Your starting point"}
       </Text>
@@ -773,6 +832,7 @@ export default function CareerHomeScreen() {
           ) : null}
           <View style={styles.cardActions}>
             <TouchableOpacity
+              accessibilityRole="button"
               activeOpacity={0.7}
               style={styles.cardLink}
               onPress={() => nextAction ? router.push(nextAction.href as any) : router.push("/(tabs)/explore")}
@@ -782,6 +842,7 @@ export default function CareerHomeScreen() {
               </Text>
             </TouchableOpacity>
             <TouchableOpacity
+              accessibilityRole="button"
               activeOpacity={0.7}
               style={styles.cardLink}
               onPress={() => router.push(isGuest ? "/(auth)/signup" : "/(auth)/onboarding?restart=1")}
@@ -794,6 +855,7 @@ export default function CareerHomeScreen() {
         </View>
       ) : (
         <TouchableOpacity
+          accessibilityRole="button"
           activeOpacity={0.85}
           onPress={() => router.push(isGuest ? "/(auth)/signup" : "/(auth)/onboarding?restart=1")}
           style={[
@@ -817,34 +879,41 @@ export default function CareerHomeScreen() {
           </Text>
         </TouchableOpacity>
       )}
+      </>
+      )}
         </>
       )}
 
       {/* Quick actions stay available while saved guidance hydrates. */}
       <Text style={[styles.section, { color: colors.textRole.muted }, CompassFonts.bodyBold]}>
-        {stage || graduate || professional ? "Explore next" : "Quick actions"}
+        {stage || jsStage || graduate || professional ? "Explore next" : "Quick actions"}
       </Text>
-      <View style={[styles.grid, isMobile ? styles.gridMobile : styles.gridWide]}>
-        {homeQuickActions.map((q, i) => (
+      <View testID="explore-next" style={[styles.grid, isMobile ? styles.gridMobile : styles.gridWide]}>
+        {quickActions.map((q, i) => (
           <StaggerReveal key={q.title} index={i} style={styles.tileReveal}>
             <TouchableOpacity
+              accessibilityRole="button"
               activeOpacity={0.85}
-              onPress={() => router.push((isGuest && (q.title === "Opportunities" || q.locked)) ? "/(auth)/signup" : q.href)}
+              onPress={() => router.push((isGuest && q.needsAccount ? "/(auth)/signup" : q.href) as never)}
               style={[
                 styles.tile,
+                isMobile ? styles.tileMobile : null,
                 { backgroundColor: colors.surface.raised, borderColor: colors.borderRole.subtle },
               ]}
             >
-              <View style={styles.tileHeader}>
+              <View style={isMobile ? null : styles.tileHeader}>
                 <View style={[styles.tileIconBox, { backgroundColor: colors.accentRole.action + "12" }]}>
-                  <Feather name={isGuest && q.title === "Opportunities" ? "lock" : QUICK_ICONS[q.icon] ?? "circle"} size={20} color={colors.accentRole.action} />
+                  <Feather name={isGuest && q.needsAccount ? "lock" : q.icon} size={20} color={colors.accentRole.action} />
                 </View>
-                <Feather name="arrow-up-right" size={17} color={colors.textRole.muted} />
+                {isMobile ? null : <Feather name="arrow-up-right" size={17} color={colors.textRole.muted} />}
               </View>
-              <Text style={[styles.tileTitle, { color: colors.textRole.primary }, CompassFonts.bodyBold]}>{q.title}</Text>
-              <Text style={[styles.tileBody, { color: colors.textRole.muted }, CompassFonts.body]}>
-                {q.body}
-              </Text>
+              <View style={isMobile ? styles.tileCopy : null}>
+                <Text style={[styles.tileTitle, { color: colors.textRole.primary }, CompassFonts.bodyBold]}>{q.title}</Text>
+                <Text style={[styles.tileBody, { color: colors.textRole.muted }, CompassFonts.body]}>
+                  {q.body}
+                </Text>
+              </View>
+              {isMobile ? <Feather name="arrow-up-right" size={17} color={colors.textRole.muted} /> : null}
             </TouchableOpacity>
           </StaggerReveal>
         ))}
@@ -852,13 +921,13 @@ export default function CareerHomeScreen() {
 
       {/* Your saved paths */}
       <Text style={[styles.section, { color: colors.textRole.muted }, CompassFonts.bodyBold]}>
-        Saved paths
+        In My World
       </Text>
       <DataStateView
-        state={saved.data ? filterDomainsRoles(saved.data) : saved}
+        state={saved}
         empty={(rows) => rows.length === 0}
-        emptyTitle="Nothing saved yet"
-        emptyBody="Save programmes, domains or roles to return to them here."
+        emptyTitle="No bookmarks yet"
+        emptyBody="Programmes, fields and roles you bookmark in Explore show here. Your learning plan is kept in My World too."
         onRetry={loadCareerHome}
       >
         {(rows) => (
@@ -866,34 +935,27 @@ export default function CareerHomeScreen() {
             {rows.map((it, i) => (
               <StaggerReveal key={it.id} index={i}>
                 <TouchableOpacity
+                  accessibilityRole="button"
                   activeOpacity={0.82}
-                  onPress={() => {
-                    const id = encodeURIComponent(it.entityId);
-                    const href = it.entityType === "role"
-                      ? `/(tabs)/explore/role/${id}?focus=guidance`
-                      : `/(tabs)/explore/domain/${id}?focus=guidance`;
-                    router.push(href as never);
-                  }}
+                  onPress={() => openSaved(it)}
                   style={[
                     styles.row,
                     { backgroundColor: colors.surface.raised, borderColor: colors.borderRole.subtle },
                   ]}
                 >
-                  <Text style={styles.rowIcon}>
-                    {it.entityType === "role" ? "Role" : "Map"}
-                  </Text>
+                  <GlyphIcon glyph={savedItemMeta(it.entityType).icon} size={20} color={colors.textRole.secondary} />
                   <View style={{ flex: 1 }}>
                     <Text
                       style={[styles.rowTitle, { color: colors.textRole.primary }, CompassFonts.bodyBold]}
                       numberOfLines={1}
                     >
-                      {it.label ?? it.entityId}
+                      {savedNameOf(it)}
                     </Text>
                     <Text
                       style={[styles.rowMeta, { color: colors.textRole.muted }, CompassFonts.body]}
                       numberOfLines={1}
                     >
-                      {it.entityType === "role" ? "Role" : "Domain"}
+                      {[savedItemMeta(it.entityType).label, notSavedYet(it)].filter(Boolean).join(" · ")}
                     </Text>
                   </View>
                 </TouchableOpacity>
@@ -918,15 +980,15 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: Spacing.md,
   },
-  hi: { fontSize: FontSize.sm },
+  hi: { fontSize: FontSize.md },
   brand: { fontSize: FontSize.xxl },
   banner: { borderRadius: Radius.md, padding: Spacing.md, borderWidth: 1 },
   bannerText: {
-    fontSize: FontSize.sm,
-    lineHeight: FontSize.sm * 1.4,
+    fontSize: FontSize.md,
+    lineHeight: FontSize.md * 1.4,
   },
   section: {
-    fontSize: FontSize.sm,
+    fontSize: FontSize.md,
     letterSpacing: 0.5,
     marginTop: Spacing.sm,
     textTransform: "uppercase",
@@ -938,14 +1000,14 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   cardEyebrow: {
-    fontSize: FontSize.xs,
+    fontSize: FontSize.md,
     letterSpacing: 1,
     textTransform: "uppercase",
   },
   cardTitle: { fontSize: FontSize.lg },
   cardMeta: {
-    fontSize: FontSize.sm,
-    lineHeight: FontSize.sm * 1.5,
+    fontSize: FontSize.md,
+    lineHeight: FontSize.md * 1.5,
     marginTop: 2,
   },
   contextCard: {
@@ -955,7 +1017,7 @@ const styles = StyleSheet.create({
     gap: Spacing.xs,
   },
   contextTitle: { fontSize: FontSize.md },
-  contextMeta: { fontSize: FontSize.sm, lineHeight: FontSize.sm * 1.45 },
+  contextMeta: { fontSize: FontSize.md, lineHeight: FontSize.md * 1.45 },
   cardActions: {
     flexDirection: "row",
     flexWrap: "wrap",
@@ -965,11 +1027,13 @@ const styles = StyleSheet.create({
   },
   cardLink: {
     minHeight: 44,
+    minWidth: 44,
+    maxWidth: "100%",
     justifyContent: "center",
     marginTop: Spacing.xs,
   },
   cardLinkText: {
-    fontSize: FontSize.sm,
+    fontSize: FontSize.md,
     marginTop: Spacing.xs,
   },
   list: { gap: Spacing.sm },
@@ -984,12 +1048,12 @@ const styles = StyleSheet.create({
   },
   rowIcon: { fontSize: 22 },
   rowTitle: { fontSize: FontSize.md },
-  rowMeta: { fontSize: FontSize.xs, marginTop: 2 },
+  rowMeta: { fontSize: FontSize.md, marginTop: 2 },
   linkRow: {
     minHeight: 44,
     justifyContent: "center",
   },
-  linkText: { fontSize: FontSize.sm },
+  linkText: { fontSize: FontSize.md },
   grid: { flexDirection: "row", flexWrap: "wrap", gap: Spacing.sm },
   gridWide: { flexWrap: "nowrap" },
   gridMobile: { flexDirection: "column", flexWrap: "nowrap" },
@@ -1001,8 +1065,10 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     padding: Spacing.md,
     gap: Spacing.sm,
-    justifyContent: "space-between",
   },
+  // Up to five tiles stack on a phone: one short row each.
+  tileMobile: { flexDirection: "row", alignItems: "center", gap: Spacing.md, minHeight: 44 },
+  tileCopy: { flex: 1, minWidth: 0 },
   tileHeader: {
     flexDirection: "row",
     alignItems: "center",
@@ -1019,6 +1085,6 @@ const styles = StyleSheet.create({
     fontSize: FontSize.md,
     lineHeight: FontSize.md * 1.3,
   },
-  tileBody: { fontSize: FontSize.sm, lineHeight: FontSize.sm * 1.45 },
+  tileBody: { fontSize: FontSize.md, lineHeight: FontSize.md * 1.45 },
 });
 

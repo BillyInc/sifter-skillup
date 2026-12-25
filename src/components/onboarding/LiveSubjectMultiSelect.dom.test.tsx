@@ -54,6 +54,17 @@ describe("subject picker on the web DOM", () => {
   let m: Mounted;
   afterEach(() => m?.unmount());
 
+  it("names the subjects a stream change takes off the list", async () => {
+    mockGetSubjects.mockResolvedValue({ status: "real", data: [...catalogue, { id: "eco", name: "Economics", streamTags: ["commercial"] }], meta: {} });
+    const onChange = jest.fn();
+    m = mount(<Host initial={["Physics", "Biology"]} stream="science" streamScoped onChange={onChange} />);
+    await flush(250);
+    m.rerender(<Host initial={["Physics", "Biology"]} stream="commercial" streamScoped onChange={onChange} />);
+    await flush(50);
+    expect(onChange).toHaveBeenLastCalledWith([]);
+    expect(m.container.textContent).toContain("Removed because they are not in this stream: Physics, Biology.");
+  });
+
   it("exposes a core subject checkbox as aria-disabled=\"true\" and aria-checked=\"true\", and it does not toggle", async () => {
     const onChange = jest.fn();
     m = mount(<Host initial={["English Language"]} fixedSubjects={["English Language"]} onChange={onChange} />);

@@ -10,6 +10,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import type { StartingPointProfile } from "../types/onboarding";
 import { careerData } from "./careerData";
 import { checkedWriteHeaders } from "./onboardingDraft";
+import { markSetupUnsaved } from "./setupUnsaved";
 import {
   encodePendingJsMarker,
   isJsUserType,
@@ -20,7 +21,7 @@ import {
   type JsUserType,
   writeInterests,
 } from "./juniorSecondary";
-import { clearProfessional, writeProfessional } from "./professionalStack";
+import { accountVersion, clearProfessional, noteProfessionalSave, professionalSaveCount, readProfessional, reconcileProfessional, recordProfessionalSave, type StartingPointAnswer } from "./professionalStack";
 
 const KEY = "@levelup_starting_point_v1";
 
@@ -32,24 +33,64 @@ export async function getStartingPoint(
   userId?: string | null,
   headers?: Record<string, string>,
 ): Promise<StartingPointProfile | null> {
+  return (await readStartingPoint(userId, headers)).profile;
+}
+
+/** What a school recorded for a student who claimed its card and has not finished setup. */
+export interface SchoolRecord {
+  schoolId: string;
+  schoolName?: string | null;
+  institutionType?: string | null;
+  stage?: "js1" | "js2" | "js3" | "ss1" | "ss2" | "ss3" | null;
+  stream?: StartingPointProfile["stream"] | null;
+}
+
+/** Saved subjects the current starting point does not use. */
+export type KeptSubjects = Pick<StartingPointProfile, "olevelSubjects" | "jambSubjects">;
+
+/** `answered`: the account was read, so no profile means that none is saved. */
+export async function readStartingPoint(
+  userId?: string | null,
+  headers?: Record<string, string>,
+): Promise<{ profile: StartingPointProfile | null; answered: boolean; schoolRecord?: SchoolRecord; keptSubjects?: KeptSubjects }> {
+  let answered = false;
+  let schoolRecord: SchoolRecord | undefined;
+  let keptSubjects: KeptSubjects | undefined;
+  const savesBefore = professionalSaveCount(userId);
   try {
-    const server = await (headers ? careerData.getStartingPoint(headers) : careerData.getStartingPoint());
+    const own = headers ?? (await checkedWriteHeaders(userId));
+    const server = await (own ? careerData.getStartingPoint(own) : careerData.getStartingPoint());
     if (server.status === "real") {
+      answered = true;
+      ({ schoolRecord, keptSubjects } = (server.meta ?? {}) as { schoolRecord?: SchoolRecord; keptSubjects?: KeptSubjects });
       // A JS choice the server could not store yet stays on this device: an
       // older server row must not silently replace it.
       const held = await reconcilePendingJs(userId, server.data ?? null);
-      if (held) return held;
+      if (held) return { profile: held, answered, keptSubjects };
+      await reconcileProfessional(userId, server, savesBefore).catch(() => undefined);
     }
     if (server.status === "real" && server.data) {
-      await AsyncStorage.setItem(keyFor(userId), JSON.stringify(server.data));
-      return server.data;
+      // The stack has its own on-device copy; it is not kept in this cache.
+      const data = withoutDeviceOnlyFields(server.data);
+      await AsyncStorage.setItem(keyFor(userId), JSON.stringify(data));
+      await markSetupUnsaved(userId, false); // what this device kept is replaced
+      return { profile: data, answered, keptSubjects };
     }
   } catch {
     // Fall through to local cache.
   }
   try {
     const raw = await AsyncStorage.getItem(keyFor(userId));
-    return raw ? (JSON.parse(raw) as StartingPointProfile) : null;
+    return { profile: raw ? (JSON.parse(raw) as StartingPointProfile) : null, answered, schoolRecord };
+  } catch {
+    return { profile: null, answered };
+  }
+}
+
+/** The copy this device kept of the account's answers. Older than the account's: a first guess, never the answer. */
+export async function startingPointOnDevice(userId: string): Promise<StartingPointProfile | null> {
+  try {
+    return JSON.parse((await AsyncStorage.getItem(keyFor(userId))) ?? "null") as StartingPointProfile | null;
   } catch {
     return null;
   }
@@ -182,33 +223,70 @@ async function reconcilePendingJs(
   }
 }
 
+/**
+ * A professional chose another starting point but the server did not confirm
+ * it. Thrown before anything on the device changes, so a retry starts from the
+ * same place and the stack is not reported as removed.
+ */
+export class TypeChangeNotSavedError extends Error {
+  constructor() {
+    super("type_change_not_saved");
+    this.name = "TypeChangeNotSavedError";
+  }
+}
+
+/** Something this device or the account already said shows a professional, even when the profile cannot be read. */
+export async function wasProfessional(userId: string): Promise<boolean> {
+  if (accountVersion(userId) || (await readProfessional(userId))) return true;
+  try {
+    const raw = await AsyncStorage.getItem(keyFor(userId));
+    return raw ? (JSON.parse(raw) as StartingPointProfile).userType === "professional" : false;
+  } catch {
+    return false;
+  }
+}
+
+/** Resolves false when the account did not take it, so it is kept only on this device. */
 export async function saveStartingPoint(
   profile: StartingPointProfile,
   userId?: string | null,
   headers?: Record<string, string>,
-): Promise<void> {
+): Promise<boolean> {
   const js = isJsUserType(profile.userType);
   // A JS student's interests stay on this device: they are not in the request
   // body or in the cached profile, only in their own device-only key.
-  // A professional's stack and goal are device-only too (not in the contract).
+  // A professional's stack and goal are sent only when the person pressed
+  // Continue with the account notice on screen, and only with the header that
+  // was checked to belong to this user.
   const outgoing = withoutDeviceOnlyFields(profile);
+  const professional = profile.userType === "professional";
+  const toAccount = professional && profile.professionalSaveToAccount === true && Boolean(userId && headers);
+  const body: StartingPointProfile = toAccount
+    ? { ...outgoing, professionalStack: profile.professionalStack, professionalGoal: profile.professionalGoal, professionalSaveToAccount: true }
+    : outgoing;
+  if (userId) noteProfessionalSave(userId);
   let serverSaved = false;
+  let answer: StartingPointAnswer | undefined;
   try {
-    const result = await (headers ? careerData.saveStartingPoint(outgoing, headers) : careerData.saveStartingPoint(outgoing));
-    serverSaved = (result as { status?: string } | undefined)?.status === "real";
+    const result = await (headers ? careerData.saveStartingPoint(body, headers) : careerData.saveStartingPoint(body));
+    answer = result as StartingPointAnswer | undefined;
+    serverSaved = answer?.status === "real";
   } catch {
     // Local persistence below is the offline fallback.
   }
+  if (!professional && !serverSaved && userId && (await wasProfessional(userId))) throw new TypeChangeNotSavedError();
   try {
     await AsyncStorage.setItem(keyFor(userId), JSON.stringify(outgoing));
   } catch {
     // Non-fatal: onboarding still completes even if local persistence fails.
   }
+  await markSetupUnsaved(userId, !serverSaved && !js); // a JS choice has its own mark
   if (userId) {
     try {
       if (js) await writeInterests(userId, profile.interestAreas);
       // Only a professional keeps a stack; switching type removes the old one.
-      if (profile.userType === "professional") await writeProfessional(userId, profile);
+      noteProfessionalSave(userId);
+      if (professional) await recordProfessionalSave(userId, profile, toAccount, answer);
       else await clearProfessional(userId);
       // Any successful save (JS or not) settles whatever was pending.
       if (serverSaved) await AsyncStorage.removeItem(pendingKey(userId));
@@ -219,6 +297,7 @@ export async function saveStartingPoint(
       // Best effort: the choice itself is already stored locally.
     }
   }
+  return serverSaved;
 }
 
 /**
@@ -228,6 +307,7 @@ export async function saveStartingPoint(
  */
 export async function cacheStartingPoint(profile: StartingPointProfile, userId?: string | null): Promise<void> {
   try {
+    await markSetupUnsaved(userId, false);
     await AsyncStorage.setItem(keyFor(userId), JSON.stringify(profile));
   } catch {
     // The server copy is authoritative; the cache refills on the next read.
@@ -240,6 +320,7 @@ export async function clearStartingPoint(userId?: string | null): Promise<void> 
     if (userId) {
       await AsyncStorage.removeItem(KEY);
       await clearProfessional(userId);
+      await markSetupUnsaved(userId, false);
       await AsyncStorage.removeItem(pendingKey(userId));
       lastRetryAt.delete(userId);
       notifyPendingJsChange(userId);

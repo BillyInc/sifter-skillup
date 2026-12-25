@@ -383,11 +383,11 @@ def test_roster_fails_closed_when_the_organisation_lookup_raises(routes, monkeyp
 # Review follow-up: label normalisation, org-type resolution, write roles,
 # image import, streams, and HTTP-level (TestClient) enforcement.
 #
-# Role scope (deliberately unchanged, product decision pending): JS1-JS3 is
+# Role scope: JS1-JS3 is seen and
 # manageable by every PROVISIONING_WRITE_ROLES seat (owner, institution_admin,
 # admin, educator, provisioning_manager) in an explicit secondary_school, not
-# by the literal `owner` role only. Read-only seats in a secondary school MAY
-# view JS rows on GET /roster (same as SS rows); they can never create/change.
+# by the literal `owner` role only. Read-only seats in a secondary school get
+# the SS rows on GET /roster and GET /drafts, never a JS row.
 # ═══════════════════════════════════════════════════════════════════════════
 
 JS_LABELS_TO_STAGE = [
@@ -764,7 +764,7 @@ def test_http_every_write_role_in_a_secondary_school_can_stage_and_create_js(htt
 
 
 @pytest.mark.parametrize("role", READ_ONLY)
-def test_http_read_only_roles_cannot_stage_or_create_js_but_can_view_the_roster(http, role):
+def test_http_read_only_roles_cannot_stage_create_or_see_js_but_can_view_the_roster(http, role):
     client, db = http(role)
     _plant_js_student(db, "secondary_school")
     r = client.post("/api/provisioning/drafts", headers=_h("secondary_school"), json={
@@ -775,10 +775,86 @@ def test_http_read_only_roles_cannot_stage_or_create_js_but_can_view_the_roster(
         "items": [{"draft_id": "d1", "student_type": "js1"}]})
     assert r.status_code == 403
     assert len([u for u in db.tables["users"]]) == 2  # only the two planted rows
-    # Documented decision: read-only seats of a secondary school may VIEW JS rows.
     r = client.get("/api/provisioning/roster", headers=_h("secondary_school"))
     assert r.status_code == 200
+    data = r.json()["data"]
+    assert [s["student_class"] for s in data["students"]] == ["SS2"]
+    assert (data["total_affiliated"], data["aggregate_only"]) == (2, 1)
+    _seed_draft(db, "secondary_school", student_class="JS1", draft_id="d-js")
+    # The stage staff chose is stored too (#445); the class may then be empty.
+    _seed_draft(db, "secondary_school", draft_id="d-js-stage")
+    db.tables["student_provision_drafts"][-1]["student_type"] = "js2"
+    r = client.get("/api/provisioning/drafts", headers=_h("secondary_school"))
+    assert [d["id"] for d in r.json()["data"]] == ["d1"]
+
+
+def _plant_merge_candidates(db, org, monkeypatch):
+    """One SS pair, and a JS pair per place a JS stage can be recorded."""
+    import routes.provisioning_routes as module
+
+    monkeypatch.setattr(module, "reconcile_school_merge_candidates", lambda *_a, **_k: {})
+    people = {
+        "ss": ({"student_class": "SS2"}, {}, None),
+        "js-class-in-snapshot": ({}, {"student_class": "JS1"}, None),
+        "js-class-on-account": ({"student_class": "JSS 2"}, {}, None),
+        "js-stage-in-settings": ({"settings": {"provisionedUserType": "js3"}}, {}, None),
+        "js-own-starting-point": ({}, {}, "js1"),
+    }
+    db.tables["student_starting_points"], db.tables["student_merge_candidates"] = [], []
+    for key, (account, snapshot, start) in people.items():
+        # The stage is recorded on the self-signed-up account of the pair.
+        db.tables["users"] += [{"id": f"p-{key}", "settings": None}, {"id": f"r-{key}", "settings": None, **account}]
+        if start:
+            db.tables["student_starting_points"].append({"user_id": f"r-{key}", "user_type": start})
+        db.tables["student_merge_candidates"].append({
+            "id": key, "school_id": ORGS[org], "status": "pending", "provisioned_student_id": f"p-{key}",
+            "real_student_id": f"r-{key}", "provisioned_snapshot": {"id": f"p-{key}"}, "real_snapshot": snapshot,
+        })
+    return list(people)
+
+
+def _candidate_ids(client, org):
+    r = client.get("/api/provisioning/merge-candidates", headers=_h(org))
+    assert r.status_code == 200, r.text
+    return [c["id"] for c in r.json()["data"]]
+
+
+@pytest.mark.parametrize("role", READ_ONLY)
+def test_http_read_only_roles_get_no_js_merge_candidate(http, role, monkeypatch):
+    client, db = http(role)
+    _plant_merge_candidates(db, "secondary_school", monkeypatch)
+    assert _candidate_ids(client, "secondary_school") == ["ss"]
+
+
+@pytest.mark.parametrize("role", PROVISIONING_WRITE)
+def test_http_write_roles_keep_js_merge_candidates(http, role, monkeypatch):
+    client, db = http(role)
+    everyone = _plant_merge_candidates(db, "secondary_school", monkeypatch)
+    assert _candidate_ids(client, "secondary_school") == everyone
+
+
+@pytest.mark.parametrize("org", ["tutorial_centre", "jamb_cafe", "university"])
+def test_http_other_org_types_get_no_js_merge_candidate(http, org, monkeypatch):
+    client, db = http("owner")
+    _plant_merge_candidates(db, org, monkeypatch)
+    assert _candidate_ids(client, org) == ["ss"]
+
+
+def test_http_a_school_without_a_recorded_type_gets_no_js_merge_candidate(http, monkeypatch):
+    client, db = http("owner", org_value=None, use_value=True)
+    _plant_merge_candidates(db, "secondary_school", monkeypatch)
+    assert _candidate_ids(client, "secondary_school") == ["ss"]
+
+
+@pytest.mark.parametrize("role", ["owner", "institution_admin", "admin", "educator", "provisioning_manager"])
+def test_http_write_roles_see_js_rows_and_drafts(http, role):
+    client, db = http(role)
+    _plant_js_student(db, "secondary_school")
+    _seed_draft(db, "secondary_school", student_class="JS1", draft_id="d-js")
+    r = client.get("/api/provisioning/roster", headers=_h("secondary_school"))
     assert {s["student_class"] for s in r.json()["data"]["students"]} == {"JS1", "SS2"}
+    r = client.get("/api/provisioning/drafts", headers=_h("secondary_school"))
+    assert [d["id"] for d in r.json()["data"]] == ["d-js"]
 
 
 @pytest.mark.parametrize("org", ["tutorial_centre", "jamb_cafe", "university"])
@@ -879,3 +955,145 @@ def test_odd_case_org_types_now_get_their_real_restrictions(routes):
         with pytest.raises(HTTPException) as error:
             routes._validate_provisioning_type(stage, org)
         assert error.value.status_code == 403
+
+
+# ── claim card (GET /students/{id}/login-card.html) ─────────────────────────
+
+def _plant_card_student(db, org, student_class="JS1", stage="js1", stream=None):
+    db.tables["users"].append({
+        "id": "card-1", "username": "Ada", "student_class": student_class, "stream": stream,
+        "provenance": "provisioned", "claim_state": "unclaimed", "chosen_direction": None,
+        "provisioning_school_id": ORGS[org], "settings": {"provisionedUserType": stage},
+    })
+    db.tables["claim_codes"].append({"student_id": "card-1", "code": "SCHOOL-CARD-ABCDEF123456"})
+
+
+def _card(client, org):
+    return client.get("/api/provisioning/students/card-1/login-card.html", headers=_h(org))
+
+
+@pytest.mark.parametrize("role", PROVISIONING_WRITE)
+@pytest.mark.parametrize("stage", JS)
+def test_secondary_school_prints_the_claim_card_of_a_js_student(http, role, stage):
+    client, db = http(role)
+    _plant_card_student(db, "secondary_school", stage.upper(), stage)
+    r = _card(client, "secondary_school")
+    assert r.status_code == 200, r.text
+    assert "SCHOOL-CARD-ABCDEF123456" in r.text and stage.upper() in r.text
+
+
+@pytest.mark.parametrize("org", ["tutorial_centre", "jamb_cafe", "university"])
+@pytest.mark.parametrize("student_class", ["JS1", None])
+def test_no_other_organisation_prints_a_js_claim_card(http, org, student_class):
+    client, db = http("owner")
+    _plant_card_student(db, org, student_class)
+    r = _card(client, org)
+    assert r.status_code == 403
+    assert "SCHOOL-CARD" not in r.text
+
+
+@pytest.mark.parametrize("value", [None, "", "  "])
+def test_a_school_without_a_recorded_type_prints_no_js_claim_card(http, value):
+    client, db = http("owner", value, use_value=True)
+    _plant_card_student(db, "secondary_school")
+    assert _card(client, "secondary_school").status_code == 403
+
+
+@pytest.mark.parametrize("role", READ_ONLY)
+def test_a_read_only_seat_prints_no_js_claim_card(http, role):
+    client, db = http(role)
+    _plant_card_student(db, "secondary_school")
+    assert _card(client, "secondary_school").status_code == 403
+
+
+def test_another_school_cannot_print_a_js_claim_card(http):
+    client, db = http("owner")
+    _plant_card_student(db, "secondary_school")
+    db.tables["users"][0]["provisioning_school_id"] = "school-other"
+    assert _card(client, "secondary_school").status_code == 404
+
+
+def test_the_card_rule_does_not_open_js_guidance_or_reports(http):
+    client, db = http("owner")
+    _plant_card_student(db, "secondary_school")
+    base = "/api/provisioning/students/card-1"
+    assert client.get(f"{base}/guidance-path", headers=_h("secondary_school")).status_code == 403
+    assert client.get(f"{base}/report.html", headers=_h("secondary_school")).status_code in {403, 503}
+
+
+def test_an_ss_claim_card_still_prints(http):
+    client, db = http("owner")
+    _plant_card_student(db, "secondary_school", "SS2", "ss2", "science")
+    assert _card(client, "secondary_school").status_code == 200
+
+
+def test_the_card_exception_is_for_js_students_only(http):
+    client, db = http("owner")
+    _plant_card_student(db, "secondary_school", None, "jamb")
+    assert _card(client, "secondary_school").status_code == 403
+
+
+# ── a student who joined alone: the stage is their own answer ───────────────
+
+def _plant_self_joined(db, org, sid, user_type, ss_class=None, consent=True, student_class=None):
+    db.tables["users"].append({
+        "id": sid, "username": sid, "student_class": student_class, "stream": None,
+        "provenance": "self", "claim_state": None, "chosen_direction": None, "settings": {},
+    })
+    db.tables["student_affiliations"].append({"student_id": sid, "school_id": ORGS[org], "source": "self"})
+    db.tables.setdefault("student_starting_points", []).append(
+        {"user_id": sid, "user_type": user_type, "ss_class": ss_class})
+    if consent:
+        db.tables["student_consents"].append({
+            "student_id": sid, "school_id": ORGS[org], "scope": "progress",
+            "granted_at": "2026-12-01", "revoked_at": None})
+
+
+@pytest.mark.parametrize("user_type, ss_class, shown", [
+    ("js1", None, "JS1"), ("js2", None, "JS2"), ("js3", None, "JS3"),
+    ("senior_secondary", "ss2", "SS2"), ("senior_secondary", None, None), ("ss3_secondary", None, "SS3"),
+    ("jamb", None, None), ("professional", None, None),
+])
+def test_the_list_shows_the_stage_a_student_recorded(routes, user_type, ss_class, shown):
+    _plant_self_joined(routes._test_db, "secondary_school", "alone", user_type, ss_class)
+    [student] = _roster(routes, "secondary_school")["students"]
+    assert (student["student_class"], student["student_type"]) == (shown, None)
+
+
+def test_a_class_on_the_account_is_not_replaced(routes):
+    _plant_self_joined(routes._test_db, "secondary_school", "alone", "senior_secondary", "ss1", student_class="SS2 Gold")
+    assert _roster(routes, "secondary_school")["students"][0]["student_class"] == "SS2 Gold"
+
+
+def test_a_stage_never_adds_a_student_to_the_list(routes):
+    db = routes._test_db
+    _plant_self_joined(db, "secondary_school", "private", "js1", consent=False)
+    data = _roster(routes, "secondary_school")
+    assert (data["students"], data["total_affiliated"], data["aggregate_only"]) == ([], 1, 1)
+
+
+@pytest.mark.parametrize("org", ["tutorial_centre", "jamb_cafe", "university"])
+def test_other_organisations_do_not_receive_a_js_student_who_joined_alone(routes, org):
+    _plant_self_joined(routes._test_db, org, "alone", "js2")
+    assert _roster(routes, org)["students"] == []
+
+
+def test_the_list_still_loads_when_the_stage_cannot_be_read(routes, monkeypatch):
+    _plant_self_joined(routes._test_db, "secondary_school", "alone", "js2")
+    table = routes._test_db.table
+
+    def unread(name):
+        if name == "student_starting_points":
+            raise RuntimeError("lookup failed")
+        return table(name)
+
+    monkeypatch.setattr(routes._test_db, "table", unread)
+    [student] = _roster(routes, "secondary_school")["students"]
+    assert student["student_class"] is None
+
+
+@pytest.mark.parametrize("org", ["tutorial_centre", "jamb_cafe", "university"])
+def test_other_organisations_list_a_student_who_joined_alone_without_a_class(routes, org):
+    _plant_self_joined(routes._test_db, org, "alone", "senior_secondary", "ss2")
+    [student] = _roster(routes, org)["students"]
+    assert (student["user_id"], student["student_class"]) == ("alone", None)

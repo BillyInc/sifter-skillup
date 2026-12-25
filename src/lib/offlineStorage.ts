@@ -5,6 +5,7 @@ import * as SecureStore from 'expo-secure-store';
 import * as Crypto from 'expo-crypto';
 import { SessionChangedError, checkedWriteHeaders } from './onboardingDraft';
 import { evictOldestNonValuableFirst, isUserDataEndpoint } from './queueValue';
+import { isPausedStreakWrite } from './streaks';
 
 const PROGRESS_KEY = 'ss_progress_v2';
 const POSITION_KEY = 'ss_last_position_v2';
@@ -497,7 +498,16 @@ async function recordedQueueAccount(): Promise<string | null> {
   return userId || null;
 }
 
-export type EnqueueResult = 'queued' | 'refused_no_owner';
+export type EnqueueResult = 'queued' | 'refused_no_owner' | 'paused';
+
+/** Forget streak changes queued before streaks were paused; the rest of the queue carries on. */
+async function dropPausedStreakWrites(): Promise<void> {
+  await withQueueMutationLock(async () => {
+    const queue = await getSyncQueue();
+    const kept = queue.filter(item => !isPausedStreakWrite(item.endpoint));
+    if (kept.length !== queue.length) await setSyncQueue(kept);
+  });
+}
 
 /**
  * Queue a write for replay. `ownerUserId` is the acting user, captured by the
@@ -519,6 +529,7 @@ export async function enqueueWrite(
   priority: SyncQueueItem['priority'] = 'normal',
   ownerUserId?: string | null,
 ): Promise<EnqueueResult> {
+  if (isPausedStreakWrite(endpoint)) return 'paused';
   const owner = ownerUserId || (await recordedQueueAccount()) || undefined;
   if (!owner) return 'refused_no_owner';
   const item: SyncQueueItem = {
@@ -582,6 +593,7 @@ async function drainQueueToServer(
   syncing = true;
 
   try {
+    await dropPausedStreakWrites();
     const queue = sortQueue(await getSyncQueue());
     if (!queue.length) return;
 
@@ -744,6 +756,8 @@ export async function onLoginSync(
     const progressRes = await fetch(`${apiBase}/api/users/progress`, { headers });
     if (progressRes.ok) {
       const payload = unwrapData(await parseJsonResponse(progressRes));
+      // Someone else may have signed in, or nobody, while it was read.
+      if (!(await checkedWriteHeaders(userId))) return;
       await restoreProgressFromServer(normaliseServerProgress(userId, payload));
     }
 

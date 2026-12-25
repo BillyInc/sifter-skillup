@@ -3,7 +3,8 @@ import { act, render, screen, fireEvent, waitFor, within } from "@testing-librar
 import { ThemeProvider } from "../src/theme";
 
 const mockPush = jest.fn();
-jest.mock("expo-router", () => ({ useRouter: () => ({ push: mockPush, replace: jest.fn() }) }));
+jest.mock("expo-router", () => ({ useRouter: () => ({ push: mockPush, replace: jest.fn() }), useFocusEffect: (run: () => void) => require("react").useEffect(run, [run]) }));
+jest.mock("@/lib/adminData", () => ({ adminData: { getMyOrganization: async () => ({ status: "real", data: null }) } }));
 jest.mock("@/hooks/useResponsive", () => ({ useResponsive: () => ({ isMobile: true }) }));
 // The real barrel pulls in large data-backed components; Home only needs this one.
 jest.mock("../src/components/careerIntelligence", () => ({
@@ -15,6 +16,8 @@ jest.mock("../src/components/animations/StaggerReveal", () => {
   return { StaggerReveal: ({ children }: any) => <View>{children}</View> };
 });
 
+let mockRequests: () => Promise<unknown[]> = async () => [];
+jest.mock("@/lib/provisioningData", () => ({ studentAccountApi: { listConsentRequests: () => mockRequests() } }));
 let mockUser: any = { id: "u1", username: "Ada Obi", auth_provider: "email" };
 jest.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: mockUser }) }));
 
@@ -108,13 +111,19 @@ describe("Home Before You Choose gate", () => {
     expect(screen.queryByTestId(CARD_ID)).toBeNull();
   });
 
-  it.each(["js1", "js2", "js3"])("%s: drops the Opportunities and Explore programmes tiles", async (ssClass) => {
+  it.each(["js1", "js2", "js3"])("%s: Explore next offers fields and roles and the Skills Matcher, nothing about admission or applying", async (ssClass) => {
     mockStarting = { userType: "senior_secondary", ssClass };
     renderHome();
     await screen.findByTestId(CARD_ID);
     expect(screen.queryByText("Opportunities")).toBeNull();
     expect(screen.queryByText("Explore programmes")).toBeNull();
-    expect(screen.getByText("Profile")).toBeTruthy();
+    expect(screen.queryByText("Profile")).toBeNull();
+    expect(screen.getByText("Explore next")).toBeTruthy();
+    fireEvent.press(screen.getByText("Fields and roles"));
+    expect(mockPush).toHaveBeenLastCalledWith("/(tabs)/explore/domains");
+    fireEvent.press(screen.getByText("Skills Matcher"));
+    expect(mockPush).toHaveBeenLastCalledWith("/(tabs)/explore/skills-matcher");
+    expect(mockPush).not.toHaveBeenCalledWith(expect.stringMatching(/admission|programme/));
   });
 
   it("ss1 keeps the Explore programmes tile (only JS drops it)", async () => {
@@ -134,6 +143,22 @@ describe("Home Before You Choose gate", () => {
     view.rerender(<ThemeProvider><CareerHomeScreen /></ThemeProvider>);
     await act(async () => { await new Promise((r) => setTimeout(r, 0)); });
     expect(screen.queryByTestId(CARD_ID)).toBeNull();
+  });
+
+  it("js3 goes straight to the stream comparison; js1 and js2 are not asked to compare", async () => {
+    mockStarting = { userType: "js3" };
+    const js3 = renderHome();
+    fireEvent.press(within(await screen.findByTestId(CARD_ID)).getByRole("button", { name: "Compare streams" }));
+    expect(mockPush).toHaveBeenLastCalledWith("/(tabs)/explore?before=compare_streams");
+    expect(within(screen.getByTestId(CARD_ID)).getByRole("button", { name: "Open Explore" })).toBeTruthy();
+    js3.unmount();
+    for (const userType of ["js1", "js2"]) {
+      mockStarting = { userType };
+      const view = renderHome();
+      await screen.findByTestId(CARD_ID);
+      expect(screen.queryByText("Compare streams")).toBeNull();
+      view.unmount();
+    }
   });
 
   it("opens Explore from the card", async () => {

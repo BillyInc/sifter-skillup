@@ -22,12 +22,11 @@
 # Admin routes gated by Auth.require_admin. Student-side routes
 # (claim/affiliate/consent) gated by Auth.get_current_user.
 # ============================================================
-import re
+import json
 import threading
-import unicodedata
 import uuid
 from datetime import datetime, timedelta, timezone
-from typing import Any, List, NamedTuple, Optional
+from typing import Any, Callable, List, NamedTuple, Optional
 
 from fastapi import APIRouter, Body, Depends, HTTPException, Query, Request, Response
 
@@ -38,8 +37,10 @@ from auth import Auth
 from auth_rate_limit import client_ip
 from avatar_storage import UploadRateLimiter
 from database import db
+from earlier_sign_ins import can_sign_in_again
 from logger import log
 from models import ResponseModel
+from routes.student_pipeline_routes import _path_with_selected_learning_snapshot
 from services.roster_extract import ImageInput, extract_rows
 from services.report_gen import (
     ReportContext,
@@ -47,7 +48,11 @@ from services.report_gen import (
     build_report_html,
     build_login_card_html,
 )
+from services import guidance_path
+from services.class_stage import JS_LABELS as _JS_LABELS, class_stage_label as _class_stage_label
+from programme_names import plain_programme_name
 from services.guidance_report import resolve_guidance_report_context
+from services.organisation_status import STATUS_NOT_CHECKED, refuse_if_closed
 from services.provisioning_reconcile import (
     MergeInProgress,
     MergeRefused,
@@ -56,6 +61,7 @@ from services.provisioning_reconcile import (
     normalize_stream,
     reconcile_school_merge_candidates,
 )
+from university_names import full_name
 
 router = APIRouter(prefix="/api/provisioning", tags=["provisioning"])
 
@@ -167,56 +173,7 @@ def _guidance_path_snapshot(path: dict[str, Any]) -> dict[str, Any]:
     conversation without treating an unfinished checkpoint as a completed
     report or exposing it to the student-side report resolver.
     """
-    allowed_single = {
-        "academicContext", "subjects", "programme", "university", "requirements",
-        "discoveryDoor", "notes", "resume", "learningPlanSnapshot",
-    }
-    allowed_lists = {"domains", "subgroups", "roles", "learningFocus"}
-    out: dict[str, Any] = {}
-    for key in allowed_single:
-        value = path.get(key)
-        if value is not None:
-            out[key] = value
-    for key in allowed_lists:
-        value = path.get(key)
-        if isinstance(value, list):
-            out[key] = [item for item in value if isinstance(item, dict)]
-    history = path.get("learningPlanSnapshots")
-    if isinstance(history, list):
-        valid = [
-            item for item in history[-100:]
-            if isinstance(item, dict)
-            and isinstance(item.get("snapshotId"), str)
-            and item.get("snapshotId", "").strip()
-            and isinstance(item.get("stacks"), list)
-        ]
-        seen: set[str] = set()
-        normalized: list[dict[str, Any]] = []
-        for item in reversed(valid):
-            snapshot_id = item["snapshotId"].strip()
-            if snapshot_id in seen:
-                continue
-            seen.add(snapshot_id)
-            normalized.append(item)
-        out["learningPlanSnapshots"] = list(reversed(normalized))[-20:]
-    removed_ids = path.get("learningPlanRemovedIds")
-    if isinstance(removed_ids, list):
-        out["learningPlanRemovedIds"] = [str(item) for item in removed_ids if isinstance(item, str) and item.strip()]
-    removed_by_route = path.get("learningPlanRemovedIdsByRoute")
-    if isinstance(removed_by_route, dict):
-        out["learningPlanRemovedIdsByRoute"] = {
-            str(route_key): [str(item) for item in values if isinstance(item, str) and item.strip()]
-            for route_key, values in removed_by_route.items()
-            if isinstance(route_key, str) and route_key.strip() and isinstance(values, list)
-        }
-    order_by_route = path.get("learningPlanOrderByRoute")
-    if isinstance(order_by_route, dict):
-        out["learningPlanOrderByRoute"] = {
-            str(route_key): [str(item) for item in values if isinstance(item, str) and item.strip()]
-            for route_key, values in order_by_route.items()
-            if isinstance(route_key, str) and route_key.strip() and isinstance(values, list)
-        }
-    return out
+    return guidance_path.clean_path(path, full_resume=True)
 
 
 def _resolve_school_id(current_user: dict, requested_school_id: Optional[str] = None) -> Optional[str]:
@@ -372,6 +329,21 @@ def _require_school_role(current_user: dict, allowed: frozenset) -> str:
     return school_id
 
 
+def _require_open_organisation(school_id: str) -> None:
+    """Refuse to add students or issue claim codes for a closed organisation.
+
+    Called by every route that creates a draft, an account or a claim code, after
+    the seat is checked. A status that cannot be read is refused too.
+    """
+    try:
+        # All columns: naming one that an older database lacks would fail the read.
+        rows = _svc().table("schools").select("*").eq("id", school_id).limit(1).execute().data or []
+    except Exception as exc:  # noqa: BLE001
+        log.error("provisioning: organisation status could not be read", error=type(exc).__name__)
+        raise HTTPException(status_code=503, detail=STATUS_NOT_CHECKED) from None
+    refuse_if_closed(rows[0] if rows else None)
+
+
 def _code_slug(value: Optional[str], fallback: str = "SCHOOL") -> str:
     """Make a readable, bounded prefix for printed school claim codes."""
     cleaned = "".join(ch for ch in (value or "").upper() if ch.isalnum())
@@ -401,57 +373,6 @@ def _clean_stream(value: Optional[str]) -> Optional[str]:
 
 
 _PROVISIONING_TYPES = {"ss1", "ss2", "ss3", "jamb"} | set(_JS_STAGES)
-
-# ── Stage labels in free-text class names ───────────────────────────────────
-# A class label can arrive as typed text, a document column or a vision-model
-# read: "JS1", "JSS 1A", "J.S.S.1", "JS_1", "JSS 1 Gold", "Junior Secondary 1",
-# "Basic 7" (Basic 7-9 = JS1-JS3), fullwidth digits, and so on. ONE function
-# turns any of them into a canonical label so every check (stage/class
-# agreement, roster scoping, import) agrees on what counts as a JS class.
-_JS_LABELS = frozenset({"js1", "js2", "js3", "js"})
-_BASIC_TO_JS = {"7": "js1", "8": "js2", "9": "js3"}
-_STAGE_LABEL_RE = re.compile(
-    r"^(?P<prefix>jss|js|juniorsec(?:ondary)?(?:school)?|sss|ss|seniorsec(?:ondary)?(?:school)?|basic)"
-    # then the stage digit, followed by EITHER a two-digit range ("1-3", "7-9",
-    # "1to3") OR a section suffix: letters ("A", "Gold", "A2") or a 4+ digit
-    # year/session ("2024", "2025/2026"). A bare extra digit ("JS 12") is
-    # neither, so it is not a JS label.
-    r"(?P<n>\d)(?:(?:to)?(?P<n2>\d)|(?P<rest>(?:[^\W\d_]+\d*)?|\d{4,}))$"
-)
-
-
-def _compact_label(value: Any) -> str:
-    """NFKC, lower-case, native digits to ASCII, everything but letters/digits
-    dropped ("J.S.S. 1-A" -> "jss1a")."""
-    if not isinstance(value, str):
-        return ""
-    out = []
-    for ch in unicodedata.normalize("NFKC", value).lower():
-        if ch.isdecimal():
-            out.append(str(unicodedata.decimal(ch)))
-        elif ch.isalnum():
-            out.append(ch)
-    return "".join(out)
-
-
-def _class_stage_label(value: Any) -> Optional[str]:
-    """Canonical stage named by a class label: ``js1``-``js3``, ``ss1``-``ss3``,
-    the family-only ``js`` / ``ss`` when a range or an unnumbered label is
-    given ("Basic 7-9", "JS 1-3"), or None when the text names no JS/SS stage
-    ("Gold", "Primary 6", "Basic 5")."""
-    match = _STAGE_LABEL_RE.match(_compact_label(value))
-    if not match:
-        return None
-    prefix, n, n2 = match.group("prefix"), match.group("n"), match.group("n2")
-    if prefix == "basic":
-        if n2:  # only the JS range "Basic 7-9" names a stage family
-            return "js" if (n, n2) == ("7", "9") else None
-        return _BASIC_TO_JS.get(n)
-    family = "js" if prefix.startswith(("js", "junior")) else "ss"
-    if n2:  # "JS 1-3", "SS 1-3": a range, so family only
-        return family if (n, n2) == ("1", "3") else None
-    return f"{family}{n}" if n in {"1", "2", "3"} else None
-
 
 def _js_stage_from_class(value: Optional[str]) -> Optional[str]:
     """The JS label (``js1``..``js3``, or family-only ``js``) a class label
@@ -573,7 +494,10 @@ def _provisioning_ctx(
     current_user: dict,
     requested_school_id: Optional[str] = None,
     allowed_roles: Optional[frozenset] = None,
+    adding: bool = False,
 ) -> _ProvisioningCtx:
+    """``adding=True`` for a route that creates drafts or accounts: it also
+    needs an organisation that is not rejected or suspended."""
     school_id = _resolve_school_id(current_user, requested_school_id)
     if not school_id:
         if requested_school_id:
@@ -581,6 +505,8 @@ def _provisioning_ctx(
         raise HTTPException(status_code=409, detail="Your account is not linked to an organisation yet.")
     if allowed_roles is not None:
         _check_role(current_user, school_id, allowed_roles)
+    if adding:
+        _require_open_organisation(school_id)
     row = (_svc().table("schools").select("institution_type").eq("id", school_id).limit(1).execute().data or [None])[0]
     # Non-JS behaviour kept for legacy rows: a NULL/blank institution_type is
     # still treated as a secondary school for SS1-SS3 provisioning. JS1-JS3
@@ -652,6 +578,62 @@ def _starting_point_js_ids(student_ids: List[str]) -> set:
     return found
 
 
+def _starting_point_classes(student_ids: List[str]) -> dict:
+    """The class each student recorded for themselves ("JS2", "SS1"), by id. For rows the
+    caller may already show; a failed read leaves the class blank."""
+    found: dict = {}
+    try:
+        for i in range(0, len(student_ids), 500):
+            rows = _svc().table("student_starting_points").select("user_id, user_type, ss_class").in_(
+                "user_id", student_ids[i:i + 500]
+            ).execute().data or []
+            for row in rows:
+                user_type = _normalise_org_type(row.get("user_type"))
+                stage = {"senior_secondary": row.get("ss_class"), "ss3_secondary": "ss3"}.get(user_type, user_type)
+                label = _class_stage_label(stage)
+                if label in _JS_STAGES or label in {"ss1", "ss2", "ss3"}:
+                    found[row.get("user_id")] = label.upper()
+    except Exception as exc:  # noqa: BLE001
+        log.warning("provisioning: starting-point class lookup failed", error=str(exc))
+    return found
+
+
+def _sees_js_students(current_user: dict, school_id: str) -> bool:
+    """JS1-JS3 students are shown only at a confirmed secondary school, and only
+    to a seat that manages students there. Fails closed when either is unknown."""
+    org_type = _school_org_type(school_id)
+    return (
+        _org_allows_js_stages(org_type, org_type is not None)
+        and _member_role(current_user, school_id) in PROVISIONING_WRITE_ROLES
+    )
+
+
+def _without_js_candidates(rows: List[dict]) -> List[dict]:
+    """Merge candidates in which neither account holds a JS stage. The snapshot
+    keeps only the class, so the accounts themselves are read too. An account
+    that no longer exists is judged by its snapshot."""
+    pairs = {
+        row["id"]: [i for i in (row.get("provisioned_student_id"), row.get("real_student_id")) if i]
+        for row in rows
+    }
+    ids = sorted({i for pair in pairs.values() for i in pair})
+    if not ids:
+        js_ids = set()
+    else:
+        js_ids = _starting_point_js_ids(ids)
+        for i in range(0, len(ids), 500):
+            users = _users().select("id, student_class, settings").in_("id", ids[i:i + 500]).execute().data or []
+            js_ids |= {u["id"] for u in users if _user_holds_js_stage(u)}
+
+    def is_js(row: dict) -> bool:
+        snapshots = (row.get("provisioned_snapshot"), row.get("real_snapshot"))
+        return any(isinstance(snap, dict) and _user_holds_js_stage(snap) for snap in snapshots) or any(
+            i in js_ids for i in pairs[row["id"]]
+        )
+
+    return [row for row in rows if not is_js(row)]
+
+
 def _user_holds_js_stage(user: dict, starting_point_user_type: Optional[str] = None) -> bool:
     if _normalise_org_type(starting_point_user_type) in _JS_STAGES:
         return True
@@ -664,6 +646,69 @@ def _user_holds_js_stage(user: dict, starting_point_user_type: Optional[str] = N
         or _js_stage_from_class(user.get("student_class"))
         or any(_js_stage_from_class(raw) for raw in raw_types)
     )
+
+
+def _js_student_ids(users: List[dict]) -> set:
+    """Ids of the given accounts that are JS1-JS3 by any recorded source: the
+    stage or class on the account, or the student's own starting point. An
+    account whose starting point cannot be read counts as JS."""
+    return {u["id"] for u in users if _user_holds_js_stage(u)} | _starting_point_js_ids([u["id"] for u in users])
+
+
+def _row_stage(
+    row_type: Optional[str], batch_type: Optional[str], org_type: str, student_class: Optional[str]
+) -> Optional[str]:
+    """The stage to keep on one draft row: its own, else the batch's. Never a
+    default. A batch stage that contradicts the row's own class label ("SS3" in
+    an SS1 batch) is left out, so the administrator is asked."""
+    own = _clean_student_type(row_type)
+    if own:
+        return own
+    batch = _clean_student_type(batch_type)
+    label = _class_stage_label(student_class) if org_type == "secondary_school" else None
+    if batch and label and label not in {batch, batch[:2]}:
+        return None
+    return batch
+
+
+# Draft columns every environment has. ``student_type`` comes from
+# migration_provisioning_guidance_variants.sql / migration_goal_apply_now.sql.
+_DRAFT_COLUMNS = "id, full_name, student_class, stream, needs_review, guardian_consent, guardian_name, status"
+
+
+def _draft_stage_column_missing(exc: Exception) -> bool:
+    """True only when the database says ``student_type`` itself is absent
+    (undefined_column / PostgREST schema cache). Any other failure is not."""
+    text = f"{getattr(exc, 'code', '')} {exc}".lower()
+    return "student_type" in text and ("42703" in text or "pgrst204" in text)
+
+
+def _run_with_draft_stage(run: Callable[[bool], Any]) -> Any:
+    """``run(True)``, or ``run(False)`` when drafts cannot hold a stage yet.
+
+    Without the column, staging must keep working: the stage is still checked
+    and returned to the client, and /generate still requires one. It is only
+    not remembered if the page is reloaded; the administrator is asked again."""
+    try:
+        return run(True)
+    except Exception as exc:  # noqa: BLE001
+        if not _draft_stage_column_missing(exc):
+            raise
+        log.warning("provisioning: student_provision_drafts.student_type is missing; draft stage not stored")
+        return run(False)
+
+
+def _draft_out(row: dict, org_type: str, org_type_confirmed: bool, stage: Optional[str] = None) -> dict:
+    """One draft for the review grid. ``stage`` is the one just validated, for a
+    database that cannot store it. A stored stage this organisation may not hold
+    is left out rather than shown."""
+    value = _clean_student_type(row.get("student_type")) or stage
+    allowed = _PROVISIONING_STAGES_BY_ORG.get(org_type)
+    if value in _JS_STAGES and not _org_allows_js_stages(org_type, org_type_confirmed):
+        value = None
+    if allowed is not None and value not in allowed:
+        value = None
+    return DraftRow(**{**row, "student_type": value}).model_dump()
 
 
 def _stored_provisioned_type(user: dict) -> Optional[str]:
@@ -841,7 +886,9 @@ async def create_drafts(
     """Stage draft rows for the review grid. Vision pre-fill from uploaded pages
     (transient — images discarded here) plus any manual rows. Nothing is minted;
     the educator corrects and confirms before /generate."""
-    school_id, org_type, org_ok = _provisioning_ctx(current_user, payload.organization_id, PROVISIONING_WRITE_ROLES)
+    school_id, org_type, org_ok = _provisioning_ctx(
+        current_user, payload.organization_id, PROVISIONING_WRITE_ROLES, adding=True
+    )
 
     rows: List[dict] = []
     batch_stream = _stream_for_row(payload.stream, org_type, payload.student_type)
@@ -859,6 +906,7 @@ async def create_drafts(
             "full_name": r.full_name,
             "student_class": r.student_class,
             "stream": _stream_for_row(batch_stream, org_type, payload.student_type, r.student_class),
+            "student_type": _row_stage(None, payload.student_type, org_type, r.student_class),
             "needs_review": True,
         })
     # Manual rows are confirmed-by-typing → needs_review reflects completeness.
@@ -876,6 +924,7 @@ async def create_drafts(
             "stream": _stream_for_row(
                 m.stream, org_type, m.student_type or payload.student_type, m.student_class
             ) or _stream_for_row(batch_stream, org_type, m.student_type or payload.student_type, m.student_class),
+            "student_type": _row_stage(m.student_type, payload.student_type, org_type, m.student_class),
             "needs_review": not bool(m.full_name),
             "guardian_consent": m.guardian_consent,
             "guardian_name": m.guardian_name,
@@ -894,6 +943,7 @@ async def create_drafts(
         "full_name": r.get("full_name"),
         "student_class": r.get("student_class") if org_type == "secondary_school" else None,
         "stream": _stream_for_org(r.get("stream"), org_type),
+        "student_type": r.get("student_type"),
         "needs_review": r.get("needs_review", True),
         "guardian_consent": r.get("guardian_consent", False),
         "guardian_name": r.get("guardian_name"),
@@ -901,17 +951,26 @@ async def create_drafts(
     } for r in rows]
 
     try:
-        res = _svc().table("student_provision_drafts").insert(to_insert).execute()
-        inserted = res.data or []
+        def _insert(with_stage: bool) -> List[dict]:
+            values = to_insert if with_stage else [
+                {k: v for k, v in row.items() if k != "student_type"} for row in to_insert
+            ]
+            return _svc().table("student_provision_drafts").insert(values).execute().data or []
+
+        inserted = _run_with_draft_stage(_insert)
         # Some PostgREST/Supabase configurations return an empty insert body
         # even when the rows were written. Re-read the explicit UUIDs so the
         # client receives real draft ids and manual creation can continue to
         # /generate instead of reporting the misleading "Could not stage".
         if not inserted:
-            inserted = _svc().table("student_provision_drafts").select(
-                "id, full_name, student_class, stream, needs_review, guardian_consent, guardian_name, status"
-            ).in_("id", [row["id"] for row in to_insert]).execute().data or []
-        out = [DraftRow(**d).model_dump() for d in inserted]
+            inserted = _svc().table("student_provision_drafts").select(_DRAFT_COLUMNS).in_(
+                "id", [row["id"] for row in to_insert]
+            ).execute().data or []
+        # The client matches rows by position, and a re-read has no order of its own.
+        order = {row["id"]: position for position, row in enumerate(to_insert)}
+        inserted = sorted(inserted, key=lambda d: order.get(d.get("id"), len(order)))
+        stages = {row["id"]: row["student_type"] for row in to_insert}
+        out = [_draft_out(d, org_type, org_ok, stages.get(d.get("id"))) for d in inserted]
         return ResponseModel(
             data=out,
             message=f"{len(out)} draft(s) staged. Review and correct before creating accounts.",
@@ -927,14 +986,20 @@ async def list_drafts(
     current_user: dict = Depends(Auth.require_admin),
 ):
     """The review grid: all still-draft rows for the admin's school."""
-    school_id, _org_type = _provisioning_context(current_user, organization_id)
+    school_id, org_type, org_ok = _provisioning_ctx(current_user, organization_id)
     try:
-        res = _svc().table("student_provision_drafts").select(
-            "id, full_name, student_class, stream, needs_review, guardian_consent, guardian_name, status"
+        res = _run_with_draft_stage(lambda with_stage: _svc().table("student_provision_drafts").select(
+            _DRAFT_COLUMNS + (", student_type" if with_stage else "")
         ).eq("school_id", school_id).eq("status", "draft").order(
             "created_at", desc=False
-        ).limit(2000).execute()
-        return ResponseModel(data=[DraftRow(**d).model_dump() for d in (res.data or [])])
+        ).limit(2000).execute())
+        rows = res.data or []
+        if any(_row_is_js(row.get("student_type"), row.get("student_class")) for row in rows) and (
+            _member_role(current_user, school_id) not in PROVISIONING_WRITE_ROLES
+        ):
+            # JS1-JS3 rows are for the seats that manage students.
+            rows = [row for row in rows if not _row_is_js(row.get("student_type"), row.get("student_class"))]
+        return ResponseModel(data=[_draft_out(d, org_type, org_ok) for d in rows])
     except Exception as exc:  # noqa: BLE001
         log.error("provisioning: list drafts failed", error=str(exc))
         return ResponseModel(data=[])
@@ -946,9 +1011,15 @@ async def update_draft(
     payload: DraftInput = Body(...),
     current_user: dict = Depends(Auth.require_admin),
 ):
-    """Correct/confirm a draft in the review grid (the assisted-correction step)."""
+    """Correct/confirm a draft in the review grid (the assisted-correction step).
+
+    A request without a stage keeps the row's stage as it is (a name can be
+    corrected before the class is chosen); no stage is assumed, and /generate
+    refuses a row that still has none."""
     school_id, org_type, org_ok = _provisioning_ctx(current_user, payload.organization_id, PROVISIONING_WRITE_ROLES)
-    _validate_provisioning_type(payload.student_type, org_type, org_ok)
+    stage = None
+    if (payload.student_type or "").strip():
+        stage = _validate_provisioning_type(payload.student_type, org_type, org_ok)
     _check_stage_class_agreement(org_type, payload.student_type, payload.student_class, org_ok)
     updates = {
         "full_name": payload.full_name,
@@ -959,15 +1030,17 @@ async def update_draft(
         "needs_review": not bool(payload.full_name),
         "updated_at": _now(),
     }
+    if stage:
+        updates["student_type"] = stage
     try:
-        res = _svc().table("student_provision_drafts").update(updates).eq(
-            "id", draft_id
-        ).eq("school_id", school_id).eq("status", "draft").select(
-            "id, full_name, student_class, stream, needs_review, guardian_consent, guardian_name, status"
-        ).execute()
+        # No .select() here: supabase-py has none on an update (it returns the
+        # changed rows by itself), so calling it failed every correction.
+        res = _run_with_draft_stage(lambda with_stage: _svc().table("student_provision_drafts").update(
+            updates if with_stage else {k: v for k, v in updates.items() if k != "student_type"}
+        ).eq("id", draft_id).eq("school_id", school_id).eq("status", "draft").execute())
         if not res.data:
             raise HTTPException(status_code=404, detail="Draft not found or already generated.")
-        return ResponseModel(data=DraftRow(**res.data[0]).model_dump())
+        return ResponseModel(data=_draft_out(res.data[0], org_type, org_ok, stage))
     except HTTPException:
         raise
     except Exception as exc:  # noqa: BLE001
@@ -990,7 +1063,9 @@ async def generate_accounts(
     'provisioned', claim_state 'unclaimed'. Subjects arriving in the payload seed
     the chosen direction inline and are then discarded — never written.
     """
-    school_id, org_type, org_ok = _provisioning_ctx(current_user, payload.organization_id, PROVISIONING_WRITE_ROLES)
+    school_id, org_type, org_ok = _provisioning_ctx(
+        current_user, payload.organization_id, PROVISIONING_WRITE_ROLES, adding=True
+    )
     school_row = (_svc().table("schools").select("name").eq("id", school_id).limit(1).execute().data or [None])[0]
     school_name = (school_row or {}).get("name")
     if not payload.items:
@@ -998,9 +1073,9 @@ async def generate_accounts(
 
     draft_ids = [i.draft_id for i in payload.items]
     try:
-        dres = _svc().table("student_provision_drafts").select(
-            "id, full_name, student_class, stream, guardian_consent, guardian_name, status"
-        ).in_("id", draft_ids).eq("school_id", school_id).execute()
+        dres = _run_with_draft_stage(lambda with_stage: _svc().table("student_provision_drafts").select(
+            _DRAFT_COLUMNS + (", student_type" if with_stage else "")
+        ).in_("id", draft_ids).eq("school_id", school_id).execute())
     except Exception as exc:  # noqa: BLE001
         log.error("provisioning: draft fetch for generate failed", error=str(exc))
         raise HTTPException(status_code=500, detail="Could not load selected drafts.")
@@ -1010,17 +1085,22 @@ async def generate_accounts(
     if missing_drafts:
         raise HTTPException(status_code=404, detail="One or more selected Student rows are no longer available.")
     items_by_draft = {i.draft_id: i for i in payload.items}
+
+    def _requested_stage(draft_id: str, draft: dict) -> Optional[str]:
+        """The stage sent now, else the one kept on the draft; never a default."""
+        item = items_by_draft.get(draft_id)
+        sent = item.student_type if item else None
+        return sent if (sent or "").strip() else draft.get("student_type")
+
     # Validate every stage before minting anything: a row whose stage this
     # organisation may not hold (for example a JS stage outside a secondary
     # school) must fail the whole request, not leave earlier rows created.
     for draft_id, draft in drafts_by_id.items():
         if draft.get("status") != "draft" or not (draft.get("full_name") or "").strip():
             continue
-        item = items_by_draft.get(draft_id)
-        _validate_provisioning_type(item.student_type if item else None, org_type, org_ok)
-        _check_stage_class_agreement(
-            org_type, item.student_type if item else None, draft.get("student_class"), org_ok
-        )
+        stage = _requested_stage(draft_id, draft)
+        _validate_provisioning_type(stage, org_type, org_ok)
+        _check_stage_class_agreement(org_type, stage, draft.get("student_class"), org_ok)
     generated: List[GeneratedStudent] = []
     failed_count = 0
 
@@ -1031,7 +1111,7 @@ async def generate_accounts(
         if not name:
             continue  # never mint an unnamed account
         item = items_by_draft.get(draft_id)
-        student_type = _validate_provisioning_type(item.student_type if item else None, org_type, org_ok)
+        student_type = _validate_provisioning_type(_requested_stage(draft_id, draft), org_type, org_ok)
         direction = None
         if item and item.chosen_direction:
             direction = item.chosen_direction.model_dump(exclude_none=True) or None
@@ -1358,6 +1438,7 @@ async def regenerate_code(
     """Invalidate the current claim code and issue a new one (lost-card path).
     Allowed only while the account is still unclaimed."""
     school_id = _require_school_role(current_user, PROVISIONING_WRITE_ROLES)
+    _require_open_organisation(school_id)
     try:
         ures = _users().select("id, claim_state, provisioning_school_id, student_class, settings").eq(
             "id", user_id
@@ -1453,34 +1534,6 @@ def _delete_unclaimed_student(svc, user_id: str) -> None:
     # holds, so nothing is left keyed to a user id that no longer exists.
     hard_delete_learner_content(user_id)
     _users().delete().eq("id", user_id).execute()
-
-
-@router.delete("/students/{user_id}", response_model=ResponseModel)
-async def delete_student_account(
-    user_id: str,
-    current_user: dict = Depends(Auth.require_admin),
-):
-    """Delete one wrong/unclaimed Student shell created by this school."""
-
-    school_id = _require_school_role(current_user, PROVISIONING_WRITE_ROLES)
-    try:
-        row = (
-            _users()
-            .select("id, provisioning_school_id, provenance, claim_state, chosen_direction")
-            .eq("id", user_id)
-            .limit(1)
-            .execute()
-            .data
-            or [None]
-        )[0]
-        _deletion_gate(row, school_id)
-        _delete_unclaimed_student(_svc(), user_id)
-        return ResponseModel(data={"deleted": True, "student_id": user_id})
-    except HTTPException:
-        raise
-    except Exception as exc:  # noqa: BLE001
-        log.error("provisioning: delete student failed", student_id=user_id, error=str(exc))
-        raise HTTPException(status_code=500, detail="Could not delete this Student account.")
 
 
 @router.delete("/students", response_model=ResponseModel)
@@ -1595,11 +1648,11 @@ async def get_roster(current_user: dict = Depends(Auth.require_admin)):
 
         students: List[RosterStudent] = []
         shared = 0
-        # JS1-JS3 belong to secondary schools only. No other organisation type
-        # can create one, but a row must also never be emitted to one (defence
-        # in depth); it then counts as aggregate-only, like any hidden row.
-        roster_org_type = _school_org_type(school_id)
-        js_allowed = _org_allows_js_stages(roster_org_type, roster_org_type is not None)
+        # JS1-JS3 belong to secondary schools only, and to the seats that manage
+        # students there: a read-only seat gets no JS row. No other organisation
+        # type can create one, but a row must also never be emitted to one
+        # (defence in depth); it then counts as aggregate-only, like any hidden row.
+        js_allowed = _sees_js_students(current_user, school_id)
         sp_js_ids = set() if js_allowed else _starting_point_js_ids(student_ids)
         for sid in student_ids:
             u = users_by_id.get(sid, {})
@@ -1625,6 +1678,12 @@ async def get_roster(current_user: dict = Depends(Auth.require_admin)):
                 guidance_complete=bool(u.get("chosen_direction")),
                 student_type=_stored_provisioned_type(u),
             ))
+        if js_allowed:
+            # A student who joined alone has no class on the account, only their own answer.
+            unknown = [s for s in students if not (s.student_class or s.student_type)]
+            classes = _starting_point_classes([s.user_id for s in unknown])
+            for student in unknown:
+                student.student_class = classes.get(student.user_id)
 
         return ResponseModel(data=RosterResponse(
             students=students,
@@ -1670,6 +1729,8 @@ async def list_merge_candidates(
         if status != "all":
             query = query.eq("status", status)
         rows = query.order("created_at", desc=True).limit(500).execute().data or []
+        if rows and not _sees_js_students(current_user, school_id):
+            rows = _without_js_candidates(rows)
         return ResponseModel(data=[_merge_candidate_out(r) for r in rows])
     except Exception as exc:  # noqa: BLE001
         log.error("provisioning: list merge candidates failed", error=str(exc))
@@ -1773,9 +1834,8 @@ async def dismiss_merge_candidate(
 
 class ClaimRequest(BaseModel):
     code: str
-    # Login identity to attach so the student can sign in again from any device.
-    # Either phone or email works (equal weight); at least one is required when
-    # the account has no other durable credential yet.
+    # Sent by earlier app versions: accepted and not used. An account's address
+    # is set only by a sign-in that confirms it.
     phone: Optional[str] = None
     email: Optional[str] = None
 
@@ -1828,6 +1888,10 @@ claim_ip_limiter = UploadRateLimiter(
 # revoked, expired, lost a race), so a guesser learns nothing about whether a
 # code exists.
 _CLAIM_REJECTED = "Invalid or expired code. Check it, or ask your school to reissue it."
+_CLAIM_NEEDS_SIGN_IN = (
+    "Create an account with your email first, so you can sign in again later. "
+    "Then enter this code there. It has not been used."
+)
 
 
 def _claim_scopes(request: Optional[Request], current_user: dict) -> list:
@@ -1980,18 +2044,11 @@ async def claim_account(
         school_id = cc["school_id"]
         caller_id = current_user["id"]
 
-        if caller_id == provisioned_id:
-            # Normal claim: the caller IS the provisioned account (first login via
-            # code). The shell has no durable credential yet, so require one
-            # (phone or email, equal weight) — otherwise the student could never
-            # sign back in.
-            has_identity = bool((payload.phone or "").strip() or (payload.email or "").strip())
-            already_has = bool(current_user.get("phone") or current_user.get("email"))
-            if not has_identity and not already_has:
-                raise HTTPException(
-                    status_code=400,
-                    detail="Add a phone number or email so you can sign in again later.",
-                )
+        if not can_sign_in_again(current_user):
+            # Claimed now, the account would be lost with this session. Sign-up
+            # confirms an address with an emailed code, and the code on the card
+            # then moves the school's guidance to that account. It stays unused here.
+            raise HTTPException(status_code=400, detail=_CLAIM_NEEDS_SIGN_IN)
 
         # Atomic redeem: succeeds for exactly one caller.
         redeemed_stamp = _now()
@@ -2008,10 +2065,6 @@ async def claim_account(
 
         if caller_id == provisioned_id:
             updates = {"claim_state": "claimed", "last_login": _now()}
-            if payload.phone:
-                updates["phone"] = payload.phone.strip()
-            if payload.email:
-                updates["email"] = payload.email.strip().lower()
             claimed_rows = _users().update(updates).eq("id", provisioned_id).execute()
             if not (getattr(claimed_rows, "data", None) or []):
                 # The shell was removed (e.g. merged away by an admin) between
@@ -2027,8 +2080,6 @@ async def claim_account(
                     real_student_id=caller_id,
                     school_id=school_id,
                     own_claim_code_id=claim_id,
-                    phone=payload.phone,
-                    email=payload.email,
                 )
             except MergeInProgress:
                 # Another caller's redeem of the shell is in flight: transient.
@@ -2072,10 +2123,10 @@ def _school_for_affiliation(svc, code: str) -> Optional[dict]:
     """
     try:
         result = svc.table("schools").select(
-            "id, name, address, city, state, country"
+            "id, name, institution_type, address, city, state, country"
         ).eq("school_code", code).limit(1).execute()
     except Exception:
-        result = svc.table("schools").select("id, name").eq(
+        result = svc.table("schools").select("id, name, institution_type").eq(
             "school_code", code
         ).limit(1).execute()
     return (result.data or [None])[0]
@@ -2105,11 +2156,11 @@ async def affiliate(
         return ResponseModel(
             data={
                 "school_id": school["id"],
-                "school_name": school.get("name"),
+                "school_name": full_name(school) or None,
                 "school_address": school.get("address"),
                 "consent_required": True,
             },
-            message=f"You're linked to {school.get('name')}. "
+            message=f"You're linked to {full_name(school) or None}. "
                     "Choose whether to share your individual progress with them.",
         )
     except HTTPException:
@@ -2162,6 +2213,8 @@ async def grant_consent(
             "revoked_at": None,
         }, on_conflict="student_id,school_id,scope").execute()
         return ResponseModel(data={"granted": True}, message="Sharing enabled. You can revoke this anytime.")
+    except HTTPException:
+        raise
     except Exception as exc:  # noqa: BLE001
         log.error("provisioning: consent grant failed", error=str(exc))
         raise HTTPException(status_code=500, detail="Could not record consent.")
@@ -2174,12 +2227,15 @@ async def revoke_consent(
 ):
     """Revoke individual visibility — the student collapses back to aggregate-only."""
     try:
+        # No link check: withdrawing only touches the student's own rows, and must
+        # work even when the link itself is gone.
         scope = _validate_consent_scope(payload.scope)
-        _require_student_affiliation(current_user["id"], payload.school_id)
         _svc().table("student_consents").update({"revoked_at": _now()}).eq(
             "student_id", current_user["id"]
         ).eq("school_id", payload.school_id).eq("scope", scope).execute()
         return ResponseModel(data={"revoked": True}, message="Sharing turned off.")
+    except HTTPException:
+        raise
     except Exception as exc:  # noqa: BLE001
         log.error("provisioning: consent revoke failed", error=str(exc))
         raise HTTPException(status_code=500, detail="Could not revoke consent.")
@@ -2198,7 +2254,7 @@ def _consent_request_out(row: dict, school: Optional[dict] = None) -> dict:
     return {
         "id": row.get("id"),
         "school_id": row.get("school_id"),
-        "school_name": (school or {}).get("name"),
+        "school_name": full_name(school or {}) or None,
         "school_address": (school or {}).get("address"),
         "scope": row.get("scope") or "progress",
         "message": row.get("message"),
@@ -2233,15 +2289,15 @@ async def request_student_consent(
         if not student_ids:
             return ResponseModel(data={"queued": 0}, message="There are no claimed affiliated Students to contact.")
 
-        claimed_ids: list[str] = []
+        claimed: list[dict] = []
         for i in range(0, len(student_ids), 500):
-            rows = _users().select("id, provenance, claim_state").in_(
+            rows = _users().select("id, provenance, claim_state, student_class, settings").in_(
                 "id", student_ids[i:i + 500]
             ).execute().data or []
-            claimed_ids.extend(
-                row["id"] for row in rows
-                if row.get("claim_state") == "claimed"
-            )
+            claimed.extend(row for row in rows if row.get("claim_state") == "claimed")
+        # Only a secondary school may ask a JS1-JS3 student.
+        js_ids = set() if _org_allows_js_stages(_school_org_type(school_id)) else _js_student_ids(claimed)
+        claimed_ids = [row["id"] for row in claimed if row["id"] not in js_ids]
 
         active = _svc().table("student_consents").select(
             "student_id"
@@ -2300,11 +2356,11 @@ async def list_student_consent_requests(
         if school_ids:
             try:
                 school_rows = _svc().table("schools").select(
-                    "id, name, address"
+                    "id, name, institution_type, address"
                 ).in_("id", school_ids).execute().data or []
             except Exception:
                 school_rows = _svc().table("schools").select(
-                    "id, name"
+                    "id, name, institution_type"
                 ).in_("id", school_ids).execute().data or []
             schools = {row.get("id"): row for row in school_rows}
         return ResponseModel(data=[_consent_request_out(row, schools.get(row.get("school_id"))) for row in rows])
@@ -2362,6 +2418,37 @@ async def respond_to_student_consent_request(
         raise HTTPException(status_code=503, detail="Consent requests are not available until the privacy migration is applied.")
 
 
+# Declared after DELETE /students/consent on purpose. Routes are tried in order,
+# so above it this one takes the student's "Keep private" for a user id and
+# refuses it (tests/test_route_order.py).
+@router.delete("/students/{user_id}", response_model=ResponseModel)
+async def delete_student_account(
+    user_id: str,
+    current_user: dict = Depends(Auth.require_admin),
+):
+    """Delete one wrong/unclaimed Student shell created by this school."""
+
+    school_id = _require_school_role(current_user, PROVISIONING_WRITE_ROLES)
+    try:
+        row = (
+            _users()
+            .select("id, provisioning_school_id, provenance, claim_state, chosen_direction")
+            .eq("id", user_id)
+            .limit(1)
+            .execute()
+            .data
+            or [None]
+        )[0]
+        _deletion_gate(row, school_id)
+        _delete_unclaimed_student(_svc(), user_id)
+        return ResponseModel(data={"deleted": True, "student_id": user_id})
+    except HTTPException:
+        raise
+    except Exception as exc:  # noqa: BLE001
+        log.error("provisioning: delete student failed", student_id=user_id, error=str(exc))
+        raise HTTPException(status_code=500, detail="Could not delete this Student account.")
+
+
 # ─────────────────────────────────────────────────────────────
 # 5. Career report + login card (server-side, admin-gated)
 #
@@ -2369,7 +2456,9 @@ async def respond_to_student_consent_request(
 # coming_soon), so every line is honest today.
 # ─────────────────────────────────────────────────────────────
 
-def _resolve_report_context(user: dict, school_name: Optional[str], generated_on: str) -> ReportContext:
+def _resolve_report_context(
+    user: dict, school_name: Optional[str], generated_on: str, snapshot_id: Optional[str] = None,
+) -> ReportContext:
     """Build a ReportContext from the student's chosen_direction + taxonomy.
 
     Reads the explicit domain-owned foundation table, domain description, its
@@ -2382,6 +2471,8 @@ def _resolve_report_context(user: dict, school_name: Optional[str], generated_on
     try:
         path_row = (_svc().table("guidance_report_paths").select("path, source, updated_at")
                     .eq("student_id", user.get("id")).limit(1).execute().data or [None])[0]
+        if snapshot_id:
+            path_row = _report_version(path_row, snapshot_id)
         if path_row:
             full_path = resolve_guidance_report_context(_svc(), user, path_row, school_name)
             programme = full_path.get("programme") or {}
@@ -2391,12 +2482,17 @@ def _resolve_report_context(user: dict, school_name: Optional[str], generated_on
                 student_class=academic.get("class") or user.get("student_class"),
                 stream=academic.get("stream") or user.get("stream"),
                 school_name=academic.get("schoolName") or school_name,
-                programme_name=programme.get("name"),
+                programme_name=plain_programme_name(programme.get("name")),
                 full_path=full_path,
                 generated_on=generated_on,
             )
+    except HTTPException:
+        raise
     except Exception as exc:  # noqa: BLE001
         log.warning("provisioning: selected guidance path read partial", error=str(exc))
+        if snapshot_id:
+            # One saved version was asked for. The fallback below would print something else.
+            raise HTTPException(status_code=503, detail="This report is temporarily unavailable.")
 
     direction = user.get("chosen_direction") or {}
     domain_key = direction.get("domain_key")
@@ -2442,7 +2538,7 @@ def _resolve_report_context(user: dict, school_name: Optional[str], generated_on
             pres = _svc().table("programmes").select("name").eq(
                 "id", programme_id
             ).limit(1).execute()
-            programme_name = (pres.data or [{}])[0].get("name")
+            programme_name = plain_programme_name((pres.data or [{}])[0].get("name"))
             # Administrator-led guidance normally stores a programme only.
             # Resolve its real programme-to-domain links here so the downloaded
             # pathway is useful even without a separate domain/role picker.
@@ -2486,7 +2582,7 @@ def _resolve_report_context(user: dict, school_name: Optional[str], generated_on
     )
 
 
-def _load_school_student(user_id: str, school_id: str) -> dict:
+def _load_school_student(user_id: str, school_id: str, *, for_claim_card: bool = False) -> dict:
     """Fetch an individually visible, in-scope student; 404 otherwise.
 
     Roster filtering is not enough protection because a caller can manually
@@ -2494,6 +2590,9 @@ def _load_school_student(user_id: str, school_id: str) -> dict:
     guidance-path boundary: an unclaimed provisioned account is operable by
     its school, while a claimed/self-affiliated account requires active
     progress/full consent for this school.
+
+    ``for_claim_card``: JS1-JS3 students have no guidance yet, but a secondary
+    school still hands them a claim card, so the card alone also accepts them.
     """
     user_fields = (
         "id, username, student_class, stream, chosen_direction, "
@@ -2527,12 +2626,16 @@ def _load_school_student(user_id: str, school_id: str) -> dict:
         raise HTTPException(status_code=404, detail="School not found.")
     organisation_type = _normalise_org_type(school_rows[0].get("institution_type")) or ""
     provisioned_type = _stored_provisioned_type(u)
-    if not _guidance_context_is_allowed(
+    js_allowed = _org_allows_js_stages(organisation_type)
+    js_card = for_claim_card and js_allowed and _user_holds_js_stage(u)
+    in_scope = js_card or _guidance_context_is_allowed(
         organisation_type,
         provisioned_type,
         u.get("student_class"),
         u.get("stream"),
-    ):
+    )
+    # JS1-JS3 belong to secondary schools only, whatever else the account records.
+    if not in_scope or (not js_allowed and _js_student_ids([{**u, "id": user_id}])):
         raise HTTPException(
             status_code=403,
             detail="This Student's learner stage or stream is outside your organisation's guidance scope.",
@@ -2562,8 +2665,10 @@ def _load_school_student(user_id: str, school_id: str) -> dict:
     return u
 
 
-def _require_guided_student(user: dict) -> dict:
-    if not user.get("chosen_direction"):
+def _require_guided_student(user: dict, snapshot_id: Optional[str] = None) -> dict:
+    # A saved version is checked on its own programme and university
+    # (_require_confirmed_report_path), also after the current plan was emptied.
+    if not snapshot_id and not user.get("chosen_direction"):
         raise HTTPException(
             status_code=409,
             detail="Complete Student guidance before printing a report.",
@@ -2571,7 +2676,15 @@ def _require_guided_student(user: dict) -> dict:
     return user
 
 
-def _require_confirmed_report_path(user_id: str) -> dict:
+def _report_version(row: Optional[dict], snapshot_id: str) -> dict:
+    """The Student's path row showing one saved version; 404 when it is not theirs."""
+    path = (row or {}).get("path")
+    if not isinstance(path, dict):
+        raise HTTPException(status_code=404, detail="That saved report was not found.")
+    return {**row, "path": _path_with_selected_learning_snapshot(path, snapshot_id)}
+
+
+def _require_confirmed_report_path(user_id: str, snapshot_id: Optional[str] = None) -> dict:
     """Reports require programme + university resolution, not just a direction."""
     try:
         row = (_svc().table("guidance_report_paths").select("path")
@@ -2579,6 +2692,10 @@ def _require_confirmed_report_path(user_id: str) -> dict:
     except Exception as exc:  # noqa: BLE001
         log.warning("provisioning: report path lookup failed", error=str(exc))
         row = None
+        if snapshot_id:
+            raise HTTPException(status_code=503, detail="This report is temporarily unavailable.")
+    if snapshot_id:
+        row = _report_version(row, snapshot_id)
     path = (row or {}).get("path") or {}
     programme = path.get("programme") if isinstance(path.get("programme"), dict) else {}
     university = path.get("university") if isinstance(path.get("university"), dict) else {}
@@ -2592,8 +2709,8 @@ def _require_confirmed_report_path(user_id: str) -> dict:
 
 def _school_name(school_id: str) -> Optional[str]:
     try:
-        s = _svc().table("schools").select("name").eq("id", school_id).limit(1).execute()
-        return (s.data or [{}])[0].get("name")
+        s = _svc().table("schools").select("name, institution_type").eq("id", school_id).limit(1).execute()
+        return full_name((s.data or [{}])[0]) or None
     except Exception:  # noqa: BLE001
         return None
 
@@ -2616,13 +2733,7 @@ async def save_student_guidance(
         raise HTTPException(status_code=400, detail="Choose a programme or career direction first.")
     _load_school_student(user_id, school_id)
     try:
-        result = (
-            _users()
-            .update({"chosen_direction": direction})
-            .eq("id", user_id)
-            .select("id, chosen_direction")
-            .execute()
-        )
+        result = _users().update({"chosen_direction": direction}).eq("id", user_id).execute()
         if not result.data:
             raise RuntimeError("Student guidance update matched no account")
     except HTTPException:
@@ -2639,6 +2750,23 @@ async def save_student_guidance(
     )
 
 
+def _clear_direction_of_removed_programme(user_id: str, before: dict, after: dict) -> None:
+    """A plan that lost its programme no longer counts as completed guidance.
+
+    Only a direction that is exactly the removed programme and nothing else, as the
+    save below writes it, is cleared. A field, a role or another programme was chosen
+    elsewhere (at import, or with PATCH .../guidance) and stays. The comparison is
+    part of the update, so another direction saved in the meantime is not lost.
+    """
+    removed, chosen = before.get("programme"), after.get("programme")
+    removed_id = removed.get("id") if isinstance(removed, dict) else None
+    if not removed_id or (isinstance(chosen, dict) and (chosen.get("id") or chosen.get("name"))):
+        return
+    _users().update({"chosen_direction": None}).eq("id", user_id).eq(
+        "chosen_direction", json.dumps({"programme_id": removed_id})
+    ).execute()
+
+
 @router.put("/students/{user_id}/guidance-path", response_model=ResponseModel)
 async def save_student_guidance_path(
     user_id: str,
@@ -2653,20 +2781,34 @@ async def save_student_guidance_path(
     if not path:
         raise HTTPException(status_code=400, detail="Choose a guidance path before saving it.")
     source = payload.get("source") if payload.get("source") in {"admin_guidance", "explore"} else "admin_guidance"
+    continues = guidance_path.read_continues(payload.get("continuesSnapshotIds"))
+    expected = guidance_path.read_expected(payload.get("expectedUpdatedAt"))
+
+    replaced: dict[str, Any] = {}
+
+    def build(stored: dict[str, Any]) -> dict[str, Any]:
+        nonlocal replaced
+        replaced = stored  # the last one read is the one this save went over
+        if guidance_path.is_resume_checkpoint(raw_path):
+            return guidance_path.merge_checkpoint(stored, raw_path)
+        return guidance_path.merge_paths(stored, raw_path, full_resume=True, continues=continues)
+
     try:
-        now = _now()
-        _svc().table("guidance_report_paths").upsert({
-            "student_id": user_id,
-            "created_by": current_user["id"],
-            "source": source,
-            "path": path,
-            "updated_at": now,
-        }, on_conflict="student_id").execute()
+        row = guidance_path.write_path(
+            _svc(), user_id, current_user["id"], build, source=source, expected=expected,
+        )
         programme = path.get("programme") if isinstance(path.get("programme"), dict) else {}
         direction = {"programme_id": programme.get("id")} if programme.get("id") else None
         if direction:
             _users().update({"chosen_direction": direction}).eq("id", user_id).execute()
-        return ResponseModel(data={"student_id": user_id, "saved": True, "path": path})
+        else:
+            _clear_direction_of_removed_programme(user_id, replaced, row["path"])
+        return ResponseModel(data={
+            "student_id": user_id, "saved": True,
+            "path": guidance_path.path_for_client(row["path"]), "updated_at": row["updated_at"],
+        })
+    except HTTPException:
+        raise
     except Exception as exc:  # noqa: BLE001
         log.error("provisioning: selected guidance path save failed", error=str(exc))
         raise HTTPException(status_code=500, detail="Could not save Student guidance yet.")
@@ -2685,7 +2827,7 @@ async def get_student_guidance_path(
                .eq("student_id", user_id).limit(1).execute().data or [None])[0]
         return ResponseModel(data={
             "student_id": user_id,
-            "path": (row or {}).get("path") or {},
+            "path": guidance_path.path_for_client((row or {}).get("path")),
             "source": (row or {}).get("source"),
             "updated_at": (row or {}).get("updated_at"),
         })
@@ -2697,14 +2839,15 @@ async def get_student_guidance_path(
 @router.get("/students/{user_id}/report.docx")
 async def get_report_docx(
     user_id: str,
+    snapshot_id: Optional[str] = Query(None, min_length=1, max_length=180),
     current_user: dict = Depends(Auth.require_admin),
 ):
     """Editable .docx career report — shareable to email/WhatsApp."""
     _require_career_report_exports_enabled()
     school_id = _require_school(current_user)
-    u = _require_guided_student(_load_school_student(user_id, school_id))
-    _require_confirmed_report_path(user_id)
-    ctx = _resolve_report_context(u, _school_name(school_id), _now()[:10])
+    u = _require_guided_student(_load_school_student(user_id, school_id), snapshot_id)
+    _require_confirmed_report_path(user_id, snapshot_id)
+    ctx = _resolve_report_context(u, _school_name(school_id), _now()[:10], snapshot_id)
     data = build_report_docx(ctx)
     safe = (ctx.student_name or "student").replace(" ", "_")[:40]
     return Response(
@@ -2717,14 +2860,15 @@ async def get_report_docx(
 @router.get("/students/{user_id}/report.html")
 async def get_report_html(
     user_id: str,
+    snapshot_id: Optional[str] = Query(None, min_length=1, max_length=180),
     current_user: dict = Depends(Auth.require_admin),
 ):
     """HTML career report — print-to-PDF in any browser."""
     _require_career_report_exports_enabled()
     school_id = _require_school(current_user)
-    u = _require_guided_student(_load_school_student(user_id, school_id))
-    _require_confirmed_report_path(user_id)
-    ctx = _resolve_report_context(u, _school_name(school_id), _now()[:10])
+    u = _require_guided_student(_load_school_student(user_id, school_id), snapshot_id)
+    _require_confirmed_report_path(user_id, snapshot_id)
+    ctx = _resolve_report_context(u, _school_name(school_id), _now()[:10], snapshot_id)
     return Response(content=build_report_html(ctx), media_type="text/html")
 
 
@@ -2735,7 +2879,7 @@ async def get_login_card(
 ):
     """The detachable login card carrying the live claim code (unclaimed only)."""
     school_id = _require_school_role(current_user, PROVISIONING_WRITE_ROLES)
-    u = _load_school_student(user_id, school_id)
+    u = _load_school_student(user_id, school_id, for_claim_card=True)
     cres = _svc().table("claim_codes").select("code").eq(
         "student_id", user_id
     ).is_("redeemed_at", "null").is_("revoked_at", "null").order(

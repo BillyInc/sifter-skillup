@@ -7,6 +7,7 @@ import asyncio
 import hmac
 import json
 import os
+import re
 import urllib.parse
 import weakref
 from datetime import datetime, timedelta, timezone
@@ -25,6 +26,11 @@ from database import db
 from logger import log
 
 security = HTTPBearer(auto_error=False)
+
+# BotFather issues "<bot id>:<secret>".
+_TELEGRAM_BOT_TOKEN = re.compile(r"\d+:[A-Za-z0-9_-]{20,}")
+# First words of every wallet sign-in message the apps have used.
+_WALLET_MESSAGE_START = "Sign in to Sifter "
 
 
 _MISSING_TABLE_CODES = {"PGRST205", "42P01"}
@@ -91,7 +97,14 @@ class Auth:
     # ── Telegram ────────────────────────────────────────────────
     @staticmethod
     def verify_telegram_init_data(init_data: str) -> dict:
-        """Verify Telegram WebApp initData HMAC signature."""
+        """Verify Telegram WebApp initData HMAC signature.
+
+        Available only where the bot token is configured.
+        """
+        bot_token = (settings.TELEGRAM_BOT_TOKEN or "").strip()
+        if not _TELEGRAM_BOT_TOKEN.fullmatch(bot_token):
+            log.warning("Telegram sign-in requested but TELEGRAM_BOT_TOKEN is not configured")
+            raise HTTPException(status_code=503, detail="Telegram sign-in is not available.")
         parsed = urllib.parse.parse_qs(init_data, keep_blank_values=True)
         received_hash = parsed.pop("hash", [None])[0]
         if not received_hash:
@@ -102,7 +115,7 @@ class Auth:
         )
         secret_key = hmac.new(
             b"WebAppData",
-            settings.TELEGRAM_BOT_TOKEN.encode(),
+            bot_token.encode(),
             hashlib.sha256
         ).digest()
         expected = hmac.new(secret_key, data_check.encode(), hashlib.sha256).hexdigest()
@@ -120,8 +133,10 @@ class Auth:
     def verify_base_wallet(wallet_address: str, signature: str, message: str) -> bool:
         """
         Verify EIP-191 signed message from Base wallet.
-        Returns True if valid. In production use eth_account.messages.
+        Returns True if the wallet signed this app's sign-in message.
         """
+        if not isinstance(message, str) or not message.startswith(_WALLET_MESSAGE_START):
+            return False
         try:
             from eth_account import Account
             from eth_account.messages import encode_defunct

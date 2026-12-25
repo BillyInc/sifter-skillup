@@ -20,7 +20,7 @@ import { API } from "@/lib/api";
 import { ApiError } from "@/lib/errors";
 import { saveStartingPoint } from "@/lib/startingPoint";
 import { careerData } from "@/lib/careerData";
-import { pruneGrades } from "@/lib/olevelGrades";
+import { gradesToSave, pruneGrades } from "@/lib/olevelGrades";
 import {
   FINISH_ERROR_SESSION_CHANGED,
   SessionChangedError,
@@ -41,9 +41,12 @@ import { GraduateSetupForm } from "@/components/onboarding/GraduateSetupForm";
 import { ProfessionalSetupForm } from "@/components/onboarding/ProfessionalSetupForm";
 import { JuniorSecondarySetupForm } from "@/components/onboarding/JuniorSecondarySetupForm";
 import { isJsUserType, sanitiseJuniorProfile } from "@/lib/juniorSecondary";
+import { a11yState } from "@/components/onboarding/a11y";
 import { OnboardingBackGuard } from "@/components/onboarding/OnboardingBackGuard";
+import { WorkspaceReturnButton } from "@/components/home/WorkspaceReturnCard";
 import { studentAccountApi } from "@/lib/provisioningData";
 import { setPendingPostAuthRedirect } from "@/lib/postAuthRedirect";
+import { CLAIM_HREF, normaliseClaimCode, withClaimCode } from "@/lib/claimLink";
 import {
   guidanceContextQuery,
   type GuidanceRouteContext,
@@ -72,7 +75,8 @@ export function nextHrefForStartingPoint(profile: StartingPointProfile): string 
     stream: profile.stream,
     subjectMatchOlevel: profile.olevelSubjects,
     subjectMatchUtme: profile.jambSubjects,
-    entryPath: "/onboarding",
+    // Setup is done by now: leaving guidance goes Home, not back to the form.
+    entryPath: "/(tabs)/home",
     focused: true,
   };
 
@@ -265,6 +269,10 @@ export const FINISH_ERROR_NETWORK =
   "We couldn't save your details. Check your connection and try again.";
 export const FINISH_ERROR_SERVER =
   "We couldn't save your details right now. Please try again in a moment.";
+// A professional's change of starting point that the server did not confirm: it may
+// have refused it, or stored it and the answer was lost.
+export const FINISH_ERROR_TYPE_NOT_CHANGED =
+  "We couldn't confirm the change, so your work stack may still be saved. Try again, or choose another starting point.";
 // 401: the session is no longer valid. There is no in-place sign-in action
 // here (the auth layout bounces a still-signed-in user off the sign-in route,
 // and signing out would discard the draft), so the copy does not promise one.
@@ -280,15 +288,21 @@ export { FINISH_ERROR_SESSION_CHANGED };
 // The account was completed but opening the next screen failed.
 export const FINISH_ERROR_NAVIGATION =
   "Your details were saved, but we couldn't open the next screen. Try again.";
+/** The same, when the account did not take the starting point. */
+export const FINISH_ERROR_NAVIGATION_ON_DEVICE =
+  "Your details are only on this device, not on your account, and we couldn't open the next screen. Try again.";
 
 /** Upper bound on the best-effort profile refresh after a successful finish. */
 export const REFRESH_USER_TIMEOUT_MS = 6000;
 
 export function finishErrorMessage(error: unknown): string {
   if (error instanceof SessionChangedError) return FINISH_ERROR_SESSION_CHANGED;
+  if ((error as Error | null)?.name === "TypeChangeNotSavedError") return FINISH_ERROR_TYPE_NOT_CHANGED;
   if (error instanceof ApiError) {
     if (error.status === 401) return FINISH_ERROR_SESSION;
     if (error.status === 403) return FINISH_ERROR_FORBIDDEN;
+    // The account cannot become a student account; the server says why.
+    if (error.status === 409 && error.message) return error.message;
     return FINISH_ERROR_SERVER;
   }
   // No server response at all: offline, DNS, or a request timeout.
@@ -326,10 +340,13 @@ export default function OnboardingFlow({
   initialPersona,
   initialProfile,
   onBackToChoices,
+  claimCode,
 }: {
   initialPersona?: UserType;
   initialProfile?: Partial<StartingPointProfile>;
   onBackToChoices?: () => void;
+  /** A school claim code still to be used: setup then ends on My school. */
+  claimCode?: string | string[];
 }) {
   const router = useRouter();
   const { colors } = useTheme();
@@ -341,11 +358,13 @@ export default function OnboardingFlow({
     ...(initialProfile ?? {}),
   });
   const [finishing, setFinishing] = useState(false);
-  const [finishError, setFinishError] = useState<{ message: string; retryLabel: string } | null>(null);
+  const [finishError, setFinishError] = useState<{ message: string; retryLabel: string; refused?: boolean } | null>(null);
   const retryRef = useRef<View | null>(null);
   // Set once the account is completed server-side so a Retry after a failed
   // navigation does not repeat the save.
   const completedProfileRef = useRef<StartingPointProfile | null>(null);
+  // Whether the account took the starting point; false when only this device has it.
+  const onAccountRef = useRef<boolean | undefined>(undefined);
   // Synchronous in-flight guard: `finishing` state only updates after a render,
   // so two presses in the same tick would otherwise both start a request.
   const finishInFlight = useRef(false);
@@ -458,13 +477,14 @@ export default function OnboardingFlow({
 
   const openNextScreen = (full: StartingPointProfile) => {
     try {
-      router.replace(nextHrefForStartingPoint(full) as never);
+      const next = nextHrefForStartingPoint(full);
+      router.replace((normaliseClaimCode(claimCode) ? withClaimCode(CLAIM_HREF, claimCode) : next) as never);
     } catch {
       // The account is already completed: release the form and offer a retry
       // that only repeats the navigation.
       finishInFlight.current = false;
       setFinishing(false);
-      setFinishError({ message: FINISH_ERROR_NAVIGATION, retryLabel: "Try opening the next screen again" });
+      setFinishError({ message: onAccountRef.current === false ? FINISH_ERROR_NAVIGATION_ON_DEVICE : FINISH_ERROR_NAVIGATION, retryLabel: "Try opening the next screen again" });
     }
   };
 
@@ -480,24 +500,22 @@ export default function OnboardingFlow({
     completedAtRef.current ??= new Date().toISOString();
     // A JS student is never sent a stream, subjects, programme or grades, even
     // if a stale draft carried them.
+    const { gradesShown, ...answers } = profile;
     const full: StartingPointProfile = sanitiseJuniorProfile({
       userType: profile.userType ?? initialPersona ?? "student",
-      ...profile,
+      ...answers,
       completedAt: completedAtRef.current,
     });
+    const grades = gradesToSave(full.olevelGrades, full.olevelSubjects ?? [], gradesShown === true);
+    if (full.olevelGrades) full.olevelGrades = pruneGrades(full.olevelGrades, full.olevelSubjects ?? []);
     try {
       // Every write below is checked against THIS form's user and sent with
       // exactly the token that was checked: a stale tab whose stored token now
       // belongs to someone else sends nothing (SessionChangedError).
-      await saveStartingPoint(full, user?.id, await checkedWriteHeaders(user?.id));
+      onAccountRef.current = await saveStartingPoint(full, user?.id, await checkedWriteHeaders(user?.id));
       // Optional self-reported O-level grades go to the versioned grade store
       // (a new version; earlier versions are kept). Best effort: never blocks.
-      const gradeSubjects = full.olevelSubjects ?? [];
-      const grades = pruneGrades(full.olevelGrades, gradeSubjects);
-      if (
-        (full.userType === "jamb" || full.userType === "ss3_secondary") &&
-        Object.keys(grades).length
-      ) {
+      if (grades && (full.userType === "jamb" || full.userType === "ss3_secondary")) {
         const gradeHeaders = await checkedWriteHeaders(user?.id);
         const saved = gradeHeaders
           ? careerData.saveSubjectGrades(full.olevelExamBody ?? "waec", grades, gradeHeaders)
@@ -515,7 +533,8 @@ export default function OnboardingFlow({
       // and let the user retry. Navigation happens only on success.
       finishInFlight.current = false;
       setFinishing(false);
-      setFinishError({ message: finishErrorMessage(error), retryLabel: "Retry saving your details" });
+      const refused = error instanceof ApiError && error.status === 409; // a retry could never succeed
+      setFinishError({ message: finishErrorMessage(error), retryLabel: "Retry saving your details", refused });
       return;
     }
     // The account is now completed server-side; nothing below may report a
@@ -527,6 +546,7 @@ export default function OnboardingFlow({
       // AuthLayout sees the completed account during refreshUser and may
       // redirect immediately. Queue the journey destination first so that
       // completing onboarding never falls back to generic Home.
+      // A claim code is never queued here: this is kept in browser storage.
       setPendingPostAuthRedirect(nextHrefForStartingPoint(full), user?.id);
     } catch {
       // Falls back to the direct navigation below.
@@ -634,8 +654,15 @@ export default function OnboardingFlow({
               placeholderTextColor={colors.textRole.muted}
               style={[styles.schoolCodeInput, { color: colors.textRole.primary, borderColor: colors.borderRole.subtle, backgroundColor: colors.surface.base }]}
             />
-            <TouchableOpacity onPress={linkSchool} disabled={schoolCodeBusy} style={[styles.schoolCodeButton, { backgroundColor: colors.textRole.primary, opacity: schoolCodeBusy ? 0.6 : 1 }]}>
-              {schoolCodeBusy ? <ActivityIndicator color={colors.surface.inverse} /> : <Text style={{ color: colors.surface.inverse, fontWeight: "800" }}>Link</Text>}
+            <TouchableOpacity
+              onPress={linkSchool}
+              disabled={schoolCodeBusy}
+              accessibilityRole="button"
+              accessibilityLabel="Link school code"
+              {...a11yState({ disabled: schoolCodeBusy, busy: schoolCodeBusy })}
+              style={[styles.schoolCodeButton, { backgroundColor: colors.textRole.primary, opacity: schoolCodeBusy ? 0.6 : 1 }]}
+            >
+              {schoolCodeBusy ? <ActivityIndicator color={colors.surface.base} /> : <Text style={{ color: colors.surface.base, fontWeight: "800" }}>Link</Text>}
             </TouchableOpacity>
           </View>
           {schoolCodeMessage ? <Text style={[styles.schoolCodeHint, { color: colors.accentRole.success }]}>{schoolCodeMessage}</Text> : null}
@@ -695,6 +722,7 @@ export default function OnboardingFlow({
             >
               {finishError.message}
             </Text>
+            {finishError.refused ? <WorkspaceReturnButton buttonRef={retryRef} /> : (
             <TouchableOpacity
               ref={retryRef}
               onPress={finish}
@@ -705,6 +733,7 @@ export default function OnboardingFlow({
             >
               <Text style={[styles.finishRetryText, { color: colors.textRole.primary }]}>Retry</Text>
             </TouchableOpacity>
+            )}
           </View>
         ) : null}
       </ScrollView>
@@ -734,23 +763,23 @@ const styles = StyleSheet.create({
   },
   choiceBackText: {
     color: Brand.primaryDeep,
-    fontSize: FontSize.sm,
+    fontSize: FontSize.md,
     fontWeight: "800",
   },
   schoolCodeCard: { borderWidth: 1, borderRadius: Radius.md, padding: Spacing.md, gap: Spacing.sm },
   schoolCodeHeader: { flexDirection: "row", alignItems: "flex-start", gap: Spacing.sm },
   schoolCodeTitle: { fontSize: FontSize.md, fontWeight: "800" },
-  schoolCodeHint: { fontSize: FontSize.xs, lineHeight: 17 },
+  schoolCodeHint: { fontSize: FontSize.md, lineHeight: 17 },
   schoolCodeClose: { fontSize: 24, lineHeight: 24 },
   schoolCodeCloseButton: { minWidth: TOUCH_TARGET_MIN, minHeight: TOUCH_TARGET_MIN, alignItems: "center", justifyContent: "center" },
   schoolCodeCollapsed: { minHeight: TOUCH_TARGET_MIN, borderWidth: 1, borderRadius: Radius.md, paddingHorizontal: Spacing.md, paddingVertical: Spacing.sm, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  schoolCodeCollapsedText: { fontSize: FontSize.sm, fontWeight: "700" },
-  schoolCodeReveal: { fontSize: FontSize.sm, fontWeight: "800" },
+  schoolCodeCollapsedText: { fontSize: FontSize.md, fontWeight: "700" },
+  schoolCodeReveal: { fontSize: FontSize.md, fontWeight: "800" },
   schoolCodeRow: { flexDirection: "row", gap: Spacing.sm, alignItems: "center" },
   schoolCodeInput: { flex: 1, minHeight: 46, borderWidth: 1, borderRadius: Radius.sm, paddingHorizontal: Spacing.md },
   schoolCodeButton: { minHeight: 46, minWidth: 72, borderRadius: Radius.sm, alignItems: "center", justifyContent: "center" },
   finishError: { borderWidth: 1, borderRadius: Radius.md, padding: Spacing.md, gap: Spacing.sm },
-  finishErrorText: { fontSize: FontSize.sm, lineHeight: 20, fontWeight: "600" },
+  finishErrorText: { fontSize: FontSize.md, lineHeight: 20, fontWeight: "600" },
   finishRetry: {
     alignSelf: "flex-start",
     minHeight: 44,
@@ -761,7 +790,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  finishRetryText: { fontSize: FontSize.sm, fontWeight: "800" },
+  finishRetryText: { fontSize: FontSize.md, fontWeight: "800" },
   finishingOverlay: {
     ...StyleSheet.absoluteFillObject,
     alignItems: "center",
@@ -771,5 +800,5 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(255,255,255,0.86)",
   },
   finishingTitle: { fontSize: FontSize.lg, fontWeight: "900", textAlign: "center" },
-  finishingHint: { maxWidth: 320, fontSize: FontSize.sm, lineHeight: 20, textAlign: "center" },
+  finishingHint: { maxWidth: 320, fontSize: FontSize.md, lineHeight: 20, textAlign: "center" },
 });

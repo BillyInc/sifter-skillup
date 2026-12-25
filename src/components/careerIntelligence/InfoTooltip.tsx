@@ -69,6 +69,7 @@ export function InfoTooltip({ label, text }: InfoTooltipProps) {
                   {text}
                 </Text>
                 <Pressable
+                  accessibilityRole="button"
                   onPress={() => setOpen(false)}
                   hitSlop={8}
                   style={styles.close}

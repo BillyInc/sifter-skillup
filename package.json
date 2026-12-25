@@ -2,7 +2,7 @@
   "name": "sifter-levelup",
   "version": "1.0.0",
   "packageManager": "pnpm@10.33.0",
-  "main": "expo-router/entry",
+  "main": "index.js",
   "scripts": {
     "dev": "vite --config web/vite.config.mjs --host 127.0.0.1 --port 5173",
     "build": "vite --config web/vite.config.mjs build",
@@ -107,7 +107,7 @@
     "@vitejs/plugin-react": "^5.0.4",
     "ts-node": "^10.9.2",
     "typescript": "~5.7.3",
-    "vite": "^7.3.5"
+    "vite": "^7.3.8"
   },
   "jest": {
     "preset": "jest-expo",
@@ -134,23 +134,35 @@
   },
   "pnpm": {
     "overrides": {
-      "shell-quote": ">=1.9.0",
-      "axios": ">=1.16.0",
+      "shell-quote": "^1.11.0",
+      "axios": "^1.20.0",
       "form-data": ">=4.0.6",
-      "hono": ">=4.12.25",
+      "hono": "^4.13.26",
       "js-cookie": ">=3.0.7",
       "socket.io-parser": ">=4.2.7",
-      "brace-expansion@^5": ">=5.0.9",
-      "js-yaml@^4": ">=4.3.1",
-      "ws@^8": ">=8.21.0",
+      "brace-expansion@^1": "^1.1.20",
+      "brace-expansion@^5": "~5.0.11",
+      "js-yaml@^3": "^3.15.2",
+      "js-yaml@^4": "^5.4.1",
+      "ws@^6": "^6.2.7",
+      "ws@^7": "^7.5.14",
+      "ws@^8": "^8.23.0",
+      "browserslist@^4": "^4.28.7",
+      "compression@^1": "^1.8.2",
+      "cross-spawn@^7": "^7.1.1",
+      "follow-redirects@^1": "^1.16.2",
+      "node-forge@^1": "^1.4.1",
+      "zod@^4": "^4.6.6",
       "@xmldom/xmldom": ">=0.8.13",
       "uuid": ">=11.1.1",
       "react-native-mmkv": ">=2.11.0",
-      "qs": ">=6.15.2",
+      "qs": "^6.16.1",
       "bn.js": ">=5.2.3",
       "@babel/runtime": ">=7.26.10",
       "@tootallnate/once": ">=2.0.1",
-      "@babel/plugin-transform-modules-systemjs": ">=7.29.4"
+      "@babel/plugin-transform-modules-systemjs": ">=7.29.4",
+      "es-toolkit@^1": "^1.53.1",
+      "semver@^7": "^7.8.6"
     }
   }
 }

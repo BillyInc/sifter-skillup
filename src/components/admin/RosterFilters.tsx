@@ -7,6 +7,7 @@
  */
 import React from "react";
 import { View, Text, TouchableOpacity, StyleSheet } from "react-native";
+import { a11yState, SpacePressable } from "@/components/onboarding/a11y";
 import { useTheme, Spacing, Radius, FontSize, CompassFonts } from "@/theme";
 import {
   type RosterFilterGroups,
@@ -39,10 +40,10 @@ export function RosterFilterBar({ groups, filters, total, shown, onChange, onRes
   const chip = (group: keyof RosterFilters, title: string, option: RosterFilterOption) => {
     const selected = filters[group] === option.key;
     return (
-      <TouchableOpacity
+      <SpacePressable
         key={option.key}
         accessibilityRole="radio"
-        accessibilityState={{ checked: selected }}
+        {...a11yState({ checked: selected })}
         accessibilityLabel={`${title}: ${option.label}, ${option.count} student${option.count === 1 ? "" : "s"}`}
         onPress={() => onChange({ ...filters, [group]: option.key })}
         style={[
@@ -62,7 +63,7 @@ export function RosterFilterBar({ groups, filters, total, shown, onChange, onRes
         >
           {option.label} ({option.count})
         </Text>
-      </TouchableOpacity>
+      </SpacePressable>
     );
   };
 

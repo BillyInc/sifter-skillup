@@ -13,12 +13,16 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import type { StartingPointProfile } from "../types/onboarding";
 import { checkedWriteHeaders } from "./onboardingDraft";
+import { allClassCopy } from "./schoolClasses";
 
 export type JsStage = "js1" | "js2" | "js3";
 export type EntryRoute = "career_in_mind" | "field_i_like" | "discover" | "compare_streams";
 
 const JS_STAGES: readonly JsStage[] = ["js1", "js2", "js3"];
 const ENTRY_ROUTES: readonly EntryRoute[] = ["career_in_mind", "field_i_like", "discover", "compare_streams"];
+
+/** Opens Explore with the stream comparison already chosen in Before You Choose. */
+export const COMPARE_STREAMS_HREF = "/(tabs)/explore?before=compare_streams";
 
 /**
  * The JS stage recorded on the profile, or null (never guessed). The stage is
@@ -158,14 +162,14 @@ export function streamComparisonView(confirmed: readonly ConfirmedStream[] | nul
 
 /** Strings used by BeforeYouChoosePanel, kept here so the language guard covers exactly what is rendered. */
 export const PANEL_COPY = {
-  careerInMind: "Search for the role. Its page shows the field it belongs to and the programmes connected to it.",
-  fieldILike: "Open a field to see the roles and areas of specialisation inside it, and the programmes connected to it.",
+  careerInMind: "Search for the role. Its page shows what the work is and links to the field it belongs to.",
+  fieldILike: "Open a field to see the roles and areas of specialisation inside it.",
   discover: "Look at several fields before settling on any. This is not a test, and it will not give you a single answer.",
   js1Streams: "A stream is a group of subjects a school offers in senior secondary. You are in JS1, so there is nothing to choose now. Exploring fields first helps you see which subjects matter to the things you like.",
   js2Streams: "Subject choices can connect to programme requirements in different ways, and requirements differ between programmes and institutions. Browse programmes to see the subjects each one lists, then keep your questions for a parent, guardian, teacher or school adviser.",
   js2Browse: "Browse programmes and their listed subjects",
   js2BrowseHint: "Opens programme search. No grades are asked for. Requirements shown are an indication only: confirm them with the institution.",
-  questionsPrivacy: "Saved on this device only. Do not write names or contact details.",
+  questionsPrivacy: "Saved on this device only. They are deleted if you sign out. If you stay away so long that you have to sign in again, they are deleted the next time Sifter opens online on this device. Do not write names or contact details.",
   js3Requirements: "Programme requirements are checked one programme at a time, using the source and date recorded on each programme page, where they exist. They are an indication only: confirm them with the institution.",
   saveFailed: "Could not save that. Try again.",
   removeFailed: "Could not update your saved questions. Try again.",
@@ -183,6 +187,7 @@ export function allBeforeYouChooseCopy(): string[] {
     STREAM_CAUTION,
     ...STATUS_LEGEND.map((s) => s.meaning),
     ...Object.values(PANEL_COPY),
+    ...allClassCopy(),
     (streamComparisonView(null) as { title: string }).title,
     (streamComparisonView(null) as { body: string }).body,
   ];

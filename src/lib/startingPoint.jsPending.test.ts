@@ -29,7 +29,7 @@ jest.mock("./onboardingDraft", () => ({
   checkedWriteHeaders: (u?: string | null) => mockChecked(u),
 }));
 
-import { clearStartingPoint, getStartingPoint, PENDING_JS_RETRY_MIN_MS, resetPendingJsRetries, saveStartingPoint } from "./startingPoint";
+import { clearStartingPoint, getStartingPoint, readStartingPoint, PENDING_JS_RETRY_MIN_MS, resetPendingJsRetries, saveStartingPoint } from "./startingPoint";
 import { JS_INTERESTS_KEY, JS_PENDING_KEY, readInterests, readPendingJsChoice, readPendingJsMarker, subscribePendingJsChange } from "./juniorSecondary";
 import { clearAllDeviceUserData, DEVICE_USER_DATA_PREFIXES } from "./localUserState";
 import type { StartingPointProfile } from "../types/onboarding";
@@ -47,6 +47,18 @@ beforeEach(() => {
   mockChecked.mockReset();
   mockChecked.mockResolvedValue({ Authorization: "Bearer t" });
   resetPendingJsRetries();
+});
+
+describe("subjects kept from another starting point", () => {
+  it("are handed on, and also when a waiting JS choice stands in for the account's older one", async () => {
+    mockGet.mockResolvedValue({ status: "real", data: { userType: "js1" }, meta: { keptSubjects: { olevelSubjects: ["Biology"] } } });
+    expect((await readStartingPoint("u1")).keptSubjects).toEqual({ olevelSubjects: ["Biology"] });
+    mockSave.mockResolvedValue(fail);
+    await saveStartingPoint(js(), "u1");
+    const read = await readStartingPoint("u1");
+    expect(read.profile?.userType).toBe("js2");
+    expect(read.keptSubjects).toEqual({ olevelSubjects: ["Biology"] });
+  });
 });
 
 describe("saving a JS choice", () => {
@@ -144,11 +156,11 @@ describe("reading with a pending JS choice", () => {
 });
 
 describe("non-JS users are unchanged", () => {
-  it("a failed SS save writes no marker and no interest key; the request body is the profile as before", async () => {
+  it("a failed SS save writes no JS marker and no interest key, but remembers that the account lacks it; the request body is the profile as before", async () => {
     mockSave.mockResolvedValue(fail);
     await saveStartingPoint(ss1, "u1");
     expect(mockSave.mock.calls[0][0]).toBe(ss1);
-    expect([...mockStore.keys()]).toEqual(["@levelup_starting_point_v1:u1"]);
+    expect([...mockStore.keys()]).toEqual(["@levelup_starting_point_v1:u1", "@levelup_setup_unsaved_v1:u1"]);
   });
 });
 
@@ -445,4 +457,13 @@ describe("offline stage change, other-device rows, retry guard, marker timestamp
     await getStartingPoint("u1"); // token is the user's again
     expect(await readPendingJsChoice("u1")).toBeNull();
   });
+});
+
+it("a starting point is only read with this learner's own sign-in", async () => {
+  mockStore.set("@levelup_starting_point_v1:u1", JSON.stringify(ss1));
+  mockGet.mockResolvedValue({ status: "real", data: { userType: "undergraduate" } });
+  mockChecked.mockRejectedValue(new Error("another account's"));
+  expect(await readStartingPoint("u1")).toMatchObject({ profile: ss1, answered: false });
+  expect(mockGet).not.toHaveBeenCalled();
+  expect(cache("u1")).toEqual(ss1);
 });

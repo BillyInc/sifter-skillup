@@ -226,6 +226,22 @@ def test_a_opt_out_and_unsupported_type_are_decided_before_any_stage_lookup(svc)
     assert service.upserts == []
 
 
+@pytest.mark.parametrize("account_type", ["educator", "institution_admin"])
+@pytest.mark.parametrize("action", ["selection_added", "selection_removed", "selection_copied"])
+def test_a_choice_made_by_staff_is_not_recorded_as_a_learners_interest(svc, account_type, action):
+    service = svc()
+    result = _capture(_learner(account_type=account_type), learner_stage="ss2", action=action)
+    assert result.data == {"tracked": False, "reason": "staff_account"}
+    assert service.upserts == []
+
+
+@pytest.mark.parametrize("account_type", ["student", "pending", None])
+def test_a_learners_own_choice_is_recorded(svc, account_type):
+    service = svc()
+    assert _capture(_learner(account_type=account_type), learner_stage="ss2").data == {"tracked": True}
+    assert len(service.upserts) == 1
+
+
 # --- B: school scope -------------------------------------------------------------
 
 def _scope_tables(role="owner", org="secondary_school", seat="active", verified=True, school="school-1"):

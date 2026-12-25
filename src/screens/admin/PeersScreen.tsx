@@ -3,7 +3,8 @@
  * adminData.getPeerComparison and renders PeerComparisonChart.
  */
 import React, { useEffect, useState } from "react";
-import { View, Text, StyleSheet, ScrollView, TextInput, TouchableOpacity } from "react-native";
+import { View, Text, StyleSheet, ScrollView, TextInput } from "react-native";
+import { a11yState, SpacePressable } from "@/components/onboarding/a11y";
 import {
   useTheme,
   Spacing,
@@ -20,6 +21,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { AdminShell } from "./AdminShell";
 import { ComingSoonPanel } from "./ComingSoonPanel";
 import { ADMIN_NAV_LABELS } from "@/lib/adminNav";
+import { JAMB_COURSES, JAMB_COURSES_MEANING } from "@/lib/programmeCounts";
 
 export function PeersScreen() {
   const { colors } = useTheme();
@@ -39,7 +41,7 @@ export function PeersScreen() {
     (async () => {
       const [p, profile] = await Promise.all([
         adminData.getPeerComparison(),
-        getEducatorProfile(user?.id),
+        getEducatorProfile(user?.id).catch(() => null),
       ]);
       if (!active) return;
       setPeers(p);
@@ -89,6 +91,7 @@ export function PeersScreen() {
               ? "Compare your university's own JAMB offerings with another university."
               : "Choose any two universities to compare their JAMB programme offerings and curriculum reach."} Counts describe mapped domain, specialization and role reach—not labour-market demand.
           </Text>
+          <Text style={[styles.meta, { color: colors.textMuted }]}>{organizationType === "university" ? JAMB_COURSES_MEANING : JAMB_COURSES}</Text>
           {peers.status !== "real" ? <ComingSoonPanel state={peers} empty={() => false} emptyTitle="Universities unavailable" emptyBody="University comparisons are not available yet.">{() => null}</ComingSoonPanel> : null}
           {organizationType !== "university" ? <UniversityPicker label="Compare first" value={leftId} peers={peerRows} onSelect={setLeftId} /> : null}
           <UniversityPicker label={organizationType === "university" ? "Compare your university with" : "Compare against"} value={rightId} peers={peerRows} onSelect={setRightId} />
@@ -106,10 +109,10 @@ function UniversityPicker({ label, value, peers, onSelect }: { label: string; va
   return <View style={styles.picker}>
     <Text style={[styles.label, CompassFonts.bodyBold, { color: colors.text }]}>{label}</Text>
     <TextInput accessibilityLabel={label} value={query} onChangeText={setQuery} placeholder="Search all universities" placeholderTextColor={colors.textMuted} style={[styles.search, { borderColor: colors.border, color: colors.text }]} />
-    {options.map((peer) => <TouchableOpacity key={peer.institutionId} accessibilityRole="radio" accessibilityState={{ selected: value === peer.institutionId }} onPress={() => onSelect(peer.institutionId)} style={[styles.option, { borderColor: value === peer.institutionId ? colors.accent : colors.border }]}>
+    {options.map((peer) => <SpacePressable key={peer.institutionId} accessibilityRole="radio" {...a11yState({ checked: value === peer.institutionId })} onPress={() => onSelect(peer.institutionId)} style={[styles.option, { borderColor: value === peer.institutionId ? colors.accent : colors.border }]}>
       <Text style={[styles.optionText, { color: colors.text }]}>{value === peer.institutionId ? "✓  " : "○  "}{peer.institutionName}</Text>
-      <Text style={[styles.meta, { color: colors.textMuted }]}>{peer.programmesAccessible} programmes · {peer.domainsAccessible} domains · {peer.specializationsAccessible} specializations · {peer.rolesAccessible} roles</Text>
-    </TouchableOpacity>)}
+      <Text style={[styles.meta, { color: colors.textMuted }]}>{peer.programmesAccessible} JAMB courses · {peer.domainsAccessible} domains · {peer.specializationsAccessible} specializations · {peer.rolesAccessible} roles</Text>
+    </SpacePressable>)}
     {peers.length > 8 ? <Text style={[styles.meta, { color: colors.textMuted }]}>Enter more of the name to narrow the results.</Text> : null}
   </View>;
 }
@@ -120,8 +123,8 @@ function PortfolioComparison({ state }: { state: DataState<PeerProgrammeComparis
   const data = state.data;
   return <View style={[styles.result, { borderColor: colors.border, backgroundColor: colors.card }]}>
     <Text style={[styles.resultTitle, CompassFonts.bodyBold, { color: colors.text }]}>{data.programmesPeerTeachesNotCurrent.length} programmes listed by {data.peer.institutionName} but not by {data.current.institutionName}</Text>
-    <Text style={[styles.meta, { color: colors.textMuted }]}>{data.current.institutionName}: {data.current.programmesAccessible} programmes · {data.current.domainsAccessible} domains · {data.current.specializationsAccessible} specializations · {data.current.rolesAccessible} roles</Text>
-    <Text style={[styles.meta, { color: colors.textMuted }]}>{data.peer.institutionName}: {data.peer.programmesAccessible} programmes · {data.peer.domainsAccessible} domains · {data.peer.specializationsAccessible} specializations · {data.peer.rolesAccessible} roles</Text>
+    <Text style={[styles.meta, { color: colors.textMuted }]}>{data.current.institutionName}: {data.current.programmesAccessible} JAMB courses · {data.current.domainsAccessible} domains · {data.current.specializationsAccessible} specializations · {data.current.rolesAccessible} roles</Text>
+    <Text style={[styles.meta, { color: colors.textMuted }]}>{data.peer.institutionName}: {data.peer.programmesAccessible} JAMB courses · {data.peer.domainsAccessible} domains · {data.peer.specializationsAccessible} specializations · {data.peer.rolesAccessible} roles</Text>
     {data.programmesPeerTeachesNotCurrent.map((row) => <View key={row.offeringId ?? row.jambProgrammeId} style={[styles.difference, { borderTopColor: colors.border }]}>
       <Text style={[styles.optionText, { color: colors.text }]}>{row.programmeName}</Text>
       <Text style={[styles.meta, { color: colors.textMuted }]}>{row.domainsAccessible} domains · {row.specializationsAccessible} specializations · {row.rolesAccessible} roles{row.curriculumAnchor === "unmapped" ? " · No CCMAS anchor" : ""}</Text>

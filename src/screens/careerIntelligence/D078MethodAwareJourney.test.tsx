@@ -13,6 +13,7 @@ import { PersistentLearningPlanDockProvider } from "@/components/careerIntellige
 import { pending, real } from "@/types/career";
 import type { GuidanceReportPath } from "@/lib/careerData";
 import type { CareerLearningResource } from "@/types/career";
+import { resourceTitle } from "@/lib/resourceTitle";
 import { resourcesForItem } from "@/components/careerIntelligence/resourceLinks";
 import { learningResourceMediaLabel } from "@/components/careerIntelligence/learningResourcePresentation";
 import { d078ShareInputFromSnapshot } from "@/lib/d078Snapshot";
@@ -38,6 +39,8 @@ import {
   d078PickerSelection,
   d078RoleStillVisible,
   resolveD078RoleRouteId,
+  d078CatalogueRole,
+  laneLabel,
   guidancePathPayload,
   savedD078Selection,
   buildD078SnapshotForSave,
@@ -162,6 +165,11 @@ function itemSeeAllResources() {
   expect(controls).toHaveLength(2);
   return controls[controls.length - 1];
 }
+
+// The plan opens by itself only on a wide screen.
+const testWindow = Dimensions.get("window");
+beforeAll(() => Dimensions.set({ window: { ...testWindow, width: 1280 }, screen: { ...testWindow, width: 1280 } }));
+afterAll(() => Dimensions.set({ window: testWindow, screen: testWindow }));
 
 describe("D078 method-aware journey UI acceptance", () => {
   it("records removals with the resulting route context for current-interest analytics", () => {
@@ -769,7 +777,7 @@ describe("D078 method-aware journey UI acceptance", () => {
     expect(screen.getAllByText("Video").length).toBeGreaterThan(0);
     expect(screen.getAllByRole("button", { name: /Save/ }).length).toBeGreaterThan(0);
     fireEvent.press(screen.getByRole("button", { name: "Expand learning plan tray" }));
-    expect(screen.getAllByText(familyResource!.targetName).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(resourceTitle(familyResource!)).length).toBeGreaterThan(0);
   });
 
   it("renders Human Geography resources with media badges and save controls", () => {
@@ -846,7 +854,7 @@ describe("D078 method-aware journey UI acceptance", () => {
 
     // The reviewed programme-method context lists eight methods and spatial
     // analysis is not one of them, so no Sociology curriculum link is invented.
-    expect(screen.queryByText("How this relates to your Sociology curriculum")).toBeNull();
+    expect(screen.queryByText(/^How this relates to (?:the|your) Sociology curriculum$/)).toBeNull();
     expect(screen.getAllByText(/CESSDA QGIS workshop for social scientists/).length).toBeGreaterThan(0);
     expect(screen.getAllByText("Video").length).toBeGreaterThan(0);
     fireEvent.press(screen.getByRole("button", { name: "See all 9 resources" }));
@@ -865,7 +873,7 @@ describe("D078 method-aware journey UI acceptance", () => {
     /></PersistentLearningPlanDockProvider></ThemeProvider>);
 
     fireEvent.press(screen.getByRole("button", { name: `See more about ${item.label}` }));
-    expect(screen.getAllByText(/Interviews: OpenLearn/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/^OpenLearn/).length).toBeGreaterThan(0);
     expect(screen.getAllByText("Course").length).toBeGreaterThan(0);
     // The compact list shows the first four resources; documents follow "See all".
     fireEvent.press(itemSeeAllResources());
@@ -874,7 +882,7 @@ describe("D078 method-aware journey UI acceptance", () => {
 
     fireEvent.press(screen.getByRole("button", { name: "Expand learning plan tray" }));
     expect(screen.getByText("Open or save these learning resources")).toBeTruthy();
-    expect(screen.getAllByText(/Interviews: OpenLearn/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/^OpenLearn/).length).toBeGreaterThan(0);
   });
 
   it("shows the second-batch archival learning bundle and carries it into the plan tray", () => {
@@ -890,13 +898,13 @@ describe("D078 method-aware journey UI acceptance", () => {
     fireEvent.press(screen.getAllByRole("button", { name: `See more about ${item.label}` })[0]);
     // The compact list shows the first four resources; the Nigerian archive follows "See all".
     fireEvent.press(itemSeeAllResources());
-    expect(screen.getAllByText(/Archival and historical research:.*National Archives of Nigeria/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/^National Archives of Nigeria/).length).toBeGreaterThan(0);
     expect(screen.getAllByText("Video").length).toBeGreaterThan(0);
     expect(screen.getAllByRole("button", { name: /^Save / }).length).toBeGreaterThan(0);
 
     fireEvent.press(screen.getByRole("button", { name: "Expand learning plan tray" }));
     expect(screen.getByText("Open or save these learning resources")).toBeTruthy();
-    expect(screen.getAllByText(/Archival and historical research:.*National Archives of Nigeria/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/^National Archives of Nigeria/).length).toBeGreaterThan(0);
   });
 
   it("shows third-batch causal-inference resources and carries them into the plan tray", () => {
@@ -910,14 +918,14 @@ describe("D078 method-aware journey UI acceptance", () => {
     /></PersistentLearningPlanDockProvider></ThemeProvider>);
 
     fireEvent.press(screen.getAllByRole("button", { name: `See more about ${item.label}` })[0]);
-    expect(screen.getAllByText(/Experiments, quasi-experiments and causal inference:.*J-PAL 101x/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/^J-PAL 101x/).length).toBeGreaterThan(0);
     expect(screen.getAllByText("Course").length).toBeGreaterThan(0);
     expect(screen.getAllByText("Video").length).toBeGreaterThan(0);
     expect(screen.getAllByRole("button", { name: /^Save / }).length).toBeGreaterThan(0);
 
     fireEvent.press(screen.getByRole("button", { name: "Expand learning plan tray" }));
     expect(screen.getByText("Open or save these learning resources")).toBeTruthy();
-    expect(screen.getAllByText(/Experiments, quasi-experiments and causal inference:.*J-PAL 101x/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/^J-PAL 101x/).length).toBeGreaterThan(0);
   });
 
   it("shows fourth-batch data-care resources with source types and My World save controls", () => {
@@ -1016,7 +1024,7 @@ describe("D078 method-aware journey UI acceptance", () => {
     fireEvent.press(screen.getByRole("button", { name: "Select Explore first, measure next" }));
 
     expect(screen.getByTestId("d078-selected-combined-design")).toBeTruthy();
-    for (const heading of ["Why these methods fit together", "How the work proceeds", "What each method contributes", "Use this design when", "Keep in mind"]) {
+    for (const heading of ["Why these methods fit together", "How the work proceeds", "What each method contributes", "When to use this design", "Keep in mind"]) {
       expect(screen.getByText(heading)).toBeTruthy();
     }
     expect(screen.getByText("Areas for what you selected")).toBeTruthy();
@@ -1037,6 +1045,8 @@ describe("D078 method-aware journey UI acceptance", () => {
     try {
       fireEvent.press(screen.getByRole("button", { name: "Select Interviews" }));
       expect(screen.getByText("Your selected method")).toBeTruthy();
+      expect(screen.queryByText("1 selected method/design · 0 added items")).toBeNull();
+      fireEvent.press(screen.getByRole("button", { name: /pen learning plan tray/ }));
       expect(screen.getAllByText("Interviews").length).toBeGreaterThan(1);
       expect(screen.getByText("1 selected method/design · 0 added items")).toBeTruthy();
     } finally {
@@ -1272,7 +1282,7 @@ describe("D078 method-aware journey UI acceptance", () => {
     render(<ThemeProvider><ItemCard id={CHI_SQUARE} selection={INITIAL_D078_SELECTION} contextLevel="domain" /></ThemeProvider>);
     fireEvent.press(screen.getByRole("button", { name: /^See more about Chi-square tests/ }));
 
-    expect(screen.getByText("How this relates to your Sociology curriculum")).toBeTruthy();
+    expect(screen.getByText("How this relates to the Sociology curriculum")).toBeTruthy();
     expect(screen.getByText(/introduces research .* statistics and expects you to apply appropriate analysis/i)).toBeTruthy();
     expect(screen.getByText(/published curriculum record available here confirms the broader statistics foundation, not coverage or mastery of this exact procedure/i)).toBeTruthy();
     expect(screen.getByText("SSC 401 · Research Method II")).toBeTruthy();
@@ -1479,6 +1489,40 @@ describe("D078 method-aware journey UI acceptance", () => {
     expect(resolveD078RoleRouteId(selection, "D078:unselected-area", role!.roleId, role!.label)).toBeUndefined();
   });
 
+  it("finds a role in the catalogue by its key, and by its name only when it has none", () => {
+    const reworded = { key: "D078|media scientist", name: "Media Researcher" };
+    expect(d078CatalogueRole([{ key: "D078|economist", name: "media scientist" }, reworded], "media scientist")).toBe(reworded);
+    expect(d078CatalogueRole([reworded], "media researcher")).toBeUndefined();
+    const unkeyed = { key: "", name: "Media Scientist" };
+    expect(d078CatalogueRole([unkeyed], "media scientist")).toBe(unkeyed);
+  });
+
+  it("opens a role from its area page when the catalogue words its name differently", () => {
+    const { selection, role } = focusFirstRole(toggleD078Method(INITIAL_D078_SELECTION, INTERVIEWS), "D078:sociology-social-anthropology");
+    render(<ThemeProvider><D078AreaRoute
+      domainKey="D078"
+      areaId={role!.areaId}
+      initialSelection={selection}
+      roles={[{ key: `D078|${role!.label}`, name: "A reworded role name", areaIds: [role!.areaId] }]}
+      guidanceContext={{ domainId: "D078", areaId: role!.areaId }}
+    /></ThemeProvider>);
+    expect(screen.getByRole("button", { name: new RegExp(`^Select role ${role!.label}$`, "i") })).toBeTruthy();
+  });
+
+  it("says when to use an item once, whatever the recorded condition starts with", () => {
+    const conditions = Object.values(d078GraphDataForTests().nodes_by_id)
+      .map((node) => (node.requirement_scope as { condition?: unknown } | undefined)?.condition)
+      .filter((value): value is string => typeof value === "string" && Boolean(value));
+    expect(conditions.length).toBeGreaterThan(100);
+    for (const condition of conditions) {
+      for (const label of [laneLabel("conditional", condition), laneLabel("needed", condition, false)]) {
+        expect(label).not.toMatch(/when: (?:use|choose|optional|useful|required|when|only)\b/i);
+      }
+    }
+    expect(laneLabel("conditional", "Show only when the task needs a map.")).toBe("Use this only when the task needs a map.");
+    expect(laneLabel("conditional", "The task needs a map.")).toBe("Use when: The task needs a map.");
+  });
+
   it("renders the safe fallback instead of a role page when a role URL has no selected area", () => {
     const route = focusFirstRole(toggleD078Method(INITIAL_D078_SELECTION, INTERVIEWS), "D078:sociology-social-anthropology");
     const role = route.role;
@@ -1656,7 +1700,7 @@ describe("D078 method-aware journey UI acceptance", () => {
     expect(screen.getAllByText("Document").length).toBeGreaterThan(0);
     expect(screen.getAllByText("Video").length).toBeGreaterThan(0);
     expect(screen.getAllByText("Web page").length).toBeGreaterThan(0);
-    expect(screen.getAllByRole("button", { name: /Save genealogy:/ }).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole("button", { name: /^Save National Archives of Nigeria/ }).length).toBeGreaterThan(0);
   });
 
   it("shows the complete environmental-economics resource bundle with type labels and save controls", () => {
@@ -1685,7 +1729,7 @@ describe("D078 method-aware journey UI acceptance", () => {
     expect(screen.getAllByText("Video").length).toBeGreaterThan(0);
     expect(screen.getAllByText("Document").length).toBeGreaterThan(0);
     expect(screen.getAllByText("Software").length).toBeGreaterThan(0);
-    expect(screen.getAllByRole("button", { name: /Save environmental economics:/ }).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole("button", { name: /^Save OpenStax Principles of Microeconomics/ }).length).toBeGreaterThan(0);
   });
 
   it("shows the complete cartography resource bundle with type labels and save controls", () => {
@@ -1716,7 +1760,7 @@ describe("D078 method-aware journey UI acceptance", () => {
     expect(screen.getAllByText("Software").length).toBeGreaterThan(0);
     expect(screen.getAllByText("Dataset").length).toBeGreaterThan(0);
     expect(screen.getAllByText("Tutorial").length).toBeGreaterThan(0);
-    expect(screen.getAllByRole("button", { name: /Save cartography:/ }).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole("button", { name: /^Save QGIS Desktop/ }).length).toBeGreaterThan(0);
   });
 
   it("shows the legal-research bundles with ordered media labels and My World save controls", () => {
@@ -1753,7 +1797,7 @@ describe("D078 method-aware journey UI acceptance", () => {
     expect(screen.getAllByText("Document").length).toBeGreaterThan(0);
     expect(screen.getAllByText("Video").length).toBeGreaterThan(0);
     expect(screen.getAllByText("Web page").length).toBeGreaterThan(0);
-    expect(screen.getAllByRole("button", { name: /Save legal studies:/i }).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole("button", { name: /^Save JIL111 Legal Methods I/ }).length).toBeGreaterThan(0);
   });
 
   it("returns from a role to the method picker with the complete prior role route available for Undo", () => {
@@ -1798,7 +1842,7 @@ describe("D078 method-aware journey UI acceptance", () => {
       domainKey="D078"
       initialSelection={d078PickerSelection(priorRoleSelection)}
       initialUndoSelection={priorRoleSelection}
-      domainRoles={[{ name: role!.label, key: `D078|${role!.label}` } as never]}
+      domainRoles={[{ name: "A reworded role name", key: `D078|${role!.label}` } as never]}
       guidanceContext={{ domainId: "D078" }}
     /></ThemeProvider>);
     fireEvent.press(screen.getByRole("button", { name: "Undo route change" }));

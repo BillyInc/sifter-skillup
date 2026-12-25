@@ -6,9 +6,12 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { renderHook, waitFor } from '@testing-library/react-native';
 
+import { request } from '../src/lib/api';
 import { adminRouteDecision } from '../src/lib/accountType';
 import { adminReturnTo, isAdminWebPath, useWebRouteGate, webHrefFor } from '../web/src/adminRouteGate';
 import type { WebUser } from '../web/src/webAuth';
+
+jest.mock('../src/lib/api', () => ({ API: {}, request: jest.fn() }));
 
 const base = { auth_provider: 'email', onboarding_completed: true, account_type_selected_at: '2026-11-01' };
 const student = { id: 's1', ...base, account_type: 'student' } as WebUser;
@@ -77,7 +80,7 @@ describe('useWebRouteGate', () => {
     await waitFor(() => expect(e.result.current).toEqual({ status: 'allow' }));
   });
   it('sends admins from the student landing to the audience admin home', async () => {
-    await AsyncStorage.setItem('@levelup_educator_profile_v1:a1', JSON.stringify({ organizationType: 'university' }));
+    (request as jest.Mock).mockResolvedValue({ organization: { id: 'org-1', type: 'university', name: 'Test University' }, members: [{ userId: 'a1', role: 'owner' }] });
     const uni = gate(school, '/home');
     // No student-home flash while the role is still resolving.
     expect(uni.result.current).toEqual({ status: 'loading' });
@@ -113,6 +116,11 @@ describe('WebApp wiring (source pins so a bulk-merge revert fails)', () => {
     expect(router.match(/<RoleGatedWebApp user=\{user\} path=/g)?.length).toBe(3);
     expect(router).toMatch(/return <RoleGatedWebApp user=\{user\} path=\{path\} \/>/);
     expect(src.match(/<AuthenticatedWebApp\b/g)?.length).toBe(1); // only inside RoleGate
+  });
+  it("uses the app's own page for the streaks address", () => {
+    expect(src).toContain('const StreaksRoute = lazy(() => import("../../app/(tabs)/streaks/index"))');
+    expect(src).toContain('if (path === "/streaks") return <StreaksRoute />;');
+    expect(src).not.toContain('screens/StreaksScreen"');
   });
   it('mounts the shell only when the gate allows, and keys the gate by user', () => {
     expect(body('RoleGatedWebApp')).toMatch(/<RoleGate key=\{user\.id\} user=\{user\} path=\{path\} \/>/);

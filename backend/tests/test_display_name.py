@@ -56,7 +56,7 @@ class TestUpdateMe:
 
     def test_valid_name_written_and_returned(self, client, auth_header, mock_db):
         _login_as(mock_db, _row())
-        c = mock_db.get_client.return_value
+        c = mock_db.get_service_client.return_value
         c.table.return_value.update.return_value.eq.return_value.execute.return_value = MagicMock(data=[_row()])
         c.table.return_value.select.return_value.eq.return_value.limit.return_value.execute.return_value = MagicMock(data=[_row(display_name="Ada")])
         r = client.put("/api/users/me", headers=auth_header, json={"display_name": "  Ada "})
@@ -66,14 +66,14 @@ class TestUpdateMe:
 
     def test_invalid_name_rejected_without_write(self, client, auth_header, mock_db):
         _login_as(mock_db, _row())
-        c = mock_db.get_client.return_value
+        c = mock_db.get_service_client.return_value
         r = client.put("/api/users/me", headers=auth_header, json={"display_name": "a@b.com"})
         assert r.status_code == 400
         c.table.return_value.update.assert_not_called()
 
     def test_omitted_display_name_not_written(self, client, auth_header, mock_db):
         _login_as(mock_db, _row())
-        c = mock_db.get_client.return_value
+        c = mock_db.get_service_client.return_value
         c.table.return_value.update.return_value.eq.return_value.execute.return_value = MagicMock(data=[_row()])
         c.table.return_value.select.return_value.eq.return_value.limit.return_value.execute.return_value = MagicMock(data=[_row()])
         r = client.put("/api/users/me", headers=auth_header, json={"username": "Zed"})
@@ -82,7 +82,7 @@ class TestUpdateMe:
 
     def test_missing_column_is_409_not_500(self, client, auth_header, mock_db):
         _login_as(mock_db, _row())
-        c = mock_db.get_client.return_value
+        c = mock_db.get_service_client.return_value
         c.table.return_value.update.return_value.eq.return_value.execute.side_effect = Exception(
             "Could not find the 'display_name' column of 'users' in the schema cache")
         r = client.put("/api/users/me", headers=auth_header, json={"display_name": "Ada"})

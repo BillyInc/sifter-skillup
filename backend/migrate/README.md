@@ -67,20 +67,21 @@ after BOM/CRLF normalisation they are the same file. If they **differ**, `verify
 and `lint` fail (`DUPLICATE_SOURCE_DIFFERS`) until the entry pins one with
 `authoritative = "sql"|"gz"` plus a written `authoritative_reason`; the ignored copy is
 then a `STALE_DUPLICATE` warning, and if it would not parse it is also reported as
-`STALE_COPY_BACKSLASH_QUOTE`. Findings on the repository as of this change (no file was modified):
+`STALE_COPY_BACKSLASH_QUOTE`. Pinned today:
 
 | entry | differs how | chosen | evidence |
 |---|---|---|---|
 | `migration_guidance_ownership_and_sociology_resources_2026-09-11` | line 630: `''` in `.sql`, backslash-apostrophe in `.sql.gz` | `.sql` | the `.gz` line cannot parse with `standard_conforming_strings=on`; `.sql` is also the later commit (2026-10-23 vs 2026-10-22) |
-| `migration_sociology_domain_tool_path_2026-09-18` | 10 resource VALUES rows (lines 163-172) | `.sql` | later commit (2026-10-22 vs 2026-10-18); `.gz` shortens the access column and appends `Access: ...` to the description |
 | `seed_subject_catalog` | aliases and a header comment | `.sql` | later commit (2026-10-22 vs 2026-10-17); the local audits read the `.sql` |
-| `seed_subject_options` | `parsed_at` stamps and 9378 vs 8781 INSERTs | `.sql` | later (2026-10-24 vs 2026-10-22), paired with the 2026-10-24 rule-record seed |
-| `seed_subject_rule_records` | row content, same 1260 INSERTs | `.sql` | later (2026-10-24 vs 2026-10-17) |
 
-Only **one** of the five contains a backslash-apostrophe. The other ten pairs
+`migration_sociology_domain_tool_path_2026-09-18` has two identical copies: its access values are
+the ones `career_learning_resources.access_type` allows, with the provider's wording in the
+description. `seed_career_pilot`, `seed_subject_options`, `seed_subject_rule_records` and
+`seed_jamb_programme_learning_resources_2026-09-23` are committed only as `.sql.gz`, written by
+`split_large_artifacts.py pack-sql`. The other pairs
 (`migration_career_resources_v1`, `..._contextual_career_items`, `..._guidance_all_programmes`,
 `..._guidance_global`, `..._jamb_programme_learning_resources`, `..._programme_domain_review_corrections`,
-`..._school_identity`, `..._student_pipeline_live`, `seed_career_pilot`, `patch_subject_catalog_streams`)
+`..._school_identity`, `..._student_pipeline_live`, `patch_subject_catalog_streams`)
 differ only by CRLF in the `.gz`, which normalisation now treats as identical.
 
 ## Lint findings (what makes `lint` exit 1)
@@ -328,7 +329,7 @@ Two further refusals of `present`, both reported as `unknown` with the reason in
 * **Replacement and row-deleting entries** (`kind = destructive` or `data_destructive`, for
   example `seed_subject_options`, `seed_subject_rule_records`,
   `seed_sociology_curriculum_contract_2026-09-17`). A `verify_rows` floor is one-sided: an older
-  generation of the same seed (604 option rows instead of the current 578) would satisfy it, the
+  generation of the same seed with more option rows than the current 673 would satisfy it, the
   workflow would baseline it, and the refreshed replacement would never run. So these entries are
   never `present` and cannot be baselined by the workflow. Run the reviewed replacement through
   `apply` (with its approval) or declare it by hand with the offline `baseline` commands.
@@ -525,8 +526,15 @@ be approved blind or after a later PR added an entry. The workflow does the same
   purpose (no safe floor can be derived): `programme_subject_option_items` (UNIQUE key plus
   `ON CONFLICT DO NOTHING` can collapse rows), `career_item_relationships` of the contextual parts (no
   conflict target), and `school_programme_subject_option_items`.
+- `backend/tests/test_seed_load_integrity.py` compares every floor of the subject, programme and career
+  seeds with the committed files, so a regenerated seed and a stale floor cannot be merged together.
 
 ## Fresh database or rebuilt taxonomy
+
+For a database that holds nothing yet, follow `backend/MIGRATION_RUNBOOK.md`, section "New, empty
+database: complete order": schema files by hand, `baseline`, a first `apply`, the career parts by hand,
+`baseline`, a second `apply`. `apply --empty-database` alone cannot build one, because the first files
+are outside the ordered list. The rest of this section is about a database that already holds data.
 
 `migration_career_v2` (rebuild) is never run by the runner, but several entries depend on it, and
 `migration_student_pipeline_live` also waits on the `[[unordered]]` file

@@ -253,3 +253,44 @@ describe("student finish with another account's token stored (stale tab)", () =>
     await expect(careerData.saveStartingPoint(FILLED as StartingPointProfile)).resolves.toBeDefined();
   });
 });
+
+describe("which grades the last step saves", () => {
+  const CLEARED = { ...WITH_GRADES, olevelGrades: { "English Language": "", Mathematics: "" } };
+  const finishWith = async (profile: Partial<StartingPointProfile>) => {
+    mockStoredToken = jwt("u1");
+    await openTabAFor(profile);
+    await press();
+    return wrote("subject-grades").map((r) => JSON.parse(r.body));
+  };
+
+  it("clearing the last grade that was shown saves an empty set", async () => {
+    expect(await finishWith({ ...CLEARED, gradesShown: true })).toEqual([{ exam_body: "waec", grades: {} }]);
+  });
+
+  it("no grades and none shown saves nothing: the account may hold some this form could not read", async () => {
+    expect(await finishWith(CLEARED)).toEqual([]);
+  });
+
+  it("a form that does not ask for grades never clears them", async () => {
+    expect(await finishWith({ ...CLEARED, userType: "senior_secondary", gradesShown: true })).toEqual([]);
+  });
+
+  it("changing subjects without touching a grade leaves the account's grades alone", async () => {
+    expect(await finishWith({ ...WITH_GRADES, olevelSubjects: ["Government"], gradesShown: true })).toEqual([]);
+  });
+
+  it("only grades of chosen subjects are saved and kept on this device", async () => {
+    expect(await finishWith({ ...WITH_GRADES, olevelSubjects: ["Mathematics"], gradesShown: true })).toEqual([
+      { exam_body: "waec", grades: { Mathematics: "B2" } },
+    ]);
+    expect(JSON.parse(mockStore.get("@levelup_starting_point_v1:u1")!).olevelGrades).toEqual({ Mathematics: "B2" });
+  });
+
+  it("the note that grades were on screen is not part of the saved starting point", async () => {
+    await finishWith({ ...WITH_GRADES, gradesShown: true });
+    const [sent] = wrote("/api/student/starting-point");
+    expect(JSON.parse(sent.body)).toHaveProperty("userType", "jamb");
+    expect(sent.body).not.toContain("gradesShown");
+    expect(mockStore.get("@levelup_starting_point_v1:u1")).not.toContain("gradesShown");
+  });
+});

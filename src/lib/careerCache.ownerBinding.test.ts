@@ -53,8 +53,10 @@ import { jwt } from "@/lib/testing/staleTabHarness";
 const getToken = API.getToken as jest.Mock;
 const fetchMock = () => global.fetch as jest.Mock;
 const QUEUE_KEY = "@sifter_career_write_queue_v2_u1_device-1";
-const sentPaths = () => fetchMock().mock.calls.map((c) => String(c[0]).replace("https://example.invalid", ""));
-const sentAuth = () => fetchMock().mock.calls.map((c) => c[1].headers.Authorization);
+// A guidance path is only sent after reading the server's; that read is not a write.
+const writes = () => fetchMock().mock.calls.filter((c) => c[1].method !== "GET");
+const sentPaths = () => writes().map((c) => String(c[0]).replace("https://example.invalid", ""));
+const sentAuth = () => writes().map((c) => c[1].headers.Authorization);
 
 type Item = { id: string; endpoint: string; method: string; body?: unknown; createdAt: number; ownerUserId?: string };
 function readQueue(): Item[] {
@@ -82,7 +84,9 @@ describe("queued writes are replayed only for their owner", () => {
     await setCareerCacheIdentity("u1");
     await clearQueue();
     jest.clearAllMocks();
-    global.fetch = jest.fn().mockResolvedValue({ ok: true, status: 200 } as Response) as typeof fetch;
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: true, status: 200, json: async () => ({ success: true, data: { status: "real", data: null } }),
+    } as Response) as typeof fetch;
   });
 
   describe("owner stamping", () => {
@@ -117,7 +121,7 @@ describe("queued writes are replayed only for their owner", () => {
       getToken.mockResolvedValue(t1);
       const queued = await queueWrite({ endpoint, method: method as "POST", body: { a: 1 } });
       await expect(flushQueue()).resolves.toBe(1);
-      const [url, init] = fetchMock().mock.calls[0];
+      const [url, init] = writes()[0];
       expect(url).toBe(`https://example.invalid${endpoint}`);
       expect(init.method).toBe(method);
       expect(init.body).toBe(JSON.stringify({ a: 1 }));
@@ -140,9 +144,9 @@ describe("queued writes are replayed only for their owner", () => {
       const t1 = jwt("u1");
       getToken.mockResolvedValue(t1);
       await expect(flushQueue()).resolves.toBe(1);
-      expect(fetchMock()).toHaveBeenCalledTimes(1);
-      expect(fetchMock().mock.calls[0][1].headers.Authorization).toBe(`Bearer ${t1}`);
-      expect(fetchMock().mock.calls[0][1].headers["Idempotency-Key"]).toBe("l1");
+      expect(writes()).toHaveLength(1);
+      expect(fetchMock().mock.calls.every((c) => c[1].headers.Authorization === `Bearer ${t1}`)).toBe(true);
+      expect(writes()[0][1].headers["Idempotency-Key"]).toBe("l1");
       expect(await pendingWrites()).toBe(0);
     });
   });
@@ -187,7 +191,7 @@ describe("queued writes are replayed only for their owner", () => {
       await expect(flushQueue()).resolves.toBe(4);
       expect(sentPaths()).toEqual(["/api/career/saved", "/api/career/notes", "/api/student/guidance-path", "/api/career/saved/s1"]);
       expect(new Set(sentAuth())).toEqual(new Set([`Bearer ${t1}`]));
-      expect(fetchMock().mock.calls.map((c) => c[1].headers["Idempotency-Key"]).slice(0, 2)).toEqual(["l1", "l2"]);
+      expect(writes().map((c) => c[1].headers["Idempotency-Key"]).slice(0, 2)).toEqual(["l1", "l2"]);
     });
     it("an unrecognised legacy item in the middle is dropped without disturbing the order of the rest", async () => {
       getToken.mockResolvedValue(jwt("u1"));

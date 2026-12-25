@@ -215,19 +215,23 @@ def test_report_prints_a_readable_js_student_type(stage):
     assert report_gen._student_type_label(stage.upper()) == stage.upper()
 
 
-@pytest.mark.parametrize("value", ("senior_secondary", "jamb", "graduate", None, ""))
-def test_report_student_type_is_unchanged_for_other_values(value):
-    assert report_gen._student_type_label(value) == value
+@pytest.mark.parametrize("value, printed", (
+    ("senior_secondary", "Senior secondary student"), ("ss3_secondary", "SS3 student"),
+    ("jamb", "JAMB candidate"), ("graduate", "Graduate"), (None, ""), ("", ""),
+))
+def test_report_prints_every_student_type_in_words(value, printed):
+    assert report_gen._student_type_label(value) == printed
 
 
-def test_existing_report_titles_are_unchanged():
+def test_the_report_title_names_who_it_is_for():
     t = report_gen._report_title
     assert t({"userType": "senior_secondary", "class": "ss2"}) == "SS2 Guidance Summary"
     assert t({"userType": "senior_secondary", "class": None}) == "Secondary Student Guidance Summary"
     assert t({"userType": "ss3_secondary"}) == "SS3 Guidance Summary"
     assert t({"userType": "jamb"}) == "JAMB Guidance Summary"
     assert t({"userType": "student"}) == "Undergraduate Guidance Summary"
-    assert t({"userType": "graduate"}) == "Student Guidance Summary"
+    assert t({"userType": "graduate"}) == "Graduate Guidance Summary"
+    assert t({"userType": "professional"}) == "Professional Guidance Summary"
 
 
 @pytest.mark.parametrize("stage", JS)

@@ -12,7 +12,7 @@
  * and routes to the consent-gated /(admin)/students page, which adminData
  * returns as `locked` (never coming_soon). Chrome uses theme tokens only.
  */
-import React, { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import React, { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   View,
   Text,
@@ -45,7 +45,12 @@ import {
   type AdminNavItem,
 } from "@/lib/adminNav";
 import { getEducatorProfile } from "@/lib/educatorProfile";
+import { AdminOrganizationContext } from "@/hooks/useAdminOrganization";
+import { useGuidancePathNames } from "@/lib/guidancePathNames";
+import { isFocusedGuidanceHref } from "@/lib/guidanceRouteContext";
+import { guidedSessionOf, openGuidedSessions, setGuidedSession } from "@/lib/guidedSession";
 import { useAuth } from "@/hooks/useAuth";
+import { useVisibleStudentName } from "@/hooks/useVisibleStudentName";
 import { useEscapeToClose } from "@/hooks/useEscapeToClose";
 import {
   adminAudienceForProfile,
@@ -56,6 +61,7 @@ import {
 import type { EducatorProfile } from "../../types/institution";
 import { saveAdminResume } from "@/lib/adminResume";
 import { AdminWebNav } from "./AdminWebNav";
+import "@/styles/sharedWebStyles";
 
 const SIDEBAR_WIDTH = 232;
 const WIDE_BREAKPOINT = 900;
@@ -94,6 +100,7 @@ function adminResumeLabel(path: string) {
   if (path.includes("/workspace-explore/admission")) return "Admission guidance";
   if (path.includes("/workspace-explore")) return "Explore programmes and domains";
   if (path.includes("/verify")) return "Verification";
+  if (path.includes("/class-subjects")) return "Class subjects";
   if (path.includes("/skills-gap")) return "Programme skills review";
   if (path.includes("/reports")) return "Reports";
   if (path.includes("/guidance")) return "Guidance workspace";
@@ -106,21 +113,41 @@ function adminResumeLabel(path: string) {
 type Nav = Parameters<(typeof adminNav)["dashboard"]>[0];
 
 /**
+ * The page "Exit guidance" returns to, or null for the audience's Home. Only
+ * the two pages that start a session count. `/admin/…` is what older addresses
+ * carry; the exported website has no such path.
+ */
+function guidanceExitHref(entry?: string): string | null {
+  const page = entry?.match(/^\/(?:\(admin\)|admin)\/(guidance-start|session)$/)?.[1];
+  return page ? `/(admin)/${page}` : null;
+}
+
+/** Staff without a seat: the pages that need no organisation. */
+const STAFF_ROWS = ["organisation-reviews", "learning-interest", "market-intelligence", "explore", "feedback", "account-settings"];
+
+/**
  * The sidebar is built by getAdminNavGroups() in src/lib/adminNav.ts — the
  * single source of truth for admin navigation: groups (Home / Manage /
  * Intelligence / Explore / Settings), their order, and which rows an audience
- * sees. Nothing here adds, hides or reorders rows.
+ * sees. Nothing here adds or reorders rows. Without a confirmed organisation
+ * only the rows that are the same for every type are kept.
  */
-function navGroupsFor(
+const TYPE_FREE_ROWS = ["learning-interest", "market-intelligence", "explore", "profile", "verify", "feedback"];
+export function navGroupsFor(
   profile: EducatorProfile | null,
   isInternalStaff: boolean,
 ): AdminNavGroup[] {
-  return getAdminNavGroups({
+  const groups = getAdminNavGroups({
     organizationType: profile?.organizationType,
     providerSessionOnly: profile?.providerSessionOnly,
     role: profile?.role,
     isInternalStaff,
   });
+  if (profile) return groups;
+  const rows = isInternalStaff ? STAFF_ROWS : TYPE_FREE_ROWS;
+  return groups
+    .map((group) => ({ ...group, items: group.items.filter((item) => rows.includes(item.key)) }))
+    .filter((group) => group.items.length > 0);
 }
 
 export interface AdminShellProps {
@@ -130,6 +157,12 @@ export interface AdminShellProps {
   eyebrow?: string;
   /** Optional actions rendered in the top bar (e.g. export buttons). */
   actions?: ReactNode;
+  /**
+   * The children are a navigator (Knowledge library), not a page. On the Expo
+   * web export a navigator fills its parent instead of growing with its
+   * content, so the content region needs a height; see public/index.html.
+   */
+  nestedStack?: boolean;
   children: ReactNode;
 }
 
@@ -137,6 +170,7 @@ export function AdminShell({
   title = "Administrator",
   eyebrow,
   actions,
+  nestedStack = false,
   children,
 }: AdminShellProps) {
   const { colors } = useTheme();
@@ -145,7 +179,7 @@ export function AdminShell({
   const pathname = usePathname();
   const searchParams = useGlobalSearchParams<Record<string, string | string[]>>();
   const { user, signOut } = useAuth();
-  const [profile, setProfile] = useState<EducatorProfile | null>(null);
+  const [profile, setProfile] = useState<EducatorProfile | null>(useContext(AdminOrganizationContext));
   const [signOutOpen, setSignOutOpen] = useState(false);
   const [actionBusy, setActionBusy] = useState(false);
   const [adminSearch, setAdminSearch] = useState("");
@@ -157,21 +191,6 @@ export function AdminShell({
   // Back visibility is decided by isAdminHomePath so it can tell a home page
   // from a child page; the current nav row by activeAdminNavKey.
   const readParam = (value: string | string[] | undefined) => Array.isArray(value) ? value[0] : value;
-  const focusedGuidance = readParam(searchParams?.guided) === "1"
-    || readParam(searchParams?.focus) === "guidance"
-    || readParam(searchParams?.journey) === "guided_subject_discovery"
-    || readParam(searchParams?.journey_mode) === "guided_subject_discovery";
-  const guidancePathLabel = [
-    readParam(searchParams?.programme_id) ? `Programme ID: ${readParam(searchParams?.programme_id)}` : null,
-    readParam(searchParams?.jamb_programme_id) ? `JAMB programme ID: ${readParam(searchParams?.jamb_programme_id)}` : null,
-    readParam(searchParams?.school_id) ? `University context ID: ${readParam(searchParams?.school_id)}` : null,
-    readParam(searchParams?.domain_id) ? `Domain ID: ${readParam(searchParams?.domain_id)}` : null,
-    readParam(searchParams?.subgroup_id) ? `Subgroup ID: ${readParam(searchParams?.subgroup_id)}` : null,
-    (readParam(searchParams?.role_id) || readParam(searchParams?.role_key))
-      ? `Role ID: ${readParam(searchParams?.role_id) || readParam(searchParams?.role_key)}`
-      : null,
-  ].filter(Boolean).join(" → ");
-  const guidanceEntry = readParam(searchParams?.guidance_entry);
   const resumeQuery = useMemo(
     () => Object.entries(searchParams ?? {})
       .flatMap(([key, value]) => (Array.isArray(value) ? value.map((item) => [key, item] as const) : [[key, value] as const]))
@@ -180,6 +199,35 @@ export function AdminShell({
       .join("&"),
     [searchParams],
   );
+  const focusedGuidance = isFocusedGuidanceHref(`?${resumeQuery}`);
+  const guidancePathLabel = useGuidancePathNames({
+    programmeId: readParam(searchParams?.programme_id),
+    jambProgrammeId: readParam(searchParams?.jamb_programme_id),
+    schoolId: readParam(searchParams?.school_id),
+    domainId: readParam(searchParams?.domain_id),
+    subgroupId: readParam(searchParams?.subgroup_id),
+    roleId: readParam(searchParams?.role_id) || readParam(searchParams?.role_key),
+  }, focusedGuidance);
+  const guidanceStudentId = readParam(searchParams?.guidance_student_id);
+  const guidanceStudentName = useVisibleStudentName(focusedGuidance ? guidanceStudentId : null, user?.id);
+  const session = useMemo(
+    () => guidedSessionOf(focusedGuidance, searchParams ?? {}, profile?.organizationType),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `resumeQuery` is what the address says
+    [focusedGuidance, resumeQuery, profile?.organizationType],
+  );
+  // Before the effects of the page inside, which may save.
+  useLayoutEffect(() => openGuidedSessions(), []);
+  useLayoutEffect(() => setGuidedSession(session), [session]);
+  // The stack inside opens after the organisation is known. Until then the router
+  // knows only the first part of the address and shortens what the browser has,
+  // so the next reload would lose the page and whom it is for. Say it in full again.
+  useEffect(() => {
+    if (!nestedStack) return;
+    const timer = setTimeout(() => router.setParams({}), 0);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, when the shell opens
+  }, []);
+  const guidanceExit = guidanceExitHref(readParam(searchParams?.guidance_entry));
 
   useEffect(() => {
     if (!user?.id || !pathname) return;
@@ -210,11 +258,11 @@ export function AdminShell({
   // Home means the audience's home route ITSELF, not anything pushed on top of
   // it (and not Explore, which advisory audiences open from Guidance).
   // A focused-guidance session on the home path (?guided=1) still needs its
-  // "Exit guidance" button: the sidebar is collapsed there, so it is the only way out.
+  // "Exit guidance" button: the sidebar is collapsed there.
   const isHome = !focusedGuidance && isAdminHomePath(pathname, audience);
   const goBack = () => {
-    if (focusedGuidance && guidanceEntry?.startsWith("/")) {
-      router.replace(guidanceEntry as never);
+    if (focusedGuidance && guidanceExit) {
+      router.replace(guidanceExit as never);
       return;
     }
     if (focusedGuidance) {
@@ -258,6 +306,7 @@ export function AdminShell({
     <NavList
       activeKey={activeKey}
       audience={audience}
+      known={profile !== null}
       groups={navGroups}
       onNavigate={navigate}
       onClose={() => setDrawerOpen(false)}
@@ -277,6 +326,7 @@ export function AdminShell({
         title={title}
         eyebrow={eyebrow}
         actions={actions}
+        nestedStack={nestedStack}
         children={children}
         audience={audience}
         profile={profile}
@@ -284,13 +334,18 @@ export function AdminShell({
         activeKey={activeKey}
         focusedGuidance={focusedGuidance}
         guidancePathLabel={guidancePathLabel}
+        guidanceStudentName={guidanceStudentName}
         isHome={isHome}
         drawerOpen={drawerOpen}
         onDrawerOpen={() => setDrawerOpen(true)}
         onDrawerClose={() => setDrawerOpen(false)}
         onNavigate={navigate}
         onBack={goBack}
-        onSignOut={() => setSignOutOpen(true)}
+        onSignOut={() => {
+          // One overlay at a time: the dialog replaces the phone drawer.
+          setDrawerOpen(false);
+          setSignOutOpen(true);
+        }}
         signOutOpen={signOutOpen}
         actionBusy={actionBusy}
         onCancelAction={() => setSignOutOpen(false)}
@@ -325,7 +380,7 @@ export function AdminShell({
             { backgroundColor: colors.surface.raised, borderBottomColor: colors.borderRole.subtle },
           ]}
         >
-          {!wide && !focusedGuidance ? (
+          {!wide ? (
             <TouchableOpacity
               onPress={() => setDrawerOpen(true)}
               hitSlop={10}
@@ -393,7 +448,8 @@ export function AdminShell({
             stream={readParam(searchParams?.stream)}
             journey={readParam(searchParams?.journey_mode) || readParam(searchParams?.journey)}
             pathLabel={guidancePathLabel}
-            studentTarget={readParam(searchParams?.guidance_student_id) ? "student" : "anonymous"}
+            studentTarget={guidanceStudentId ? "student" : "anonymous"}
+            studentName={guidanceStudentName}
           />
         ) : null}
         <View style={{ flex: 1 }}>{children}</View>
@@ -431,6 +487,7 @@ export function WebAdminShell({
   title,
   eyebrow,
   actions,
+  nestedStack,
   children,
   audience,
   profile,
@@ -438,6 +495,7 @@ export function WebAdminShell({
   activeKey,
   focusedGuidance,
   guidancePathLabel,
+  guidanceStudentName = "",
   isHome,
   drawerOpen,
   onDrawerOpen,
@@ -456,6 +514,7 @@ export function WebAdminShell({
   title: string;
   eyebrow?: string;
   actions?: ReactNode;
+  nestedStack?: boolean;
   children: ReactNode;
   audience: AdminAudience;
   profile: EducatorProfile | null;
@@ -463,6 +522,8 @@ export function WebAdminShell({
   activeKey: string | null;
   focusedGuidance: boolean;
   guidancePathLabel: string;
+  /** The student being guided, when this admin may see them. */
+  guidanceStudentName?: string;
   isHome: boolean;
   drawerOpen: boolean;
   onDrawerOpen: () => void;
@@ -478,25 +539,30 @@ export function WebAdminShell({
   onAdminSearchChange: (value: string) => void;
   onAdminSearchSubmit: () => void;
 }) {
-  const workspaceName = profile?.organizationName || adminAudienceLabel(audience);
+  const workspaceName = profile ? profile.organizationName || adminAudienceLabel(audience) : "Administrator";
   const drawerRef = useRef<HTMLElement | null>(null);
+  // A ref, not getElementById: the Expo web stack keeps earlier screens mounted
+  // but hidden, so several shells (and several #main-content) can be in the DOM.
+  const mainRef = useRef<HTMLElement | null>(null);
   const narrow = useNarrowViewport();
-  const drawerActive = drawerOpen && narrow && !focusedGuidance;
+  // Focused guidance has no sidebar at any width, so its menu is the drawer.
+  const usesDrawer = narrow || focusedGuidance;
+  const drawerActive = drawerOpen && usesDrawer;
   // The drawer state survives a resize. Widening past the breakpoint shows the
   // sidebar, so close the drawer: only one navigation landmark is ever exposed.
   useEffect(() => {
-    if (drawerOpen && !narrow) onDrawerClose();
-  }, [drawerOpen, narrow, onDrawerClose]);
+    if (drawerOpen && !usesDrawer) onDrawerClose();
+  }, [drawerOpen, usesDrawer, onDrawerClose]);
   // When the drawer unmounts because the viewport widened, the control that
   // opened it (the menu button) is hidden and cannot take focus back, so focus
   // would be lost to <body>. Land on the main content region instead.
   const drawerWasActive = useRef(false);
   useEffect(() => {
-    if (drawerWasActive.current && !drawerActive && !narrow) {
-      document.getElementById("main-content")?.focus();
+    if (drawerWasActive.current && !drawerActive && !usesDrawer) {
+      mainRef.current?.focus();
     }
     drawerWasActive.current = drawerActive;
-  }, [drawerActive, narrow]);
+  }, [drawerActive, usesDrawer]);
   // The page's heading is the document title, so a tab, history entry or screen
   // reader announcement names the page the same way the nav row and h1 do. A
   // page that renders its own h1 inside the content region makes the title more
@@ -506,7 +572,7 @@ export function WebAdminShell({
   const heading = focusedGuidance ? "Guidance workspace" : title;
   const [childHeading, setChildHeading] = useState<string | null>(null);
   useEffect(() => {
-    const main = document.getElementById("main-content");
+    const main = mainRef.current;
     if (!main || focusedGuidance || heading !== ADMIN_NAV_LABELS.knowledgeLibrary) {
       setChildHeading(null);
       return undefined;
@@ -542,6 +608,13 @@ export function WebAdminShell({
   useEffect(() => {
     if (drawerActive) drawerRef.current?.focus();
   }, [drawerActive]);
+  // The sign-out dialog takes focus, keeps Tab inside, closes on Escape and
+  // returns focus to whatever opened it.
+  const dialogRef = useRef<HTMLElement | null>(null);
+  useEscapeToClose(signOutOpen, () => { if (!actionBusy) onCancelAction(); }, () => dialogRef.current);
+  useEffect(() => {
+    if (signOutOpen) dialogRef.current?.focus();
+  }, [signOutOpen]);
   // The sidebar and the drawer both render this tree, so each instance gets its
   // own id prefix: the group labels are referenced by aria-labelledby.
   const renderNav = (idPrefix: string) => (
@@ -558,7 +631,7 @@ export function WebAdminShell({
         {idPrefix === "drawer" ? <button className="web-admin-close" onClick={onDrawerClose} aria-label="Close navigation">×</button> : null}
       </div>
       <AdminWebNav groups={groups} activeKey={activeKey} idPrefix={idPrefix} onNavigate={onNavigate} label={idPrefix === "drawer" ? "Administrator navigation menu" : "Administrator navigation"} />
-      {audience === "school" ? <p className="web-admin-privacy-note">Student data stays private. Individual access requires verified consent.</p> : null}
+      {profile && audience === "school" ? <p className="web-admin-privacy-note">Student data stays private. Individual access requires verified consent.</p> : null}
       <div className="web-admin-account">
         <button onClick={onSignOut}>Sign out</button>
       </div>
@@ -566,8 +639,8 @@ export function WebAdminShell({
   );
 
   return (
-    <div className={`web-admin-shell${focusedGuidance ? " is-focused" : ""}`}>
-      {!focusedGuidance ? <a className="skip-link" href="#main-content" onClick={(event) => { event.preventDefault(); const target = document.getElementById("main-content"); target?.focus(); target?.scrollIntoView?.(); }}>Skip to content</a> : null}
+    <div className={`web-admin-shell${focusedGuidance ? " is-focused" : ""}`} data-nested-stack={nestedStack ? "" : undefined}>
+      {!focusedGuidance ? <a className="skip-link" href="#main-content" onClick={(event) => { event.preventDefault(); mainRef.current?.focus(); mainRef.current?.scrollIntoView?.(); }}>Skip to content</a> : null}
       {!focusedGuidance ? <aside className="web-admin-sidebar" aria-label="Administrator sidebar">{renderNav("sidebar")}</aside> : null}
       {drawerActive ? <div className="web-admin-drawer-layer"><button className="web-admin-drawer-backdrop" onClick={onDrawerClose} aria-label="Close navigation" /><aside className="web-admin-drawer" ref={drawerRef} tabIndex={-1} aria-label="Administrator navigation drawer">{renderNav("drawer")}</aside></div> : null}
       <section className="web-admin-main">
@@ -592,15 +665,15 @@ export function WebAdminShell({
           ) : null}
           {actions ? <div className="web-admin-actions">{actions}</div> : null}
         </header>
-        {focusedGuidance ? <div className="web-admin-context" role="status"><strong>Focused guidance workspace</strong><span>{guidancePathLabel ? `Route context: ${guidancePathLabel}. ` : ""}Navigation is collapsed while you work. Your target and resume context remain attached to this route.</span></div> : null}
-        <main className="web-admin-content" id="main-content" tabIndex={-1}>{children}</main>
+        {focusedGuidance ? <div className="web-admin-context" role="status"><strong>{guidanceStudentName ? `Guiding ${guidanceStudentName}` : "Focused guidance workspace"}</strong><span>{guidancePathLabel ? `${guidancePathLabel}. ` : ""}Use Exit guidance to leave.</span></div> : null}
+        <main className="web-admin-content" id="main-content" tabIndex={-1} ref={mainRef}>{children}</main>
       </section>
-      {signOutOpen ? <div className="web-admin-modal-backdrop" role="presentation"><section className="web-admin-modal" role="dialog" aria-modal="true" aria-labelledby="web-admin-action-title"><h2 id="web-admin-action-title">Sign out?</h2><p>You will need to sign in again to continue.</p><div><button className="secondary" onClick={onCancelAction} disabled={actionBusy}>Cancel</button><button className="danger-button" onClick={onRunAction} disabled={actionBusy}>Sign out</button></div></section></div> : null}
+      {signOutOpen ? <div className="web-admin-modal-backdrop" role="presentation"><section className="web-admin-modal" ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="web-admin-action-title"><h2 id="web-admin-action-title">Sign out?</h2><p>You will need to sign in again to continue.</p><div><button className="secondary" onClick={onCancelAction} disabled={actionBusy}>Cancel</button><button className="danger-button" onClick={onRunAction} disabled={actionBusy}>Sign out</button></div></section></div> : null}
     </div>
   );
 }
 
-function GuidanceContextBanner({ studentClass, stream, journey, pathLabel, studentTarget }: { studentClass?: string; stream?: string; journey?: string; pathLabel?: string; studentTarget: "student" | "anonymous" }) {
+function GuidanceContextBanner({ studentClass, stream, journey, pathLabel, studentTarget, studentName }: { studentClass?: string; stream?: string; journey?: string; pathLabel?: string; studentTarget: "student" | "anonymous"; studentName?: string }) {
   const { colors } = useTheme();
   const journeyLabel = journey ? journey.replace(/_/g, " ") : "";
   const context = [studentClass, stream].filter(Boolean).join(" · ");
@@ -611,10 +684,10 @@ function GuidanceContextBanner({ studentClass, stream, journey, pathLabel, stude
     >
       <View style={styles.guidanceContextCopy}>
         <Text style={[styles.guidanceContextEyebrow, CompassFonts.bodySemibold, { color: colors.accentRole.action }]}>{studentTarget === "student" ? "TARGET STUDENT GUIDANCE" : "ANONYMOUS GUIDANCE"}</Text>
-        <Text style={[styles.guidanceContextTitle, CompassFonts.bodySemibold, { color: colors.textRole.primary }]}>{studentTarget === "student" ? "This workspace is scoped to the selected student" : "This workspace is not attached to a student record"}</Text>
+        <Text style={[styles.guidanceContextTitle, CompassFonts.bodySemibold, { color: colors.textRole.primary }]}>{studentTarget === "student" ? (studentName ? `Guiding ${studentName}` : "This workspace is scoped to the selected student") : "This workspace is not attached to a student record"}</Text>
         <Text style={[styles.guidanceContextBody, CompassFonts.body, { color: colors.textRole.secondary }]}>{studentTarget === "student" ? "Selections use this student&apos;s authorised guidance path. Access and consent checks remain enforced." : "Use this for your own or a walk-in-style exploration without identifying or inspecting a student."}</Text>
       </View>
-      {pathLabel ? <Text style={[styles.guidanceContextMeta, CompassFonts.data, { color: colors.textRole.muted }]}>Route context (record IDs): {pathLabel}</Text> : null}
+      {pathLabel ? <Text style={[styles.guidanceContextMeta, CompassFonts.data, { color: colors.textRole.muted }]}>{pathLabel}</Text> : null}
       {context || journeyLabel ? <Text style={[styles.guidanceContextMeta, CompassFonts.data, { color: colors.textRole.muted }]}>{[context, journeyLabel].filter(Boolean).join(" · ")}</Text> : null}
     </View>
   );
@@ -624,6 +697,7 @@ function GuidanceContextBanner({ studentClass, stream, journey, pathLabel, stude
 function NavList({
   activeKey,
   audience,
+  known,
   groups,
   onNavigate,
   onClose,
@@ -632,6 +706,8 @@ function NavList({
 }: {
   activeKey: string | null;
   audience: AdminAudience;
+  /** False while the organisation is not confirmed. */
+  known: boolean;
   groups: AdminNavGroup[];
   onNavigate: (item: AdminNavItem) => void;
   onClose: () => void;
@@ -653,7 +729,7 @@ function NavList({
         </View>
         <View style={{ flex: 1 }}>
           <Text style={[styles.brandName, CompassFonts.bodySemibold, { color: colors.textRole.primary }]}>
-            {adminAudienceLabel(audience)}
+            {known ? adminAudienceLabel(audience) : "Administrator"}
           </Text>
           <Text style={[styles.brandSub, CompassFonts.bodySemibold, { color: colors.textRole.muted }]}>
             Workspace
@@ -711,7 +787,7 @@ function NavList({
           </View>
         ))}
 
-        {audience === "school" ? (
+        {known && audience === "school" ? (
           <Text style={[styles.privacyNote, { color: colors.textMuted }]}>
             Student data stays private. Individual access requires verified
             consent.

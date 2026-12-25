@@ -29,6 +29,8 @@ import {
   Platform,
 } from 'react-native';
 import { Colors, Spacing, Radius, FontSize, Shadow } from '../theme';
+import { pointsEnabled } from './points';
+import { streaksEnabled } from './streaks';
 
 // ─────────────────────────────────────────────────────────────
 // Types
@@ -242,7 +244,7 @@ export const Toast = {
       type: 'success',
       emoji: '🏆',
       title: `${levelName} complete!`,
-      body: `+${xpEarned} XP earned`,
+      body: pointsEnabled() ? `+${xpEarned} XP earned` : 'Your progress is saved',
       position: 'bottom',
     }),
 
@@ -257,7 +259,7 @@ export const Toast = {
     }),
 
   streakMaintained: (days: number) =>
-    triggerInAppToast({
+    streaksEnabled() && triggerInAppToast({
       type: 'streak',
       emoji: '🔥',
       title: `${days}-day streak!`,
@@ -266,7 +268,7 @@ export const Toast = {
     }),
 
   streakAtRisk: () =>
-    triggerInAppToast({
+    streaksEnabled() && triggerInAppToast({
       type: 'warning',
       emoji: '⚠️',
       title: 'Streak at risk!',
@@ -285,7 +287,7 @@ export const Toast = {
     }),
 
   xpGained: (amount: number, reason: string) =>
-    triggerInAppToast({
+    pointsEnabled() && triggerInAppToast({
       type: 'info',
       emoji: '⚡',
       title: `+${amount} XP`,

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, useWindowDimensions, View } from "react-native";
 import { AdminShell } from "./AdminShell";
 import { a11yToggle } from "@/components/onboarding/a11y";
@@ -7,8 +7,10 @@ import { buildLearningInterestCsv } from "@/lib/learningAnalyticsCsv";
 import { describedBy, MetricDefinitionButton, MetricDefinitionPanel, useMetricDefinition } from "@/components/admin/MetricDefinition";
 import { countDisplay, LEARNER_INTEREST_DEFINITIONS, ratioDisplay, type MetricDefinitionText, type RatioDisplay } from "@/lib/kpiDenominators";
 import { useAuth } from "@/hooks/useAuth";
+import { AdminOrganizationContext, AdminOrganizationStatusContext } from "@/hooks/useAdminOrganization";
 import { institutionTypeLabel } from "@/lib/adminAudience";
-import { ADMIN_NAV_LABELS } from "@/lib/adminNav";
+import { withPlainProgrammeNames } from "@/lib/programmeName";
+import { ADMIN_NAV_LABELS, LEARNER_INTEREST_ROLES } from "@/lib/adminNav";
 import { CompassFonts, FontSize, Radius, Spacing, useTheme, webContainer } from "@/theme";
 import type { LearningInterestAnalytics, LearningInterestFilterOption, LearningInterestSchoolOption, LearningInterestSelection } from "@/types/learningAnalytics";
 
@@ -192,9 +194,27 @@ function MetricCard({ title, value, detail, comparison, compact, colors, testPre
   );
 }
 
+const REFUSED = "refused";
+/** Someone whose seat does not open this page, verified or not. */
+const SEAT_COPY = "Learner interest opens for the owner, administrators, deans, HODs and counsellors of a verified organisation. This account does not have that access. If it should, ask your organisation’s owner.";
+/** The owner of an organisation still to be verified has nobody to ask, so say what opens it. */
+const UNVERIFIED_OWNER_COPY = "Learner interest opens after your organisation is verified. Send or check your proof in Verification.";
+const UNVERIFIED_MEMBER_COPY = "Learner interest opens after your organisation is verified. Its owner can check that in Verification.";
+/** The role could not be read, so neither that it opens the page nor that it does not is claimed. */
+const UNKNOWN_ROLE_COPY = "Learner interest opens after your organisation is verified, for its owner, administrators, deans, HODs and counsellors. We could not confirm your role. If you should have access, ask your organisation’s owner.";
+const UNKNOWN_ROLE_VERIFIED_COPY = "Learner interest opens for the owner, administrators, deans, HODs and counsellors of a verified organisation. We could not confirm your role. If you should have access, ask your organisation’s owner.";
+const NO_SEAT_COPY = "Learner interest opens after your organisation is verified, for its owner, administrators, deans, HODs and counsellors. Send or check your proof in Verification. If you had access before, your seat may be paused or removed: ask the organisation’s owner.";
+
 export function LearningInterestScreen() {
   const { colors } = useTheme();
   const { user } = useAuth();
+  const organizationStatus = useContext(AdminOrganizationStatusContext);
+  const organization = useContext(AdminOrganizationContext);
+  const refusedCopy = organizationStatus === "none" ? NO_SEAT_COPY
+    : organization && !organization.role ? (organization.verificationStatus === "verified" ? UNKNOWN_ROLE_VERIFIED_COPY : UNKNOWN_ROLE_COPY)
+      // Verification opens it only for a seat that may use it.
+      : organization?.role && organization.verificationStatus !== "verified" && LEARNER_INTEREST_ROLES.includes(organization.role) ? (organization.role === "owner" ? UNVERIFIED_OWNER_COPY : UNVERIFIED_MEMBER_COPY)
+        : SEAT_COPY;
   const { width } = useWindowDimensions();
   // The persistent admin rail consumes 264px on web. Header/content padding and
   // the page gutters leave roughly 935px for the nine-column table only above
@@ -232,7 +252,14 @@ export function LearningInterestScreen() {
           ? current
           : options.length === 1 ? options[0].school_id : "");
       })
-      .catch(() => { if (!cancelled) { setSchoolOptions([]); setSchoolId(""); setSchoolError("Could not load your verified institution access. Try refreshing the page."); } })
+      .catch((failure: { status?: number } | null) => {
+        if (cancelled) return;
+        setSchoolOptions([]);
+        setSchoolId("");
+        setSchoolError(failure?.status === 403
+          ? REFUSED
+          : "Could not load your verified institution access. Try refreshing the page.");
+      })
       .finally(() => { if (!cancelled) setSchoolLoading(false); });
     return () => { cancelled = true; };
   }, [platformScope]);
@@ -250,7 +277,7 @@ export function LearningInterestScreen() {
       setFilterSearchLoading(true);
       setFilterSearchError("");
       void API.getLearningInterestFilterOptions({ query, days, ...(!platformScope && schoolId ? { school_id: schoolId } : {}) })
-        .then((result) => { if (!cancelled) setFilterOptions(result.options ?? []); })
+        .then((result) => { if (!cancelled) setFilterOptions(withPlainProgrammeNames(result.options ?? [])); })
         .catch(() => { if (!cancelled) { setFilterOptions([]); setFilterSearchError("Could not load filter options. Try again in a moment."); } })
         .finally(() => { if (!cancelled) setFilterSearchLoading(false); });
     }, 250);
@@ -301,7 +328,7 @@ export function LearningInterestScreen() {
         entity_type: entityType === "all" ? undefined : entityType,
         ...contextFilters,
       });
-      if (requestId === latestRequest.current) setData(result);
+      if (requestId === latestRequest.current) setData(withPlainProgrammeNames(result));
     } catch (cause) {
       if (requestId === latestRequest.current) {
         setError(cause instanceof Error ? cause.message : "Could not load learner-interest analytics.");
@@ -393,7 +420,7 @@ export function LearningInterestScreen() {
         <Text style={[styles.sectionTitle, CompassFonts.bodySemibold, { color: colors.textRole.primary }]}>Institution scope</Text>
         <Text style={[styles.help, { color: colors.textRole.secondary }]}>Choose which verified institution’s opted-in learner choices to view. Access is checked by the server.</Text>
         {schoolLoading ? <View style={styles.inlineState}><ActivityIndicator color={colors.accentRole.action} /><Text style={[styles.help, { color: colors.textRole.secondary }]}>Loading your institution access…</Text></View>
-          : schoolError ? <Text accessibilityRole="alert" style={[styles.help, { color: colors.textRole.secondary }]}>{schoolError}</Text>
+          : schoolError ? <Text accessibilityRole="alert" style={[styles.help, { color: colors.textRole.secondary }]}>{schoolError === REFUSED ? refusedCopy : schoolError}</Text>
             : schoolOptions.length > 1 ? <View style={styles.chips}>{schoolOptions.map((school) => chip(`${school.school_name} · ${institutionTypeLabel(school.institution_type)}`, schoolId === school.school_id, () => {
               if (schoolId !== school.school_id) {
                 setData(null);
@@ -458,7 +485,7 @@ export function LearningInterestScreen() {
       </View>
 
           <View style={[styles.panel, { backgroundColor: colors.surface.raised, borderColor: colors.borderRole.subtle }]}>
-          <View style={styles.panelHeading}><View><Text accessibilityRole="header" style={[styles.sectionTitle, CompassFonts.bodySemibold, { color: colors.textRole.primary }]}>Learning choices selected now and recently</Text><Text style={[styles.help, { color: colors.textRole.secondary }]}>Showing up to 100 choices. Search by name to inspect a specific choice, including one outside this ranked preview.</Text></View></View>
+          <View style={styles.panelHeading}><View style={styles.panelCopy}><Text accessibilityRole="header" style={[styles.sectionTitle, CompassFonts.bodySemibold, { color: colors.textRole.primary }]}>Learning choices selected now and recently</Text><Text style={[styles.help, { color: colors.textRole.secondary }]}>Showing up to 100 choices. Search by name to inspect a specific choice, including one outside this ranked preview.</Text></View></View>
           {data.top_selections.length ? (compactLayout
             ? data.top_selections.map((row: LearningInterestSelection) => <View key={`${row.entity_type}:${row.entity_id}`} testID="learning-interest-selection-card" style={[styles.selectionCard, { borderColor: colors.borderRole.subtle }]}>
                 <View style={styles.selectionCardHeader}><Text style={[styles.rowName, CompassFonts.bodySemibold, { color: colors.textRole.primary }]}>{row.entity_label}</Text><Text style={[styles.typeTag, { color: colors.textRole.secondary, borderColor: colors.borderRole.subtle }]}>{filterLabel(row.entity_type)}</Text></View>
@@ -500,17 +527,17 @@ export function LearningInterestScreen() {
 const styles = StyleSheet.create({
   page: { padding: Spacing.xl, gap: Spacing.lg, width: "100%", maxWidth: 1440, alignSelf: "center" },
   headingRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", gap: Spacing.lg, flexWrap: "wrap" },
-  headingCopy: { flex: 1, minWidth: 280, gap: Spacing.xs },
+  headingCopy: { flexGrow: 1, flexShrink: 1, flexBasis: 280, minWidth: 0, gap: Spacing.xs },
   title: { fontSize: FontSize.xxl }, subtitle: { fontSize: FontSize.md, lineHeight: 23, maxWidth: 900 },
   export: { minHeight: TARGET_MIN, borderWidth: 1, borderRadius: Radius.md, paddingHorizontal: Spacing.md, justifyContent: "center" },
   filterBlock: { gap: Spacing.xs }, sectionTitle: { fontSize: FontSize.md }, chips: { flexDirection: "row", flexWrap: "wrap", gap: Spacing.xs },
   inlineState: { flexDirection: "row", alignItems: "center", gap: Spacing.sm }, schoolScope: { fontSize: FontSize.sm },
-  chip: { borderWidth: 1, borderRadius: Radius.full, paddingVertical: Spacing.xs, paddingHorizontal: Spacing.md, justifyContent: "center" }, chipSelected: { borderWidth: 3, paddingVertical: Spacing.xs - 2, paddingHorizontal: Spacing.md - 2 }, chipText: { fontSize: FontSize.sm },
+  chip: { maxWidth: "100%", borderWidth: 1, borderRadius: Radius.full, paddingVertical: Spacing.xs, paddingHorizontal: Spacing.md, justifyContent: "center" }, chipSelected: { borderWidth: 3, paddingVertical: Spacing.xs - 2, paddingHorizontal: Spacing.md - 2 }, chipText: { fontSize: FontSize.sm },
   input: { minWidth: 220, flexGrow: 1, borderWidth: 1, borderRadius: Radius.md, paddingHorizontal: Spacing.md, minHeight: TARGET_MIN, fontSize: FontSize.sm },
   selectedFilter: { borderWidth: 1, borderRadius: Radius.full, paddingVertical: Spacing.xs, paddingHorizontal: Spacing.md }, searchResults: { borderWidth: 1, borderRadius: Radius.md, overflow: "hidden", maxHeight: 360 }, searchResult: { minHeight: 56, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: Spacing.md, padding: Spacing.md, borderBottomWidth: StyleSheet.hairlineWidth }, searchResultCopy: { flex: 1, gap: 2 },
   metrics: { flexDirection: "row", flexWrap: "wrap", gap: Spacing.md }, metric: { flexGrow: 1, flexBasis: 230, minWidth: 210, borderWidth: 1, borderRadius: Radius.lg, padding: Spacing.lg, gap: Spacing.xs }, metricCompact: { flexBasis: 180, minWidth: 170, padding: Spacing.md },
   metricHead: { flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between", gap: Spacing.sm }, metricHeadText: { flex: 1 }, metricTitle: { fontSize: FontSize.sm }, metricValue: { fontSize: 32 }, help: { fontSize: FontSize.xs, lineHeight: 18 }, comparison: { fontSize: FontSize.xs, lineHeight: 18 }, body: { fontSize: FontSize.sm, lineHeight: 21 },
-  panel: { borderWidth: 1, borderRadius: Radius.lg, padding: Spacing.lg, gap: Spacing.md }, panelHeading: { flexDirection: "row", justifyContent: "space-between", gap: Spacing.md, flexWrap: "wrap" },
+  panel: { borderWidth: 1, borderRadius: Radius.lg, padding: Spacing.lg, gap: Spacing.md }, panelHeading: { flexDirection: "row", justifyContent: "space-between", gap: Spacing.md, flexWrap: "wrap" }, panelCopy: { flexShrink: 1 },
   // The scroll content is never narrower than the table (so it scrolls instead of squeezing columns) and never narrower than the panel (so it fills a wide one).
   tableScroll: { minWidth: "100%", width: TABLE_MIN_WIDTH }, tableBox: { flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: TABLE_MIN_WIDTH }, cellEnd: { alignItems: "flex-end" }, cellTextEnd: { textAlign: "right" }, capitalize: { textTransform: "capitalize" }, rowText: { fontSize: FontSize.sm },
   tableHeader: { flexDirection: "row", alignItems: "flex-end", gap: Spacing.sm, paddingBottom: Spacing.sm, borderBottomWidth: 1 }, tableHead: { fontSize: FontSize.xs, fontWeight: "700" }, tableRow: { flexDirection: "row", alignItems: "flex-start", gap: Spacing.sm, paddingVertical: Spacing.md, borderBottomWidth: StyleSheet.hairlineWidth },

@@ -19,13 +19,18 @@ taxonomy it resolves to — never grades or source documents.
 import html
 import io
 import json
+import re
 import zipfile
 from functools import lru_cache
-from pathlib import Path
 from urllib.parse import quote
 from typing import List, Optional
 
 from pydantic import BaseModel, Field
+
+from data_files import data_file, read_json
+from services.class_stage import is_before_university
+from services.guidance_report import SET_UP_UNIVERSITY_LABEL
+from services.requirement_text import is_not_a_rule, printable_requirement
 
 
 def _clean_report_text(value: object) -> str:
@@ -67,14 +72,23 @@ class ReportContext(BaseModel):
 # HTML report (print-to-PDF)
 # ─────────────────────────────────────────────────────────────
 
-def _html_list(values: list, empty: str = "Not supplied in the available source data.") -> str:
+def _html_section(tag: str, title: str, items: str) -> str:
+    """A heading with its list, or nothing when there is nothing to list."""
+    return f"<{tag}>{title}</{tag}><ul>{items}</ul>" if items else ""
+
+
+def _html_list(values: list) -> str:
     items = []
     for value in values or []:
         if isinstance(value, dict):
             value = value.get("name") or value.get("label") or value.get("skill")
         if value:
             items.append(f"<li>{html.escape(str(value))}</li>")
-    return "".join(items) or f"<li>{html.escape(empty)}</li>"
+    return "".join(items)
+
+
+def _html_paragraph(text: object) -> str:
+    return f"<p>{_html_text(text)}</p>" if text else ""
 
 
 def _html_tools(tools: list) -> str:
@@ -87,7 +101,7 @@ def _html_tools(tools: list) -> str:
             continue
         detail = f" - {tool.get('description')}" if tool.get("description") else ""
         items.append(f"<li><strong>{html.escape(str(name))}</strong>{html.escape(str(detail))}</li>")
-    return "".join(items) or "<li>No role-specific or group-specific tools are recorded for this selection.</li>"
+    return "".join(items)
 
 
 def _html_certs(certs: list) -> str:
@@ -101,30 +115,62 @@ def _html_certs(certs: list) -> str:
         detail = cert.get("body") or cert.get("gateReason") or cert.get("level")
         suffix = f" - {detail}" if detail else ""
         items.append(f"<li><strong>{html.escape(str(name))}</strong>{html.escape(str(suffix))}</li>")
-    return "".join(items) or "<li>No certifications are recorded for this selection.</li>"
+    return "".join(items)
 
 
-def _guidance_focus(domain: dict, subgroups: list, roles: list) -> str:
+_PREPARATION_SO_FAR = {
+    True: "You have not started a university programme yet, so this preparation is still ahead of you. ",
+    False: "You already have partial preparation from your programme and primary domain. ",
+    None: "",  # The record does not say, so neither do we.
+}
+
+
+_PREPARATION_AFTER_STUDY = {
+    "graduate": "The programme you completed may already cover part of this preparation. ",
+    "professional": "Your work and training may already cover part of this preparation. ",
+}
+
+
+def _lists_something(entity: dict) -> bool:
+    """Whether the report has a skill, tool or credential to print for this field, area or role."""
+    skills = entity.get("skills")
+    if isinstance(skills, dict):
+        skills = [*(skills.get("essential") or []), *(skills.get("supplementary") or [])]
+    return bool(skills or entity.get("tools") or entity.get("certifications"))
+
+
+def _guidance_focus(domain: dict, subgroups: list, roles: list, academic: Optional[dict] = None) -> str:
     """Render the staged learning explanation without inventing a ranking."""
     match_type = str(domain.get("matchType") or "").lower()
+    so_far = ""
     incomplete = domain.get("dataState") in {"partial", "unsourced"} or domain.get("sourceConfidence") in {"low", "unsourced"}
     if match_type in {"functional", "adjacent"}:
         bridge = "This is a possible pivot. Your current foundation helps, but you " + ("may need" if incomplete else "need") + " this bridge before specializing."
     else:
-        bridge = "You already have partial preparation from your programme and primary domain. These are the " + ("additional skills you may need." if incomplete else "additional skills you need.")
-    subgroup_names = [str(item.get("name")) for item in subgroups if item.get("name")]
-    role_names = [str(item.get("name")) for item in roles if item.get("name")]
-    subgroup_text = ", ".join(subgroup_names) if subgroup_names else "the selected subgroup"
-    role_text = ", ".join(role_names) if role_names else "the selected role"
+        learner = academic or {}
+        so_far = _PREPARATION_AFTER_STUDY.get(str(learner.get("userType") or "").lower()) or _PREPARATION_SO_FAR[
+            is_before_university(learner.get("userType"), learner.get("class"), learner.get("recordedStage"))
+        ]
+        bridge = so_far + "These are the " + ("additional skills you may need." if incomplete else "additional skills you need.")
+    subgroup_names = [str(item.get("name")) for item in subgroups if item.get("name") and _lists_something(item)]
+    role_names = [str(item.get("name")) for item in roles if item.get("name") and _lists_something(item)]
+    # Name only the steps this report can show something for.
+    steps = [
+        ("Portable domain foundation:", "start with the foundation competencies listed for this domain.")
+        if domain.get("skills") else None,
+        ("Additional subgroup capabilities:", f"build the capabilities introduced by {', '.join(subgroup_names)}.")
+        if subgroup_names else None,
+        ("Role-specific proof, tools and credentials:", f"apply the foundation and bridge to {', '.join(role_names)}; optional or advanced items can wait.")
+        if role_names else None,
+    ]
+    step_html = "".join(f"<li><strong>{title}</strong> {html.escape(text)}</li>" for title, text in filter(None, steps))
+    if not step_html:  # Nothing to list, so nothing to call "this bridge" or "these skills".
+        return f"<p>{html.escape(so_far.strip())}</p>" if so_far else ""
     return f"""
       <div class='focus entity'>
         <h4>What to focus on next</h4>
         <p>{html.escape(bridge)}</p>
-        <ol>
-          <li><strong>Portable domain foundation:</strong> start with the foundation competencies listed for this domain.</li>
-          <li><strong>Additional subgroup capabilities:</strong> build the capabilities introduced by {html.escape(subgroup_text)}.</li>
-          <li><strong>Role-specific proof, tools and credentials:</strong> apply the foundation and bridge to {html.escape(role_text)}; optional or advanced items can wait.</li>
-        </ol>
+        <ol>{step_html}</ol>
       </div>"""
 
 
@@ -135,26 +181,137 @@ def _guidance_data_notes(domains: list) -> str:
         name = str(domain.get("name") or "the selected domain")
         if domain.get("dataState") in {"partial", "unsourced"}:
             notes.append(f"Some source fields for {name} are incomplete; unavailable fields are not treated as lower priority.")
-        if not domain.get("skills"):
-            notes.append(f"No domain foundation competencies were supplied for {name} in the selected source record.")
-        for subgroup in domain.get("subgroups") or []:
-            subgroup_name = str(subgroup.get("name") or "the selected subgroup")
-            if not subgroup.get("skills"):
-                notes.append(f"No subgroup competencies were supplied for {subgroup_name} in the selected source record.")
-        for role in domain.get("roles") or []:
-            role_name = str(role.get("name") or "the selected role")
-            role_skills = role.get("skills") if isinstance(role.get("skills"), dict) else {}
-            if not role_skills.get("essential"):
-                notes.append(f"No essential role competencies were supplied for {role_name} in the selected source record.")
+        parts = [domain, *(domain.get("subgroups") or []), *(domain.get("roles") or [])]
+        for part, fallback in zip(parts, ["the selected field", *["the selected area or role"] * len(parts)]):
+            if not _lists_something(part):
+                notes.append(f"No reviewed skills, tools or credentials are listed for {part.get('name') or fallback} yet.")
     if not notes:
         notes.append("The report includes only the selected source-backed path. Missing local, remote or global signals are not interpreted as proof that an item is unimportant.")
     return "".join(f"<li>{html.escape(note)}</li>" for note in notes)
 
 
-def _student_type_label(value):
-    """Readable 'Student type' value: JS values print as 'JS1'; all others unchanged."""
+_STUDENT_TYPE_LABELS = {
+    "js1": "JS1", "js2": "JS2", "js3": "JS3",
+    "ss1": "SS1 student", "ss2": "SS2 student", "ss3": "SS3 student",
+    "senior_secondary": "Senior secondary student",
+    "ss3_secondary": "SS3 student",
+    "jamb": "JAMB candidate",
+    "student": "Undergraduate",
+    "undergraduate": "Undergraduate",
+    "graduate": "Graduate",
+    "professional": "Professional",
+}
+_CLASS_LABELS = {code: code.upper() for code in ("js1", "js2", "js3", "ss1", "ss2", "ss3")}
+_DISCOVERY_LABELS = {
+    "programme": "Searching by programme", "subjects": "Searching by subjects", "school": "Searching by university",
+}
+_MATCH_LABELS = {"direct": "Direct match", "functional": "Shares some learning", "adjacent": "Related direction"}
+_TIER_LABELS = {"entry": "Entry level", "mid": "Mid level", "senior": "Senior level"}
+
+
+def _label(value: object, labels: dict) -> str:
+    """The reader's words for a stored code; text that is not a code stays as written."""
     text = str(value or "").strip()
-    return text.upper() if text.lower() in {"js1", "js2", "js3"} else value
+    known = labels.get(text.lower())
+    if known or not re.fullmatch(r"[a-z0-9_]+", text):
+        return known or text
+    return text.replace("_", " ").capitalize()
+
+
+def _student_type_label(value: object) -> str:
+    return _label(value, _STUDENT_TYPE_LABELS)
+
+
+def _learner_type(academic: dict) -> str:
+    """The learner's own type; else what a school or centre recorded, when that is not a class."""
+    recorded = (str(academic.get(key) or "").strip() for key in ("recordedStage", "class"))
+    no_class = next((value for value in recorded if value.lower() in {"jamb", "undergraduate"}), None)
+    return _student_type_label(academic.get("userType") or no_class)
+
+
+def _class_label(academic: dict) -> str:
+    """The class, unless the stored value is a learner type or repeats the type."""
+    code = str(academic.get("class") or "").strip().lower()
+    if code in _STUDENT_TYPE_LABELS and code not in _CLASS_LABELS:
+        return ""
+    label = _label(academic.get("class"), _CLASS_LABELS)
+    return "" if _learner_type(academic) in {label, f"{label} student"} else label
+
+
+_FULL_NAME = re.compile(r"[^\W\d_][\w'’.-]*(?: [^\W\d_][\w'’.-]*)+")
+
+
+def _identity_label(ctx: ReportContext) -> Optional[str]:
+    """The label over the name. A person's name is not called their username."""
+    return None if _FULL_NAME.fullmatch(ctx.student_name.strip()) else ctx.student_identity_label
+
+
+def _compact_context(ctx: ReportContext) -> str:
+    recorded = {"class": ctx.student_class}
+    return " / ".join(filter(None, [_class_label(recorded) or _learner_type(recorded), _label(ctx.stream, {})]))
+
+
+def _has_completed_study(academic: dict) -> bool:
+    """Graduates and professionals: a report for them is not about getting into a programme."""
+    return str(academic.get("userType") or "").strip().lower() in {"graduate", "professional"}
+
+
+def _admission_parts(path: dict) -> dict:
+    """The sections about entering a programme, each None when it does not belong in this report.
+
+    Somebody who has finished gets none of them. An undergraduate has entered
+    already, so each is printed only when it has something in it.
+    """
+    academic = path.get("academicContext") or {}
+    if _has_completed_study(academic):
+        return {"subjects": None, "requirements": None, "check": None}
+    enrolled = _learner_type(academic) == _STUDENT_TYPE_LABELS["undergraduate"]
+    subjects = [
+        (label, values)
+        for label, values in (
+            ("O-level subjects", (path.get("subjects") or {}).get("olevel")),
+            ("UTME subjects", (path.get("subjects") or {}).get("utme")),
+        ) if values
+    ]
+    requirements = _guidance_requirement_rows(path)
+    status = _subject_match_status(path)
+    return {
+        "subjects": subjects if subjects or not enrolled else None,
+        "requirements": requirements if requirements or not enrolled else None,
+        "check": status if status[0] != "Not checked" or not enrolled else None,
+    }
+
+
+def _context_rows(path: dict) -> list[tuple[str, str]]:
+    """Who the report is for, in words, with only the rows that have a value."""
+    academic = path.get("academicContext") or {}
+    institution = path.get("attachedInstitution") or {}
+    named = institution.get("name") if institution.get("institutionTypeLabel") else None
+    chosen = bool(institution.get("chosen"))
+    set_up = (path.get("setUpUniversity") or {}).get("name")
+    attached = named if named and not chosen and named != set_up else None
+    if _has_completed_study(academic):
+        study = [
+            ("Programme you completed", path.get("completedProgramme")),
+            ("University", set_up),
+            ("University you chose", named if chosen and named != set_up else None),
+        ]
+    else:
+        study = [
+            ("University you chose", named if chosen else None),
+            # Not chosen for the programme of this report, so it is never named beside it.
+            (SET_UP_UNIVERSITY_LABEL, set_up if not (path.get("university") or {}).get("name") else None),
+        ]
+    rows = [
+        ("Student type", _learner_type(academic)),
+        ("Class", _class_label(academic)),
+        ("Stream", _label(academic.get("stream"), {})),
+        ("School", academic.get("schoolName")),
+        ("Tutorial centre", academic.get("tutorialCentreName")),
+        *study,
+        ("Attached institution", f"{institution.get('institutionTypeLabel')}: {attached}" if attached else None),
+    ]
+    return [(label, str(value)) for label, value in rows if value]
 
 
 def _report_title(academic: dict) -> str:
@@ -171,6 +328,8 @@ def _report_title(academic: dict) -> str:
         return "JAMB Guidance Summary"
     if user_type == "student":
         return "Undergraduate Guidance Summary"
+    if user_type in {"graduate", "professional"}:
+        return f"{user_type.capitalize()} Guidance Summary"
     return "Student Guidance Summary"
 
 
@@ -184,14 +343,26 @@ def _guidance_requirement_rows(path: dict) -> list[tuple[str, str]]:
     national = path.get("requirements") if isinstance(path.get("requirements"), dict) else {}
     university = path.get("universityRequirements") if isinstance(path.get("universityRequirements"), dict) else {}
     rows: list[tuple[str, str]] = []
-    rows.append(("National UTME subjects", str(national.get("utmeSubjects") or "Not recorded in the current source data.")))
-    rows.append(("National O-level requirements", str(national.get("olevelRequirement") or "Not recorded in the current source data.")))
-    rows.append(("University UTME subjects", str(university.get("utmeSubjects") or "Not recorded for the selected university.")))
-    rows.append(("University O-level requirements", str(university.get("olevelRequirement") or "Not recorded for the selected university.")))
+    chosen = path.get("university") if isinstance(path.get("university"), dict) else {}
+    values = [
+        ("National UTME subjects", national.get("utmeSubjects")),
+        ("National O-level requirements", national.get("olevelRequirement")),
+    ]
+    if chosen.get("name") or university:
+        values += [
+            ("University UTME subjects", university.get("utmeSubjects")),
+            ("University O-level requirements", university.get("olevelRequirement")),
+        ]
+    rows += [(label, printable_requirement(label, value)) for label, value in values if value]
+    if not rows and not university.get("note"):
+        return []
     if university.get("note"):
         rows.append(("Additional university note", str(university["note"])))
+    missing = [label for label, value in values if not value]
+    if missing:
+        rows.append(("Not in our records", "; ".join(missing)))
     status = str(national.get("requirementStatus") or "").lower()
-    if status in {"review_only", "source_missing"}:
+    if status in {"review_only", "source_missing"} and (university.get("note") or any(value and not is_not_a_rule(value) for _, value in values)):
         rows.append(("Requirement evidence", "The published text is shown for reference and should be checked against the current university notice."))
     return rows
 
@@ -206,7 +377,7 @@ def _subject_match_status(path: dict) -> tuple[str, str]:
         return "Partial check", "The subject check was partial. Review the requirement gaps before treating this as a possible fit."
     if status == "unavailable":
         return "Unavailable", "Structured subject matching was not available for this path. This report is not eligibility confirmation."
-    return "Not checked", "Subject matching was not used for this programme search."
+    return "Not checked", "No subject check is recorded in this report."
 
 
 def _learning_focus_id(item: dict) -> str:
@@ -434,9 +605,9 @@ def _learning_plan_html(path: dict) -> str:
 @lru_cache(maxsize=1)
 def _d078_nodes() -> dict:
     """Read display labels from the checked-in D078 route contract."""
-    source = Path(__file__).resolve().parents[2] / "src" / "data" / "d078MethodAwareUiData.json"
+    source = data_file("src/data/d078MethodAwareUiData.json")
     try:
-        payload = json.loads(source.read_text(encoding="utf-8"))
+        payload = read_json(source)
         return payload.get("nodes_by_id") if isinstance(payload.get("nodes_by_id"), dict) else {}
     except (OSError, json.JSONDecodeError):
         return {}
@@ -477,6 +648,58 @@ def _d078_task_linked_area_items(data: dict, nodes: dict, area_id: str, family_i
                 and item.get("student_visible") is True and item.get("student_selectable") is not False
                 and item.get("approval") != "unapproved"):
             found.add(str(edge["targetId"]))
+    return found
+
+
+_D078_SOCIETY_ITEM = "runtime-item:domain:d078:d078-society-and-social-world-knowledge"
+
+
+def _d078_shared_items(data: dict, methods: list[str], combos: list[str], combos_by_id: dict,
+                       components: dict[str, list[str]]) -> set[str]:
+    """Field-wide learning (layers 2 and 3) offered on this route.
+
+    Mirrors d078ApplicableLayerItems in src/lib/d078RouteProjection.ts.
+    """
+    found = {_D078_SOCIETY_ITEM}
+    combo_id = combos[0] if combos else ""
+    active = set(methods)
+    if combo_id:
+        active.update(combos_by_id[combo_id].get("required_method_ids") or [])
+        active.update(components.get(combo_id, []))
+    for layer in data.get("domain_learning_layers", []):
+        if not isinstance(layer, dict) or layer.get("layer") not in (2, 3):
+            continue
+        by_item = layer.get("route_applicability_by_item") or {}
+        by_combo = layer.get("route_applicability_by_combination") or {}
+        for item_id in layer.get("item_ids") or []:
+            linked = ([row.get("method_id") for row in (by_combo.get(item_id) or {}).get(combo_id) or []]
+                      if combo_id else by_item.get(item_id) or [])
+            if active.intersection(linked):
+                found.add(item_id)
+    return found
+
+
+def _d078_edge_items(data: dict, methods: list[str], route_items: set[str]) -> set[str]:
+    """Items offered beside the route's own ones: an area item's optional tools,
+    a chosen method's narrower extension, and learning reviewed to come first.
+
+    Mirrors the same three edges in projectD078Route (src/lib/d078RouteProjection.ts).
+    """
+    found: set[str] = set()
+    methods_all = set(data.get("method_node_ids", []))
+    for edge in data.get("typed_relationship_edges", []):
+        if not isinstance(edge, dict) or edge.get("status") != "resolved_ready_for_use":
+            continue
+        source, target, kind = str(edge.get("sourceId")), str(edge.get("targetId")), edge.get("relationship")
+        if kind == "area_item_has_contextual_tool_option":
+            if source in route_items and edge.get("selectable") is True:
+                found.add(target)
+        elif kind == "specialist_extension_of" and edge.get("routeItemExposureApproved") is True:
+            if target in methods:
+                found.add(source)
+        elif (edge.get("sequenceApproved") is True and target in route_items and source not in methods_all
+                and edge.get("sequencePolicy") in {"conditional_prerequisite", "workflow"}):
+            found.add(source)
     return found
 
 
@@ -527,28 +750,18 @@ def _d078_saved_route(path: dict, selection: Optional[dict] = None) -> Optional[
     area_routes: list[dict] = []
     role_routes: list[dict] = []
     allowed_roles: set[tuple[str, str]] = set()
-    allowed_domain_items: set[str] = set()
-    allowed_tools: set[str] = set()
-    allowed_domain_items_by_area: dict[str, set[str]] = {}
-    allowed_tools_by_area: dict[str, set[str]] = {}
-    allowed_area_items: dict[str, set[str]] = {}
-    allowed_role_items: dict[tuple[str, str], set[str]] = {}
+    route_areas: set[str] = set()
+    route_items: set[str] = set()
 
     def add_route(route: dict) -> None:
         area_id = route.get("area_id")
         if not isinstance(area_id, str):
             return
-        area_domain_items = allowed_domain_items_by_area.setdefault(area_id, set())
-        area_tools = allowed_tools_by_area.setdefault(area_id, set())
-        allowed_area_items.setdefault(area_id, set()).update(strings(route.get("area_item_ids")))
-        allowed_area_items[area_id].update(
-            _d078_task_linked_area_items(data, nodes, area_id, set(strings(route.get("task_family_ids")))))
-        route_domain_items = strings(route.get("task_linked_domain_item_ids")) + strings(route.get("domain_downstream_item_ids")) + strings(route.get("available_item_ids"))
-        route_tools = strings(route.get("tool_ids")) + strings(route.get("domain_tool_ids"))
-        allowed_domain_items.update(route_domain_items)
-        allowed_tools.update(route_tools)
-        area_domain_items.update(route_domain_items)
-        area_tools.update(route_tools)
+        route_areas.add(area_id)
+        for field in ("area_item_ids", "task_linked_domain_item_ids", "domain_downstream_item_ids",
+                      "available_item_ids", "tool_ids", "domain_tool_ids"):
+            route_items.update(strings(route.get(field)))
+        route_items.update(_d078_task_linked_area_items(data, nodes, area_id, set(strings(route.get("task_family_ids")))))
         for role_id in strings(route.get("role_ids")):
             if role_id in nodes:
                 allowed_roles.add((area_id, role_id))
@@ -574,6 +787,10 @@ def _d078_saved_route(path: dict, selection: Optional[dict] = None) -> Optional[
         if explicit_routes:
             for route in explicit_routes:
                 add_route(route)
+                # The design's own list is shorter than what each of its methods brings.
+                for contribution in route.get("method_contributions") or []:
+                    if isinstance(contribution, dict):
+                        add_route({**contribution, "area_id": route.get("area_id")})
                 area_routes.append(route)
             for route in combo_role_routes:
                 if route.get("combination_id") == combo_id and isinstance(route.get("area_id"), str) and isinstance(route.get("role_id"), str):
@@ -620,32 +837,37 @@ def _d078_saved_route(path: dict, selection: Optional[dict] = None) -> Optional[
     raw_area = selection.get("areaId")
     area_nodes = {str(node.get("area_id")): str(node.get("id"))
                   for node in nodes.values() if isinstance(node, dict) and node.get("kind") == "area_of_specialization"}
-    area_id = raw_area if isinstance(raw_area, str) and raw_area in allowed_area_items else None
+    area_id = raw_area if isinstance(raw_area, str) and raw_area in route_areas else None
     if area_id is None and isinstance(raw_area, str):
-        area_id = next((key for key, node_id in area_nodes.items() if node_id == raw_area and key in allowed_area_items), None)
+        area_id = next((key for key, node_id in area_nodes.items() if node_id == raw_area and key in route_areas), None)
     role_id = selection.get("roleId")
     if not (area_id and isinstance(role_id, str) and (area_id, role_id) in allowed_roles):
         role_id = None
 
-    allowed_items = (set(allowed_domain_items_by_area.get(area_id, set())) | set(allowed_tools_by_area.get(area_id, set()))
-                     if area_id else set(allowed_domain_items) | set(allowed_tools))
-    if area_id:
-        allowed_items.update(allowed_area_items.get(area_id, set()))
-    if area_id and isinstance(role_id, str):
-        for route in role_routes:
-            if route.get("area_id") == area_id and route.get("role_id") == role_id:
-                role_item_set = allowed_role_items.setdefault((area_id, role_id), set())
-                role_item_set.update(strings(route.get("role_item_ids")))
-                role_item_set.update(strings(route.get("method_specific_role_item_ids")))
-        allowed_items.update(allowed_role_items.get((area_id, role_id), set()))
-        allowed_items.update(
-            route.get("tool_node_id")
-            for route in data.get("role_tool_routes", [])
-            if isinstance(route, dict)
-            and route.get("role_id") == role_id
-            and area_id in strings(route.get("area_ids"))
-            and isinstance(route.get("tool_node_id"), str)
-        )
+    if route_areas:
+        route_items.update(_d078_shared_items(data, selected_methods, selected_combos, combos_by_id, selected_components))
+        foundations = (data.get("area_foundation_contract") or {}).get("foundation_ids_by_area") or {}
+        for route_area in route_areas:
+            route_items.update(strings(foundations.get(route_area)))
+        route_items.update(_d078_edge_items(data, selected_methods, route_items))
+    # A saved item stays on the route whichever area is open: the report lists it
+    # under its own area.
+    allowed_items = {item_id for item_id in route_items
+                     if (nodes.get(item_id) or {}).get("area_id") in {None, *route_areas}}
+    # The same holds for the items and tools of the roles this route leads to.
+    open_role_items: set[str] = set()
+    for route in [*role_routes, *data.get("role_tool_routes", [])]:
+        if not isinstance(route, dict):
+            continue
+        route_role = route.get("role_id")
+        owners = {(owner, route_role) for owner in strings(route.get("area_ids")) or [route.get("area_id")]}
+        if not owners & allowed_roles:
+            continue
+        role_items = {*strings(route.get("role_item_ids")), *strings(route.get("method_specific_role_item_ids")),
+                      *strings([route.get("tool_node_id")])}
+        allowed_items.update(role_items)
+        if (area_id, role_id) in owners:
+            open_role_items.update(role_items)
     if raw_area and not area_id:
         allowed_items.clear()
     added_items = [item_id for item_id in strings(selection.get("addedItemIds"))
@@ -681,6 +903,34 @@ def _d078_saved_route(path: dict, selection: Optional[dict] = None) -> Optional[
     if role:
         role = role.title()
     stop_point = role or area or "Field only"
+
+    # Each saved choice is listed under the area, role or field it belongs to.
+    def area_label(value: object) -> str:
+        return label(area_nodes.get(str(value or "")))
+
+    grouped: dict[str, list[str]] = {}
+    for item_id in added_items:
+        owner = area_label(nodes[item_id].get("area_id"))
+        if owner:
+            title = f"Items you added in {owner}"
+        elif item_id not in route_items:
+            title = "Items you added for " + (
+                str(role) if item_id in open_role_items else "other roles" if role else "roles")
+        else:
+            title = "Items you added for the whole field"
+        grouped.setdefault(title, []).append(label(item_id))
+    raw_focus = selection.get("taskFamilyIdsByArea") if isinstance(selection.get("taskFamilyIdsByArea"), dict) else {}
+    work_focus = [(f"Work focus in {area_label(focus_area)}", names) for focus_area, ids in raw_focus.items()
+                  if focus_area in route_areas and (names := labels([
+                      item_id for item_id in strings(ids)
+                      if (nodes.get(item_id) or {}).get("kind") == "area_task_family"
+                      and nodes[item_id].get("area_id") == focus_area]))]
+    plan_area, plan_role = str(selection.get("planAreaId")), str(selection.get("planRoleId"))
+    in_plan = []
+    if plan_area in route_areas:
+        in_plan.append(area_label(plan_area))
+        if (plan_area, plan_role) in allowed_roles:
+            in_plan.append(label(plan_role).title())
     return {
         "foundations": labels(data.get("foundation_item_ids")),
         "methods": methods,
@@ -691,7 +941,23 @@ def _d078_saved_route(path: dict, selection: Optional[dict] = None) -> Optional[
         "role": role,
         "stop_point": stop_point,
         "added_items": labels(added_items),
+        "added_groups": list(grouped.items()),
+        "work_focus": work_focus,
+        "in_plan": in_plan,
     }
+
+
+def _d078_route_rows(route: dict) -> list[tuple[str, list[str]]]:
+    """The saved choices of one route, as printed in both report formats."""
+    return [
+        ("Field foundations", route["foundations"]),
+        ("Selected methods", route["methods"]),
+        ("Selected combinations", route["combinations"]),
+        ("Methods within selected combinations", route["components"]),
+        *route["work_focus"],
+        *([("Area and role in your plan", route["in_plan"])] if route["in_plan"] else []),
+        *(route["added_groups"] or [("Items you added", [])]),
+    ]
 
 
 def _d078_selection_entries(path: dict) -> list[tuple[str, dict]]:
@@ -704,6 +970,14 @@ def _d078_selection_entries(path: dict) -> list[tuple[str, dict]]:
     programme = path.get("programme") if isinstance(path.get("programme"), dict) else {}
     programme_id = str(programme.get("jambProgrammeId") or programme.get("jamb_programme_id") or programme.get("id") or "programme-not-selected")
     prefix = f"{programme_id}::D078"
+    # A route opened outside a programme is saved under its own key. The version
+    # says which key it saved, so the report never picks another programme's route.
+    saved_key = snapshot.get("d078RouteKey")
+    if isinstance(saved_key, str) and any(
+        isinstance(value, dict) and (key == saved_key or str(key).startswith(f"{saved_key}::"))
+        for key, value in selections.items()
+    ):
+        prefix = saved_key
     rows: list[tuple[str, dict]] = []
     legacy = selections.get(prefix)
     if isinstance(legacy, dict):
@@ -740,11 +1014,19 @@ def _d078_saved_routes(path: dict) -> list[tuple[str, dict]]:
 
 @lru_cache(maxsize=1)
 def _d078_route_data() -> dict:
-    source = Path(__file__).resolve().parents[2] / "src" / "data" / "d078MethodAwareUiData.json"
+    source = data_file("src/data/d078MethodAwareUiData.json")
     try:
-        return json.loads(source.read_text(encoding="utf-8"))
+        return read_json(source)
     except (OSError, json.JSONDecodeError):
         return {}
+
+
+def _d078_route_title(path: dict) -> str:
+    """The title a version was saved with. One saved before titles were kept has the old title."""
+    snapshot = path.get("learningPlanSnapshot") if isinstance(path.get("learningPlanSnapshot"), dict) else {}
+    if snapshot.get("d078RouteTitle") == "social_sciences":
+        return "Social Sciences & Behavioural Research"
+    return "Sociology to Social Sciences & Behavioural Research"
 
 
 def _d078_route_html(path: dict) -> str:
@@ -754,16 +1036,9 @@ def _d078_route_html(path: dict) -> str:
     e = html.escape
     sections = []
     for index, (stack_id, route) in enumerate(routes, start=1):
-        lists = (
-            ("Field foundations", route["foundations"]),
-            ("Selected methods", route["methods"]),
-            ("Selected combinations", route["combinations"]),
-            ("Methods within selected combinations", route["components"]),
-            ("Items you added", route["added_items"]),
-        )
         content = "".join(
             f"<p><strong>{e(title)}:</strong> {e('; '.join(values) if values else 'None selected or recorded.')}</p>"
-            for title, values in lists
+            for title, values in _d078_route_rows(route)
         )
         if route.get("method_context"):
             method_rows = "".join(
@@ -778,8 +1053,8 @@ def _d078_route_html(path: dict) -> str:
         )
         sections.append(
             "<section class='entity'><div class='entity-kicker'>"
-            f"Saved D078 route {index}</div>"
-            "<h3>Sociology to Social Sciences &amp; Behavioural Research</h3>"
+            f"Saved route {index}</div>"
+            f"<h3>{e(_d078_route_title(path))}</h3>"
             "<p>This records your choices. Selection does not show mastery or make a method a job requirement.</p>"
             f"{route_context}{content}</section>"
         )
@@ -836,48 +1111,55 @@ def _saved_programmes(path: dict) -> list[tuple[dict, dict]]:
     return pairs
 
 
+def _programmes_to_list(path: dict, d078_route: Optional[dict]) -> list[tuple[dict, dict]]:
+    """The programme section. A completed programme is part of the context, not a saved choice."""
+    programme = path.get("programme") or {}
+    pairs = [(programme, path.get("university") or {})] if d078_route and programme else _saved_programmes(path)
+    completed = path.get("completedProgramme")
+    # JAMB lists some names twice: another programme of the name is a saved choice.
+    if completed and path.get("programmeIsCompleted") and all(saved.get("name") == completed for saved, _ in pairs):
+        return []
+    return pairs
+
+
 def build_full_guidance_report_html(ctx: ReportContext) -> str:
     """Render the complete selected path without importing unselected data."""
     e = _html_text
     path = ctx.full_path
     academic = path.get("academicContext") or {}
-    subjects = path.get("subjects") or {}
+    admission = _admission_parts(path)
     programme = path.get("programme") or {}
     university = path.get("university") or {}
-    attached_institution = path.get("attachedInstitution") or {}
     d078_route = _d078_saved_route(path)
     d078_route_html = _d078_route_html(path)
     domains = [] if d078_route else path.get("domains") or []
     watermark = "Sifter LevelUp" + (f" - {academic.get('schoolName')}" if academic.get("schoolName") else "")
     subject_rows = "".join(
-        f"<div class='row'><strong>{e(label)}</strong><span>{e(', '.join(values or []) or 'None recorded')}</span></div>"
-        for label, values in (("O-level subjects", subjects.get("olevel")), ("UTME subjects", subjects.get("utme")))
+        f"<div class='row'><strong>{e(label)}</strong><span>{e(', '.join(values))}</span></div>"
+        for label, values in admission["subjects"] or []
+    )
+    no_subjects = "<p class='muted'>No subjects were recorded.</p>"
+    subjects_html = (
+        f"<h2>Subjects you entered</h2><div>{subject_rows or no_subjects}</div>"
+        if admission["subjects"] is not None else ""
     )
     context_rows = "".join(
-        f"<div class='row'><strong>{e(label)}</strong><span>{e(str(value))}</span></div>"
-        for label, value in ((
-            ("Student type", _student_type_label(academic.get("userType"))),
-            ("Class", academic.get("class")),
-            ("Stream", academic.get("stream")),
-            ("School", academic.get("schoolName")),
-            ("Tutorial centre", academic.get("tutorialCentreName")),
-            (
-                "Attached institution",
-                f"{attached_institution.get('institutionTypeLabel')}: {attached_institution.get('name')}"
-                if attached_institution.get("name") and attached_institution.get("institutionTypeLabel")
-                else None,
-            ),
-        )) if value
+        f"<div class='row'><strong>{e(label)}</strong><span>{e(value)}</span></div>"
+        for label, value in _context_rows(path)
     )
     requirement_rows = "".join(
         f"<div class='row'><strong>{e(label)}</strong><span>{e(value)}</span></div>"
-        for label, value in _guidance_requirement_rows(path)
+        for label, value in admission["requirements"] or []
     ) or "<p class='muted'>The published requirement details were not available for this selection.</p>"
-    subject_status, subject_status_text = _subject_match_status(path)
-    subject_status_html = (
-        f"<div class='row'><strong>{e(subject_status)}</strong>"
-        f"<span>{e(subject_status_text)}</span></div>"
+    admission_html = (
+        f"<h2>Admission requirements</h2><div>{requirement_rows}</div>" if admission["requirements"] is not None else ""
     )
+    if admission["check"]:
+        subject_status, subject_status_text = admission["check"]
+        admission_html += (
+            f"<h2>Subject check status</h2><div><div class='row'><strong>{e(subject_status)}</strong>"
+            f"<span>{e(subject_status_text)}</span></div></div>"
+        )
     domain_blocks = []
     for domain in domains:
         domain_sg = domain.get("subgroups") or []
@@ -887,10 +1169,10 @@ def build_full_guidance_report_html(ctx: ReportContext) -> str:
             subgroup_blocks.append(f"""
               <div class='entity nested'>
                 <h4>{e(str(subgroup.get('name') or 'Selected sub-group'))}</h4>
-                <p>{e(str(subgroup.get('description') or ''))}</p>
-                <h5>Sub-group competencies</h5><ul>{_html_list(subgroup.get('skills'))}</ul>
-                <h5>Sub-group tools</h5><ul>{_html_tools(subgroup.get('tools'))}</ul>
-                <h5>Sub-group certifications</h5><ul>{_html_certs(subgroup.get('certifications'))}</ul>
+                {_html_paragraph(subgroup.get('description'))}
+                {_html_section('h5', 'Sub-group competencies', _html_list(subgroup.get('skills')))}
+                {_html_section('h5', 'Sub-group tools', _html_tools(subgroup.get('tools')))}
+                {_html_section('h5', 'Sub-group certifications', _html_certs(subgroup.get('certifications')))}
               </div>""")
         role_blocks = []
         for role in domain_roles:
@@ -898,44 +1180,55 @@ def build_full_guidance_report_html(ctx: ReportContext) -> str:
             role_blocks.append(f"""
               <div class='entity nested'>
                 <h4>{e(str(role.get('name') or 'Selected role'))}</h4>
-                <p class='muted'>{e(str(role.get('tier') or 'Career role'))}</p>
-                <h5>Essential role competencies</h5><ul>{_html_list(role_skills.get('essential'))}</ul>
-                <h5>Supplementary role competencies</h5><ul>{_html_list(role_skills.get('supplementary'))}</ul>
-                <h5>Role tools</h5><ul>{_html_tools(role.get('tools'))}</ul>
-                <h5>Role certifications</h5><ul>{_html_certs(role.get('certifications'))}</ul>
+                <p class='muted'>{e(_label(role.get('tier'), _TIER_LABELS) or 'Career role')}</p>
+                {_html_section('h5', 'Essential role competencies', _html_list(role_skills.get('essential')))}
+                {_html_section('h5', 'Supplementary role competencies', _html_list(role_skills.get('supplementary')))}
+                {_html_section('h5', 'Role tools', _html_tools(role.get('tools')))}
+                {_html_section('h5', 'Role certifications', _html_certs(role.get('certifications')))}
               </div>""")
         domain_blocks.append(f"""
           <section class='entity page-break'>
-            <div class='entity-kicker'>{e('Primary route' if domain.get('intent') == 'primary' else str(domain.get('matchType') or 'Selected domain'))}</div>
+            <div class='entity-kicker'>{e('Primary route' if domain.get('intent') == 'primary' else _label(domain.get('matchType'), _MATCH_LABELS) or 'Selected domain')}</div>
             <h3>{e(str(domain.get('name') or 'Selected domain'))}</h3>
-            <p>{e(str(domain.get('description') or ''))}</p>
-            {_guidance_focus(domain, domain_sg, domain_roles)}
-            <h4>Domain competencies</h4><ul>{_html_list(domain.get('skills'))}</ul>
-            <h4>Domain tools</h4><ul>{_html_tools(domain.get('tools'))}</ul>
-            <h4>Domain certifications</h4><ul>{_html_certs(domain.get('certifications'))}</ul>
+            {_html_paragraph(domain.get('description'))}
+            {_guidance_focus(domain, domain_sg, domain_roles, academic)}
+            {_html_section('h4', 'Domain competencies', _html_list(domain.get('skills')))}
+            {_html_section('h4', 'Domain tools', _html_tools(domain.get('tools')))}
+            {_html_section('h4', 'Domain certifications', _html_certs(domain.get('certifications')))}
             {('<h4>Selected sub-groups</h4>' + ''.join(subgroup_blocks)) if subgroup_blocks else '<p class="muted">No sub-group was selected under this domain.</p>'}
             {('<h4>Selected roles</h4>' + ''.join(role_blocks)) if role_blocks else '<p class="muted">No role was selected under this domain.</p>'}
           </section>""")
     domains_html = "".join(domain_blocks) or ("" if d078_route else "<p class='muted'>No domain, sub-group, or role has been selected for this report yet.</p>")
     learning_plan_html = "" if d078_route else _learning_plan_html(path)
-    discovery_door = path.get("discoveryDoor") or "Not recorded"
+    discovery = _label(path.get("discoveryDoor"), _DISCOVERY_LABELS)
+    discovery_html = f"<div class='row'><strong>How you started</strong><span>{e(discovery)}</span></div>" if discovery else ""
     data_notes_html = _guidance_data_notes(domains)
     school = academic.get("schoolName") or ctx.school_name
     access_block = _report_access_block(path.get("accessCode"))
     programme_blocks = []
-    saved_programmes = [(programme, university)] if d078_route and programme else _saved_programmes(path)
+    saved_programmes = _programmes_to_list(path, d078_route)
     for saved_programme, saved_university in saved_programmes:
         address = f"<p><strong>Address:</strong> {e(str(saved_university.get('address')))}</p>" if saved_university.get("address") else ""
         university_copy = (
             "<p>University-specific admission requirements are not included in this saved learning route.</p>"
-            if d078_route and not saved_university.get("name")
-            else f"<p><strong>University:</strong> {e(str(saved_university.get('name') or 'Not confirmed'))}</p>{address}"
+            if d078_route and not saved_university.get("name") and not _has_completed_study(academic)
+            else f"<p><strong>University:</strong> {e(str(saved_university['name']))}</p>{address}" if saved_university.get("name")
+            else ""
         )
         programme_blocks.append(
             f"<div class='entity'><h3>{e(str(saved_programme.get('name') or 'Programme not confirmed'))}</h3>"
             f"{university_copy}</div>"
         )
+    at_university = f" at {e(str(university['name']))}" if university.get("name") else ""
+    current_path_html = (
+        f"<p class='muted'>Current guidance path: {e(str(programme['name']))}{at_university}.</p>"
+        if programme.get("name") else ""
+    )
     programme_html = "".join(programme_blocks) or "<p class='muted'>No programme choice has been recorded yet.</p>"
+    programmes_html = (
+        "" if path.get("completedProgramme") and not saved_programmes
+        else f"<h2>Programmes you saved</h2>{programme_html}{current_path_html}"
+    )
     return f"""<!doctype html>
 <html><head><meta charset='utf-8'><title>Guidance report - {e(ctx.student_name)}</title>
 <style>
@@ -950,17 +1243,17 @@ h4 {{ margin:18px 0 6px; font-size:14px; text-transform:uppercase; letter-spacin
 .eyebrow,.entity-kicker {{ color:#8b5700; font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:1px; }}
 .row {{ display:grid; grid-template-columns:minmax(150px, .35fr) 1fr; gap:14px; padding:6px 0; border-bottom:1px solid #eee; }}
 .entity {{ margin-top:18px; padding:16px; border:1px solid #ddd; border-radius:6px; }} .nested {{ margin-top:12px; background:#fafafa; }}
-.access {{ text-align:center; }} .access-code {{ font-family: 'Courier New', monospace; font-size:26px; font-weight:700; letter-spacing:3px; margin:12px 0; }} .qr {{ width:180px; height:180px; display:block; margin:12px auto; }}
+.access {{ text-align:center; }} .access-code {{ font-family: 'Courier New', monospace; font-size:26px; font-weight:700; letter-spacing:1px; margin:12px 0; overflow-wrap:anywhere; }} .claim-url {{ overflow-wrap:anywhere; }} .qr {{ width:180px; height:180px; display:block; margin:12px auto; }}
 ul {{ margin:5px 0 10px; padding-left:22px; }} li {{ margin:3px 0; }} .muted {{ color:#5f6368; }}
 .foot {{ margin-top:30px; padding-top:12px; border-top:1px solid #ddd; font-size:11px; color:#5f6368; }}
 </style></head><body><div class='toolbar'><button onclick='window.print()'>Print / save PDF</button></div>
 <div class='watermark'>{e(watermark)}</div><div class='content'>
-<header class='head'><div class='eyebrow'>{e(str(school or 'Sifter LevelUp'))}</div>{f"<div class='muted'>{e(ctx.student_identity_label)}:</div>" if ctx.student_identity_label else ''}<h1>{e(ctx.student_name)}</h1><div class='muted'>{e(_report_title(academic))} - generated {e(ctx.generated_on)}</div></header>
+<header class='head'><div class='eyebrow'>{e(str(school or 'Sifter LevelUp'))}</div>{f"<div class='muted'>{e(_identity_label(ctx))}:</div>" if _identity_label(ctx) else ''}<h1>{e(ctx.student_name)}</h1><div class='muted'>{e(_report_title(academic))} - generated {e(ctx.generated_on)}</div></header>
 <h2>Your guidance context</h2><div>{context_rows or '<p class="muted">No additional academic context was recorded.</p>'}</div>
-<h2>What you selected</h2><div class='row'><strong>Discovery door</strong><span>{e(str(discovery_door))}</span></div>
-<h2>Subjects you entered</h2><div>{subject_rows or '<p class="muted">No subjects were recorded.</p>'}</div>
-<h2>Programmes you saved</h2>{programme_html}<p class='muted'>Current guidance path: {e(str(programme.get('name') or 'Programme not confirmed'))}{f" at {e(str(university.get('name')))}" if university.get('name') else ""}.</p>
-{'' if d078_route and not university.get('name') else f"<h2>Admission requirements</h2><div>{requirement_rows}</div><h2>Subject check status</h2><div>{subject_status_html}</div>"}
+{discovery_html}
+{subjects_html}
+{programmes_html}
+{'' if d078_route and not university.get('name') else admission_html}
 {'' if d078_route else f"<h2>Selected intelligence path</h2>{domains_html}"}
 {d078_route_html}
 {learning_plan_html}
@@ -988,7 +1281,7 @@ def build_report_html(ctx: ReportContext) -> str:
     )
     school = f"<div class='school'>{e(ctx.school_name)}</div>" if ctx.school_name else ""
     watermark = "Sifter LevelUp" + (f" - {ctx.school_name}" if ctx.school_name else "")
-    meta = " / ".join(part for part in [ctx.student_class, ctx.stream] if part)
+    meta = _compact_context(ctx)
     cls = f" / {e(meta)}" if meta else ""
 
     return f"""<!doctype html>
@@ -1026,7 +1319,7 @@ def build_report_html(ctx: ReportContext) -> str:
   <div class="content">
   <div class="head">
     {school}
-    {f"<div class='sub'>{e(ctx.student_identity_label)}:</div>" if ctx.student_identity_label else ""}
+    {f"<div class='sub'>{e(_identity_label(ctx))}:</div>" if _identity_label(ctx) else ""}
     <h1>{e(ctx.student_name)}</h1>
     <div class="sub">Career pathway plan{cls}</div>
   </div>
@@ -1088,9 +1381,9 @@ def build_login_card_html(
   .name {{ font-size: 20px; font-weight: bold; margin: 6px 0 2px; }}
   .sub {{ color: #555; font-size: 13px; margin-bottom: 18px; }}
   .label {{ font-size: 11px; letter-spacing: 1.5px; text-transform: uppercase; color: #888; }}
-  .code {{ font-family: 'Courier New', monospace; font-size: 34px; font-weight: bold;
-           letter-spacing: 6px; margin: 6px 0 14px; }}
-  .how {{ font-size: 12px; color: #555; line-height: 1.5; }}
+  .code {{ font-family: 'Courier New', monospace; font-size: 20px; font-weight: bold;
+           letter-spacing: 1px; line-height: 1.4; margin: 6px 0 14px; overflow-wrap: anywhere; }}
+  .how {{ font-size: 12px; color: #555; line-height: 1.5; overflow-wrap: anywhere; }}
   .qr {{ width: 180px; height: 180px; margin: 14px auto; display: block; }}
 </style></head>
 <body>
@@ -1153,10 +1446,10 @@ def build_report_docx(ctx: ReportContext) -> bytes:
     body_parts: List[str] = []
     if ctx.school_name:
         body_parts.append(_p(ctx.school_name, size=18))
-    if ctx.student_identity_label:
-        body_parts.append(_p(f"{ctx.student_identity_label}:"))
+    if _identity_label(ctx):
+        body_parts.append(_p(f"{_identity_label(ctx)}:"))
     body_parts.append(_p(ctx.student_name, bold=True, size=36))
-    meta = " / ".join(part for part in [ctx.student_class, ctx.stream] if part)
+    meta = _compact_context(ctx)
     sub = "Career pathway plan" + (f" / {meta}" if meta else "")
     body_parts.append(_p(sub, size=22))
 
@@ -1215,51 +1508,43 @@ def build_full_guidance_report_docx(ctx: ReportContext) -> bytes:
     """Editable full-path equivalent of the HTML guidance report."""
     path = ctx.full_path
     academic = path.get("academicContext") or {}
-    subjects = path.get("subjects") or {}
-    programme = path.get("programme") or {}
+    admission = _admission_parts(path)
     university = path.get("university") or {}
-    attached_institution = path.get("attachedInstitution") or {}
     d078_route = _d078_saved_route(path)
     parts: List[str] = []
     parts.append(_p("Sifter LevelUp", bold=True, size=30))
-    if ctx.student_identity_label:
-        parts.append(_p(f"{ctx.student_identity_label}:"))
+    if _identity_label(ctx):
+        parts.append(_p(f"{_identity_label(ctx)}:"))
     parts.append(_p(ctx.student_name, bold=True, size=36))
     parts.append(_p(_report_title(academic), size=22))
     parts.append(_p("Watermark: Sifter LevelUp" + (f" - {academic.get('schoolName')}" if academic.get("schoolName") else ""), size=16))
 
     parts.append(_p("Your guidance context", bold=True, size=26, heading=True))
-    for label, value in ((
-        ("Student type", _student_type_label(academic.get("userType"))),
-        ("Class", academic.get("class")),
-        ("Stream", academic.get("stream")),
-        ("School", academic.get("schoolName")),
-        ("Tutorial centre", academic.get("tutorialCentreName")),
-        (
-            "Attached institution",
-            f"{attached_institution.get('institutionTypeLabel')}: {attached_institution.get('name')}"
-            if attached_institution.get("name") and attached_institution.get("institutionTypeLabel")
-            else None,
-        ),
-    )):
-        if value:
-            parts.append(_p(f"{label}: {value}"))
+    context_rows = _context_rows(path)
+    parts.extend(_p(f"{label}: {value}") for label, value in context_rows)
+    if not context_rows:
+        parts.append(_p("No additional academic context was recorded."))
+    discovery = _label(path.get("discoveryDoor"), _DISCOVERY_LABELS)
+    if discovery:
+        parts.append(_p(f"How you started: {discovery}"))
 
-    parts.append(_p("Subjects you entered", bold=True, size=26, heading=True))
-    for label, values in (("O-level subjects", subjects.get("olevel")), ("UTME subjects", subjects.get("utme"))):
-        parts.append(_p(label, bold=True, size=20))
-        parts.extend(_bullet(str(value)) for value in (values or ["None recorded"]))
+    if admission["subjects"] is not None:
+        parts.append(_p("Subjects you entered", bold=True, size=26, heading=True))
+        for label, values in admission["subjects"]:
+            parts.append(_p(label, bold=True, size=20))
+            parts.extend(_bullet(str(value)) for value in values)
+        if not admission["subjects"]:
+            parts.append(_p("No subjects were recorded."))
 
-    parts.append(_p("Programme context" if d078_route and not university.get("name") else "Programme and university", bold=True, size=26, heading=True))
-    saved_programmes = [(programme, university)] if d078_route and programme else _saved_programmes(path)
+    saved_programmes = _programmes_to_list(path, d078_route)
+    if saved_programmes or not path.get("completedProgramme"):
+        parts.append(_p("Programme context" if d078_route and not university.get("name") else "Programme and university", bold=True, size=26, heading=True))
     for saved_programme, saved_university in saved_programmes:
         parts.append(_p(f"Programme: {saved_programme.get('name') or 'Programme not confirmed'}"))
         if saved_university.get("name"):
             parts.append(_p(f"University: {saved_university.get('name')}"))
-        elif d078_route:
+        elif d078_route and not _has_completed_study(academic):
             parts.append(_p("University-specific admission requirements are not included in this saved learning route."))
-        else:
-            parts.append(_p("University: Not confirmed"))
         if saved_university.get("address"):
             parts.append(_p(f"Address: {saved_university.get('address')}"))
 
@@ -1269,27 +1554,24 @@ def build_full_guidance_report_docx(ctx: ReportContext) -> bytes:
         parts.append(_p("Keep this code private. The printable HTML report also includes a QR link to the claim page."))
 
     if not (d078_route and not university.get("name")):
-        parts.append(_p("Admission requirements", bold=True, size=26, heading=True))
-        requirement_rows = _guidance_requirement_rows(path)
-        if requirement_rows:
-            for label, value in requirement_rows:
-                parts.append(_p(f"{label}: {value}"))
-        else:
-            parts.append(_p("Published requirement details were not available for this selection."))
-
-        subject_status, subject_status_text = _subject_match_status(path)
-        parts.append(_p("Subject check status", bold=True, size=26, heading=True))
-        parts.append(_p(f"{subject_status}: {subject_status_text}"))
+        if admission["requirements"] is not None:
+            parts.append(_p("Admission requirements", bold=True, size=26, heading=True))
+            parts.extend(_p(f"{label}: {value}") for label, value in admission["requirements"])
+            if not admission["requirements"]:
+                parts.append(_p("Published requirement details were not available for this selection."))
+        if admission["check"]:
+            parts.append(_p("Subject check status", bold=True, size=26, heading=True))
+            parts.append(_p(": ".join(admission["check"])))
 
     parts.append(_p("Selected intelligence path", bold=True, size=26, heading=True))
     if d078_route:
         for index, (_stack_id, route) in enumerate(_d078_saved_routes(path), start=1):
-            parts.append(_p(f"Saved D078 route {index}: Sociology to Social Sciences & Behavioural Research", bold=True, size=24, heading=True))
+            parts.append(_p(f"Saved route {index}: {_d078_route_title(path)}", bold=True, size=24, heading=True))
             parts.append(_p("This records your choices. Selection does not show mastery or make a method a job requirement."))
-            for title, key in (("Field foundations", "foundations"), ("Selected methods", "methods"), ("Selected combinations", "combinations"), ("Methods within selected combinations", "components"), ("Items you added", "added_items")):
+            for title, values in _d078_route_rows(route):
                 parts.append(_p(title, bold=True, size=20))
-                parts.extend(_bullet(value) for value in route[key])
-                if not route[key]:
+                parts.extend(_bullet(value) for value in values)
+                if not values:
                     parts.append(_p("None selected or recorded."))
             if route.get("method_context"):
                 parts.append(_p("How the selected methods contribute on this route", bold=True, size=20))
@@ -1300,29 +1582,32 @@ def build_full_guidance_report_docx(ctx: ReportContext) -> bytes:
             if route["role"]:
                 parts.append(_p(f"Role: {route['role']}"))
             parts.append(_p(f"Stop point: {route['stop_point']}"))
+    if not d078_route and not path.get("domains"):
+        parts.append(_p("No domain, sub-group, or role has been selected for this report yet."))
     for domain in ([] if d078_route else path.get("domains") or []):
+        match = _label(domain.get("matchType"), _MATCH_LABELS)
         parts.append(_p(
-            f"{domain.get('name') or 'Selected domain'} ({domain.get('matchType') or 'selected'})",
+            f"{domain.get('name') or 'Selected domain'}" + (f" ({match})" if match else ""),
             bold=True, size=24, heading=True,
         ))
         if domain.get("description"):
             parts.append(_p(str(domain["description"])))
         for label, values in (("Domain competencies", domain.get("skills")), ("Domain tools", domain.get("tools")), ("Domain certifications", domain.get("certifications"))):
-            parts.append(_p(label, bold=True, size=20))
-            if label == "Domain tools":
-                values = [v.get("name") for v in (values or []) if isinstance(v, dict)]
-            elif label == "Domain certifications":
-                values = [v.get("name") for v in (values or []) if isinstance(v, dict)]
-            parts.extend(_bullet(str(value)) for value in (values or ["None recorded"]))
+            names = [value.get("name") if isinstance(value, dict) else value for value in values or []]
+            if any(names):
+                parts.append(_p(label, bold=True, size=20))
+                parts.extend(_bullet(str(name)) for name in names if name)
         for subgroup in domain.get("subgroups") or []:
             parts.append(_p(f"Sub-group: {subgroup.get('name') or 'Selected sub-group'}", bold=True, size=22, heading=True))
             if subgroup.get("description"):
                 parts.append(_p(str(subgroup["description"])))
-            parts.extend(_bullet(str(value)) for value in (subgroup.get("skills") or ["No competencies recorded"]))
+            parts.extend(_bullet(str(value)) for value in (subgroup.get("skills") or []))
             parts.extend(_bullet(f"Tool: {value.get('name')}") for value in (subgroup.get("tools") or []) if isinstance(value, dict) and value.get("name"))
             parts.extend(_bullet(f"Certification: {value.get('name')}") for value in (subgroup.get("certifications") or []) if isinstance(value, dict) and value.get("name"))
         for role in domain.get("roles") or []:
             parts.append(_p(f"Role: {role.get('name') or 'Selected role'}", bold=True, size=22, heading=True))
+            if role.get("tier"):
+                parts.append(_p(_label(role["tier"], _TIER_LABELS)))
             role_skills = role.get("skills") or {}
             parts.extend(_bullet(f"Essential: {value}") for value in (role_skills.get("essential") or []))
             parts.extend(_bullet(f"Supplementary: {value}") for value in (role_skills.get("supplementary") or []))

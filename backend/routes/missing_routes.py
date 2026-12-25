@@ -31,11 +31,13 @@ from pydantic import BaseModel as PBM
 from typing import Optional as Opt
 
 from auth import Auth
-from database import db
+from database import db, require_saved
+from logger import log
 from avatar_storage import public_avatar_url, scrub_embedded_avatars
 from models import ResponseModel
 from legal_versions import analytics_consent_is_current
 from public_name import public_name, publicize_user_row, run_with_public_name_columns
+from services.streaks import is_paused_streak_event
 
 
 def _analytics_consented(user: dict) -> bool:
@@ -318,10 +320,13 @@ async def submit_review(
     }).execute()
 
     # Mark user as reviewed so they're not prompted again
-    db.get_client().table("users").update({
+    marked = db.get_service_client().table("users").update({
         "has_reviewed": True,
         "review_rating": body.rating,
     }).eq("id", current_user["id"]).execute()
+    if not marked.data:
+        # The review itself is stored; failing here would only make the person send it twice.
+        log.warning("Review stored, but the account was not marked as reviewed")
 
     return ResponseModel(data=result.data[0] if result.data else {})
 
@@ -589,14 +594,14 @@ async def update_notification_prefs(
         db.get_service_client().table("notification_prefs").insert(prefs).execute()
 
     # Also mirror into user.settings for fast reads
-    settings_update = current_user.get("settings", {})
+    settings_update = dict(current_user.get("settings") or {})
     settings_update.update({
         "notifications": body.push,
         "notification_hour": body.hourLocal,
     })
-    db.get_client().table("users").update({"settings": settings_update}).eq(
+    require_saved(db.get_service_client().table("users").update({"settings": settings_update}).eq(
         "id", current_user["id"]
-    ).execute()
+    ).execute())
 
     return ResponseModel(success=True)
 
@@ -637,6 +642,10 @@ async def trigger_notification(
     body.type = _clean_notification_text(body.type, 40)
     body.data = _clean_notification_data(body.data)
     body.channels = [c for c in (body.channels or ["push"]) if c in _NOTIFICATION_CHANNELS] or ["push"]
+
+    # No streak reminder goes out, or into the notification list, while streaks are paused.
+    if is_paused_streak_event(body.type):
+        return ResponseModel(data={"sent": [], "channels": body.channels})
 
     # Fetch target user's push tokens
     tokens_result = (
@@ -760,6 +769,9 @@ async def get_posts(
 
     def _build(name_cols: str):
         q = (
+            # Shared posts, not the reader's own rows: the public key and its rules are
+            # right here. The feed that hides blocked and private accounts is in
+            # community_routes.
             db.get_client()
             .table("posts")
             .select(f"*, users({name_cols}, avatar_url), post_likes(user_id)")

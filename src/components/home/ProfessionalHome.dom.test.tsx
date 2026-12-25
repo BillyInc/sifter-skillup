@@ -114,7 +114,7 @@ it("discloses that searching sends the title, only next to the search button, an
   expect(text(tid(m.container, "professional-search-disclosure")!)).toBe("Searching sends this title to our search service.");
   expect(text(tid(m.container, "professional-device-note")!)).toMatch(/Searching sends only the title you search for/);
   expect(text(tid(m.container, "professional-edit")!)).toBe("Update my stack");
-  expect(text(tid(m.container, "professional-update-hint")!)).toBe("You'll choose Professional again; your saved stack will be filled in.");
+  expect(text(tid(m.container, "professional-update-hint")!)).toBe("You'll choose Professional again; your stack will be filled in.");
   expect(text(m.container)).not.toMatch(/Edit my stack/);
   m.unmount();
   // Transition and no-role searches send no title, so no disclosure is shown.
@@ -124,4 +124,28 @@ it("discloses that searching sends the title, only next to the search button, an
   const n = mount(<ProfessionalHome {...props({ stack: { items: ["SQL"] } })} />);
   expect(tid(n.container, "professional-search-disclosure")).toBeNull();
   n.unmount();
+});
+
+it("says where the stack is kept, and offers the account version only when it differs", () => {
+  const p = props({ storageNote: "Kept in the account.", onUseAccountVersion: jest.fn() });
+  const m = mount(<ProfessionalHome {...p} />);
+  expect(text(tid(m.container, "professional-device-note")!)).toBe("Kept in the account.");
+  click(tid(m.container, "professional-use-account")!);
+  expect(p.onUseAccountVersion).toHaveBeenCalledTimes(1);
+  m.unmount();
+  const none = mount(<ProfessionalHome {...props({ status: "empty", stack: null, goal: undefined, storageNote: null, emptyNote: "Nothing saved." })} />);
+  expect(tid(none.container, "professional-device-note")).toBeNull();
+  expect(tid(none.container, "professional-use-account")).toBeNull();
+  expect(text(tid(none.container, "professional-empty")!)).toBe("Nothing saved.");
+  none.unmount();
+});
+
+it("a hidden Save as a plan button leaves Home exactly as it was", () => {
+  const Hidden = () => null;
+  const without = mount(<ProfessionalHome {...props()} />);
+  const before = without.container.innerHTML;
+  without.unmount();
+  const m = mount(<ProfessionalHome {...props({ savePlan: <Hidden /> })} />);
+  expect(m.container.innerHTML).toBe(before);
+  m.unmount();
 });

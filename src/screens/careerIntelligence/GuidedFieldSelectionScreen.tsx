@@ -1,15 +1,20 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import * as Clipboard from "expo-clipboard";
-import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from "react-native";
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, useWindowDimensions, View } from "react-native";
+import { useLocalSearchParams, usePathname, useRouter } from "expo-router";
 import { Feather } from "@expo/vector-icons";
 import { DetailScaffold, RouteLine } from "@/components/careerIntelligence";
 import { hasGuidanceReportContextForRoute, isGuidanceReportReadyForRoute } from "@/components/careerIntelligence/GuidanceReportButton";
-import { careerData, type GuidanceDomainSelection, type GuidanceReportPath } from "@/lib/careerData";
+import { careerData, PATH_SET_ASIDE_NOTICE, type GuidanceDomainSelection, type GuidanceReportPath } from "@/lib/careerData";
+import { HELD_ON_DEVICE } from "@/lib/heldOnDevice";
 import { useAuth } from "@/hooks/useAuth";
 import { isSessionChangedMessage, trayStatusMessage } from "@/lib/sessionChangedNotice";
 import { SessionChangedAlert } from "@/components/careerIntelligence/SessionChangedAlert";
-import { FINISH_ERROR_SESSION_CHANGED, SessionChangedError, checkedWriteHeaders } from "@/lib/onboardingDraft";
+import { FINISH_ERROR_SESSION_CHANGED, SessionChangedError } from "@/lib/onboardingDraft";
+import { otherProgramme } from "@/lib/guidanceRecords";
+import { changeGuidancePath, focusKey, forProgramme, lookUpProgrammeName, markKept, newSnapshotId, sameChoices, sameProgramme, savedRoute, SEAT_REFUSED, versionToReplace, withPageChanges } from "@/lib/guidanceSave";
+import { ReplaceVersionPrompt } from "@/components/careerIntelligence/ReplaceVersionPrompt";
+import { RouteButton } from "@/components/careerIntelligence/RouteButton";
 import { learningInterestTypeForItem, recordLearningInterest, routeItemRemovalEvents } from "@/lib/learningInterest";
 import { openStudentDocument, provisioningData, shareTextSummary } from "@/lib/provisioningData";
 import { useExploreNav } from "@/lib/exploreNav";
@@ -18,16 +23,26 @@ import { careerRoleTierLabel, compareCareerRoles } from "@/lib/careerRoleOrderin
 import { rolesForArea, type AreaRoleOption } from "@/lib/areaRoleOptions";
 import { currentAreaRoleSelections, studentDomainAreas } from "@/lib/studentDomainAreas";
 import { studentSummary } from "@/lib/careerLabels";
-import { d078RouteStacksFromSnapshot, d078SelectionFromSnapshot } from "@/lib/d078Snapshot";
+import { isD078Snapshot, splitD078Part } from "@/lib/d078SnapshotShape";
+import { loadD078Runtime, peekD078Runtime, type D078Runtime } from "@/lib/d078RuntimeAccess";
+import { useD078Runtime } from "@/hooks/useD078Runtime";
+import { useSetAsidePath } from "./useSetAsidePath";
+import { queuedWork, waitingGuidancePath, whileChoosing } from "@/lib/careerCache";
+import { useWaitingSave } from "./useWaitingSave";
 import { serializeD078RouteStacks } from "@/lib/d078RouteStacks";
 import { contextItemsToLearningCandidates } from "@/lib/guidedLearningPlanAdapter";
-import { addToLearningPlan, buildLearningPlanStackSet, createLearningPlanReportSnapshot, learningPlanRouteKey, reorderLearningPlan, replaceAlternativeChoice, type LearningPlanCandidate, type LearningPlanRoute, type LearningPlanRouteSelection } from "@/lib/guidedLearningPlan";
+import { addToLearningPlan, buildLearningPlanStackSet, createLearningPlanReportSnapshot, learningPlanRouteKey, multiRouteWarnings, reorderLearningPlan, replaceAlternativeChoice, type LearningPlanCandidate, type LearningPlanRoute, type LearningPlanRouteSelection, type LearningPlanSnapshot } from "@/lib/guidedLearningPlan";
 import type { LearningPlanShareCopy, LearningPlanShareInput } from "@/lib/learningPlanShare";
 import { GuidedLearningTray } from "@/components/careerIntelligence/GuidedLearningTray";
 import { usePersistentLearningPlanDock } from "@/components/careerIntelligence/PersistentLearningPlanDock";
 import { LearningPlanShareSheet } from "@/components/careerIntelligence/LearningPlanShareSheet";
 import { comingSoon, pending, real, type DataState, type DomainMatchType, type DomainRoleSummary, type DomainRoleV2, type DomainV2, type GuidanceEvidence, type GuidanceEvidenceState } from "@/types/career";
 import { CompassFonts, FontSize, Radius, Spacing, useTheme, type ColorPalette } from "@/theme";
+import { a11yToggle } from "@/components/onboarding/a11y";
+
+const SAVED_TO_MY_WORLD = "Saved to My World.";
+const SAVED_FOR_STUDENT = "Saved to this student’s guidance path.";
+const OPENING_SAVED_ROUTE = "Opening your Social Sciences route…";
 
 type Step = "domains" | "subgroups" | "roles" | "review";
 type Snapshot = Record<string, unknown>;
@@ -142,14 +157,80 @@ export default function GuidedFieldSelectionScreen() {
   const [saving, setSaving] = useState(false);
   const [trayMode, setTrayMode] = useState<"icon" | "compact" | "mid" | "full">(params.open_tray === "1" ? "mid" : "icon");
   const { user } = useAuth();
+  const { width } = useWindowDimensions();
   const [notice, setNotice] = useState<string | null>(null);
+  // What the last save said, if it did not go through. A later save that does
+  // takes away only this, never a message about something else.
+  const saveNotice = useRef<string | null>(null);
+  const forgetFailedSave = () => {
+    const untrue = saveNotice.current;
+    saveNotice.current = null;
+    setNotice((current) => (current === untrue ? null : current));
+  };
+  const saveWaits = useWaitingSave(setNotice, (landed) => {
+    // The account has it now, so nothing from before it counts.
+    if (landed) heldBefore.current = false;
+    if (landed && heldRef.current) knownRef.current = knownRef.current.slice(knownRef.current.lastIndexOf(heldRef.current));
+  });
+  const [setAside, setSetAside] = useState(false);
   const [shareSheetVisible, setShareSheetVisible] = useState(false);
   const [shareInput, setShareInput] = useState<LearningPlanShareInput>({});
   const [roleDetails, setRoleDetails] = useState<Record<string, DomainRoleV2>>({});
   const [retryKey, setRetryKey] = useState(0);
   const saveSequence = useRef(0);
   const pathRef = useRef<GuidanceReportPath["path"]>({});
+  // The path this page's choices were made on, and the route's ids: the one it
+  // showed first and this page's own saves of it.
+  const baseRef = useRef<GuidanceReportPath["path"]>({});
+  /** What this page has sent since then without an answer that it arrived. */
+  const unsureRef = useRef<GuidanceReportPath["path"][]>([]);
+  /**
+   * What the learner's choices are compared with, to say whether any is unsaved:
+   * the path the page opened with or last saved, then every one sent or held
+   * since that the account may have instead.
+   */
+  const knownRef = useRef<GuidanceReportPath["path"][]>([{}]);
+  /** Learning items the page took out by itself, because they are no longer offered. */
+  const notOfferedRef = useRef(new Set<string>());
+  /** The last save that waits on this device. */
+  const heldRef = useRef<GuidanceReportPath["path"] | null>(null);
+  /** Choices from an earlier visit still wait on this device, so the page opened with them. */
+  const heldBefore = useRef(false);
+  const settled = (at: GuidanceReportPath["path"]) => {
+    knownRef.current = [at];
+    notOfferedRef.current = new Set();
+    heldRef.current = null;
+    heldBefore.current = false;
+  };
+  const routeIds = useRef<string[]>([]);
+  const shownRef = useRef<GuidanceReportPath["path"]>({});
+  const showPath = (shown: GuidanceReportPath["path"], stored = shown) => {
+    baseRef.current = stored;
+    unsureRef.current = [];
+    settled(shown);
+    // What an earlier save said, or still has to say, is about choices that are no longer here.
+    saveSequence.current += 1;
+    setSaving(false);
+    setRetrySave(null);
+    forgetFailedSave();
+    pathRef.current = shown;
+    shownRef.current = shown;
+    routeIds.current = typeof shown.learningPlanSnapshot?.snapshotId === "string" ? [shown.learningPlanSnapshot.snapshotId] : [];
+    setPath(shown);
+  };
+  /** The choices on screen are not saved. Without `run`, trying again does not help. `review`: they are, but the review is not. */
+  const [retrySave, setRetrySave] = useState<{ run?: () => void; review?: boolean } | null>(null);
+  const [cleared, setCleared] = useState<string | null>(null);
+  const [replacing, setReplacing] = useState<{ version: Snapshot; run: () => void } | null>(null);
   const saveQueue = useRef<Promise<void>>(Promise.resolve());
+  const pathname = usePathname();
+  const beginChoice = useSetAsidePath(!targetStudentId && !sessionOnlyGuidance, user?.id, pathname, (accountPath, waitingForChoice) => {
+    setSetAside(waitingForChoice);
+    if (!accountPath) return;
+    showPath(accountPath);
+    persistentDock?.dismiss(); // it shows the old path; a plan in the new one opens it again
+    setNotice(null);
+  });
 
   useEffect(() => {
     let active = true;
@@ -157,29 +238,49 @@ export default function GuidedFieldSelectionScreen() {
     void (async () => {
        let savedPath: GuidanceReportPath["path"] = {};
        if (targetStudentId) {
-         const saved = await provisioningData.getGuidancePath(targetStudentId);
+         const saved = await provisioningData.getGuidancePath(targetStudentId).catch(() => null);
+         if (!saved) {
+           if (active) setState(comingSoon("This student’s saved guidance could not be loaded. Try again."));
+           return;
+         }
          savedPath = (saved?.path ?? {}) as GuidanceReportPath["path"];
        } else if (!sessionOnlyGuidance) {
          const saved = await careerData.getGuidancePath();
+         if (saved.status !== "real" && user && user.auth_provider !== "guest") {
+           // Not an empty path: choosing on one would replace what is saved.
+           if (active) setState(comingSoon(saved.meta?.notice ?? "Your saved guidance path is temporarily unavailable."));
+           return;
+         }
          savedPath = saved.status === "real" && saved.data ? saved.data.path : {};
        }
-      const requestedSnapshotId = params.snapshot_id ? String(params.snapshot_id) : "";
-      if (requestedSnapshotId && Array.isArray(savedPath.learningPlanSnapshots)) {
-        const selectedSnapshot = savedPath.learningPlanSnapshots.find((entry) => entry.snapshotId === requestedSnapshotId);
-        const savedContext = selectedSnapshot?.reportPathContext;
-        if (savedContext && typeof savedContext === "object") {
-          savedPath = {
-            ...savedPath,
-            ...(savedContext as Partial<GuidanceReportPath["path"]>),
-            learningPlanSnapshots: savedPath.learningPlanSnapshots,
-            learningPlanSnapshot: selectedSnapshot,
-            resume: { ...(savedPath.resume ?? {}), stage: "review", status: "in_progress", mode: "guided" },
-          };
-        }
+      const storedPath = savedPath;
+      const selectedSnapshot = savedRoute(savedPath, params.snapshot_id ? String(params.snapshot_id) : undefined);
+      const savedContext = selectedSnapshot?.reportPathContext;
+      if (savedContext && typeof savedContext === "object") {
+        savedPath = {
+          // What this version does not say is not taken from choices made for another programme.
+          ...(selectedSnapshot && otherProgramme(selectedSnapshot, savedPath) ? forProgramme(savedPath, (savedContext as Snapshot).programme as Snapshot) : savedPath),
+          ...(savedContext as Partial<GuidanceReportPath["path"]>),
+          learningPlanSnapshot: selectedSnapshot,
+          resume: { ...(savedPath.resume ?? {}), stage: "review", status: "in_progress", mode: "guided" },
+        };
       }
+      // This page is for another programme than the saved choices: it starts
+      // without them. Nothing changes on the account until a choice is made.
+      const pageProgramme = { id: params.programme_id, jambProgrammeId: params.jamb_programme_id };
+      if (programmeId && savedPath.programme && !sameProgramme(savedPath.programme, pageProgramme)) {
+        const name = await lookUpProgrammeName(programmeId, guidanceContext.jambProgrammeId);
+        if (name) savedPath = forProgramme(savedPath, { id: programmeId, name });
+      }
+      const waits = !targetStudentId && !sessionOnlyGuidance && Boolean((await queuedWork())?.guidance && await waitingGuidancePath());
       if (active) {
-        pathRef.current = savedPath;
-        setPath(savedPath);
+        showPath(savedPath, storedPath);
+        if (waits) {
+          heldBefore.current = true;
+          saveNotice.current = HELD_ON_DEVICE;
+          setNotice(HELD_ON_DEVICE);
+          saveWaits({ said: HELD_ON_DEVICE, then: null });
+        }
         const savedStage = String((savedPath.resume as Snapshot | undefined)?.stage ?? "");
         if (["domains", "subgroups", "roles", "review"].includes(savedStage)) setStep(savedStage as Step);
       }
@@ -236,6 +337,11 @@ export default function GuidedFieldSelectionScreen() {
   }, [params.jamb_programme_id, params.snapshot_id, programmeId, targetStudentId, retryKey]);
 
   const domains = state.data ?? [];
+  /** Nothing the learner chose is missing from the account, as far as this page can know. */
+  const nothingUnsaved = (at: GuidanceReportPath["path"]) => {
+    const current = (of: GuidanceReportPath["path"]) => ({ ...of, roles: currentAreaRoleSelections(of.roles ?? [], domains) });
+    return knownRef.current.every((known) => sameChoices(current(known), current(at), notOfferedRef.current));
+  };
   useEffect(() => {
     let active = true;
     const selectedRoleEntries = currentAreaRoleSelections(path.roles ?? [], domains);
@@ -261,25 +367,65 @@ export default function GuidedFieldSelectionScreen() {
   const selectedSubgroupIds = useMemo(() => new Set((path.subgroups ?? []).map((entry) => String(entry.id ?? ""))), [path.subgroups]);
   const selectedRoleSelections = useMemo(() => currentAreaRoleSelections(path.roles ?? [], domains), [domains, path.roles]);
   const selectedRoleIds = useMemo(() => new Set(selectedRoleSelections.map((entry) => String(entry.id ?? ""))), [selectedRoleSelections]);
-  const viewDomain = (domain: DomainV2) => {
+  const hasSavedD078Route = isD078Snapshot(path.learningPlanSnapshot);
+  useD078Runtime(hasSavedD078Route);
+  // Set while a saved D078 route waits for its data; cleared on leaving.
+  const waitingAtPath = useRef<string | null>(null);
+  const stopWaiting = useCallback(() => {
+    waitingAtPath.current = null;
+    setNotice((current) => current === OPENING_SAVED_ROUTE ? null : current);
+  }, []);
+  useEffect(() => stopWaiting, [pathname, stopWaiting]);
+  const openDomain = (domain: DomainV2, d078: D078Runtime | null) => {
     const snapshot = path.learningPlanSnapshot as Snapshot | undefined;
-    const savedD078 = d078SelectionFromSnapshot(snapshot, programmeId);
-    const savedD078Stacks = d078RouteStacksFromSnapshot(snapshot, programmeId);
+    const savedD078 = d078?.d078SelectionFromSnapshot(snapshot, programmeId);
+    const savedD078Stacks = d078?.d078RouteStacksFromSnapshot(snapshot, programmeId);
     // Reopening a route is navigation, not a save action. Carry the selected
     // route in the URL so the destination can render it immediately; never
     // wait for a guidance-path write before opening the domain page.
-    const contextQuery = guidanceContextQuery({ ...guidanceContext, focused: true }, { includeProgrammeId: true });
+    const contextQuery = guidanceContextQuery({ ...guidanceContext, focused: true, openedFrom: "guidance" }, { includeProgrammeId: true });
     const query = [
       contextQuery,
       domain.id === "D078" && savedD078 ? `d078_selection=${encodeURIComponent(JSON.stringify(savedD078))}` : "",
+      domain.id === "D078" && routeIds.current.length ? `snapshot_id=${encodeURIComponent(routeIds.current.at(-1)!)}` : "",
       domain.id === "D078" && savedD078Stacks ? `d078_route_stacks=${encodeURIComponent(serializeD078RouteStacks(savedD078Stacks))}` : "",
     ]
       .filter(Boolean).join("&");
     router.push(`${exploreNav.base}/domain/${domain.id}${query ? `?${query}` : ""}` as never);
   };
+  const viewDomain = (domain: DomainV2) => {
+    const runtime = peekD078Runtime();
+    if (runtime || domain.id !== "D078" || !hasSavedD078Route) {
+      stopWaiting();
+      openDomain(domain, runtime);
+      return;
+    }
+    // Web only: the saved route cannot be checked until the D078 data arrives.
+    if (waitingAtPath.current === pathname) return;
+    waitingAtPath.current = pathname;
+    setNotice(OPENING_SAVED_ROUTE);
+    loadD078Runtime().then(
+      (loaded) => {
+        if (waitingAtPath.current !== pathname) return;
+        waitingAtPath.current = null;
+        setNotice(null);
+        openDomain(domain, loaded);
+      },
+      () => {
+        if (waitingAtPath.current !== pathname) return;
+        waitingAtPath.current = null;
+        setNotice("We couldn’t load your Social Sciences route. Check your connection, then try again or reload the page.");
+      },
+    );
+  };
   const primaryDomainId = String(path.domains?.find((entry) => entry.intent === "primary")?.id ?? path.domains?.[0]?.id ?? "");
-  const selectedDomains = domains.filter((domain) => selectedDomainIds.has(domain.id));
-  const selectedSubgroups = selectedDomains.flatMap((domain) => studentDomainAreas(domain).filter((subgroup) => selectedSubgroupIds.has(subgroup.id)).map((subgroup) => ({ domain, subgroup })));
+  const selectionsOf = (of: GuidanceReportPath["path"]) => {
+    const has = (entries: { id?: unknown }[] | undefined, id: string) => (entries ?? []).some((entry) => String(entry.id ?? "") === id);
+    const selectedDomains = domains.filter((domain) => has(of.domains, domain.id));
+    const selectedSubgroups = selectedDomains.flatMap((domain) => studentDomainAreas(domain).filter((subgroup) => has(of.subgroups, subgroup.id)).map((subgroup) => ({ domain, subgroup })));
+    return { selectedDomains, selectedSubgroups, selectedRoleSelections: currentAreaRoleSelections(of.roles ?? [], domains) };
+  };
+  const { selectedDomains, selectedSubgroups } = selectionsOf(path);
   const directRoleDomains = selectedDomains.filter((domain) => domain.id !== "D078" && domain.roles.some((role) =>
     role.guidanceAvailable !== false && (domain.id === "D078" ? !(role.areaIds?.length) : !role.subgroupId)
   ));
@@ -308,7 +454,8 @@ export default function GuidedFieldSelectionScreen() {
    * stack; the tray may still show area names as advisory options at the
    * domain stop point.
    */
-  const guidedPlan = useMemo(() => {
+  const planFor = (path: GuidanceReportPath["path"], roleDetails: Record<string, DomainRoleV2>) => {
+    const { selectedDomains, selectedSubgroups, selectedRoleSelections } = selectionsOf(path);
     const contextItems = [
       ...selectedDomains.flatMap((domain) => domain.contextItems ?? []),
       ...selectedSubgroups.flatMap(({ subgroup }) => subgroup.contextItems ?? []),
@@ -380,7 +527,9 @@ export default function GuidedFieldSelectionScreen() {
         return source ? [[candidate.id, source] as const] : [];
       })),
     };
-  }, [path.learningFocus, path.learningPlanOrderByRoute, path.learningPlanRemovedIdsByRoute, path.programme, path.roles, programmeId, roleDetails, selectedDomains, selectedRoleSelections, selectedSubgroups]);
+  };
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- planFor reads only these
+  const guidedPlan = useMemo(() => planFor(path, roleDetails), [path, domains, programmeId, roleDetails]);
 
   const analyticsRouteLabel = (routeKey: string) => {
     const route = guidedPlan.routeLabels[routeKey];
@@ -612,20 +761,25 @@ export default function GuidedFieldSelectionScreen() {
     setNotice("Updated the order for this route. Prerequisites remain first.");
   };
 
-  const persist = async (nextPath: GuidanceReportPath["path"], options: { completeSnapshot?: boolean } = {}) => {
-    const sequence = ++saveSequence.current;
-    setSaving(true);
-    setNotice(options.completeSnapshot ? "Saving your guidance route to My World…" : null);
-    const stackByRoute = new Map(
-      guidedPlan.stackSet.stacks.map((stack) => [learningPlanRouteKey(stack.route), stack]),
-    );
-    // Persist only the same approved, route-matched items that the tray can
-    // actually display. A stale or newly unapproved focus record must not be
-    // copied into a saved report merely because it was present in an older
-    // resume payload.
-    const approvedFocusIds = new Set(guidedPlan.stackSet.stacks.flatMap((stack) => stack.selectedIds));
-    const sanitizedFocus = (nextPath.learningFocus ?? []).filter((entry) => approvedFocusIds.has(learningFocusId(entry)));
-    const approvedRouteSelections = guidedPlan.routeSelections.map((selection) => {
+  /** The plan for exactly these choices, which can include some from another device. */
+  const planOf = async (saving: GuidanceReportPath["path"]) => {
+    const details = { ...roleDetails };
+    await Promise.all(currentAreaRoleSelections(saving.roles ?? [], domains).map(async (entry) => {
+      const id = String(entry.id ?? "");
+      if (!id || details[id]) return;
+      const loaded = await careerData.getRoleV2ForStudent(id, programmeId, entry.subgroupId ? String(entry.subgroupId) : undefined).catch(() => null);
+      if (loaded?.status === "real" && loaded.data) details[id] = loaded.data;
+    }));
+    return planFor(saving, details);
+  };
+  const planOfRef = useRef(planOf);
+  planOfRef.current = planOf;
+
+  /** The route as it is saved: what the tray shows, with the choices it belongs to. */
+  const routeToSave = async (nextPath: GuidanceReportPath["path"], previous: Snapshot | null | undefined, kept: boolean): Promise<Snapshot | null | undefined> => {
+    const plan = await planOfRef.current(nextPath);
+    const stackByRoute = new Map(plan.stackSet.stacks.map((stack) => [learningPlanRouteKey(stack.route), stack]));
+    const selections = plan.routeSelections.map((selection) => {
       const key = learningPlanRouteKey(selection.route);
       const stack = stackByRoute.get(key);
       return {
@@ -635,124 +789,204 @@ export default function GuidedFieldSelectionScreen() {
         removedIds: nextPath.learningPlanRemovedIdsByRoute?.[key] ?? selection.removedIds ?? [],
       };
     });
-    const snapshotId = `guided-${programmeId ?? "route"}-${Date.now()}`;
-    const reportSnapshot = approvedRouteSelections.length
-      ? createLearningPlanReportSnapshot({
+    const takenAway = (id: string, from?: GuidanceReportPath["path"]) => domains.some((domain) => domain.id === id)
+      && !(nextPath.domains ?? []).some((entry) => String(entry.id ?? "") === id)
+      && (!from || (from.domains ?? []).some((entry) => String(entry.id ?? "") === id));
+    // Without its last field the route is empty. Any other time there is nothing here to put in place of the stored one.
+    // The field can be one whose save seemed to fail, so those count too, also when this device's copy has no route yet.
+    const emptied = previous
+      ? !nextPath.domains?.length && [baseRef.current, ...unsureRef.current].some((path) => path.domains?.length)
+      : unsureRef.current.some((path) => domains.some((domain) => takenAway(domain.id, path)));
+    // The account can also have fields this page does not list. Their part stays, without the fields taken away here.
+    const stacks = (Array.isArray(previous?.stacks) ? previous.stacks : []) as LearningPlanSnapshot[];
+    const left = stacks.filter((stack) => !takenAway(String(stack.route?.domainId ?? "")));
+    if (!selections.length && !emptied && left.length === stacks.length) return previous;
+    const warnings = multiRouteWarnings(left.flatMap((stack) => (stack.route ? [stack.route] : [])));
+    const now = new Date().toISOString();
+    const snapshotId = newSnapshotId(`guided-${programmeId ?? "route"}`);
+    // The Social Sciences pages keep their part of the route here.
+    const { d078, others } = splitD078Part(previous);
+    return markKept({
+      ...(!selections.length && !emptied ? { ...others, snapshotId, createdAt: now, updatedAt: now, stacks: left.map((stack) => ({ ...stack, routeWarnings: warnings })), routeWarnings: warnings } : createLearningPlanReportSnapshot({
         snapshotId,
-        selections: approvedRouteSelections,
+        selections,
         ordersByRoute: nextPath.learningPlanOrderByRoute,
-        items: guidedPlan.candidates,
+        items: plan.candidates,
         dataVersion: "guided-experience-d078-v1",
-      }) as unknown as Record<string, unknown>
-      : undefined;
-    const reportWithContext = reportSnapshot ? {
-      ...reportSnapshot,
+      })),
+      ...(isD078Snapshot(previous) && !droppedD078(nextPath) ? d078 : {}),
       reportPathContext: {
         academicContext: nextPath.academicContext,
         subjects: nextPath.subjects,
         programme: nextPath.programme,
         programmes: nextPath.programmes,
-        university: nextPath.university,
+        university: nextPath.university ?? null, // none is said too: see own_context in guidance_path.py
         requirements: nextPath.requirements,
+        universityRequirements: nextPath.universityRequirements,
         subjectMatch: nextPath.subjectMatch,
         domains: nextPath.domains,
         subgroups: nextPath.subgroups,
         roles: nextPath.roles,
-        learningFocus: sanitizedFocus,
+        learningFocus: nextPath.learningFocus,
         learningPlanRemovedIds: nextPath.learningPlanRemovedIds,
         learningPlanRemovedIdsByRoute: nextPath.learningPlanRemovedIdsByRoute,
         learningPlanOrderByRoute: nextPath.learningPlanOrderByRoute,
         notes: nextPath.notes,
       },
-    } : undefined;
-    const history = Array.isArray(nextPath.learningPlanSnapshots) ? nextPath.learningPlanSnapshots : [];
-    const pathWithPlan = reportWithContext
-      ? {
-        ...nextPath,
-        learningFocus: sanitizedFocus,
-        // The latest editable draft is always available for resuming. Only an
-        // explicit Review completion creates an immutable report-history row.
-        learningPlanSnapshot: reportWithContext,
-        ...(options.completeSnapshot ? {
-          learningPlanSnapshots: [...history.filter((entry) => entry.snapshotId !== snapshotId), reportWithContext].slice(-20),
-        } : {}),
-      }
-      : nextPath;
-    pathRef.current = pathWithPlan;
-    setPath(pathWithPlan);
-    // Serialize draft writes so an older network response cannot overwrite a
-    // newer multi-selection made immediately afterwards.
-    saveQueue.current = saveQueue.current.catch(() => undefined).then(async () => {
-      try {
-      if (targetStudentId) {
-        // Checked against THIS screen's user when the write runs; the exact
-        // checked token is sent. Another account's token sends nothing.
-        const headers = await checkedWriteHeaders(user?.id);
-        await (headers
-          ? provisioningData.saveGuidancePath(targetStudentId, pathWithPlan as Record<string, unknown>, headers)
-          : provisioningData.saveGuidancePath(targetStudentId, pathWithPlan as Record<string, unknown>));
-        if (sequence === saveSequence.current) setNotice("Saved to this student’s guidance path.");
-      } else if (sessionOnlyGuidance) {
-        if (sequence === saveSequence.current) setNotice("Held for this guidance session.");
-      } else {
-        const headers = await checkedWriteHeaders(user?.id);
-        const saveInput = { source: "explore" as const, path: pathWithPlan };
-        const saved = await (headers
-          ? careerData.saveGuidancePath(saveInput, headers)
-          : careerData.saveGuidancePath(saveInput));
-        if (sequence !== saveSequence.current) return;
-        setNotice(saved.status === "real" ? "Saved to My World." : saved.meta?.notice ?? "Your choices are held here until you sign in.");
-      }
-    } catch (error) {
-      if (sequence === saveSequence.current) setNotice(error instanceof SessionChangedError
-        ? FINISH_ERROR_SESSION_CHANGED
-        : targetStudentId ? "Could not save this student’s guidance yet." : "Your choices are held here until saving is available.");
-    } finally {
-      if (sequence === saveSequence.current) setSaving(false);
-      }
-    });
+    } as Snapshot, kept);
   };
+  const hasD078 = (value: GuidanceReportPath["path"]) => (value.domains ?? []).some((entry) => String(entry.id ?? "") === "D078");
+  const droppedD078 = (nextPath: GuidanceReportPath["path"]) => hasD078(baseRef.current) && !hasD078(nextPath);
 
-  // Commit the visible draft first, then write it in the background. Selection
-  // never waits for the request and never shows a blocking spinner.
-  const persistQuietly = (nextPath: GuidanceReportPath["path"]) => {
+  /**
+   * Show the choices first, then save them in the background. `quiet`: a choice
+   * on the page, which never shows a spinner. `kept`: Complete review, which also
+   * adds a version to My World.
+   */
+  const save = (nextPath: GuidanceReportPath["path"], options: { quiet?: boolean; kept?: boolean; replacing?: unknown } = {}) => {
+    const { quiet = false, kept = false } = options;
     const sequence = ++saveSequence.current;
+    const isLatest = () => sequence === saveSequence.current;
+    const madeOn = shownRef.current;
+    const stillCurrent = beginChoice();
+    setRetrySave(null);
+    if (!quiet) {
+      setSaving(true);
+      setNotice(kept ? "Saving your guidance route to My World…" : null);
+      // Save only the items the tray can show: one that is no longer approved
+      // must not reach a report because it was in an older draft.
+      const shownIds = new Set(guidedPlan.stackSet.stacks.flatMap((stack) => stack.selectedIds));
+      if (guidedPlan.routeSelections.length) {
+        const focus = nextPath.learningFocus ?? [];
+        focus.filter((entry) => !shownIds.has(learningFocusId(entry))).forEach((entry) => notOfferedRef.current.add(focusKey(entry)));
+        nextPath = { ...nextPath, learningFocus: focus.filter((entry) => shownIds.has(learningFocusId(entry))) };
+      }
+    }
+    // It was about the choices before this one.
+    if (quiet) setNotice((current) => (current === SAVED_TO_MY_WORLD || current === SAVED_FOR_STUDENT ? null : current));
     pathRef.current = nextPath;
     setPath(nextPath);
-    saveQueue.current = saveQueue.current.catch(() => undefined).then(async () => {
+    // A review that is not saved is not complete: printing would give the older route.
+    const reviewStays = () => {
+      if (!kept) return;
+      pathRef.current = { ...nextPath, resume: { ...(nextPath.resume ?? {}), status: "in_progress" } };
+      setPath(pathRef.current);
+    };
+    const saveDidNotGo = (message: string) => {
+      saveNotice.current = message;
+      setNotice(message);
+    };
+    const failed = (message: string, canRetry = true) => {
+      // Only the step was not saved, or the choice was taken back before a save of it could arrive.
+      if (!kept && nothingUnsaved(nextPath)) return forgetFailedSave();
+      reviewStays();
+      saveDidNotGo(message);
+      const review = kept && nothingUnsaved(nextPath);
+      if (!canRetry) setRetrySave({ review });
+      else if (user && user.auth_provider !== "guest") setRetrySave({ run: () => save(nextPath, options), review });
+    };
+    // Without a choice on the page there is none to call saved.
+    const chosen = (saved: GuidanceReportPath["path"], message: string) => (kept || selectionsOf(saved).selectedDomains.length ? message : null);
+    // One at a time, so an older save cannot follow a newer one.
+    const before = saveQueue.current.catch(() => undefined);
+    const isChoice = quiet || kept || !nothingUnsaved(nextPath);
+    saveQueue.current = whileChoosing(isChoice && !targetStudentId && !sessionOnlyGuidance, () => before.then(async () => {
       try {
-        if (targetStudentId) {
-          const headers = await checkedWriteHeaders(user?.id);
-          await (headers
-            ? provisioningData.saveGuidancePath(targetStudentId, nextPath as Record<string, unknown>, headers)
-            : provisioningData.saveGuidancePath(targetStudentId, nextPath as Record<string, unknown>));
-        } else if (!sessionOnlyGuidance) {
-          const headers = await checkedWriteHeaders(user?.id);
-          const saveInput = { source: "explore" as const, path: nextPath };
-          const saved = await (headers
-            ? careerData.saveGuidancePath(saveInput, headers)
-            : careerData.saveGuidancePath(saveInput));
-          if (sequence === saveSequence.current && saved.status !== "real") {
-            setNotice("Held on this device. It will save when you are online.");
+        if (sessionOnlyGuidance) {
+          if (isLatest()) setNotice(chosen(nextPath, "Held for this guidance session."));
+          return;
+        }
+        if (!targetStudentId && !(await stillCurrent())) return;
+        let replaces: Snapshot | null = null;
+        let sentNow = false;
+        const result = await changeGuidancePath({
+          userId: user?.id,
+          studentId: targetStudentId,
+          notAChoice: !isChoice,
+          edit: async (stored) => {
+            replaces = kept ? versionToReplace(stored) : null;
+            if (replaces && replaces.snapshotId !== options.replacing) return null;
+            // A save that failed can still have arrived, so what was changed since each of those counts too.
+            const merged = [...unsureRef.current, baseRef.current].reduce((path, base) => withPageChanges(path, base, nextPath), stored);
+            // Another page may have saved this route since, unless an older version is open here.
+            const opened = nextPath.learningPlanSnapshot;
+            const previous = opened?.snapshotId === baseRef.current.learningPlanSnapshot?.snapshotId ? merged.learningPlanSnapshot : opened;
+            const route = await routeToSave(merged, previous, kept);
+            const continues = droppedD078(nextPath) ? [] : [...routeIds.current];
+            if (route && route !== previous) routeIds.current = [...routeIds.current, String(route.snapshotId)];
+            if (shownRef.current === madeOn && unsureRef.current.at(-1) !== nextPath) {
+              sentNow = true;
+              unsureRef.current = [...unsureRef.current, nextPath];
+              knownRef.current = [...knownRef.current, nextPath];
+            }
+            return {
+              continues,
+              path: {
+                ...merged,
+                ...(route === undefined ? {} : { learningPlanSnapshot: route }),
+                ...(kept && route ? { learningPlanSnapshots: [...(merged.learningPlanSnapshots ?? []), route] } : {}),
+              },
+            };
+          },
+        });
+        if (shownRef.current !== madeOn) return; // the page has another path now
+        if (result.status === "saved" || result.status === "pending") {
+          baseRef.current = isLatest() ? result.path : nextPath;
+          unsureRef.current = [];
+          if (isLatest()) {
+            pathRef.current = result.path;
+            setPath(result.path);
+            const routeId = result.path.learningPlanSnapshot?.snapshotId;
+            if (typeof routeId === "string" && !routeIds.current.includes(routeId)) routeIds.current.push(routeId);
           }
-        } else if (sequence === saveSequence.current) {
-          setNotice("Held on this device. It will save when you are online.");
+          if (result.status === "saved") settled(baseRef.current);
+          else heldRef.current = nextPath;
+          if (result.cleared) setCleared(result.cleared);
+        } else if (result.status === "failed" && result.refused && sentNow) {
+          unsureRef.current = unsureRef.current.filter((sent) => sent !== nextPath);
+          knownRef.current = knownRef.current.filter((sent) => sent !== nextPath);
+        }
+        if (!isLatest()) return;
+        if (result.status === "saved") {
+          saveWaits(null);
+          forgetFailedSave();
+          if (!quiet) setNotice(chosen(result.path, targetStudentId ? SAVED_FOR_STUDENT : SAVED_TO_MY_WORLD));
+        } else if (result.status === "pending") {
+          const said = (!quiet && result.notice) || HELD_ON_DEVICE;
+          if (!kept && !heldBefore.current && nothingUnsaved(nextPath)) forgetFailedSave();
+          else saveDidNotGo(said);
+          saveWaits({ said, then: quiet ? null : chosen(result.path, SAVED_TO_MY_WORLD) });
+        } else if (result.status === "failed") {
+          failed(result.notice, result.notice !== SEAT_REFUSED);
+        } else if (replaces) {
+          const version = replaces as Snapshot;
+          reviewStays();
+          setNotice(null);
+          setReplacing({ version, run: () => save(nextPath, { ...options, replacing: version.snapshotId }) });
         }
       } catch (error) {
-        if (sequence === saveSequence.current) setNotice(error instanceof SessionChangedError ? FINISH_ERROR_SESSION_CHANGED : "Held on this device. It will save when you are online.");
+        if (!isLatest()) return;
+        if (error instanceof SessionChangedError) saveDidNotGo(FINISH_ERROR_SESSION_CHANGED);
+        else failed(targetStudentId ? "Could not save this student’s guidance yet." : "Could not save your choices. Try again.");
+      } finally {
+        if (isLatest()) setSaving(false);
       }
-    });
+    }));
   };
 
   const updateDraft = (nextPath: GuidanceReportPath["path"]) => {
-    persistQuietly(nextPath);
-    setTrayMode("compact");
+    save(nextPath, { quiet: true });
+    // On a phone an open plan covers the choices, so only the learner opens it.
+    setTrayMode(width < 768 ? "icon" : "compact");
   };
 
   const updateStep = (next: Step) => {
     setStep(next);
     const currentPath = pathRef.current;
-    void persist({ ...currentPath, resume: { ...(currentPath.resume ?? {}), stage: next, status: "in_progress" } });
+    // Looking through an older route, or one for another programme, is not a
+    // choice: saving here would put it in the place of the current one.
+    if (currentPath === shownRef.current && currentPath.learningPlanSnapshot?.snapshotId !== baseRef.current.learningPlanSnapshot?.snapshotId) return;
+    save({ ...currentPath, resume: { ...(currentPath.resume ?? {}), stage: next, status: "in_progress" } });
   };
 
   const toggleDomain = (domain: DomainV2) => {
@@ -811,7 +1045,7 @@ export default function GuidedFieldSelectionScreen() {
       intent: entry.intent ?? (index === 0 ? "primary" as const : "secondary" as const),
       sequence: index + 1,
     }));
-    if (selected && !normalizedDomains.some((entry) => entry.intent === "primary")) {
+    if (selected && normalizedDomains.length && !normalizedDomains.some((entry) => entry.intent === "primary")) {
       normalizedDomains[0] = { ...normalizedDomains[0], intent: "primary" };
     }
     const removedSubgroups = selected ? (currentPath.subgroups ?? []).filter((entry) => String(entry.domainId ?? "") !== domain.id) : currentPath.subgroups ?? [];
@@ -933,11 +1167,11 @@ export default function GuidedFieldSelectionScreen() {
       return;
     }
     const currentPath = pathRef.current;
-    void persist({
+    save({
       ...currentPath,
       roles: currentAreaRoleSelections(currentPath.roles ?? [], domains),
       resume: { ...(currentPath.resume ?? {}), stage: "review", status: "complete" },
-    }, { completeSnapshot: true });
+    }, { kept: true });
   };
 
   const printLearningPlan = () => {
@@ -988,10 +1222,16 @@ export default function GuidedFieldSelectionScreen() {
     });
   };
 
-  const learningTray = guidedPlan.stackSet.stacks.length ? <GuidedLearningTray
+  const unsaved = Boolean(retrySave);
+  // The line above the steps already says it.
+  const shownNotice = setAside && notice === PATH_SET_ASIDE_NOTICE ? null : notice;
+  const trayStatus = trayStatusMessage(shownNotice);
+  // Without a choice on the page there is a plan only to say that taking one away is not saved.
+  const learningTray = guidedPlan.stackSet.stacks.length || (state.status === "real" && unsaved && !retrySave?.review) ? <GuidedLearningTray
     stackSet={guidedPlan.stackSet}
     initialMode={trayMode}
     dropKey={guidedPlan.selectedIds.join("|")}
+    closedLabel={unsaved ? "Not saved yet" : undefined}
     pendingDropLabel={guidedPlan.selectedIds.length ? "Updated learning plan" : null}
     routeLabels={guidedPlan.routeLabels}
     advisoryAreaLabels={guidedPlan.advisoryAreaLabels}
@@ -1004,11 +1244,10 @@ export default function GuidedFieldSelectionScreen() {
     onShare={reviewComplete && !saving ? shareLearningPlan : undefined}
     onDismiss={persistentDock?.dismiss}
     // The session-changed alert is announced once, by the page (or Review step).
-    statusMessage={trayStatusMessage(notice)}
+    statusMessage={trayStatus}
   /> : null;
   const learningTrayRef = useRef(learningTray);
   learningTrayRef.current = learningTray;
-  const renderLearningTray = useCallback(() => <View style={styles.learningPlanDock}>{learningTrayRef.current}</View>, []);
   const trayActivationKey = [
     programmeId ?? "no-programme",
     [...selectedDomainIds].sort().join(","),
@@ -1016,10 +1255,27 @@ export default function GuidedFieldSelectionScreen() {
     [...selectedRoleIds].sort().join(","),
     guidedPlan.selectedIds.join(","),
   ].join("|");
+  // The dock draws the tray again only when it is given a new function.
+  const renderLearningTray = useCallback(
+    () => learningTrayRef.current ? <View pointerEvents="box-none" style={styles.learningPlanDock}>{learningTrayRef.current}</View> : null,
+    [unsaved, trayStatus, trayActivationKey, Boolean(learningTray)],
+  );
+  const docked = useRef<{ render: typeof renderLearningTray; plan: boolean } | null>(null);
+  const ownPathname = useRef(pathname);
+  const inFront = pathname === ownPathname.current;
+  const loading = state.status === "pending";
   useLayoutEffect(() => {
-    if (!persistentDock || !learningTray) return;
+    const last = docked.current;
+    const replaced = Boolean(last && persistentDock && !persistentDock.holds(last.render));
+    // Another page's tray stays there after Back until this page puts its own in its place.
+    if (!persistentDock || (last?.render === renderLearningTray && !replaced)) return;
+    // Without a choice on the page, only take down the tray it put there.
+    if (!learningTray && (!last || loading || (!last.plan && replaced))) return;
+    // Another page is in front and has put its own tray there: wait until this one is in front again.
+    if (replaced && !inFront) return;
+    docked.current = { render: renderLearningTray, plan: Boolean(learningTray) };
     persistentDock.register(renderLearningTray, `guided-field:${trayActivationKey}`);
-  }, [persistentDock?.register, renderLearningTray, trayActivationKey, Boolean(learningTray)]);
+  }, [persistentDock?.register, renderLearningTray, trayActivationKey, Boolean(learningTray), loading, inFront]);
 
   return (
     <DetailScaffold
@@ -1037,8 +1293,14 @@ export default function GuidedFieldSelectionScreen() {
         <View style={styles.body}>
            <Text style={[styles.lead, { color: colors.textRole.secondary }]}>Start with the domains connected to your programme. Choose one primary route; add a secondary domain only when you want to compare or plan a pivot. Ticks change your selections on this screen. Your route is saved when you continue or complete Review.</Text>
            <RouteLine variant="spine" stations={showSubgroupStep ? [{ state: displayedStep === "domains" ? "you" : "bridge", label: "Domains" }, { state: displayedStep === "subgroups" ? "you" : displayedStep === "domains" ? "target" : "bridge", label: "Areas" }, { state: displayedStep === "roles" ? "you" : displayedStep === "review" ? "bridge" : "target", label: "Roles" }, { state: displayedStep === "review" ? "you" : "target", label: "Review" }] : [{ state: displayedStep === "domains" ? "you" : "bridge", label: "Domains" }, { state: displayedStep === "roles" ? "you" : displayedStep === "review" ? "bridge" : "target", label: "Roles" }, { state: displayedStep === "review" ? "you" : "target", label: "Review" }]} edges={showSubgroupStep ? ["solid", "dashed", "dashed"] : ["solid", "dashed"]} style={styles.route} />
-           <View style={styles.steps}>{visibleSteps.map((name, index) => <TouchableOpacity key={name} accessibilityRole="button" accessibilityState={{ selected: displayedStep === name }} onPress={() => index === 0 || selectedDomainIds.size > 0 ? updateStep(name) : undefined} style={[styles.step, { borderColor: displayedStep === name ? colors.accentRole.action : colors.borderRole.subtle, backgroundColor: displayedStep === name ? colors.surface.subtle : colors.surface.raised }]}><Text style={[styles.stepNumber, { color: colors.accentRole.action }]}>{index + 1}</Text><Text style={[styles.stepText, { color: colors.textRole.primary }]}>{name === "domains" ? "Domains" : name === "subgroups" ? "Areas" : name === "roles" ? "Roles" : "Review"}</Text></TouchableOpacity>)}</View>
+           <View style={styles.steps}>{visibleSteps.map((name, index) => <TouchableOpacity key={name} accessibilityRole="button" {...a11yToggle(displayedStep === name)} onPress={() => index === 0 || selectedDomainIds.size > 0 ? updateStep(name) : undefined} style={[styles.step, { borderColor: displayedStep === name ? colors.accentRole.action : colors.borderRole.subtle, backgroundColor: displayedStep === name ? colors.surface.subtle : colors.surface.raised }]}><Text style={[styles.stepNumber, { color: colors.accentRole.action }]}>{index + 1}</Text><Text style={[styles.stepText, { color: colors.textRole.primary }]}>{name === "domains" ? "Domains" : name === "subgroups" ? "Areas" : name === "roles" ? "Roles" : "Review"}</Text></TouchableOpacity>)}</View>
            {!persistentDock ? learningTray : null}
+           {cleared ? <Text accessibilityLiveRegion="polite" style={[styles.notice, { color: colors.textRole.primary }]}>{cleared}</Text> : null}
+           {setAside ? <Text accessibilityLiveRegion="polite" style={[styles.notice, { color: colors.textRole.primary }]}>{PATH_SET_ASIDE_NOTICE}</Text> : null}
+           {retrySave?.run ? <>
+             <Text accessibilityLiveRegion="polite" style={[styles.notice, { color: colors.textRole.primary }]}>{retrySave.review ? "Your review is not saved yet." : "Your last choices are not saved yet."}</Text>
+             <RouteButton label="Try again" accessibilityLabel="Try saving your choices again" variant="secondary" onPress={retrySave.run} />
+           </> : null}
            <LearningPlanShareSheet
              visible={shareSheetVisible}
              input={shareInput}
@@ -1049,12 +1311,17 @@ export default function GuidedFieldSelectionScreen() {
             {displayedStep === "domains" ? <DomainStepRefined colors={colors} domains={domains} selected={selectedDomainIds} primaryId={primaryDomainId} onToggle={toggleDomain} onSetPrimary={setPrimaryDomain} onView={viewDomain} onNext={() => updateStep(showSubgroupStep ? "subgroups" : "roles")} onBack={() => { if (router.canGoBack()) router.back(); else router.replace("/(tabs)/explore" as never); }} nextLabel={showSubgroupStep ? "Review areas" : "Choose roles"} /> : null}
            {displayedStep === "subgroups" ? <SubgroupStepRefined colors={colors} domains={selectedDomains} primaryId={primaryDomainId} selected={selectedSubgroupIds} onToggle={toggleSubgroup} onView={(domain, subgroup) => exploreNav.subgroup(router, domain.id, subgroup.id, { ...guidanceContext, focused: true })} onNext={() => updateStep("roles")} onBack={() => updateStep("domains")} /> : null}
              {displayedStep === "roles" ? <RoleStepRefined colors={colors} entries={roleEntries} selected={selectedRoleIds} onToggle={toggleRole} onView={(role, areaId) => exploreNav.role(router, role.key, { ...guidanceContext, ...(areaId ? { areaId } : {}), focused: true })} onNext={() => updateStep("review")} onBack={() => updateStep(showSubgroupStep ? "subgroups" : "domains")} /> : null}
-            {displayedStep === "review" ? <ReviewStep colors={colors} domains={selectedDomains} primaryId={primaryDomainId} programmeName={String((path.programme as Snapshot | undefined)?.name ?? "")} universityName={String((path.university as Snapshot | undefined)?.name ?? "")} subgroups={selectedSubgroups} roles={selectedRoleSelections} saving={saving} notice={notice} reviewComplete={reviewComplete} canComplete={reportContextReady} onComplete={completeReview} onBack={() => updateStep("roles")} /> : null}
-           {displayedStep !== "review" && notice
-            ? (isSessionChangedMessage(notice)
-              ? <SessionChangedAlert message={notice} />
-              : <Text style={[styles.notice, { color: colors.textRole.muted }]}>{notice}</Text>)
+            {displayedStep === "review" ? <ReviewStep colors={colors} domains={selectedDomains} primaryId={primaryDomainId} programmeName={String((path.programme as Snapshot | undefined)?.name ?? "")} universityName={String((path.university as Snapshot | undefined)?.name ?? "")} subgroups={selectedSubgroups} roles={selectedRoleSelections} saving={saving} notice={shownNotice} reviewComplete={reviewComplete} canComplete={reportContextReady} onComplete={completeReview} onBack={() => updateStep("roles")} /> : null}
+           {displayedStep !== "review" && shownNotice
+            ? (isSessionChangedMessage(shownNotice)
+              ? <SessionChangedAlert message={shownNotice} />
+              : <Text style={[styles.notice, { color: colors.textRole.muted }]}>{shownNotice}</Text>)
             : null}
+          <ReplaceVersionPrompt
+            version={replacing?.version ?? null}
+            onCancel={() => { setReplacing(null); setNotice("Review not completed. Nothing was replaced."); }}
+            onReplace={() => { const again = replacing; setReplacing(null); again?.run(); }}
+          />
           {saving ? <ActivityIndicator size="small" color={colors.accentRole.action} /> : null}
         </View>
       )}
@@ -1088,7 +1355,7 @@ function DomainStepRefined({ colors, domains, selected, primaryId, onToggle, onS
     <Text style={[styles.copy, { color: colors.textRole.secondary }]}>Open a domain to understand what it covers. Choose one primary route for active guidance, then add secondary domains if you want to compare or plan a future pivot.</Text>
     {primaryId && selected.has(primaryId) && domains.find((domain) => domain.id === primaryId)?.programmeMatchType === "direct" ? <Text style={[styles.copy, { color: colors.textRole.secondary }]}>Your programme has a close connection to this domain. Read the domain details to see what it covers and what you may want to build next.</Text> : null}
     {groups.map((group) => <View key={group.label} style={styles.group}><Text style={[styles.groupTitle, { color: colors.textRole.primary }]}>{group.label}</Text>{group.items.map((domain) => <View key={domain.id} style={[styles.card, { borderColor: selected.has(domain.id) ? colors.accentRole.action : colors.borderRole.subtle, backgroundColor: selected.has(domain.id) ? colors.surface.subtle : colors.surface.raised }]}>
-      <View style={styles.cardText}><View style={styles.cardHeading}><Text style={[styles.cardTitle, { color: colors.textRole.primary }, CompassFonts.bodySemibold]}>{domain.name}</Text><Text style={[styles.relation, { color: colors.textRole.muted }]}>{relationLabel(domain.programmeMatchType)}</Text></View><Text style={[styles.cardBody, { color: colors.textRole.secondary }]}>{studentSummary({ shortIntro: domain.studentOrientation?.shortIntro, short_intro: domain.studentOrientation?.short_intro, whatPeopleDo: domain.studentOrientation?.whatPeopleDo, what_people_do: domain.studentOrientation?.what_people_do, whatItStudies: domain.studentOrientation?.whatItStudies, what_it_studies: domain.studentOrientation?.what_it_studies, description: domain.description, fallback: "A student-friendly summary is not available yet." })}</Text>{domain.programmeConnection?.explanation ? <Text style={[styles.copy, { color: colors.textRole.muted }]}>Programme connection: {domain.programmeConnection.explanation}</Text> : null}<EvidenceSummary colors={colors} evidence={domain.guidanceEvidence} /><View style={styles.cardActions}><TouchableOpacity onPress={() => onView(domain)}><Text style={[styles.link, { color: colors.accentRole.action }]}>View domain</Text></TouchableOpacity><TouchableOpacity onPress={() => onToggle(domain)}><Text style={[styles.link, { color: colors.accentRole.action }]}>{selected.has(domain.id) ? "Remove" : "Add secondary"}</Text></TouchableOpacity>{selected.has(domain.id) && primaryId !== domain.id ? <TouchableOpacity onPress={() => onSetPrimary(domain)}><Text style={[styles.link, { color: colors.accentRole.action }]}>Make primary</Text></TouchableOpacity> : null}{primaryId === domain.id ? <Text style={[styles.primaryLabel, { color: colors.accentRole.action }]}>Primary route</Text> : null}</View></View><Feather name={selected.has(domain.id) ? "check" : "circle"} size={18} color={colors.accentRole.action} />
+      <View style={styles.cardText}><View style={styles.cardHeading}><Text style={[styles.cardTitle, { color: colors.textRole.primary }, CompassFonts.bodySemibold]}>{domain.name}</Text><Text style={[styles.relation, { color: colors.textRole.muted }]}>{relationLabel(domain.programmeMatchType)}</Text></View><Text style={[styles.cardBody, { color: colors.textRole.secondary }]}>{studentSummary({ shortIntro: domain.studentOrientation?.shortIntro, short_intro: domain.studentOrientation?.short_intro, whatPeopleDo: domain.studentOrientation?.whatPeopleDo, what_people_do: domain.studentOrientation?.what_people_do, whatItStudies: domain.studentOrientation?.whatItStudies, what_it_studies: domain.studentOrientation?.what_it_studies, description: domain.description, fallback: "A student-friendly summary is not available yet." })}</Text>{domain.programmeConnection?.explanation ? <Text style={[styles.copy, { color: colors.textRole.muted }]}>Programme connection: {domain.programmeConnection.explanation}</Text> : null}<EvidenceSummary colors={colors} evidence={domain.guidanceEvidence} /><View style={styles.cardActions}><TouchableOpacity accessibilityRole="button" onPress={() => onView(domain)}><Text style={[styles.link, { color: colors.accentRole.action }]}>View domain</Text></TouchableOpacity><TouchableOpacity accessibilityRole="button" onPress={() => onToggle(domain)}><Text style={[styles.link, { color: colors.accentRole.action }]}>{selected.has(domain.id) ? "Remove" : "Add secondary"}</Text></TouchableOpacity>{selected.has(domain.id) && primaryId !== domain.id ? <TouchableOpacity accessibilityRole="button" onPress={() => onSetPrimary(domain)}><Text style={[styles.link, { color: colors.accentRole.action }]}>Make primary</Text></TouchableOpacity> : null}{primaryId === domain.id ? <Text style={[styles.primaryLabel, { color: colors.accentRole.action }]}>Primary route</Text> : null}</View></View><Feather name={selected.has(domain.id) ? "check" : "circle"} size={18} color={colors.accentRole.action} />
     </View>)}</View>)}
     <ActionRow colors={colors} onBack={onBack} onNext={onNext} nextLabel={nextLabel} disabled={!selected.size} />
   </View>;
@@ -1100,7 +1367,7 @@ function SubgroupStepRefined({ colors, domains, primaryId, selected, onToggle, o
     <Text style={[styles.copy, { color: colors.textRole.secondary }]}>Your domain foundation stays portable. These are the additional capabilities to build as you narrow into an area of work.</Text>
     {!selected.size ? <Text style={[styles.copy, { color: colors.textRole.muted }]}>You can continue without choosing an area. We will keep these areas as suggestions, and add area-specific learning only after you choose one.</Text> : null}
     {domains.map((domain) => <View key={domain.id} style={styles.group}><Text style={[styles.groupTitle, { color: colors.textRole.primary }]}>{domain.name} <Text style={[styles.relation, { color: colors.textRole.muted }]}>{domain.id === primaryId ? "· Primary route" : "· Secondary route"}</Text></Text>{domain.id !== primaryId && (domain.programmeMatchType === "functional" || domain.programmeMatchType === "adjacent") ? <Text style={[styles.copy, { color: colors.textRole.secondary }]}>{domain.programmeMatchType === "adjacent" ? "This is a possible direction outside your programme. Read the domain details to see what further learning may be needed." : "This domain uses some ideas from your programme in a different setting. Read the details to see the connection."}</Text> : null}{domain.subgroups.length ? domain.subgroups.map((subgroup) => <View key={subgroup.id} style={[styles.card, { borderColor: selected.has(subgroup.id) ? colors.accentRole.action : colors.borderRole.subtle, backgroundColor: selected.has(subgroup.id) ? colors.surface.subtle : colors.surface.raised }]}>
-        <View style={styles.cardText}><Text style={[styles.cardTitle, { color: colors.textRole.primary }, CompassFonts.bodySemibold]}>{subgroup.name}</Text><Text style={[styles.cardBody, { color: colors.textRole.secondary }]}>{studentSummary({ shortIntro: subgroup.studentOrientation?.shortIntro, short_intro: subgroup.studentOrientation?.short_intro, whatPeopleDo: subgroup.studentOrientation?.whatPeopleDo || subgroup.studentOrientation?.what_people_do || subgroup.whatPeopleDo, what_people_do: subgroup.studentOrientation?.what_people_do, whatItStudies: subgroup.studentOrientation?.whatItStudies, what_it_studies: subgroup.studentOrientation?.what_it_studies, description: subgroup.description, fallback: "A student-friendly summary is not available yet." })}</Text><EvidenceSummary colors={colors} evidence={subgroup.guidanceEvidence} /><View style={styles.cardActions}><TouchableOpacity onPress={() => onView(domain, subgroup)}><Text style={[styles.link, { color: colors.accentRole.action }]}>View area</Text></TouchableOpacity><TouchableOpacity onPress={() => onToggle(domain, subgroup)}><Text style={[styles.link, { color: colors.accentRole.action }]}>{selected.has(subgroup.id) ? "Remove" : "Select area"}</Text></TouchableOpacity></View></View><Feather name={selected.has(subgroup.id) ? "check" : "circle"} size={18} color={colors.accentRole.action} />
+        <View style={styles.cardText}><Text style={[styles.cardTitle, { color: colors.textRole.primary }, CompassFonts.bodySemibold]}>{subgroup.name}</Text><Text style={[styles.cardBody, { color: colors.textRole.secondary }]}>{studentSummary({ shortIntro: subgroup.studentOrientation?.shortIntro, short_intro: subgroup.studentOrientation?.short_intro, whatPeopleDo: subgroup.studentOrientation?.whatPeopleDo || subgroup.studentOrientation?.what_people_do || subgroup.whatPeopleDo, what_people_do: subgroup.studentOrientation?.what_people_do, whatItStudies: subgroup.studentOrientation?.whatItStudies, what_it_studies: subgroup.studentOrientation?.what_it_studies, description: subgroup.description, fallback: "A student-friendly summary is not available yet." })}</Text><EvidenceSummary colors={colors} evidence={subgroup.guidanceEvidence} /><View style={styles.cardActions}><TouchableOpacity accessibilityRole="button" onPress={() => onView(domain, subgroup)}><Text style={[styles.link, { color: colors.accentRole.action }]}>View area</Text></TouchableOpacity><TouchableOpacity accessibilityRole="button" onPress={() => onToggle(domain, subgroup)}><Text style={[styles.link, { color: colors.accentRole.action }]}>{selected.has(subgroup.id) ? "Remove" : "Select area"}</Text></TouchableOpacity></View></View><Feather name={selected.has(subgroup.id) ? "check" : "circle"} size={18} color={colors.accentRole.action} />
       </View>) : <Text style={[styles.copy, { color: colors.textRole.muted }]}>This domain does not use a separate area structure here, so we’ll take you directly to its roles.</Text>}</View>)}
     <ActionRow colors={colors} onBack={onBack} onNext={onNext} nextLabel="Choose roles" />
   </View>;
@@ -1134,7 +1401,7 @@ function RoleStepRefined({ colors, entries, selected, onToggle, onView, onNext, 
               return <View key={role.key} style={[styles.card, { borderColor: selected.has(role.key) ? colors.accentRole.action : colors.borderRole.subtle, backgroundColor: selected.has(role.key) ? colors.surface.subtle : colors.surface.raised }]}>
                <View style={styles.cardText}><Text style={[styles.cardTitle, { color: colors.textRole.primary }, CompassFonts.bodySemibold]}>{role.name}</Text><Text style={[styles.cardBody, { color: colors.textRole.secondary }]}>{studentSummary({ shortIntro: role.studentOrientation?.shortIntro, short_intro: role.studentOrientation?.short_intro, whatPeopleDo: role.studentOrientation?.whatPeopleDo, what_people_do: role.studentOrientation?.what_people_do, whatItStudies: role.studentOrientation?.whatItStudies, what_it_studies: role.studentOrientation?.what_it_studies, description: role.description, fallback: "A student-friendly summary is not available yet." })}</Text>
                {areaRoute?.status === "reviewed_conditional" ? <Text style={[styles.cardBody, { color: colors.textRole.secondary }]}>This role fits this area in a specific context{areaRoute.condition ? `: ${areaRoute.condition}` : "."}</Text> : null}
-               <View style={styles.cardActions}><TouchableOpacity onPress={() => onView(role, subgroup?.id)}><Text style={[styles.link, { color: colors.accentRole.action }]}>View more</Text></TouchableOpacity><TouchableOpacity onPress={() => onToggle(domain, subgroup, role)}><Text style={[styles.link, { color: colors.accentRole.action }]}>{selected.has(role.key) ? "Remove" : "Select role"}</Text></TouchableOpacity></View></View><Feather name={selected.has(role.key) ? "check" : "circle"} size={18} color={colors.accentRole.action} />
+               <View style={styles.cardActions}><TouchableOpacity accessibilityRole="button" onPress={() => onView(role, subgroup?.id)}><Text style={[styles.link, { color: colors.accentRole.action }]}>View more</Text></TouchableOpacity><TouchableOpacity accessibilityRole="button" onPress={() => onToggle(domain, subgroup, role)}><Text style={[styles.link, { color: colors.accentRole.action }]}>{selected.has(role.key) ? "Remove" : "Select role"}</Text></TouchableOpacity></View></View><Feather name={selected.has(role.key) ? "check" : "circle"} size={18} color={colors.accentRole.action} />
             </View>;
             })}
           </View>;
@@ -1165,7 +1432,7 @@ function SummaryList({ colors, title, values }: { colors: ColorPalette; title: s
 }
 
 function ActionRow({ colors, onBack, onNext, nextLabel, disabled }: { colors: ColorPalette; onBack: () => void; onNext: () => void; nextLabel: string; disabled?: boolean }) {
-  return <View style={styles.actions}><TouchableOpacity onPress={onBack} style={[styles.secondary, { borderColor: colors.borderRole.subtle }]}><Text style={[styles.actionText, { color: colors.textRole.primary }]}>Back</Text></TouchableOpacity><TouchableOpacity onPress={onNext} disabled={disabled} style={[styles.primary, { backgroundColor: disabled ? colors.borderRole.subtle : colors.accentRole.action }]}><Text style={styles.primaryText}>{nextLabel}</Text></TouchableOpacity></View>;
+  return <View style={styles.actions}><TouchableOpacity accessibilityRole="button" onPress={onBack} style={[styles.secondary, { borderColor: colors.borderRole.subtle }]}><Text style={[styles.actionText, { color: colors.textRole.primary }]}>Back</Text></TouchableOpacity><TouchableOpacity accessibilityRole="button" onPress={onNext} disabled={disabled} style={[styles.primary, { backgroundColor: disabled ? colors.borderRole.subtle : colors.accentRole.action }]}><Text style={styles.primaryText}>{nextLabel}</Text></TouchableOpacity></View>;
 }
 
 const styles = StyleSheet.create({

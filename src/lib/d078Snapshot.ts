@@ -4,11 +4,14 @@ import {
   d078Node,
   d078ApplicableLayerItems,
   projectD078Route,
+  selectableD078ItemIds,
   type D078Selection,
 } from "@/lib/d078RouteProjection";
-import { DEFAULT_D078_STACK_ID, normalizeD078RouteStacks, serializeD078RouteStacks, type D078RouteStackState } from "@/lib/d078RouteStacks";
+import { DEFAULT_D078_STACK_ID, INITIAL_D078_SELECTION, nextD078RouteId, normalizeD078RouteStacks, serializeD078RouteStacks, type D078RouteStack, type D078RouteStackState } from "@/lib/d078RouteStacks";
+import { isD078RouteKey, isD078Snapshot, isSplitD078Snapshot, NO_PROGRAMME } from "@/lib/d078SnapshotShape";
+import { savedRouteTitle } from "@/lib/sociologyReader";
 
-export type D078Snapshot = Record<string, unknown>;
+export { d078ProgrammeIdFromSnapshot, isD078Snapshot, selectSavedSnapshot, type D078Snapshot } from "@/lib/d078SnapshotShape";
 
 /** Keep saved selections usable only while their route still supports them. */
 export function supportedD078Selection(value: unknown): D078Selection {
@@ -57,6 +60,8 @@ export function supportedD078Selection(value: unknown): D078Selection {
     projection.methodSpecificRoleItemIds.forEach((id) => supportedItems.add(id));
   }
   if (base.areaId && !areaId) supportedItems.clear();
+  // Everything the area or role page offers for this route, such as a role's tools.
+  else selectableD078ItemIds(projection, areaId, { ...base, areaId, roleId }).forEach((id) => supportedItems.add(id));
   if (!base.areaId || areaId) {
     d078ApplicableLayerItems(2, base).forEach((id) => supportedItems.add(id));
     d078ApplicableLayerItems(3, base).forEach((id) => supportedItems.add(id));
@@ -87,19 +92,15 @@ export function supportedD078Selection(value: unknown): D078Selection {
   };
 }
 
-export function isD078Snapshot(snapshot: unknown): snapshot is D078Snapshot {
-  if (!snapshot || typeof snapshot !== "object") return false;
-  const value = snapshot as D078Snapshot;
-  const selections = value.d078SelectionsByRoute;
-  return value.dataVersion === "guided-experience-d078-v1"
-    && Boolean(selections && typeof selections === "object"
-      && Object.entries(selections as Record<string, unknown>).some(([key, selection]) => isD078RouteKey(key) && selection && typeof selection === "object"));
-}
-
 export function d078SelectionFromSnapshot(snapshot: unknown, programmeId?: string, stackId?: string): Record<string, unknown> | null {
   if (!isD078Snapshot(snapshot)) return null;
+  const joined = joinedRouteStacks(snapshot, programmeId);
+  if (joined) {
+    const route = joined.stacks.find((stack) => stack.id === (stackId ?? joined.activeStackId));
+    return route ? { ...route.selection } : null;
+  }
   const selections = snapshot.d078SelectionsByRoute as Record<string, unknown>;
-  const baseKey = `${programmeId || "programme-not-selected"}::D078`;
+  const baseKey = `${programmeId || NO_PROGRAMME}::D078`;
   const selectedStackId = stackId ?? (typeof snapshot.d078ActiveStackId === "string" ? snapshot.d078ActiveStackId : undefined);
   const exactKey = selectedStackId && selectedStackId !== DEFAULT_D078_STACK_ID ? `${baseKey}::${selectedStackId}` : baseKey;
   const matches = Object.entries(selections).filter(([key, value]) => isD078RouteKey(key) && value && typeof value === "object");
@@ -107,12 +108,11 @@ export function d078SelectionFromSnapshot(snapshot: unknown, programmeId?: strin
   return selected && typeof selected === "object" ? supportedD078Selection(selected) : null;
 }
 
-export function d078RouteStacksFromSnapshot(snapshot: unknown, programmeId?: string): D078RouteStackState | null {
-  if (!isD078Snapshot(snapshot)) return null;
-  const selections = snapshot.d078SelectionsByRoute as Record<string, unknown>;
-  const baseKey = `${programmeId || "programme-not-selected"}::D078`;
-  const explicitIds = Array.isArray(snapshot.d078RouteStackIds)
-    ? (snapshot.d078RouteStackIds as unknown[]).filter((id): id is string => typeof id === "string" && Boolean(id.trim()))
+/** The routes saved under one programme, or under none. */
+function savedRoutes(selections: Record<string, unknown>, programmeId: string, ids: unknown): D078RouteStack[] {
+  const baseKey = `${programmeId}::D078`;
+  const explicitIds = Array.isArray(ids)
+    ? (ids as unknown[]).filter((id): id is string => typeof id === "string" && Boolean(id.trim()))
     : [];
   const rows = explicitIds.flatMap((id) => {
     const key = id === DEFAULT_D078_STACK_ID ? baseKey : `${baseKey}::${id}`;
@@ -130,6 +130,47 @@ export function d078RouteStacksFromSnapshot(snapshot: unknown, programmeId?: str
       }
     }
   }
+  return rows;
+}
+
+/** Everything in `less` is also in `more`. */
+function includes(more: unknown, less: unknown): boolean {
+  if (Array.isArray(less)) return less.every((entry) => Array.isArray(more) && more.includes(entry));
+  if (less && typeof less === "object") return Object.entries(less).every(([key, value]) => includes((more as Record<string, unknown> | undefined)?.[key], value));
+  return less === undefined || less === more;
+}
+
+/**
+ * A split version read as one list (see isSplitD078Snapshot). Reading only: it is
+ * stored that way by the learner's next save. The list without a programme is the
+ * newer one, so its route takes the place of one it holds every choice of. Any
+ * other route is added beside the programme's own.
+ */
+function joinedRouteStacks(snapshot: Record<string, unknown>, programmeId?: string): D078RouteStackState | null {
+  if (!programmeId || programmeId === NO_PROGRAMME || !isSplitD078Snapshot(snapshot)) return null;
+  const selections = snapshot.d078SelectionsByRoute as Record<string, unknown>;
+  const stacks = savedRoutes(selections, programmeId, undefined);
+  if (!stacks.length) return null;
+  const replaced = new Set<string>();
+  let activeId: string | undefined;
+  for (const route of savedRoutes(selections, NO_PROGRAMME, snapshot.d078RouteStackIds)) {
+    const older = stacks.filter((stack) => !replaced.has(stack.id) && includes(route.selection, stack.selection));
+    const same = older.find((stack) => stack.id === route.id) ?? older[0];
+    const id = same?.id ?? (stacks.some((stack) => stack.id === route.id) ? nextD078RouteId({ stacks, activeStackId: "" }) : route.id);
+    if (same) same.selection = route.selection;
+    // A route with nothing chosen adds nothing.
+    else if (!includes(INITIAL_D078_SELECTION, route.selection)) stacks.push({ id, selection: route.selection });
+    replaced.add(id);
+    if (route.id === snapshot.d078ActiveStackId) activeId = id;
+  }
+  return normalizeD078RouteStacks(stacks, stacks[0].selection, activeId);
+}
+
+export function d078RouteStacksFromSnapshot(snapshot: unknown, programmeId?: string): D078RouteStackState | null {
+  if (!isD078Snapshot(snapshot)) return null;
+  const joined = joinedRouteStacks(snapshot, programmeId);
+  if (joined) return joined;
+  const rows = savedRoutes(snapshot.d078SelectionsByRoute as Record<string, unknown>, programmeId || NO_PROGRAMME, snapshot.d078RouteStackIds);
   if (!rows.length) return null;
   const activeId = typeof snapshot.d078ActiveStackId === "string" ? snapshot.d078ActiveStackId : undefined;
   return normalizeD078RouteStacks(rows, rows[0].selection, activeId);
@@ -161,8 +202,10 @@ export function d078SavedRouteHref(snapshot: unknown, options: {
     : selection.areaId
       ? `${base}/domain/D078/subgroup/${encodeURIComponent(selection.areaId)}`
       : `${base}/domain/D078`;
+  // The page saves under the programme in its address, so it gets the one this version was saved under.
+  const savedUnder = options.snapshotProgrammeId === NO_PROGRAMME ? undefined : options.snapshotProgrammeId;
   const query: Array<[string, string | undefined]> = [
-    ["programme_id", options.programmeId],
+    ["programme_id", savedUnder ?? options.programmeId],
     ["jamb_programme_id", options.jambProgrammeId],
     ["school_id", options.schoolId],
     ["user_type", "student"],
@@ -183,24 +226,6 @@ export function d078SavedRouteHref(snapshot: unknown, options: {
   return `${destination}?${encoded}`;
 }
 
-function isD078RouteKey(key: string): boolean {
-  return /::D078(?:$|::[^:]+$)/.test(key);
-}
-
-/** Resolve the programme key saved with this archive version before consulting the current path. */
-export function d078ProgrammeIdFromSnapshot(snapshot: unknown): string | undefined {
-  if (!snapshot || typeof snapshot !== "object") return undefined;
-  const context = (snapshot as Record<string, unknown>).reportPathContext;
-  if (!context || typeof context !== "object") return undefined;
-  const programme = (context as Record<string, unknown>).programme;
-  if (!programme || typeof programme !== "object") return undefined;
-  const value = programme as Record<string, unknown>;
-  for (const key of ["jambProgrammeId", "jamb_programme_id", "id"]) {
-    if (typeof value[key] === "string" && value[key]) return value[key] as string;
-  }
-  return undefined;
-}
-
 export function d078ShareInputFromSnapshot(snapshot: unknown, programmeId?: string) {
   const selection = d078SelectionFromSnapshot(snapshot, programmeId) as D078Selection | null;
   if (!selection) return null;
@@ -214,7 +239,7 @@ export function d078ShareInputFromSnapshot(snapshot: unknown, programmeId?: stri
   const stopPoint = role ? `Stop point: ${role}` : area ? `Stop point: ${area}` : "Stop point: Field only";
   const added = selection.addedItemIds.map((id) => d078Node(id)?.label ?? id);
   return {
-    routeLabel: "Sociology · Social Sciences & Behavioural Research",
+    routeLabel: savedRouteTitle(snapshot, "Social Sciences & Behavioural Research"),
     focusNames: [...choices, ...added].slice(0, 3),
     routeDetails: [
       choices.length ? `Methods and designs: ${choices.join(", ")}` : "No method or design selected yet",
@@ -251,21 +276,10 @@ export function d078ShareInputForAllRoutesFromSnapshot(snapshot: unknown, progra
     return { number: index + 1, choices, added, details };
   });
   return {
-    routeLabel: `Sociology · Social Sciences & Behavioural Research${routes.length > 1 ? ` · ${routes.length} separate routes` : ""}`,
+    routeLabel: `${savedRouteTitle(snapshot, "Social Sciences & Behavioural Research")}${routes.length > 1 ? ` · ${routes.length} separate routes` : ""}`,
     focusNames: routes.flatMap((route) => [...route.choices, ...route.added]).slice(0, 3),
     routeDetails: routes.length === 1
       ? routes[0].details
       : routes.flatMap((route) => route.details.map((detail, index) => index === 0 ? `Route ${route.number} — ${detail}` : `Route ${route.number}: ${detail}`)),
   };
-}
-
-export function selectSavedSnapshot(path: Record<string, unknown>, snapshotId?: string | null): Record<string, unknown> | null {
-  const history = Array.isArray(path.learningPlanSnapshots) ? path.learningPlanSnapshots : [];
-  const selected = snapshotId ? history.find((entry) => entry && typeof entry === "object" && (entry as Record<string, unknown>).snapshotId === snapshotId) : undefined;
-  if (selected && typeof selected === "object") return selected as Record<string, unknown>;
-  // An explicit archive choice must never silently preview/export the current
-  // version if that archived id has been removed or is no longer available.
-  if (snapshotId) return null;
-  const current = path.learningPlanSnapshot;
-  return current && typeof current === "object" ? current as Record<string, unknown> : null;
 }

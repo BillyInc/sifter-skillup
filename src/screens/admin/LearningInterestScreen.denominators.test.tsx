@@ -3,6 +3,7 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { ThemeProvider } from "@/theme";
 import { API } from "@/lib/api";
 import { useAuth } from "@/hooks/useAuth";
+import { AdminOrganizationContext, AdminOrganizationStatusContext } from "@/hooks/useAdminOrganization";
 import { LearningInterestScreen } from "./LearningInterestScreen";
 
 jest.mock("@/lib/api", () => ({ API: { getLearningInterestAnalytics: jest.fn(), getLearningInterestFilterOptions: jest.fn(), getLearningInterestSchools: jest.fn() } }));
@@ -125,4 +126,33 @@ describe("LearningInterestScreen denominators", () => {
     fireEvent.press(await screen.findByRole("button", { name: /Other School/ }));
     await waitFor(() => expect(screen.getByText(/narrowed to learners affiliated with both/)).toBeTruthy());
   });
+});
+
+it.each([[403, /opens for the owner, administrators, deans, HODs and counsellors/], [500, /Try refreshing the page/]])("explains a %s when the institutions are read", async (status, shown) => {
+  (useAuth as jest.Mock).mockReturnValue({ user: {} });
+  (API.getLearningInterestSchools as jest.Mock).mockRejectedValue(Object.assign(new Error("no"), { status }));
+  render(<ThemeProvider><LearningInterestScreen /></ThemeProvider>);
+  expect(await screen.findByRole("alert")).toHaveTextContent(shown);
+});
+
+it.each([["none", /^Learner interest opens after your organisation is verified, for its owner, administrators, deans, HODs and counsellors\. Send or check your proof in Verification\./], ["ready", /ask your organisation’s owner\.$/], ["error", /ask your organisation’s owner\.$/]] as const)("says what opens it to someone whose seat is: %s", async (seat, shown) => {
+  (useAuth as jest.Mock).mockReturnValue({ user: {} });
+  (API.getLearningInterestSchools as jest.Mock).mockRejectedValue(Object.assign(new Error("no"), { status: 403 }));
+  render(<ThemeProvider><AdminOrganizationStatusContext.Provider value={seat}><LearningInterestScreen /></AdminOrganizationStatusContext.Provider></ThemeProvider>);
+  expect(await screen.findByRole("alert")).toHaveTextContent(shown);
+});
+
+it.each([
+  ["owner", "pending", /organisation is verified\. Send or check your proof in Verification\.$/],
+  ["counsellor", "pending", /organisation is verified\. Its owner can check that in Verification\.$/],
+  [undefined, "pending", /opens after your organisation is verified, for its owner.*We could not confirm your role\. If you should have access, ask your organisation’s owner\.$/],
+  [undefined, "verified", /^Learner interest opens for the owner.*We could not confirm your role\. If you should have access, ask your organisation’s owner\.$/],
+  ["educator", "pending", /This account does not have that access.*ask your organisation’s owner\.$/],
+  ["data_viewer", "pending", /This account does not have that access.*ask your organisation’s owner\.$/],
+  ["educator", "verified", /ask your organisation’s owner\.$/],
+] as const)("says what opens it to the %s of a %s organisation", async (role, verificationStatus, shown) => {
+  (useAuth as jest.Mock).mockReturnValue({ user: {} });
+  (API.getLearningInterestSchools as jest.Mock).mockRejectedValue(Object.assign(new Error("no"), { status: 403 }));
+  render(<ThemeProvider><AdminOrganizationStatusContext.Provider value="ready"><AdminOrganizationContext.Provider value={{ role, verificationStatus } as never}><LearningInterestScreen /></AdminOrganizationContext.Provider></AdminOrganizationStatusContext.Provider></ThemeProvider>);
+  expect(await screen.findByRole("alert")).toHaveTextContent(shown);
 });

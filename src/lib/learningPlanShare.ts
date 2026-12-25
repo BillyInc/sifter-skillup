@@ -59,7 +59,7 @@ function contextLine(input: LearningPlanShareInput): string {
   const routeLine = route ? ` My route starts with ${route}.` : "";
   const focusLine = focus.length ? ` I chose to focus on ${focus.join(", ")}.` : "";
   const detailLines = (input.routeDetails ?? []).map((value) => value.trim()).filter(Boolean);
-  const details = detailLines.length ? ` Saved route details: ${detailLines.join("; ")}.` : "";
+  const details = detailLines.length ? ` Route details: ${detailLines.join("; ")}.` : "";
   return `${routeLine}${focusLine}${details}`;
 }
 

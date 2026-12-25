@@ -15,6 +15,8 @@ from database import db
 from models import ResponseModel
 from legal_versions import analytics_consent_is_current
 from routes import provisioning_routes
+from services.class_stage import compact_label
+from university_names import full_name
 
 router = APIRouter(prefix="/api/analytics/learning-interest", tags=["learning analytics"])
 _SCHEMA = "skillup_dev"
@@ -87,7 +89,7 @@ def _is_js_stage_label(value) -> bool:
     prov = _prov()
     return (prov._class_stage_label(value) in prov._JS_LABELS
             or prov._normalise_org_type(value) in prov._JS_STAGES
-            or prov._compact_label(value) in _BARE_JS_LABELS)
+            or compact_label(value) in _BARE_JS_LABELS)
 
 
 def _normalise_learner_stage(raw) -> tuple[Optional[str], bool]:
@@ -174,6 +176,10 @@ async def capture_learning_interest(
         return ResponseModel(data={"tracked": False, "reason": "analytics_opt_out"})
     if event.entity_type not in _ENTITY_TYPES:
         raise HTTPException(status_code=422, detail="Unsupported learning selection type.")
+    # Staff choose items while guiding a student. Those choices are not the staff
+    # member's own interest, so they are not counted as a learner's.
+    if current_user.get("account_type") in {"educator", "institution_admin"}:
+        return ResponseModel(data={"tracked": False, "reason": "staff_account"})
     stage, claims_js = _normalise_learner_stage(event.learner_stage)
     # JS1-JS3 learners are minors: nothing is recorded for them, whatever the
     # client says. A JS label on a non-JS account is also dropped (fail closed).
@@ -365,7 +371,7 @@ def _verified_school_memberships(user_id: str) -> list[dict]:
     return [{
         "school_id": school_id,
         "school_name": (by_id.get(school_id, {}).get("official_name")
-                        or by_id.get(school_id, {}).get("name") or "Institution"),
+                        or full_name(by_id.get(school_id, {})) or "Institution"),
         "institution_type": by_id.get(school_id, {}).get("institution_type") or "institution",
     } for school_id in school_ids if school_id in by_id]
 

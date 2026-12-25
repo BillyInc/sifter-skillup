@@ -9,7 +9,10 @@ import { API } from '../lib/api';
 import { hasExplicitLogout, hasPreserveLocalState } from '../lib/logoutState';
 import { tokenSubject } from '../lib/tokenSubject';
 import { getSavedSessionProfile } from '../lib/sessionProfile';
-import { completeSignOut } from '../lib/sessionLifecycle';
+import { completeSignOut, endExpiredSession } from '../lib/sessionLifecycle';
+import { setCareerCacheIdentity } from '../lib/careerCache';
+import { cancelPendingOnboardingDraft } from '../lib/onboardingDraft';
+import { clearPlanDrafts } from '../lib/planEditDraft';
 
 type WatchedUser = { id: string; auth_provider?: string | null };
 
@@ -41,6 +44,11 @@ export function useBrowserSessionWatch(
     },
     [],
   );
+
+  // Unsaved plan forms are kept in this tab's memory only. However this account
+  // stops being shown (another tab's sign-out, a guest, an expiry), they go.
+  const userId = user?.id;
+  useEffect(() => (userId === undefined ? undefined : clearPlanDrafts), [userId]);
 
   // The token this tab's user signed in under. Needed when a token's subject
   // cannot be read (opaque token): then a different stored token string is the
@@ -160,23 +168,33 @@ export function useBrowserSessionWatch(
         // Clear React state before awaiting storage cleanup so a restored
         // screen cannot remain visible during the browser-history transition.
         handlersRef.current.onSignedOut();
-        // A "continue later" sign-out in another tab (or before a bfcache
-        // restore) left the preserve marker: the queue, drafts and device
-        // owner are the learner's unsent work and are not this tab's to wipe.
-        // That tab already cleared the profile and recorded the sign-out.
-        // Without the marker the token vanished for another reason (expiry,
-        // another device, deletion) and everything is cleared as before.
-        if (await hasPreserveLocalState()) return;
         // Re-checked before every destructive step: another tab may sign in
         // between the check above and the wipe.
-        await completeSignOut({
-          userId,
-          guard: async () => {
-            if (await API.getToken()) return false;
-            const now = await getSavedSessionProfile<{ id?: string | number }>();
-            return !(now?.id != null && String(now.id) !== String(userId));
-          },
-        });
+        const guard = async () => {
+          if (await API.getToken()) return false;
+          const now = await getSavedSessionProfile<{ id?: string | number }>();
+          return !(now?.id != null && String(now.id) !== String(userId));
+        };
+        const signedOutOnPurpose = await hasExplicitLogout();
+        if (!signedOutOnPurpose && saved?.id != null) {
+          // Nobody signed out and nobody cleaned up: the session was lost, so
+          // the person's unsent work is still theirs, as with an expiry.
+          await endExpiredSession(userId, async () => undefined, guard);
+          return;
+        }
+        // The preserve marker (an expired session, "continue later", or a guest
+        // leaving, here or in another tab, perhaps before a bfcache restore)
+        // means the queue, drafts and device owner are someone's unsent work
+        // and not this tab's to wipe. No sign-out and no saved profile means a
+        // guest took over in another tab. Either way that tab has cleaned up;
+        // this one only stops reading the account.
+        if (!signedOutOnPurpose || (await hasPreserveLocalState())) {
+          cancelPendingOnboardingDraft();
+          if (!(await API.getToken())) await setCareerCacheIdentity(null, { keepStored: true });
+          return;
+        }
+        // A full sign-out or a deletion, which the person asked for.
+        await completeSignOut({ userId, guard });
       } finally {
         reconciling = false;
       }

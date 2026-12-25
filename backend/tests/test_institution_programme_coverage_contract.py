@@ -1,5 +1,11 @@
 """Focused contract checks for the admin programme downstream ledger."""
 
+import asyncio
+
+import pytest
+from fastapi import HTTPException
+
+import routes.institutions_routes as ir
 from routes.institutions_routes import (
     ProgrammeCurriculumEvidence,
     ProgrammeResourceEvidence,
@@ -35,6 +41,25 @@ def test_admin_evidence_states_keep_relationship_and_link_gates_explicit():
     assert _admin_evidence_state(
         {"guidance_owner": "role", "data_state": "review_required"}, "role"
     ) == "review_required"
+
+
+@pytest.mark.parametrize("excluded", [{"claim_review_state": "excluded"}, {"data_state": "excluded"}])
+def test_a_record_that_a_reviewer_set_aside_is_kept_for_the_record_only(excluded):
+    row = {"guidance_owner": "role", "link_state": "linked", "data_state": "source_backed"}
+    assert _admin_evidence_state(row, "role") == "verified"
+    for link_state in ("linked", "no_link"):
+        assert _admin_evidence_state({**row, "link_state": link_state, **excluded}, "role") == "audit_only"
+
+
+def test_a_report_that_cannot_be_read_is_not_an_institution_without_programmes(monkeypatch):
+    def down(*_args, **_kwargs):
+        raise RuntimeError("connection lost")
+
+    monkeypatch.setattr(ir, "_svc", down)
+    monkeypatch.setattr(ir, "_assert_own_institution", lambda *_args: "s1")
+    with pytest.raises(HTTPException) as failure:
+        asyncio.run(ir.get_programme_skill_coverage("me", None, {"id": "admin"}))
+    assert failure.value.status_code == 503 and "connection lost" not in failure.value.detail
 
 
 def test_admin_models_preserve_structured_provenance_and_traceability():
