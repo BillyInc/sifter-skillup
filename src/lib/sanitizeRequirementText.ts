@@ -15,7 +15,7 @@ export type RequirementField =
 export interface SanitizedRequirementText {
   displayable: boolean;
   cleaned: string;
-  issue?: "empty" | "garbled";
+  issue?: "empty" | "garbled" | "not_a_rule";
 }
 
 /** Lowercase letter immediately followed by uppercase, or a 25+ letter run. */
@@ -23,6 +23,18 @@ const RUN_TOGETHER_PATTERN = /[a-z][A-Z]|[a-zA-Z]{25,}/;
 
 /** Mojibake fragments and literal \u00 escape sequences from bad scrapes. */
 const ENCODING_ARTIFACT_PATTERN = /\u00e2\u20ac|\u00c3\u00a2|\u00c3\u00a9|\\u00/;
+
+/**
+ * Stored text that is not a requirement at all: the opening of a brochure contents
+ * page, or a column heading alone. It names the exact openings on record, so a real
+ * rule is never hidden. backend/services/requirement_text.py holds the same pattern;
+ * sanitizeRequirementText.seed.test.ts checks that both are the same.
+ */
+const NOT_A_RULE_PATTERN =
+  /^(?:EDUCATION \d|AGRICULTURE\/VET\.MEDICINE |OF ARTS \(Hons\.\)\]|OFENGINEERING\/ENVIRONMENTAL\/|UTME SUBJECTS$)/;
+
+export const isNotARule = (text?: string | null): boolean =>
+  NOT_A_RULE_PATTERN.test((text ?? "").trim());
 
 const HTML_ENTITY_REPLACEMENTS: Array<[RegExp, string]> = [
   [/&amp;/g, "&"],
@@ -80,6 +92,10 @@ export function sanitizeRequirementText(
 ): SanitizedRequirementText {
   if (text === null || text.trim() === "") {
     return { displayable: false, cleaned: "", issue: "empty" };
+  }
+
+  if (isNotARule(text)) {
+    return { displayable: false, cleaned: "", issue: "not_a_rule" };
   }
 
   if (ENCODING_ARTIFACT_PATTERN.test(text) || RUN_TOGETHER_PATTERN.test(text)) {

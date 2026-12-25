@@ -676,5 +676,15 @@
     "file": "backend/routes/institutions_routes.py",
     "contains": ".eq(\"role\", invite[\"role\"])",
     "why": "an invitation is taken only with the role that was checked"
+  },
+  {
+    "file": "src/lib/universityRequirement.ts",
+    "contains": "result.issue === \"not_a_rule\"",
+    "why": "contents-page text is not shown as a programme's subjects"
+  },
+  {
+    "file": "backend/services/report_gen.py",
+    "contains": "printable_requirement(label, value)",
+    "why": "contents-page text is not printed as a programme's subjects"
   }
 ]
