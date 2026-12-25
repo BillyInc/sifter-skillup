@@ -1,4 +1,5 @@
 import routeData from "@/data/d078MethodAwareUiData.json";
+import { nameResourcesOf } from "./resourceTitle";
 
 export { INITIAL_D078_SELECTION } from "./d078RouteStacks";
 
@@ -271,6 +272,7 @@ export function isD078SelectableAlternativeEdge(edge: D078TypedRelationshipEdge)
 }
 
 const data = routeData as unknown as UiRouteData;
+nameResourcesOf(Object.values(data.nodes_by_id));
 export const D078_SOCIETY_KNOWLEDGE_ITEM_ID = "runtime-item:domain:d078:d078-society-and-social-world-knowledge";
 const edgesByRelationship = new Map<string, D078TypedRelationshipEdge[]>();
 const edgesByRelationshipAndSource = new Map<string, Map<string, D078TypedRelationshipEdge[]>>();

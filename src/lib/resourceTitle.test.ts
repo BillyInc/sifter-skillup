@@ -1,4 +1,5 @@
 import routeData from "@/data/d078MethodAwareUiData.json";
+import "./d078RouteProjection"; // hands the records over
 import { placeInResource, resourceTitle } from "./resourceTitle";
 
 const named = (targetName: string) => resourceTitle({ targetName, provider: "Provider" });
@@ -17,10 +18,10 @@ it("shows any other name as it is", () => {
   expect(named("")).toBe("Provider");
 });
 
-it("never starts a Social Sciences link with the item it is for", () => {
-  const wrong = nodes.flatMap(({ label, resources }) => (Array.isArray(resources) ? resources : [])
-    .filter(({ targetName }) => targetName && label && named(targetName).toLowerCase().startsWith(`${label.toLowerCase()}: `)));
-  expect(wrong).toEqual([]);
+it("takes the item a Social Sciences link is for off every title, and no more", () => {
+  const wrong = nodes.flatMap(({ label, resources }) => (Array.isArray(resources) ? resources : []).filter(({ targetName }) =>
+    targetName && label && targetName.toLowerCase().startsWith(`${label.toLowerCase()}: `) && named(targetName) !== targetName.slice(label.length + 2)));
+  expect(wrong.map(({ targetName }) => targetName)).toEqual([]);
 });
 
 it("keeps the place in the resource and drops the note about its target", () => {

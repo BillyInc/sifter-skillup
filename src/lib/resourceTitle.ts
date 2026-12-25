@@ -1,4 +1,3 @@
-import routeData from "@/data/d078MethodAwareUiData.json";
 import type { CareerLearningResource } from "@/types/career";
 
 /**
@@ -23,11 +22,23 @@ function withoutPurpose(name: string, purpose: string): string | null {
   return /^\.*(?:: | — )(\S[^]*)$/.exec(name.slice(start.length))?.[1] ?? null;
 }
 
+type ResourceNode = { label?: string; resources?: unknown };
+let nodes: ResourceNode[] = [];
 let ownTitles: Map<string, string> | null = null;
-/** Every combined name in the Social Sciences records, with the resource's own title. */
+
+/**
+ * The Social Sciences records, handed over by the module that loads them. This
+ * file must not import them: ordinary pages use it, and the data is about 26 MB.
+ */
+export function nameResourcesOf(records: ResourceNode[]) {
+  nodes = records;
+  ownTitles = null;
+}
+
+/** Every combined name in those records, with the resource's own title. */
 function readTitles(): Map<string, string> {
   const titles = new Map<string, string>();
-  for (const node of Object.values(routeData.nodes_by_id) as { label?: string; resources?: unknown }[]) {
+  for (const node of nodes) {
     if (!Array.isArray(node.resources)) continue;
     const resources = node.resources as Named[];
     const purposes = [node.label ?? "", ...resources.map((entry) => TARGET_NOTE.exec(String(entry.sourceProvenance?.locator ?? ""))?.[1] ?? "")];
