@@ -32,6 +32,8 @@ from database import db
 from logger import log
 from models import ResponseModel
 from services.organisation_review import DOCUMENT_ONLY, SUSPENDED, Case, Review, about_document_only, decided_at, reason_in
+from university_names import FULL_NAMES, SECOND_SPELLINGS, SHORT_NAMES, full_name, search_key
+from university_search import university_options
 
 
 async def review_staff(current_user: dict = Depends(Auth.get_current_user)) -> dict:
@@ -133,40 +135,74 @@ def _oldest_waiting(school_ids: Optional[list] = None) -> dict:
     return since
 
 
+def _shown_name(school: dict) -> str:
+    """The organisation's full name. A university's short name, usually the stored one, follows in brackets."""
+    stored = school["name"]
+    full = full_name(school)
+    if full == stored:
+        return school.get("official_name") or stored
+    if search_key(stored) not in search_key(full):
+        return f"{full} ({stored})"
+    known = next((short.upper() for short, name in SHORT_NAMES.items() if name == full), None)
+    return f"{full} ({known})" if known else full
+
+
+def _university_names(search: str) -> list[str]:
+    """The stored names of the universities that this search finds by their full or well-known name."""
+    if not search_key(search):
+        return []
+    rows = [{"id": name, "name": name, "institution_type": "university"} for name in (*FULL_NAMES, *SECOND_SPELLINGS)]
+    found = {row["id"] for row in university_options(rows, search, mistakes=False)}
+    return sorted(name for name in (*FULL_NAMES, *SECOND_SPELLINGS) if SECOND_SPELLINGS.get(name, name) in found)
+
+
 def _list(status: str, search: str, page: int) -> dict:
     # Anything the filter syntax could read as its own matches one character instead.
     words = re.sub(r"[^\w\s'&.-]", "_", search.strip())
     start = page * PAGE
+    universities = _university_names(search)
+
+    def every_school():
+        return _svc().table("schools").select(f"{_LIST_COLUMNS}, verification_proof_submitted_at").order("name").order("id")
 
     def schools():
-        query = _svc().table("schools").select(f"{_LIST_COLUMNS}, verification_proof_submitted_at")
-        if words:
-            query = query.or_(f'name.ilike."%{words}%",official_name.ilike."%{words}%"')
-        return query.order("name").order("id")
+        if not words:
+            return every_school()
+        return every_school().or_(f'name.ilike."%{words}%",official_name.ilike."%{words}%"')
+
+    def found_schools(narrow: Callable) -> list:
+        """Every row the search finds: by a stored name, or as a university by the name people know."""
+        found = _all(lambda: narrow(schools()))
+        for names in _in_parts(universities):
+            found += _rows(narrow(every_school().eq("institution_type", "university").in_("name", names)))
+        return list({row["id"]: row for row in found}.values())
 
     if status == "waiting":
         # An organisation under review, or a document nobody has decided on yet.
-        found = _all(lambda: schools().eq("verification_status", "pending"))
+        found = found_schools(lambda query: query.eq("verification_status", "pending"))
         for ids in _in_parts(_oldest_waiting()):
-            found += _rows(schools().in_("id", ids))
+            found += found_schools(lambda query, ids=ids: query.in_("id", ids))
         once = {row["id"]: row for row in found}.values()
         rows = sorted(
             once, key=lambda r: (r.get("verification_proof_submitted_at") or "9999", r["name"], r["id"])
         )[start : start + PAGE + 1]
     else:
-        query = schools()
-        if status == "unverified":
-            query = query.or_("verification_status.is.null,verification_status.in.(unverified,claimed)")
-        elif status != "all":
-            query = query.eq("verification_status", status)
-        rows = _rows(query.range(start, start + PAGE))
+        def with_status(query):
+            if status == "unverified":
+                return query.or_("verification_status.is.null,verification_status.in.(unverified,claimed)")
+            return query if status == "all" else query.eq("verification_status", status)
+
+        if universities:
+            rows = sorted(found_schools(with_status), key=lambda r: (r["name"], r["id"]))[start : start + PAGE + 1]
+        else:
+            rows = _rows(with_status(schools()).range(start, start + PAGE))
     shown = rows[:PAGE]
     since = _oldest_waiting([row["id"] for row in shown]) if shown else {}
     return {
         "organisations": [
             {
                 "id": row["id"],
-                "name": row.get("official_name") or row["name"],
+                "name": _shown_name(row),
                 "type": row.get("institution_type"),
                 "place": ", ".join(p for p in (row.get("city"), row.get("state")) if p) or None,
                 "status": row.get("verification_status") or "unverified",
@@ -246,7 +282,7 @@ def _detail(review: Review) -> dict:
     decides = not review.own_seat
     return {
         "id": school["id"],
-        "name": school.get("official_name") or school["name"],
+        "name": _shown_name(school),
         "type": school.get("institution_type"),
         "address": ", ".join(
             p for p in (school.get("address"), school.get("city"), school.get("state"), school.get("country")) if p

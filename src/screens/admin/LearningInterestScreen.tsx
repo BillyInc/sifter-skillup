@@ -9,6 +9,7 @@ import { countDisplay, LEARNER_INTEREST_DEFINITIONS, ratioDisplay, type MetricDe
 import { useAuth } from "@/hooks/useAuth";
 import { AdminOrganizationContext, AdminOrganizationStatusContext } from "@/hooks/useAdminOrganization";
 import { institutionTypeLabel } from "@/lib/adminAudience";
+import { withPlainProgrammeNames } from "@/lib/programmeName";
 import { ADMIN_NAV_LABELS, LEARNER_INTEREST_ROLES } from "@/lib/adminNav";
 import { CompassFonts, FontSize, Radius, Spacing, useTheme, webContainer } from "@/theme";
 import type { LearningInterestAnalytics, LearningInterestFilterOption, LearningInterestSchoolOption, LearningInterestSelection } from "@/types/learningAnalytics";
@@ -276,7 +277,7 @@ export function LearningInterestScreen() {
       setFilterSearchLoading(true);
       setFilterSearchError("");
       void API.getLearningInterestFilterOptions({ query, days, ...(!platformScope && schoolId ? { school_id: schoolId } : {}) })
-        .then((result) => { if (!cancelled) setFilterOptions(result.options ?? []); })
+        .then((result) => { if (!cancelled) setFilterOptions(withPlainProgrammeNames(result.options ?? [])); })
         .catch(() => { if (!cancelled) { setFilterOptions([]); setFilterSearchError("Could not load filter options. Try again in a moment."); } })
         .finally(() => { if (!cancelled) setFilterSearchLoading(false); });
     }, 250);
@@ -327,7 +328,7 @@ export function LearningInterestScreen() {
         entity_type: entityType === "all" ? undefined : entityType,
         ...contextFilters,
       });
-      if (requestId === latestRequest.current) setData(result);
+      if (requestId === latestRequest.current) setData(withPlainProgrammeNames(result));
     } catch (cause) {
       if (requestId === latestRequest.current) {
         setError(cause instanceof Error ? cause.message : "Could not load learner-interest analytics.");

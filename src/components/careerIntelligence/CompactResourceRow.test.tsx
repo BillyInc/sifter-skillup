@@ -63,6 +63,12 @@ describe("D078 compact resource row", () => {
     const narrowSave = screen.getByRole("button", { name: "Save Interview guide for social research" });
     expect(StyleSheet.flatten(narrowSave.props.style).minHeight).toBeGreaterThanOrEqual(44);
 
+    // Beside the type and the button it would be cut: the whole title comes first, on its own line.
+    const narrow = screen.getByText("Interview guide for social research");
+    expect(narrow.props.numberOfLines).toBeUndefined();
+    expect(StyleSheet.flatten(narrow.props.style).flexBasis).toBe("100%");
+    expect(within(row).getAllByText(/Learning resource|Interview guide|Open/).map((node) => node.props.children).slice(0, 2)).toEqual(["Interview guide for social research", "Learning resource"]);
+
     narrowRender.unmount();
     // Measured before Save takes its room: 180 would leave the title too little and push Save off the row.
     const middleRender = render(<ThemeProvider><CompactResourceRow resource={resource()} contextLevel="domain" onSave={() => undefined} /></ThemeProvider>);

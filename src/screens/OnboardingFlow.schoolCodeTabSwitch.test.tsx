@@ -45,7 +45,7 @@ async function openTabA() {
   fireEvent.changeText(screen.getByPlaceholderText("SCHOOL-XXXXXXXX"), CODE);
   await flush();
 }
-const link = async () => { fireEvent.press(screen.getByText("Link")); await flush(); await flush(); };
+const link = async () => { fireEvent.press(screen.getByRole("button", { name: "Link school code" })); await flush(); await flush(); };
 
 beforeEach(() => {
   mockStore.clear();

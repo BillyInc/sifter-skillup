@@ -13,6 +13,7 @@ import { PersistentLearningPlanDockProvider } from "@/components/careerIntellige
 import { pending, real } from "@/types/career";
 import type { GuidanceReportPath } from "@/lib/careerData";
 import type { CareerLearningResource } from "@/types/career";
+import { resourceTitle } from "@/lib/resourceTitle";
 import { resourcesForItem } from "@/components/careerIntelligence/resourceLinks";
 import { learningResourceMediaLabel } from "@/components/careerIntelligence/learningResourcePresentation";
 import { d078ShareInputFromSnapshot } from "@/lib/d078Snapshot";
@@ -776,7 +777,7 @@ describe("D078 method-aware journey UI acceptance", () => {
     expect(screen.getAllByText("Video").length).toBeGreaterThan(0);
     expect(screen.getAllByRole("button", { name: /Save/ }).length).toBeGreaterThan(0);
     fireEvent.press(screen.getByRole("button", { name: "Expand learning plan tray" }));
-    expect(screen.getAllByText(familyResource!.targetName).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(resourceTitle(familyResource!)).length).toBeGreaterThan(0);
   });
 
   it("renders Human Geography resources with media badges and save controls", () => {
@@ -872,7 +873,7 @@ describe("D078 method-aware journey UI acceptance", () => {
     /></PersistentLearningPlanDockProvider></ThemeProvider>);
 
     fireEvent.press(screen.getByRole("button", { name: `See more about ${item.label}` }));
-    expect(screen.getAllByText(/Interviews: OpenLearn/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/^OpenLearn/).length).toBeGreaterThan(0);
     expect(screen.getAllByText("Course").length).toBeGreaterThan(0);
     // The compact list shows the first four resources; documents follow "See all".
     fireEvent.press(itemSeeAllResources());
@@ -881,7 +882,7 @@ describe("D078 method-aware journey UI acceptance", () => {
 
     fireEvent.press(screen.getByRole("button", { name: "Expand learning plan tray" }));
     expect(screen.getByText("Open or save these learning resources")).toBeTruthy();
-    expect(screen.getAllByText(/Interviews: OpenLearn/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/^OpenLearn/).length).toBeGreaterThan(0);
   });
 
   it("shows the second-batch archival learning bundle and carries it into the plan tray", () => {
@@ -897,13 +898,13 @@ describe("D078 method-aware journey UI acceptance", () => {
     fireEvent.press(screen.getAllByRole("button", { name: `See more about ${item.label}` })[0]);
     // The compact list shows the first four resources; the Nigerian archive follows "See all".
     fireEvent.press(itemSeeAllResources());
-    expect(screen.getAllByText(/Archival and historical research:.*National Archives of Nigeria/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/^National Archives of Nigeria/).length).toBeGreaterThan(0);
     expect(screen.getAllByText("Video").length).toBeGreaterThan(0);
     expect(screen.getAllByRole("button", { name: /^Save / }).length).toBeGreaterThan(0);
 
     fireEvent.press(screen.getByRole("button", { name: "Expand learning plan tray" }));
     expect(screen.getByText("Open or save these learning resources")).toBeTruthy();
-    expect(screen.getAllByText(/Archival and historical research:.*National Archives of Nigeria/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/^National Archives of Nigeria/).length).toBeGreaterThan(0);
   });
 
   it("shows third-batch causal-inference resources and carries them into the plan tray", () => {
@@ -917,14 +918,14 @@ describe("D078 method-aware journey UI acceptance", () => {
     /></PersistentLearningPlanDockProvider></ThemeProvider>);
 
     fireEvent.press(screen.getAllByRole("button", { name: `See more about ${item.label}` })[0]);
-    expect(screen.getAllByText(/Experiments, quasi-experiments and causal inference:.*J-PAL 101x/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/^J-PAL 101x/).length).toBeGreaterThan(0);
     expect(screen.getAllByText("Course").length).toBeGreaterThan(0);
     expect(screen.getAllByText("Video").length).toBeGreaterThan(0);
     expect(screen.getAllByRole("button", { name: /^Save / }).length).toBeGreaterThan(0);
 
     fireEvent.press(screen.getByRole("button", { name: "Expand learning plan tray" }));
     expect(screen.getByText("Open or save these learning resources")).toBeTruthy();
-    expect(screen.getAllByText(/Experiments, quasi-experiments and causal inference:.*J-PAL 101x/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/^J-PAL 101x/).length).toBeGreaterThan(0);
   });
 
   it("shows fourth-batch data-care resources with source types and My World save controls", () => {
@@ -1699,7 +1700,7 @@ describe("D078 method-aware journey UI acceptance", () => {
     expect(screen.getAllByText("Document").length).toBeGreaterThan(0);
     expect(screen.getAllByText("Video").length).toBeGreaterThan(0);
     expect(screen.getAllByText("Web page").length).toBeGreaterThan(0);
-    expect(screen.getAllByRole("button", { name: /Save genealogy:/ }).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole("button", { name: /^Save National Archives of Nigeria/ }).length).toBeGreaterThan(0);
   });
 
   it("shows the complete environmental-economics resource bundle with type labels and save controls", () => {
@@ -1728,7 +1729,7 @@ describe("D078 method-aware journey UI acceptance", () => {
     expect(screen.getAllByText("Video").length).toBeGreaterThan(0);
     expect(screen.getAllByText("Document").length).toBeGreaterThan(0);
     expect(screen.getAllByText("Software").length).toBeGreaterThan(0);
-    expect(screen.getAllByRole("button", { name: /Save environmental economics:/ }).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole("button", { name: /^Save OpenStax Principles of Microeconomics/ }).length).toBeGreaterThan(0);
   });
 
   it("shows the complete cartography resource bundle with type labels and save controls", () => {
@@ -1759,7 +1760,7 @@ describe("D078 method-aware journey UI acceptance", () => {
     expect(screen.getAllByText("Software").length).toBeGreaterThan(0);
     expect(screen.getAllByText("Dataset").length).toBeGreaterThan(0);
     expect(screen.getAllByText("Tutorial").length).toBeGreaterThan(0);
-    expect(screen.getAllByRole("button", { name: /Save cartography:/ }).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole("button", { name: /^Save QGIS Desktop/ }).length).toBeGreaterThan(0);
   });
 
   it("shows the legal-research bundles with ordered media labels and My World save controls", () => {
@@ -1796,7 +1797,7 @@ describe("D078 method-aware journey UI acceptance", () => {
     expect(screen.getAllByText("Document").length).toBeGreaterThan(0);
     expect(screen.getAllByText("Video").length).toBeGreaterThan(0);
     expect(screen.getAllByText("Web page").length).toBeGreaterThan(0);
-    expect(screen.getAllByRole("button", { name: /Save legal studies:/i }).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole("button", { name: /^Save JIL111 Legal Methods I/ }).length).toBeGreaterThan(0);
   });
 
   it("returns from a role to the method picker with the complete prior role route available for Undo", () => {

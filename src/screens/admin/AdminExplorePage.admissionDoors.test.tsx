@@ -27,7 +27,7 @@ describe.each<[OrganizationType | null]>([["secondary_school"], ["tutorial_centr
     const profile = type ? ({ organizationType: type } as EducatorProfile) : null;
     const library = render(<ThemeProvider><AdminExplorePage profile={profile} /></ThemeProvider>);
     // The first match is the search filter of the same name; the door comes after it.
-    fireEvent.press(screen.getAllByText(door).at(-1)!);
+    fireEvent.press(screen.getAllByRole("button", { name: new RegExp(`^${door}`) }).at(-1)!);
     const [path, query] = String(mockRouter.push.mock.calls[0][0]).split("?");
     expect(path).toBe("/(admin)/workspace-explore/admission");
     library.unmount();

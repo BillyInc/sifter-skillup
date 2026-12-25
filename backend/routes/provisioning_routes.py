@@ -49,6 +49,7 @@ from services.report_gen import (
 )
 from services import guidance_path
 from services.class_stage import JS_LABELS as _JS_LABELS, class_stage_label as _class_stage_label
+from programme_names import plain_programme_name
 from services.guidance_report import resolve_guidance_report_context
 from services.organisation_status import STATUS_NOT_CHECKED, refuse_if_closed
 from services.provisioning_reconcile import (
@@ -2480,7 +2481,7 @@ def _resolve_report_context(
                 student_class=academic.get("class") or user.get("student_class"),
                 stream=academic.get("stream") or user.get("stream"),
                 school_name=academic.get("schoolName") or school_name,
-                programme_name=programme.get("name"),
+                programme_name=plain_programme_name(programme.get("name")),
                 full_path=full_path,
                 generated_on=generated_on,
             )
@@ -2536,7 +2537,7 @@ def _resolve_report_context(
             pres = _svc().table("programmes").select("name").eq(
                 "id", programme_id
             ).limit(1).execute()
-            programme_name = (pres.data or [{}])[0].get("name")
+            programme_name = plain_programme_name((pres.data or [{}])[0].get("name"))
             # Administrator-led guidance normally stores a programme only.
             # Resolve its real programme-to-domain links here so the downloaded
             # pathway is useful even without a separate domain/role picker.

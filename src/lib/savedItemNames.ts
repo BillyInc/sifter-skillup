@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { careerData } from "@/lib/careerData";
 import { formatCareerLabel } from "@/lib/careerLabels";
 import { programmeOwnName } from "@/lib/programmeIdentity";
+import { withoutPageCodes } from "@/lib/programmeName";
 import { savedItemMeta } from "@/screens/myworld/entityMeta";
 import type { SavedEntityType } from "@/types/career";
 
@@ -27,7 +28,7 @@ export const isKindWord = (entityType: SavedEntityType, label: string): boolean 
 export function storedSavedName(item: NameableSavedItem): string | null {
   const label = typeof item.label === "string" ? item.label.trim() : "";
   if (!label || isKindWord(item.entityType, label) || label === item.entityId || UUID.test(label) || DOMAIN_CODE.test(label)) return null;
-  return label;
+  return item.entityType === "programme" ? withoutPageCodes(label) : label;
 }
 
 /** Honest text for a row whose name is not known (yet), also while only this device has it. Never the raw id. */

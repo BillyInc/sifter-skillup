@@ -14,6 +14,7 @@ import { GuidanceReportButton } from "./GuidanceReportButton";
 import { relationshipRecords, sequenceGuidanceText } from "./ContextRelationshipSheet";
 import { learningPlanRouteKey, type LearningPlanRoute } from "@/lib/guidedLearningPlan";
 import { studentContextSections, studentFacingCopy, studentOutputCopy, studentResourceRationale } from "@/lib/studentExplanation";
+import { placeInResource } from "@/lib/resourceTitle";
 import { useExploreNav } from "@/lib/exploreNav";
 
 /** Optional fields some resource candidates carry; the union of candidate literals does not always declare them. */
@@ -158,7 +159,7 @@ export function explainResourceRationale(
   const use = studentSections(item.contextualUse).meaning || studentCopy(item.contextualUse);
   const locatorValue = item.linkSourceReference?.locator;
   // The locator is an exact citation: keep it verbatim so glossary definitions are never inserted into it.
-  const locator = typeof locatorValue === "string" ? locatorValue.replace(/\s+/g, " ").trim() : "";
+  const locator = placeInResource(locatorValue)?.replace(/\s+/g, " ") ?? "";
   const rationale = `This resource is included to help you learn or review ${cleanReason.replace(/[.!?]+$/, "")}.`;
   const routeContext = use
     ? "It supports the work explained above, but may cover only part of that work."
@@ -447,7 +448,7 @@ export function ContextualItemList({ items, itemTypes, title = "Your preparation
             <Text style={[styles.detailLabel, { color: colors.textRole.primary }, CompassFonts.bodySemibold]}>Learn more about {item.name}</Text>
             {resourceButtons.map((link) => <View key={link.key} style={[styles.resourceEntry, { borderColor: colors.borderRole.subtle, backgroundColor: colors.surface.subtle }]}>
               <View style={styles.resourceEntryMeta}><LearningResourceBadge resource={link} /><Text style={[styles.resourceAccess, { color: colors.textRole.muted }]}>{link.access || "Check the provider's current access terms."}</Text></View>
-              {(link as ResourceExtras).locator ? <Text style={[styles.resourceLocator, { color: colors.textRole.secondary }]}>Where to start: {(link as ResourceExtras).locator}</Text> : null}
+              {placeInResource((link as ResourceExtras).locator) ? <Text style={[styles.resourceLocator, { color: colors.textRole.secondary }]}>Where to start: {placeInResource((link as ResourceExtras).locator)}</Text> : null}
               {(link as ResourceExtras).rationale ? <Text style={[styles.resourceLocator, { color: colors.textRole.secondary }]}>{(link as ResourceExtras).rationale}</Text> : null}
               <View style={styles.resourceEntryActions}>
                 <ExternalLinkGuard
