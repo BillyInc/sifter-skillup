@@ -51,6 +51,8 @@ const MIN_QUERY = 2;
 type ComparedProgramme = {
   id: string;
   programme: DataState<Programme>;
+  /** Known also when the programme itself could not be read. */
+  name?: string;
 };
 
 function readIds(raw: string | string[] | undefined): string[] {
@@ -74,27 +76,28 @@ function matchCounts(programme?: Programme | null): Record<DomainMatchType, numb
 }
 
 /** An id is of the curriculum register, or of a programme that only JAMB lists. */
-async function readProgramme(id: string): Promise<DataState<Programme>> {
+async function readProgramme(id: string): Promise<Omit<ComparedProgramme, "id">> {
   const own = await careerData.getProgrammeForStudent(id);
-  if (own.status === "real" && own.data) return own;
+  if (own.status === "real" && own.data) return { programme: own };
   const jamb = await careerData.getJambProgramme(id);
-  if (jamb.status !== "real" || !jamb.data) return own;
-  const links = await careerData.getJambProgrammeDomains(id);
-  if (links.status !== "real" || !links.data) return { ...links, data: null };
+  if (jamb.status !== "real" || !jamb.data) return { programme: own };
   const { jambName, studentName, qualification, degreeType } = jamb.data;
-  return {
+  const name = studentName || jambName;
+  const links = await careerData.getJambProgrammeDomains(id);
+  if (links.status !== "real" || !links.data) return { name, programme: { ...links, data: null } };
+  return { name, programme: {
     status: "real",
     data: {
       id,
       name: jambName,
-      displayName: studentName || jambName,
+      displayName: name,
       discipline: "", // JAMB lists faculties, which students are not shown
       institutionType: "university",
       qualification: qualification || degreeType || undefined,
       domains: links.data.domains,
     },
     meta: jamb.meta,
-  };
+  } };
 }
 
 export default function ProgrammeCompareScreen() {
@@ -109,6 +112,8 @@ export default function ProgrammeCompareScreen() {
   const [query, setQuery] = useState("");
   const [searchAttempt, setSearchAttempt] = useState(0);
   const [search, setSearch] = useState<DataState<ProgrammeSearchResult[]> | null>(null);
+  /** The names that the search gave. */
+  const foundNames = useRef(new Map<string, string>());
   const [items, setItems] = useState<ComparedProgramme[]>([]);
 
   useEffect(() => {
@@ -138,10 +143,7 @@ export default function ProgrammeCompareScreen() {
     let active = true;
     (async () => {
       const rows = await Promise.all(
-        selectedIds.map(async (id) => ({
-          id,
-          programme: await readProgramme(id),
-        })),
+        selectedIds.map(async (id) => ({ id, name: foundNames.current.get(id), ...await readProgramme(id) })),
       );
       if (active) setItems(rows);
     })();
@@ -151,8 +153,9 @@ export default function ProgrammeCompareScreen() {
   const canAdd = selectedIds.length < MAX_COMPARE;
   const selectedSet = useMemo(() => new Set(selectedIds), [selectedIds]);
 
-  const addProgramme = (id: string) => {
+  const addProgramme = ({ id, name }: ProgrammeSearchResult) => {
     if (!canAdd || selectedSet.has(id)) return;
+    foundNames.current.set(id, name);
     setSelectedIds((ids) => [...ids, id].slice(0, MAX_COMPARE));
     setQuery("");
     setSearch(null);
@@ -231,7 +234,7 @@ export default function ProgrammeCompareScreen() {
                     icon="book-open"
                     selected={added}
                     locked={!canAdd && !added}
-                    onPress={() => addProgramme(row.id)}
+                    onPress={() => addProgramme(row)}
                   />
                 );
               })}
@@ -255,7 +258,7 @@ export default function ProgrammeCompareScreen() {
       ) : (
         /* ── Side-by-side comparison grid ───────────────────── */
         <View style={styles.compareWrap}>
-          {items.map((item) => (
+          {items.filter((item) => selectedSet.has(item.id)).map((item) => (
             <View key={item.id} style={[styles.card, { backgroundColor: colors.surface.raised, borderColor: colors.borderRole.subtle, width: cardWidth }]}>
               <ProgrammeCompareCard
                 item={item}
@@ -284,72 +287,81 @@ function ProgrammeCompareCard({
   router: ReturnType<typeof useRouter>;
 }) {
   const exploreNav = useExploreNav();
+  const programme = item.programme.status === "real" ? item.programme.data : null;
+  const name = programme?.displayName ?? programme?.name ?? item.name;
+  const topDomains = programme?.domains.slice(0, 5) ?? [];
+  const counts = matchCounts(programme);
   return (
-    <DataStateView
-      state={item.programme}
-      empty={(programme) => programme.domains.length === 0}
-      emptyTitle="Programme mapping pending"
-      emptyBody="This programme is selected, but its domain links are not populated yet."
-    >
-      {(programme) => {
-        const counts = matchCounts(programme);
-        const topDomains = programme.domains.slice(0, 5);
-        return (
-          <View style={styles.cardContent}>
-            {/* Card header */}
-            <View style={styles.cardTop}>
-              <View style={{ flex: 1 }}>
-                <Text style={[styles.cardTitle, { color: colors.textRole.primary }, CompassFonts.bodySemibold]} numberOfLines={2}>
-                  {programme.displayName ?? programme.name}
-                </Text>
-                <Text style={[styles.cardMeta, { color: colors.textRole.muted }]} numberOfLines={1}>
-                  {/* displayAward, not the raw column — otherwise comparing
-                      MBBS against Computer Science shows "B.Sc" here and
-                      "MBBS/MBChB" on the programme page for the same row. */}
-                  {[
-                    displayAward(programme.name, programme.qualification),
-                    programme.discipline,
-                    programme.institutionType,
-                  ]
-                    .filter(Boolean)
-                    .join(" · ")}
-                </Text>
-              </View>
-              <TouchableOpacity onPress={onRemove} hitSlop={8} style={styles.removeBtn}>
-                <Feather name="x" size={14} color={colors.textRole.muted} />
-              </TouchableOpacity>
-            </View>
-
-            {/* Domain match metrics */}
-            <View style={styles.metrics}>
-              <MiniMetric label="Direct" value={counts.direct} colors={colors} accent={colors.accentRole.action} />
-              <MiniMetric label="Functional" value={counts.functional} colors={colors} accent={colors.demand} />
-              <MiniMetric label="Adjacent" value={counts.adjacent} colors={colors} accent={colors.textRole.muted} />
-            </View>
-
-            {/* Top linked domains */}
+    <View style={styles.cardContent}>
+      {/* The name and the remove button are there whatever is known about the programme. */}
+      <View style={styles.cardTop}>
+        <View style={{ flex: 1 }}>
+          <Text style={[styles.cardTitle, { color: colors.textRole.primary }, CompassFonts.bodySemibold]} numberOfLines={2}>
+            {name ?? "Name not available"}
+          </Text>
+          {programme ? (
+            <Text style={[styles.cardMeta, { color: colors.textRole.muted }]} numberOfLines={1}>
+              {/* displayAward, not the raw column — otherwise comparing
+                  MBBS against Computer Science shows "B.Sc" here and
+                  "MBBS/MBChB" on the programme page for the same row. */}
+              {[
+                displayAward(programme.name, programme.qualification),
+                programme.discipline,
+                programme.institutionType,
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+            </Text>
+          ) : null}
+        </View>
+        <TouchableOpacity
+          accessibilityRole="button"
+          accessibilityLabel={`Remove ${name ?? "this programme"} from the comparison`}
+          onPress={onRemove}
+          style={styles.removeBtn}
+        >
+          <Feather name="x" size={14} color={colors.textRole.muted} />
+        </TouchableOpacity>
+      </View>
+      <DataStateView state={item.programme}>
+        {(found) => (
+          <>
             {topDomains.length ? (
-              <View style={styles.domainSection}>
-                <SectionLabel>Top domains</SectionLabel>
-                <View style={styles.domainChips}>
-                  {topDomains.map((domain) => (
-                    <DomainChip
-                      key={domain.domainId}
-                      label={domain.domainName}
-                      matchType={domain.matchType}
-                      elite={domain.eliteFlag}
-                      onPress={() => exploreNav.domain(router, domain.domainId)}
-                    />
-                  ))}
+              <>
+                {/* Domain match metrics */}
+                <View style={styles.metrics}>
+                  <MiniMetric label="Direct" value={counts.direct} colors={colors} accent={colors.accentRole.action} />
+                  <MiniMetric label="Functional" value={counts.functional} colors={colors} accent={colors.demand} />
+                  <MiniMetric label="Adjacent" value={counts.adjacent} colors={colors} accent={colors.textRole.muted} />
                 </View>
-              </View>
-            ) : null}
+
+                {/* Top linked domains */}
+                <View style={styles.domainSection}>
+                  <SectionLabel>Top domains</SectionLabel>
+                  <View style={styles.domainChips}>
+                    {topDomains.map((domain) => (
+                      <DomainChip
+                        key={domain.domainId}
+                        label={domain.domainName}
+                        matchType={domain.matchType}
+                        elite={domain.eliteFlag}
+                        onPress={() => exploreNav.domain(router, domain.domainId)}
+                      />
+                    ))}
+                  </View>
+                </View>
+              </>
+            ) : (
+              <Text style={[styles.noFields, { color: colors.textRole.secondary }]}>
+                No fields are recorded for this programme yet, so there is nothing to compare here. You can still open its page.
+              </Text>
+            )}
 
             {/* Actions */}
             <View style={styles.actions}>
               <TouchableOpacity
                 activeOpacity={0.85}
-                onPress={() => exploreNav.programme(router, programme.id)}
+                onPress={() => exploreNav.programme(router, found.id)}
                 style={[styles.actionBtn, { backgroundColor: colors.accentRole.action }]}
               >
                 <Text style={styles.actionBtnText}>Open programme</Text>
@@ -363,10 +375,10 @@ function ProgrammeCompareCard({
                 </Text>
               </TouchableOpacity>
             </View>
-          </View>
-        );
-      }}
-    </DataStateView>
+          </>
+        )}
+      </DataStateView>
+    </View>
   );
 }
 
@@ -460,8 +472,10 @@ const styles = StyleSheet.create({
   cardTitle: { fontSize: FontSize.md },
   cardMeta: { fontSize: FontSize.xs, marginTop: 2 },
   removeBtn: {
-    width: 28,
-    height: 28,
+    width: 44,
+    height: 44,
+    marginTop: -Spacing.sm,
+    marginRight: -Spacing.sm,
     borderRadius: Radius.full,
     alignItems: "center",
     justifyContent: "center",
@@ -482,6 +496,8 @@ const styles = StyleSheet.create({
   },
   metricValue: { fontSize: FontSize.lg },
   metricLabel: { fontSize: FontSize.xs },
+
+  noFields: { fontSize: FontSize.sm, lineHeight: FontSize.sm * 1.5 },
 
   // ── Domains ───────────────────────────────────────────────
   domainSection: { gap: Spacing.xs },

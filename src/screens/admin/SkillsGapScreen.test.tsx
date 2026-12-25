@@ -148,6 +148,32 @@ describe("university Programme Intelligence reports", () => {
     expect(screen.queryByText(/Programme ability record|Awaiting a check|Of another owner|Set aside|link$|D1|No item-specific|Internal comparison|Imported meaning|source_backed/)).toBeNull();
   });
 
+  it("lists what belongs to a direct connection first, then functional and adjacent, whatever order the server sends", async () => {
+    const link = (domainId: string, domainName: string, matchType: string) => ({ domainId, domainName, matchType, resources: [] });
+    await show([report(1, {
+      domains: [link("D3", "Law", "functional"), link("D2", "Social Work", "adjacent"), link("D1", "Finance", "direct"), link("D9", "Elsewhere", "unclassified")],
+      programmeEvidence: ["domain", "subgroup", "role"].flatMap((source) => {
+        const of = (kind: string, name: string, at: string) => field(kind, `${name} (${source})`, source, source === "domain" ? at : `${at}|${source === "role" ? `worker ${at}` : "sg:1"}`);
+        return [of("skill", "Contracts", "D3"), of("skill", "Casework", "D2"), of("skill", "Reports", "D2"), of("skill", "Unplaced", "D9"), of("skill", "Budgets", "D1"), of("skill", "Reports", "D1")];
+      }),
+    })]);
+    fireEvent.press(screen.getByText("Course 01"));
+    for (const source of ["domain", "subgroup", "role"]) {
+      const names = screen.getAllByText(new RegExp(`\\(${source}\\)$`)).map((node) => String(node.props.children).split(" ")[0]);
+      expect(names).toEqual(["Budgets", "Reports", "Contracts", "Casework", "Unplaced"]);
+    }
+    expect(screen.getAllByText("Skill · Finance, Social Work").length).toBeGreaterThan(0);
+    expect(screen.getByText("Skill · worker D1, worker D2")).toBeTruthy();
+  });
+
+  it("does not speak of saved items while the reports load", async () => {
+    (getEducatorProfile as jest.Mock).mockResolvedValue({ organizationType: "university", organizationId: "uni-1" });
+    (adminData.getProgrammeSkillCoverage as jest.Mock).mockReturnValue(new Promise(() => undefined));
+    render(<ThemeProvider><SkillsGapScreen /></ThemeProvider>);
+    expect(await screen.findByText("Loading")).toBeTruthy();
+    expect(screen.queryByText(/saved items/)).toBeNull();
+  });
+
   it("says one record is being checked, and nothing when none is", async () => {
     await show([report(1, { programmeAbilities: [kept[1]] }), report(2, { programmeAbilities: [kept[0]] })]);
     fireEvent.press(screen.getByText("Course 01"));

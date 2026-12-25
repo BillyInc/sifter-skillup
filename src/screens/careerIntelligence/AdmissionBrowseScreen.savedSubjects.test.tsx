@@ -9,7 +9,7 @@ let mockSaved: any = null;
 const mockSaveSubjects = jest.fn();
 const mockProgramme = jest.fn();
 const mockRouter = { push: jest.fn(), replace: jest.fn(), back: jest.fn() };
-jest.mock("expo-router", () => ({ useLocalSearchParams: () => mockParams, useRouter: () => mockRouter }));
+jest.mock("expo-router", () => ({ useFocusEffect: (run: () => void) => require("react").useEffect(run, [run]), useLocalSearchParams: () => mockParams, useRouter: () => mockRouter }));
 jest.mock("@/lib/careerData", () => ({
   careerData: {
     getProgrammesBySubjects: jest.fn(async () => ({ status: "real", data: [], meta: {} })),

@@ -16,7 +16,7 @@ const mockParams = {
   olevel_subjects: "English Language,Mathematics,Biology,Chemistry,Physics",
 };
 
-jest.mock("expo-router", () => ({ useLocalSearchParams: () => mockParams, useRouter: () => mockRouter }));
+jest.mock("expo-router", () => ({ useFocusEffect: (run: () => void) => require("react").useEffect(run, [run]), useLocalSearchParams: () => mockParams, useRouter: () => mockRouter }));
 jest.mock("@/lib/careerData", () => ({ careerData: { getProgrammesBySubjects: (...args: unknown[]) => mockGetProgrammesBySubjects(...args) } }));
 jest.mock("@/lib/api", () => ({ API: {} }));
 jest.mock("@/lib/startingPoint", () => ({ getStartingPoint: jest.fn(), readStartingPoint: jest.fn(), saveStartingPoint: jest.fn() }));

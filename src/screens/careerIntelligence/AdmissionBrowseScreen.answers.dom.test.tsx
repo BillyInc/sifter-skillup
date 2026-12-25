@@ -15,7 +15,7 @@ let mockParams: Record<string, string> = SS1;
 let mockAnswer: unknown;
 let mockHold: Promise<void> | null = null;
 let mockSaved: Record<string, unknown> | null = null;
-let mockUser: { id: string } | null = null;
+let mockUser: { id: string; auth_provider?: string; account_type?: string } | null = null;
 let mockHoldSave: Promise<void> | null = null;
 let mockAnswered = true;
 let mockOnDevice: Record<string, unknown> | null = null;
@@ -24,7 +24,7 @@ const mockToastGone = jest.fn();
 const mockDomains = jest.fn();
 const mockMatcher = jest.fn();
 const mockAsked = jest.fn();
-jest.mock("expo-router", () => { const router = { push: jest.fn(), replace: jest.fn(), back: jest.fn() }; return { useLocalSearchParams: () => mockParams, useRouter: () => router }; });
+jest.mock("expo-router", () => { const router = { push: jest.fn(), replace: jest.fn(), back: jest.fn() }; const react = jest.requireActual("react"); const Shown = react.createContext(true); return { Shown, useFocusEffect: (run: () => void) => { const shown = react.useContext(Shown); react.useEffect(() => (shown ? run() : undefined), [run, shown]); }, useLocalSearchParams: () => mockParams, useRouter: () => router }; });
 jest.mock("@/lib/careerData", () => ({ careerData: {
   getProgrammesBySubjects: async (...a: unknown[]) => { mockAsked(...a); await mockHold; return mockAnswer; },
   saveStartingPoint: async () => ({ status: "real" }),
@@ -45,7 +45,7 @@ jest.mock("@/components/onboarding/LiveSubjectMultiSelect", () => ({
   MAX_OLEVEL_SUBJECTS: 6,
 }));
 jest.mock("@/lib/exploreNav", () => { const nav = { programme: jest.fn(), domains: (...a: unknown[]) => mockDomains(...a), skillsMatcher: (...a: unknown[]) => mockMatcher(...a) }; return { useExploreNav: () => nav }; });
-jest.mock("@/lib/provisioningData", () => ({ provisioningData: {} }));
+jest.mock("@/lib/provisioningData", () => ({ provisioningData: { getGuidancePath: async () => ({ path: {} }), getSubjectGrades: async () => ({ current: null }) } }));
 jest.mock("@/lib/featureFlags", () => ({ featureFlags: { jsUserTypes: true } }));
 jest.mock("@expo/vector-icons", () => ({ Feather: () => null }));
 
@@ -60,9 +60,12 @@ const flags = featureFlags as { jsUserTypes: boolean };
 const found = (count: number) => Array.from({ length: count }, (_, i) => ({ id: `p${i}`, jambProgrammeId: `p${i}`, jambName: `Programme ${i}`, matchedSubjectCount: 5, matchedSubjects: [], matchBasis: "olevel" }));
 const settle = () => act(async () => { await new Promise((resolve) => setTimeout(resolve, 20)); });
 const scroll = jest.fn();
+const { Shown } = jest.requireMock("expo-router") as { Shown: React.Context<boolean> };
+/** `inFront`: false while a page that was opened from this one covers it. */
+const page = (inFront = true) => <ThemeProvider><Shown.Provider value={inFront}><AdmissionBrowseScreen /></Shown.Provider></ThemeProvider>;
 let m: Mounted;
 const open = async () => {
-  m = mount(<ThemeProvider><AdmissionBrowseScreen /></ThemeProvider>);
+  m = mount(page());
   await settle();
   return m.container;
 };
@@ -234,6 +237,118 @@ describe("the words that say the account did not change", () => {
     expect(mockToastGone).toHaveBeenCalledWith(mockToast.mock.calls[0][3]);
   });
 
+  it("are told, not shown, to a student who is typing at the start of the results", async () => {
+    const c = await start(REPLACES);
+    const save = held();
+    mockHoldSave = save.wait;
+    press(c, "Continue");
+    await settle();
+    const heading = document.activeElement as HTMLElement;
+    heading.setAttribute("contenteditable", "true");
+    Object.defineProperty(heading, "isContentEditable", { value: true });
+    heading.getClientRects = () => [{}] as never;
+    save.open();
+    await settle();
+    expect(c.textContent).toContain("Your account has not changed");
+    expect(starts()).toEqual(["3 programmes"]);
+    expect(mockToast).toHaveBeenCalledTimes(1);
+  });
+
+  it("are looked out for again: a student who scrolls on after the first ones is not moved by the next", async () => {
+    const c = await start(REPLACES);
+    const first = held();
+    mockHoldSave = first.wait;
+    press(c, "Continue");
+    await settle();
+    first.open();
+    await settle();
+    expect(starts()).toEqual(["3 programmes", expect.stringMatching(REPLACES)]);
+    const second = held();
+    mockHoldSave = second.wait;
+    press(c, "Save these subjects to my account");
+    window.dispatchEvent(new Event("wheel"));
+    mockAnswered = false;
+    second.open();
+    await settle();
+    expect(c.textContent).toMatch(/We could not save these subjects/);
+    expect(scroll).toHaveBeenCalledTimes(2);
+    expect(mockToast).toHaveBeenCalledTimes(1);
+  });
+
+  it("and the movement they cause is the page's own: the next ones still come into view", async () => {
+    const c = await start(REPLACES);
+    const first = held();
+    mockHoldSave = first.wait;
+    press(c, "Continue");
+    await settle();
+    later(1500);
+    first.open();
+    await settle();
+    window.dispatchEvent(new Event("scroll"));
+    const second = held();
+    mockHoldSave = second.wait;
+    press(c, "Save these subjects to my account");
+    (qa(c, '[tabindex="-1"]').find((el) => el.textContent === "3 programmes")!).focus();
+    mockAnswered = false;
+    second.open();
+    await settle();
+    jest.restoreAllMocks();
+    expect(c.textContent).toMatch(/We could not save these subjects/);
+    expect(scroll).toHaveBeenCalledTimes(3);
+    expect(mockToast).not.toHaveBeenCalled();
+  });
+
+  describe("on a page behind another one", () => {
+    const back = async () => { m.rerender(page()); await act(async () => { await new Promise((resolve) => setTimeout(resolve, 340)); }); };
+    const lateBehind = async () => {
+      const c = await start(REPLACES);
+      const save = held();
+      mockHoldSave = save.wait;
+      press(c, "Continue");
+      await settle();
+      (document.activeElement as HTMLElement).blur();
+      m.rerender(page(false));
+      save.open();
+      await settle();
+      expect(c.textContent).toContain("Your account has not changed");
+      expect(mockToast).not.toHaveBeenCalled();
+      return c;
+    };
+
+    it("are told after coming back, once", async () => {
+      await lateBehind();
+      await back();
+      expect(mockToast).toHaveBeenCalledTimes(1);
+      m.rerender(page(false));
+      await back();
+      expect(mockToast).toHaveBeenCalledTimes(1);
+    });
+
+    it("are not told after coming back to where they are in sight", async () => {
+      await lateBehind();
+      HTMLElement.prototype.getClientRects = () => [{}] as never;
+      await back();
+      delete (HTMLElement.prototype as Partial<HTMLElement>).getClientRects;
+      expect(mockToast).not.toHaveBeenCalled();
+    });
+
+    it.each([["another page opens", () => m.rerender(page(false))], ["this page closes", () => m.unmount()]])("the message goes when %s", async (_name, leave) => {
+      const c = await start(REPLACES);
+      const save = held();
+      mockHoldSave = save.wait;
+      press(c, "Continue");
+      await settle();
+      window.dispatchEvent(new Event("wheel"));
+      save.open();
+      await settle();
+      expect(mockToast).toHaveBeenCalledTimes(1);
+      mockToastGone.mockClear();
+      leave();
+      expect(mockToastGone).toHaveBeenCalledWith(mockToast.mock.calls[0][3]);
+      m = mount(<></>);
+    });
+  });
+
   it("are not told twice to a student who already sees them", async () => {
     const c = await start(REPLACES);
     const save = held();
@@ -360,10 +475,80 @@ describe("the Subjects tab of a junior student", () => {
     expect(pickers((await wait()).c)).toBe(0);
   });
 
-  it("does not wait for a guest, for staff, or while the JS setting is off", async () => {
-    mockUser = null;
-    expect(pickers((await wait()).c)).toBeGreaterThan(0);
-    m.unmount();
+  it("waits for the next account on this device, whatever is known about the last one", async () => {
+    mockSaved = mockOnDevice = { userType: "senior_secondary" };
+    const { c } = await wait();
+    expect(pickers(c)).toBe(2);
+    mockOnDevice = null;
+    mockUser = { id: "u2" };
+    m.rerender(page());
+    await settle();
+    expect(pickers(c)).toBe(0);
+    expect(c.textContent).toContain("Loading your profile");
+  });
+
+  it.each([
+    ["nobody", null, {}],
+    ["a guest, who has an account id too", { id: "g1", auth_provider: "guest" }, {}],
+    ["staff who came without the administrators' link", { id: "s1", account_type: "educator" }, {}],
+    ["an owner who came without it", { id: "o1", account_type: "institution_admin" }, {}],
+    ["staff who guide a student", { id: "s1" }, { guidance_student_id: "stu-1", guidance_target: "authorised_student" }],
+  ])("does not wait for %s, nor speaks of a class that person does not have", async (_who, user, params) => {
+    mockUser = user;
+    mockParams = { mode: "subjects", ...params } as Record<string, string>;
+    mockAnswered = false;
+    const { c, answer } = await wait();
+    expect(pickers(c)).toBeGreaterThan(0);
+    await answer();
+    expect(pickers(c)).toBeGreaterThan(0);
+    expect(c.textContent).not.toMatch(/Loading your profile|your class/);
+  });
+
+  describe("when the account takes long to answer", () => {
+    afterEach(() => jest.useRealTimers());
+    const pass = (ms: number) => act(async () => { await jest.advanceTimersByTimeAsync(ms); });
+    const OFFER = "Choose subjects now";
+    const slow = async () => {
+      jest.useFakeTimers();
+      let answer: () => void = () => undefined;
+      mockHoldSave = new Promise((resolve) => { answer = resolve; });
+      m = mount(page());
+      await pass(4900);
+      expect(m.container.textContent).toContain("Loading your profile…");
+      expect(m.container.textContent).not.toContain(OFFER);
+      await pass(200);
+      expect(m.container.textContent).toContain("taking longer than usual");
+      return { c: m.container, answer: async () => { answer(); await pass(50); } };
+    };
+
+    it.each([["js1", 0], ["senior_secondary", 2]])("offers the subjects after 5 seconds, and still goes by the account once it answers: %s", async (userType, count) => {
+      mockSaved = { userType };
+      const { c, answer } = await slow();
+      press(c, OFFER);
+      await pass(20);
+      expect(pickers(c)).toBe(2);
+      expect(c.textContent).toContain("still loading, so we do not know your class yet. If you are in JS1, you do not need to choose any subjects now.");
+      expect(focused()).toBe("Choose the subjects you want to use");
+      await answer();
+      expect(pickers(c)).toBe(count);
+      expect(c.textContent).not.toContain("still loading");
+    });
+
+    it("goes on by itself when nobody presses, and asks the next account anew", async () => {
+      mockSaved = { userType: "senior_secondary" };
+      const { c, answer } = await slow();
+      press(c, OFFER);
+      mockUser = { id: "u2" };
+      m.rerender(page());
+      await pass(20);
+      expect(pickers(c)).toBe(0);
+      expect(c.textContent).not.toContain(OFFER);
+      await answer();
+      expect(pickers(c)).toBe(2);
+    });
+  });
+
+  it("does not wait for an administrator, or while the JS setting is off", async () => {
     mockUser = { id: "u1" };
     mockParams = { ...SS1, admin: "1", admin_type: "secondary_school", guidance_target: "self" };
     expect(pickers((await wait()).c)).toBeGreaterThan(0);

@@ -205,7 +205,7 @@ describe("programme preview and university downstream", () => {
     expect(screen.getByText(/Institution: University of Lagos/)).toBeTruthy();
   });
 
-  it("carries the selected/comparison institution into the programme-first tray on secondary routes", () => {
+  it("carries the institution of the learning plan into the programme-first tray on secondary routes", () => {
     const selectedSchool = {
       schoolId: "unilag",
       schoolName: "University of Lagos",
@@ -214,11 +214,14 @@ describe("programme preview and university downstream", () => {
       universityStructuredSubjectRules: [],
       universityRequirementExceptions: [],
     };
-    renderBody({ ...baseProps, selectedSchool, selectedSchoolId: "unilag" });
+    const view = renderBody({ ...baseProps, selectedSchool, selectedSchoolId: "unilag", trayInstitution: selectedSchool });
 
     openLearningPlanTray();
     expect(screen.getByText(/Programme: Sociology/)).toBeTruthy();
     expect(screen.getByText(/Institution: University of Lagos/)).toBeTruthy();
+    // A university that is only on the page, and not in the plan, is not ticked.
+    view.rerender(<ThemeProvider><ProgrammeDetailBody {...({ ...baseProps, selectedSchool, selectedSchoolId: "unilag", trayInstitution: null } as any)} /></ThemeProvider>);
+    expect(screen.queryByText(/Institution: University of Lagos/)).toBeNull();
   });
 
   it("shows this university's requirements before D078 and carries route context", () => {

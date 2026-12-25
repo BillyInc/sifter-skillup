@@ -761,5 +761,30 @@
     "file": "src/screens/careerIntelligence/AdmissionBrowseScreen.tsx",
     "contains": ") : stageAwaited ? (",
     "why": "JS1 is not shown the exam subjects while the account is being read"
+  },
+  {
+    "file": "src/screens/careerIntelligence/AdmissionBrowseScreen.tsx",
+    "contains": "Choose subjects now",
+    "why": "a slow profile read does not keep a learner from the subjects"
+  },
+  {
+    "file": "src/screens/careerIntelligence/AdmissionBrowseScreen.tsx",
+    "contains": "if (!inFront.current) {",
+    "why": "a message about this page is not shown over another one"
+  },
+  {
+    "file": "src/screens/careerIntelligence/ProgrammeCompareScreen.tsx",
+    "contains": "from the comparison`",
+    "why": "every compared programme has its name and can be removed"
+  },
+  {
+    "file": "src/screens/careerIntelligence/ProgrammeDetailRefinedScreen.tsx",
+    "contains": "const planSchool = traySelectedSchool &&",
+    "why": "the tray ticks a university only while the learning plan has it"
+  },
+  {
+    "file": "src/screens/admin/programmeEvidence.ts",
+    "contains": "rows.sort((a, b) => closeness(a) - closeness(b));",
+    "why": "records of direct connections are listed first"
   }
 ]

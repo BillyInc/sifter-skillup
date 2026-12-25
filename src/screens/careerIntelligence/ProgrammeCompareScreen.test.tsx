@@ -60,6 +60,67 @@ it("shows it beside a curriculum programme with its own fields, and opens its ow
 it("does not say that a programme has no fields when they could not be read", async () => {
   delete answers[`/api/student/jamb-programmes/${jamb()}/domains`];
   await show();
-  expect(screen.queryByText("Programme mapping pending")).toBeNull();
+  expect(screen.queryByText(NO_FIELDS)).toBeNull();
   expect(screen.getByText("Domain paths are unavailable.")).toBeTruthy();
+  await removes("Peace and Conflict Resolution");
+});
+
+const NO_FIELDS = /^No fields are recorded for this programme yet/;
+const removes = async (name: string) => {
+  expect(screen.getByText(name)).toBeTruthy();
+  fireEvent.press(screen.getByRole("button", { name: `Remove ${name} from the comparison` }));
+  await settle();
+  expect(screen.queryByText(name)).toBeNull();
+  expect(screen.getByText("Add at least two programmes")).toBeTruthy();
+};
+
+it("names a programme without field links, opens it and removes it", async () => {
+  answers[`/api/student/jamb-programmes/${jamb()}/domains`] = real({ domains: [] });
+  await show();
+  expect(screen.getByText(NO_FIELDS)).toBeTruthy();
+  expect(screen.getAllByText("Functional")).toHaveLength(1);
+  fireEvent.press(screen.getAllByText("Open programme")[1]);
+  expect(mockOpen).toHaveBeenCalledWith(expect.anything(), jamb());
+  await removes("Peace and Conflict Resolution");
+});
+
+it("removes a programme that could not be read, also when its name is not known", async () => {
+  answers[`/api/student/jamb-programmes/${jamb()}`] = notFound;
+  await show();
+  expect(screen.getByText("Name not available")).toBeTruthy();
+  fireEvent.press(screen.getByRole("button", { name: "Remove this programme from the comparison" }));
+  await settle();
+  expect(screen.queryByText("Name not available")).toBeNull();
+});
+
+it("keeps the name from the search for a programme that then cannot be read", async () => {
+  mockIds = own();
+  answers[`/api/student/jamb-programmes/${jamb()}`] = notFound;
+  await show();
+  fireEvent.changeText(screen.getByPlaceholderText("Search programme to add"), "peace");
+  await act(async () => { await new Promise((r) => setTimeout(r, 300)); });
+  await settle();
+  fireEvent.press(screen.getByText("Peace and Conflict Resolution"));
+  await settle();
+  await removes("Peace and Conflict Resolution");
+});
+
+it("uses the name for students where JAMB's own is another one", async () => {
+  answers[`/api/student/jamb-programmes/${jamb()}`] = real({ id: jamb(), jambProgrammeId: jamb(), jambName: "PEACE/CONFLICT RES.", studentName: "Peace and Conflict Resolution", degreeType: "BA" });
+  await show();
+  expect(screen.queryByText(/PEACE\//)).toBeNull();
+  await removes("Peace and Conflict Resolution");
+});
+
+it("keeps the others when one of three is removed", async () => {
+  mockIds = `${own()},${jamb()},other-${test}`;
+  answers[`/api/career/programmes/other-${test}`] = real({ id: `other-${test}`, name: "Law", institutionType: "university", domains: [] });
+  delete answers[`/api/student/jamb-programmes/${jamb()}/domains`]; // not kept, so it is read again
+  await show();
+  mockRequest.mockImplementation(() => new Promise(() => undefined));
+  fireEvent.press(screen.getByRole("button", { name: "Remove Law from the comparison" }));
+  await settle();
+  expect(screen.queryByText("Law")).toBeNull();
+  expect(screen.getByText("Sociology")).toBeTruthy();
+  expect(screen.getByText("Peace and Conflict Resolution")).toBeTruthy();
 });

@@ -53,6 +53,7 @@ import { act, fireEvent, render, renderHook, screen, within } from "@testing-lib
 import { ThemeProvider } from "@/theme";
 import { flushQueue, heldGuidancePath, setCareerCacheIdentity, unsentWork, waitingGuidancePath } from "@/lib/careerCache";
 import { careerData, PATH_SET_ASIDE_NOTICE } from "@/lib/careerData";
+import { REMOVED_ON_DEVICE } from "@/lib/heldOnDevice";
 import { PersistentLearningPlanDockProvider } from "@/components/careerIntelligence/PersistentLearningPlanDock";
 import { cancelPendingOnboardingDraft } from "@/lib/onboardingDraft";
 import { jwt, resetHarness } from "@/lib/testing/staleTabHarness";
@@ -187,6 +188,29 @@ describe("the programme page's tick while the account cannot be read", () => {
     expect(waits()).toBe(0);
     expect(screen.getByText("Sociology is in your learning plan.")).toBeTruthy();
     expect(ticked()).toBe(true);
+  });
+
+  it("unticking waits on this device too: the page says so until the account has it", async () => {
+    row = guidanceRow(sociology);
+    await show(page);
+    down = true;
+    await tick();
+    expect(ticked()).toBe(false);
+    expect(screen.getAllByText(REMOVED_ON_DEVICE)).toHaveLength(1);
+    await online();
+    expect(row.stored.programme).toBeUndefined();
+    expect([ticked(), waits()]).toEqual([false, 0]);
+  });
+
+  it("unticking that could not replace the account's plan is not called waiting any more", async () => {
+    row = guidanceRow(sociology);
+    await show(page);
+    down = true;
+    await tick();
+    elsewhere();
+    await online();
+    expect(waits()).toBe(0);
+    expect(screen.getAllByText(PATH_SET_ASIDE_NOTICE).length).toBeGreaterThan(0);
   });
 
   it("a save that could not replace the account's plan does not leave the tick on", async () => {
