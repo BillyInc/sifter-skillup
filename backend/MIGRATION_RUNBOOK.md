@@ -322,7 +322,8 @@ python -m migrate apply --approval-ref REF --approve \
   migration_guidance_global_2026-09-11
 ```
 
-It finishes with exit 0 and every ordered entry recorded.
+It finishes with exit 0 and every ordered entry recorded, except
+`migration_security_hardening_2026-11-21`, which the runner never runs (step 7).
 
 **6. Check.** Run the post-apply checks below, then the two matcher audits. The
 audits read plain `.sql` seeds; three of them are committed only as `.sql.gz`, so
@@ -377,6 +378,16 @@ Expected counts:
 | `d078_role_item_contracts` | 173 |
 
 The database is about 1.3 GB at the end.
+
+**7. Access rules, last and by hand.** `backend/migration_security_hardening_2026-11-21.sql`
+is prepared and not approved yet; apply it only when the owner says so. Its place is after
+every migration and seed above, because it acts on objects that already exist, and before
+people use the database. The order between it and the `service_role` grants does not matter.
+Apply it as in step 1, record it with `baseline` as in step 2, then run the read-only
+`docs/ops/rls-state-check-2026-11-27.sql`. It changes access settings only and is safe to run
+again; do so after any later file that recreates a view or changes a table's row-level
+security. On a database that already holds data its place is the same: after the last missing
+file.
 
 ### Required post-apply checks
 
