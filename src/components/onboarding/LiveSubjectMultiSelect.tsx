@@ -117,6 +117,8 @@ export function LiveSubjectMultiSelect({
   const [query, setQuery] = useState("");
   const [subjects, setSubjects] = useState<SubjectCatalogItem[]>([]);
   const [catalogueLoaded, setCatalogueLoaded] = useState(false);
+  // An answer of any kind has arrived, so a subject missing from the list really is not in it.
+  const [answered, setAnswered] = useState(false);
   const [loading, setLoading] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [selectionNotice, setSelectionNotice] = useState<string | null>(null);
@@ -167,6 +169,17 @@ export function LiveSubjectMultiSelect({
 
   const overLimit = selected.length > maxSelected;
   const shownSubjects = streamScoped && stream ? inStreamSubjects : visibleSubjects;
+  // The option grid already shows which subjects are chosen. The full removable
+  // row is kept only where it adds information: search can hide a chosen subject
+  // from the grid, and core / outside-stream subjects carry labels. Without it,
+  // a chosen subject the list does not offer (one from another stream) still
+  // counts towards the limit, so it is shown here to be seen and removed.
+  const allChips = showSearch || fixedSet.size > 0 || Boolean(streamScoped && stream);
+  const chipSubjects = allChips
+    ? selected
+    : answered
+      ? selected.filter((name) => !shownSubjects.some((subject) => subject.name.toLowerCase() === name.toLowerCase()))
+      : [];
   const trimmedQuery = query.trim();
   // Polite announcements. A limit notice replaces the running count so the
   // learner hears why the last choice did not register.
@@ -247,6 +260,7 @@ export function LiveSubjectMultiSelect({
     if (catalogue) {
       setSubjects(catalogue);
       setCatalogueLoaded(true);
+      setAnswered(true);
       return undefined;
     }
     let active = true;
@@ -259,6 +273,7 @@ export function LiveSubjectMultiSelect({
       );
       if (!active) return;
       setLoading(false);
+      setAnswered(true);
       const nextSubjects = state.data ?? [];
       if (state.status === "real" || state.status === "fallback") setCatalogueLoaded(true);
       nextSubjects.forEach((subject) => {
@@ -366,18 +381,18 @@ export function LiveSubjectMultiSelect({
         </TouchableOpacity>
       ) : null}
 
-      {/* The option grid already shows which subjects are chosen. The removable
-          tag row is kept only where it adds information: search can hide a chosen
-          subject from the grid, and core / outside-stream subjects carry labels. */}
-      {selected.length && (showSearch || fixedSet.size > 0 || (streamScoped && stream)) ? (
+      {chipSubjects.length && !allChips ? (
+        <Text style={[styles.listHeading, { color: colors.textRole.secondary }]}>Also chosen, but not in the list below</Text>
+      ) : null}
+      {chipSubjects.length ? (
         <View
           ref={chipGroupRef}
           role="group"
-          accessibilityLabel="Selected subjects"
+          accessibilityLabel={allChips ? "Selected subjects" : "Also chosen, but not in the list below"}
           {...webNoTabStop()}
           style={styles.wrap}
         >
-          {selected.map((subject) => (
+          {chipSubjects.map((subject) => (
             <SpacePressable
               key={subject}
               ref={(node: any) => {

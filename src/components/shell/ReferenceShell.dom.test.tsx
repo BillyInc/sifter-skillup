@@ -39,6 +39,8 @@ jest.mock("@/components/careerIntelligence", () => ({
 jest.mock("@/components/careerIntelligence/SaveButton", () => ({ SaveButton: () => null }));
 
 import { ReferenceShell } from "./ReferenceShell";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { DarkColors, LightColors, ThemeProvider } from "@/theme";
 import { featureFlags } from "@/lib/featureFlags";
 import { CareerDisclaimer } from "../careerIntelligence/CareerDisclaimer";
 import { DOCK_GAP, DockRoomContext, NOTES_FAB_SPACE, NotesFabContext } from "../careerIntelligence/floatingClearance";
@@ -283,4 +285,19 @@ describe("universities in header search", () => {
     await act(async () => undefined);
     expect(dialog()!.textContent).not.toMatch(/universit/i);
   });
+});
+
+it.each([["light", 390], ["dark", 390], ["light", 1280], ["dark", 1280]] as const)("draws the logo letter in the colour made for its badge (%s, %i)", async (mode, width) => {
+  mockWidth = width;
+  m = mount(<ThemeProvider><ReferenceShell>{null}</ReferenceShell></ThemeProvider>);
+  await act(async () => undefined);
+  if (mode === "dark") click(q(m.container, '[aria-label="Switch to dark theme"]')!);
+  if (width === 390) click(q(m.container, '[aria-label="Open navigation menu"]')!);
+  const letter = qa(document.body, "*").find((el) => el.childElementCount === 0 && el.textContent === "S")!;
+  const badge = getComputedStyle(letter.parentElement!).backgroundColor;
+  const probe = document.createElement("i");
+  const css = (color: string) => { probe.style.color = color; return probe.style.color; };
+  const { textRole } = mode === "dark" ? DarkColors : LightColors;
+  expect([getComputedStyle(letter).color, badge]).toEqual([css(textRole.inverse), css(textRole.primary)]);
+  if (mode === "dark") await AsyncStorage.clear(); // the choice is kept for the next visit
 });

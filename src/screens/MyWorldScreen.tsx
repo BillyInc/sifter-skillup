@@ -83,8 +83,14 @@ import { GlyphIcon } from "@/components/icons/GlyphIcon";
 import { CollectionsSection } from "@/screens/myworld/CollectionsSection";
 import { HeldPathNotice } from "@/screens/myworld/HeldPathNotice";
 import { PlansSection } from "@/screens/myworld/PlansSection";
+import { LeaveQuestion, useAskBeforeUnload } from "@/screens/myworld/planForm";
+import { focusOn } from "@/screens/myworld/planUi";
 import { d078ProgrammeIdFromSnapshot, isD078Snapshot, isSplitD078Snapshot } from "@/lib/d078SnapshotShape";
 import { currentRecord, fitsChoices, otherProgramme, savedRecord, type GuidanceRecord } from "@/lib/guidanceRecords";
+import { TOUCH_TARGET_MIN } from "@/theme/touchTarget";
+
+/** For a professional, whose route may have no programme to print. */
+const PRINT_NEEDS = "Only a route with a programme and a university can be printed. Fields and roles stay here for you to open and read.";
 
 /** Plural section titles for the saved-items groups (order = display order). */
 const SAVED_GROUP_ORDER: { type: SavedEntityType; title: string }[] = [
@@ -722,6 +728,7 @@ function GuidanceReportCard({ pathVersion }: { pathVersion: number }) {
     resumeInProgress,
     refusedBecause: answered?.reason ?? undefined,
   });
+  const note = words.note ?? (roleOnly && !checkingReport ? PRINT_NEEDS : null);
   const learningPlanRouteSummaries = learningPlanStacks.map((stack, index) => {
     const saved = stack && typeof stack === "object" ? stack as {
       route?: Record<string, unknown>;
@@ -990,7 +997,7 @@ function GuidanceReportCard({ pathVersion }: { pathVersion: number }) {
           <Text style={[styles.reportLinkText, CompassFonts.bodyBold, { color: colors.accentRole.action }]}>Continue</Text>
         </TouchableOpacity>
       )}
-      {words.note && !selectedSnapshotUnavailable ? <Text accessibilityRole="alert" style={[styles.reportNotice, CompassFonts.body, { color: colors.textRole.muted }]}>{words.note}</Text> : null}
+      {note && !selectedSnapshotUnavailable ? <Text accessibilityRole="alert" style={[styles.reportNotice, CompassFonts.body, { color: colors.textRole.muted }]}>{note}</Text> : null}
       {selectedSnapshotUnavailable ? <Text accessibilityRole="alert" style={[styles.reportNotice, CompassFonts.body, { color: colors.textRole.muted }]}>{words.versionGone}</Text> : null}
       {downloadNotice ? <Text accessibilityLiveRegion="polite" style={[styles.reportNotice, CompassFonts.body, { color: colors.textRole.muted }]}>{downloadNotice}</Text> : null}
       {shareNotice ? <Text accessibilityLiveRegion="polite" style={[styles.reportNotice, CompassFonts.body, { color: colors.textRole.muted }]}>{shareNotice}</Text> : null}
@@ -1326,16 +1333,36 @@ function NoteEditorSheet({
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
 
+  // Asked before typed text is dropped, as in the plan forms.
+  const [leaving, setLeaving] = useState(false);
+  const bodyRef = useRef<TextInput | null>(null);
+  const stayRef = useRef<View | null>(null);
+
   // Hydrate the fields whenever a new note is opened.
   useEffect(() => {
+    setLeaving(false);
     setBody(note?.body ?? "");
     setCategory(note?.category ?? "");
     setNotice(null);
   }, [note]);
 
   const visible = note !== null;
+  const words = (text?: string | null) => String(text ?? "").trim();
+  const dirty = note !== null && (words(body) !== words(note.body) || words(category) !== words(note.category));
+  useAskBeforeUnload(dirty);
   // Open until the save is answered: if it fails, the text is still here to try again.
-  const close = () => { if (!busy) onClose(); };
+  const close = () => {
+    if (busy) return;
+    if (leaving) return setLeaving(false);
+    if (dirty) return setLeaving(true);
+    onClose();
+  };
+  const wasLeaving = useRef(false);
+  useEffect(() => {
+    if (leaving) focusOn(stayRef.current);
+    else if (wasLeaving.current) bodyRef.current?.focus();
+    wasLeaving.current = leaving;
+  }, [leaving]);
 
   const save = async () => {
     if (!note || busy) return;
@@ -1409,7 +1436,20 @@ function NoteEditorSheet({
         >
           <View style={[styles.sheetHandle, { backgroundColor: colors.borderRole.subtle }]} />
 
-          <Text style={[styles.sheetTitle, { color: colors.textRole.primary }]}>Edit note</Text>
+          <View style={styles.sheetTop}>
+            <Text style={[styles.sheetTitle, { color: colors.textRole.primary }]}>Edit note</Text>
+            {leaving ? null : (
+              <TouchableOpacity
+                onPress={close}
+                disabled={busy}
+                style={styles.sheetClose}
+                accessibilityRole="button"
+                accessibilityLabel="Close note"
+              >
+                <Text style={[styles.sheetCloseText, { color: colors.textRole.primary }]}>Close</Text>
+              </TouchableOpacity>
+            )}
+          </View>
           {label ? (
             <View style={styles.noteEntityRow}>
               {note ? <GlyphIcon glyph={noteMeta(note.entityType).icon} size={13} color={colors.textRole.muted} /> : null}
@@ -1417,78 +1457,92 @@ function NoteEditorSheet({
             </View>
           ) : null}
 
-          <Text style={[styles.fieldLabel, { color: colors.textRole.secondary }]}>Note</Text>
-          <View
-            style={[
-              styles.inputWrap,
-              { backgroundColor: colors.surface.base, borderColor: colors.borderRole.subtle },
-            ]}
-          >
-            <TextInput
-              style={[styles.bodyInput, { color: colors.textRole.primary }]}
-              value={body}
-              onChangeText={setBody}
-              placeholder="Jot a thought…"
-              placeholderTextColor={colors.textRole.muted}
-              multiline
-              textAlignVertical="top"
-              editable={!busy}
+          {leaving ? (
+            <LeaveQuestion
+              unsure={false}
+              unsureNote=""
+              note="Your changes to this note are not saved."
+              stayRef={stayRef}
+              onStay={() => setLeaving(false)}
+              onLeave={onClose}
             />
-          </View>
+          ) : (
+            <>
+              <Text style={[styles.fieldLabel, { color: colors.textRole.secondary }]}>Note</Text>
+              <View
+                style={[
+                  styles.inputWrap,
+                  { backgroundColor: colors.surface.base, borderColor: colors.borderRole.subtle },
+                ]}
+              >
+                <TextInput
+                  ref={bodyRef}
+                  style={[styles.bodyInput, { color: colors.textRole.primary }]}
+                  value={body}
+                  onChangeText={setBody}
+                  placeholder="Jot a thought…"
+                  placeholderTextColor={colors.textRole.muted}
+                  multiline
+                  textAlignVertical="top"
+                  editable={!busy}
+                />
+              </View>
 
-          <Text style={[styles.fieldLabel, { color: colors.textRole.secondary }]}>
-            Folder / category
-          </Text>
-          <View
-            style={[
-              styles.inputWrap,
-              { backgroundColor: colors.surface.base, borderColor: colors.borderRole.subtle },
-            ]}
-          >
-            <TextInput
-              style={[styles.categoryInput, { color: colors.textRole.primary }]}
-              value={category}
-              onChangeText={setCategory}
-              placeholder="e.g. Admissions, To research (blank = Uncategorised)"
-              placeholderTextColor={colors.textRole.muted}
-              editable={!busy}
-              returnKeyType="done"
-            />
-          </View>
-
-          {notice ? (
-            <Text style={[styles.sheetNotice, { color: colors.accentRole.danger }]}>{notice}</Text>
-          ) : null}
-
-          <View style={styles.sheetActions}>
-            <TouchableOpacity
-              activeOpacity={0.7}
-              onPress={remove}
-              disabled={busy}
-              style={[styles.sheetDeleteBtn, { borderColor: colors.borderRole.subtle }]}
-              accessibilityRole="button"
-              accessibilityLabel="Delete note"
-            >
-              <Text style={[styles.sheetDeleteText, { color: colors.accentRole.danger }]}>
-                Delete
+              <Text style={[styles.fieldLabel, { color: colors.textRole.secondary }]}>
+                Folder / category
               </Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              activeOpacity={0.85}
-              onPress={save}
-              disabled={busy}
-              style={[
-                styles.sheetSaveBtn,
-                { backgroundColor: colors.accentRole.action, opacity: busy ? 0.5 : 1 },
-              ]}
-              accessibilityRole="button"
-              accessibilityLabel="Save note"
-            >
-              <Text style={[styles.sheetSaveText, { color: colors.textRole.inverse }]}>
-                {busy ? "Saving…" : "Save"}
-              </Text>
-            </TouchableOpacity>
-          </View>
+              <View
+                style={[
+                  styles.inputWrap,
+                  { backgroundColor: colors.surface.base, borderColor: colors.borderRole.subtle },
+                ]}
+              >
+                <TextInput
+                  style={[styles.categoryInput, { color: colors.textRole.primary }]}
+                  value={category}
+                  onChangeText={setCategory}
+                  placeholder="e.g. Admissions, To research (blank = Uncategorised)"
+                  placeholderTextColor={colors.textRole.muted}
+                  editable={!busy}
+                  returnKeyType="done"
+                />
+              </View>
+
+              {notice ? (
+                <Text style={[styles.sheetNotice, { color: colors.accentRole.danger }]}>{notice}</Text>
+              ) : null}
+
+              <View style={styles.sheetActions}>
+                <TouchableOpacity
+                  activeOpacity={0.7}
+                  onPress={remove}
+                  disabled={busy}
+                  style={[styles.sheetDeleteBtn, { borderColor: colors.borderRole.subtle }]}
+                  accessibilityRole="button"
+                  accessibilityLabel="Delete note"
+                >
+                  <Text style={[styles.sheetDeleteText, { color: colors.accentRole.danger }]}>
+                    Delete
+                  </Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  activeOpacity={0.85}
+                  onPress={save}
+                  disabled={busy}
+                  style={[
+                    styles.sheetSaveBtn,
+                    { backgroundColor: colors.accentRole.action, opacity: busy ? 0.5 : 1 },
+                  ]}
+                  accessibilityRole="button"
+                  accessibilityLabel="Save note"
+                >
+                  <Text style={[styles.sheetSaveText, { color: colors.textRole.inverse }]}>
+                    {busy ? "Saving…" : "Save"}
+                  </Text>
+                </TouchableOpacity>
+              </View>
+            </>
+          )}
         </Pressable>
       </Pressable>
     </Modal>
@@ -1762,7 +1816,10 @@ const styles = StyleSheet.create({
     borderRadius: Radius.full,
     marginBottom: Spacing.sm,
   },
+  sheetTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: Spacing.md },
   sheetTitle: { fontSize: FontSize.xl },
+  sheetClose: { minHeight: TOUCH_TARGET_MIN, minWidth: TOUCH_TARGET_MIN, justifyContent: "center", alignItems: "flex-end" },
+  sheetCloseText: { fontSize: FontSize.md, fontWeight: "700" },
   sheetSubtitle: {
     fontSize: FontSize.md,
     marginBottom: Spacing.xs,

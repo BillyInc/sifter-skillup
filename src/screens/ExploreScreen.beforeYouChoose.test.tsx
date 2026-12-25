@@ -158,7 +158,7 @@ describe("Explore Before You Choose gate", () => {
   describe("Browse by type chips", () => {
     it.each([
       [{ userType: "js1" }, "Explore programmes", "Explore universities"],
-      [{ userType: "js2" }, "Compare programmes", "Compare universities"],
+      [{ userType: "js2" }, "Browse programmes", "Browse universities"],
       [{ userType: "js3" }, "Look up programmes", "Look up universities"],
       [{ userType: "senior_secondary", ssClass: "js1" }, "Explore programmes", "Explore universities"],
     ])("%j: stage wording, no JAMB/admission chips", async (profile, programme, school) => {

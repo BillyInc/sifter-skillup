@@ -95,7 +95,7 @@ describe("browseByTypeLabels", () => {
   it("gives JS1, JS2 and JS3 their own stage wording, with no admission framing", () => {
     const expected = {
       js1: { programme: "Explore programmes", school: "Explore universities" },
-      js2: { programme: "Compare programmes", school: "Compare universities" },
+      js2: { programme: "Browse programmes", school: "Browse universities" },
       js3: { programme: "Look up programmes", school: "Look up universities" },
     };
     for (const [stage, labels] of Object.entries(expected)) {
