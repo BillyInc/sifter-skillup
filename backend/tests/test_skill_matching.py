@@ -4,7 +4,8 @@ import pytest
 
 import routes.career_routes as cr
 from skill_matching import (
-    _EVERYDAY_NAMES, _EVERYDAY_SAME, INSIDE, LISTED, PART, SkillMatcher, match_strength, search_texts, share_of,
+    _EVERYDAY_NAMES, _EVERYDAY_SAME, _SAYS_WORD_IS_THE_PRODUCT, INSIDE, LISTED, PART, SkillMatcher, match_strength,
+    search_texts, share_of,
 )
 from tests.test_skill_discovery_matcher import (
     DOMAIN_ID, _discover, _FakeQuery, _python_competency, _role, _service_mock,
@@ -318,6 +319,15 @@ EVERYDAY = [
     ("Entrepreneur", "entrepreneurship", INSIDE),
     ("Jeweller", "repair jewellery", INSIDE),
     ("Mason", "inspect masonry work", INSIDE),
+    ("Graphic designer", "graphic design", INSIDE),
+    ("Graphics designer", "graphic design", INSIDE),
+    ("Freelance graphic designer", "graphic design", PART),
+    ("First aider", "first aid", INSIDE),
+    ("First aider", "provide first aid", INSIDE),
+    ("Linguist", "linguistics", INSIDE),
+    ("System designer", "system design", INSIDE),
+    ("Systems designer", "system design", INSIDE),
+    ("Biochemist", "clinical biochemistry", INSIDE),
 ]
 
 
@@ -358,9 +368,48 @@ def test_every_everyday_name_in_the_written_list_is_covered():
     ("Photo frames", "photography"),
     ("Medicine cabinet", "dispense medicines"),
     ("Chef", "chef (tools for software configuration management)"),
+    ("Graphic designer", "fashion design"),
+    ("Graphic designer", "design graphics"),
+    ("First aider", "financial aid"),
+    ("Linguist", "linguistic diversity"),
+    ("System designer", "design system architecture"),
+    ("Biochemist", "chemistry"),
 ])
 def test_an_everyday_name_never_meets_a_word_that_only_starts_the_same(term, listed):
     assert match_strength(term, listed) == 0.0
+
+
+@pytest.mark.parametrize("term, listed, strength", [
+    ("Team", "lead a team", INSIDE),
+    ("Teams", "lead a team", INSIDE),
+    ("team", "manage sales teams", INSIDE),
+    ("Team", "Team building", INSIDE),
+    ("Teams", "Teams", LISTED),
+    ("Team management", "team management", LISTED),
+    ("Team", "teamwork principles", 0.0),
+    ("Team", "Microsoft Teams", 0.0),
+    ("Teams", "Microsoft Teams", 0.0),
+    ("Teams", "Teams software", 0.0),
+    ("Teams", "use Teams for meetings", 0.0),
+    ("Microsoft Teams", "lead a team", 0.0),
+    ("Microsoft Teams", "Teams", 0.0),
+    ("Teams software", "manage sales teams", 0.0),
+    ("Microsoft Teams", "Microsoft Teams", LISTED),
+    ("microsoft teams", "MS Teams", LISTED),
+    ("MS Teams", "Microsoft Teams", LISTED),
+    ("MSTeams", "Microsoft Teams", LISTED),
+    ("Microsoft Team", "Microsoft Teams", LISTED),
+    ("Teams software", "Microsoft Teams", LISTED),
+    ("Teams app", "Microsoft Teams", LISTED),
+    ("Microsoft Teams", "Teams (software)", LISTED),
+    ("MS Teams", "use Teams for meetings", INSIDE),
+    ("Microsoft Teams", "use Teams", LISTED),
+    ("teams software", "Microsoft Teams", 0.0),
+])
+def test_a_team_is_people_and_microsoft_teams_is_the_product(term, listed, strength):
+    assert match_strength(term, listed) == strength
+    if strength:
+        assert any(text in listed.casefold() for text in search_texts(term))
 
 
 @pytest.mark.parametrize("term, listed, strength", [
@@ -382,6 +431,31 @@ def test_an_everyday_name_never_meets_a_word_that_only_starts_the_same(term, lis
 ])
 def test_excel_and_word_meet_the_kind_of_work_they_are_made_for(term, listed, strength):
     assert match_strength(term, listed) == strength
+
+
+def test_every_word_that_makes_word_the_product_does_so_in_front_of_it():
+    for word in _SAYS_WORD_IS_THE_PRODUCT:
+        assert match_strength(f"{word} Word", "use word processing software") == INSIDE, word
+    assert match_strength("Document Word", "use word processing software") == 0.0
+
+
+def test_the_three_strengths_are_the_documented_ones():
+    typed = (("Python", "Python"), ("Drawing", "technical drawings"), ("Business communication", "communication"))
+    assert [match_strength(term, listed) for term, listed in typed] == [1.0, 0.6, 0.3]
+
+
+def test_the_card_of_a_subfield_also_says_what_the_listed_skill_is_about():
+    service = _service_mock(roles=[], context_rows=[])
+    base = service.table
+    group = {**base("domain_subgroups")._rows[0], "cluster_skills": ["use spreadsheets software"]}
+    service.table = lambda name: _FakeQuery([group]) if name == "domain_subgroups" else base(name)
+    card = _discover(service=service, skills="Excel").data["data"]["subgroups"][0]
+    assert card["matchLabel"] == "Partial match"
+    assert card["matchExplanation"].endswith(" For Excel, the listed skill is about spreadsheets.")
+    group["cluster_skills"] = ["use spreadsheets software", "Excel for charts"]
+    card = _discover(service=service, skills="Excel").data["data"]["subgroups"][0]
+    assert card["matchLabel"] == "Partial match"
+    assert "spreadsheets" not in card["matchExplanation"]
 
 
 def test_the_answer_says_that_the_listed_skill_is_about_spreadsheets_or_word_processing():

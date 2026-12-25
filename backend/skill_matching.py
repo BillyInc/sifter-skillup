@@ -31,6 +31,8 @@ Names that are also ordinary words (Excel, Word, Access, Go, React) and the
 one-letter names R and C only meet a listed skill that uses them as a name, so
 "React" does not meet "react to events" and "R" does not meet "R&D". A person
 who types "Chef" means the kitchen, so the software Chef needs "Chef software".
+"Team" and "Teams" are people, so the product needs "Microsoft Teams", "MS Teams"
+or a phrase such as "Teams software".
 """
 
 from __future__ import annotations
@@ -51,7 +53,7 @@ _SAME_NAMES = (
     ("powerpoint", "power point", "microsoft powerpoint", "ms powerpoint"),
     ("access", "microsoft access", "ms access"),
     ("outlook", "microsoft outlook", "ms outlook"),
-    ("teams", "microsoft teams", "ms teams"),
+    ("teamsapp", "microsoft teams", "ms teams", "microsoft team", "ms team"),
     ("windows", "microsoft windows", "ms windows"),
     ("microsoft office", "ms office", "office 365", "microsoft 365"),
     ("power bi", "powerbi", "microsoft power bi", "ms power bi"),
@@ -79,7 +81,7 @@ _SAME_NAMES = (
 # Names that need more care than an ordinary word, because the same letters
 # mean something else in a listed skill.
 _ORDINARY_WORD_NAMES = frozenset({
-    "excel", "word", "access", "outlook", "teams", "windows", "illustrator",
+    "excel", "word", "access", "outlook", "windows", "illustrator",
     "go", "swift", "rust", "react", "spark", "express", "unity", "less", "sage",
 })
 _ONE_LETTER_NAMES = frozenset({"r", "c"})
@@ -102,7 +104,7 @@ _PRODUCTS = _ORDINARY_WORD_NAMES | _ONE_LETTER_NAMES | frozenset({
     "powerpoint", "photoshop", "indesign", "spss", "arcgis", "sql", "cad", "gis", "javascript", "vue",
     "typescript", "nodejs", "python", "java", "php", "ruby", "perl", "prolog", "kotlin", "scala",
     "matlab", "stata", "sas", "c++", "c#", "f#", ".net", "asp.net", "html", "css", "tableau", "figma",
-    "canva", "autocad", "nvivo", "qgis", "quickbooks",
+    "canva", "autocad", "nvivo", "qgis", "quickbooks", "teamsapp",
 })
 # Words that say how a product is meant or how well it is known, not another skill.
 _PRODUCT_NOTES = frozenset({
@@ -227,6 +229,7 @@ _EVERYDAY_NAMES = {
     "architect": ("architecture", "architectural"),
     "artist": ("artistic",),
     "baker": ("bakery", "baking"),
+    "biochemist": ("biochemistry",),
     "chemist": ("chemistry",),
     "confectioner": ("confectionery",),
     "dentist": ("dentistry", "dental"),
@@ -234,14 +237,18 @@ _EVERYDAY_NAMES = {
     "editor": ("editing", "editorial"),
     "engineer": ("engineering",),
     "entrepreneur": ("entrepreneurship",),
+    "first aider": ("first aid",),
+    "graphic designer": ("graphic design",),
     "hairdresser": ("hair", "hairdressing"),
     "jeweller": ("jewellery",),
     "leader": ("leadership",),
+    "linguist": ("linguistics",),
     "mason": ("masonry",),
     "nutritionist": ("nutrition",),
     "potter": ("pottery",),
     "researcher": ("research",),
     "singer": ("sing", "singing"),
+    "system designer": ("system design",),
 }
 # A product and the kind of work it is made for. "Word" alone is an ordinary
 # word, so it needs one of the words below to be the product.
@@ -309,6 +316,10 @@ def _words(text: str) -> _Words:
     plain = re.sub(r"[\u2010-\u2015\u2212]", "-", plain)
     # Node.js, Node js and NodeJS are one name.
     plain = re.sub(r"(?i)(?<![^\W_])([a-z]{2,})[. ]js\b", r"\1js", plain)
+    # "Lead a team" is not Microsoft Teams. The product gets a name of its own.
+    plain = re.sub(r"(?i)(?<![^\W_])(microsoft|ms)[ -]*teams(?![^\W_])", r"\1 TeamsApp", plain)
+    plain = re.sub(r"(?<![^\W_])[Uu]se Teams(?= for\b|\s*$)", "use TeamsApp", plain)
+    plain = re.sub(r"(?<![^\W_])Teams(?:App)? \(?(?:[Ss]oftware|[Aa]pp(?:lication)?)(?![^\W_])", "TeamsApp", plain)
     # Written together or apart, cybersecurity is read as the same two words.
     plain = re.sub(r"(?i)\bcyber(?=security\b)", "cyber ", plain)
     # "C-level" is not the language C.
