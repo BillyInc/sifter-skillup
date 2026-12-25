@@ -202,6 +202,23 @@ describe("a choice made before the reader is known", () => {
     expect(mockSaves.at(-1).continuesSnapshotIds).toContain(snapshotId);
   });
 
+  it("the rest of the saved path stays as it was when the title is corrected", async () => {
+    const answer = await learner();
+    await show(field());
+    await press("Select Interviews");
+    const rest = {
+      programme: { id: "p-soc", name: "Sociology" }, university: { id: "u-1", name: "Test University" },
+      domains: [{ id: "D078", name: "Social Sciences" }, { id: "D001", name: "Software" }],
+      notes: "Ask about the second year",
+    };
+    mockSaves.at(-1).path = { ...mockSaves.at(-1).path, ...rest };
+    await answer();
+    await press("Print / download");
+    const { learningPlanSnapshot, ...path } = mockSaves.at(-1).path;
+    expect(learningPlanSnapshot.d078RouteTitle).toBe("sociology");
+    expect(path).toMatchObject(rest);
+  });
+
   it("the corrected route is still the one of this page after another page saved its own", async () => {
     const answer = await learner();
     await show(field());
