@@ -598,59 +598,6 @@ def test_an_a_b_a_edit_during_the_analysis_binds_the_checksum_to_the_analysed_by
     )  # the restored file no longer matches
 
 
-def _write_shards(directory, lists, ran):
-    for k, (cands, r) in enumerate(zip(lists, ran), start=1):
-        (directory / f"shard_{k}.json").write_text(
-            json.dumps({"shard": k, "total": len(lists), "candidates": cands, "ran": r})
-        )
-
-
-def test_the_leave_one_out_gate_accepts_shards_that_agree_and_cover_everything(
-    tmp_path,
-):
-    from tests import migrate_loo_gate as gate
-
-    same = ["a", "b", "c", "d", "e"]
-    _write_shards(tmp_path, [same] * 4, [[0, 4], [1], [2], [3]])
-    assert gate.check(tmp_path, 4) == []
-
-
-@pytest.mark.parametrize(
-    "lists,ran",
-    [
-        # one shard saw a shorter list: index 4 is skipped by every shard
-        (
-            [["a", "b", "c", "d", "e"]] * 3 + [["a", "b", "c", "d"]],
-            [[0, 4], [1], [2], [3]],
-        ),
-        # lists differ in order/content but the indices still add up
-        ([["a", "b"]] * 3 + [["b", "a"]], [[0], [1], [], []]),
-        # all agree but a shard silently ran nothing
-        ([["a", "b", "c"]] * 4, [[0], [1], [], []]),
-        # nothing to exercise at all
-        ([[]] * 4, [[], [], [], []]),
-    ],
-)
-def test_the_leave_one_out_gate_fails_when_shards_disagree_or_miss_a_candidate(
-    tmp_path, lists, ran
-):
-    from tests import migrate_loo_gate as gate
-
-    _write_shards(tmp_path, lists, ran)
-    assert gate.check(tmp_path, 4)
-
-
-def test_the_leave_one_out_gate_fails_when_a_shard_report_is_missing(tmp_path):
-    from tests import migrate_loo_gate as gate
-
-    same = ["a", "b", "c"]
-    _write_shards(tmp_path, [same] * 3, [[0], [1], [2]])
-    assert gate.check(tmp_path, 4)
-
-
-# ------------------------------------------------------------ review of 771f26aa
-
-
 def _group_root(tmp_path):
     root = make_root(tmp_path, {"a.sql": "CREATE TABLE skillup_dev.a (x int);\n"})
     (root / "parts").mkdir()

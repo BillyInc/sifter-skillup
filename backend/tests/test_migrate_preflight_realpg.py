@@ -309,6 +309,10 @@ def sweep(
     """
     analysed = pf.analyse_manifest(manifest, BACKEND)  # catalog-independent: parse once
     monkeypatch.setattr(pf, "analyse_manifest", lambda *a, **k: analysed)
+    # The files do not change during a sweep either: hash them once, not twice per prefix
+    # (every seed is decompressed for it). The checksum rules have their own tests.
+    checksums = pf.entry_checksums(manifest, BACKEND)
+    monkeypatch.setattr(pf, "entry_checksums", lambda *a, **k: dict(checksums))
     url = cluster.new_database(name)
     work = Path(tempfile.mkdtemp(prefix="pfapply", dir=cluster.dir))
     ran: set[str] = set()
@@ -454,19 +458,7 @@ def test_real_postgres_leave_one_out_for_unordered_files(cluster, monkeypatch):
         i for i in _PRELUDE_RESULT["unordered_ran"] if final.get(i) == pf.PRESENT
     ]
     wrong: dict[str, list[str]] = {}
-    # CI shards the candidates: LEAVE_ONE_OUT_SHARD="k/n" runs every n-th candidate from k.
-    # ``n`` stays the index in the full list so database names never collide across shards.
-    shard = os.environ.get("LEAVE_ONE_OUT_SHARD")
-    if shard:
-        k, total = (int(x) for x in shard.split("/"))
-        assert 1 <= k <= total, shard
-    else:
-        k, total = 1, 1
-    ran: list[int] = []
     for n, target in enumerate(candidates):
-        if n % total != k - 1:
-            continue
-        ran.append(n)
         result = sweep(manifest, cluster, monkeypatch, f"lo_{n}", True, exclude=target)
         if result["false_present"]:
             wrong[target] = result["false_present"]
@@ -475,18 +467,7 @@ def test_real_postgres_leave_one_out_for_unordered_files(cluster, monkeypatch):
             Path(f"{out}.lo{n}.json").write_text(
                 json.dumps(result, indent=2, sort_keys=True)
             )
-    print(
-        f"\nleave-one-out shard {k}/{total}: candidates: {candidates}", file=sys.stderr
-    )
-    # CI gate (tests/migrate_loo_gate.py) cross-checks every shard's list and coverage
-    gate_dir = os.environ.get("LEAVE_ONE_OUT_REPORT_DIR")
-    if gate_dir:
-        Path(gate_dir).mkdir(parents=True, exist_ok=True)
-        Path(gate_dir, f"shard_{k}.json").write_text(
-            json.dumps(
-                {"shard": k, "total": total, "candidates": candidates, "ran": ran}
-            )
-        )
+    print(f"\nleave-one-out candidates: {candidates}", file=sys.stderr)
     assert wrong == {}
 
 

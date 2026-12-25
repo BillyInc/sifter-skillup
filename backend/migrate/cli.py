@@ -212,9 +212,7 @@ Connect = Callable[[], ex_mod.Executor]
 def _print_outcomes(result: apply_mod.ApplyResult) -> None:
     for outcome in result.outcomes:
         detail = outcome.detail
-        if (
-            _in_ci() and outcome.status == "failed"
-        ):  # a public log: no database error text
+        if _in_ci() and outcome.status == "failed":  # a public log: no database error text
             detail = "database error detail is not printed in CI"
         extra = f"  - {detail}" if detail else ""
         print(f"{outcome.status:<14} {outcome.id}{extra}")

@@ -837,9 +837,9 @@ def test_database_jobs_are_gated(wf, job, mode):
     assert j["permissions"] == {"contents": "read"}
     assert j["concurrency"] == {"group": "migrations-db", "cancel-in-progress": False}
     if job == "db-baseline":
-        assert j["needs"] == ["migrations", "leave-one-out-gate", "baseline-validate"]
+        assert j["needs"] == ["migrations", "baseline-validate"]
     else:
-        assert j["needs"] == ["migrations", "leave-one-out-gate"]
+        assert j["needs"] == "migrations"
 
 
 def test_baseline_and_preflight_share_the_apply_concurrency_group(wf):
@@ -918,8 +918,7 @@ def test_baseline_validation_is_its_own_job_before_the_approval_gate(wf):
         "environment" not in job
     )  # no reviewer is asked, no environment secret is reachable
     assert "inputs.mode == 'baseline'" in job["if"]
-    assert job["needs"] == ["migrations", "leave-one-out-gate"]
-    assert job["permissions"] == {"contents": "read"}
+    assert job["needs"] == "migrations" and job["permissions"] == {"contents": "read"}
     blob = json.dumps(job)
     assert "secrets." not in blob and "MIGRATE_DATABASE_URL" not in blob
     assert "python -m backend.migrate" not in blob and "pip install" not in blob
@@ -3004,22 +3003,3 @@ def test_a_named_column_constraint_added_by_alter_table_is_unverified(tmp_path, 
     assert pf.count_data_statements(sql) == 1, sql
     got = one_entry(tmp_path, sql, AllButCatalog())
     assert got["unverified_data_statements"] == 1 and not baselinable(got)
-
-
-def test_a_failed_leave_one_out_shard_turns_the_coverage_gate_red_not_skipped(wf):
-    gate = wf["jobs"]["leave-one-out-gate"]
-    assert gate["needs"] == ["leave-one-out"]
-    assert gate["if"] == "always()"  # a skipped check would read as passing
-    first = steps_of(gate)[0]
-    assert "needs.leave-one-out.result" in json.dumps(first)
-    assert '= "success" ]' in first["run"]
-
-
-def test_the_migrations_aggregate_fails_when_the_oracle_gate_does(wf):
-    """The oracle is deselected from the test groups: the aggregate check must carry it."""
-    job = wf["jobs"]["migrations"]
-    assert "leave-one-out-gate" in job["needs"]
-    assert job["if"] == "always()"
-    step = steps_of(job)[0]
-    assert "needs.leave-one-out-gate.result" in json.dumps(step)
-    assert '"$ORACLE_RESULT" != "success"' in step["run"]
