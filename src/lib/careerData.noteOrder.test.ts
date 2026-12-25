@@ -57,15 +57,18 @@ import { jwt } from "@/lib/testing/staleTabHarness";
 
 type Cache = typeof import("./careerCache");
 type Data = typeof import("./careerData");
-interface Tab { cache: Cache; save: (body: string, on?: string) => Promise<string>; shows: (on?: string) => Promise<string | undefined>; close: () => void }
-interface Post { body: string; on: string; auth: string; answer: () => Promise<void>; lose: () => Promise<void>; answerLost: () => Promise<void>; reply: (status: number, json?: unknown) => Promise<void> }
+interface Tab { cache: Cache; data: Data; save: (body: string, on?: string) => Promise<string>; shows: (on?: string) => Promise<string | undefined>; close: () => void }
+interface Post { path: string; body: string; on: string; auth: string; answer: () => Promise<void>; lose: () => Promise<void>; answerLost: () => Promise<void>; reply: (status: number, json?: unknown) => Promise<void> }
 
 const settle = async () => { for (let i = 0; i < 25; i += 1) await new Promise((r) => setTimeout(r, 0)); };
-let rows: { on: string; body: string }[] = [];
+let rows: { id?: string; on: string; body: string }[] = [];
 let posts: Post[] = [];
 let online = true;
 /** Answer every request at once, instead of when the test says so. */
 let atOnce = false;
+/** What the list of notes answers instead of the list. */
+let noList: (() => Response) | null = null;
+let lookUps = 0;
 const onAccount = (on = "p-1") => rows.filter((row) => row.on === on).map((row) => row.body);
 
 const reply = (status: number, json: unknown): Response => ({ ok: status < 300, status, json: async () => json }) as unknown as Response;
@@ -75,16 +78,30 @@ function serve(url: string, init: RequestInit = {}): Promise<Response> {
   if (!online) return Promise.reject(new TypeError("Network request failed"));
   const auth = (init.headers as Record<string, string> | undefined)?.Authorization ?? "";
   if (init.method !== "POST") {
+    if (init.method === "DELETE") {
+      rows = rows.filter((row) => row.id !== url.split("/").pop());
+      return Promise.resolve(real(null));
+    }
+    lookUps += 1;
+    if (noList) return Promise.resolve(noList());
     const on = new URL(url).searchParams.get("entity_id");
-    return Promise.resolve(real(rows.filter((row) => row.on === on).reverse()));
+    const listed = rows.map((row, index) => ({ id: `n-${index}`, ...row, entityType: "programme", entityId: row.on, updatedAt: "" }));
+    return Promise.resolve(real(listed.filter((row) => !on || row.on === on).reverse()));
   }
-  const { body, entityId: on } = JSON.parse(String(init.body));
-  const store = () => { rows.push({ on, body }); return real({ body }); };
+  const { id, body, entityId: on } = JSON.parse(String(init.body));
+  const store = () => {
+    if (id) { // an edit makes the note the latest
+      const row = { ...rows.find((other) => other.id === id)!, body };
+      rows = [...rows.filter((other) => other.id !== id), row];
+    } else if (url.endsWith("/notes")) rows.push({ on, body });
+    return real({ body });
+  };
   if (atOnce) return Promise.resolve(store());
   return new Promise<Response>((resolve, reject) => {
     const drop = () => reject(new TypeError("Network request failed"));
+    init.signal?.addEventListener("abort", drop);
     posts.push({
-      body, on, auth,
+      path: url.replace("https://example.invalid", ""), body, on, auth,
       answer: async () => { resolve(store()); await settle(); },
       lose: async () => { drop(); await settle(); },
       answerLost: async () => { store(); drop(); await settle(); },
@@ -115,6 +132,7 @@ async function openTab(user = "u1"): Promise<Tab> {
   await cache.setCareerCacheIdentity(user);
   return {
     cache,
+    data,
     save: async (body, on = "p-1") => (await data.careerData.upsertNote("programme", on, body)).status,
     // What a page shows when it opens (see NotesWidget).
     shows: async (on = "p-1") =>
@@ -134,7 +152,7 @@ afterAll(() => { if (before) Object.defineProperty(globalThis, "navigator", befo
 beforeEach(() => {
   mockStore.clear(); tails.clear();
   mockStorageFull = false; mockToken = jwt("u1");
-  rows = []; posts = []; online = true; atOnce = false;
+  rows = []; posts = []; online = true; atOnce = false; noList = null; lookUps = 0;
   global.fetch = serve as typeof fetch;
 });
 
@@ -391,4 +409,337 @@ it("a save that still runs at sign-out is not shown to whoever signs in next, or
   await settle();
   await posts[0].answer();
   expect(tab.cache.noteBeingSaved("programme", "p-1")?.body).toBe("again");
+});
+
+describe("the account does not say whether a note arrived", () => {
+  const GATEWAY = () => reply(504, {});
+  const unclear = async (tab: Tab, on = "p-1") => (await tab.cache.queuedNote("programme", on))?.unclear;
+  /** The server stores it, and answers with an error. */
+  const storedButFailed = async (post: Post, status = 504) => { rows.push({ on: post.on, body: post.body }); await post.reply(status); };
+
+  it.each([
+    ["an error", GATEWAY],
+    ["notes that are not available", () => reply(200, { success: true, data: { status: "coming_soon", data: null } })],
+    ["no readable answer", () => reply(200, "gateway")],
+  ])("one press stores one note, however often the queue runs, when the list gives %s", async (_name, answer) => {
+    const tab = await openTab();
+    const saving = tab.save("mine");
+    await settle();
+    noList = answer;
+    await storedButFailed(posts[0]);
+    expect(await saving).toBe("pending");
+    expect(await unclear(tab)).toBe("yes");
+    await tab.cache.flushQueue();
+    expect(await unclear(tab)).toBe("yes");
+    await tab.cache.flushQueue();
+    expect(await unclear(tab)).toBe("long"); // the learner is told now
+    await tab.cache.flushQueue();
+    const pressed = tab.save("mine"); // by hand too
+    expect(await pressed).toBe("pending");
+    expect(posts).toHaveLength(1);
+    expect(await tab.shows()).toBe("mine");
+
+    noList = null;
+    await tab.cache.flushQueue();
+    expect(onAccount()).toEqual(["mine"]);
+    expect(posts).toHaveLength(1);
+    expect(await tab.cache.pendingWrites()).toBe(0);
+  });
+
+  it("is sent once the list shows that it did not arrive, and is no longer called unclear", async () => {
+    const tab = await openTab();
+    const saving = tab.save("mine");
+    await settle();
+    noList = GATEWAY;
+    await posts[0].reply(503);
+    await saving;
+    await tab.cache.flushQueue();
+    await tab.cache.flushQueue();
+    noList = null;
+    const pass = tab.cache.flushQueue();
+    await settle();
+    expect(posts).toHaveLength(2);
+    expect(await unclear(tab)).toBeUndefined();
+    await posts[1].reply(503); // counted from the start again
+    await pass;
+    expect(await unclear(tab)).toBe("yes");
+    atOnce = true;
+    await tab.cache.flushQueue();
+    expect(onAccount()).toEqual(["mine"]);
+  });
+
+  it("nor when this device is too full to remember that it was tried", async () => {
+    const tab = await openTab();
+    await tab.cache.queueNote({ entityType: "programme", entityId: "p-1", body: "mine" });
+    mockStorageFull = true;
+    const pass = tab.cache.flushQueue();
+    await settle();
+    await storedButFailed(posts[0]);
+    await pass;
+    await tab.cache.flushQueue();
+    expect(posts).toHaveLength(1);
+    expect(await tab.cache.pendingWrites()).toBe(0);
+  });
+
+  it("a changed text is a new note, and goes at once", async () => {
+    const tab = await openTab();
+    const saving = tab.save("mine");
+    await settle();
+    noList = GATEWAY;
+    await storedButFailed(posts[0]);
+    await saving;
+    atOnce = true;
+    expect(await tab.save("changed")).toBe("real");
+    expect(onAccount()).toEqual(["mine", "changed"]);
+  });
+
+  it("the press is answered without waiting for the rest of the queue", async () => {
+    const tab = await openTab();
+    const saving = tab.save("mine");
+    await settle();
+    void tab.save("other", "p-2");
+    await posts[0].reply(503);
+    expect(posts).toHaveLength(2); // the other one is still on its way
+    expect(await saving).toBe("pending");
+  });
+
+  it.each([401, 403])("a look that is answered with %s asks for a new sign-in, and sends nothing", async (status) => {
+    const tab = await openTab();
+    const saving = tab.save("mine");
+    await settle();
+    noList = () => reply(status, {});
+    await posts[0].answerLost();
+    expect(await saving).toBe("locked");
+    expect(posts).toHaveLength(1);
+    noList = null;
+    await tab.cache.flushQueue();
+    expect(onAccount()).toEqual(["mine"]);
+  });
+});
+
+describe("the same words pressed again after they arrived, before the page knew", () => {
+  it("adds nothing while a later note is slow", async () => {
+    const tab = await openTab();
+    online = false;
+    await tab.save("once");
+    await tab.save("other", "p-2");
+    online = true;
+    let heard = 0;
+    const { id } = (await tab.cache.queuedNote("programme", "p-1"))!;
+    tab.cache.onWriteSettled((which, outcome) => { if (which === id && outcome.sent) heard += 1; });
+    const pass = tab.cache.flushQueue();
+    await settle();
+    await posts[0].answer();
+    expect([heard, posts.length]).toEqual([1, 2]); // while the other one is on its way
+    const again = tab.save("once");
+    await settle();
+    await posts[1].answer();
+    await pass;
+    expect(await again).toBe("real");
+    expect(posts.map((post) => post.body)).toEqual(["once", "other"]);
+    expect(onAccount()).toEqual(["once"]);
+  });
+
+  it("adds nothing when another tab sent it", async () => {
+    const [one, two] = [await openTab(), await openTab()];
+    online = false;
+    await one.save("once");
+    online = true;
+    atOnce = true;
+    expect(await two.shows()).toBe("once"); // as waiting
+    await one.cache.flushQueue();
+    expect(await two.save("once")).toBe("real");
+    expect(onAccount()).toEqual(["once"]);
+  });
+
+  it("adds nothing when this device cannot keep it, and sends nothing when the account does not say", async () => {
+    const tab = await openTab();
+    mockStorageFull = true;
+    const first = tab.save("mine");
+    await settle();
+    await posts[0].answerLost();
+    expect(await first).toBe("coming_soon");
+    noList = () => reply(503, {});
+    expect(await tab.save("mine")).toBe("coming_soon");
+    noList = null;
+    expect(await tab.save("mine")).toBe("real");
+    expect(posts).toHaveLength(1);
+  });
+
+  it("is sent when the account's latest note is another one by now", async () => {
+    const tab = await openTab();
+    atOnce = true;
+    await tab.save("mine");
+    rows.push({ on: "p-1", body: "from another device" });
+    await tab.save("mine");
+    expect(onAccount()).toEqual(["mine", "from another device", "mine"]);
+  });
+
+  it("a refused note is not looked for: the server said that it has it not", async () => {
+    const tab = await openTab();
+    const first = tab.save("mine");
+    await settle();
+    await posts[0].reply(422);
+    expect(await first).toBe("error");
+    atOnce = true;
+    expect(await tab.save("mine")).toBe("real");
+    expect(lookUps).toBe(0);
+  });
+});
+
+describe("a change that fails does not hold up a note on another item", () => {
+  const removal = { endpoint: "/api/career/plans", method: "POST" as const, body: { body: "another change" } };
+  const paths = () => posts.map((post) => post.path.split("/").pop());
+
+  it.each([401, 403, 408, 429, "no answer"])("another change ahead of it: %s", async (failure) => {
+    const tab = await openTab();
+    await tab.cache.queueWrite(removal);
+    const saving = tab.save("mine");
+    await settle();
+    expect(paths()).toEqual(["notes"]); // does not even wait for it
+    await posts[0].answer();
+    expect(await saving).toBe("real"); // nor for its answer
+    await (failure === "no answer" ? posts[1].lose() : posts[1].reply(failure as number));
+    expect(await tab.cache.pendingWrites()).toBe(1);
+  });
+
+  it.each([408, 503, "no answer"])("another note ahead of it: %s", async (failure) => {
+    const tab = await openTab();
+    online = false;
+    await tab.save("first", "p-0");
+    online = true;
+    const saving = tab.save("mine");
+    await settle();
+    await (failure === "no answer" ? posts[0].lose() : posts[0].reply(failure as number));
+    expect(posts.map((post) => post.body)).toEqual(["first", "mine"]);
+    await posts[1].answer();
+    expect(await saving).toBe("real");
+  });
+
+  it.each([[401, "locked"], [403, "locked"], [429, "pending"]])("after a %s no other note is tried in vain, the press is answered, and other changes go", async (status, answer) => {
+    const tab = await openTab();
+    online = false;
+    await tab.save("first", "p-0");
+    await tab.cache.queueWrite(removal);
+    online = true;
+    const saving = tab.save("mine");
+    await settle();
+    await posts[0].reply(status);
+    expect(paths()).toEqual(["notes", "plans"]);
+    expect(await saving).toBe(answer);
+  });
+
+  it("two notes without an answer mean the connection: the others wait", async () => {
+    const tab = await openTab();
+    online = false;
+    for (const on of ["p-1", "p-2", "p-3"]) await tab.save("note", on);
+    online = true;
+    const pass = tab.cache.flushQueue();
+    await settle();
+    await posts[0].lose();
+    await posts[1].lose();
+    await pass;
+    expect(posts).toHaveLength(2);
+  });
+
+  it("one that takes too long is not sent again at once, as the server may still be storing it", async () => {
+    const real = global.setTimeout;
+    let late: (() => void) | undefined;
+    const spy = jest.spyOn(global, "setTimeout").mockImplementation(((run: () => void, ms?: number) => {
+      if (ms === 30_000) { late = run; return 0; }
+      return real(run, ms);
+    }) as typeof setTimeout);
+    try {
+      const tab = await openTab();
+      const saving = tab.save("mine");
+      await settle();
+      late!();
+      expect(await saving).toBe("pending");
+      await settle();
+      expect([posts.length, lookUps]).toEqual([1, 0]);
+      expect(await unclearOf(tab)).toBe("yes");
+      await posts[0].answer(); // stored late
+      await tab.cache.flushQueue();
+      expect(onAccount()).toEqual(["mine"]);
+      expect(posts).toHaveLength(1);
+    } finally { spy.mockRestore(); }
+  });
+  const unclearOf = async (tab: Tab) => (await tab.cache.queuedNote("programme", "p-1"))?.unclear;
+});
+
+describe("a change in My World while a note on that item still waits", () => {
+  const opened = async () => {
+    const tab = await openTab();
+    await tab.data.careerData.getAllNotes(); // the page
+    return tab;
+  };
+  const waits = async (tab: Tab, body: string) => { online = false; await tab.save(body); online = true; };
+
+  it("the waiting text goes first, and the edit stays the latest", async () => {
+    rows = [{ id: "n-1", on: "p-1", body: "old" }];
+    const tab = await opened();
+    await waits(tab, "waiting");
+    atOnce = true;
+    expect((await tab.data.careerData.updateNote("n-1", "edited")).status).toBe("real");
+    await tab.cache.flushQueue();
+    expect(onAccount()).toEqual(["waiting", "edited"]);
+  });
+
+  it("the edit is not made while the waiting text cannot be sent, and says why", async () => {
+    rows = [{ id: "n-1", on: "p-1", body: "old" }];
+    const tab = await opened();
+    await waits(tab, "waiting");
+    noList = () => reply(503, {});
+    atOnce = true;
+    const result = await tab.data.careerData.updateNote("n-1", "edited");
+    expect(result.meta?.notice).toMatch(/still waiting to be sent, so this change wasn't saved/);
+    expect(onAccount()).toEqual(["old"]);
+    expect(await tab.shows()).toBe("waiting");
+  });
+
+  it.each(["edited", "deleted"])("one that did arrive does not come back after its note is %s", async (change) => {
+    const tab = await openTab();
+    const saving = tab.save("mine");
+    await settle();
+    rows.push({ id: "n-1", on: "p-1", body: "mine" });
+    await posts[0].reply(504);
+    await saving;
+    await tab.data.careerData.getAllNotes();
+    noList = () => reply(503, {});
+    atOnce = true;
+    const { updateNote, deleteNote } = tab.data.careerData;
+    expect((await (change === "edited" ? updateNote("n-1", "edited") : deleteNote("n-1"))).status).toBe("real");
+    noList = null;
+    await tab.cache.flushQueue();
+    expect(onAccount()).toEqual(change === "edited" ? ["edited"] : []);
+  });
+
+  it("it waits on when the edit itself fails, and a deletion of another note is made", async () => {
+    const tab = await openTab();
+    const saving = tab.save("mine");
+    await settle();
+    rows.push({ id: "n-0", on: "p-1", body: "another" }, { id: "n-1", on: "p-1", body: "mine" });
+    await posts[0].reply(504);
+    await saving;
+    await tab.data.careerData.getAllNotes();
+    noList = () => reply(503, {});
+    const editing = tab.data.careerData.updateNote("n-1", "edited");
+    await settle();
+    await posts[1].reply(500);
+    expect((await editing).status).toBe("coming_soon");
+    expect(await tab.shows()).toBe("mine");
+    expect((await tab.data.careerData.deleteNote("n-0")).status).toBe("real");
+    expect(onAccount()).toEqual(["mine"]);
+    expect(await tab.shows()).toBe("mine");
+  });
+
+  it("nothing read from one account is known to the next", async () => {
+    rows = [{ id: "n-1", on: "p-1", body: "old" }];
+    const tab = await opened();
+    expect(tab.cache.readNote("n-1")).toMatchObject({ body: "old", entityId: "p-1" });
+    expect(tab.cache.sameNoteAgain({ entityType: "programme", entityId: "p-1", body: "mine" })).toBe(false);
+    await tab.cache.setCareerCacheIdentity(null);
+    expect(tab.cache.readNote("n-1")).toBeUndefined();
+    expect(tab.cache.sameNoteAgain({ entityType: "programme", entityId: "p-1", body: "mine" })).toBe(false);
+  });
 });

@@ -16,6 +16,8 @@ jest.mock("../../lib/careerData", () => ({
 
 const mockQueuedNote = jest.fn();
 const mockBeingSaved = jest.fn();
+let mockSettled: ((id: string, outcome: { sent: boolean; refused: boolean }) => void) | null = null;
+let mockWaitingChanged: ((left: boolean) => void) | null = null;
 let mockFlushed: ((sentIds: ReadonlySet<string>) => void) | null = null;
 jest.mock("../../lib/careerCache", () => ({
   queuedNote: (...a: unknown[]) => mockQueuedNote(...a),
@@ -24,6 +26,8 @@ jest.mock("../../lib/careerCache", () => ({
     mockFlushed = listener;
     return () => { mockFlushed = null; };
   },
+  onWriteSettled: (listener: typeof mockSettled) => { mockSettled = listener; return () => { mockSettled = null; }; },
+  onWaitingChanged: (_endpoint: string, listener: typeof mockWaitingChanged) => { mockWaitingChanged = listener; return () => { mockWaitingChanged = null; }; },
 }));
 
 import { NotesWidget } from "./NotesWidget";
@@ -191,6 +195,55 @@ describe("NotesWidget", () => {
       expect(input().props.value).toBe("Offline and more");
       expect(screen.getByText("Not saved yet. Press Save note to keep it.")).toBeTruthy();
       expect(isDisabled(saveButton())).toBe(false);
+    });
+
+    it("is called saved as soon as it is confirmed, not when the rest of the queue has ended", async () => {
+      await saveOffline();
+      await act(async () => { mockSettled?.("w-other", { sent: true, refused: false }); });
+      expect(saveButton(/Send now/)).toBeTruthy();
+      mockQueuedNote.mockResolvedValue(null);
+      await act(async () => { mockSettled?.("w1", { sent: true, refused: false }); });
+      expect(screen.getByText("Note saved to your account.")).toBeTruthy();
+      expect(isDisabled(saveButton())).toBe(true);
+      expect(mockGetNotes).toHaveBeenCalledTimes(1); // only when the page opened
+    });
+
+    it("a look that began before it was confirmed does not turn that back", async () => {
+      await saveOffline();
+      const look = deferred<unknown>();
+      mockQueuedNote.mockReturnValueOnce(look.promise);
+      await finishFlush();
+      await act(async () => { mockSettled?.("w1", { sent: true, refused: false }); });
+      await act(async () => { look.resolve({ id: "w1", body: "Offline" }); });
+      expect(screen.getByText("Note saved to your account.")).toBeTruthy();
+    });
+
+    it("hears at once that another tab sent it", async () => {
+      await saveOffline();
+      mockQueuedNote.mockResolvedValue(null);
+      mockGetNotes.mockResolvedValue({ status: "real", data: [{ id: "n1", body: "Offline" }] });
+      await act(async () => { mockWaitingChanged?.(false); });
+      expect(saveButton(/Send now/)).toBeTruthy();
+      await act(async () => { mockWaitingChanged?.(true); });
+      expect(screen.getByText("Note saved to your account.")).toBeTruthy();
+    });
+
+    it("says that it may have arrived when the server does not say, and after a while that it takes long", async () => {
+      await saveOffline();
+      const colour = () => [screen.getByText(/note reached your account|whether it reached your account/).props.style].flat().find((style) => style.color).color;
+      mockQueuedNote.mockResolvedValue({ id: "w1", body: "Offline", unclear: "yes" });
+      await act(async () => { mockSettled?.("w1", { sent: false, refused: false }); });
+      expect(screen.getByText(/^We can't tell yet whether your note reached your account\. We'll check again, and send it if it didn't\./)).toBeTruthy();
+      expect(screen.queryByText(/Not sent yet/)).toBeNull();
+      const plain = colour();
+      mockQueuedNote.mockResolvedValue({ id: "w1", body: "Offline", unclear: "long" });
+      await finishFlush();
+      expect(screen.getByText(/^We still can't tell whether .*copy your text somewhere safe/)).toBeTruthy();
+      expect(colour()).not.toBe(plain);
+      expect(isDisabled(saveButton(/Check now/))).toBe(false);
+      fireEvent.changeText(input(), "");
+      expect(screen.getByText(/^Clearing the box doesn't cancel or delete your note\. We are still checking/)).toBeTruthy();
+      expect(colour()).toBe(plain);
     });
 
     it("ignores another item's note being sent", async () => {

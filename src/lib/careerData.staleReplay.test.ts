@@ -1229,7 +1229,9 @@ describe("a save or removal the account does not accept", () => {
       await save("NEW");
       await careerData.saveItem("role", "mine");
     });
-    refuse((call) => call.path !== SAVED, () => respond(null, 500));
+    // The list of notes can be read, and has neither.
+    server.intercept = (call) => (call.path.startsWith("/api/career/notes?") ? real([])
+      : call.method !== "GET" && call.path !== SAVED ? respond(null, 500) : undefined);
     await flushQueue();
     expect(held()).toEqual(["mine"]);
     expect(server.calls.filter((c) => c.path === "/api/career/notes").map((c) => c.body?.body)).toEqual(["first", "second"]);

@@ -19,6 +19,7 @@ jest.mock("./careerCache", () => ({
   queueWrite: (...a: unknown[]) => mockQueueWrite(...a),
   queueNote: (...a: unknown[]) => mockQueueNote(...a),
   rememberNoteSave: () => undefined,
+  sameNoteAgain: () => false,
   careerAccount: () => null,
   isCurrentAccount: () => true,
   beginWrite: async () => ({ account: null }),
@@ -140,7 +141,7 @@ describe("the same rule for notes and guidance paths", () => {
     const result = await careerData.upsertNote("global", undefined, "hello");
     expect(result.status).toBe("pending");
     expect(mockQueueNote).toHaveBeenCalledTimes(1);
-    expect(mockQueueNote).toHaveBeenCalledWith({ entityType: "global", entityId: undefined, body: "hello" }, null, expect.any(String));
+    expect(mockQueueNote).toHaveBeenCalledWith({ entityType: "global", entityId: undefined, body: "hello" }, null, expect.any(String), false);
   });
 
   it("a note on an item is only ever sent from the queue, which has the newest one", async () => {
@@ -148,7 +149,7 @@ describe("the same rule for notes and guidance paths", () => {
     const result = await careerData.upsertNote("programme", "p-1", "new");
     expect(result.status).toBe("real");
     expect(mockRequest).not.toHaveBeenCalled();
-    expect(mockQueueNote).toHaveBeenCalledWith({ entityType: "programme", entityId: "p-1", body: "new" }, null, expect.any(String));
+    expect(mockQueueNote).toHaveBeenCalledWith({ entityType: "programme", entityId: "p-1", body: "new" }, null, expect.any(String), false);
   });
 
   it("a queued note that is sent at once is reported as saved, another one is not", async () => {

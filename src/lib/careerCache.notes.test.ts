@@ -52,7 +52,7 @@ import { jwt } from "@/lib/testing/staleTabHarness";
 const getToken = API.getToken as jest.Mock;
 const fetchMock = () => global.fetch as jest.Mock;
 const note = (body: string, entityId = "o1") => ({ entityType: "opportunity", entityId, body });
-const sentBodies = () => fetchMock().mock.calls.map((c) => JSON.parse(c[1].body).body);
+const sentBodies = () => fetchMock().mock.calls.filter((c) => c[1].body).map((c) => JSON.parse(c[1].body).body);
 const reply = (status: number, json: unknown = { success: true, data: { status: "real" } }) =>
   ({ ok: status < 300, status, json: async () => json }) as Response;
 function deferred<T>() {
@@ -67,7 +67,9 @@ beforeEach(async () => {
   mockStorage.clear();
   await setCareerCacheIdentity("u1");
   getToken.mockReset().mockResolvedValue(jwt("u1"));
-  global.fetch = jest.fn().mockResolvedValue(reply(200)) as typeof fetch;
+  // The list of notes, which is looked at before one is sent again, is empty.
+  global.fetch = jest.fn(async (_url: string, init: RequestInit) =>
+    reply(200, { success: true, data: { status: "real", data: init.method === "GET" ? [] : null } })) as unknown as typeof fetch;
 });
 
 describe("sending", () => {
@@ -141,17 +143,17 @@ describe("sending", () => {
   });
 
   it.each([
-    ["the server is busy", reply(429)],
-    ["the session has ended", reply(401)],
-    ["the server fails", reply(503)],
-  ])("keeps the note, and does not report it sent, when %s", async (_name, response) => {
+    ["the server is busy", reply(429), {}],
+    ["the session has ended", reply(401), {}],
+    ["the server fails", reply(503), { unclear: "yes" }],
+  ])("keeps the note, and does not report it sent, when %s", async (_name, response, more) => {
     const { id } = await queueNote(note("a"));
     fetchMock().mockResolvedValueOnce(response);
     const seen: string[] = [];
     const stop = onQueueFlushed((ids) => { seen.push(...ids); });
     await flushQueue();
     expect(seen).toEqual([]);
-    expect(await queuedNote("opportunity", "o1")).toEqual({ id, body: "a" });
+    expect(await queuedNote("opportunity", "o1")).toEqual({ id, body: "a", ...more });
     await flushQueue();
     stop();
     expect(seen).toEqual([id]);
@@ -212,7 +214,7 @@ describe("sending", () => {
 });
 
 describe("queueing", () => {
-  it("a newer save for the same item replaces the waiting one; other items and general notes are left alone", async () => {
+  it("a newer save for the same item replaces the waiting one; other items and general notes are left alone, and notes on items go first", async () => {
     await queueNote(note("first"));
     await queueNote(note("other", "o2"));
     await queueNote({ entityType: "global", body: "g1" });
@@ -220,7 +222,7 @@ describe("queueing", () => {
     await queueNote(note("second"));
     expect((await queuedNote("opportunity", "o1"))?.body).toBe("second");
     await flushQueue();
-    expect(sentBodies()).toEqual(["other", "g1", "g2", "second"]);
+    expect(sentBodies()).toEqual(["other", "second", "g1", "g2"]);
   });
 
   it("saving the same text again keeps the waiting note", async () => {

@@ -21,7 +21,7 @@ import {
 import { useTheme, Spacing, Radius, FontSize } from "../../theme";
 import { SifterButton } from "../ui";
 import { careerData } from "../../lib/careerData";
-import { noteBeingSaved, onQueueFlushed, queuedNote, type NoteSave, type QueuedNote } from "../../lib/careerCache";
+import { noteBeingSaved, onQueueFlushed, onWaitingChanged, onWriteSettled, queuedNote, type NoteSave, type QueuedNote } from "../../lib/careerCache";
 import type { SavedEntityType } from "../../types/career";
 import { useAuth } from "@/hooks/useAuth";
 
@@ -32,7 +32,9 @@ export interface NotesWidgetProps {
 }
 
 type NoteStatus =
-  | { kind: "idle" | "saved" | "queued" | "refused" | "load_failed" }
+  | { kind: "idle" | "saved" | "refused" | "load_failed" }
+  // unclear: it may be on the account already, but the server does not say.
+  | { kind: "queued"; unclear?: QueuedNote["unclear"] }
   | { kind: "failed"; signIn?: boolean };
 
 function hintFor(
@@ -50,6 +52,9 @@ function hintFor(
   if (cleared && status.kind === "refused") {
     return "Clearing the box doesn't remove the note kept on this device. It wasn't accepted, so it isn't in your account.";
   }
+  if (cleared && status.kind === "queued" && status.unclear) {
+    return "Clearing the box doesn't cancel or delete your note. We are still checking whether it reached your account.";
+  }
   if (cleared) {
     return status.kind === "queued"
       ? "Clearing the box doesn't cancel your note. It is still waiting to be sent."
@@ -57,6 +62,11 @@ function hintFor(
   }
   if (unsaved) return "Not saved yet. Press Save note to keep it.";
   if (status.kind === "saved") return "Note saved to your account.";
+  if (status.kind === "queued" && status.unclear) {
+    return status.unclear === "long"
+      ? "We still can't tell whether your note reached your account. We'll keep checking, but copy your text somewhere safe, as it could be lost."
+      : "We can't tell yet whether your note reached your account. We'll check again, and send it if it didn't. Stay signed in until then, or it could be lost.";
+  }
   if (status.kind === "queued") {
     return "Not sent yet. We'll keep trying to send your note. Stay signed in until then, or it could be lost.";
   }
@@ -87,18 +97,22 @@ export function NotesWidget({ entityType, entityId, style }: NotesWidgetProps) {
   const edited = useRef(false);
   // The queued note this box is waiting on, if any.
   const waiting = useRef<QueuedNote | null>(null);
+  // Only the latest look may say what became of it.
+  const looks = useRef(0);
 
   // A refused note is not waiting for anything but the learner.
   const showQueued = useCallback((note: QueuedNote) => {
     waiting.current = note.refused ? null : note;
-    setStatus({ kind: note.refused ? "refused" : "queued" });
+    setStatus(note.refused ? { kind: "refused" } : { kind: "queued", unclear: note.unclear });
   }, []);
 
   // Show whether the note just queued, or the one we waited on, has been sent.
   // If it left the queue unseen (another tab can send it), ask the server.
   const checkQueued = useCallback(
     async (body: string) => {
-      const isCurrent = () => currentKey.current === noteKey;
+      looks.current += 1;
+      const look = looks.current;
+      const isCurrent = () => currentKey.current === noteKey && looks.current === look;
       const queued = await queuedNote(entityType, entityId).catch(() => null);
       if (!isCurrent()) return;
       if (queued) {
@@ -117,21 +131,32 @@ export function NotesWidget({ entityType, entityId, style }: NotesWidgetProps) {
     [entityType, entityId, noteKey, showQueued],
   );
 
-  useEffect(
-    () =>
+  // Told as soon as this note is settled, as the rest of the queue may take much
+  // longer, and also when another tab sent it.
+  useEffect(() => {
+    const sent = (note: QueuedNote) => {
+      looks.current += 1;
+      waiting.current = null;
+      setStoredBody(note.body);
+      setStatus({ kind: "saved" });
+    };
+    const lookAgain = () => { if (waiting.current) void checkQueued(waiting.current.body); };
+    const stops = [
+      onWriteSettled((id, outcome) => {
+        const note = waiting.current;
+        if (note?.id !== id) return;
+        if (outcome.sent) sent(note);
+        else lookAgain();
+      }),
       onQueueFlushed((sentIds) => {
         const note = waiting.current;
-        if (!note) return;
-        if (sentIds.has(note.id)) {
-          waiting.current = null;
-          setStoredBody(note.body);
-          setStatus({ kind: "saved" });
-        } else {
-          void checkQueued(note.body);
-        }
+        if (note && sentIds.has(note.id)) sent(note);
+        else lookAgain();
       }),
-    [checkQueued],
-  );
+      onWaitingChanged("/api/career/notes", (left) => { if (left) lookAgain(); }),
+    ];
+    return () => stops.forEach((stop) => stop());
+  }, [checkQueued]);
 
   // Say what became of a save, whether it was started here or on an earlier visit.
   const follow = useCallback(async ({ body: sent, done }: NoteSave) => {
@@ -148,6 +173,7 @@ export function NotesWidget({ entityType, entityId, style }: NotesWidgetProps) {
     }
     if (!isCurrent()) return;
     waiting.current = null;
+    looks.current += 1;
     if (next.kind === "failed") {
       const kept = await queuedNote(entityType, entityId).catch(() => null);
       if (!isCurrent()) return;
@@ -225,6 +251,7 @@ export function NotesWidget({ entityType, entityId, style }: NotesWidgetProps) {
   const refused = status.kind === "refused" && hasText && !unsaved;
   const failed = saving === null && (status.kind === "failed" || refused);
   const queued = status.kind === "queued" && hasText && !unsaved;
+  const unclear = status.kind === "queued" && status.unclear;
   const hint = isGuest
     ? "Create an account to keep private notes."
     : hintFor(status, { unsaved, cleared, saving: saving !== null });
@@ -256,14 +283,14 @@ export function NotesWidget({ entityType, entityId, style }: NotesWidgetProps) {
         accessibilityLiveRegion="polite"
         style={[
           styles.hint,
-          { color: !isGuest && failed ? colors.red : colors.textMuted },
+          { color: !isGuest && (failed || (saving === null && queued && unclear === "long")) ? colors.red : colors.textMuted },
         ]}
       >
         {hint}
       </Text>
 
       <SifterButton
-        label={failed ? "Try again" : queued ? "Send now" : "Save note"}
+        label={failed ? "Try again" : queued ? (unclear ? "Check now" : "Send now") : "Save note"}
         icon="💾"
         onPress={onSave}
         variant="ghost"
