@@ -231,6 +231,7 @@ def _only_if_not_created(layer: str, exc: Exception) -> None:
     a page without the layer would look complete.
     """
     if not _is_missing_table(exc) and _error_code(exc) != "42703":
+        log.warning("optional career layer could not be read", layer=layer, **_failure(exc))
         raise exc
     log.debug("optional career layer is not in this database", layer=layer, **_failure(exc))
 
@@ -2160,11 +2161,17 @@ def _is_sociology_programme(programme: Optional[dict]) -> bool:
     )
 
 
-def _programme_curriculum_contract(svc: Any, programme_id: str, programme: Optional[dict] = None) -> dict:
+def _programme_curriculum_contract(
+    svc: Any, programme_id: str, programme: Optional[dict] = None, *, outcomes_only: bool = False,
+) -> dict:
     """Read the clean programme-owned curriculum contract.
 
     ``programme`` is the programme's own row (name and discipline). It decides
     whether the reviewed Sociology themes belong to this programme.
+
+    ``outcomes_only`` is for a page that shows no abilities, theme guidance or
+    theme relationships. They are then read only when there are no outcomes,
+    because only then do they decide the status.
 
     The legacy skills JSONB fields are intentionally not used as a fallback:
     they flatten course outcomes, programme abilities and shared records and
@@ -2206,9 +2213,10 @@ def _programme_curriculum_contract(svc: Any, programme_id: str, programme: Optio
     except Exception as exc:  # noqa: BLE001
         _only_if_not_created("programme curriculum", exc)
         return result
+    skip_the_rest = outcomes_only and bool(outcome_rows)
 
     try:
-        ability_rows = (
+        ability_rows = [] if skip_the_rest else (
             svc.table("programme_abilities")
             .select(
                 "programme_id, ability_id, display_title, source_text, student_text, source_locator, "
@@ -2231,7 +2239,7 @@ def _programme_curriculum_contract(svc: Any, programme_id: str, programme: Optio
     ]
 
     try:
-        theme_guidance_rows = (
+        theme_guidance_rows = [] if skip_the_rest else (
             svc.table("programme_theme_guidance")
             .select(
                 "programme_id, theme_key, item_key, display_order, item_type, title, "
@@ -2263,7 +2271,7 @@ def _programme_curriculum_contract(svc: Any, programme_id: str, programme: Optio
     ]
 
     try:
-        theme_relationship_rows = (
+        theme_relationship_rows = [] if skip_the_rest else (
             svc.table("programme_theme_relationships")
             .select(
                 "programme_id, theme_key, relationship_key, from_item_type, from_item_key, from_title, "
@@ -2548,12 +2556,16 @@ async def get_programme(programme_id: str):
         if clean_curriculum.get("status") == "available":
             # A failed read reaches the handler below, like every other read of
             # this page's links. An empty list would say "no career areas".
-            evidence_rows = (
-                svc.table("programme_domain_evidence")
-                .select(_PROGRAMME_DOMAIN_EVIDENCE_COLUMNS)
-                .eq("programme_id", programme_id)
-                .execute()
-            ).data or []
+            try:
+                evidence_rows = (
+                    svc.table("programme_domain_evidence")
+                    .select(_PROGRAMME_DOMAIN_EVIDENCE_COLUMNS)
+                    .eq("programme_id", programme_id)
+                    .execute()
+                ).data or []
+            except Exception as evidence_exc:  # noqa: BLE001
+                _only_if_not_created("programme-domain evidence", evidence_exc)
+                evidence_rows = []
             evidence_by_domain = {
                 str(row.get("domain_id")): row
                 for row in evidence_rows
@@ -2887,7 +2899,9 @@ async def get_domain(domain_id: str, programme_id: Optional[str] = Query(None)):
                 relationship = min(valid_edges, key=lambda value: relationship_priority[value])
                 if relationship in {"direct", "functional", "adjacent"}:
                     programme_name = str(programme_row[0].get("name") or "the selected programme")
-                    curriculum = _programme_curriculum_contract(svc, canonical_id, programme_row[0])
+                    curriculum = _programme_curriculum_contract(
+                        svc, canonical_id, programme_row[0], outcomes_only=True,
+                    )
                     evidence: dict = {}
                     evidence_rows: list[dict] = []
                     try:
@@ -4458,7 +4472,13 @@ async def discover_by_skills(
         certs = dedupe_rows(certs, ("domain_id", "name", "body", "level"))
         domain_by_id = {row.get("id"): row for row in domains if row.get("id")}
         reviewed_d078_role_keys: set[str] = set()
-        if any(row.get("domain_key") == "D078" for row in domains):
+        # Only when that field can be in the answer: a failed read must not take
+        # away the list of clusters, which does not depend on these rows.
+        if any(
+            row.get("domain_key") == "D078"
+            and (str(row.get("cluster") or "").casefold() == category if category else terms)
+            for row in domains
+        ):
             try:
                 reviewed_d078_role_keys = {
                     str(row.get("context_key") or "").strip().casefold()

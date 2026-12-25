@@ -128,12 +128,16 @@ def test_a_skill_search_with_any_failed_read_is_unavailable(database, monkeypatc
     requests = list(database.asked)
     assert {name: requests.count(name) > 1 for name in database.tables} == dict.fromkeys(database.tables, True)
     failures = [*FAILED, httpx.ReadTimeout("statistics")]
+    layers = {"career_context_items": "learning items", "career_learning_resources": "learning resources"}
     for place, table in enumerate(requests):
         database.asked.clear()
+        log.reset_mock()
         database.refused = {place: failures[place % len(failures)]}
         assert _is_unavailable(_search(**asked)), (place, table)
-    assert log.error.call_count == len(requests)
-    assert "statistics" not in str(log.mock_calls)
+        assert log.error.call_count == 1
+        named = [call.kwargs["layer"] for call in log.warning.call_args_list]
+        assert named == ([layers[table]] if table in layers else []), (place, table)
+        assert "statistics" not in str(log.mock_calls)
 
 
 @pytest.mark.parametrize("refusal", NOT_CREATED)
@@ -145,6 +149,16 @@ def test_a_skill_search_goes_on_without_a_layer_that_is_not_created_yet(database
     assert len(answer["data"]["tools"]) == 5
     assert bool(answer["data"]["resources"]) == (table != "career_learning_resources")
     assert bool(answer["data"]["competencies"]) == (table != "career_context_items")
+
+
+@pytest.mark.parametrize("refusal", FAILED)
+def test_the_clusters_do_not_need_the_learning_items(database, refusal):
+    whole = _search(skills=[])
+    assert (whole["status"], whole["data"]["categories"], whole["data"]["domains"]) == ("real", ["Science"], [])
+    database.refused = {"career_context_items": refusal}
+    assert _search(skills=[]) == whole
+    # The fields of a chosen cluster are shown with their learning items.
+    assert _is_unavailable(_search(skills=[], category="Science"))
 
 
 def test_a_skill_search_without_its_main_tables_is_unavailable(database):
@@ -175,6 +189,9 @@ def programme(monkeypatch):
             "review_required": False, "source_provenance": {},
         }],
         domains=[{"id": "d", "domain_key": "D001", "name": "Field"}],
+        domain_roles=[{
+            "id": "r", "domain_id": "d", "role_key": "D001|r", "role_name": "Role", "data_state": "source_backed",
+        }],
     )
     monkeypatch.setattr(cr, "_svc", lambda: db.client)
     return db
@@ -188,34 +205,105 @@ def _field_page():
     return asyncio.run(cr.get_domain("D001", programme_id="p")).data
 
 
-@pytest.mark.parametrize("refusal", FAILED)
-@pytest.mark.parametrize("table", CURRICULUM)
-def test_a_programme_whose_curriculum_could_not_be_read_does_not_say_it_has_no_fields(programme, table, refusal):
+def _role_page():
+    return asyncio.run(cr.get_role("D001|r", programme_id="p", area_id=None)).data
+
+
+@pytest.fixture
+def log(monkeypatch):
+    log = MagicMock()
+    monkeypatch.setattr(cr, "log", log)
+    return log
+
+
+UNREAD = [*FAILED, httpx.ReadTimeout("statistics")]
+LAYERS = {
+    "programme_curriculum_outcomes": "programme curriculum",
+    "programme_abilities": "programme abilities",
+    "programme_theme_guidance": "programme theme guidance",
+    "programme_theme_relationships": "programme theme relationships",
+    "programme_domain_evidence": "programme-domain evidence",
+}
+FIELD_FAILED = {
+    "status": "error", "data": None, "meta": {"notice": "We couldn't load this domain right now. Try again."},
+}
+
+
+def _assert_logged(log, table):
+    assert [call.kwargs["layer"] for call in log.warning.call_args_list] == [LAYERS[table]]
+    assert log.error.call_count == 1
+    assert "statistics" not in str(log.mock_calls)
+
+
+@pytest.mark.parametrize("refusal", UNREAD)
+@pytest.mark.parametrize("table", LAYERS)
+def test_a_programme_whose_curriculum_could_not_be_read_does_not_say_it_has_no_fields(programme, log, table, refusal):
     assert [field["domainId"] for field in _programme_page()["data"]["domains"]] == ["D001"]
     programme.refused = {table: refusal}
     assert _programme_page() == cr._coming_soon("Programme detail is temporarily unavailable.")
+    _assert_logged(log, table)
 
 
-@pytest.mark.parametrize("refusal", [*FAILED, httpx.ReadTimeout("no answer")])
-@pytest.mark.parametrize("table", [*CURRICULUM, "programme_domain_evidence"])
-def test_a_field_whose_link_to_the_programme_could_not_be_read_can_be_tried_again(programme, table, refusal):
+@pytest.mark.parametrize("refusal", UNREAD)
+@pytest.mark.parametrize("table", ["programme_curriculum_outcomes", "programme_domain_evidence"])
+def test_a_field_whose_link_to_the_programme_could_not_be_read_can_be_tried_again(programme, log, table, refusal):
     assert _field_page()["data"]["programmeConnection"]["relationship"] == "direct"
     programme.refused = {table: refusal}
     # The app shows "Try again" on this page for the status "error" only.
-    assert _field_page() == {
-        "status": "error", "data": None, "meta": {"notice": "We couldn't load this domain right now. Try again."},
-    }
+    assert _field_page() == FIELD_FAILED
+    _assert_logged(log, table)
+
+
+@pytest.mark.parametrize("refusal", UNREAD)
+@pytest.mark.parametrize("table", CURRICULUM[1:])
+def test_a_field_does_not_need_what_only_the_programme_page_shows(programme, table, refusal):
+    field, role = _field_page(), _role_page()
+    assert field["data"]["programmeConnection"]["relationship"] == "direct"
+    assert role["data"]["programmeConnection"] == field["data"]["programmeConnection"]
+    programme.refused = {table: refusal}
+    assert _field_page() == field
+    assert _role_page() == role
+
+
+@pytest.mark.parametrize("refusal", UNREAD)
+def test_without_outcomes_the_abilities_decide_whether_a_field_shows_the_link(programme, refusal):
+    programme.tables["programme_curriculum_outcomes"] = []
+    assert _field_page()["data"]["programmeConnection"] is None
+    programme.tables["programme_abilities"] = [{
+        "programme_id": "p", "ability_id": "a", "display_title": "Count", "source_text": "count",
+        "student_text": "Count", "source_locator": {}, "student_display": True, "data_state": "source_backed",
+    }]
+    assert _field_page()["data"]["programmeConnection"]["relationship"] == "direct"
+    programme.refused = {"programme_abilities": refusal}
+    assert _field_page() == FIELD_FAILED
+
+
+@pytest.mark.parametrize("exc", [ValueError("statistics"), KeyError("statistics"), RuntimeError("statistics")])
+def test_only_a_failed_read_offers_to_try_a_field_again(programme, log, monkeypatch, exc):
+    """Trying again does not help when the records themselves are wrong."""
+    monkeypatch.setattr(cr, "_programme_curriculum_contract", MagicMock(side_effect=exc))
+    assert _field_page() == {**FIELD_FAILED, "status": "coming_soon"}
+    assert "statistics" not in str(log.mock_calls)
+
+
+@pytest.mark.parametrize("refusal", UNREAD)
+@pytest.mark.parametrize("page, table", [("programme", "programmes"), ("field", "domains")])
+def test_the_log_does_not_repeat_what_the_database_said(programme, log, page, table, refusal):
+    programme.refused = {table: refusal}
+    assert (_programme_page if page == "programme" else _field_page)()["status"] != "real"
+    failed = refusal[0] if isinstance(refusal, tuple) else ""
+    assert [call.kwargs.get("error_code") for call in log.error.call_args_list] == [failed]
+    assert "statistics" not in str(log.mock_calls)
 
 
 @pytest.mark.parametrize("refusal", NOT_CREATED)
-@pytest.mark.parametrize("table", [*CURRICULUM, "programme_domain_evidence"])
-def test_the_pages_go_on_without_a_curriculum_layer_that_is_not_created_yet(programme, table, refusal):
+@pytest.mark.parametrize("table", LAYERS)
+def test_the_pages_go_on_without_a_curriculum_layer_that_is_not_created_yet(programme, log, table, refusal):
     programme.refused = {table: refusal}
     needed = table in {"programme_curriculum_outcomes", "programme_domain_evidence"}
-    field = _field_page()
-    assert field["status"] == "real"
+    field, page = _field_page(), _programme_page()
+    assert (field["status"], page["status"]) == ("real", "real")
     assert (field["data"]["programmeConnection"] is None) == needed
-    if table != "programme_domain_evidence":
-        page = _programme_page()
-        assert page["status"] == "real"
-        assert (page["data"]["domains"] == []) == needed
+    assert (page["data"]["domains"] == []) == needed
+    log.warning.assert_not_called()
+    log.error.assert_not_called()
