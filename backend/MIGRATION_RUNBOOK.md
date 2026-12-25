@@ -1292,12 +1292,14 @@ The full local contract is
 the handoff is `docs/manual-review/D078_ROLE_TOOL_ENRICHMENT_2026_10_16.md`.
 Local generation is not live SQL application or rendered-UI verification.
 
-The generic four-part programme curriculum seed
-(`backend/seed_programme_curriculum_contract_2026-09-18_parts_gz/`) is not a
-prerequisite for the D078-only path when the dedicated Sociology contract is
-seeded. If an all-programme curriculum refresh is also explicitly in scope,
-run its four decompressed parts after the general curriculum schema and before
-programme theme guidance.
+**Do not load the course details for the other 236 programmes yet.** This covers
+`backend/seed_programme_curriculum_contract_2026-09-18_parts_gz/`,
+`backend/seed_programme_curriculum_contract_2026-10-02_parts_gz/` and the
+single-file copy `backend/seed_programme_curriculum_contract_2026-10-02.sql.gz`.
+None of them loads as committed, and the text still needs a content pass. The
+D078/Sociology path does not need them: Sociology has its own seed, listed above.
+The reasons, and where the parts go once rebuilt, are in "Load check of the other
+236 programmes" in `backend/COMPLETE_DATA_MIGRATION_2026-08-17.md`.
 
 #### 3. Transport, execution and rollback safeguards
 
@@ -1409,9 +1411,9 @@ unverified review records.
 For the reviewed Sociology programme, apply
 `backend/seed_sociology_curriculum_contract_2026-09-17.sql` after
 `seed_career_pilot.sql` and after
-`migration_sociology_curriculum_contract_2026-09-17.sql`. It loads 243 cleaned
-course outcomes and seven separate programme abilities. Do not populate the
-student screen from `skills_technical`, `skills_transferable` or `skills_count`;
+`migration_sociology_curriculum_contract_2026-09-17.sql`. It loads 236 cleaned
+course outcomes and seven separate programme abilities (243 records in total).
+Do not populate the student screen from `skills_technical`, `skills_transferable` or `skills_count`;
 those legacy arrays are retained for staff audit and compatibility only.
 
 The Sociology outcome rows include `display_group`, derived by the local
@@ -1530,9 +1532,11 @@ required by the 2026-09-12 seed.
    `migration_guidance_all_programmes_2026-09-12.sql` in that order.
 6. Apply `migration_guidance_global_2026-09-11.sql` after the programme
    migration so domain-owned foundations remain separate from programme rows.
-7. Apply the Sociology seed, then the four generic programme-curriculum parts,
-   then `seed_career_context_items_v1_parts/part-001.sql.gz` through
-   `part-035.sql.gz`, in numeric order, preserving each transaction.
+7. Apply the Sociology seed, then
+   `seed_career_context_items_v1_parts/part-001.sql.gz` through
+   `part-035.sql.gz`, in numeric order, preserving each transaction. Do not load
+   the course details for the other 236 programmes yet (see "Programme curriculum
+   contract generalisation" below).
    **Superseded for the D078 slice:** this step runs the contextual parts last,
    which aborts `seed_sociology_domain_guidance_2026-10-08.sql.gz`. For any
    deployment that includes the D078/Sociology overlay, follow the
@@ -1673,18 +1677,26 @@ turn legacy `skills_profile` arrays into student-facing curriculum. Each
 programme still needs its own source-backed contract seed before its cleaned
 curriculum can be shown.
 
-The local generic builder is:
+The local generic builder is below. Correct
+`_build_programme_curriculum_contract.py` before running it: as committed, it
+writes a file that does not load.
 
 ```powershell
 python data/career-mapping/_audit_original_ccmas_review.py --original-source-dir "C:\tmp\sifter-ccmas-original\ccmas original documents"
-python data/career-mapping/_build_programme_curriculum_contract.py --out backend\seed_programme_curriculum_contract_2026-09-18.sql
-python data/career-mapping/split_large_artifacts.py split-sql backend\seed_programme_curriculum_contract_2026-09-18.sql backend\seed_programme_curriculum_contract_2026-09-18_parts_gz --max-bytes 40000000 --gzip
+python data/career-mapping/_build_programme_curriculum_contract.py --out backend\seed_programme_curriculum_contract_YYYY-MM-DD.sql
+python data/career-mapping/split_large_artifacts.py split-sql backend\seed_programme_curriculum_contract_YYYY-MM-DD.sql backend\seed_programme_curriculum_contract_YYYY-MM-DD_parts_gz --max-bytes 40000000 --gzip
 ```
 
-After the Sociology seed, load the four compressed generic curriculum parts in
-numeric order. They contain 81,186 cleaned source-backed outcomes across 236
-non-Sociology programmes. The parts are complete SQL transactions and must be
-decompressed before execution. Keep the generated monolithic SQL out of Git;
+**Do not load the generic curriculum files yet.** The current build is
+`backend/seed_programme_curriculum_contract_2026-10-02_parts_gz/`: 75,236 outcomes
+across 236 non-Sociology programmes, in four parts. Its single-file copy,
+`backend/seed_programme_curriculum_contract_2026-10-02.sql.gz`, holds the same rows
+and must not be loaded either. The 2026-09-18 parts are superseded. See "Load check
+of the other 236 programmes" in `backend/COMPLETE_DATA_MIGRATION_2026-08-17.md` for
+what must be repaired first. Once rebuilt and checked, the parts go directly after
+the Sociology seed and before the contextual parts, decompressed, one at a time in
+numeric order. Until then `programme_curriculum_outcomes` holds only Sociology's 236
+rows. Keep the generated monolithic SQL out of Git;
 the manifest and compressed parts are the transport artifact. The original
 CCMAS review manifest records the three rows that remain review-only and the
 source reconciliation decisions for the remaining flagged rows. Those review
@@ -1719,8 +1731,10 @@ Running it: Actions > Migrations > Run workflow (on `main`).
 
 - `mode = status`: read-only ledger and plan.
 - `mode = preflight`: read-only. For every manifest entry, checks by catalog queries whether its
-  effects already exist and reports `present | absent | partial | unknown`. Uploads the
-  `migrate-preflight` artifact (names and booleans only) and prints `preflight-sha:`. Writes nothing.
+  effects already exist. Prints verdict counts and `preflight-sha:` only; it uploads no artifact and
+  writes nothing. For the per-entry verdicts (`present | absent | partial | unknown`) run
+  `python -m backend.migrate preflight --out PREFLIGHT.json` locally. `baseline` refuses such
+  a report if it was saved before file checksums were added: make a new one.
 - `mode = baseline`: writes **ledger rows only**; never runs migration SQL. Needs `baseline_ids`
   (explicit, comma separated, no `all`), `operator`, `approval_ref`, `confirm_baseline` =
   `BASELINE LEDGER ONLY` and the `preflight_sha` of the preflight you reviewed. It re-runs the

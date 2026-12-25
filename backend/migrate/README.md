@@ -501,6 +501,9 @@ Sociology migration's CHECK only allowed three Sociology labels, while the gener
 `programme_core` (the generic curriculum seed writes 61,196 such rows, which that CHECK would reject).
 The manifest entry carries the reason as a lint waiver.
 
+The generic curriculum seed must not be loaded yet (`backend/COMPLETE_DATA_MIGRATION_2026-08-17.md`, "Load check of the
+other 236 programmes"). Its files are `[[unordered]]`, so the runner never runs them.
+
 ## Reviewing a run (plan-sha)
 
 `plan` and a dry-run `apply` print `plan-sha: <64 hex>`: a hash of the ordered list of pending and
