@@ -61,6 +61,16 @@ whose `path` has a `resume` with status `in_progress` and otherwise only
 `academicContext`, `subjects` and `discoveryDoor` changes those fields alone. To
 clear anything else, an admin page sends that field empty or `null`.
 
+## When a school's guidance counts as complete
+
+The roster, the removal check and the current report read
+`users.chosen_direction`. An administrator's save that has a programme sets it to
+that programme. One that takes the programme out clears it, but only when it is
+exactly that programme: a field, a role or another programme was chosen elsewhere
+(at import, or with `PATCH .../guidance`) and stays. A student's own save never
+changes it. A saved version still prints by its `snapshot_id` after that; it is
+checked on its own programme and university.
+
 ## One record at a time
 
 What My World says and every report it prints comes from one record: either the

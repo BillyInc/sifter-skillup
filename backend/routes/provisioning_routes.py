@@ -22,6 +22,7 @@
 # Admin routes gated by Auth.require_admin. Student-side routes
 # (claim/affiliate/consent) gated by Auth.get_current_user.
 # ============================================================
+import json
 import threading
 import uuid
 from datetime import datetime, timedelta, timezone
@@ -2664,8 +2665,10 @@ def _load_school_student(user_id: str, school_id: str, *, for_claim_card: bool =
     return u
 
 
-def _require_guided_student(user: dict) -> dict:
-    if not user.get("chosen_direction"):
+def _require_guided_student(user: dict, snapshot_id: Optional[str] = None) -> dict:
+    # A saved version is checked on its own programme and university
+    # (_require_confirmed_report_path), also after the current plan was emptied.
+    if not snapshot_id and not user.get("chosen_direction"):
         raise HTTPException(
             status_code=409,
             detail="Complete Student guidance before printing a report.",
@@ -2747,6 +2750,23 @@ async def save_student_guidance(
     )
 
 
+def _clear_direction_of_removed_programme(user_id: str, before: dict, after: dict) -> None:
+    """A plan that lost its programme no longer counts as completed guidance.
+
+    Only a direction that is exactly the removed programme and nothing else, as the
+    save below writes it, is cleared. A field, a role or another programme was chosen
+    elsewhere (at import, or with PATCH .../guidance) and stays. The comparison is
+    part of the update, so another direction saved in the meantime is not lost.
+    """
+    removed, chosen = before.get("programme"), after.get("programme")
+    removed_id = removed.get("id") if isinstance(removed, dict) else None
+    if not removed_id or (isinstance(chosen, dict) and (chosen.get("id") or chosen.get("name"))):
+        return
+    _users().update({"chosen_direction": None}).eq("id", user_id).eq(
+        "chosen_direction", json.dumps({"programme_id": removed_id})
+    ).execute()
+
+
 @router.put("/students/{user_id}/guidance-path", response_model=ResponseModel)
 async def save_student_guidance_path(
     user_id: str,
@@ -2764,7 +2784,11 @@ async def save_student_guidance_path(
     continues = guidance_path.read_continues(payload.get("continuesSnapshotIds"))
     expected = guidance_path.read_expected(payload.get("expectedUpdatedAt"))
 
+    replaced: dict[str, Any] = {}
+
     def build(stored: dict[str, Any]) -> dict[str, Any]:
+        nonlocal replaced
+        replaced = stored  # the last one read is the one this save went over
         if guidance_path.is_resume_checkpoint(raw_path):
             return guidance_path.merge_checkpoint(stored, raw_path)
         return guidance_path.merge_paths(stored, raw_path, full_resume=True, continues=continues)
@@ -2777,6 +2801,8 @@ async def save_student_guidance_path(
         direction = {"programme_id": programme.get("id")} if programme.get("id") else None
         if direction:
             _users().update({"chosen_direction": direction}).eq("id", user_id).execute()
+        else:
+            _clear_direction_of_removed_programme(user_id, replaced, row["path"])
         return ResponseModel(data={
             "student_id": user_id, "saved": True,
             "path": guidance_path.path_for_client(row["path"]), "updated_at": row["updated_at"],
@@ -2819,7 +2845,7 @@ async def get_report_docx(
     """Editable .docx career report — shareable to email/WhatsApp."""
     _require_career_report_exports_enabled()
     school_id = _require_school(current_user)
-    u = _require_guided_student(_load_school_student(user_id, school_id))
+    u = _require_guided_student(_load_school_student(user_id, school_id), snapshot_id)
     _require_confirmed_report_path(user_id, snapshot_id)
     ctx = _resolve_report_context(u, _school_name(school_id), _now()[:10], snapshot_id)
     data = build_report_docx(ctx)
@@ -2840,7 +2866,7 @@ async def get_report_html(
     """HTML career report — print-to-PDF in any browser."""
     _require_career_report_exports_enabled()
     school_id = _require_school(current_user)
-    u = _require_guided_student(_load_school_student(user_id, school_id))
+    u = _require_guided_student(_load_school_student(user_id, school_id), snapshot_id)
     _require_confirmed_report_path(user_id, snapshot_id)
     ctx = _resolve_report_context(u, _school_name(school_id), _now()[:10], snapshot_id)
     return Response(content=build_report_html(ctx), media_type="text/html")
