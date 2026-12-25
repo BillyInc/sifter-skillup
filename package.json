@@ -137,13 +137,13 @@
       "shell-quote": "^1.11.0",
       "axios": "^1.20.0",
       "form-data": ">=4.0.6",
-      "hono": ">=4.12.25",
+      "hono": "^4.13.26",
       "js-cookie": ">=3.0.7",
       "socket.io-parser": ">=4.2.7",
       "brace-expansion@^1": "^1.1.20",
       "brace-expansion@^5": "~5.0.11",
       "js-yaml@^3": "^3.15.2",
-      "js-yaml@^4": ">=4.3.1",
+      "js-yaml@^4": "^5.4.1",
       "ws@^6": "^6.2.7",
       "ws@^7": "^7.5.14",
       "ws@^8": "^8.23.0",
@@ -156,11 +156,13 @@
       "@xmldom/xmldom": ">=0.8.13",
       "uuid": ">=11.1.1",
       "react-native-mmkv": ">=2.11.0",
-      "qs": ">=6.15.2",
+      "qs": "^6.16.1",
       "bn.js": ">=5.2.3",
       "@babel/runtime": ">=7.26.10",
       "@tootallnate/once": ">=2.0.1",
-      "@babel/plugin-transform-modules-systemjs": ">=7.29.4"
+      "@babel/plugin-transform-modules-systemjs": ">=7.29.4",
+      "es-toolkit@^1": "^1.53.1",
+      "semver@^7": "^7.8.6"
     }
   }
 }
