@@ -224,7 +224,8 @@ export class TypeChangeNotSavedError extends Error {
   }
 }
 
-async function wasProfessional(userId: string): Promise<boolean> {
+/** Something this device or the account already said shows a professional, even when the profile cannot be read. */
+export async function wasProfessional(userId: string): Promise<boolean> {
   if (accountVersion(userId) || (await readProfessional(userId))) return true;
   try {
     const raw = await AsyncStorage.getItem(keyFor(userId));

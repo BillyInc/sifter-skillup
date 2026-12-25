@@ -33,8 +33,6 @@ export interface StageHomeProps {
   subjectReadiness?: SubjectReadiness;
   /** Opens the existing subject matcher in subject mode ("Add or edit subjects"). */
   onAddSubjects?: () => void;
-  /** Opens the existing student Skills Matcher. */
-  onOpenSkillsMatcher?: () => void;
 }
 
 const HEADINGS: Record<HomeStageInfo["key"], { title: string; body: string }> =
@@ -244,10 +242,6 @@ export function StageHome(props: StageHomeProps) {
           groups={props.connections}
           onOpenDomain={props.onOpenDomain}
         />
-      ) : null}
-
-      {props.onOpenSkillsMatcher ? (
-        <SkillsMatcherCard onOpen={props.onOpenSkillsMatcher} />
       ) : null}
     </View>
   );
