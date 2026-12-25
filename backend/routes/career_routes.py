@@ -27,7 +27,7 @@ from datetime import datetime, timezone
 
 from fastapi import APIRouter, Body, Depends, HTTPException, Query
 
-from auth import Auth
+from auth import Auth, _error_code, _is_missing_table
 from career_plans import is_plan_type
 from database import db
 from logger import log
@@ -216,6 +216,23 @@ def _real(data: Any, notice: Optional[str] = None) -> dict:
     }
 
 
+def _failure(exc: Exception) -> dict:
+    """What the log says about a failed read. A database message can repeat what was typed."""
+    return {"error_type": type(exc).__name__, "error_code": _error_code(exc)}
+
+
+def _only_if_not_created(layer: str, exc: Exception) -> None:
+    """Go on without an optional layer only when its migration is not applied yet.
+
+    Then the database says that the table or column does not exist. Any other
+    failure is raised again, for the page's own "temporarily unavailable" answer:
+    a page without the layer would look complete.
+    """
+    if not _is_missing_table(exc) and _error_code(exc) != "42703":
+        raise exc
+    log.debug("optional career layer is not in this database", layer=layer, **_failure(exc))
+
+
 def _svc():
     """Service client scoped to the career schema."""
     return db.get_service_client().schema(_SCHEMA)
@@ -227,8 +244,9 @@ def _paged_rows(query_factory, *, page_size: int = 1000) -> list[dict]:
     The skills matcher is an exhaustive lookup surface.  A plain ``limit``
     would make the first page of tools, certifications, or context items look
     like the complete catalogue, so the matcher uses this bounded paginator.
-    Pages continue until the server returns a short page. There is no product
-    row cap: a valid later-page graph item must remain discoverable.
+    Pages continue until the server returns an empty one: a short page can also
+    mean that the server allows fewer rows a page than asked for. There is no
+    product row cap: a valid later-page graph item must remain discoverable.
 
     Each page is its own request, and without a unique order the database may
     skip or repeat rows between pages. So pages follow ``id``, the primary key
@@ -240,9 +258,9 @@ def _paged_rows(query_factory, *, page_size: int = 1000) -> list[dict]:
     while True:
         query = query_factory(len(rows), len(rows) + page_size - 1).order("id").limit(page_size)
         batch = (query.gt("id", rows[-1]["id"]) if rows else query).execute().data or []
-        rows.extend(batch)
-        if len(batch) < page_size:
+        if not batch:
             return rows
+        rows.extend(batch)
 
 
 def _published_elite_entity_ids(entity_level: str) -> set[str]:
@@ -2184,7 +2202,7 @@ def _programme_curriculum_contract(svc: Any, programme_id: str, programme: Optio
             and _student_data_state(row) == "source_backed"
         ]
     except Exception as exc:  # noqa: BLE001
-        log.debug("clean programme curriculum contract unavailable", error=str(exc))
+        _only_if_not_created("programme curriculum", exc)
         return result
 
     try:
@@ -2201,7 +2219,7 @@ def _programme_curriculum_contract(svc: Any, programme_id: str, programme: Optio
             .execute()
         ).data or []
     except Exception as exc:  # noqa: BLE001
-        log.debug("clean programme abilities contract unavailable", error=str(exc))
+        _only_if_not_created("programme abilities", exc)
         ability_rows = []
     ability_rows = [
         row for row in ability_rows
@@ -2231,7 +2249,7 @@ def _programme_curriculum_contract(svc: Any, programme_id: str, programme: Optio
     except Exception as exc:  # noqa: BLE001
         # Additive migration/seed may not be present yet; curriculum itself
         # remains available, but unsupported theme guidance stays absent.
-        log.debug("programme theme guidance unavailable", error=str(exc))
+        _only_if_not_created("programme theme guidance", exc)
         theme_guidance_rows = []
     theme_guidance_rows = [
         row for row in theme_guidance_rows
@@ -2260,7 +2278,7 @@ def _programme_curriculum_contract(svc: Any, programme_id: str, programme: Optio
             .execute()
         ).data or []
     except Exception as exc:  # noqa: BLE001
-        log.debug("programme theme relationships unavailable", error=str(exc))
+        _only_if_not_created("programme theme relationships", exc)
         theme_relationship_rows = []
     theme_relationship_rows = [
         row for row in theme_relationship_rows
@@ -2701,7 +2719,7 @@ async def get_programme(programme_id: str):
         notice = None if domains else "Domain links are not available for this programme yet."
         return ResponseModel(data=_real(programme, notice=notice))
     except Exception as exc:  # noqa: BLE001
-        log.error("career get_programme failed", error=str(exc))
+        log.error("career get_programme failed", **_failure(exc))
         return ResponseModel(data=_coming_soon("Programme detail is temporarily unavailable."))
 
 
@@ -2895,7 +2913,7 @@ async def get_domain(domain_id: str, programme_id: Optional[str] = Query(None)):
                         # The evidence table is additive. Older databases may
                         # still expose the relationship label without anchors;
                         # never invent anchors as a fallback.
-                        log.error("programme-domain evidence unavailable", error=str(evidence_exc))
+                        _only_if_not_created("programme-domain evidence", evidence_exc)
                     evidence_is_approved = bool(evidence_rows)
                     if curriculum.get("status") != "available" or not evidence_is_approved:
                         # A stored relationship label is not enough to explain
@@ -3480,8 +3498,11 @@ async def get_domain(domain_id: str, programme_id: Optional[str] = Query(None)):
           }
         return ResponseModel(data=_real(data))
     except Exception as exc:  # noqa: BLE001 — degrade gracefully to the UI's pending state
-        log.error("career get_domain failed", error=str(exc))
-        return ResponseModel(data=_coming_soon("We couldn't load this domain right now. Try again."))
+        log.error("career get_domain failed", **_failure(exc))
+        # Not `coming_soon`: the app offers "Try again" on this page only for an error.
+        return ResponseModel(data={
+            **_coming_soon("We couldn't load this domain right now. Try again."), "status": "error",
+        })
 
 
 @router.get("/subgroups/{subgroup_id}", response_model=ResponseModel)
@@ -4444,7 +4465,7 @@ async def discover_by_skills(
                     if _student_context_item_visible(row, "role")
                 }
             except Exception as role_guidance_exc:  # noqa: BLE001
-                log.debug("career skill D078 role guidance unavailable", error=str(role_guidance_exc))
+                _only_if_not_created("learning items", role_guidance_exc)
         roles_by_domain: dict[str, list[dict]] = {}
         for row in roles:
             domain_key = (domain_by_id.get(row.get("domain_id")) or {}).get("domain_key")
@@ -4512,7 +4533,7 @@ async def discover_by_skills(
             except Exception as context_search_exc:  # noqa: BLE001
                 # Older partially migrated installations may not have the
                 # additive context table.  The base graph remains usable.
-                log.debug("career skill context item search unavailable", error=str(context_search_exc))
+                _only_if_not_created("learning items", context_search_exc)
                 context_candidates = []
         context_candidates = [
             row
@@ -4645,7 +4666,7 @@ async def discover_by_skills(
                 ]
             except Exception as exc:  # noqa: BLE001
                 # This additive layer may not exist on older installations.
-                log.debug("career skill contextual suggestions unavailable", error=str(exc))
+                _only_if_not_created("learning items", exc)
 
         resource_rows: list[dict] = []
         if matched_domains:
@@ -4674,7 +4695,7 @@ async def discover_by_skills(
                     or resource.get("reviewStatus") == "approved_guidance_v1"
                 ]
             except Exception as resource_exc:  # noqa: BLE001
-                log.debug("career skill discovery resources unavailable", error=str(resource_exc))
+                _only_if_not_created("learning resources", resource_exc)
                 resource_rows = []
 
         role_out = []
@@ -5016,7 +5037,7 @@ async def discover_by_skills(
             "suggestedNext": suggestions,
         }, "No matching graph evidence is available for those skills yet." if terms and not matched_domains else None))
     except Exception as exc:  # noqa: BLE001
-        log.error("career skill discovery failed", error=str(exc))
+        log.error("career skill discovery failed", **_failure(exc))
         return ResponseModel(data=_coming_soon("Skill discovery is temporarily unavailable."))
 
 
