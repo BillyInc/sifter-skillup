@@ -466,7 +466,9 @@ def test_the_title_of_a_route_is_not_a_choice(client):
     assert path["learningPlanSnapshot"]["d078RouteTitle"] == "social_sciences"
     # The copy that is kept of a replaced route has the title too.
     path = put(client, {"learningPlanSnapshot": route("c", "surveys")})
-    assert [(item["snapshotId"], item["d078RouteTitle"]) for item in path[AUTOMATIC]] == [("b", "social_sciences")]
+    assert [
+        (item["snapshotId"], item["d078RouteTitle"]) for item in path[AUTOMATIC]
+    ] == [("b", "social_sciences")]
 
 
 def test_a_route_whose_version_is_pushed_out_by_the_same_save_is_kept(client, fake):
