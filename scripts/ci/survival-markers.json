@@ -676,5 +676,15 @@
     "file": "backend/routes/institutions_routes.py",
     "contains": ".eq(\"role\", invite[\"role\"])",
     "why": "an invitation is taken only with the role that was checked"
+  },
+  {
+    "file": "src/lib/careerCache.ts",
+    "contains": "if (arrived === null) {",
+    "why": "#495: a note that may have arrived is not sent again while the account's list cannot be read"
+  },
+  {
+    "file": "src/lib/careerData.ts",
+    "contains": "if (entityId) rememberNoteSave(",
+    "why": "#495: a save of an item's note is known after leaving the page, so an older one cannot follow a newer one"
   }
 ]

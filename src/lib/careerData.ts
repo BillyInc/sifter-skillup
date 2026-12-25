@@ -82,8 +82,14 @@ import {
   queueNote,
   queueWrite,
   queuedNote,
+  readNote,
+  rememberNoteSave,
+  rememberReadNotes,
+  sameNoteAgain,
   savesChanged,
+  dropNotes,
   dropRefusedWrite,
+  isLatestNote,
   sendAs,
   sendInOrder,
   setCached,
@@ -92,6 +98,7 @@ import {
   takeTurn,
   type CareerAccount,
   waitingGuidancePath,
+  waitingNoteIds,
   waitingSavedWrites,
   whileChanging,
   whileUnanswered,
@@ -1641,7 +1648,9 @@ export const careerData = {
    *  `category` in the UI). Distinct from {@link getNotes}, which is scoped to a
    *  single entity's detail screen. */
   async getAllNotes(): Promise<DataState<Note[]>> {
-    return cleanNotes(await liveRead<Note[]>(`/api/career/notes`, NOTES_READ_FAILED));
+    const notes = await liveRead<Note[]>(`/api/career/notes`, NOTES_READ_FAILED);
+    rememberReadNotes(notes.data);
+    return cleanNotes(notes);
   },
 
   // ─── Phase 7: pivot / bridge / career-changer ────────────────
@@ -1812,13 +1821,14 @@ export const careerData = {
    * NotesWidget and the global NotesFab go through here, so one payload shape
    * and one offline behaviour serve every note the user writes.
    *
-   * Offline-first: a failed request is queued through careerCache and flushed
-   * when connectivity returns, and the caller gets an honest `pending` envelope
-   * rather than a false "saved".
+   * A note on an item goes into the write queue first and is sent from there at
+   * once. The queue has one note per item, the newest, and sends one at a time
+   * in all tabs, so an older text never replaces or follows a newer one. A note
+   * that belongs to no item is sent directly, and queued when that fails. What
+   * still waits gives an honest `pending` envelope rather than a false "saved".
    *
-   * While a note for the same item is still queued, a new save goes through the
-   * queue too (and is sent straight away). A direct request would be followed by
-   * the older queued text, which would then show as the latest note.
+   * A note that may have arrived already is looked up on the account first. If
+   * that gives no list, it waits and is not sent.
    *
    * A queued note the server refuses is an `error`, not `pending`: it is not
    * waiting for a connection and is not sent again until the next save.
@@ -1827,41 +1837,93 @@ export const careerData = {
     // One id from the press on: two notes that belong to no item can have the same words.
     const op = { id: newWriteId(), endpoint: "/api/career/notes", method: "POST" as const, body: { entityType, entityId, body } };
     const account = careerAccount();
-    return whileUnanswered(op, () => careerData.sendNote(account, op.body, op.id));
+    const done = whileUnanswered(op, () => careerData.sendNote(account, op.body, op.id));
+    if (entityId) rememberNoteSave(entityType, entityId, { body, done });
+    return done;
   },
 
   /** upsertNote's own steps: send it, or keep it here when that fails. */
   async sendNote(account: CareerAccount | null, payload: { entityType: NoteEntityType; entityId?: string; body: string }, writeId: string): Promise<DataState<Note>> {
-    const { entityType, entityId } = payload;
-    const waiting = entityId
-      ? await queuedNote(entityType, entityId).catch(() => null)
-      : null;
-    if (!waiting) {
+    const { entityType, entityId, body } = payload;
+    const sendNow = () => sendAs(account, (own) =>
+      request<DataState<Note>>(`/api/career/notes`, {
+        method: "POST",
+        body: JSON.stringify(payload),
+        ...(own ? { headers: own } : {}),
+      }));
+    const again = entityId ? sameNoteAgain(payload) : false;
+    if (!entityId) {
       try {
-        return await sendAs(account, (own) =>
-          request<DataState<Note>>(`/api/career/notes`, {
-            method: "POST",
-            body: JSON.stringify(payload),
-            ...(own ? { headers: own } : {}),
-          }));
+        return await sendNow();
       } catch (cause) {
         const rejected = rejectedWrite<Note>(cause, "Couldn't save that note. Try again.");
         if (rejected) return rejected;
       }
     }
     try {
-      const { id } = await queueNote(payload, account, writeId);
-      const { sent, refused } = await flushUntilSettled(id);
+      const queued = await queueNote(payload, account, writeId, again).catch((cause) => { if (!entityId) throw cause; });
+      if (!queued) {
+        // This device cannot keep it. After what is being sent now, and nothing older after it.
+        const older = entityId ? await waitingNoteIds(entityType, entityId) : [];
+        return await takeTurn(account, async () => {
+          if (entityId && again) {
+            const arrived = isLatestNote((await careerData.getNotes(entityType as SavedEntityType, entityId)).data, body);
+            if (arrived === null) return comingSoon<Note>("Couldn't save that note right now.");
+            if (arrived) {
+              await dropNotes(account, older);
+              return { status: "real", data: null };
+            }
+          }
+          const result = await sendNow();
+          if (result.status === "real") await dropNotes(account, older);
+          return result;
+        });
+      }
+      const { id } = queued;
+      let outcome = await flushUntilSettled(id);
+      // Once more at once, as a connection can fail for a moment.
+      if (outcome.noAnswer && entityId) outcome = await flushUntilSettled(id);
+      const { sent, refused, signIn } = outcome;
       if (sent) return { status: "real", data: null };
+      if (!isCurrentAccount(account)) return comingSoon<Note>("Couldn't save that note right now.");
+      if (signIn) return locked<Note>("Sign in again to save this.");
       if (refused) {
         // General notes have no page of their own: the caller still has the text.
         if (!entityId) await dropRefusedWrite(id);
         return error<Note>("Your note wasn't accepted, so it isn't saved to your account.");
       }
       return pending<Note>(HELD_ON_DEVICE);
-    } catch {
-      return comingSoon<Note>("Couldn't save that note right now.");
+    } catch (cause) {
+      return rejectedWrite<Note>(cause, "Couldn't save that note. Try again.") ?? comingSoon<Note>("Couldn't save that note right now.");
     }
+  },
+
+  /**
+   * Change or delete a note that is on the account. Another text that still
+   * waits here for the same item goes before an edit, as it would otherwise
+   * follow it and become the latest note again.
+   */
+  async changeStoredNote<T>(noteId: string, isEdit: boolean, send: () => Promise<DataState<T>>): Promise<DataState<T>> {
+    const account = careerAccount();
+    const note = readNote(noteId);
+    const waitingHere = async () => {
+      const queued = note?.entityId ? await queuedNote(note.entityType, note.entityId) : null;
+      return queued?.refused ? null : queued;
+    };
+    const waiting = await waitingHere();
+    if (waiting && waiting.body === note?.body) {
+      // The waiting one is this very note: it did arrive.
+      return takeTurn(account, async () => {
+        const result = await send();
+        if (result.status === "real") await dropNotes(account, [waiting.id]);
+        return result;
+      });
+    }
+    if (!waiting || !isEdit) return send();
+    await flushUntilSettled(waiting.id);
+    return (await waitingHere())?.id === waiting.id
+      ? comingSoon<T>("A newer note on this item is still waiting to be sent, so this change wasn't saved. Try again once it has been sent.")
+      : send();
   },
 
   updateNote(
@@ -1877,10 +1939,10 @@ export const careerData = {
         if (category !== undefined) payload.category = category;
         if (entityLabel !== undefined) payload.entityLabel = entityLabel;
         // Backend upserts on POST /notes when an `id` is present.
-        return await request<DataState<Note>>(`/api/career/notes`, {
+        return await careerData.changeStoredNote(noteId, true, () => request<DataState<Note>>(`/api/career/notes`, {
           method: "POST",
           body: JSON.stringify(payload),
-        });
+        }));
       } catch {
         return comingSoon<Note>("Updating notes is temporarily unavailable.");
       }
@@ -1890,10 +1952,10 @@ export const careerData = {
   deleteNote(noteId: string): Promise<DataState<null>> {
     return whileUnanswered({ endpoint: "/api/career/notes", method: "DELETE", item: noteId }, async () => {
       try {
-        return await request<DataState<null>>(
+        return await careerData.changeStoredNote(noteId, false, () => request<DataState<null>>(
           `/api/career/notes/${encodeURIComponent(noteId)}`,
           { method: "DELETE" },
-        );
+        ));
       } catch {
         return comingSoon<null>("Deleting notes is temporarily unavailable.");
       }
