@@ -38,7 +38,7 @@ import { recordLearningInterest } from "@/lib/learningInterest";
 import { ADMIN_EXPLORE_BASE, useExploreNav } from "@/lib/exploreNav";
 import { filterUniversityOfferingsBySubjectMatch, type GuidanceRouteContext } from "@/lib/guidanceRouteContext";
 import { useAuth } from "@/hooks/useAuth";
-import { findJambProgramme, programmeOwnName } from "@/lib/programmeIdentity";
+import { findJambProgramme, programmeOwnName, sameNameDistinction } from "@/lib/programmeIdentity";
 import { JambProgrammeChoiceIntro, JambProgrammeChoiceRow } from "@/components/onboarding/JambProgrammeChoice";
 import { programmeTrust } from "@/lib/programmeTrust";
 import { awardLine } from "@/lib/programmeAward";
@@ -162,11 +162,14 @@ function ProgrammeDomainTransition({
   domains,
   colors,
   noUniversity = false,
+  noSubjects = false,
   onOpenDomain,
 }: {
   domains: DomainLink[];
   colors: ColorPalette;
   noUniversity?: boolean;
+  /** This page shows no admission subjects, so it must not point to them. */
+  noSubjects?: boolean;
   onOpenDomain: (domain: DomainLink) => void;
 }) {
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
@@ -196,7 +199,7 @@ function ProgrammeDomainTransition({
         </View>
         {links.length > 3 ? <TouchableOpacity accessibilityRole="button" accessibilityLabel={isExpanded ? `Show fewer ${connectionGroupLabel(matchType)}` : `See all ${links.length} ${connectionGroupLabel(matchType)}`} accessibilityState={{ expanded: isExpanded }} onPress={() => setExpanded((current) => ({ ...current, [matchType]: !current[matchType] }))} style={[styles.moreButton, { borderColor: colors.borderRole.subtle }]}><Text style={[styles.moreButtonText, { color: colors.accentRole.action }]}>{isExpanded ? `Show fewer ${connectionGroupLabel(matchType)}` : `See all ${links.length} ${connectionGroupLabel(matchType)}`}</Text></TouchableOpacity> : null}
       </View>;
-    }) : <Text style={[styles.body, { color: colors.textRole.muted }]}>No reviewed field path is stored for this programme yet. {noUniversity ? "You can still read the subjects it asks for." : "You can still read this university's subject requirements."}</Text>}
+    }) : <Text style={[styles.body, { color: colors.textRole.muted }]}>No reviewed field path is stored for this programme yet.{noSubjects ? "" : noUniversity ? " You can still read the subjects it asks for." : " You can still read this university's subject requirements."}</Text>}
   </View>;
 }
 
@@ -333,7 +336,9 @@ export default function ProgrammeDetailRefinedScreen({ programmeId, jambProgramm
   const [requirementsUnread, setRequirementsUnread] = useState(false);
   /** The JAMB identity this page looked up, when its address does not carry one. */
   const [lookedUpJambId, setLookedUpJambId] = useState<string>();
-  /** JAMB has no programme of this name: the close ones, for the person to choose from. */
+  /** The programme is on screen, and its JAMB programme is still being looked up: nothing is known to be missing yet. */
+  const [findingRecord, setFindingRecord] = useState(false);
+  /** No single JAMB programme to take: the ones the person can choose from, which may be none. */
   const [closeProgrammes, setCloseProgrammes] = useState<JambProgrammeSuggestion[] | null>(null);
   const [selectedSchoolId, setSelectedSchoolId] = useState<string | null>(null);
   // Selecting a university is the active guidance choice. Comparison is a
@@ -362,6 +367,7 @@ export default function ProgrammeDetailRefinedScreen({ programmeId, jambProgramm
   const loadProgramme = useCallback(() => {
     setState(pending("Loading programme details..."));
     setCloseProgrammes(null);
+    setFindingRecord(false);
     let active = true;
     void (async () => {
       if (jambProgrammeId) {
@@ -428,6 +434,7 @@ export default function ProgrammeDetailRefinedScreen({ programmeId, jambProgramm
       setState(result.status === "real" && result.data ? { ...result, data: { ...result.data, studentName: programmeOwnName(result.data) } } : result);
       if (result.status !== "real" || !result.data) return;
       setLookedUpJambId(undefined);
+      setFindingRecord(true);
       const lookup = await findJambProgramme(programmeId, result.data);
       if (!active) return;
       setSchoolsUnread(lookup.status === "unread");
@@ -436,6 +443,7 @@ export default function ProgrammeDetailRefinedScreen({ programmeId, jambProgramm
       if (lookup.status !== "exact") {
         setRequirements(null);
         setSchools([]);
+        setFindingRecord(false);
         return;
       }
       const first = lookup.row;
@@ -446,6 +454,7 @@ export default function ProgrammeDetailRefinedScreen({ programmeId, jambProgramm
         careerData.getJambProgrammeSchools(first.jambProgrammeId),
       ]);
       if (!active) return;
+      setFindingRecord(false);
       setRequirements(detail.status === "real" ? detail.data?.requirements ?? null : null);
       setRequirementsUnread(detail.status !== "real");
       const nextSchools = schoolRows.status === "real" || schoolRows.status === "fallback" ? schoolRows.data ?? [] : [];
@@ -899,8 +908,10 @@ export default function ProgrammeDetailRefinedScreen({ programmeId, jambProgramm
              schoolsUnread={schoolsUnread}
              requirementsUnread={requirementsUnread}
              onRetryRecord={loadProgramme}
+             findingRecord={findingRecord}
              closeProgrammes={undergraduateContext ? null : closeProgrammes}
              onChooseProgramme={openJambProgramme}
+             onSearchProgrammes={() => exploreNav.admissionHub(router, "programme", null, { entry: "programme_search", userType: activeUserType })}
            />
       </ShortlistFor>}
     </DetailScaffold>
@@ -908,8 +919,8 @@ export default function ProgrammeDetailRefinedScreen({ programmeId, jambProgramm
   );
 }
 
-/** Stands where the subjects and universities would be: the JAMB records have no programme of this name, so there are none to show for it. */
-function ChooseJambProgramme({ name, rows, colors, onChoose }: { name: string; rows: JambProgrammeSuggestion[]; colors: ColorPalette; onChoose: (jambProgrammeId: string) => void }) {
+/** Stands where the subjects and universities would be: there is no one JAMB programme they could come from without asking. */
+function ChooseJambProgramme({ name, rows, colors, onChoose, onSearch }: { name: string; rows: JambProgrammeSuggestion[]; colors: ColorPalette; onChoose: (jambProgrammeId: string) => void; onSearch?: () => void }) {
   const only = rows.length === 1 ? rows[0] : null;
   return (
     <View testID="jamb-programme-choice" style={[styles.context, styles.jambChoice, { borderColor: colors.borderRole.subtle, backgroundColor: colors.surface.raised }]}>
@@ -918,13 +929,19 @@ function ChooseJambProgramme({ name, rows, colors, onChoose }: { name: string; r
         <Text style={[styles.body, { color: colors.textRole.primary }]}>
           {only
             ? `Our JAMB records have no programme named “${name}”. The closest one we found is “${only.jambName}”. Open it if that is the one you mean.`
-            : `Our JAMB records have no programme named “${name}” or one close to it, so there are no admission subjects or universities to show for it.`}
+            : `We did not find “${name}” in our JAMB records under this name, so this page has no admission subjects or universities to show. JAMB may list it under another name. Search with one word of the name to check.`}
         </Text>
       )}
-      {rows.map((row) => <JambProgrammeChoiceRow key={row.jambProgrammeId} name={row.jambName} action={only ? "Open this programme" : undefined} onChoose={() => onChoose(row.jambProgrammeId)} />)}
+      {rows.map((row) => {
+        const apart = sameNameDistinction(row, rows);
+        return <JambProgrammeChoiceRow key={row.jambProgrammeId} name={row.jambName} distinction={apart} labelNote={apart} action={only ? "Open this programme" : undefined} onChoose={() => onChoose(row.jambProgrammeId)} />;
+      })}
+      {!rows.length && onSearch ? <RouteButton label="Search JAMB programmes" onPress={onSearch} style={styles.start} /> : null}
     </View>
   );
 }
+
+const FINDING_RECORD = "Loading the admission subjects and universities for this programme...";
 
 /** Only JS3 keeps universities, and only in an account. */
 function ShortlistFor({ stage, userId, children }: { stage: JsStage | null; userId?: string; children: React.ReactNode }) {
@@ -1073,8 +1090,10 @@ export function ProgrammeDetailBody({
   schoolsUnread = false,
   requirementsUnread = false,
   onRetryRecord,
+  findingRecord = false,
   closeProgrammes = null,
   onChooseProgramme,
+  onSearchProgrammes,
 }: {
   data: Programme;
   tab: ProgrammeTab;
@@ -1123,9 +1142,12 @@ export function ProgrammeDetailBody({
   schoolsUnread?: boolean;
   requirementsUnread?: boolean;
   onRetryRecord?: () => void;
-  /** Set when JAMB has no programme of this name. */
+  /** The subjects and universities are still being looked up. */
+  findingRecord?: boolean;
+  /** Set when there is no single JAMB programme of this name. */
   closeProgrammes?: JambProgrammeSuggestion[] | null;
   onChooseProgramme?: (jambProgrammeId: string) => void;
+  onSearchProgrammes?: () => void;
 }) {
   const exploreNav = useExploreNav();
   const persistentDock = usePersistentLearningPlanDock();
@@ -1185,7 +1207,7 @@ export function ProgrammeDetailBody({
       {/* Shown on every tab: choosing a university switches to Overview, and the
           plan tray's own status line is only visible while the tray is open. */}
       <SessionChangedAlert message={isSessionChangedMessage(notice) ? notice : statusMessage} />
-      {closeProgrammes && onChooseProgramme ? <ChooseJambProgramme name={programmeName} rows={closeProgrammes} colors={colors} onChoose={onChooseProgramme} /> : null}
+      {closeProgrammes && onChooseProgramme ? <ChooseJambProgramme name={programmeName} rows={closeProgrammes} colors={colors} onChoose={onChooseProgramme} onSearch={onSearchProgrammes} /> : null}
       {tab === "overview" ? (
         <View style={styles.section}>
           {awardLine(programmeName, data.qualification, data.durationYears) ? (
@@ -1258,12 +1280,12 @@ export function ProgrammeDetailBody({
                   <Text style={[styles.body, { color: colors.textRole.muted }]}>{programmePreviewUnavailableMessage(displayCurriculum?.status, !step && !closeProgrammes)}</Text>
                 </View>
               ) : null}
-              {step && showCareerGuidance ? <ProgrammeDomainTransition domains={orderedDomains} colors={colors} noUniversity onOpenDomain={(link) => exploreNav.domain(router, link.domainId, { ...guidanceContext, openedFrom: "programme" })} /> : null}
+              {step && showCareerGuidance ? <ProgrammeDomainTransition domains={orderedDomains} colors={colors} noUniversity noSubjects={Boolean(closeProgrammes)} onOpenDomain={(link) => exploreNav.domain(router, link.domainId, { ...guidanceContext, openedFrom: "programme" })} /> : null}
               {closeProgrammes ? null : secondaryUniversityFlow ? (
                 <View style={[styles.context, { borderColor: colors.borderRole.subtle, backgroundColor: colors.surface.subtle }]}>
                   <SectionLabel>{step ? "Subjects this programme asks for" : "Before you choose a university"}</SectionLabel>
                   <Text style={[styles.body, { color: colors.textRole.secondary }]}>JAMB means the Joint Admissions and Matriculation Board. UTME means the Unified Tertiary Matriculation Examination. The subjects below are admission requirements; they are separate from what you study in the programme.</Text>
-                  {requirementsUnread ? <>
+                  {findingRecord ? <Text accessibilityLiveRegion="polite" style={[styles.body, { color: colors.textRole.primary }]}>{FINDING_RECORD}</Text> : requirementsUnread ? <>
                     <Text style={[styles.body, { color: colors.textRole.primary }]}>The subjects for this programme could not be loaded.</Text>
                     {onRetryRecord ? <RouteButton label="Try again" onPress={onRetryRecord} style={styles.start} /> : null}
                   </> : requirementCards.map((card) => (
@@ -1277,7 +1299,7 @@ export function ProgrammeDetailBody({
                   {guidanceContext.subjectMatchOlevel?.length || guidanceContext.subjectMatchUtme?.length ? (
                     <Text style={[styles.body, { color: colors.textRole.secondary }]}>Your subjects are kept. A university can add its own conditions.</Text>
                   ) : null}
-                  {step ? requirementsUnread ? null : <ProgrammeTrustPanel trust={programmeTrust(requirements, null)} programmeId={String(guidanceContext.jambProgrammeId ?? data.id)} programmeLabel={data.name} /> : <>
+                  {findingRecord ? null : step ? requirementsUnread ? null : <ProgrammeTrustPanel trust={programmeTrust(requirements, null)} programmeId={String(guidanceContext.jambProgrammeId ?? data.id)} programmeLabel={data.name} /> : <>
                   <Text style={[styles.body, { color: colors.textRole.secondary }]}>
                     Check the universities that offer this programme. Select one to see its O-level subjects, its UTME subjects, and what you can study after it. The general subjects above are not that university&apos;s full requirement.
                   </Text>
@@ -1286,6 +1308,8 @@ export function ProgrammeDetailBody({
                   </TouchableOpacity>
                   </>}
                 </View>
+              ) : universitySelectionAllowed && findingRecord ? (
+                <Text accessibilityLiveRegion="polite" style={[styles.body, { color: colors.textRole.primary }]}>{FINDING_RECORD}</Text>
               ) : universitySelectionAllowed ? (
                 <View style={[styles.context, { borderColor: colors.borderRole.subtle, backgroundColor: colors.surface.subtle }]}>
                   <SectionLabel>Choose a university to continue</SectionLabel>
@@ -1532,7 +1556,7 @@ export function ProgrammeDetailBody({
               </View>
             ))}
           </View>
-          {!universitySearchResults.length && subjectMatchScopeApplied && !universityQuery.trim() ? <Text style={[styles.body, { color: colors.textRole.muted }]}>No recorded university offering matched the subjects you entered. You can review the programme's general and university-specific requirements to see what may need to change.</Text> : null}
+          {!findingRecord && !universitySearchResults.length && subjectMatchScopeApplied && !universityQuery.trim() ? <Text style={[styles.body, { color: colors.textRole.muted }]}>No recorded university offering matched the subjects you entered. You can review the programme's general and university-specific requirements to see what may need to change.</Text> : null}
           {!universitySearchResults.length && (!subjectMatchScopeApplied || universityQuery.trim()) && schools.length ? <Text style={[styles.body, { color: colors.textRole.muted }]}>No recorded university matches that search. Try the full name, abbreviation or location.</Text> : null}
           {comparisonSchoolIds.length > 1 ? (
             <TouchableOpacity
@@ -1543,7 +1567,7 @@ export function ProgrammeDetailBody({
               <Text style={styles.primaryText}>Compare selected universities ({comparisonSchoolIds.length})</Text>
             </TouchableOpacity>
           ) : null}
-          {schoolsUnread && !schools.length ? <>
+          {findingRecord ? <Text accessibilityLiveRegion="polite" style={[styles.body, { color: colors.textRole.primary }]}>{FINDING_RECORD}</Text> : schoolsUnread && !schools.length ? <>
             <Text style={[styles.body, { color: colors.textRole.secondary }]}>The universities for this programme could not be loaded.</Text>
             {onRetryRecord ? <RouteButton label="Try again" onPress={onRetryRecord} style={styles.start} /> : null}
           </> : !schools.length ? <Text style={[styles.body, { color: colors.textRole.muted }]}>No university is recorded for this programme yet.</Text> : null}

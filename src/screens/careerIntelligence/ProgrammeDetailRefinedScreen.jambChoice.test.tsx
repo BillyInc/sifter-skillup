@@ -4,7 +4,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react-nativ
 import { ThemeProvider } from "@/theme";
 
 const real = (data: unknown) => ({ status: "real", data, meta: {} });
-const row = (id: string, jambName: string) => ({ jambProgrammeId: id, jambName, programmeId: "prog-law" });
+const row = (id: string, jambName: string, more: object = {}) => ({ jambProgrammeId: id, jambName, programmeId: "prog-law", ...more });
 let mockRows: ReturnType<typeof row>[] = [];
 let mockProfile: { userType: string } | null = null;
 const mockPush = jest.fn();
@@ -28,6 +28,8 @@ jest.mock("@/lib/careerData", () => ({
   ...jest.requireActual("@/lib/careerData"),
   careerData: new Proxy({}, { get: (_t, name) => mockCareer[String(name)] ?? (async () => ({ status: "coming_soon" })) }),
 }));
+let mockJsOn = false;
+jest.mock("@/lib/featureFlags", () => ({ featureFlags: { get jsUserTypes() { return mockJsOn; } } }));
 jest.mock("@/lib/startingPoint", () => ({ getStartingPoint: jest.fn(async () => mockProfile) }));
 jest.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: { id: "u1", auth_provider: "email" } }) }));
 jest.mock("@/components/careerIntelligence", () => {
@@ -51,6 +53,7 @@ const noOtherProgramme = () => {
 };
 
 beforeEach(() => {
+  mockJsOn = false;
   mockPush.mockClear();
   mockProfile = { userType: "jamb" };
   Object.values(mockCareer).forEach((fn) => fn.mockClear());
@@ -82,10 +85,58 @@ it("names the only close one plainly and opens it only when asked", async () => 
 it("says so when there is none", async () => {
   mockRows = [];
   open({ initialSchoolId: "s1" });
-  await screen.findByText(/no programme named “Law” or one close to it/);
+  await screen.findByText("We did not find “Law” in our JAMB records under this name, so this page has no admission subjects or universities to show. JAMB may list it under another name. Search with one word of the name to check.");
+  // The name search cannot know whether something close exists.
+  expect(screen.queryByText(/close to it|closest/)).toBeNull();
   noOtherProgramme();
   expect(screen.queryByRole("button", { name: /this programme:/ })).toBeNull();
   expect(screen.queryByText(/university you chose earlier/i)).toBeNull();
+  fireEvent.press(screen.getByRole("button", { name: "Search JAMB programmes" }));
+  expect(mockPush).toHaveBeenCalledWith(expect.stringMatching(/\/explore\/admission\?mode=programme&entry=programme_search&user_type=jamb/));
+});
+
+it("does not point a JS3 student to subjects the page does not have", async () => {
+  mockJsOn = true;
+  mockProfile = { userType: "js3" };
+  mockRows = [];
+  open();
+  await screen.findByText(/^We did not find “Law”/);
+  await screen.findByText(/^No reviewed field path is stored/);
+  expect(screen.queryByText(/You can still read the subjects/)).toBeNull();
+});
+
+it("asks which one when JAMB lists the very name twice for this page, and says what tells them apart", async () => {
+  mockRows = [row("jamb-b", "LAW", { jambFaculty: "Sciences", degreeType: "B.Sc" }), row("jamb-a", "Law", { jambFaculty: "Arts", degreeType: "B.A" })];
+  open();
+  await screen.findByText(/JAMB lists more than one programme under “Law”/);
+  noOtherProgramme();
+  expect(screen.getByText("JAMB lists this one under Arts, as B.A.")).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Search JAMB programmes" })).toBeNull();
+  fireEvent.press(screen.getByRole("button", { name: "Choose this programme: LAW. JAMB lists this one under Sciences, as B.Sc." }));
+  expect(JSON.stringify(mockPush.mock.calls[0][0])).toContain("jamb-b");
+});
+
+it("loads the one recorded for this page when another programme has the same name", async () => {
+  mockRows = [row("jamb-other", "LAW", { programmeId: "prog-other" }), row("jamb-law", "Law")];
+  open();
+  await screen.findByText("Subjects of the other programme");
+  expect(mockCareer.getJambProgramme).toHaveBeenCalledWith("jamb-law");
+  expect(mockCareer.getJambProgrammeSchools).toHaveBeenCalledWith("jamb-law");
+  expect(mockCareer.getJambProgramme).not.toHaveBeenCalledWith("jamb-other");
+});
+
+it.each(["searchJambProgrammes", "getJambProgramme"])("says it is loading, not that nothing is recorded, while %s has not answered", async (slow) => {
+  mockRows = [row("jamb-law", "Law")];
+  let answer = () => undefined as void;
+  const real1 = mockCareer[slow].getMockImplementation()!;
+  mockCareer[slow].mockImplementationOnce(async (...args: unknown[]) => { await new Promise<void>((done) => { answer = done; }); return real1(...args); });
+  open();
+  await screen.findByText("Loading the admission subjects and universities for this programme...");
+  expect(screen.queryByText(/No verified|No university is recorded/)).toBeNull();
+  expect(screen.queryByText("View universities")).toBeNull();
+  answer();
+  await screen.findByText("View universities");
+  expect(screen.queryByText(/^Loading the admission/)).toBeNull();
 });
 
 it("loads the programme of the very same name without asking", async () => {

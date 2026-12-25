@@ -19,14 +19,34 @@ const rowName = (row: JambProgrammeSuggestion) => row.studentName ?? row.jambNam
 /** The programme's own name, in JAMB's spelling when JAMB has that very name. */
 export function programmeOwnName(programme: Named): string {
   const name = programme.name.replace(PAGE_CODES, "").trim();
-  return linkedNames(programme).find((linked) => same(linked, name)) ?? name;
+  const spellings = linkedNames(programme).filter((linked) => same(linked, name));
+  // JAMB can list it in capitals as well, and which comes first is chance.
+  return spellings.find((spelling) => spelling !== spelling.toUpperCase()) ?? spellings[0] ?? name;
 }
 
 export type JambLookup =
   | { status: "unread" }
   | { status: "exact"; row: JambProgrammeSuggestion }
-  /** No JAMB programme has this name. These are close, the ones linked to it first; there may be none. */
+  /**
+   * Nothing to take without asking. Either several JAMB programmes have this very
+   * name, or none was found under it and these are close; there may be none.
+   */
   | { status: "close"; rows: JambProgrammeSuggestion[] };
+
+/** The order to show rows in, whatever order the database gave: rows with one name have no order of their own there. */
+const byName = (a: JambProgrammeSuggestion, b: JambProgrammeSuggestion) =>
+  rowName(a).toLowerCase().localeCompare(rowName(b).toLowerCase())
+  || (a.jambFaculty ?? "").localeCompare(b.jambFaculty ?? "")
+  || a.jambProgrammeId.localeCompare(b.jambProgrammeId);
+
+/** What tells programmes of one name apart: JAMB lists each under its own faculty and award. */
+export function sameNameDistinction(row: JambProgrammeSuggestion, rows: JambProgrammeSuggestion[]): string | null {
+  if (rows.filter((other) => same(other.jambName, row.jambName)).length < 2) return null;
+  const faculty = row.jambFaculty?.trim();
+  const award = row.degreeType?.trim();
+  if (!faculty && !award) return null;
+  return `JAMB lists this one ${[faculty && `under ${faculty}`, award && `as ${award}`].filter(Boolean).join(", ")}.`;
+}
 
 const answered = (state: DataState<JambProgrammeSuggestion[]>) => state.status === "real";
 
@@ -35,8 +55,13 @@ export async function findJambProgramme(programmeId: string, programme: Named): 
   const search = await careerData.searchJambProgrammes(name);
   if (!answered(search)) return { status: "unread" };
   let rows = search.data ?? [];
-  const exact = rows.find((row) => same(rowName(row), name));
-  if (exact) return { status: "exact", row: exact };
+  // JAMB can list one name twice, each with its own subjects and universities.
+  // The one recorded for this programme is meant, not the one that came first.
+  const sameName = rows.filter((row) => same(rowName(row), name));
+  const own = sameName.filter((row) => row.programmeId === programmeId);
+  const meant = own.length ? own : sameName;
+  if (meant.length === 1) return { status: "exact", row: meant[0] };
+  if (meant.length) return { status: "close", rows: [...meant].sort(byName) };
   const linked = linkedNames(programme);
   if (!rows.length && linked.length) {
     // The programmes recorded for it can have names that do not contain its own.
@@ -45,5 +70,5 @@ export async function findJambProgramme(programmeId: string, programme: Named): 
     rows = reads.flatMap(({ one, state }) => (state.data ?? []).filter((row) => same(rowName(row), one)));
   }
   const isLinked = (row: JambProgrammeSuggestion) => row.programmeId === programmeId || linked.some((one) => same(one, rowName(row)));
-  return { status: "close", rows: [...rows.filter(isLinked), ...rows.filter((row) => !isLinked(row))] };
+  return { status: "close", rows: [...rows].sort((a, b) => Number(isLinked(b)) - Number(isLinked(a)) || byName(a, b)) };
 }

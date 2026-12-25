@@ -14,7 +14,7 @@ import { clearOnboardingDraft, watchOnboardingDraft, type OnboardingDraft } from
 import { releaseRouteFocus } from "@/lib/routeFocus";
 import { useAskBeforeUnload } from "@/screens/myworld/planForm";
 import { PlanButton, PlanDialog, PlanText, planStyles } from "@/screens/myworld/planUi";
-import { isGuardEntry, pushGuardEntry } from "./guardEntry";
+import { handOverGuardEntry, pushGuardEntry, takeOverGuardEntry } from "./guardEntry";
 
 export const KEEP_STARTING_POINT_LABEL = "Cancel, keep my current starting point";
 /** An administrator has no starting point, and an organisation form they started is continued next time. */
@@ -98,7 +98,10 @@ export function UpdateExit({ userId, administrator }: { userId: string; administ
   const leaving = useRef(false);
   const leavingTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => () => clearTimeout(leavingTimer.current), []);
-  /** Whether the current history entry is the guard's own. */
+  /**
+   * Whether the current history entry is the guard's own. Counted here step by
+   * step: the router writes over history.state, so the entry cannot say.
+   */
   const onGuard = useRef(false);
   useAskBeforeUnload(changed);
 
@@ -127,7 +130,7 @@ export function UpdateExit({ userId, administrator }: { userId: string; administ
     if (!router.canGoBack()) {
       home();
     } else if (Platform.OS === "web") {
-      window.history.go(isGuardEntry(window.history.state) ? -2 : -1);
+      window.history.go(onGuard.current ? -2 : -1);
     } else {
       router.back();
     }
@@ -136,13 +139,20 @@ export function UpdateExit({ userId, administrator }: { userId: string; administ
   // Browser Back. It is left alone until an answer is changed; from then on one
   // guard entry above the page gives the question somewhere to be asked.
   useEffect(() => {
-    if (Platform.OS !== "web" || !changed) return;
+    if (Platform.OS !== "web") return;
+    onGuard.current = takeOverGuardEntry();
+    return () => handOverGuardEntry(onGuard.current && !leaving.current);
+  }, []);
+  const standOnGuard = useCallback(() => {
+    if (onGuard.current) return;
     pushGuardEntry();
     onGuard.current = true;
-  }, [changed]);
+  }, []);
+  useEffect(() => {
+    if (Platform.OS === "web" && changed) standOnGuard();
+  }, [changed, standOnGuard]);
   useEffect(() => {
     if (Platform.OS !== "web") return;
-    onGuard.current = isGuardEntry(window.history.state);
     let restoring = false;
     let gone = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -153,20 +163,25 @@ export function UpdateExit({ userId, administrator }: { userId: string; administ
         if (!leaving.current && !administrator) void clearOnboardingDraft(userId);
         return;
       }
-      const cameFromGuard = onGuard.current;
-      onGuard.current = isGuardEntry(event.state);
-      if (leaving.current) return;
       if (restoring) {
         restoring = false;
         clearTimeout(timer);
+        onGuard.current = true;
         return;
       }
+      const cameFromGuard = onGuard.current;
+      onGuard.current = false;
+      if (leaving.current) return;
       if (cameFromGuard && changedRef.current) {
         restoring = true;
-        timer = setTimeout(() => { restoring = false; }, 500);
+        // No entry above to return to: put a new one there, so that the next Back asks too.
+        timer = setTimeout(() => {
+          restoring = false;
+          if (changedRef.current && !leaving.current) standOnGuard();
+        }, 500);
         window.history.go(1);
         releaseRouteFocus();
-        setAsking({ go: () => { drop(); window.history.go(-2); } });
+        setAsking({ go: () => { drop(); window.history.go(onGuard.current ? -2 : -1); } });
         return;
       }
       drop();
@@ -181,7 +196,7 @@ export function UpdateExit({ userId, administrator }: { userId: string; administ
       gone = true;
       setTimeout(() => window.removeEventListener("popstate", onPopState), 0);
     };
-  }, [administrator, drop, userId]);
+  }, [administrator, drop, standOnGuard, userId]);
 
   // Android Back, the iOS gesture and router actions.
   useEffect(() => navigation.addListener("beforeRemove", (event) => {

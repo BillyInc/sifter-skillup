@@ -16,7 +16,7 @@ export function JambProgrammeChoiceIntro({ name }: { name: string }) {
   );
 }
 
-export function JambProgrammeChoiceRow({ name, distinction, action = "Choose this programme", onChoose }: { name: string; distinction?: string | null; action?: string; onChoose: () => void }) {
+export function JambProgrammeChoiceRow({ name, distinction, labelNote, action = "Choose this programme", onChoose }: { name: string; distinction?: string | null; /** Added to the button's label when another row has the same name. */ labelNote?: string | null; action?: string; onChoose: () => void }) {
   const { colors } = useTheme();
   return (
     <View style={styles.row}>
@@ -24,7 +24,7 @@ export function JambProgrammeChoiceRow({ name, distinction, action = "Choose thi
       <Text numberOfLines={2} style={[styles.distinction, { color: colors.textMuted }]}>
         {distinction?.trim() || "This is a separate JAMB programme. Its O-level subjects, UTME subjects, and universities are its own."}
       </Text>
-      <TouchableOpacity accessibilityRole="button" accessibilityLabel={`${action}: ${name}`} onPress={onChoose} style={styles.button}>
+      <TouchableOpacity accessibilityRole="button" accessibilityLabel={`${action}: ${name}${labelNote ? `. ${labelNote}` : ""}`} onPress={onChoose} style={styles.button}>
         <Text style={[styles.buttonText, { color: colors.accentRole.action }]}>{action}</Text>
       </TouchableOpacity>
     </View>

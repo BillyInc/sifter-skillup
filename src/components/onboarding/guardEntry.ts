@@ -14,3 +14,26 @@ export function pushGuardEntry(): void {
   if (isGuardEntry(window.history.state)) return;
   window.history.pushState({ ...(window.history.state ?? {}), onboardingGuard: GUARD_ENTRY_ID }, "", window.location.href);
 }
+
+/**
+ * Whether the page is on its guard entry, passed from one set-up screen to the
+ * next in the same place (form and chooser take turns on one address). The
+ * router writes over the entry's state, so the mark alone cannot tell.
+ */
+let handedOver: { href: string; length: number } | null = null;
+// Any step through the history is a step off that entry.
+const forget = (event: PopStateEvent) => { if (event.isTrusted) handedOver = null; };
+
+export function handOverGuardEntry(standsOnIt: boolean): void {
+  handedOver = standsOnIt ? { href: window.location.href, length: window.history.length } : null;
+  // The capture phase: before the router can show a set-up page again on another entry.
+  if (standsOnIt) window.addEventListener("popstate", forget, true);
+}
+
+export function takeOverGuardEntry(): boolean {
+  const before = handedOver;
+  handedOver = null;
+  window.removeEventListener("popstate", forget, true);
+  return isGuardEntry(window.history.state)
+    || (before !== null && before.href === window.location.href && before.length === window.history.length);
+}

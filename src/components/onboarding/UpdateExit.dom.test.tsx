@@ -40,6 +40,11 @@ import { KEEP_ACCOUNT_LABEL, KEEP_STARTING_POINT_LABEL, LEAVE_UPDATE_TITLE } fro
 import { cancelPendingOnboardingDraft, saveOnboardingDraft, watchOnboardingDraft } from "@/lib/onboardingDraft";
 import { click, flush, mount as mountUi, qa, type, type Mounted } from "./domTestHarness";
 
+/** The router keeps only its own id in the entry's state, and writes it again after every step through the history. */
+const routerRewrites = (event: PopStateEvent) => {
+  if (event.isTrusted) window.history.replaceState({ id: "router" }, "", window.location.href);
+};
+
 let live: Mounted[] = [];
 const mount = () => {
   const m = mountUi(<OnboardingBackGuard />);
@@ -69,6 +74,7 @@ const edit = async () => {
 const drafts = () => [...mockStore.keys()].filter((k) => k.includes("draft"));
 
 beforeEach(() => {
+  window.addEventListener("popstate", routerRewrites);
   mockUser = COMPLETE;
   mockStore.clear();
   cancelPendingOnboardingDraft();
@@ -78,6 +84,7 @@ beforeEach(() => {
   window.history.pushState({ page: "onboarding" }, "", "/onboarding?restart=1");
 });
 afterEach(async () => {
+  window.removeEventListener("popstate", routerRewrites);
   live.forEach((m) => { try { m.unmount(); } catch { /* unmounted by the test */ } });
   live = [];
   await flush(50);
@@ -125,6 +132,101 @@ it.each([["Back", back], ["Cancel", () => press(KEEP_STARTING_POINT_LABEL)]])("%
   expect(window.location.pathname).toBe("/profile");
   expect(drafts()).toEqual([]);
   expect(mockRequest.mock.calls.at(-1)?.[1]).toMatchObject({ method: "DELETE" });
+});
+
+it("asks on every Back, however many times they stay, and then leaves in one step", async () => {
+  mount();
+  await edit();
+  for (let round = 1; round <= 5; round += 1) {
+    await back();
+    expect([round, text().includes(LEAVE_UPDATE_TITLE), window.location.pathname]).toEqual([round, true, "/onboarding"]);
+    expect(drafts()).toHaveLength(1);
+    await press("Keep editing");
+    // Half of the rounds go on editing, half do not.
+    if (round % 2) await write(["Biology", "Physics", `Subject ${round}`]);
+  }
+  await back();
+  await press("Leave without saving");
+  expect(window.location.pathname).toBe("/profile");
+  expect(mockRouter.replace).not.toHaveBeenCalled();
+  expect(drafts()).toEqual([]);
+});
+
+it("a change undone and made again does not add another step to the way out", async () => {
+  mount();
+  await edit();
+  await back();
+  await press("Keep editing");
+  await write(["Biology"]);
+  await write(["Biology", "Physics"]);
+  await back();
+  await press("Leave without saving");
+  expect(window.location.pathname).toBe("/profile");
+});
+
+it("two quick Backs ask as well, each time", async () => {
+  mount();
+  await edit();
+  for (let round = 1; round <= 3; round += 1) {
+    await act(async () => { window.history.back(); });
+    await flush(30);
+    await back();
+    expect([round, text().includes(LEAVE_UPDATE_TITLE), window.location.pathname]).toEqual([round, true, "/onboarding"]);
+    await press("Keep editing");
+  }
+});
+
+it("Cancel after a Back they stayed on goes straight to where they came from", async () => {
+  mount();
+  await edit();
+  await back();
+  await press("Keep editing");
+  await press(KEEP_STARTING_POINT_LABEL);
+  await press("Leave without saving");
+  expect(window.location.pathname).toBe("/profile");
+  expect(mockRouter.replace).not.toHaveBeenCalled();
+});
+
+it("the chooser that takes the form's place knows what is behind it", async () => {
+  const form = mount();
+  await edit();
+  await back();
+  await press("Keep editing");
+  // "Back to user selection": the form's draft goes, and the chooser opens at the same address.
+  cancelPendingOnboardingDraft("u1");
+  form.unmount();
+  mount();
+  await press(KEEP_STARTING_POINT_LABEL);
+  expect(window.location.pathname).toBe("/profile");
+});
+
+it("a set-up page opened again later does not think it is above itself", async () => {
+  window.history.pushState({ id: "x" }, "", "/onboarding?restart=1");
+  const form = mount();
+  await edit();
+  form.unmount(); // finished: the next page takes the entry's place
+  window.history.replaceState({ id: "x" }, "", "/explore");
+  await back();
+  mount();
+  await press(KEEP_STARTING_POINT_LABEL);
+  expect(window.location.search).toBe("?restart=1");
+  expect(window.location.pathname).toBe("/onboarding");
+});
+
+it("asks again even when there was no entry to go back up to", async () => {
+  mount();
+  await edit();
+  const go = jest.spyOn(window.history, "go").mockImplementation(() => undefined);
+  await back();
+  await press("Keep editing");
+  const push = jest.spyOn(window.history, "pushState");
+  await flush(600);
+  expect(push).toHaveBeenCalledTimes(1);
+  push.mockRestore();
+  go.mockRestore();
+  await back();
+  expect(text()).toContain(LEAVE_UPDATE_TITLE);
+  expect(window.location.pathname).toBe("/onboarding");
 });
 
 it("a draft the form writes while the page is going away is removed with it", async () => {
