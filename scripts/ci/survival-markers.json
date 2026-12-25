@@ -626,5 +626,40 @@
     "file": "backend/routes/career_routes.py",
     "contains": "paths.sort(key=best_first)",
     "why": "the closest routes lead the Skills Matcher"
+  },
+  {
+    "file": "backend/services/points.py",
+    "contains": "return settings.POINTS_ENABLED is True",
+    "why": "points stay paused until the server setting is turned on"
+  },
+  {
+    "file": "src/lib/points.ts",
+    "contains": "return featureFlags.learningGameEnabled === true;",
+    "why": "the app shows and gives no points while the learning game is off"
+  },
+  {
+    "file": "backend/main.py",
+    "contains": "app.include_router(institutions_router, dependencies=[Depends(registration_gate)])",
+    "why": "setting up or joining an organisation follows the status of the ones a person has"
+  },
+  {
+    "file": "backend/main.py",
+    "contains": "app.include_router(organisation_review_router)",
+    "why": "the staff review of organisations is served"
+  },
+  {
+    "file": "backend/routes/organisation_review_routes.py",
+    "contains": "Depends(review_staff)",
+    "why": "the organisation reviews are for the internal staff"
+  },
+  {
+    "file": "backend/routes/institutions_routes.py",
+    "contains": "_check_other_organisations(current_user, invite)",
+    "why": "an invitation is checked as it is when it is taken"
+  },
+  {
+    "file": "backend/routes/institutions_routes.py",
+    "contains": ".eq(\"role\", invite[\"role\"])",
+    "why": "an invitation is taken only with the role that was checked"
   }
 ]
