@@ -51,6 +51,16 @@ def _matches(row: dict, params: list) -> bool:
     return True
 
 
+def _picked(row: dict, asked: str) -> tuple:
+    """The name and value of one selected item: ``column``, ``name:column`` or ``name:column->key``."""
+    name, _, path = asked.rpartition(":")
+    column, *keys = path.split("->")
+    value = row.get(column)
+    for key in keys:
+        value = value.get(key) if isinstance(value, dict) else None
+    return name or path.split("->")[-1], value
+
+
 class ReviewDatabase:
     def __init__(self, **tables):
         self.tables = tables
@@ -113,4 +123,4 @@ class ReviewDatabase:
         start = int(params.get("offset", 0))
         rows = rows[start : start + min(int(params.get("limit", MOST_ROWS)), MOST_ROWS)]
         columns = [c.strip() for c in params.get("select", "*").split(",")]
-        return rows if columns == ["*"] else [{c: row.get(c) for c in columns} for row in rows]
+        return rows if columns == ["*"] else [dict(_picked(row, c) for c in columns) for row in rows]

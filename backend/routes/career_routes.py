@@ -4368,7 +4368,9 @@ async def discover_by_skills(
             "id, domain_key, name, cluster, description, institution_type, foundation_skills, foundation_skill_sources"
         ))
         roles = _paged_rows(lambda start, end: svc.table("domain_roles").select(
-            "id, role_key, role_name, domain_id, subgroup_id, essential_skills, optional_skills, tier, data_state, source_provenance"
+            "id, role_key, role_name, domain_id, subgroup_id, essential_skills, optional_skills, tier, data_state, "
+            # The rest of source_provenance is about 50 kB a role, for every role.
+            "student_skill_selection:source_provenance->student_skill_selection"
         ))
         subgroups = _paged_rows(lambda start, end: svc.table("domain_subgroups").select(
             "id, domain_id, label, cluster_skills, skill_sources"

@@ -17,12 +17,17 @@ SHARED_CODES = sorted({code for theme in d078_sociology_programme_themes() for c
 class Database(ReviewDatabase):
     """Refuses a read that names a column no migration creates, as PostgreSQL does."""
 
+    answers: list  # (table, text), set for each test
+
     def _answer(self, request):
         table = request.url.path.rsplit("/", 1)[-1]
-        asked = {c.strip() for c in request.url.params.get("select", "*").split(",")} - {"*"}
+        select = request.url.params.get("select", "*")
+        asked = {c.split(":")[-1].split("->")[0] for c in select.split(",")} - {"*"}
         if asked - COLUMNS[table]:
             self.broken.add((request.method, table))
-        return super()._answer(request)
+        answer = super()._answer(request)
+        self.answers.append((table, answer.text))
+        return answer
 
 
 def _evidence(domain_id, **changes):
@@ -57,6 +62,7 @@ def database(monkeypatch):
         ],
         "domains": [{"id": f"d{n}", "domain_key": f"D00{n}", "name": f"Area {n}"} for n in (1, 2, 3, 4)],
     }))
+    db.answers = []
     monkeypatch.setattr(cr, "_svc", lambda: db.client)
     return db
 
@@ -115,3 +121,51 @@ def test_a_skill_search_answers(database):
     assert answer["status"] == "real"
     assert [role["name"] for role in answer["data"]["roles"]] == ["Analyst"]
     assert answer["data"]["certifications"] == []  # no recorded review state, so not shown
+
+
+def _search_with_role(database, provenance, skill="statistics"):
+    database.tables["domain_roles"] = [{
+        "id": "r", "domain_id": "d1", "role_key": "D001|analyst", "role_name": "Analyst",
+        "essential_skills": ["statistics"], "optional_skills": ["drawing"], "data_state": "source_backed",
+        "source_provenance": provenance,
+    }]
+    return asyncio.run(cr.discover_by_skills_post({"skills": [skill]})).data
+
+
+REVIEWED = {"selectedEssential": ["sampling"], "selectedOptional": ["mapping"]}
+
+
+@pytest.mark.parametrize(
+    "provenance, found, missing",
+    [
+        ({"student_skill_selection": REVIEWED}, ("sampling", "mapping"), ("statistics", "drawing")),
+        # Without a usable reviewed selection the role's own skills count.
+        ({"student_skill_selection": {"selectedEssential": []}}, ("statistics", "drawing"), ("sampling",)),
+        ({"student_skill_selection": "sampling"}, ("statistics", "drawing"), ("sampling",)),
+        ({"student_skill_selection": None}, ("statistics", "drawing"), ("sampling",)),
+        ({}, ("statistics", "drawing"), ("sampling",)),
+        (None, ("statistics", "drawing"), ("sampling",)),
+    ],
+)
+def test_a_skill_search_uses_the_reviewed_skills_of_a_role(database, provenance, found, missing):
+    for skill in found:
+        answer = _search_with_role(database, provenance, skill)
+        assert [role["name"] for role in answer["data"]["roles"]] == ["Analyst"], skill
+    for skill in missing:
+        answer = _search_with_role(database, provenance, skill)
+        assert (answer["status"], answer["data"]["roles"]) == ("real", []), skill
+
+
+def test_a_skill_search_leaves_the_background_records_of_roles_in_the_database(database):
+    background = {"nigerian_context": "long background record", "student_skill_selection": REVIEWED}
+    assert _search_with_role(database, background, "sampling")["data"]["roles"]
+    sent = [text for table, text in database.answers if table == "domain_roles"]
+    assert sent and "sampling" in "".join(sent)
+    assert "long background record" not in "".join(sent)
+
+
+def test_a_failed_read_of_the_roles_is_not_an_empty_search(database):
+    database.broken.add(("GET", "domain_roles"))
+    answer = _search_with_role(database, {})
+    assert (answer["status"], answer["data"]) == ("coming_soon", None)
+    assert answer["meta"]["notice"] == "Skill discovery is temporarily unavailable."
