@@ -66,6 +66,9 @@ class Plan:
         return bool(self.with_status(DRIFT))
 
 
+# Printed wherever the offline ``plan`` command shows its code.
+OFFLINE_SHA_NOTE = "offline list only; apply needs the one from an apply dry run"
+
 Checksummer = Callable[[mf.Entry], str]
 
 
@@ -307,10 +310,7 @@ def format_plan(plan: Plan) -> str:
     for warning in plan.warnings:
         lines.append(f"warning: {warning}")
     if _sha_is_reliable(plan):
-        lines.append(
-            "plan-sha (offline list only; apply needs the one from an apply dry run): "
-            f"{plan_sha(plan)}"
-        )
+        lines.append(f"plan-sha ({OFFLINE_SHA_NOTE}): {plan_sha(plan)}")
     if plan.has_drift:
         lines.append(
             "DRIFT detected: applied migrations were edited on disk (exit status 2)."
@@ -329,6 +329,7 @@ def plan_to_dict(plan: Plan) -> dict:
         },
         "warnings": plan.warnings,
         "plan_sha": plan_sha(plan) if _sha_is_reliable(plan) else None,
+        "plan_sha_note": OFFLINE_SHA_NOTE,
         "has_drift": plan.has_drift,
     }
 

@@ -26,7 +26,7 @@ import json
 import os
 import re
 import time
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Iterable
 
@@ -150,6 +150,8 @@ class ApplyResult:
     plan: plan_mod.Plan | None = None
     plan_sha: str | None = None  # None when the run was refused before it was resolved
     stopped_at: str | None = None  # the entry that needs an approval this run lacks
+    # other entries that must be approved together with ``stopped_at`` (must_apply_with)
+    approve_with: list[str] = field(default_factory=list)
     not_listed: int = 0  # later pending entries hidden behind ``stopped_at``
 
     def fail(self, code: int, message: str) -> "ApplyResult":
@@ -167,6 +169,20 @@ class Step:
     action: str  # run | skip | stop
     detail: str = ""
     message: str = ""
+    approve_with: list[str] = field(default_factory=list)  # stop: missing partners
+
+
+def _missing_partners(
+    entry: mf.Entry, by_id: dict[str, mf.Entry], settled: set[str]
+) -> list[str]:
+    """Every entry the ``must_apply_with`` links tie to ``entry``, minus ``settled`` ones."""
+    group, queue = {entry.id}, [entry]
+    while queue:
+        for partner in queue.pop().must_apply_with:
+            if partner in by_id and partner not in group and partner not in settled:
+                group.add(partner)
+                queue.append(by_id[partner])
+    return [i for i in by_id if i in group and i != entry.id]
 
 
 def resolve_steps(
@@ -206,13 +222,16 @@ def resolve_steps(
             why = row.detail or ""
             if row.id in conflicts:
                 why = f"{entry.kind} entry with destructive SQL: {conflicts[row.id]}"
+            partners = _missing_partners(entry, by_id, approved | done)
+            named = " ".join([row.id, *partners])
             steps.append(
                 Step(
                     row,
                     "stop",
                     why,
-                    f"stopped: {row.id} needs approval (--approve {row.id} --approval-ref ...); "
+                    f"stopped: {row.id} needs approval (--approve {named} --approval-ref ...); "
                     "apply order is strict, so later entries wait",
+                    partners,
                 )
             )
             break
@@ -221,7 +240,27 @@ def resolve_steps(
     return steps
 
 
-def run_sha(plan: plan_mod.Plan, steps: list[Step], approved: set[str]) -> str:
+def _entry_rules(entry: mf.Entry) -> dict:
+    """Manifest fields the runner acts on for an entry that runs, beyond its files.
+
+    The other fields only decide *whether* it runs (``requires``, ``external_requires``,
+    ``allow_destructive_reason``, ``manual_only``, ...), which the list of steps shows, or
+    are text for people. A new field that changes how an entry runs belongs here.
+    """
+    return {
+        "kind": entry.kind,
+        "verify": entry.verify,
+        "verify_rows": [asdict(check) for check in entry.verify_rows],
+        "must_apply_with": entry.must_apply_with,
+    }
+
+
+def run_sha(
+    plan: plan_mod.Plan,
+    steps: list[Step],
+    approved: set[str],
+    by_id: dict[str, mf.Entry],
+) -> str:
     """The code an operator confirms: what runs, in order, and the approvals given.
 
     It also keeps ``plan_mod.plan_sha`` (every pending entry and checksum), so a change
@@ -230,7 +269,15 @@ def run_sha(plan: plan_mod.Plan, steps: list[Step], approved: set[str]) -> str:
     """
     payload = {
         "pending": plan_mod.plan_sha(plan),
-        "steps": [[s.action, s.row.id, s.row.checksum] for s in steps],
+        "steps": [
+            [
+                s.action,
+                s.row.id,
+                s.row.checksum,
+                _entry_rules(by_id[s.row.id]) if s.action == "run" else None,
+            ]
+            for s in steps
+        ],
         "approvals": sorted(approved),
     }
     return hashlib.sha256(json.dumps(payload, sort_keys=True).encode()).hexdigest()
@@ -394,7 +441,7 @@ def run_apply(
             return result.fail(1, applied_bad[0])
 
         steps = resolve_steps(plan, by_id, conflicts, approved)
-        actual_sha = run_sha(plan, steps, approved)
+        actual_sha = run_sha(plan, steps, approved, by_id)
         if (
             expected_plan_sha is not None
             and actual_sha != expected_plan_sha.strip().lower()
@@ -434,6 +481,7 @@ def run_apply(
                     EntryOutcome(row.id, "needs_approval", step.detail)
                 )
                 result.stopped_at = row.id
+                result.approve_with = step.approve_with
                 result.not_listed = sum(
                     r.position > row.position
                     for r in plan.with_status(plan_mod.PENDING, plan_mod.APPROVAL)
