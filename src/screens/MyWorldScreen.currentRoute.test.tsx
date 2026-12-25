@@ -90,6 +90,18 @@ it.each([[true], [false]])("says where a professional's choices are kept (only o
   expect(screen.getByRole("button", { name: "Open your role" })).toBeTruthy();
 });
 
+it.each([
+  ["professional", true, [role]], ["professional", false, []],
+  ["graduate", false, [role]], ["graduate", true, [role]], ["undergraduate", true, [role]], ["ss3_secondary", true, [role]], ["ss3_secondary", false, [role]],
+])("says what can be printed only to a professional whose role cannot be: %s, printable %s", async (type, ready, roles) => {
+  mockType = type;
+  mockReady = ready;
+  mockPath = { roles, ...(roles.length ? {} : { programme: { id: "p-cs", name: "Computer Science" } }) };
+  await show();
+  expect(screen.getByLabelText("Current route")).toBeTruthy();
+  expect(screen.queryByText(/^Only a route with a programme/)).toBeNull();
+});
+
 it("says that choices are only on this device before it knows who is reading", async () => {
   mockType = undefined;
   mockOnDevice = true;

@@ -101,6 +101,22 @@ describe("the chosen scope on a phone", () => {
     await settle();
     expect(scroll.mock.lastCall).toEqual([{ left: 424, top: 0, behavior: "auto" }]);
   });
+
+  it("goes back to the left for a scope that was swiped past", async () => {
+    // The browser moves the row and says so.
+    scroll.mockImplementation(function (this: HTMLElement, { left }: { left: number }) { this.scrollLeft = left; this.dispatchEvent(new Event("scroll")); });
+    open({ scope: "opportunities" });
+    await settle();
+    const choose = async (scope: "roles" | "domains" | "all") => {
+      scroll.mockClear();
+      m.rerender(<SearchOverlay visible onClose={onClose} value="" onChangeText={() => undefined} scope={scope} />);
+      await settle();
+      return scroll.mock.calls.map(([to]) => to.left);
+    };
+    const lefts = [await choose("roles"), await choose("domains"), await choose("all")];
+    scroll.mockReset();
+    expect(lefts).toEqual([[486], [286], [0]]);
+  });
 });
 
 it("keeps desktop chips compact and wraps them so none is cut off", () => {

@@ -14,12 +14,13 @@ function startOfPage(el: HTMLElement): number {
 /**
  * Web only: scroll the page to an answer that opened out of sight. An answer that
  * already starts in the upper half stays where it is. Movement is smooth unless
- * the person asked for less of it.
+ * the person asked for less of it. `always`: also when it is in the upper half
+ * now, because an earlier movement can still be carrying it away.
  */
-export function bringIntoView(node: unknown): void {
+export function bringIntoView(node: unknown, always = false): void {
   if (Platform.OS !== "web" || !node) return;
   const el = node as HTMLElement;
-  if (el.getClientRects().length) {
+  if (!always && el.getClientRects().length) {
     const { top } = el.getBoundingClientRect();
     if (top >= startOfPage(el) && top < window.innerHeight / 2) return;
   }

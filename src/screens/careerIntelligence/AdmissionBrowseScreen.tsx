@@ -26,7 +26,7 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { Feather } from "@expo/vector-icons";
 import { careerData } from "@/lib/careerData";
 import { getStartingPoint, readStartingPoint } from "@/lib/startingPoint";
-import { showAnswer } from "@/lib/bringIntoView";
+import { bringIntoView, showAnswer } from "@/lib/bringIntoView";
 import { PANEL_COPY, resolveJsStage, type JsStage } from "@/lib/beforeYouChoose";
 import { isModalOpen, isTyping } from "@/lib/routeFocus";
 import { isJsUserType } from "@/lib/juniorSecondary";
@@ -321,6 +321,7 @@ export default function AdmissionBrowseScreen() {
   // Another tab signed in as a different account: a write was withheld. Kept
   // apart from `notice` so later notices cannot overwrite it.
   const [sessionChangedMessage, setSessionChangedMessage] = useState<string | null>(null);
+  const [subjectSave, setSubjectSave] = useState<SubjectSave | null>(null);
   const sessionChangedRef = useRef<Text | null>(null);
   useEffect(() => {
     const node = sessionChangedRef.current as unknown as { focus?: () => void } | null;
@@ -472,13 +473,21 @@ export default function AdmissionBrowseScreen() {
   const answerAsked = useRef(false);
   const answerRef = useRef<Text | null>(null);
   const noticeRef = useRef<Text | null>(null);
+  /** Set only while the page says that the subjects are not in the account. */
+  const unsavedRef = useRef<View | null>(null);
   useEffect(() => {
-    if (loading || !answerAsked.current) return;
+    if (loading) return;
+    const asked = answerAsked.current;
     answerAsked.current = false;
+    const unsaved = unsavedRef.current;
+    if (!asked && !unsaved) return;
     if (sessionChangedMessage || (Platform.OS === "web" && (isTyping() || isModalOpen()))) return;
-    // A note about the answer stands above it: start there.
-    showAnswer(answerRef.current ?? noticeRef.current, noticeRef.current ?? answerRef.current);
-  }, [loading, sessionChangedMessage]);
+    const answer = answerRef.current ?? noticeRef.current;
+    // What stands above the answer is read first: start there, so it is never scrolled past.
+    if (asked) showAnswer(answer, unsaved ?? noticeRef.current ?? answerRef.current);
+    // Saving can be answered after the match. The focus is still on the answer unless the student went on.
+    else if (Platform.OS === "web" && document.activeElement === (answer as unknown)) bringIntoView(unsaved, true);
+  }, [loading, sessionChangedMessage, subjectSave]);
 
   const subjectLimitExceeded =
     subjectExamType === "utme"
@@ -599,7 +608,6 @@ export default function AdmissionBrowseScreen() {
 
   // Continue keeps the subjects in the account too, so Home and the next visit
   // have them. What is on screen decides which lists are sent.
-  const [subjectSave, setSubjectSave] = useState<SubjectSave | null>(null);
   const subjectSaveRun = useRef(0);
   useEffect(() => {
     subjectSaveRun.current += 1;
@@ -1713,7 +1721,7 @@ export default function AdmissionBrowseScreen() {
              {undergraduateContext
                ? "Search by programme name, open the programme learning profile, and follow its connected domains, subgroups, roles and next skills."
                : js1Exploring
-                 ? "Search by name and open a programme to see what it is about. There is nothing to choose here."
+                 ? "Search by name and open a programme to see what it is about."
                  : "Programme search is based on the programme name. Open a result to understand the programme first, then inspect university-specific requirements. Use Subjects when you want subject-based matching."}
           </Text>
           <View style={[styles.variantNotice, { backgroundColor: colors.surface.subtle, borderColor: colors.border }]}>
@@ -1871,7 +1879,7 @@ export default function AdmissionBrowseScreen() {
       {savedGuidanceNotice}
 
       {mode === "subjects" && (subjectSave === "saved" || subjectSave === "replaces" || subjectSave === "failed") ? (
-        <View style={[styles.notice, { backgroundColor: colors.surface.subtle, borderColor: colors.border, gap: Spacing.sm }]}>
+        <View ref={subjectSave === "saved" ? null : unsavedRef} style={[styles.notice, { backgroundColor: colors.surface.subtle, borderColor: colors.border, gap: Spacing.sm }]}>
           <Text accessibilityLiveRegion="polite" style={[styles.noticeText, { color: colors.text }]}>
             {subjectSave === "saved"
               ? "These subjects are saved to your account."

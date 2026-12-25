@@ -16,16 +16,19 @@ let mockAnswer: unknown;
 let mockHold: Promise<void> | null = null;
 let mockSaved: Record<string, unknown> | null = null;
 let mockUser: { id: string } | null = null;
+let mockHoldSave: Promise<void> | null = null;
+let mockAnswered = true;
 const mockDomains = jest.fn();
 const mockMatcher = jest.fn();
 const mockAsked = jest.fn();
 jest.mock("expo-router", () => { const router = { push: jest.fn(), replace: jest.fn(), back: jest.fn() }; return { useLocalSearchParams: () => mockParams, useRouter: () => router }; });
 jest.mock("@/lib/careerData", () => ({ careerData: {
   getProgrammesBySubjects: async (...a: unknown[]) => { mockAsked(...a); await mockHold; return mockAnswer; },
+  saveStartingPoint: async () => ({ status: "real" }),
   getSubjectGrades: async () => ({ status: "real", data: { current: null }, meta: {} }),
 } }));
 jest.mock("@/lib/api", () => ({ API: {} }));
-jest.mock("@/lib/startingPoint", () => ({ getStartingPoint: jest.fn(async () => mockSaved), readStartingPoint: jest.fn(async () => ({ profile: mockSaved, answered: true, schoolRecord: null })), saveStartingPoint: jest.fn() }));
+jest.mock("@/lib/startingPoint", () => ({ getStartingPoint: jest.fn(async () => mockSaved), readStartingPoint: jest.fn(async () => { await mockHoldSave; return { profile: mockSaved, answered: mockAnswered, schoolRecord: null }; }), saveStartingPoint: jest.fn(), cacheStartingPoint: async () => undefined }));
 jest.mock("@/lib/onboardingDraft", () => ({ ...jest.requireActual("@/lib/onboardingDraft"), clearOnboardingDraft: jest.fn(), checkedWriteHeaders: async () => ({}) }));
 jest.mock("@/hooks/useAuth", () => { const refreshUser = jest.fn(); return { useAuth: () => ({ user: mockUser, refreshUser }) }; });
 jest.mock("@/components/careerIntelligence", () => ({ invalidateGuidancePathCache: jest.fn() }));
@@ -46,7 +49,10 @@ jest.mock("@expo/vector-icons", () => ({ Feather: () => null }));
 import { click, mount, q, qa, type Mounted } from "@/components/onboarding/domTestHarness";
 import { resetBrowseStateMemory } from "@/lib/browseSessionState";
 import { ThemeProvider } from "@/theme";
+import { featureFlags } from "@/lib/featureFlags";
 import AdmissionBrowseScreen from "./AdmissionBrowseScreen";
+
+const flags = featureFlags as { jsUserTypes: boolean };
 
 const found = (count: number) => Array.from({ length: count }, (_, i) => ({ id: `p${i}`, jambProgrammeId: `p${i}`, jambName: `Programme ${i}`, matchedSubjectCount: 5, matchedSubjects: [], matchBasis: "olevel" }));
 const settle = () => act(async () => { await new Promise((resolve) => setTimeout(resolve, 20)); });
@@ -63,7 +69,7 @@ const focused = () => document.activeElement?.textContent ?? "";
 beforeEach(() => {
   resetBrowseStateMemory();
   sessionStorage.clear();
-  mockParams = SS1; mockSaved = null; mockUser = null; mockHold = null;
+  mockParams = SS1; mockSaved = null; mockUser = null; mockHold = null; mockHoldSave = null; mockAnswered = true; flags.jsUserTypes = true;
   mockAnswer = { status: "real", data: found(3), meta: {} };
   scroll.mockClear(); mockAsked.mockClear();
   Element.prototype.scrollIntoView = scroll;
@@ -125,6 +131,72 @@ describe("the answer to Continue", () => {
   });
 });
 
+describe("the words that say the account did not change", () => {
+  const REPLACES = /^These subjects are not the ones saved in your account.*Save these subjects to my account$/;
+  const FAILED = /^We could not save these subjects.*Try again$/;
+  const starts = () => scroll.mock.contexts.map((el) => (el as HTMLElement).textContent ?? "");
+  const held = () => { let open: () => void = () => undefined; const wait = new Promise<void>((resolve) => { open = resolve; }); return { wait, open }; };
+  const start = async (says: RegExp) => {
+    mockUser = { id: "u1" };
+    mockSaved = { userType: "senior_secondary", ssClass: "ss1", stream: "science", olevelSubjects: [...SUBJECTS.split(","), "Government"] };
+    const c = await open();
+    if (says === FAILED) mockAnswered = false;
+    return c;
+  };
+
+  it.each([["not the saved ones", REPLACES], ["saving failed", FAILED]])("are where the page starts when they come before the results: %s", async (_name, says) => {
+    const c = await start(says);
+    const match = held();
+    mockHold = match.wait;
+    press(c, "Continue");
+    await settle();
+    expect(c.textContent).toMatch(/Your account has not changed|We could not save these subjects/);
+    expect(scroll).not.toHaveBeenCalled();
+    match.open();
+    await settle();
+    expect(starts()).toEqual([expect.stringMatching(says)]);
+    expect(focused()).toBe("3 programmes");
+  });
+
+  it.each([["not the saved ones", REPLACES], ["saving failed", FAILED]])("are where the page starts when they come after the results: %s", async (_name, says) => {
+    const c = await start(says);
+    const save = held();
+    mockHoldSave = save.wait;
+    press(c, "Continue");
+    await settle();
+    expect(starts()).toEqual(["3 programmes"]);
+    // Still moving there: what is above the results can be passing through the upper half.
+    HTMLElement.prototype.getClientRects = () => [{}] as never;
+    save.open();
+    await settle();
+    delete (HTMLElement.prototype as Partial<HTMLElement>).getClientRects;
+    expect(starts()).toEqual(["3 programmes", expect.stringMatching(says)]);
+    expect(focused()).toBe("3 programmes");
+  });
+
+  it("come late without moving the page for a student who went on", async () => {
+    const c = await start(REPLACES);
+    const save = held();
+    mockHoldSave = save.wait;
+    press(c, "Continue");
+    await settle();
+    (document.activeElement as HTMLElement).blur();
+    save.open();
+    await settle();
+    expect(c.textContent).toContain("Your account has not changed");
+    expect(starts()).toEqual(["3 programmes"]);
+  });
+
+  it("are not needed when the subjects were saved: the page starts at the results", async () => {
+    const c = await start(REPLACES);
+    mockSaved = { ...mockSaved, olevelSubjects: [] };
+    press(c, "Continue");
+    await settle();
+    expect(c.textContent).toContain("These subjects are saved to your account.");
+    expect(starts()).toEqual(["3 programmes"]);
+  });
+});
+
 describe("the Subjects tab of a junior student", () => {
   beforeEach(() => { mockUser = { id: "u1" }; mockParams = { mode: "subjects" }; });
   const pickers = (c: HTMLElement) => qa(c, "[data-picker]").length;
@@ -142,6 +214,17 @@ describe("the Subjects tab of a junior student", () => {
     press(c, "Look at a programme");
     expect(c.textContent).toContain("Programme name");
     expect(c.textContent).not.toContain("subject-based matching");
+    // The same page has "Choose the exact programme you mean" and a Select button.
+    expect(c.textContent).not.toContain("nothing to choose");
+  });
+
+  it("keeps the subjects while the JS setting is off, whatever the account or the link says", async () => {
+    flags.jsUserTypes = false;
+    mockSaved = { userType: "js1" };
+    mockParams = { mode: "subjects", user_type: "js1" };
+    const c = await open();
+    expect(pickers(c)).toBeGreaterThan(0);
+    expect(c.textContent).not.toContain("Subjects you will meet later");
   });
 
   it.each([["js2"], ["js3"], ["senior_secondary"]])("keeps the subjects for %s", async (userType) => {

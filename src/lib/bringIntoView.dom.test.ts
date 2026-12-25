@@ -28,6 +28,11 @@ it.each([
   expect(scroll).toHaveBeenCalledTimes(moves ? 1 : 0);
 });
 
+it("moves also from the upper half when asked, for an answer still being carried away", () => {
+  bringIntoView(answerAt(300), true);
+  expect(scroll).toHaveBeenCalledTimes(1);
+});
+
 it("takes the top of the window when nothing around it scrolls", () => {
   bringIntoView(answerAt(42, false));
   expect(scroll).not.toHaveBeenCalled();

@@ -53,15 +53,41 @@ describe("a quick note", () => {
     expect(writes()).toEqual([["POST", "/api/career/notes", { id: "n1", body: "Ask on Monday", category: "" }]]);
   });
 
-  it("can be closed with a button, and nothing is written", async () => {
+  const open = async () => {
     await show();
     fireEvent.press(screen.getByRole("button", { name: "Edit quick note: Ask my teacher" }));
+  };
+  const closeNote = () => fireEvent.press(screen.getByRole("button", { name: "Close note" }));
+
+  it("closes with a button when nothing was changed", async () => {
+    await open();
     fireEvent.changeText(screen.getByDisplayValue("Ask my teacher"), "Changed");
-    fireEvent.press(screen.getByRole("button", { name: "Close note" }));
-    await settle();
+    fireEvent.changeText(screen.getByDisplayValue("Changed"), "Ask my teacher ");
+    closeNote();
     expect(screen.queryByText("Edit note")).toBeNull();
     expect(writes()).toEqual([]);
-    expect(screen.getByText("Ask my teacher")).toBeTruthy();
+  });
+
+  it.each([
+    ["the words, with the button", "Ask my teacher", closeNote],
+    ["the folder, with the button", "To ask", closeNote],
+    ["the words, beside the sheet", "Ask my teacher", () => fireEvent.press(screen.getByTestId("note-editor-backdrop"))],
+  ])("asks before it drops a change to %s", async (_name, field, close) => {
+    await open();
+    fireEvent.changeText(screen.getByDisplayValue(field), "Changed");
+    close();
+    expect(screen.getByText("Leave without saving?")).toBeTruthy();
+    fireEvent.press(screen.getByRole("button", { name: "Keep editing" }));
+    expect(screen.queryByText("Leave without saving?")).toBeNull();
+    expect(screen.getByDisplayValue("Changed")).toBeTruthy();
+    close();
+    fireEvent.press(screen.getByRole("button", { name: "Leave without saving" }));
+    expect(screen.queryByText("Edit note")).toBeNull();
+    expect(writes()).toEqual([]);
+    // Opened again, it is the saved note, and the question is gone.
+    fireEvent.press(screen.getByRole("button", { name: "Edit quick note: Ask my teacher" }));
+    expect(screen.getByDisplayValue(field)).toBeTruthy();
+    expect(screen.queryByText("Leave without saving?")).toBeNull();
   });
 
   it("can be deleted", async () => {
