@@ -129,7 +129,7 @@ export function DomainDetailScreen(props: DomainDetailScreenProps) {
     : undefined;
   const onBack = () => {
     if (hasHistory()) router.back();
-    else if (sessionProgrammeId) exploreNav.programme(router, sessionProgrammeId, { ...guidanceContext, resumeStage: Array.isArray(params.resume) ? params.resume[0] : params.resume, replaceHistory: true });
+    else if (sessionProgrammeId) exploreNav.programme(router, sessionProgrammeId, { ...guidanceContext, resumeStage: Array.isArray(params.resume) ? params.resume[0] : params.resume });
     else router.replace(inGuidedSession(`${exploreNav.base}/domains`) as never);
   };
 

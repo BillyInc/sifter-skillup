@@ -10,7 +10,7 @@ import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useSta
 import { Modal, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View, useWindowDimensions } from "react-native";
 import { a11yState, SpacePressable } from "@/components/onboarding/a11y";
 import { Feather } from "@expo/vector-icons";
-import { useFocusEffect, useLocalSearchParams, useRouter, type Router } from "expo-router";
+import { useLocalSearchParams, useRouter, type Router } from "expo-router";
 import {
   DataSourceBadge,
   ContextualItemList,
@@ -25,14 +25,16 @@ import {
 } from "@/components/careerIntelligence";
 import { lastKnownGuidance } from "@/lib/careerCache";
 import { HELD_ON_DEVICE } from "@/lib/heldOnDevice";
-import { careerData, type GuidanceReportPath, type JambProgrammeRequirements, type JambProgrammeSchool, type JambProgrammeSuggestion } from "@/lib/careerData";
+import { careerData, PATH_SET_ASIDE_NOTICE, type GuidanceReportPath, type JambProgrammeRequirements, type JambProgrammeSchool, type JambProgrammeSuggestion } from "@/lib/careerData";
 import { FINISH_ERROR_SESSION_CHANGED, SessionChangedError, checkedWriteHeaders } from "@/lib/onboardingDraft";
 import { isJsUserType } from "@/lib/juniorSecondary";
 import { getStartingPoint } from "@/lib/startingPoint";
 import { listedSchoolId } from "@/lib/listedSchoolId";
-import { changeGuidancePath, forProgramme, SEAT_REFUSED } from "@/lib/guidanceSave";
+import { changeGuidancePath, forProgramme, SEAT_REFUSED, type GuidancePath } from "@/lib/guidanceSave";
 import { inGuidedSession, NOT_THIS_STUDENTS_PAGE, NOTHING_SAVED_IN_SESSION } from "@/lib/guidedSession";
 import { provisioningData } from "@/lib/provisioningData";
+import { planState } from "@/lib/planTurns";
+import { useProgrammePlan } from "./useProgrammePlan";
 import { useWaitingSave } from "./useWaitingSave";
 import { RouteButton } from "@/components/careerIntelligence/RouteButton";
 import { isSessionChangedMessage, trayStatusMessage } from "@/lib/sessionChangedNotice";
@@ -246,17 +248,31 @@ function appendProgrammeChoice(
 }
 
 const isProgramme = (programme: unknown, programmeId: string) => String((programme as Record<string, unknown> | undefined)?.id ?? "") === programmeId;
-const hasProgramme = (path: GuidanceReportPath["path"], programmeId: string) =>
-  [path.programme, ...(path.programmes ?? []).map((entry) => entry.programme)].some((entry) => isProgramme(entry, programmeId));
+/** A plan is for one programme. `programmes` is only in a path that this device has not sent yet: the account does not keep that list. */
+const hasProgramme = (path: GuidanceReportPath["path"], programmeId: string) => isProgramme(path.programme, programmeId);
+const hasUniversity = (path: GuidanceReportPath["path"], programmeId: string, schoolId: string) =>
+  hasProgramme(path, programmeId) && isProgramme(path.university, schoolId);
 
 const sameName = (a?: unknown, b?: unknown) => Boolean(a) && String(a).trim().toLowerCase() === String(b ?? "").trim().toLowerCase();
 
 /** The id this path already holds the programme under. A programme has a JAMB id and a curriculum id, and two searches open it with different ones. */
 function idInPath(path: GuidanceReportPath["path"], programmeId: string, otherId: string | undefined, name: string): string {
   if (!otherId || hasProgramme(path, programmeId)) return programmeId;
-  const held = [path.programme, ...(path.programmes ?? []).map((entry) => entry.programme)] as (Record<string, unknown> | undefined)[];
-  return held.some((entry) => isProgramme(entry, otherId) && sameName(entry?.name, name)) ? otherId : programmeId;
+  return hasProgramme(path, otherId) && sameName(path.programme?.name, name) ? otherId : programmeId;
 }
+
+/** What the page says about this programme and the plan, and what each sentence claims. */
+const isInPlan = (name: string) => `${name} is in your learning plan.`;
+const changedInPlan = (name: string, added: boolean) => `${name} ${added ? "added to" : "removed from"} your learning plan.`;
+const NOTHING_CHANGED = "Nothing was changed in your learning plan.";
+const [ADDING, UPDATING] = ["Adding to your learning plan…", "Updating your learning plan…"];
+const COULD_NOT_SAVE = "Could not save this programme. Try again.";
+/** Whether a sentence says that the programme is in the plan, or undefined when it says neither. */
+function claimOf(sentence: string, name: string): boolean | undefined {
+  if (sentence === isInPlan(name) || sentence === changedInPlan(name, true)) return true;
+  return sentence === `${name} is not in your learning plan.` || sentence === changedInPlan(name, false) || sentence === NOTHING_CHANGED ? false : undefined;
+}
+const UNIVERSITY_SAVED = " is saved in your guidance path.";
 
 const NO_IDS: string[] = [];
 
@@ -296,7 +312,13 @@ function withoutProgramme(path: GuidanceReportPath["path"], programmeId: string)
 /** A university choice that was not saved, for the page that opens next: it says so and offers the retry, unless the save was refused. */
 let unsavedSchool: { userId?: string; studentId?: string; programmeId: string; schoolId: string; refused?: string } | null = null;
 
-export default function ProgrammeDetailRefinedScreen({ programmeId, jambProgrammeId: routeJambProgrammeId, initialSchoolId, userType, guidanceStudentId, guidanceTarget, guidanceEntry, viewOnly, journeyMode }: ProgrammeDetailRefinedScreenProps) {
+/** Another programme, student or account is another plan to tell about: nothing on the page, and no answer still under way, is carried over. */
+export default function ProgrammeDetailRefinedScreen(props: ProgrammeDetailRefinedScreenProps) {
+  const { user } = useAuth();
+  return <ProgrammePage key={[props.programmeId, props.jambProgrammeId, props.guidanceStudentId, user?.id].join(":")} {...props} />;
+}
+
+function ProgrammePage({ programmeId, jambProgrammeId: routeJambProgrammeId, initialSchoolId, userType, guidanceStudentId, guidanceTarget, guidanceEntry, viewOnly, journeyMode }: ProgrammeDetailRefinedScreenProps) {
   const router = useRouter();
   const persistentDock = usePersistentLearningPlanDock();
   const routeParams = useLocalSearchParams<{ focus?: string | string[]; guidance_target?: string | string[]; guidance_entry?: string | string[]; view_only?: string | string[]; journey_mode?: string | string[]; resume?: string | string[]; user_type?: string | string[]; class_name?: string | string[]; stream?: string | string[]; olevel_subjects?: string | string[]; subjects?: string | string[]; university_match_ids?: string | string[]; university_match_filter?: string | string[]; subject_match_basis?: string | string[] }>();
@@ -391,14 +413,19 @@ export default function ProgrammeDetailRefinedScreen({ programmeId, jambProgramm
   const [universityQuery, setUniversityQuery] = useState("");
   const [notice, setNotice] = useState<string | null>(null);
   const [savingSchool, setSavingSchool] = useState<string | null>(null);
-  const [programmeSelected, setProgrammeSelected] = useState(false);
   const [programmeTrayMode, setProgrammeTrayMode] = useState<GuidedLearningTrayMode>("icon");
   const [programmePlanNotice, setProgrammePlanNotice] = useState<string | null>(null);
-  const heldSaveLanded = (landed: boolean) => { if (landed) invalidateGuidancePathCache(); };
+  /** It has left this device: into the account, or set aside. Either way the plan is what the account says now. */
+  const heldSaveLanded = (landed: boolean) => {
+    if (landed) invalidateGuidancePathCache();
+    else setClearedNotice(PATH_SET_ASIDE_NOTICE); // the plan's own line is not on a page whose tick is off
+    plan.readAgain();
+  };
   const planSaveWaits = useWaitingSave(setProgrammePlanNotice, heldSaveLanded);
   const schoolSaveWaits = useWaitingSave(setNotice, heldSaveLanded);
   const [clearedNotice, setClearedNotice] = useState<string | null>(null);
-  const [retrySave, setRetrySave] = useState<{ run: () => void } | null>(null);
+  /** The last choice that was not saved. `isStored`: the plan has it after all. `at`: how many saves the plan had seen by then. */
+  const [retrySave, setRetrySave] = useState<{ run: () => void; isStored: (path: GuidancePath) => boolean; at: number } | null>(null);
   const canSaveGuidance = Boolean(user && user.auth_provider !== "guest");
 
   useEffect(() => {
@@ -518,10 +545,14 @@ export default function ProgrammeDetailRefinedScreen({ programmeId, jambProgramm
 
   useEffect(() => loadProgramme(), [loadProgramme]);
 
+  const onPage = useRef(true);
+  useEffect(() => {
+    onPage.current = true;
+    return () => { onPage.current = false; };
+  }, []);
+
   const programme = state.data;
   const activeProgrammeId = jambProgrammeId || programmeId;
-  // One page can go on to show another programme, which has its own answer.
-  useEffect(() => setProgrammeSelected(false), [activeProgrammeId]);
   const programmeName = programme?.studentName
     ?? programme?.studentNames?.[0]
     ?? programme?.name
@@ -543,28 +574,52 @@ export default function ProgrammeDetailRefinedScreen({ programmeId, jambProgramm
   );
   /** Whose learning plan the tick is about. Nobody's in a session that saves nothing. */
   const planOf = sessionOnlyGuidance ? undefined : guidanceStudentId ?? (canSaveGuidance ? user?.id : undefined);
-  // Whether the account has this programme, also from an earlier visit. Only when it is known not to does taking a tick away leave nothing unsaved.
-  const onAccount = useRef<boolean | undefined>(undefined);
-  /** Counts this page's own choices: an answer asked for before one of them no longer counts. */
-  const choices = useRef(0);
-  // Each time the page is shown, the tick says what the plan has.
-  useFocusEffect(useCallback(() => {
-    if (!planOf || !programme) return;
-    const asked = choices.current;
-    let active = true;
-    const read = guidanceStudentId
-      ? provisioningData.getGuidancePath(guidanceStudentId).then((saved) => saved?.path)
-      : careerData.getGuidancePath().then((saved) => (saved.status === "real" || saved.status === "pending" ? saved.data?.path : undefined));
-    void read.then((saved) => {
-      if (!active || choices.current !== asked || !saved) return;
-      const path = saved as GuidanceReportPath["path"];
-      const has = hasProgramme(path, idInPath(path, activeProgrammeId, otherId, programmeName));
-      onAccount.current = has;
-      setProgrammeSelected(has);
-      if (has) setProgrammePlanNotice((current) => current ?? `${programmeName} is in your learning plan.`);
-    }).catch(() => undefined);
-    return () => { active = false; };
-  }, [activeProgrammeId, guidanceStudentId, otherId, planOf, programme, programmeName]));
+  /** The ids and the name as they are known now, also for a save that began before the JAMB lookup was done. */
+  const identity = useRef({ otherId, name: programmeName });
+  identity.current = { otherId, name: programmeName };
+  const idIn = (path: GuidancePath) => idInPath(path, activeProgrammeId, identity.current.otherId, identity.current.name);
+  /** What was read is a save of an earlier visit that has not reached the account. */
+  const waitsOnDevice = useRef(false);
+  const plan = useProgrammePlan({
+    owner: planOf,
+    mine: !guidanceStudentId,
+    ready: Boolean(programme),
+    has: (path) => hasProgramme(path, idIn(path)),
+    read: async () => {
+      if (guidanceStudentId) return (await provisioningData.getGuidancePath(guidanceStudentId))?.path as GuidancePath | undefined;
+      const answer = await careerData.getGuidancePath();
+      waitsOnDevice.current = answer.meta?.verification === "pending";
+      return answer.status === "real" || answer.status === "pending" ? answer.data?.path : undefined;
+    },
+  });
+  const programmeSelected = plan.selected;
+  const { known: knownPlan, inPlan, settle } = plan;
+  // The sentences follow the plan as it is known, whatever brought it here.
+  useEffect(() => {
+    if (!knownPlan || !planOf || planState(planOf).running) return;
+    const has = Boolean(inPlan());
+    // Not unsaved any more: the plan has it, or a later choice took its place.
+    const retryIsOver = Boolean(retrySave && (retrySave.isStored(knownPlan) || planState(planOf).stored > retrySave.at));
+    if (retryIsOver) {
+      setRetrySave(null);
+      settle();
+    }
+    const held = has && waitsOnDevice.current;
+    if (held && programmePlanNotice === null) planSaveWaits({ said: HELD_ON_DEVICE, then: isInPlan(programmeName) });
+    setProgrammePlanNotice((current) => {
+      if (current === null) return held ? HELD_ON_DEVICE : has ? isInPlan(programmeName) : null;
+      const claim = claimOf(current, programmeName);
+      const outOfDate = retryIsOver || current === ADDING || current === UPDATING;
+      if (claim === undefined ? !outOfDate : claim === has) return current;
+      return has ? isInPlan(programmeName) : `${programmeName} is not in your learning plan.`;
+    });
+    if (!selectedSchoolId || !hasUniversity(knownPlan, idIn(knownPlan), selectedSchoolId)) {
+      const noLongerSaved = (current: string | null) => (current?.endsWith(UNIVERSITY_SAVED) ? null : current);
+      setNotice(noLongerSaved);
+      setClearedNotice(noLongerSaved);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `idIn` and `inPlan` read what is known now
+  }, [knownPlan, otherId, planOf, programmeName, retrySave, selectedSchoolId, settle]);
   const visibleSchools = useMemo(
     () => filterUniversityOfferingsBySubjectMatch(schools, subjectMatchScopeApplied, subjectMatchSchoolIds),
     [schools, subjectMatchScopeApplied, subjectMatchSchoolIds],
@@ -676,6 +731,11 @@ export default function ProgrammeDetailRefinedScreen({ programmeId, jambProgramm
     });
   };
 
+  /** `isStored` is asked when the plan is known again: the reply to a save can be lost after it was stored. */
+  const retryOf = (run: () => void, isStored: (path: GuidancePath) => boolean) => ({ run, isStored, at: planOf ? planState(planOf).stored : 0 });
+  const retrySchool = (school: JambProgrammeSchool) =>
+    retryOf(() => void selectSchool(school), (path) => hasUniversity(path, idIn(path), school.schoolId));
+
   const selectSchool = async (school: JambProgrammeSchool) => {
     if (!programme || savingSchool) return;
     // Looking only: this page stays the list, so Back returns to it.
@@ -686,8 +746,9 @@ export default function ProgrammeDetailRefinedScreen({ programmeId, jambProgramm
     const notSaved = (refused?: string) => {
       if (!stays) unsavedSchool = { userId: user?.id, studentId: guidanceStudentId, programmeId: activeProgrammeId, schoolId: school.schoolId, refused };
       else if (refused) setClearedNotice(refused);
-      else setRetrySave({ run: () => void selectSchool(school) });
+      else setRetrySave(retrySchool(school));
     };
+    const isLast = plan.press(null);
     setSavingSchool(school.schoolId);
     setNotice(null);
     setRetrySave(null);
@@ -720,22 +781,24 @@ export default function ProgrammeDetailRefinedScreen({ programmeId, jambProgramm
         },
       };
       // Session-only guidance writes nothing.
-      const result = sessionOnlyGuidance && !guidanceStudentId ? null : await changeGuidancePath({
+      const result = sessionOnlyGuidance && !guidanceStudentId ? null : await plan.save(() => changeGuidancePath({
         userId: user?.id,
         studentId: guidanceStudentId,
         edit: (stored) => ({
-          path: appendProgrammeChoice(stored, { ...choice, programme: { ...choice.programme, id: idInPath(stored, activeProgrammeId, otherId, programmeName) } }),
+          path: appendProgrammeChoice(stored, { ...choice, programme: { ...choice.programme, id: idIn(stored) } }),
         }),
-      });
+      }));
       const saved = result?.status === "saved";
       const saveNotice = result && result.status !== "cancelled" ? result.notice : undefined;
       if (result && "cleared" in result && result.cleared) setClearedNotice(result.cleared);
       if (result?.status === "failed" && canSaveGuidance) notSaved(isFinal(result.notice) ? result.notice : undefined);
       if (saved || result?.status === "pending") {
         // The university is saved with its programme.
-        choices.current += 1;
-        onAccount.current = true;
-        setProgrammeSelected(true);
+        plan.learn(result.path);
+        if (isLast()) plan.settle();
+      } else if (result) {
+        setProgrammePlanNotice((current) => (current === ADDING || current === UPDATING ? COULD_NOT_SAVE : current));
+        plan.readAgain();
       }
       if (saved) {
         invalidateGuidancePathCache();
@@ -761,11 +824,11 @@ export default function ProgrammeDetailRefinedScreen({ programmeId, jambProgramm
           || school.universityRequirementExceptions?.find((row) => row.text)?.text;
         setNotice(exceptionText
           ? `${institutionLabel(school)}: ${exceptionText}`
-          : `${institutionLabel(school)} is saved in your guidance path.`);
-        if (stays && guidedAdmissionJourney && !result.cleared) setClearedNotice(`${institutionLabel(school)} is saved in your guidance path.`);
+          : `${institutionLabel(school)}${UNIVERSITY_SAVED}`);
+        if (stays && guidedAdmissionJourney && !result.cleared) setClearedNotice(`${institutionLabel(school)}${UNIVERSITY_SAVED}`);
       } else {
         setNotice(saveNotice ?? (sessionOnlyGuidance ? NOTHING_SAVED_IN_SESSION : "Create an account to save this guidance path."));
-        if (result?.status === "pending" && saveNotice) schoolSaveWaits({ said: saveNotice, then: `${institutionLabel(school)} is saved in your guidance path.` });
+        if (result?.status === "pending" && saveNotice) schoolSaveWaits({ said: saveNotice, then: `${institutionLabel(school)}${UNIVERSITY_SAVED}` });
       }
     } catch (error) {
       if (!(error instanceof SessionChangedError) && canSaveGuidance) notSaved();
@@ -775,7 +838,8 @@ export default function ProgrammeDetailRefinedScreen({ programmeId, jambProgramm
     } finally {
       setSavingSchool(null);
     }
-    if (!stays) openUniversityOverview(school.schoolId);
+    // The person may have gone on to another programme or student meanwhile.
+    if (!stays && onPage.current) openUniversityOverview(school.schoolId);
   };
 
   useEffect(() => {
@@ -785,15 +849,13 @@ export default function ProgrammeDetailRefinedScreen({ programmeId, jambProgramm
     if (!school || choice.programmeId !== activeProgrammeId || choice.userId !== user?.id || choice.studentId !== guidanceStudentId) return;
     unsavedSchool = null;
     if (choice.refused) setClearedNotice(choice.refused);
-    else setRetrySave({ run: () => void selectSchool(school) });
+    else setRetrySave(retrySchool(school));
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `selectSchool` is new on every render
   }, [schools, activeResumeStage, initialSchoolId, activeProgrammeId, user?.id, guidanceStudentId]);
 
   const toggleProgrammeSelection = () => {
     const nextSelected = !programmeSelected;
-    choices.current += 1;
     recordProgrammeSelection(nextSelected);
-    setProgrammeSelected(nextSelected);
     // On a phone an open plan covers the page, so only the learner opens it.
     if (width >= 768) setProgrammeTrayMode("compact");
     saveProgrammeSelection(nextSelected);
@@ -818,48 +880,54 @@ export default function ProgrammeDetailRefinedScreen({ programmeId, jambProgramm
     });
   };
 
+  /** Pressing the tick, and trying again. */
   const saveProgrammeSelection = (nextSelected: boolean) => {
+    const isLast = plan.press(nextSelected);
     let sent = false;
-    const asked = choices.current;
-    const notSaved = (notice: string) => {
-      // The reply can have been lost after the programme was stored.
-      if (sent && nextSelected && !isFinal(notice)) onAccount.current = undefined;
-      else if (nextSelected && onAccount.current === undefined && !guidanceStudentId) {
-        // The account could not be read, but this device may have read it before.
-        void lastKnownGuidance().then((last) => {
-          const known = last?.data?.path as GuidanceReportPath["path"] | undefined;
-          if (known) onAccount.current ??= hasProgramme(known, idInPath(known, activeProgrammeId, otherId, programmeName));
-        });
-      }
-      const nothingToRemove = !nextSelected && onAccount.current === false;
-      setProgrammePlanNotice(nothingToRemove ? "Nothing was changed in your learning plan." : notice);
+    const notSaved = async (notice: string, refused?: boolean) => {
       if (isFinal(notice)) {
+        // Refused for good: the tick goes back to what the plan has.
+        setProgrammePlanNotice(notice);
         setClearedNotice(notice);
-        // Refused for good: the tick goes back to what the plan has, unless it was pressed again meanwhile.
-        if (choices.current === asked) setProgrammeSelected(onAccount.current ?? !nextSelected);
-      } else if (!nothingToRemove) setRetrySave({ run: () => saveProgrammeSelection(nextSelected) });
+        return plan.settle();
+      }
+      // The reply can have been lost after the change was stored.
+      if (sent && !refused) plan.learn(undefined);
+      else if (inPlan() === undefined && !guidanceStudentId) {
+        // The account could not be read, but this device may have read it before.
+        const last = await lastKnownGuidance().catch(() => null);
+        if (!isLast()) return;
+        if (last?.data?.path) plan.learn(last.data.path as GuidancePath);
+      }
+      if (inPlan() === nextSelected) {
+        setProgrammePlanNotice(nextSelected ? isInPlan(programmeName) : NOTHING_CHANGED);
+        return plan.settle();
+      }
+      setProgrammePlanNotice(notice);
+      setRetrySave(retryOf(() => saveProgrammeSelection(nextSelected), (path) => hasProgramme(path, idIn(path)) === nextSelected));
+      plan.readAgain();
     };
     setRetrySave(null);
     setClearedNotice((current) => isFinal(current) ? null : current);
-    setProgrammePlanNotice(nextSelected ? "Adding to your learning plan…" : "Updating your learning plan…");
+    setProgrammePlanNotice(nextSelected ? ADDING : UPDATING);
+    if (sessionOnlyGuidance) {
+      setProgrammePlanNotice(`${programmeName} is ${nextSelected ? "chosen" : "no longer chosen"} on this page. ${NOTHING_SAVED_IN_SESSION}`);
+      return;
+    }
+    if (!guidanceStudentId && !canSaveGuidance) {
+      setProgrammePlanNotice(nextSelected
+        ? "Added to your learning plan on this device only. It is not in an account."
+        : "Removed from your learning plan on this device only. It is not in an account.");
+      return;
+    }
     void (async () => {
       try {
-        if (sessionOnlyGuidance) {
-          setProgrammePlanNotice(`${programmeName} is ${nextSelected ? "chosen" : "no longer chosen"} on this page. ${NOTHING_SAVED_IN_SESSION}`);
-          return;
-        }
-        if (!guidanceStudentId && !canSaveGuidance) {
-          setProgrammePlanNotice(nextSelected
-            ? "Added to your learning plan on this device only. It is not in an account."
-            : "Removed from your learning plan on this device only. It is not in an account.");
-          return;
-        }
-        const result = await changeGuidancePath({
+        const result = await plan.save(() => changeGuidancePath({
           userId: user?.id,
           studentId: guidanceStudentId,
           edit: (stored) => {
-            const id = idInPath(stored, activeProgrammeId, otherId, programmeName);
-            onAccount.current = hasProgramme(stored, id);
+            const id = idIn(stored);
+            plan.learn(stored);
             sent = true;
             return {
               path: nextSelected
@@ -870,25 +938,26 @@ export default function ProgrammeDetailRefinedScreen({ programmeId, jambProgramm
                 : withoutProgramme(stored, id),
             };
           },
-        });
-        if (result.status === "saved" || result.status === "pending") onAccount.current = nextSelected;
-        if (result.status === "saved") {
-          invalidateGuidancePathCache();
-          setProgrammePlanNotice(`${programmeName} ${nextSelected ? "added to" : "removed from"} your learning plan.`);
-        } else if (result.status === "pending") {
+        }));
+        if (result.status === "saved" || result.status === "pending") plan.learn(result.path);
+        if (result.status === "saved") invalidateGuidancePathCache();
+        if ("cleared" in result && result.cleared) setClearedNotice(result.cleared);
+        // A later press has its own answer.
+        if (!isLast()) return;
+        if (result.status === "failed") return await notSaved(result.notice, result.refused);
+        plan.settle();
+        if (result.status === "saved") setProgrammePlanNotice(changedInPlan(programmeName, nextSelected));
+        else if (result.status === "pending") {
           const said = result.notice ?? HELD_ON_DEVICE;
           setProgrammePlanNotice(said);
-          planSaveWaits({ said, then: `${programmeName} ${nextSelected ? "added to" : "removed from"} your learning plan.` });
-        } else if (result.status === "failed") {
-          notSaved(result.notice);
+          planSaveWaits({ said, then: changedInPlan(programmeName, nextSelected) });
         }
-        if ("cleared" in result && result.cleared) setClearedNotice(result.cleared);
       } catch (error) {
+        if (!isLast()) return;
         if (error instanceof SessionChangedError) {
-          setProgrammePlanNotice(FINISH_ERROR_SESSION_CHANGED);
-          return;
+          return setProgrammePlanNotice(FINISH_ERROR_SESSION_CHANGED);
         }
-        notSaved("Could not save this programme. Try again.");
+        await notSaved(COULD_NOT_SAVE);
       }
     })();
   };
@@ -917,6 +986,7 @@ export default function ProgrammeDetailRefinedScreen({ programmeId, jambProgramm
       statusMessage={trayStatusMessage(programmePlanNotice)}
       selectedSchool={traySelectedSchool}
       comparisonSchools={jsReader ? [] : comparisonSchools}
+      inFront={plan.shown}
     /> : null}
     <DetailScaffold
       eyebrow="PROGRAMME"
@@ -1061,7 +1131,10 @@ function ProgrammePageLearningTray({
   statusMessage,
   selectedSchool,
   comparisonSchools,
+  inFront = true,
 }: {
+  /** Another page may be over this one, with its own plan in the dock. */
+  inFront?: boolean;
   programmeId: string;
   programmeName: string;
   programmeSelected: boolean;
@@ -1120,11 +1193,15 @@ function ProgrammePageLearningTray({
   // The host (dock provider or scaffold overlay) re-renders only when a renderer
   // is registered, so everything the tray displays must be part of the revision:
   // a later status change re-registers and reaches the docked tray.
-  const trayRevision = `${programmeId}:${mode}:${programmeSelected}:${institutionNames.join("|")}:${statusMessage ?? ""}`;
+  const trayRevision = `${programmeId}:${programmeName}:${mode}:${programmeSelected}:${institutionNames.join("|")}:${statusMessage ?? ""}`;
   const renderViewportDock = React.useCallback(() => <View pointerEvents="box-none" style={[styles.programmeTrayHost, { width: Math.max(200, Math.min(400, width - 32)) }]}>{trayRef.current}</View>, [trayRevision, width]);
 
+  const inDock = useRef<typeof renderViewportDock | null>(null);
   useLayoutEffect(() => {
     if (persistentDock) {
+      // Behind another page it only keeps its own plan up to date, while that is still the one in the dock.
+      if (!inFront && !(inDock.current && persistentDock.holds(inDock.current))) return;
+      inDock.current = renderViewportDock;
       persistentDock.register(renderViewportDock, `programme:${programmeId}:${programmeSelected}:${institutionNames.join("|")}`);
       viewportOverlay?.setOverlay(null);
       return;
@@ -1135,7 +1212,7 @@ function ProgrammePageLearningTray({
       </View>);
       return () => viewportOverlay.setOverlay(null);
     }
-  }, [persistentDock?.register, viewportOverlay?.setOverlay, renderViewportDock, programmeId, programmeSelected, institutionNames.join("|"), fallbackDismissed]);
+  }, [persistentDock?.register, viewportOverlay?.setOverlay, renderViewportDock, programmeId, programmeSelected, institutionNames.join("|"), fallbackDismissed, inFront]);
 
   // The fallback keeps this component testable outside DetailScaffold; in the
   // live screen the one shared tray is portalled into the fixed viewport dock.

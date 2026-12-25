@@ -34,6 +34,7 @@ const pressSecond = async (presentation: "standard" | "compact") => {
 /** Between the second row and the third. */
 const expectInSecondRow = (answer: string) => {
   expect(screen.getAllByText(answer)).toHaveLength(1);
+  expect(screen.getByText(answer).props.accessibilityLiveRegion).toBe("polite");
   const page = shows();
   expect(page.lastIndexOf("Second book")).toBeGreaterThan(-1);
   expect(page.indexOf(answer)).toBeGreaterThan(page.indexOf("Second book"));
@@ -52,4 +53,22 @@ it.each(["standard", "compact"] as const)("%s: a person's own save", async (pres
   mockSave.mockResolvedValue({ status: "real", data: { id: "row-1" }, meta: {} });
   await pressSecond(presentation);
   expectInSecondRow("Saved to My World");
+});
+
+it.each(["standard", "compact"] as const)("%s: a save that broke off says so in its row, and can be tried again", async (presentation) => {
+  mockSave.mockRejectedValueOnce(new Error("offline"));
+  await pressSecond(presentation);
+  expectInSecondRow("Could not save this resource yet. Try again.");
+  mockSave.mockResolvedValue({ status: "real", data: { id: "row-1" }, meta: {} });
+  await act(async () => { fireEvent.press(screen.getAllByRole("button", { name: /^Save / })[1], { stopPropagation: () => undefined }); });
+  expectInSecondRow("Saved to My World");
+});
+
+it.each(["standard", "compact"] as const)("%s: two places in one book are two rows, and only the pressed one answers", async (presentation) => {
+  const chapters = ["First", "Second", "Third"].map((name) => ({ ...resources[0], targetName: `${name} book`, url: "https://example.org/book", sourceProvenance: { locator: `Chapter ${name}` } })) as unknown as CareerLearningResource[];
+  mockSave.mockResolvedValue({ status: "error", data: null, meta: { notice: "The server did not answer." } });
+  render(<ThemeProvider><LearningResourcesBlock resources={chapters} presentation={presentation} /></ThemeProvider>);
+  await act(async () => {});
+  await act(async () => { fireEvent.press(screen.getAllByRole("button", { name: /^Save / })[1], { stopPropagation: () => undefined }); });
+  expectInSecondRow("The server did not answer.");
 });

@@ -136,6 +136,7 @@ describe("Back on a domain page that was reloaded, so there is no page to return
 
   it.each([["a student", student], ["a walk-in", walkIn]])("goes to the programme of the session with %s", async (_name, who) => {
     const to = await reloaded({ ...programme, ...who }, ADMIN_EXPLORE_BASE);
+    expect(mockRouter.push).not.toHaveBeenCalled(); // in place of the page that was reloaded
     expect(to.label).toBe("Back to programme");
     expect(to.path).toBe("/(admin)/workspace-explore/programme/jamb-1");
     expect(to.at).toMatchObject({ ...who, jamb_programme_id: "jamb-1", school_id: "sch-1", resume: "university_context" });
@@ -150,6 +151,53 @@ describe("Back on a domain page that was reloaded, so there is no page to return
 
   it.each([ADMIN_EXPLORE_BASE, "/(tabs)/explore"])("goes to the plain list of fields under %s when nobody is guided", async (base) => {
     expect(await reloaded(programme, base)).toEqual({ label: "Back to all domains", path: `${base}/domains`, at: {} });
+  });
+
+  /** What the address of an area or role page carries when it was opened from the programme and a method. */
+  const chosen = { methodIds: ["m-1"], combinationIds: [], addedItemIds: ["i-1"], areaId: "area-1", roleId: "role-1" };
+  const carried = { programme_id: "p-1", jamb_programme_id: "jamb-1", school_id: "sch-1", resume: "domains", d078_route_stacks: "{\"stacks\":[]}", snapshot_id: "route-1" };
+
+  it.each([
+    ["an area page goes to its field", { id: "D001", subgroupId: "area-1" }, <SubgroupDetailScreen key="area" />, "domain/D001", { areaId: undefined, roleId: undefined }],
+    ["a role page goes to its area", { id: "D001|analyst", area_id: "area-1" }, <RoleDetailScreen key="role" roleId="D001|analyst" />, "domain/D001/subgroup/area-1", { roleId: undefined }],
+    ["a role page without an area goes to its field", { id: "D001|analyst" }, <RoleDetailScreen key="role" roleId="D001|analyst" />, "domain/D001", { areaId: undefined, roleId: undefined }],
+  ])("%s with the student, the programme and the method choices made before it", async (_name, at, page, path, left) => {
+    mockHistory = false;
+    mockParams = { ...at, ...student, ...carried, d078_selection: JSON.stringify(chosen), opened_from: "programme", d078_from_field: "1", d078_role_id: "role-1" };
+    setGuidedSession(guidedSessionOf(true, student, "secondary_school"));
+    render(wrap(<ExploreBaseProvider base={ADMIN_EXPLORE_BASE}>{page}</ExploreBaseProvider>));
+    await act(async () => {});
+    fireEvent.press(screen.getByText(/^Back/));
+    const url = new URL(mockRouter.replace.mock.calls[0][0], "https://example.test");
+    const { d078_selection: selection, admin_type: _admin, ...rest } = Object.fromEntries(url.searchParams);
+    expect(url.pathname).toBe(`/(admin)/workspace-explore/${path}`);
+    expect(rest).toEqual({ ...student, ...carried });
+    expect(JSON.parse(selection)).toEqual(JSON.parse(JSON.stringify({ ...chosen, ...left })));
+  });
+
+  it.each([
+    ["an area page", { id: "D001", subgroupId: "area-1" }, <SubgroupDetailScreen key="area" />, "domain/D001"],
+    ["a role page with its area", { id: "D001|analyst", area_id: "area-1" }, <RoleDetailScreen key="role" roleId="D001|analyst" />, "domain/D001/subgroup/area-1"],
+    ["a role page without an area", { id: "D001|analyst" }, <RoleDetailScreen key="role" roleId="D001|analyst" />, "domain/D001"],
+  ])("%s whose address does not name the student stays in the open session", async (_name, at, page, path) => {
+    mockHistory = false;
+    mockParams = at;
+    setGuidedSession(guidedSessionOf(true, student, "secondary_school"));
+    render(wrap(<ExploreBaseProvider base={ADMIN_EXPLORE_BASE}>{page}</ExploreBaseProvider>));
+    await act(async () => {});
+    fireEvent.press(screen.getByText(/^Back/));
+    const url = new URL(mockRouter.replace.mock.calls[0][0], "https://example.test");
+    expect(url.pathname).toBe(`/(admin)/workspace-explore/${path}`);
+    expect(Object.fromEntries(url.searchParams)).toMatchObject(student);
+  });
+
+  it("a method choice that cannot be read is left out, and Back still works", async () => {
+    mockHistory = false;
+    mockParams = { id: "D001", subgroupId: "area-1", programme_id: "p-1", d078_selection: "{broken" };
+    render(wrap(<SubgroupDetailScreen />));
+    await act(async () => {});
+    fireEvent.press(screen.getByText(/^Back/));
+    expect(mockRouter.replace.mock.calls[0][0]).toMatch(/\/domain\/D001\?programme_id=p-1$/);
   });
 
   it.each([
