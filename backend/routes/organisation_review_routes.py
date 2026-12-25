@@ -45,8 +45,7 @@ async def review_staff(current_user: dict = Depends(Auth.get_current_user)) -> d
     return current_user
 
 
-# Included by class_subjects_routes, whose prefix is /api.
-router = APIRouter(prefix="/staff/organisation-reviews", tags=["organisation-reviews"], include_in_schema=False)
+router = APIRouter(prefix="/api/staff/organisation-reviews", tags=["organisation-reviews"], include_in_schema=False)
 
 PAGE = 50
 READ_AT_ONCE = 1000  # rows of one answer

@@ -59,7 +59,7 @@ from earlier_sign_ins import can_end_sessions, ending_update, forget_devices
 from database import db
 from logger import log
 from models import ResponseModel
-from services.organisation_status import status_is_open
+from services.organisation_status import REGISTRATION_NOT_CHECKED, status_is_open
 
 router = APIRouter(prefix="/api/institutions", tags=["institutions"])
 
@@ -423,11 +423,7 @@ def _authorize_join(
     active = [m for m in members if _seat_is_active(m)]
     if not active or any(m.get("user_id") == current_user.get("id") for m in active):
         return None
-    try:
-        invite = _pending_invite(svc, school_id, confirmed_email(current_user, email_proof))
-    except Exception as exc:  # noqa: BLE001
-        log.error("institutions: join check could not read invitations", error=str(exc))
-        invite = None
+    invite = _invite_for_user(current_user, school_id, email_proof)
     if invite:
         return invite
     log.warning(
@@ -445,64 +441,96 @@ def _authorize_join(
 def _invite_for_user(
     current_user: dict, school_id: str, email_proof: Optional[str] = None
 ) -> Optional[dict]:
-    """The caller's pending, unexpired invitation for ``school_id`` (read only)."""
+    """The caller's pending, unexpired invitation for ``school_id`` (read only).
+
+    None means there is none (or no invitations table yet). A read that fails is a
+    503: it must not turn an invited person's request into a claim or a refusal.
+    """
     try:
         return _pending_invite(_svc(), school_id, confirmed_email(current_user, email_proof))
     except Exception as exc:  # noqa: BLE001
-        log.warning("institutions: invitation lookup skipped", error=str(exc))
-        return None
+        if _is_missing_table_error(exc):
+            log.warning("institutions: invitations table missing", error=type(exc).__name__)
+            return None
+        log.error("institutions: invitations could not be read", error=str(exc))
+        raise HTTPException(
+            status_code=503, detail="Could not check your invitations right now. Please try again."
+        ) from exc
 
 
-def _consume_invite(current_user: dict, invite: dict) -> None:
-    """Take a pending invitation, once, or fail the join.
+TRY_JOINING_AGAIN = "Could not accept the invitation right now. Please try again."
+INVITATION_CHANGED = (
+    "This invitation was used or changed a moment ago, so nothing was saved. "
+    "Leave this page, then open your invitations again to see it."
+)
 
-    The update is conditional on status 'pending' and must return the row. Two
-    requests racing for the same invitation cannot both win, and a database
-    failure fails the join instead of leaving a reusable invitation behind.
+
+def _taken_by_this_request(query, current_user: dict, invite: dict, taken_at: str):
+    """Limit ``query`` to the invitation as this very request took it, not as another tab did."""
+    return query.eq("id", invite["id"]).eq("accepted_by", current_user["id"]).eq("accepted_at", taken_at)
+
+
+def _consume_invite(current_user: dict, invite: dict) -> str:
+    """Take a pending invitation, once, or fail the join. Returns when it was taken.
+
+    The update is conditional on status 'pending' and on the role that was
+    checked, and must return the row. Two requests racing for the same
+    invitation cannot both win, one whose role changed is not taken, and a
+    write that failed fails the join and leaves the invitation open.
     """
-    # The database keeps one accepted invitation per address and organisation, so
-    # the used one of a member who left and was invited again would block this one.
-    try:
-        _svc().table("institution_member_invites").delete().eq("school_id", invite["school_id"]).eq(
-            "invited_email", invite["invited_email"]
-        ).eq("status", "accepted").neq("id", invite["id"]).execute()
-    except Exception as exc:  # noqa: BLE001 - taking the invitation below decides
-        log.warning("institutions: earlier invitation not cleared", error=type(exc).__name__)
-    try:
-        taken = (
+    taken_at = datetime.now(timezone.utc).isoformat()
+
+    def take() -> list:
+        return (
             _svc()
             .table("institution_member_invites")
-            .update(
-                {
-                    "status": "accepted",
-                    "accepted_by": current_user["id"],
-                    "accepted_at": datetime.now(timezone.utc).isoformat(),
-                }
-            )
+            .update({"status": "accepted", "accepted_by": current_user["id"], "accepted_at": taken_at})
             .eq("id", invite["id"])
             .eq("status", "pending")
+            .eq("role", invite["role"])
             .execute()
             .data
             or []
         )
+
+    def was_taken() -> bool:
+        """The write may have arrived although its answer did not: the row says so."""
+        query = _svc().table("institution_member_invites").select("id")
+        return bool(_taken_by_this_request(query, current_user, invite, taken_at).limit(1).execute().data)
+
+    try:
+        try:
+            taken = take()
+        except Exception as exc:  # noqa: BLE001
+            if "23505" in f"{getattr(exc, 'code', '')} {exc}":
+                # The database keeps one accepted invitation per address and organisation, so
+                # the used one of a member who left and was invited again makes way for this one.
+                _svc().table("institution_member_invites").delete().eq("school_id", invite["school_id"]).eq(
+                    "invited_email", invite["invited_email"]
+                ).eq("status", "accepted").neq("id", invite["id"]).execute()
+                taken = take()
+            elif was_taken():
+                taken = [invite]
+            else:
+                raise
     except Exception as exc:  # noqa: BLE001
         log.error("institutions: invitation could not be consumed", error=str(exc))
-        raise HTTPException(
-            status_code=503, detail="Could not accept the invitation right now. Please try again."
-        ) from exc
+        _restore_invite(current_user, invite, taken_at)
+        raise HTTPException(status_code=503, detail=TRY_JOINING_AGAIN) from exc
     if not taken:
-        raise HTTPException(
-            status_code=409,
-            detail="This invitation has already been used or is no longer valid. Ask for a new one.",
-        )
+        raise HTTPException(status_code=409, detail=INVITATION_CHANGED)
+    return taken_at
 
 
-def _restore_invite(current_user: dict, invite: dict) -> None:
-    """Put a consumed invitation back to pending when the member row failed."""
+def _restore_invite(current_user: dict, invite: dict, taken_at: str) -> None:
+    """Put the invitation this request took back to pending when it gave no seat."""
     try:
-        _svc().table("institution_member_invites").update(
-            {"status": "pending", "accepted_by": None, "accepted_at": None}
-        ).eq("id", invite["id"]).eq("accepted_by", current_user["id"]).execute()
+        _taken_by_this_request(
+            _svc().table("institution_member_invites").update(
+                {"status": "pending", "accepted_by": None, "accepted_at": None}
+            ),
+            current_user, invite, taken_at,
+        ).execute()
     except Exception as exc:  # noqa: BLE001
         log.error("institutions: invitation could not be restored", error=str(exc))
 
@@ -529,25 +557,8 @@ def _role_rank(role: Optional[str]) -> int:
 
 
 def _inviter_row(school_id: str, invited_by: Optional[str]) -> Optional[dict]:
-    """The inviter's seat in this school, or None."""
-    if not invited_by:
-        return None
-    try:
-        rows = (
-            _svc()
-            .table("institution_members")
-            .select("*")
-            .eq("user_id", invited_by)
-            .eq("school_id", school_id)
-            .limit(1)
-            .execute()
-            .data
-            or []
-        )
-    except Exception as exc:  # noqa: BLE001
-        log.warning("institutions: inviter lookup failed", error=str(exc))
-        return None
-    return rows[0] if rows else None
+    """The inviter's seat in this school, or None. A read that fails raises: it is not an answer."""
+    return _existing_member_row(invited_by, school_id) if invited_by else None
 
 
 def _inviter_is_authorised(school_id: str, invited_by: Optional[str]) -> bool:
@@ -589,11 +600,18 @@ def _invitee_is_verified(school_id: str, invite: dict, school_status: Optional[s
 
 
 def _void_invite(invite: dict) -> None:
-    """Mark an invitation that can no longer be honoured as revoked (best effort)."""
+    """Mark an invitation that can no longer be honoured as revoked (best effort).
+
+    One that was renewed since it was read is a new invitation and stays open.
+    """
     try:
-        _svc().table("institution_member_invites").update({"status": "revoked"}).eq(
+        query = _svc().table("institution_member_invites").update({"status": "revoked"}).eq(
             "id", invite["id"]
-        ).eq("status", "pending").execute()
+        ).eq("status", "pending")
+        for column in ("role", "invited_by", "expires_at"):
+            if invite.get(column):
+                query = query.eq(column, invite[column])
+        query.execute()
     except Exception as exc:  # noqa: BLE001
         log.warning("institutions: could not void a dead invitation", error=str(exc))
 
@@ -625,6 +643,29 @@ def _session_token(current_user: dict, token_version: int) -> str:
     )
 
 
+def _check_other_organisations(current_user: dict, invite: dict) -> None:
+    """Ask about the very invitation that is taken next: it may have been renewed since the first check."""
+    from routes.organisation_registration_routes import _reason_against_invite  # it imports this module
+
+    try:
+        reason = _reason_against_invite(current_user, invite)
+    except Exception as exc:  # noqa: BLE001
+        log.error("institutions: registration check failed", error=type(exc).__name__)
+        raise HTTPException(status_code=503, detail=REGISTRATION_NOT_CHECKED) from exc
+    if reason:
+        raise HTTPException(status_code=409, detail=reason)
+
+
+def _seat_as_invited(user_id: str, school_id: str, role: str, verified: bool) -> Optional[bool]:
+    """Whether the seat is there after a write that raised; None when that cannot be read."""
+    try:
+        seat = _existing_member_row(user_id, school_id)
+    except Exception as exc:  # noqa: BLE001
+        log.error("institutions: seat not read again", error=type(exc).__name__)
+        return None
+    return _seat_is_active(seat) and seat.get("role") == role and bool(seat.get("verified") or not verified)
+
+
 def _seat_from_invite(
     current_user: dict, org: "Organization", invite: dict, existing_member: Optional[dict]
 ) -> tuple[str, str]:
@@ -638,7 +679,13 @@ def _seat_from_invite(
     if not _organisation_is_open(org):
         raise HTTPException(status_code=409, detail=INVITATION_CLOSED)
     _require_joining_ready(current_user)
-    if not _invite_is_honourable(org.id, invite, current_user["id"]):
+    try:
+        honourable = _invite_is_honourable(org.id, invite, current_user["id"])
+        verified = honourable and _invitee_is_verified(org.id, invite, org.verification_status)
+    except Exception as exc:  # noqa: BLE001
+        log.error("institutions: inviter could not be read", error=type(exc).__name__)
+        raise HTTPException(status_code=503, detail=TRY_JOINING_AGAIN) from exc
+    if not honourable:
         # The inviter lost their seat, is not an owner inviting an owner, or is
         # inviting themselves: the invitation dies and grants nothing.
         _void_invite(invite)
@@ -646,14 +693,15 @@ def _seat_from_invite(
             status_code=403,
             detail="This invitation is no longer valid. Ask an owner or admin to invite you again.",
         )
+    _check_other_organisations(current_user, invite)
     role = invite["role"]
     # An invitation never lowers a role the member already holds.
     if _seat_is_active(existing_member) and _role_rank(role) <= _role_rank(existing_member.get("role")):
         role = existing_member.get("role")
     account_type = _normal_account_type(None, role)
-    verified = _invitee_is_verified(org.id, invite, org.verification_status)
     ending = ending_update(current_user)
     ended = False
+    seat_given: Optional[bool] = False
 
     def write_sign_ins(values: dict, version: int) -> bool:
         return bool(
@@ -661,27 +709,32 @@ def _seat_from_invite(
             .eq("token_version", version).execute().data
         )
 
-    _consume_invite(current_user, invite)
+    taken_at = _consume_invite(current_user, invite)
     try:
         _clear_work_stack(current_user)
         ended = write_sign_ins(ending, current_user["token_version"])
         if not ended:
-            raise HTTPException(
-                status_code=503, detail="Could not accept the invitation right now. Please try again."
+            raise HTTPException(status_code=503, detail=TRY_JOINING_AGAIN)
+        try:
+            _attach_member(
+                current_user,
+                org.id,
+                account_type,
+                role,
+                seat_status=_ACTIVE_SEAT,
+                verified=verified,
+                update_existing=True,
+                invited_by=invite.get("invited_by"),
             )
-        _attach_member(
-            current_user,
-            org.id,
-            account_type,
-            role,
-            seat_status=_ACTIVE_SEAT,
-            verified=verified,
-            update_existing=True,
-            invited_by=invite.get("invited_by"),
-        )
+        except Exception:
+            # Only its answer may be missing. A seat that is there is the answer.
+            seat_given = _seat_as_invited(current_user["id"], org.id, role, verified)
+            if not seat_given:
+                raise
     except Exception:
-        _restore_invite(current_user, invite)
-        if ended:  # no seat was given: leave the account as it was, still signed in
+        # With the invitation open again, trying again finishes a seat that may be there.
+        _restore_invite(current_user, invite, taken_at)
+        if ended and seat_given is False:  # no seat was given: leave the account as it was, still signed in
             try:
                 write_sign_ins({key: current_user.get(key) for key in ending}, ending["token_version"])
             except Exception as exc:  # noqa: BLE001
@@ -901,7 +954,7 @@ def _find_or_create_school(
                     svc.table("schools").update({"school_code": code}).eq("id", school_id).execute()
                 except Exception as exc:  # noqa: BLE001
                     log.warning("institutions: selected school code update skipped", error=str(exc))
-            return _org_from_school(school_id)
+            return _org_from_school(school_id, strict=True)
     existing_rows = (
         svc.table("schools")
         .select("*")
@@ -974,7 +1027,7 @@ def _find_or_create_school(
             row["provider_session_only"] = True
         except Exception as exc:  # noqa: BLE001
             log.warning("institutions: provider flag update skipped", error=str(exc))
-    return _org_from_school(school_id)
+    return _org_from_school(school_id, strict=True)
 
 
 def _attach_member(
@@ -2473,7 +2526,8 @@ async def accept_invitation(
                 if not role and latest and latest.get("accepted_by") == current_user["id"]:
                     raise HTTPException(
                         status_code=409,
-                        detail="This invitation is being accepted in another tab. Try again in a moment.",
+                        detail="This invitation is already being accepted. Try again in a moment. "
+                        "If you see this again, ask to be invited again.",
                     ) from None
                 if not role:
                     raise
@@ -2488,9 +2542,7 @@ async def accept_invitation(
         raise
     except Exception as exc:  # noqa: BLE001
         log.error("institutions: invitation could not be accepted", error=type(exc).__name__)
-        raise HTTPException(
-            status_code=503, detail="Could not accept the invitation right now. Please try again."
-        ) from exc
+        raise HTTPException(status_code=503, detail=TRY_JOINING_AGAIN) from exc
     log.info("Institution invitation accepted", user_id=current_user["id"], school_id=org.id)
     return ResponseModel(
         data={**org.model_dump(by_alias=True), "accountType": account_type, "role": role, "token": token}
@@ -2702,8 +2754,12 @@ async def submit_verification(
         #   * any other school with no active administrator (seeded registry row,
         #     all administrators removed): a PENDING claim with no admin scope
         #     until a reviewer activates it
-        invite = _invite_for_user(current_user, org.id, claim.email_proof)
+        is_new = org.id in _created_schools.get()  # nobody can have been invited to it yet
+        invite = None if is_new else _invite_for_user(current_user, org.id, claim.email_proof)
         existing_member = _existing_member_row(current_user["id"], org.id)
+        if not (is_new or invite or existing_member):
+            # The invitation this request came with may have just been used by someone else.
+            invite = _authorize_join(current_user, org.id, claim.email_proof)
         token = ""
         if invite:
             role, token = _seat_from_invite(current_user, org, invite, existing_member)
@@ -2718,7 +2774,7 @@ async def submit_verification(
                 )
             pending_claim = seat == _PENDING_SEAT
             account_type = _normal_account_type(None, existing_member.get("role"))
-        elif org.id in _created_schools.get():
+        elif is_new:
             _attach_member(current_user, org.id, account_type, claim.role)
         else:
             # A claim on a school nobody administers: never keep the role the body

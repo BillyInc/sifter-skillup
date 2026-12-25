@@ -627,3 +627,33 @@ def test_only_the_two_checked_routes_give_a_seat():
     writes = re.compile(r'table\("institution_members"\)\s*\.(insert|upsert|update)\(')
     files = [p for folder in (backend, backend / "routes", backend / "services") for p in folder.glob("*.py")]
     assert [p.name for p in files if writes.search(p.read_text(encoding="utf-8"))] == ["institutions_routes.py"]
+
+
+def _between(world, monkeypatch, step, change):
+    """Run ``change`` right after ``step`` of joining, as another request could."""
+    real, invitation = getattr(ir, step), world.tables[INVITES][0]
+
+    def then(*args, **kwargs):
+        answer = real(*args, **kwargs)
+        if change:
+            invitation.update(change)
+            change.clear()
+        return answer
+
+    monkeypatch.setattr(ir, step, then)
+
+
+@pytest.mark.parametrize("join", [JOINS["accept"], JOINS["claim"]], ids=["accept", "claim"])
+@pytest.mark.parametrize("step", ["_org_from_school", "_check_other_organisations"])
+@pytest.mark.parametrize("change", [{"role": "owner"}, {"role": "admin"}, {"status": "revoked"}], ids=str)
+def test_an_invitation_is_taken_as_it_was_checked(world, monkeypatch, change, step, join):
+    if step == "_org_from_school" and change != {"role": "owner"}:
+        pytest.skip("read again before it is checked")
+    _status(world, "rejected")
+    _invite(world, "counsellor")
+    wanted = {**world.tables[INVITES][0], **change}
+    seats, users = copy.deepcopy(world.tables[SEATS]), copy.deepcopy(world.tables["users"])
+    _between(world, monkeypatch, step, dict(change))
+    answer = join(world)
+    assert answer.status_code == 409, answer.text
+    assert (world.tables[INVITES], world.tables[SEATS], world.tables["users"]) == ([wanted], seats, users)

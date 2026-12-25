@@ -1506,6 +1506,9 @@ from routes.organisation_registration_routes import registration_gate, router as
 app.include_router(institutions_router, dependencies=[Depends(registration_gate)])
 app.include_router(organisation_registration_router)
 
+from routes.organisation_review_routes import router as organisation_review_router
+app.include_router(organisation_review_router)
+
 from routes.provisioning_routes import router as provisioning_router
 app.include_router(provisioning_router)
 
