@@ -173,6 +173,7 @@ class Db:
                 "source_file": "Arts _ Humanities.pdf",
                 "pdf_page": 118,
                 "source_status": status,
+                "requirement_text": text,
                 "source_label": "Arts _ Humanities.pdf:p118:r4",
             },
         ]
@@ -281,7 +282,7 @@ def test_medicine_against_a_science_and_an_art_list(db, compare):
         "complete",
     )
     # The O-level page, not the first row found, and in words.
-    assert medicine["sourceLabel"] == "JAMB brochure, Arts and Humanities, page 118"
+    assert medicine["sourceLabel"] == "JAMB brochure, Arts and Humanities, page 118 of the file"
     assert medicine["recordedOn"] == "2026-09-11"
     classes = by_class(medicine)
     assert list(classes) == ["science", "art"]
@@ -607,6 +608,13 @@ def test_the_kept_answer_changes_with_the_school_list(db, compare):
     )
 
 
+def test_a_source_of_another_wording_is_not_named(db, compare):
+    db.school_list("art", ART)
+    for row in db.tables["jamb_programme_requirement_sources"]:
+        row["requirement_text"] = "The rule of another volume"
+    assert compare(MEDICINE)["programmes"][0]["sourceLabel"] is None
+
+
 def test_the_programme_page_requirement_block_is_unchanged(db, monkeypatch):
     for name in (
         "_programme_context_items_for_student",
@@ -626,7 +634,8 @@ def test_the_programme_page_requirement_block_is_unchanged(db, monkeypatch):
         return spr.get_jamb_programme(programme).data["data"]["requirements"]
 
     block = page(MEDICINE)
-    assert [e["layer"] for e in block.pop("sourceEvidence")] == ["utme", "olevel"]
+    # The row that holds the text on display comes first.
+    assert [e["layer"] for e in block.pop("sourceEvidence")] == ["olevel", "utme"]
     assert block == {
         "utmeSubjects": "x",
         "olevelRequirement": "credits in Medicine",

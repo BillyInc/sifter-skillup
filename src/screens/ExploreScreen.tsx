@@ -48,7 +48,7 @@ import { StaggerReveal } from "@/components/animations/StaggerReveal";
 import { SaveButton } from "@/components/careerIntelligence/SaveButton";
 import { SkillDiscoveryPanel } from "@/components/careerIntelligence/SkillDiscoveryPanel";
 import { CareerDisclaimer } from "@/components/careerIntelligence/CareerDisclaimer";
-import { getStartingPoint } from "@/lib/startingPoint";
+import { getStartingPoint, wasProfessional } from "@/lib/startingPoint";
 import { browseByTypeLabels, openBrowseByType, openExploreEntry, openUndergraduateProgrammes, savedProgrammeId } from "@/lib/exploreEntry";
 import { undergraduateProgramme } from "@/lib/homeStage";
 import { PROFESSIONAL_EXPLORE_ENTRY } from "@/lib/typeSurfaces";
@@ -80,7 +80,7 @@ export const CLUSTER_HEROES: {
   { id: "eng", name: "Engineering", description: "Design, infrastructure and making", color: "#D97706", icon: "tool", cluster: "Engineering & Built Environment" },
   { id: "finance", name: "Finance", description: "Money, markets and organisations", color: "#0D9488", icon: "trending-up", cluster: "Financial Services" },
   { id: "legal", name: "Legal", description: "Rules, justice and public systems", color: "#111111", icon: "shield", cluster: "Legal & Compliance" },
-  { id: "agri", name: "Agriculture", description: "Food, land and natural resources", color: "#F5A65B", icon: "sun", cluster: "Agriculture & Food Systems" },
+  { id: "agri", name: "Agriculture", description: "Agricultural science and food science", color: "#F5A65B", icon: "sun", cluster: "Agriculture & Food Systems" },
   { id: "edu", name: "Education", description: "Learning, teaching and development", color: "#2563EB", icon: "book-open", cluster: "Education & Research" },
   { id: "creative", name: "Creative", description: "Media, design and expression", color: "#F5A65B", icon: "star", cluster: "Creative & Media" },
 ];
@@ -132,7 +132,8 @@ export default function ExploreScreen({
   const { colors } = useTheme();
   const { user } = useAuth();
   const router = useRouter();
-  const routeQuery = parseExploreQuery(useLocalSearchParams<Record<string, string | string[]>>());
+  const params = useLocalSearchParams<Record<string, string | string[]>>();
+  const routeQuery = parseExploreQuery(params);
   const exploreNav = useExploreNav();
   const responsive = useResponsive();
   const openSearch = useSearchLauncher();
@@ -178,6 +179,7 @@ export default function ExploreScreen({
   }, [browseKey, chosenFilter, query]);
   const browseScroll = useBrowseScroll(browseKey);
   const [loading, setLoading] = useState(false);
+  const [searchTry, setSearchTry] = useState(0);
   // Starts EMPTY. This was seeded with ["Medicine", "Data analyst", "Law"] and
   // labelled "Recent" — three searches the user had never run, presented as
   // their own history. In a product whose stated rule is "degrade to '—'
@@ -209,7 +211,9 @@ export default function ExploreScreen({
       return () => { active = false; };
     }
     setStartingPointResolved(false);
-    void getStartingPoint(user.id).then((profile) => {
+    void getStartingPoint(user.id).then(async (saved) => {
+      // An unread profile is not a general reader when the type is known here.
+      const profile = saved ?? ((await wasProfessional(user.id)) ? { userType: "professional" as const } : null);
       if (!active) return;
       setStartingPoint(profile);
       setSearchUserType(profile?.userType ?? null);
@@ -248,42 +252,40 @@ export default function ExploreScreen({
       clearTimeout(t);
       setLoading(false);
     };
-  }, [hasSession, isGuest, query, searchSchoolId, searchUserType]);
+  }, [hasSession, isGuest, query, searchSchoolId, searchTry, searchUserType]);
 
   // Stage-aware Before You Choose: only for a signed-in student whose saved
   // starting point records a JS stage. Everyone else sees Explore unchanged.
   const jsStage = exploreJsStage({ adminAudience, isGuest, startingPointResolved, startingPoint });
   const universitiesHidden = hidesUniversities({ jsUserTypes: featureFlags.jsUserTypes, signedIn: !isGuest && !adminAudience, profileRead: startingPointResolved, jsStage });
+  // A professional starts from current work: fields, roles and skills, with no
+  // admission or JAMB entry.
+  const professional = !isGuest && !adminAudience && startingPoint?.userType === "professional";
   // A filter from a link or an earlier visit can name what is not offered here.
-  const filter = universitiesHidden && chosenFilter === "universities" ? "all" : chosenFilter;
+  const hiddenFilters: readonly ResultFilter[] = professional ? ["programmes", "universities"] : universitiesHidden ? ["universities"] : [];
+  const filter = hiddenFilters.includes(chosenFilter) ? "all" : chosenFilter;
   const shownResults = useMemo(
     () => (universitiesHidden && results?.data ? { ...results, data: { ...results.data, universities: [] } } : results),
     [results, universitiesHidden],
   );
 
-  // A professional starts from current work: fields, roles and skills, with no
-  // admission or JAMB entry.
-  const professional = !isGuest && !adminAudience && startingPoint?.userType === "professional";
   const undergraduate = startingPoint?.userType === "student";
   const ownProgramme = undergraduate && startingPoint && savedProgrammeId(startingPoint) ? undergraduateProgramme(startingPoint) : null;
 
   const trimmed = query.trim();
   const searching = trimmed.length >= MIN_QUERY;
-  const filters = useMemo(
-    () => [
-      { value: "all" as const, label: "All" },
-      { value: "programmes" as const, label: "Programmes" },
-      { value: "universities" as const, label: "Universities" },
-      { value: "domains" as const, label: "Domains" },
-      { value: "subgroups" as const, label: "Areas of specialisation" },
-      { value: "roles" as const, label: "Roles" },
-      { value: "skills" as const, label: "Skills" },
-      { value: "tools" as const, label: "Tools" },
-      { value: "certifications" as const, label: "Credentials" },
-      { value: "opportunities" as const, label: "Opportunities" },
-    ].filter((item) => !universitiesHidden || item.value !== "universities"),
-    [universitiesHidden],
-  );
+  const filters = [
+    { value: "all" as const, label: "All" },
+    { value: "programmes" as const, label: "Programmes" },
+    { value: "universities" as const, label: "Universities" },
+    { value: "domains" as const, label: "Domains" },
+    { value: "subgroups" as const, label: "Areas of specialisation" },
+    { value: "roles" as const, label: "Roles" },
+    { value: "skills" as const, label: "Skills" },
+    { value: "tools" as const, label: "Tools" },
+    { value: "certifications" as const, label: "Credentials" },
+    { value: "opportunities" as const, label: "Opportunities" },
+  ].filter((item) => !hiddenFilters.includes(item.value));
 
   // Back to the Explore landing. The address drops the search too, so a refresh
   // or a return from another page does not bring it back, and so does the
@@ -299,6 +301,15 @@ export default function ExploreScreen({
       (router as { setParams?: (params: object) => void }).setParams?.({ q: undefined, scope: undefined });
     }
   };
+
+  // A link to the stream comparison (COMPARE_STREAMS_HREF) asks for the
+  // landing, where that step is, so a search left open gives way to it.
+  const before = Array.isArray(params.before) ? params.before[0] : params.before;
+  const searchInTheWay = before === "compare_streams" && Boolean(jsStage) && query !== "";
+  useEffect(() => {
+    if (searchInTheWay) clearSearch();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per such link
+  }, [searchInTheWay]);
 
   const rememberSearch = () => {
     const q = query.trim();
@@ -507,6 +518,7 @@ export default function ExploreScreen({
         <DataStateView
           state={shownResults}
           empty={isEmptyResult}
+          onRetry={() => setSearchTry((n) => n + 1)}
           emptyTitle={`No matches for \u201c${trimmed}\u201d`}
           emptyBody="Try a broader term — a domain, a role title, or a programme."
         >

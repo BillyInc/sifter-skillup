@@ -187,6 +187,14 @@ def d078_guided_area_data() -> dict[str, Any]:
     }
 
 
+@lru_cache(maxsize=1)
+def d078_guided_area_names() -> tuple[tuple[str, str], ...]:
+    """Id and name of each area, without the much larger route graph."""
+    catalog = read_json(data_file(CATALOG_FILE))
+    domain = next(row for row in catalog["domains"] if row.get("domain_id") == "D078")
+    return tuple((str(row["area_key"]), str(row["label"])) for row in domain["areas"])
+
+
 def is_d078_area_id(value: str) -> bool:
     return value in d078_guided_area_data()["areaIds"]
 

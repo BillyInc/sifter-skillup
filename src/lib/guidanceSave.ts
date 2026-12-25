@@ -7,6 +7,7 @@ import { careerAccount, comparablePath, continuesList, whileChoosing } from "./c
 import { careerData, type GuidanceReportPath } from "./careerData";
 import { ApiError } from "./errors";
 import { SessionChangedError, checkedWriteHeaders } from "./onboardingDraft";
+import { programmeOwnName } from "./programmeIdentity";
 import { provisioningData } from "./provisioningData";
 
 export type GuidancePath = GuidanceReportPath["path"];
@@ -188,8 +189,9 @@ export async function lookUpProgrammeName(programmeId: string, jambProgrammeId?:
     const found = await careerData.getJambProgramme(jambProgrammeId).catch(() => null);
     return found?.data?.studentName || found?.data?.jambName || undefined;
   }
-  const found = await careerData.getProgrammeForStudent(programmeId).catch(() => null);
-  return found?.data?.studentName ?? found?.data?.name ?? undefined;
+  // The record carries the first JAMB name linked to the programme, which can be another programme's.
+  const found = (await careerData.getProgrammeForStudent(programmeId).catch(() => null))?.data;
+  return (found?.name ? programmeOwnName(found) : found?.studentName) || undefined;
 }
 
 /** A route in this path by its id: the current one, a saved version, or one kept automatically. */

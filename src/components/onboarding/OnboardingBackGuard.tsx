@@ -4,6 +4,9 @@
  *
  * Prevents the broken back-to-signup loop after account creation.
  * Covers Android BackHandler, iOS gesture, and browser popstate.
+ *
+ * Someone whose set-up is already complete opened these pages to change
+ * something and can leave: see UpdateExit.
  */
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
@@ -26,17 +29,9 @@ import { AccountActionError } from "../account/AccountActionError";
 import { STACK_LEAVE_NOTE, withPlanCopyNote } from "@/lib/professionalStack";
 import { professionalLeftOnDevice } from "@/lib/professionalLeave";
 import { deleteAccountFailureMessage, isSessionExpiredError } from "@/lib/accountDeletion";
-
-/**
- * Marks the history entry this document pushed for the guard. It is new on
- * every page load, so after a refresh (when the stored entry state survives but
- * the entry below it may belong to another page) the guard pushes a fresh one.
- */
-const GUARD_ENTRY_ID = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
-
-function isGuardEntry(state: unknown): boolean {
-  return !!state && typeof state === "object" && (state as { onboardingGuard?: unknown }).onboardingGuard === GUARD_ENTRY_ID;
-}
+import { isAdminAccount, needsLegacyTypeSelection, type AccountType } from "@/lib/accountType";
+import { UpdateExit } from "./UpdateExit";
+import { pushGuardEntry } from "./guardEntry";
 
 /** Shown with "Continue later". True because of reconcileDeviceOwner and completeSignIn; a guest is not "someone else signs in". */
 export const CONTINUE_LATER_NOTE =
@@ -45,7 +40,27 @@ export const CONTINUE_LATER_NOTE =
 /** Wait for the native Modal content to be presented before moving screen-reader focus. */
 export const NATIVE_FOCUS_DELAY_MS = 150;
 
+type GuardUser = ReturnType<typeof useAuth>["user"];
+
+/** Set-up is finished, so there is an account to go back to. */
+function setupComplete(user: GuardUser): boolean {
+  return user?.onboarding_completed === true && user.auth_provider !== "guest"
+    // These accounts never chose a type; every other page sends them back here.
+    && !needsLegacyTypeSelection(user);
+}
+
 export function OnboardingBackGuard() {
+  const { user } = useAuth();
+  // Decided when the page opens for this person: finishing first set-up
+  // completes the account while the form is still on screen.
+  const opened = useRef<{ id?: string; complete: boolean }>({ complete: false });
+  if (opened.current.id !== user?.id) opened.current = { id: user?.id, complete: setupComplete(user) };
+  return user && opened.current.complete
+    ? <UpdateExit key={user.id} userId={user.id} administrator={isAdminAccount(user.account_type as AccountType | undefined)} />
+    : <FirstSetupGuard />;
+}
+
+function FirstSetupGuard() {
   const navigation = useNavigation();
   const { signOut, deleteAccount, clearDeleteAttempt, user } = useAuth();
   const { colors } = useTheme();
@@ -80,9 +95,7 @@ export function OnboardingBackGuard() {
     // Put one guard entry above the real one so Back always has an in-app page
     // to land on. The chooser and the setup form each mount a guard, so skip
     // the push when the current entry is already this document's guard entry; otherwise every step would stack another entry.
-    if (!isGuardEntry(window.history.state)) {
-      window.history.pushState({ ...(window.history.state ?? {}), onboardingGuard: GUARD_ENTRY_ID }, "", window.location.href);
-    }
+    pushGuardEntry();
     let restoring = false;
     let restoringTimer: ReturnType<typeof setTimeout> | undefined;
     const onPopState = (event: PopStateEvent) => {

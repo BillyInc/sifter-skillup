@@ -290,21 +290,202 @@ def _requirement_status(parse_status: Any, *texts: Any) -> str:
     return "source_missing"
 
 
-def _source_evidence_out(rows: list[dict]) -> list[dict]:
-    """Return source locations as evidence, never as eligibility rules."""
+# A labelled part of an admission note: "DE:", "DIRECT ENTRY (iv)", "O'level:",
+# "UTME subjects:" or "UTME (vi)".
+_NOTE_LABEL = re.compile(
+    r"(?<![\w(/])(?:"
+    r"(?P<later>(?:[A-Z][A-Z-]{2,}\s+)?(?i:DIRECT\s*ENTRY|DE)(?:\s*\([^)]*\))?\s*:|DIRECT\s*ENTRY\s*\()"
+    # The university that the part is about, when the label names one.
+    r"|(?:(?<=[.;|] )[A-Z][A-Z-]{2,}\s+)?(?i:O['\u2018\u2019]?[ -]?Level|UTME(?: subjects?)?)(?:\s*\([^)]*\))?\s*:"
+    r"|UTME\s*\((?=[ivxl]+\)))"
+)
+_DIRECT_ENTRY = re.compile(r"\b(?:(?i:direct\s*entry)|DE)\b")
+_BOTH_ROUTES = re.compile(r"\b(?:(?i:direct\s*entry)|DE)\s+and\s+UTME\b|\bUTME\s+and\s+(?:(?i:direct\s*entry)|DE)\b")
+_NO_DIRECT_ENTRY = re.compile(r"\b(?:no|not accept)\s+direct\s*entry\b", re.I)
+# Qualifications a Direct Entry applicant holds.
+_LATER_QUALIFICATION = re.compile(
+    r"['`\u2018\u2019]?\bA['`\u2018\u2019]?[ /-]*(?:/?L\b|levels?\b)|\badvanced? level|"
+    r"\b(?:ND|OND|HND|NCE|IJMB|JUPEB|HSC|B\.? ?Sc|MBBS)\b|diploma|degree|\b[2-5]00[ -]?level", re.I)
+_NOTE_SENTENCE = re.compile(r"(?<=\.)\s+(?=[A-Z(])|(?<=\(DE\);)\s+")
+
+
+# What a clause names when its rule is not only for Direct Entry: both routes, all
+# applicants, UTME applicants, or a rule at UTME.
+_OTHER_ROUTE = (
+    r"\bboth\s+(?:(?:the|these)\s+)?(?:UTME|routes?|modes?)\b"
+    r"|\b(?:UTME\s*(?:and|or|&|/)\s*(?:direct\s*entry|DE)|(?:direct\s*entry|DE)\s*(?:and|or|&|/)\s*UTME)\b"
+    r"|\b(?:all|every|each|any)\s+(?:candidates?|applicants?)\b"
+    r"|\bUTME\s+(?:candidates?|applicants?|requires?|accepts?)\b|\b(?:for|at|post)[ -]UTME\b|\(UTME\)"
+)
+_NAMES_OTHER_ROUTE = re.compile(_OTHER_ROUTE, re.I)
+_NOTE_CLAUSE = re.compile(
+    r"(?<=;)\s*|(?<=\.)\s+(?=[A-Z(])"
+    # Any other separator, when such a rule starts after it.
+    rf"|(?<=[,:.|\u2013\u2014-])\s+(?=(?:(?:and|but)\s+)?(?:{_OTHER_ROUTE}))|\s+(?=(?:(?:and|but)\s+|\()(?:{_OTHER_ROUTE}))", re.I)
+_SELECTION_STEP = re.compile(r"\b(?:audition|interview|screen|aptitude)", re.I)
+_SCHOOL_LEVEL = r"(?:\bO['`\u2018\u2019]?[ /-]*L(?:evels?)?\b|\b(?:SSCE?|WASC|NECO|UTME)\b)"
+_SCHOOL_RULE = re.compile(_SCHOOL_LEVEL, re.I)
+# "They must also satisfy the UTME requirements": it names no rule of its own.
+_POINTS_TO_SCHOOL_RULE = re.compile(
+    rf"\b(?:in addition to|plus|satisfy|meet|possess|fulfil)\s+(?:(?:the|minimum|basic|relevant)\s+)*{_SCHOOL_LEVEL}"
+    r"(?:\s+\w+)?\s+requirements?(?:\s+(?:for admission|stated above|stipulated above))?\s*[;:.]?$", re.I)
+_REFUSED_SUBJECT = re.compile(r"\bnot accept\b(?P<subject>.*?)\bbut\b", re.I)
+
+
+def _rules_beyond_direct_entry(text: str, *, labelled: bool) -> list[str]:
+    """The clauses of a Direct Entry passage that a UTME applicant must still see.
+
+    A clause stays when it names both routes, all applicants or UTME, or an
+    audition or interview. Without a Direct Entry label the scope of a school
+    subject rule is not certain either, so it stays too.
+    """
+    kept = []
+    for clause in filter(None, map(str.strip, _NOTE_CLAUSE.split(text))):
+        school_leaver = not _LATER_QUALIFICATION.search(clause)
+        refused = _REFUSED_SUBJECT.search(clause)
+        if (
+            _NAMES_OTHER_ROUTE.search(clause)
+            or (_SELECTION_STEP.search(clause) and school_leaver)
+            or (
+                not labelled and school_leaver and _SCHOOL_RULE.search(clause)
+                and not _POINTS_TO_SCHOOL_RULE.search(clause) and not _DIRECT_ENTRY.search(clause)
+            )
+            or (not labelled and refused and not _LATER_QUALIFICATION.search(refused["subject"]))
+        ):
+            kept.append(clause)
+    return kept
+
+
+def _without_direct_entry(text: Any) -> Optional[str]:
+    """An admission note without what it says only about Direct Entry, or None.
+
+    Direct Entry stays stored but is left out of student responses. Source
+    layers typed ``direct_entry`` are dropped whole; this is for a note that
+    covers more than one route. A labelled part runs to the next label. In
+    other text a sentence about Direct Entry goes with what follows it, unless it
+    only says that Direct Entry is not taken, and so does a sentence about an
+    A-level, a diploma or a degree: alone it would read as a rule for a school
+    leaver. ``_rules_beyond_direct_entry`` names the clauses that stay.
+    """
+    whole = _clean_text(text)
+    if not whole or not _DIRECT_ENTRY.search(whole):
+        return whole
+    starts = list(_NOTE_LABEL.finditer(whole))
+    kept: list[str] = []
+    parts = [(None, whole[:starts[0].start()] if starts else whole)]
+    for label, following in zip(starts, [*starts[1:], None]):
+        parts.append((label, whole[label.start():following.start() if following else None]))
+    for label, part in parts:
+        if label and label.group("later"):
+            kept += _rules_beyond_direct_entry(part[label.end() - label.start():], labelled=True)
+            continue
+        if not _DIRECT_ENTRY.search(_BOTH_ROUTES.sub("", part)):
+            kept.append(part.strip())
+            continue
+        sentences = _NOTE_SENTENCE.split(part.strip())
+        for index, sentence in enumerate(sentences):
+            if not _DIRECT_ENTRY.search(sentence):
+                if not _LATER_QUALIFICATION.search(sentence):
+                    kept.append(sentence)
+                else:
+                    kept += _rules_beyond_direct_entry(sentence, labelled=False)
+            elif _NO_DIRECT_ENTRY.search(sentence):
+                # What else it says cannot be for a route the university does not take.
+                kept += [
+                    clause for clause in map(str.strip, _NOTE_CLAUSE.split(sentence))
+                    if clause and not _DIRECT_ENTRY.search(clause) and not _LATER_QUALIFICATION.search(clause)
+                ]
+            elif sentence.rstrip(" ;.").endswith("(DE)"):
+                kept += _rules_beyond_direct_entry(sentence, labelled=False)
+            else:
+                kept += _rules_beyond_direct_entry(" ".join(sentences[index:]), labelled=False)
+                break
+    return " ".join(kept).strip(" |;") or None
+
+
+def _university_note_out(remarks: Any, notes: list[dict]) -> Optional[str]:
+    """The university's remark without its Direct Entry notes.
+
+    A remark is the offering's own notes joined with " | ", so a note recorded
+    as Direct Entry is found by its text even when it carries no label.
+    """
+    note = _clean_text(remarks)
+    if not note:
+        return None
+    other = {row.get("text") for row in notes if row.get("examType") != "direct_entry"}
+    typed = {row.get("text") for row in notes if row.get("examType") == "direct_entry"} - other
+    parts = [
+        " ".join(_rules_beyond_direct_entry(part, labelled=False))
+        if part in typed and not _DIRECT_ENTRY.search(part) else _without_direct_entry(part)
+        for part in note.split(" | ")
+    ]
+    return " | ".join(filter(None, parts)) or None
+
+
+def _exception_source_out(row: dict) -> dict:
+    """Where a university note was read: its web page, or the file in words.
+
+    The rest of a stored label is this project's own file names and row numbers.
+    """
+    file = _clean_text(row.get("source_file"))
+    if file and re.search(r"[\\/]|\.(?:json|txt|csv)\b", file, re.I):
+        file = None
+    links = dict.fromkeys(re.findall(r"https://[^\s|]+", str(row.get("source_label") or "")))
+    label = " | ".join(links) or (
+        _brochure_page({"sourceFile": file}) if file and file.lower().endswith(".pdf") else file
+    )
+    return {"sourceFile": file, "sourceLabel": label}
+
+
+def _same_wording(text: Any) -> str:
+    """A rule's words without spacing, punctuation, "and" or a repeated "(5)".
+
+    The brochure's table text often has lost spaces ("Physicsand Chemistry").
+    """
+    return re.sub(r"[\W_]+|and", "", re.sub(r"\(\s*\d+\s*\)", "", str(text or "").lower()))
+
+
+def _wording_place(row: dict) -> dict:
+    """The volume of the brochure where a row's wording stands, and the page if it is one page.
+
+    The programme can be listed on a later page than the wording it shares
+    (``inherited_from``), and the wording can be joined from more than one page
+    (``continuation_sources``).
+    """
+    origin = row.get("inherited_from") or {}
+    inherited = str(row.get("source_status") or "").lower() == "inherited_shared"
+    place = origin if inherited and origin else row
+    page = None if inherited and not origin else place.get("pdf_page")
+    here = (place.get("source_file"), page)
+    if any((part.get("source_file"), part.get("pdf_page")) != here for part in row.get("continuation_sources") or []):
+        page = None
+    return {
+        "sourceFile": place.get("source_file") or row.get("source_file"),
+        "page": page,
+        "tableRow": place.get("table_row") if page else None,
+    }
+
+
+def _source_evidence_out(rows: list[dict], shown: dict[str, Any]) -> list[dict]:
+    """Return source locations as evidence, never as eligibility rules.
+
+    ``shown`` is the text on display for each layer. Only a row with that wording
+    gets a label, and such rows come first, so a label never names another rule.
+    """
     out = []
     for row in rows:
+        place = _wording_place(row)
+        wording = _same_wording(row.get("requirement_text"))
+        supplies = bool(wording) and wording == _same_wording(shown.get(row.get("layer")))
         out.append({
             "layer": row.get("layer"),
-            "sourceFile": row.get("source_file"),
-            "page": row.get("pdf_page"),
-            "tableRow": row.get("table_row"),
+            **place,
             "sourceStatus": row.get("source_status"),
             "resolution": row.get("resolution"),
-            "text": row.get("requirement_text") or row.get("course_cell") or row.get("waiver_cell"),
-            "sourceLabel": row.get("source_label"),
+            "text": row.get("requirement_text") or row.get("course_cell") or _without_direct_entry(row.get("waiver_cell")),
+            "sourceLabel": _brochure_page(place) if supplies else None,
         })
-    return out
+    return sorted(out, key=lambda item: (not item["sourceLabel"], bool(item["sourceLabel"]) and not item["page"]))
 
 
 def _offering_requirement_status(
@@ -1399,7 +1580,8 @@ def _jamb_requirements_out(svc: Any, jamb_programme_id: str, *, strict: bool = F
                 svc.table("jamb_programme_requirement_sources")
                 .select(
                     "layer, source_file, pdf_page, table_row, source_status, "
-                    "resolution, requirement_text, course_cell, waiver_cell, source_label"
+                    "resolution, requirement_text, course_cell, waiver_cell, "
+                    "inherited_from, continuation_sources"
                 )
                 .eq("jamb_programme_id", jamb_programme_id)
                 .order("layer")
@@ -1432,7 +1614,9 @@ def _jamb_requirements_out(svc: Any, jamb_programme_id: str, *, strict: bool = F
             "variesByInstitution": r.get("parse_status") == "needs_review",
             "requirementStatus": requirement_status,
             "parsedAt": r.get("parsed_at"),
-            "sourceEvidence": _source_evidence_out(source_rows),
+            "sourceEvidence": _source_evidence_out(source_rows, {
+                "utme": r.get("utme_subjects"), "olevel": r.get("olevel_requirement"),
+            }),
         }
     return {
         "utmeSubjects": None,
@@ -2118,7 +2302,7 @@ async def get_school_programmes(
     try:
         query_text = (q or "").strip().lower()
         faculty_text = (faculty or "").strip()
-        cache_key = f"student:school-programmes:{school_id}:{faculty_text.lower()}:{query_text}"
+        cache_key = f"student:school-programmes:v2:{school_id}:{faculty_text.lower()}:{query_text}"
         cached = get_json(cache_key)
         if isinstance(cached, list):
             return ResponseModel(data=_real(cached))
@@ -2549,7 +2733,7 @@ def _match_verified_school_subject_options(
                 "matchedSubjects": result.get("matchedSubjects") or [],
                 "missingSubjects": [],
                 "minimumRequired": int(option.get("min_required") or 0),
-                "requirementText": option.get("source_text"),
+                "requirementText": _without_direct_entry(option.get("source_text")),
                 "matchBasis": "university_specific",
                 "universityMatchSchoolId": school_key,
                 "universityRequirementScope": option.get("rule_scope"),
@@ -2715,8 +2899,7 @@ def _attach_school_details(
                 {
                     "examType": row.get("exam_type"),
                     "text": row.get("requirement_text"),
-                    "sourceFile": row.get("source_file"),
-                    "sourceLabel": row.get("source_label"),
+                    **_exception_source_out(row),
                     "parseStatus": row.get("parse_status") or "needs_review",
                 }
             )
@@ -2751,7 +2934,9 @@ def _attach_school_details(
         override = overrides.get((sid, jid)) or {}
         item["universityUtmeSubjects"] = override.get("utme_subjects")
         item["universityOlevelRequirement"] = override.get("olevel_requirement")
-        item["universityNote"] = override.get("remarks")
+        item["universityNote"] = _university_note_out(
+            override.get("remarks"), exceptions_by_pair.get((sid, jid), []),
+        )
         # Direct Entry evidence remains stored for a future polytechnic route,
         # but is not exposed through current university/student responses.
         exception_rows = [
@@ -2762,7 +2947,11 @@ def _attach_school_details(
             option for option in local_options_by_pair.get((sid, jid), [])
             if option.get("exam_type") != "direct_entry"
         ]
-        item["universityRequirementExceptions"] = exception_rows
+        # The status below still counts every note; only the wording is left out.
+        item["universityRequirementExceptions"] = [
+            {**row, "text": text} for row in exception_rows
+            if (text := _without_direct_entry(row.get("text")))
+        ]
         local_status = "none"
         if any(row.get("parseStatus") == "needs_review" for row in exception_rows):
             local_status = "needs_confirmation"
@@ -2785,9 +2974,9 @@ def _attach_school_details(
             {
                 "examType": option.get("exam_type"),
                 "scope": option.get("rule_scope"),
-                "text": option.get("source_text"),
+                "text": _without_direct_entry(option.get("source_text")),
                 "minimumRequired": option.get("min_required"),
-                "conditionText": option.get("condition_text"),
+                "conditionText": _without_direct_entry(option.get("condition_text")),
                 "subjectPool": list(dict.fromkeys(
                     str((row.get("subject_catalog") or {}).get("name"))
                     for row in local_items_by_option.get(str(option.get("id")), [])
@@ -3963,12 +4152,15 @@ def _uuid_or_none(value: str) -> Optional[str]:
         return None
 
 
-def _brochure_page(evidence: dict) -> Optional[str]:
-    """Where a rule was read, in words: "JAMB brochure, Sciences, page 228"."""
-    file = re.sub(r"\.pdf$", "", str(evidence.get("sourceFile") or ""), flags=re.I).replace(" _ ", " and ").strip()
+def _brochure_page(place: dict) -> Optional[str]:
+    """Where a rule was read, in words: "JAMB brochure, Sciences, page 228 of the file".
+
+    A recorded page counts the pages of the volume's file. The printed number differs.
+    """
+    file = re.sub(r"\.pdf$", "", str(place.get("sourceFile") or ""), flags=re.I).replace(" _ ", " and ").strip()
     if not file:
         return None
-    return f"JAMB brochure, {file}" + (f", page {evidence['page']}" if evidence.get("page") else "")
+    return f"JAMB brochure, {file}" + (f", page {place['page']} of the file" if place.get("page") else "")
 
 
 async def _olevel_matches(
@@ -4017,7 +4209,7 @@ async def _compare_programmes(ids: list[str], classes: list[dict]) -> list[dict]
         record = await run_in_threadpool(_jamb_requirements_out, svc, pid, strict=True)
         evidence = [e for e in record["sourceEvidence"] if e.get("layer") == "olevel"]
         entry["requirementStatus"] = record["requirementStatus"]
-        entry["sourceLabel"] = next(filter(None, map(_brochure_page, evidence)), None)
+        entry["sourceLabel"] = next((e["sourceLabel"] for e in evidence if e["sourceLabel"]), None)
         entry["recordedOn"] = str(record["parsedAt"])[:10] if record["parsedAt"] else None
         if record["requirementStatus"] != "complete" or record["variesByInstitution"]:
             entry["reason"] = "not_verified"

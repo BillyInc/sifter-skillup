@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { careerData } from "@/lib/careerData";
 import { formatCareerLabel } from "@/lib/careerLabels";
+import { programmeOwnName } from "@/lib/programmeIdentity";
 import { savedItemMeta } from "@/screens/myworld/entityMeta";
 import type { SavedEntityType } from "@/types/career";
 
@@ -53,7 +54,7 @@ export async function lookupSavedName({ entityType, entityId }: NameableSavedIte
       const jamb = (await careerData.getJambProgramme(entityId)).data?.jambName;
       if (jamb) return jamb;
       const programme = (await careerData.getProgrammeForStudent(entityId)).data;
-      return programme?.studentName || programme?.name || null;
+      return programme?.name ? programmeOwnName(programme) : programme?.studentName || null;
     }
     if (entityType === "subgroup") {
       const area = (await careerData.getSubgroupV2ForStudent(entityId)).data?.subgroups.find((entry) => entry.id === entityId);

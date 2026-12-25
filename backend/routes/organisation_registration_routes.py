@@ -14,6 +14,7 @@ from auth import Auth
 from logger import log
 from models import ResponseModel
 from services.organisation_status import REGISTRATION_NOT_CHECKED, registration_hold
+from university_names import typed_row, unlisted_message
 
 router = APIRouter(prefix="/api/institutions", tags=["institutions"])
 
@@ -43,6 +44,8 @@ def _claimed_school(claim: "ir.VerificationClaim") -> Optional[str]:
         schools = ir._svc().table("schools").select("*").eq(
             "institution_type", ir._normal_org_type(claim.organization_type)
         )
+    if unlisted_message(typed_row(claim.organization_name, ir._normal_org_type(claim.organization_type))):
+        return None  # the claim does not match such a name to a listed row either
     address = (claim.address or "").strip().casefold()
     named = schools.ilike("name", (claim.organization_name or "").strip()).limit(50).execute().data or []
     return next((row["id"] for row in named if (row.get("address") or "").strip().casefold() == address), None)

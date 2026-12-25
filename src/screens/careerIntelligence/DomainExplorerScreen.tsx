@@ -11,7 +11,7 @@
  * screen is a literal: the header used to claim "168 domains across 37
  * clusters" while getDomainClusters was a stub and the grid was empty.
  */
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   View,
   Text,
@@ -49,6 +49,9 @@ import CareerDisclaimer from "@/components/careerIntelligence/CareerDisclaimer";
 import { useAuth } from "@/hooks/useAuth";
 
 type FilterKey = "all" | "elite" | string;
+
+const countDomains = (groups: DomainClusterGroup[] | null | undefined) =>
+  (groups ?? []).reduce((n, g) => n + g.domains.length, 0);
 
 // ─── Cluster identity map (from shared source) ─────────────
 
@@ -101,7 +104,7 @@ export function DomainExplorerScreen({ intent = "explore" }: { intent?: "explore
    */
   const counts = useMemo(() => {
     if (!state.data) return "";
-    const domains = state.data.reduce((n, g) => n + g.domains.length, 0);
+    const domains = countDomains(state.data);
     if (!domains) return "";
     return `${domains} domain${domains === 1 ? "" : "s"} across ${
       state.data.length
@@ -152,6 +155,26 @@ export function DomainExplorerScreen({ intent = "explore" }: { intent?: "explore
 
     return { ...state, data };
   }, [state, filter, activeFilter]);
+
+  const narrowed = activeFilter !== "all" || filter.trim() !== "";
+  const countLine = narrowed && counts
+    ? `Showing ${countDomains(filtered.data)} of ${countDomains(state.data)} domains.`
+    : counts;
+
+  // The row of fields is wider than the page: bring the chosen one into view,
+  // and leave the row alone when it already is.
+  const chipRow = useRef<ScrollView>(null);
+  const chipAt = useRef<Record<string, { x: number; width: number }>>({});
+  const rowX = useRef(0);
+  const rowWidth = useRef(0);
+  const showChosenChip = useCallback(() => {
+    const chip = chipAt.current[activeFilter];
+    if (!chip || !rowWidth.current) return;
+    const hiddenRight = chip.x + chip.width - (rowX.current + rowWidth.current);
+    if (chip.x < rowX.current) chipRow.current?.scrollTo({ x: Math.max(0, chip.x - Spacing.lg), animated: false });
+    else if (hiddenRight > 0) chipRow.current?.scrollTo({ x: Math.min(chip.x, rowX.current + hiddenRight + Spacing.lg), animated: false });
+  }, [activeFilter]);
+  useEffect(() => showChosenChip(), [showChosenChip]);
 
   const clusterColWidth: DimensionValue = (resp.isDesktop ? "48%" : "100%") as DimensionValue;
 
@@ -206,7 +229,7 @@ export function DomainExplorerScreen({ intent = "explore" }: { intent?: "explore
           { color: colors.textRole.secondary },
         ]}
       >
-        {intent === "build" ? "Choose a domain to explore projects, services and ventures that could grow from its work." : "Explore the domains, skills and roles inside each field."} {counts}
+        {intent === "build" ? "Choose a domain to explore projects, services and ventures that could grow from its work." : "Explore the domains, skills and roles inside each field."} {countLine}
       </Text>
 
       {intent === "build" ? <TypeSurfacePrompt surface="build" /> : null}
@@ -219,31 +242,32 @@ export function DomainExplorerScreen({ intent = "explore" }: { intent?: "explore
       />
 
       <ScrollView
+        ref={chipRow}
+        testID="field-chips"
         horizontal
+        onScroll={(event) => { rowX.current = event.nativeEvent.contentOffset.x; }}
+        scrollEventThrottle={16}
+        onLayout={(event) => { rowWidth.current = event.nativeEvent.layout.width; showChosenChip(); }}
         showsHorizontalScrollIndicator={false}
         style={hScroll}
         contentContainerStyle={styles.chipRow}
         keyboardShouldPersistTaps="handled"
       >
-        <FilterChip
-          label="All"
-          active={activeFilter === "all"}
-          onPress={() => setActiveFilter("all")}
-        />
-        {hasElite ? (
-          <FilterChip
-            label="Elite"
-            active={activeFilter === "elite"}
-            onPress={() => setActiveFilter("elite")}
-          />
-        ) : null}
-        {clusterKeys.map((key) => (
-          <FilterChip
+        {["all", ...(hasElite ? ["elite"] : []), ...clusterKeys].map((key) => (
+          <View
             key={key}
-            label={key}
-            active={activeFilter === key}
-            onPress={() => setActiveFilter(key)}
-          />
+            testID={`field-chip-${key}`}
+            onLayout={(event) => {
+              chipAt.current[key] = event.nativeEvent.layout;
+              if (key === activeFilter) showChosenChip();
+            }}
+          >
+            <FilterChip
+              label={key === "all" ? "All" : key === "elite" ? "Elite" : key}
+              active={activeFilter === key}
+              onPress={() => setActiveFilter(key)}
+            />
+          </View>
         ))}
       </ScrollView>
 

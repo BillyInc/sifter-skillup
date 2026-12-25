@@ -1,5 +1,6 @@
 /** Home points to a pending request and never answers it, claims there is none, or shows someone else's. */
 import React from "react";
+import { AccessibilityInfo, Platform } from "react-native";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 
 jest.mock("expo-secure-store", () => require("@/lib/testing/staleTabHarness").secureStoreMock);
@@ -24,7 +25,7 @@ jest.mock("@/lib/provisioningData", () => ({
 
 import { ThemeProvider } from "@/theme";
 import { jwt, resetHarness } from "@/lib/testing/staleTabHarness";
-import { MY_SCHOOL_HREF, REQUEST_CHECK_FAILED, SchoolRequestNotice } from "./SchoolRequestNotice";
+import { MY_SCHOOL_HREF, REQUEST_CHECK_FAILED, REQUEST_CHECK_RUNNING, SchoolRequestNotice } from "./SchoolRequestNotice";
 
 const request = (over = {}) => ({ id: "r1", schoolId: "s1", schoolName: "Hill College", scope: "progress", status: "pending", ...over });
 const view = (userId = "u1") => <ThemeProvider><SchoolRequestNotice key={userId} userId={userId} /></ThemeProvider>;
@@ -42,6 +43,7 @@ it("names the school, says where to answer, and answers nothing itself", async (
   mockList.mockResolvedValue([request()]);
   await show();
   expect(screen.getByText("Hill College has sent you a permission request.")).toBeTruthy();
+  expect(screen.getByText("You can read it and choose your answer in My School.")).toBeTruthy();
   expect(screen.getAllByRole("button")).toHaveLength(1);
   fireEvent.press(screen.getByRole("button", { name: "Open My School" }));
   expect(mockPush).toHaveBeenCalledWith(MY_SCHOOL_HREF);
@@ -58,6 +60,7 @@ it("counts several, and copes with a school that has no name", async () => {
   mockList.mockResolvedValue([request(), request({ id: "r2", schoolId: "s2" })]);
   const first = await show();
   expect(screen.getByText("You have 2 school permission requests.")).toBeTruthy();
+  expect(screen.getByText("You can read them and choose your answers in My School.")).toBeTruthy();
   first.unmount();
   mockList.mockResolvedValue([request({ schoolName: null })]);
   await show();
@@ -109,6 +112,41 @@ it("says when the check failed, and can look again", async () => {
   fireEvent.press(screen.getByRole("button", { name: "Try again" }));
   await flush();
   expect(screen.getByText("Hill College has sent you a permission request.")).toBeTruthy();
+});
+
+it("shows and announces that it is checking again, once, and that it failed again", async () => {
+  const announce = jest.spyOn(AccessibilityInfo, "announceForAccessibility").mockImplementation(() => undefined);
+  expect(Platform.OS).toBe("ios");
+  mockList.mockRejectedValueOnce(new Error("offline"));
+  await show();
+  let fail: (e: Error) => void = () => undefined;
+  mockList.mockReturnValue(new Promise((_, r) => { fail = r; }));
+  const button = () => screen.getByRole("button");
+  expect(button().props.accessibilityState).toMatchObject({ busy: false });
+  fireEvent.press(button());
+  const line = screen.getByText(REQUEST_CHECK_RUNNING);
+  expect(line.props).toMatchObject({ role: "status", "aria-live": "polite", accessibilityLiveRegion: "polite" });
+  expect(screen.queryByText(REQUEST_CHECK_FAILED)).toBeNull();
+  expect(screen.getByText("Trying again…")).toBeTruthy();
+  expect(button().props.accessibilityState).toMatchObject({ busy: true });
+  fireEvent.press(button());
+  expect(mockList).toHaveBeenCalledTimes(2);
+  await act(async () => fail(new Error("offline")));
+  expect(screen.getByText(REQUEST_CHECK_FAILED)).toBeTruthy();
+  expect(screen.getByText("Try again")).toBeTruthy();
+  expect(announce.mock.calls.map(([text]) => text)).toEqual([REQUEST_CHECK_FAILED, REQUEST_CHECK_RUNNING, REQUEST_CHECK_FAILED]);
+  announce.mockRestore();
+});
+
+it("a check left running does not look busy on return", async () => {
+  mockList.mockRejectedValueOnce(new Error("offline"));
+  await show();
+  mockList.mockReturnValueOnce(new Promise(() => undefined));
+  fireEvent.press(screen.getByRole("button"));
+  mockList.mockRejectedValue(new Error("offline"));
+  act(() => { mockLeave(); mockReturn(); });
+  await flush();
+  expect(screen.getByText("Try again")).toBeTruthy();
 });
 
 it("a slow older check does not replace a newer one", async () => {

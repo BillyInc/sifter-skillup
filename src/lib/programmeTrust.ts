@@ -6,6 +6,7 @@
  * timestamp. Nothing here invents a date or a source URL.
  */
 import type { JambProgrammeRequirements, JambProgrammeSchool } from "./careerData";
+import { sanitizeRequirementText } from "./sanitizeRequirementText";
 import { studentSafeUrl } from "./studentCareerBoundary";
 
 export type TrustStatus = "verified" | "needs_confirmation" | "not_available";
@@ -13,8 +14,10 @@ export type TrustStatus = "verified" | "needs_confirmation" | "not_available";
 export interface ProgrammeTrust {
   status: TrustStatus;
   statusLabel: "Verified" | "Needs confirmation" | "Not available";
-  /** Source recorded on the payload (label, else file name). */
+  /** Where the general subjects on display were read. Absent when the payload names no source for them. */
   sourceLabel?: string;
+  /** Which of the two general texts the source is for, when it is only one of them. */
+  sourceNote?: string;
   /** Formatted date from the payload's parse timestamp, when present. */
   recordedOn?: string;
   /** https URL carried by the payload's source evidence, when present. */
@@ -32,6 +35,25 @@ function formatDate(value?: string | null): string | undefined {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return undefined;
   return date.toISOString().slice(0, 10);
+}
+
+const UTME = "general UTME subjects";
+const OLEVEL = "general O-level requirements";
+
+/**
+ * The server labels a source row only when the row holds the text on display.
+ * A label that covers one of the two general texts says which one.
+ */
+function shownSource(requirements?: JambProgrammeRequirements | null): Pick<ProgrammeTrust, "sourceLabel" | "sourceNote"> {
+  const labelFor = (layer: string, text?: string | null) =>
+    sanitizeRequirementText(text ?? null).displayable
+      ? requirements?.sourceEvidence?.find((row) => row.layer === layer && row.sourceLabel)?.sourceLabel ?? undefined
+      : undefined;
+  const utme = labelFor("utme", requirements?.utmeSubjects);
+  const olevel = labelFor("olevel", requirements?.olevelRequirement);
+  if (utme === olevel) return { sourceLabel: utme };
+  if (utme && olevel) return { sourceLabel: `${utme} (${UTME}); ${olevel} (${OLEVEL})` };
+  return { sourceLabel: utme ?? olevel, sourceNote: `This source is only for the ${utme ? UTME : OLEVEL}.` };
 }
 
 export function programmeTrust(
@@ -52,7 +74,6 @@ export function programmeTrust(
   else if (statuses.includes("complete")) status = "verified";
   else status = "not_available";
 
-  const first = evidence.find((row) => row.sourceLabel || row.sourceFile);
   const urlRow = evidence
     .map((row) => studentSafeUrl((row as { sourceUrl?: string | null }).sourceUrl))
     .find(Boolean);
@@ -60,7 +81,7 @@ export function programmeTrust(
   return {
     status,
     statusLabel: LABEL[status],
-    sourceLabel: first?.sourceLabel || first?.sourceFile || undefined,
+    ...shownSource(requirements),
     recordedOn: formatDate(requirements?.parsedAt),
     officialSourceUrl: urlRow,
   };
