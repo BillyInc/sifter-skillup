@@ -493,14 +493,15 @@ describe("the account does not say whether a note arrived", () => {
     expect(onAccount()).toEqual(["mine", "changed"]);
   });
 
-  it("the press is answered without waiting for the rest of the queue", async () => {
+  it("after a look that asks for a new sign-in, other notes are not looked for in vain", async () => {
     const tab = await openTab();
-    const saving = tab.save("mine");
-    await settle();
-    void tab.save("other", "p-2");
-    await posts[0].reply(503);
-    expect(posts).toHaveLength(2); // the other one is still on its way
-    expect(await saving).toBe("pending");
+    online = false;
+    for (const on of ["p-1", "p-2"]) await tab.save("note", on);
+    online = true;
+    noList = () => reply(401, {});
+    lookUps = 0;
+    await tab.cache.flushQueue();
+    expect([lookUps, posts.length]).toEqual([1, 0]);
   });
 
   it.each([401, 403])("a look that is answered with %s asks for a new sign-in, and sends nothing", async (status) => {
@@ -629,6 +630,34 @@ describe("a change that fails does not hold up a note on another item", () => {
     expect(await saving).toBe(answer);
   });
 
+  /** What a save answers while something else is still on its way. */
+  const already = (saving: Promise<string>) => Promise.race([saving, settle().then(() => "no answer yet")]);
+
+  it.each([408, 503])("a press that ends with %s is answered at once, while a change behind it is slow", async (status) => {
+    const tab = await openTab();
+    await tab.cache.queueWrite(removal);
+    const saving = tab.save("mine");
+    await settle();
+    await posts[0].reply(status);
+    expect(paths()).toEqual(["notes", "plans"]);
+    expect(await already(saving)).toBe("pending");
+  });
+
+  it("so is one whose text was replaced before its turn", async () => {
+    const tab = await openTab();
+    online = false;
+    await tab.save("first", "p-0");
+    await tab.cache.queueWrite(removal);
+    online = true;
+    const older = tab.save("older");
+    await settle();
+    void tab.save("newer");
+    await settle();
+    await posts[0].answer();
+    expect(paths()).toEqual(["notes", "plans"]);
+    expect(await already(older)).toBe("pending");
+  });
+
   it("two notes without an answer mean the connection: the others wait", async () => {
     const tab = await openTab();
     online = false;
@@ -697,6 +726,20 @@ describe("a change in My World while a note on that item still waits", () => {
     expect(await tab.shows()).toBe("waiting");
   });
 
+  it("a text saved on the item's page after the edit was pressed does not stop the edit", async () => {
+    rows = [{ id: "n-1", on: "p-1", body: "old" }];
+    const tab = await opened();
+    await waits(tab, "waiting");
+    const editing = tab.data.careerData.updateNote("n-1", "edited");
+    await settle();
+    const saving = tab.save("newest");
+    await settle();
+    atOnce = true;
+    await posts[0].reply(503);
+    expect((await editing).status).toBe("real");
+    expect(await saving).toBe("real");
+  });
+
   it.each(["edited", "deleted"])("one that did arrive does not come back after its note is %s", async (change) => {
     const tab = await openTab();
     const saving = tab.save("mine");
@@ -727,6 +770,10 @@ describe("a change in My World while a note on that item still waits", () => {
     await settle();
     await posts[1].reply(500);
     expect((await editing).status).toBe("coming_soon");
+    const again = tab.data.careerData.updateNote("n-1", "edited");
+    await settle();
+    await posts[2].reply(200, { success: true, data: { status: "coming_soon", data: null } });
+    expect((await again).status).toBe("coming_soon");
     expect(await tab.shows()).toBe("mine");
     expect((await tab.data.careerData.deleteNote("n-0")).status).toBe("real");
     expect(onAccount()).toEqual(["mine"]);

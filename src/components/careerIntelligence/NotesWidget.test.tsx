@@ -218,6 +218,17 @@ describe("NotesWidget", () => {
       expect(screen.getByText("Note saved to your account.")).toBeTruthy();
     });
 
+    it("neither does one that began before the learner sent it by hand", async () => {
+      await saveOffline();
+      const look = deferred<unknown>();
+      mockQueuedNote.mockReturnValueOnce(look.promise);
+      await finishFlush();
+      mockUpsertNote.mockResolvedValue({ status: "real", data: null });
+      await save(/Send now/);
+      await act(async () => { look.resolve({ id: "w1", body: "Offline" }); });
+      expect(screen.getByText("Note saved to your account.")).toBeTruthy();
+    });
+
     it("hears at once that another tab sent it", async () => {
       await saveOffline();
       mockQueuedNote.mockResolvedValue(null);
