@@ -163,3 +163,14 @@ def test_a_students_direction_is_saved(monkeypatch, student):
     else:
         assert asyncio.run(save).data["guidance_complete"] is True
         assert server.tables["users"] == [{"id": "u1", "chosen_direction": {"programme_id": "p1"}}, {"id": "u2"}]
+
+
+@pytest.mark.parametrize("stored", [{"programme_id": 'p"1, é'}, {"domain_key": "d", "programme_id": 'p"1, é'}])
+def test_only_the_removed_programmes_own_direction_is_cleared(monkeypatch, stored):
+    server = Server(users=[{"id": "u1", "chosen_direction": stored}, {"id": "u2", "chosen_direction": stored}])
+    monkeypatch.setattr(pr, "_users", lambda: server.client.table("users"))
+    pr._clear_direction_of_removed_programme("u1", {"programme": {"id": 'p"1, é'}}, {})
+    assert server.tables["users"] == [
+        {"id": "u1", "chosen_direction": None if len(stored) == 1 else stored},
+        {"id": "u2", "chosen_direction": stored},
+    ]
