@@ -686,5 +686,15 @@
     "file": "backend/services/report_gen.py",
     "contains": "printable_requirement(label, value)",
     "why": "contents-page text is not printed as a programme's subjects"
+  },
+  {
+    "file": "src/lib/careerCache.ts",
+    "contains": "if (arrived === null) {",
+    "why": "#495: a note that may have arrived is not sent again while the account's list cannot be read"
+  },
+  {
+    "file": "src/lib/careerData.ts",
+    "contains": "if (entityId) rememberNoteSave(",
+    "why": "#495: a save of an item's note is known after leaving the page, so an older one cannot follow a newer one"
   }
 ]
