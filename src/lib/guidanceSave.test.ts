@@ -9,7 +9,9 @@ jest.mock("./onboardingDraft", () => {
   const actual = jest.requireActual("./onboardingDraft");
   return { ...actual, checkedWriteHeaders: async (id: string) => { if (id !== mockToken) throw new actual.SessionChangedError(); return { Authorization: `Bearer ${id}` }; } };
 });
-jest.mock("./careerData", () => ({ careerData: { getGuidancePath: (...a: unknown[]) => mockRead(...a), saveGuidancePath: (...a: unknown[]) => mockSave(...a) } }));
+jest.mock("./careerData", () => ({ careerData: { getGuidancePath: (...a: unknown[]) => mockRead(...a), saveGuidancePath: (...a: unknown[]) => mockSave(...a), getProgrammeForStudent: (id: string) => mockProgrammes(id), getJambProgramme: (id: string) => mockJamb(id) } }));
+const mockProgrammes = jest.fn();
+const mockJamb = jest.fn();
 const mockAdmin = { getGuidancePath: jest.fn(), saveGuidancePath: jest.fn() };
 jest.mock("./provisioningData", () => ({ provisioningData: { getGuidancePath: (...a: unknown[]) => mockAdmin.getGuidancePath(...a), saveGuidancePath: (...a: unknown[]) => mockAdmin.saveGuidancePath(...a) } }));
 
@@ -17,7 +19,7 @@ let mockHere: string | null = null;
 jest.mock("./careerCache", () => ({ ...jest.requireActual("./careerCache"), careerAccount: () => (mockHere ? { userId: mockHere } : null) }));
 
 import { ApiError } from "./errors";
-import { changeGuidancePath, clearedNotice, forProgramme, markKept, newSnapshotId, sameChoices, sameProgramme, versionToReplace, withPageChanges, type GuidancePath } from "./guidanceSave";
+import { changeGuidancePath, clearedNotice, forProgramme, lookUpProgrammeName, markKept, newSnapshotId, sameChoices, sameProgramme, versionToReplace, withPageChanges, type GuidancePath } from "./guidanceSave";
 import { SessionChangedError } from "./onboardingDraft";
 
 const law = { id: "law", name: "Law" };
@@ -36,6 +38,25 @@ beforeEach(() => {
   mockAdmin.saveGuidancePath.mockReset().mockImplementation(async (_id, path, _headers, onto) => {
     if (!mockRow.save(path, onto)) throw new ApiError("Changed", 409);
     return mockRow.read();
+  });
+});
+
+describe("lookUpProgrammeName", () => {
+  it.each([
+    ["its own name, not the first JAMB name linked to it", { name: "Law", studentName: "Civil Law", studentNames: ["Civil Law", "Islamic Law"] }, "Law"],
+    ["its own name in JAMB's spelling", { name: "MASS COMMUNICATION — P12, P13", studentName: "Mass Communication" }, "Mass Communication"],
+    ["the student name when it has no other", { name: "", studentName: "Law" }, "Law"],
+    ["nothing when it was not read", null, undefined],
+  ])("gives a curriculum programme %s", async (_what, data, name) => {
+    mockProgrammes.mockResolvedValue({ status: data ? "real" : "error", data });
+    expect(await lookUpProgrammeName("prog")).toBe(name);
+  });
+
+  it("gives the JAMB programme's name when the learner is in one", async () => {
+    mockJamb.mockResolvedValue({ status: "real", data: { studentName: "Civil Law", jambName: "CIVIL LAW" } });
+    mockProgrammes.mockReset().mockRejectedValue(new Error("offline"));
+    expect(await lookUpProgrammeName("prog", "jamb")).toBe("Civil Law");
+    expect(await lookUpProgrammeName("prog")).toBeUndefined();
   });
 });
 
