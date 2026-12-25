@@ -62,8 +62,12 @@ import { CompassFonts, FontSize, Radius, Spacing, useTheme, type ColorPalette } 
 import { useResponsive } from "@/hooks/useResponsive";
 import { GuidedLearningTray, type D078TrayContext, type GuidedLearningTrayMode } from "@/components/careerIntelligence/GuidedLearningTray";
 import { useDetailViewportOverlay } from "@/components/careerIntelligence/DetailScrollContext";
-import { usePersistentLearningPlanDock } from "@/components/careerIntelligence/PersistentLearningPlanDock";
+import { PROGRAMME_PLAN, usePersistentLearningPlanDock } from "@/components/careerIntelligence/PersistentLearningPlanDock";
 import { buildLearningPlanStackSet } from "@/lib/guidedLearningPlan";
+import { useUniversityComparison } from "@/lib/universityComparison";
+import { useStoredPlanRows } from "@/lib/storedPlanRows";
+import { currentRouteRows, type RouteRow } from "@/lib/currentRoute";
+import { CHOOSE_UNIVERSITY, OPENING_SAVES_NOTHING, replacedProgramme, UniversityChoice } from "./UniversityChoice";
 
 export interface ProgrammeDetailRefinedScreenProps {
   programmeId: string;
@@ -320,7 +324,7 @@ export default function ProgrammeDetailRefinedScreen(props: ProgrammeDetailRefin
 function ProgrammePage({ programmeId, jambProgrammeId: routeJambProgrammeId, initialSchoolId, userType, guidanceStudentId, guidanceTarget, guidanceEntry, viewOnly, journeyMode }: ProgrammeDetailRefinedScreenProps) {
   const router = useRouter();
   const persistentDock = usePersistentLearningPlanDock();
-  const routeParams = useLocalSearchParams<{ focus?: string | string[]; guidance_target?: string | string[]; guidance_entry?: string | string[]; view_only?: string | string[]; journey_mode?: string | string[]; resume?: string | string[]; user_type?: string | string[]; class_name?: string | string[]; stream?: string | string[]; olevel_subjects?: string | string[]; subjects?: string | string[]; university_match_ids?: string | string[]; university_match_filter?: string | string[]; subject_match_basis?: string | string[] }>();
+  const routeParams = useLocalSearchParams<{ focus?: string | string[]; guidance_target?: string | string[]; guidance_entry?: string | string[]; view_only?: string | string[]; journey_mode?: string | string[]; resume?: string | string[]; user_type?: string | string[]; class_name?: string | string[]; stream?: string | string[]; olevel_subjects?: string | string[]; subjects?: string | string[]; university_match_ids?: string | string[]; university_match_filter?: string | string[]; subject_match_basis?: string | string[]; opened_from?: string | string[] }>();
   const routeUserType = Array.isArray(routeParams.user_type) ? routeParams.user_type[0] : routeParams.user_type;
   const exploreNav = useExploreNav();
   const { user } = useAuth();
@@ -358,6 +362,7 @@ function ProgrammePage({ programmeId, jambProgrammeId: routeJambProgrammeId, ini
   const isViewOnly = Boolean(viewOnly || routeViewOnly);
   const activeJourneyMode = journeyMode || (Array.isArray(routeParams.journey_mode) ? routeParams.journey_mode[0] : routeParams.journey_mode) || "";
   const activeGuidanceEntry = guidanceEntry || (Array.isArray(routeParams.guidance_entry) ? routeParams.guidance_entry[0] : routeParams.guidance_entry) || undefined;
+  const openedFrom = Array.isArray(routeParams.opened_from) ? routeParams.opened_from[0] : routeParams.opened_from;
   const activeResumeStage = Array.isArray(routeParams.resume) ? routeParams.resume[0] : routeParams.resume;
   const subjectMatchOlevel = parseListParam(routeParams.olevel_subjects);
   const subjectMatchUtme = parseListParam(routeParams.subjects);
@@ -375,6 +380,9 @@ function ProgrammePage({ programmeId, jambProgrammeId: routeJambProgrammeId, ini
   // restored `universities_only` route state must never divert them back to a
   // university picker.
   const universitySelectionAllowed = !undergraduateContext;
+  /** Opening a university is only looking at it: SS1, SS2 and JS learners reading for themselves, and a read-only page. */
+  const lookingOnly = universitySelectionAllowed
+    && (isViewOnly || ((activeUserType === "senior_secondary" || isJsUserType(activeUserType)) && !guidanceStudentId));
   const guidedAdmissionJourney = Boolean(
     guidanceStudentId
     || (universitySelectionAllowed && !universityOptionsOnly)
@@ -407,7 +415,7 @@ function ProgrammePage({ programmeId, jambProgrammeId: routeJambProgrammeId, ini
   // Selecting a university is the active guidance choice. Comparison is a
   // separate, explicitly opted-in action and must never be pre-populated by
   // the university carried in from an earlier route.
-  const [comparisonSchoolIds, setComparisonSchoolIds] = useState<string[]>([]);
+  const [comparisonSchoolIds, toggleComparison] = useUniversityComparison([user?.id, guidanceStudentId, jambProgrammeId || programmeId].join(":"));
   const [comparisonOpen, setComparisonOpen] = useState(false);
   const [universityQuery, setUniversityQuery] = useState("");
   const [notice, setNotice] = useState<string | null>(null);
@@ -424,7 +432,9 @@ function ProgrammePage({ programmeId, jambProgrammeId: routeJambProgrammeId, ini
   const schoolSaveWaits = useWaitingSave(setNotice, heldSaveLanded);
   const [clearedNotice, setClearedNotice] = useState<string | null>(null);
   /** The last choice that was not saved. `isStored`: the plan has it after all. `at`: how many saves the plan had seen by then. */
-  const [retrySave, setRetrySave] = useState<{ run: () => void; isStored: (path: GuidancePath) => boolean; at: number } | null>(null);
+  const [retrySave, setRetrySave] = useState<{ run: () => void; isStored: (path: GuidancePath) => boolean; at: number; schoolId?: string; reason?: string } | null>(null);
+  /** The university whose button was pressed before the page had said what it takes the place of, so it was not saved. */
+  const [askAgain, setAskAgain] = useState<string | null>(null);
   /** An empty plan has no line of its own, so the page says that the change waits. */
   const removalWaits = programmePlanNotice === REMOVED_ON_DEVICE;
   const canSaveGuidance = Boolean(user && user.auth_provider !== "guest");
@@ -575,6 +585,9 @@ function ProgrammePage({ programmeId, jambProgrammeId: routeJambProgrammeId, ini
   );
   /** Whose learning plan the tick is about. Nobody's in a session that saves nothing. */
   const planOf = sessionOnlyGuidance ? undefined : guidanceStudentId ?? (canSaveGuidance ? user?.id : undefined);
+  /** An SS1 or SS2 learner puts a university in their own plan with a button on its page. A JS learner has none to choose. */
+  const canChooseUniversity = Boolean(lookingOnly && planOf) && !isViewOnly && !isJsUserType(activeUserType) && !jsReader
+    && !universityOptionsOnly && exploreNav.base !== ADMIN_EXPLORE_BASE;
   /** The ids and the name as they are known now, also for a save that began before the JAMB lookup was done. */
   const identity = useRef({ otherId, name: programmeName });
   identity.current = { otherId, name: programmeName };
@@ -644,18 +657,24 @@ function ProgrammePage({ programmeId, jambProgrammeId: routeJambProgrammeId, ini
   const selectedSchool = universitySelectionAllowed ? visibleSchools.find((school) => school.schoolId === selectedSchoolId) ?? null : null;
   // A university a JS student looks at is not theirs: it does not go into the
   // learning plan, the saved guidance (which a school can see) or the next page.
-  const traySelectedSchool = jsReader ? null : selectedSchoolId
-    ? visibleSchools.find((school) => school.schoolId === selectedSchoolId) ?? null
-    : selectedSchool;
+  // The same goes for one that an SS1 or SS2 learner looks at, until they choose it.
+  const lookedAt = selectedSchoolId ? visibleSchools.find((school) => school.schoolId === selectedSchoolId) ?? null : selectedSchool;
+  const isChosen = Boolean(lookedAt && planOf && knownPlan && hasUniversity(knownPlan, lookedAt.schoolId));
+  const traySelectedSchool = jsReader || (lookingOnly && !isChosen) ? null : lookedAt;
   // The tray ticks what the plan has: a university on this page can have left it, or never been in it.
   // Without a stored plan to ask (a guest, a session that saves nothing), it shows the one on the page.
-  const planSchool = traySelectedSchool && (!planOf || (knownPlan && hasUniversity(knownPlan, traySelectedSchool.schoolId)))
-    ? traySelectedSchool : null;
+  const planSchool = traySelectedSchool && (!planOf || isChosen) ? traySelectedSchool : null;
+  /** On the list of someone who is only looking, the university that the plan has, and not the last one opened. */
+  const markedSchoolId = lookingOnly ? (planSchoolId && listedAs(planSchoolId)) || null : selectedSchoolId;
+  // The rest of the stored plan, on whichever page of the programme this is.
+  const planRows = useStoredPlanRows(programmeSelected && inPlan() ? knownPlan : undefined)
+    .filter((row) => row.label !== "University" || !(planSchool || jsReader));
+  const planHasOther = Boolean(knownPlan && !inPlan() && currentRouteRows(knownPlan, (item) => item.entityId).length);
   const comparisonSchools = visibleSchools.filter((school) => comparisonSchoolIds.includes(school.schoolId));
   const guidanceContext: GuidanceRouteContext = {
     programmeId: activeProgrammeId,
     jambProgrammeId,
-    schoolId: jsReader ? undefined : selectedSchoolId ?? undefined,
+    schoolId: (jsReader || lookingOnly ? planSchool?.schoolId : selectedSchoolId) ?? undefined,
     userType: activeUserType,
     className: routeClassName,
     stream: routeStream,
@@ -681,17 +700,22 @@ function ProgrammePage({ programmeId, jambProgrammeId: routeJambProgrammeId, ini
     preserveHistory: true,
   });
 
+  const hasPageBehind = () => typeof (router as typeof router & { canGoBack?: () => boolean }).canGoBack === "function"
+    && (router as typeof router & { canGoBack: () => boolean }).canGoBack();
   const backToProgrammeChoices = () => {
-    const canGoBack = typeof (router as typeof router & { canGoBack?: () => boolean }).canGoBack === "function"
-      && (router as typeof router & { canGoBack: () => boolean }).canGoBack();
+    const canGoBack = hasPageBehind();
     if (universitySelectionRoute) {
       if (canGoBack) router.back();
       else exploreNav.programme(router, activeProgrammeId, { ...guidanceContext, resumeStage: "programme_preview", schoolId: undefined, replaceHistory: true });
       return;
     }
     if (activeResumeStage === "university_context") {
-      // A university was opened from the programme preview. Back should
-      // return to that preview, not strand the learner on the university list.
+      if (universitySelectionAllowed) {
+        // To the list, as the button says: the page behind this one when it was opened there.
+        if (openedFrom === "university_list" && canGoBack) router.back();
+        else exploreNav.programme(router, activeProgrammeId, { ...guidanceContext, resumeStage: "university_offerings", schoolId: undefined, replaceHistory: true });
+        return;
+      }
       exploreNav.programme(router, activeProgrammeId, { ...guidanceContext, resumeStage: "programme_preview", schoolId: undefined, replaceHistory: true });
       return;
     }
@@ -740,6 +764,7 @@ function ProgrammePage({ programmeId, jambProgrammeId: routeJambProgrammeId, ini
       ...guidanceContext,
       schoolId,
       resumeStage: "university_context",
+      openedFrom: universitySelectionRoute ? "university_list" : undefined,
       preserveHistory: true,
     });
   };
@@ -747,21 +772,33 @@ function ProgrammePage({ programmeId, jambProgrammeId: routeJambProgrammeId, ini
   /** `isStored` is asked when the plan is known again: the reply to a save can be lost after it was stored. */
   const retryOf = (run: () => void, isStored: (path: GuidancePath) => boolean) => ({ run, isStored, at: planOf ? planState(planOf).stored : 0 });
   const retrySchool = (school: JambProgrammeSchool) =>
-    retryOf(() => void selectSchool(school), (path) => hasUniversity(path, school.schoolId));
+    ({ ...retryOf(() => void selectSchool(school, true), (path) => hasUniversity(path, school.schoolId)), schoolId: school.schoolId });
 
-  const selectSchool = async (school: JambProgrammeSchool) => {
+  /** What a university chosen here takes the place of. */
+  const inPlaceOf = (path: GuidancePath | undefined, schoolId: string): string | undefined => {
+    if (!path || hasUniversity(path, schoolId)) return undefined;
+    const university = String(path.university?.name ?? "");
+    if (hasProgramme(path, idIn(path))) return university ? `Your learning plan has ${university} now, and this one takes its place.` : undefined;
+    return path.programme?.name ? replacedProgramme(path, programmeName) : undefined;
+  };
+
+  /** `chosen`: on the university's own page, with the button there or by trying again. */
+  const selectSchool = async (school: JambProgrammeSchool, chosen = false) => {
     if (!programme || savingSchool) return;
     // Looking only: this page stays the list, so Back returns to it.
-    if (jsStage) return openUniversityOverview(school.schoolId);
+    if (lookingOnly && guidedAdmissionJourney && !(chosen && canChooseUniversity)) return openUniversityOverview(school.schoolId);
     unsavedSchool = null;
     // Trying again on the university's own page stays there.
     const stays = !guidedAdmissionJourney || (activeResumeStage === "university_context" && initialSchoolId === school.schoolId);
-    const notSaved = (refused?: string) => {
+    const notSaved = (refused?: string, reason?: string) => {
       if (!stays) unsavedSchool = { userId: user?.id, studentId: guidanceStudentId, programmeId: activeProgrammeId, schoolId: school.schoolId, refused };
       else if (refused) setClearedNotice(refused);
-      else setRetrySave(retrySchool(school));
+      else setRetrySave({ ...retrySchool(school), reason });
     };
     const isLast = plan.press(null);
+    /** With the button, nothing is replaced that the page did not name before it was pressed. */
+    const named = chosen && canChooseUniversity ? inPlaceOf(knownPlan, school.schoolId) ?? "" : null;
+    setAskAgain(null);
     setSavingSchool(school.schoolId);
     setNotice(null);
     setRetrySave(null);
@@ -773,14 +810,13 @@ function ProgrammePage({ programmeId, jambProgrammeId: routeJambProgrammeId, ini
     // Inspecting an offering must not switch the student into requirements.
     // Selecting an offering returns to the programme overview first.
     setTab("overview");
-    // Early-secondary users are exploring university offerings. Do not turn
-    // opening a school card into a saved commitment or onboarding completion.
-    if (isViewOnly || ((activeUserType === "senior_secondary" || isJsUserType(activeUserType)) && !guidanceStudentId)) {
-      setNotice(`${institutionLabel(school)} is being viewed. This choice is not saved until the relevant requirements are confirmed.`);
+    if (lookingOnly && !chosen) {
+      setNotice(OPENING_SAVES_NOTHING);
       setSavingSchool(null);
-      openUniversityOverview(school.schoolId);
       return;
     }
+    /** The university the plan had for this programme until now. */
+    let before: GuidancePath["university"];
     try {
       const choice = {
         programme: { id: activeProgrammeId, name: school.studentName ?? school.jambName ?? programmeName, sourceName: school.jambName ?? programmeName },
@@ -794,38 +830,50 @@ function ProgrammePage({ programmeId, jambProgrammeId: routeJambProgrammeId, ini
         },
       };
       // Session-only guidance writes nothing.
-      const result = sessionOnlyGuidance && !guidanceStudentId ? null : await plan.save(() => changeGuidancePath({
+      const result = sessionOnlyGuidance && !guidanceStudentId ? null : await changeGuidancePath({
         userId: user?.id,
+        page: plan.page,
         studentId: guidanceStudentId,
-        edit: (stored) => ({
-          path: appendProgrammeChoice(stored, { ...choice, programme: { ...choice.programme, id: idIn(stored) } }),
-        }),
-      }));
+        edit: (stored) => {
+          const replaces = named === null ? undefined : inPlaceOf(stored, school.schoolId);
+          if (replaces && replaces !== named) {
+            plan.learn(stored);
+            return null;
+          }
+          before = hasProgramme(stored, idIn(stored)) ? stored.university : undefined;
+          return { path: appendProgrammeChoice(stored, { ...choice, programme: { ...choice.programme, id: idIn(stored) } }) };
+        },
+      });
+      if (result?.status === "cancelled") return setAskAgain(school.schoolId);
       const saved = result?.status === "saved";
-      const saveNotice = result && result.status !== "cancelled" ? result.notice : undefined;
+      const saveNotice = result?.notice;
       if (result && "cleared" in result && result.cleared) setClearedNotice(result.cleared);
-      if (result?.status === "failed" && canSaveGuidance) notSaved(isFinal(result.notice) ? result.notice : undefined);
+      if (result?.status === "failed" && canSaveGuidance) notSaved(isFinal(result.notice) ? result.notice : undefined, result.refused ? result.notice : undefined);
       if (saved || result?.status === "pending") {
         // The university is saved with its programme.
         waitsOnDevice.current = !saved;
         plan.learn(result.path);
+        invalidateGuidancePathCache();
         if (isLast()) plan.settle();
       } else if (result) {
         setProgrammePlanNotice((current) => (current === ADDING || current === UPDATING ? COULD_NOT_SAVE : current));
         plan.readAgain();
       }
       if (saved) {
-        invalidateGuidancePathCache();
-        if (traySelectedSchool?.schoolId && traySelectedSchool.schoolId !== school.schoolId) {
-          recordLearningInterest(user?.id, "selection_removed", "institution", traySelectedSchool.schoolId, institutionLabel(traySelectedSchool), {
+        // Only what the plan really had can be removed, and only what it did not have is added.
+        const beforeId = listedAs(String(before?.id ?? ""));
+        if (beforeId && beforeId !== school.schoolId) {
+          const old = schools.find((entry) => entry.schoolId === beforeId);
+          const oldName = old ? institutionLabel(old) : String(before?.name ?? "University");
+          recordLearningInterest(user?.id, "selection_removed", "institution", beforeId, oldName, {
             learner_stage: activeUserType,
             programme_id: activeProgrammeId,
-            institution_id: traySelectedSchool.schoolId,
-            selection_scope_id: `programme:${activeProgrammeId}:institution:${traySelectedSchool.schoolId}`,
-            route_label: `${programmeName} → ${institutionLabel(traySelectedSchool)}`,
+            institution_id: beforeId,
+            selection_scope_id: `programme:${activeProgrammeId}:institution:${beforeId}`,
+            route_label: `${programmeName} → ${oldName}`,
           });
         }
-        if (traySelectedSchool?.schoolId !== school.schoolId) {
+        if (beforeId !== school.schoolId) {
           recordLearningInterest(user?.id, "selection_added", "institution", school.schoolId, institutionLabel(school), {
             learner_stage: activeUserType,
             programme_id: activeProgrammeId,
@@ -839,7 +887,7 @@ function ProgrammePage({ programmeId, jambProgrammeId: routeJambProgrammeId, ini
         setNotice(exceptionText
           ? `${institutionLabel(school)}: ${exceptionText}`
           : `${institutionLabel(school)}${UNIVERSITY_SAVED}`);
-        if (stays && guidedAdmissionJourney && !result.cleared) setClearedNotice(`${institutionLabel(school)}${UNIVERSITY_SAVED}`);
+        if (stays && guidedAdmissionJourney && !canChooseUniversity && !result.cleared) setClearedNotice(`${institutionLabel(school)}${UNIVERSITY_SAVED}`);
       } else {
         setNotice(saveNotice ?? (sessionOnlyGuidance ? NOTHING_SAVED_IN_SESSION : "Create an account to save this guidance path."));
         if (result?.status === "pending" && saveNotice) schoolSaveWaits({ said: saveNotice, then: `${institutionLabel(school)}${UNIVERSITY_SAVED}` });
@@ -853,7 +901,11 @@ function ProgrammePage({ programmeId, jambProgrammeId: routeJambProgrammeId, ini
       setSavingSchool(null);
     }
     // The person may have gone on to another programme or student meanwhile.
-    if (!stays && onPage.current) openUniversityOverview(school.schoolId);
+    if (!stays && onPage.current) {
+      openUniversityOverview(school.schoolId);
+      // Back shows the list again, and not this university a second time.
+      if (universitySelectionRoute) setTab("schools");
+    }
   };
 
   useEffect(() => {
@@ -876,13 +928,14 @@ function ProgrammePage({ programmeId, jambProgrammeId: routeJambProgrammeId, ini
   };
 
   const recordProgrammeSelection = (nextSelected: boolean) => {
-    if (!nextSelected && traySelectedSchool?.schoolId) {
-      recordLearningInterest(user?.id, "selection_removed", "institution", traySelectedSchool.schoolId, institutionLabel(traySelectedSchool), {
+    // Only a university that is in the plan goes with its programme.
+    if (!nextSelected && planOf && planSchool) {
+      recordLearningInterest(user?.id, "selection_removed", "institution", planSchool.schoolId, institutionLabel(planSchool), {
         learner_stage: activeUserType,
         programme_id: activeProgrammeId,
-        institution_id: traySelectedSchool.schoolId,
-        selection_scope_id: `programme:${activeProgrammeId}:institution:${traySelectedSchool.schoolId}`,
-        route_label: `${programmeName} → ${institutionLabel(traySelectedSchool)}`,
+        institution_id: planSchool.schoolId,
+        selection_scope_id: `programme:${activeProgrammeId}:institution:${planSchool.schoolId}`,
+        route_label: `${programmeName} → ${institutionLabel(planSchool)}`,
       });
     }
     recordLearningInterest(user?.id, nextSelected ? "selection_added" : "selection_removed", "programme", activeProgrammeId, programmeName, {
@@ -936,8 +989,9 @@ function ProgrammePage({ programmeId, jambProgrammeId: routeJambProgrammeId, ini
     }
     void (async () => {
       try {
-        const result = await plan.save(() => changeGuidancePath({
+        const result = await changeGuidancePath({
           userId: user?.id,
+          page: plan.page,
           studentId: guidanceStudentId,
           edit: (stored) => {
             const id = idIn(stored);
@@ -952,9 +1006,9 @@ function ProgrammePage({ programmeId, jambProgrammeId: routeJambProgrammeId, ini
                 : withoutProgramme(stored, id),
             };
           },
-        }));
+        });
         if (result.status === "saved" || result.status === "pending") plan.learn(result.path);
-        if (result.status === "saved") invalidateGuidancePathCache();
+        if (result.status === "saved" || result.status === "pending") invalidateGuidancePathCache();
         if ("cleared" in result && result.cleared) setClearedNotice(result.cleared);
         // A later press has its own answer.
         if (!isLast()) return;
@@ -975,6 +1029,19 @@ function ProgrammePage({ programmeId, jambProgrammeId: routeJambProgrammeId, ini
       }
     })();
   };
+
+  const universityChoice = !lookedAt || !lookingOnly ? null : canChooseUniversity ? <UniversityChoice
+    state={savingSchool === lookedAt.schoolId ? "saving"
+      : isChosen ? (notice === HELD_ON_DEVICE || programmePlanNotice === HELD_ON_DEVICE ? "held" : "chosen")
+        : retrySave?.schoolId === lookedAt.schoolId ? "failed" : askAgain === lookedAt.schoolId ? "ask" : "open"}
+    university={institutionLabel(lookedAt)}
+    programme={programmeName}
+    replaces={inPlaceOf(knownPlan, lookedAt.schoolId)}
+    reason={retrySave?.reason}
+    onChoose={() => void selectSchool(lookedAt, true)}
+  /> : <Text style={[styles.body, { color: colors.textRole.secondary }]}>{OPENING_SAVES_NOTHING}</Text>;
+  /** The university's own button says it and tries again. */
+  const retryOnPage = retrySave && !(canChooseUniversity && retrySave.schoolId) ? retrySave : null;
 
   const header = universitySelectionRoute ? null : (
       <TextTabs
@@ -999,6 +1066,8 @@ function ProgrammePage({ programmeId, jambProgrammeId: routeJambProgrammeId, ini
       onRemoveProgramme={toggleProgrammeSelection}
       statusMessage={trayStatusMessage(programmePlanNotice)}
       selectedSchool={planSchool}
+      planRows={planRows}
+      planHasOther={planHasOther}
       comparisonSchools={jsReader ? [] : comparisonSchools}
       inFront={plan.shown}
     /> : null}
@@ -1018,7 +1087,7 @@ function ProgrammePage({ programmeId, jambProgrammeId: routeJambProgrammeId, ini
         </SpacePressable>
       ) : undefined}
       backLabel={universitySelectionRoute
-        ? "Back to programme preview"
+        ? openedFrom === "my_world" && hasPageBehind() ? "Back to My World" : "Back to programme preview"
         : activeResumeStage === "university_context"
           ? "Back to universities"
           : focusedGuidance ? exploreNav.base === ADMIN_EXPLORE_BASE ? "Back to programme search" : "Back to home" : "Back to programme choices"}
@@ -1031,12 +1100,12 @@ function ProgrammePage({ programmeId, jambProgrammeId: routeJambProgrammeId, ini
       guestDescription={programme?.overview}
     >
       {(data) => <ShortlistFor stage={jsStage} userId={canSaveGuidance ? user?.id : undefined} programmeId={jambProgrammeId ?? lookedUpJambId} schools={schools}>
-        {removalWaits || clearedNotice || retrySave ? <View style={[styles.context, { borderColor: colors.borderRole.subtle, backgroundColor: colors.surface.subtle }]}>
+        {removalWaits || clearedNotice || retryOnPage ? <View style={[styles.context, { borderColor: colors.borderRole.subtle, backgroundColor: colors.surface.subtle }]}>
           {removalWaits ? <Text accessibilityLiveRegion="polite" style={[styles.body, { color: colors.textRole.primary }]}>{REMOVED_ON_DEVICE}</Text> : null}
           {clearedNotice ? <Text accessibilityLiveRegion="polite" style={[styles.body, { color: colors.textRole.primary }]}>{clearedNotice}</Text> : null}
-          {retrySave ? <>
+          {retryOnPage ? <>
             <Text accessibilityLiveRegion="polite" style={[styles.body, { color: colors.textRole.primary }]}>Your last choice is not saved yet.</Text>
-            <RouteButton label="Try again" accessibilityLabel="Try saving your choice again" variant="secondary" onPress={retrySave.run} />
+            <RouteButton label="Try again" accessibilityLabel="Try saving your choice again" variant="secondary" onPress={retryOnPage.run} />
           </> : null}
         </View> : null}
         <ProgrammeDetailBody
@@ -1057,13 +1126,18 @@ function ProgrammePage({ programmeId, jambProgrammeId: routeJambProgrammeId, ini
            onUniversityQueryChange={setUniversityQuery}
            selectedSchool={selectedSchool}
            trayInstitution={planSchool}
+           planRows={planRows}
+           planHasOther={planHasOther}
            comparisonSchools={comparisonSchools}
            comparisonSchoolIds={comparisonSchoolIds}
-           onToggleComparison={(schoolId) => setComparisonSchoolIds((current) => current.includes(schoolId) ? current.filter((id) => id !== schoolId) : [...current, schoolId])}
+           onToggleComparison={toggleComparison}
            comparisonOpen={comparisonOpen}
            onOpenComparison={() => setComparisonOpen(true)}
            onCloseComparison={() => setComparisonOpen(false)}
-           selectedSchoolId={selectedSchoolId}
+           selectedSchoolId={markedSchoolId}
+           lookingOnly={lookingOnly}
+           canChooseUniversity={canChooseUniversity}
+           universityChoice={universityChoice}
            earlySecondary={earlySecondary}
            secondaryUniversityFlow={secondaryUniversityFlow}
            undergraduateContext={undergraduateContext}
@@ -1136,6 +1210,8 @@ function ShortlistFor({ stage, userId, programmeId, schools, children }: {
     : <>{children}</>;
 }
 
+const NO_ROWS: RouteRow[] = [];
+
 function ProgrammePageLearningTray({
   programmeId,
   programmeName,
@@ -1146,8 +1222,14 @@ function ProgrammePageLearningTray({
   statusMessage,
   selectedSchool,
   comparisonSchools,
+  planRows = NO_ROWS,
+  planHasOther = false,
   inFront = true,
 }: {
+  /** What the stored plan has besides the programme and the university shown here. */
+  planRows?: RouteRow[];
+  /** The stored plan has something, but not this programme, so it is not empty. */
+  planHasOther?: boolean;
   /** Another page may be over this one, with its own plan in the dock. */
   inFront?: boolean;
   programmeId: string;
@@ -1169,15 +1251,12 @@ function ProgrammePageLearningTray({
   // Carry an institution whenever one was actually selected, regardless of
   // route type. Undergraduate pages do not require a university choice, but
   // they may inherit one selected earlier in the learner's journey.
-  const institutionNames = [...new Set([
-    ...(selectedSchool ? [institutionLabel(selectedSchool)] : []),
-    ...comparisonSchools.map(institutionLabel),
-  ].filter(Boolean))];
-  const institutionContextLabel = institutionNames.length > 1
-    ? `Institutions selected for comparison: ${institutionNames.join(", ")}`
-    : institutionNames.length === 1
-      ? `Institution: ${institutionNames[0]}`
-      : undefined;
+  const institutionContextLabel = selectedSchool ? `Institution: ${institutionLabel(selectedSchool)}` : undefined;
+  // A university that is only compared is not in the plan.
+  const compared = comparisonSchools.filter((school) => school.schoolId !== selectedSchool?.schoolId).map(institutionLabel);
+  const comparisonLabel = compared.length ? `Only for comparison, not in your plan: ${compared.join(", ")}` : undefined;
+  const rowsKey = planRows.map((row) => `${row.label} ${row.value}`).join("|");
+  const institutionsKey = `${institutionContextLabel ?? ""}|${comparisonLabel ?? ""}|${rowsKey}|${planHasOther}`;
   const routeContext: D078TrayContext = {
     routeLabel: "Programme route",
     programmeLabel: programmeName,
@@ -1185,6 +1264,8 @@ function ProgrammePageLearningTray({
     programmeId,
     onRemoveProgramme,
     institutionContextLabel,
+    comparisonLabel,
+    planRows,
     choices: [],
     foundations: [],
     selectedItems: [],
@@ -1200,16 +1281,16 @@ function ProgrammePageLearningTray({
     onModeChange={onProgrammeTrayModeChange}
     onDismiss={persistentDock?.dismiss ?? (() => setFallbackDismissed(true))}
     statusMessage={statusMessage}
-    emptyLabel={statusMessage === notInPlan(programmeName) ? statusMessage : undefined}
+    emptyLabel={planHasOther || statusMessage === notInPlan(programmeName) ? notInPlan(programmeName) : undefined}
     style={mode === "full" ? styles.programmeTrayFull : mode === "mid" ? styles.programmeTrayMid : mode === "compact" ? styles.programmeTrayCompact : undefined}
-    dropKey={`${programmeId}:${programmeSelected}:${institutionNames.join("|")}`}
+    dropKey={`${programmeId}:${programmeSelected}:${institutionContextLabel ?? ""}`}
   />;
   const trayRef = React.useRef(tray);
   trayRef.current = tray;
   // The host (dock provider or scaffold overlay) re-renders only when a renderer
   // is registered, so everything the tray displays must be part of the revision:
   // a later status change re-registers and reaches the docked tray.
-  const trayRevision = `${programmeId}:${programmeName}:${mode}:${programmeSelected}:${institutionNames.join("|")}:${statusMessage ?? ""}`;
+  const trayRevision = `${programmeId}:${programmeName}:${mode}:${programmeSelected}:${institutionsKey}:${statusMessage ?? ""}`;
   const renderViewportDock = React.useCallback(() => <View pointerEvents="box-none" style={[styles.programmeTrayHost, { width: Math.max(200, Math.min(400, width - 32)) }]}>{trayRef.current}</View>, [trayRevision, width]);
 
   const inDock = useRef<typeof renderViewportDock | null>(null);
@@ -1218,7 +1299,7 @@ function ProgrammePageLearningTray({
       // Behind another page it only keeps its own plan up to date, while that is still the one in the dock.
       if (!inFront && !(inDock.current && persistentDock.holds(inDock.current))) return;
       inDock.current = renderViewportDock;
-      persistentDock.register(renderViewportDock, `programme:${programmeId}:${programmeSelected}:${institutionNames.join("|")}`);
+      persistentDock.register(renderViewportDock, `${PROGRAMME_PLAN}${programmeId}:${programmeSelected}:${institutionContextLabel ?? ""}`);
       viewportOverlay?.setOverlay(null);
       return;
     }
@@ -1228,7 +1309,7 @@ function ProgrammePageLearningTray({
       </View>);
       return () => viewportOverlay.setOverlay(null);
     }
-  }, [persistentDock?.register, viewportOverlay?.setOverlay, renderViewportDock, programmeId, programmeSelected, institutionNames.join("|"), fallbackDismissed, inFront]);
+  }, [persistentDock?.register, viewportOverlay?.setOverlay, renderViewportDock, programmeId, programmeSelected, institutionContextLabel, fallbackDismissed, inFront]);
 
   // The fallback keeps this component testable outside DetailScaffold; in the
   // live screen the one shared tray is portalled into the fixed viewport dock.
@@ -1254,6 +1335,8 @@ export function ProgrammeDetailBody({
   universityQuery,
   onUniversityQueryChange,
   selectedSchool,
+  planRows,
+  planHasOther,
   trayInstitution,
   comparisonSchools,
   comparisonSchoolIds,
@@ -1262,6 +1345,9 @@ export function ProgrammeDetailBody({
   onOpenComparison,
   onCloseComparison,
   selectedSchoolId,
+  lookingOnly,
+  canChooseUniversity,
+  universityChoice,
   earlySecondary,
   secondaryUniversityFlow,
   undergraduateContext,
@@ -1309,6 +1395,9 @@ export function ProgrammeDetailBody({
   selectedSchool: JambProgrammeSchool | null;
   /** The university the learning plan has. */
   trayInstitution: JambProgrammeSchool | null;
+  /** For the tray, as in ProgrammePageLearningTray. */
+  planRows?: RouteRow[];
+  planHasOther?: boolean;
   comparisonSchools: JambProgrammeSchool[];
   comparisonSchoolIds: string[];
   onToggleComparison: (schoolId: string) => void;
@@ -1316,6 +1405,11 @@ export function ProgrammeDetailBody({
   onOpenComparison: () => void;
   onCloseComparison: () => void;
   selectedSchoolId: string | null;
+  /** Opening a university only shows it. */
+  lookingOnly?: boolean;
+  canChooseUniversity?: boolean;
+  /** On a university's page: whether it is chosen, and the button to choose it. */
+  universityChoice?: React.ReactNode;
   earlySecondary: boolean;
   secondaryUniversityFlow: boolean;
   undergraduateContext: boolean;
@@ -1404,6 +1498,8 @@ export function ProgrammeDetailBody({
         onRemoveProgramme={onRemoveProgramme}
         statusMessage={trayStatusMessage(statusMessage)}
         selectedSchool={trayInstitution}
+        planRows={planRows}
+        planHasOther={planHasOther}
         comparisonSchools={jsReader ? [] : comparisonSchools}
       /> : null}
       {/* Shown on every tab: choosing a university switches to Overview, and the
@@ -1438,7 +1534,7 @@ export function ProgrammeDetailBody({
               <Text style={[styles.contextLabel, { color: colors.textRole.muted }]}>{step ? "You are looking at" : "Programme at this university"}</Text>
               <Text style={[styles.contextName, { color: colors.textRole.primary }]}>{institutionLabel(selectedSchool)}</Text>
               {institutionLocation(selectedSchool) ? <Text style={[styles.contextAddress, { color: colors.textRole.secondary }]}>{institutionLocation(selectedSchool)}</Text> : null}
-              {step ? <Text style={[styles.body, { color: colors.textRole.secondary }]}>Opening this page does not save this university.</Text> : null}
+              {universityChoice}
               <View style={styles.contextActions}>
                  <TouchableOpacity accessibilityRole="button" onPress={onChooseSchool} style={styles.inlineAction}>
                   <Text style={[styles.link, { color: colors.textRole.muted }]}>{step ? "See other universities" : "Change university"}</Text>
@@ -1716,7 +1812,7 @@ export function ProgrammeDetailBody({
       {tab === "schools" && !closeProgrammes ? (
         <View style={styles.section}>
           <SectionLabel>{`${step ? "Where you can study this" : earlySecondary ? "Explore universities with this programme" : "Universities with this programme"}${schools.length ? ` (${schools.length})` : ""}`}</SectionLabel>
-          <Text style={[styles.body, { color: colors.textRole.secondary }]}>{step ? step.listBody : subjectMatchScopeApplied ? "These university offerings passed the subject check you completed." : earlySecondary ? "Open one university to view its requirements. Add others to compare their requirements before you decide." : "Choose one university to keep its programme name, address and requirements in your guidance path."}</Text>
+          <Text style={[styles.body, { color: colors.textRole.secondary }]}>{step ? step.listBody : subjectMatchScopeApplied ? "These university offerings passed the subject check you completed." : canChooseUniversity ? `Open a university to see its requirements. Opening it does not save it: to add it to your learning plan, press “${CHOOSE_UNIVERSITY}” on its page. Add others to compare their requirements before you decide.` : earlySecondary ? "Open one university to view its requirements. Add others to compare their requirements before you decide." : "Choose one university to keep its programme name, address and requirements in your guidance path."}</Text>
           {jsStage === "js2" || jsStage === "js3" ? <UniversityDifferences schools={schools} requirements={requirements} nameOf={institutionLabel} /> : null}
           <View style={[styles.universitySearch, { borderColor: colors.borderRole.subtle, backgroundColor: colors.surface.subtle }]}>
             <Feather name="search" size={16} color={colors.textRole.muted} />
@@ -1753,7 +1849,7 @@ export function ProgrammeDetailBody({
                 <View style={styles.schoolActions}>
                   {step ? <RouteButton label="See this university's requirements" accessibilityLabel={`See this university's requirements: ${institutionLabel(school)}`} labelStyle={styles.viewLabel} onPress={() => onSelectSchool(school)} /> : <TouchableOpacity accessibilityRole="button" accessibilityState={{ selected: selectedSchoolId === school.schoolId }} onPress={() => onSelectSchool(school)} style={[styles.secondaryButton, { borderColor: selectedSchoolId === school.schoolId ? colors.accentRole.success : colors.accentRole.action }]}>
                     <Feather name={selectedSchoolId === school.schoolId ? "check-circle" : "circle"} size={15} color={selectedSchoolId === school.schoolId ? colors.accentRole.success : colors.accentRole.action} />
-                    <Text style={[styles.secondaryText, { color: selectedSchoolId === school.schoolId ? colors.accentRole.success : colors.accentRole.action }]}>{savingSchool === school.schoolId ? "Opening..." : selectedSchoolId === school.schoolId ? "Selected" : "See this university's requirements"}</Text>
+                    <Text style={[styles.secondaryText, { color: selectedSchoolId === school.schoolId ? colors.accentRole.success : colors.accentRole.action }]}>{savingSchool === school.schoolId ? "Opening..." : selectedSchoolId === school.schoolId ? lookingOnly ? "In your learning plan" : "Selected" : "See this university's requirements"}</Text>
                   </TouchableOpacity>}
                   {step ? null : <SpacePressable accessibilityRole="checkbox" {...a11yState({ checked: comparisonSchoolIds.includes(school.schoolId) })} onPress={() => onToggleComparison(school.schoolId)} style={[styles.compareButton, { borderColor: comparisonSchoolIds.includes(school.schoolId) ? colors.accentRole.success : colors.borderRole.subtle }]}>
                     <Feather name={comparisonSchoolIds.includes(school.schoolId) ? "check-square" : "square"} size={15} color={comparisonSchoolIds.includes(school.schoolId) ? colors.accentRole.success : colors.textRole.muted} />
@@ -1798,6 +1894,7 @@ export function ProgrammeDetailBody({
                 schools={comparisonSchools}
                 onSelect={(school) => { onCloseComparison(); onSelectSchool(school); }}
                 selectedSchoolId={selectedSchoolId}
+                lookingOnly={lookingOnly}
                 colors={colors}
                 awardLineText={awardLine(programmeName, data.qualification, data.durationYears)}
                 onClose={onCloseComparison}
@@ -1816,6 +1913,7 @@ function UniversityComparisonPanel({
   schools,
   onSelect,
   selectedSchoolId,
+  lookingOnly = false,
   colors,
   awardLineText,
   onClose,
@@ -1823,6 +1921,7 @@ function UniversityComparisonPanel({
   schools: JambProgrammeSchool[];
   onSelect: (school: JambProgrammeSchool) => void;
   selectedSchoolId: string | null;
+  lookingOnly?: boolean;
   colors: ColorPalette;
   awardLineText: string | null;
   onClose: () => void;
@@ -1864,9 +1963,9 @@ function UniversityComparisonPanel({
               </View>
             ))}
             {school.universityNote ? <Text style={[styles.meta, { color: colors.textRole.muted }]}>Note: {school.universityNote}</Text> : null}
-            <SpacePressable accessibilityRole="radio" {...a11yState({ checked: selectedSchoolId === school.schoolId })} onPress={() => onSelect(school)} style={[styles.primaryButton, { backgroundColor: colors.accentRole.action }]}>
-              <Feather name={selectedSchoolId === school.schoolId ? "check-circle" : "circle"} size={16} color="#FFFFFF" />
-              <Text style={styles.primaryText}>{selectedSchoolId === school.schoolId ? "Selected" : "Select this university"}</Text>
+            <SpacePressable accessibilityRole={lookingOnly ? "button" : "radio"} {...(lookingOnly ? null : a11yState({ checked: selectedSchoolId === school.schoolId }))} onPress={() => onSelect(school)} style={[styles.primaryButton, { backgroundColor: colors.accentRole.action }]}>
+              <Feather name={selectedSchoolId === school.schoolId ? "check-circle" : lookingOnly ? "arrow-right" : "circle"} size={16} color="#FFFFFF" />
+              <Text style={styles.primaryText}>{lookingOnly ? "See this university's requirements" : selectedSchoolId === school.schoolId ? "Selected" : "Select this university"}</Text>
             </SpacePressable>
           </View>
         ))}

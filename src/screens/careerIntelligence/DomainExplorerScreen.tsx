@@ -46,6 +46,7 @@ import { useResponsive } from "@/hooks/useResponsive";
 import { getClusterColor } from "@/data/clusterMaps";
 import { TypeSurfacePrompt } from "@/components/careerIntelligence/TypeSurfacePrompt";
 import CareerDisclaimer from "@/components/careerIntelligence/CareerDisclaimer";
+import { StoredPlanTray } from "@/components/careerIntelligence/StoredPlanTray";
 import { useAuth } from "@/hooks/useAuth";
 
 type FilterKey = "all" | "elite" | string;
@@ -422,6 +423,7 @@ export function DomainExplorerScreen({ intent = "explore" }: { intent?: "explore
         )}
       </DataStateView>
       <CareerDisclaimer variant="footer" />
+      <StoredPlanTray />
     </ScrollView>
   );
 }

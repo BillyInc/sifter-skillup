@@ -55,7 +55,7 @@ describe("the universities of the saved programme", () => {
   it.each(["js1", "js2", "js3", "senior_secondary", "ss3_secondary", "jamb", "professional", null, undefined])("open for %s", (type) => {
     const href = list({ programme, roles }, type);
     expect(href).toMatch(/^\/\(tabs\)\/explore\/programme\/p-cs\?/);
-    for (const part of ["resume=university_offerings", "jamb_programme_id=j-cs", "focus=guidance"]) expect(href).toContain(part);
+    for (const part of ["resume=university_offerings", "jamb_programme_id=j-cs", "focus=guidance", "opened_from=my_world"]) expect(href).toContain(part);
     expect(href).not.toContain("school_id");
   });
   it.each(["student", "graduate"])("do not open for %s, whose page has no such list", (type) => {

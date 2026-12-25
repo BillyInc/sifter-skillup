@@ -69,6 +69,7 @@ import { INITIAL_D078_SELECTION, toggleD078Method } from "@/lib/d078RouteProject
 import { d078ShareInputForAllRoutesFromSnapshot } from "@/lib/d078Snapshot";
 import { D078_MARK_KEYS, D078_PART_KEYS } from "@/lib/d078SnapshotShape";
 import { savedRouteTitle } from "@/lib/sociologyReader";
+import { changeGuidancePath } from "@/lib/guidanceSave";
 import { cancelPendingOnboardingDraft } from "@/lib/onboardingDraft";
 import { jwt, resetHarness } from "@/lib/testing/staleTabHarness";
 
@@ -113,6 +114,22 @@ it.each([undefined, "stu-1"])("choosing saves the current route under a new id e
   expect(stored().learningPlanSnapshot.stacks).toHaveLength(3);
   expect([...versions(), ...automatic()]).toEqual([]);
   expect(stored().notes).toEqual(["mine"]);
+});
+
+it.each([undefined, "stu-1"])("a field taken out on another page is out of this page and its tray, which build on that (student: %s)", async (studentId) => {
+  mockParams = studentId ? { guidance_student_id: studentId } : {};
+  render(<ThemeProvider><PersistentLearningPlanDockProvider><GuidedFieldSelectionScreen /></PersistentLearningPlanDockProvider></ThemeProvider>);
+  await flush(); await flush();
+  await add();
+  expect(domains()).toEqual(["D001", "D002"]);
+  const removals = () => screen.getAllByText("Remove").length;
+  const before = removals();
+  await act(async () => { await changeGuidancePath({ userId: "u1", studentId, edit: (path) => ({ path: { ...path, domains: path.domains!.slice(0, 1), roles: [{ id: "r1", name: "A role" }] } }) }); });
+  await flush();
+  expect(removals()).toBeLessThan(before);
+  await add();
+  expect(domains()).toEqual(["D001", "D002"]);
+  expect(stored().roles).toMatchObject([{ id: "r1" }]);
 });
 
 it("unticking the only field stores no field, and the next one is the primary", async () => {

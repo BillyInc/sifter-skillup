@@ -793,6 +793,66 @@
     "why": "the tray ticks a university only while the learning plan has it"
   },
   {
+    "file": "src/screens/careerIntelligence/ProgrammeDetailRefinedScreen.tsx",
+    "contains": "state={savingSchool === lookedAt.schoolId ? \"saving\"",
+    "why": "SS1 and SS2 learners can choose a university on its page"
+  },
+  {
+    "file": "src/screens/careerIntelligence/ProgrammeDetailRefinedScreen.tsx",
+    "contains": "const traySelectedSchool = jsReader || (lookingOnly && !isChosen) ? null : lookedAt;",
+    "why": "a university that is only looked at does not go into the learning plan"
+  },
+  {
+    "file": "src/screens/careerIntelligence/ProgrammeDetailRefinedScreen.tsx",
+    "contains": "if (openedFrom === \"university_list\" && canGoBack) router.back();",
+    "why": "Back on a university's page returns to the university list"
+  },
+  {
+    "file": "src/lib/universityComparison.ts",
+    "contains": "picked.set(key,",
+    "why": "the list and the university page show the same universities for comparison"
+  },
+  {
+    "file": "src/screens/MyWorldScreen.tsx",
+    "contains": "const openUniversities = universityListOpener(path, readerType, exploreNav);",
+    "why": "Continue in My World opens the universities of the saved programme"
+  },
+  {
+    "file": "src/components/admin/AdminOrganizationGate.tsx",
+    "contains": "Open Organisation reviews",
+    "why": "Sifter staff can open organisation reviews from their home page"
+  },
+  {
+    "file": "src/lib/guidanceReportCopy.ts",
+    "contains": "so there is nothing else you need to choose.",
+    "why": "JS learners are not asked for a university in My World"
+  },
+  {
+    "file": "backend/services/report_gen.py",
+    "contains": "def _subject_match_status(path: dict) -> tuple[str, str] | None:",
+    "why": "a report says nothing about a subject check that is not recorded"
+  },
+  {
+    "file": "src/lib/storedPlanRows.ts",
+    "contains": ".filter(({ item, value }) => value !== neutralSavedName(item))",
+    "why": "the tray names the university, fields, areas and roles of the stored plan"
+  },
+  {
+    "file": "src/components/careerIntelligence/DetailScaffold.tsx",
+    "contains": "<StoredPlanTray studentId={targetStudentId} pageHasTray={hideScreenTitle} />",
+    "why": "a field, area or role page shows the stored plan after a reload"
+  },
+  {
+    "file": "src/lib/guidanceSave.ts",
+    "contains": "return savePlan(owner, options.page, mine, () => changePath(options));",
+    "why": "every save of a learning plan is told to the trays that show it"
+  },
+  {
+    "file": "src/screens/careerIntelligence/useProgrammePlan.ts",
+    "contains": "useHearPlan(owner, mine, page, (path) => {",
+    "why": "a programme page behind another one keeps its tray true"
+  },
+  {
     "file": "src/screens/admin/programmeEvidence.ts",
     "contains": "rows.sort((a, b) => closeness(a) - closeness(b));",
     "why": "records of direct connections are listed first"

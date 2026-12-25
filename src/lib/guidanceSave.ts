@@ -7,6 +7,7 @@ import { careerAccount, comparablePath, continuesList, whileChoosing } from "./c
 import { careerData, type GuidanceReportPath } from "./careerData";
 import { ApiError } from "./errors";
 import { notForOwnRecord } from "./guidedSession";
+import { savePlan } from "./planTurns";
 import { SessionChangedError, checkedWriteHeaders } from "./onboardingDraft";
 import { programmeOwnName } from "./programmeIdentity";
 import { provisioningData } from "./provisioningData";
@@ -298,7 +299,7 @@ async function headersOf(userId: string | null | undefined): Promise<Record<stri
   return headers;
 }
 
-async function readStored(studentId: string | undefined, userId: string | null | undefined): Promise<Stored | { notice: string; error?: unknown }> {
+async function readStored(studentId: string | undefined, userId: string | null | undefined): Promise<Stored | { notice: string; error?: unknown; refused?: boolean }> {
   // Before the read too: a stale tab must not show or store another account's path.
   const headers = await headersOf(userId);
   if (studentId) {
@@ -311,7 +312,7 @@ async function readStored(studentId: string | undefined, userId: string | null |
   }
   const answer = await careerData.getGuidancePath({ fresh: true, ...(headers ? { headers } : {}) })
     .catch(() => null);
-  if (answer?.status !== "real") return { notice: answer?.meta?.notice ?? READ_FAILED };
+  if (answer?.status !== "real") return { notice: answer?.meta?.notice ?? READ_FAILED, ...(answer?.status === "locked" ? { refused: true } : {}) };
   return { path: answer.data?.path ?? {}, updatedAt: answer.data?.updatedAt, onDevice: answer.meta?.verification === "pending" };
 }
 
@@ -329,6 +330,9 @@ interface PathChange {
   source?: "self" | "onboarding" | "explore";
   /** Nothing the learner chose: the question before a sign-out need not name it. */
   notAChoice?: boolean;
+  /** The mark of a page that hears the plan (planTurns), so it is not told about its own save. */
+  page?: object;
+  /** It must not change the path itself: saves of one plan take turns, so it would wait for itself. */
   edit: (stored: GuidancePath, onDevice: boolean) => GuidanceEdit | null | Promise<GuidanceEdit | null>;
 }
 
@@ -343,11 +347,16 @@ interface PathChange {
  *
  * While staff are guiding someone, only a change that names a student is sent:
  * the staff member's own path is never changed for the person being guided.
+ *
+ * Every page and tray that shows this plan is told what it holds afterwards.
  */
 export function changeGuidancePath(options: PathChange): Promise<GuidanceChange> {
   const notice = options.studentId ? null : notForOwnRecord();
   if (notice) return Promise.resolve({ status: "failed", notice, refused: true });
-  return whileChoosing(!options.studentId && !options.notAChoice, () => changePath(options));
+  const mine = !options.studentId && !options.notAChoice;
+  const owner = options.studentId ?? options.userId;
+  if (!owner) return whileChoosing(mine, () => changePath(options));
+  return savePlan(owner, options.page, mine, () => changePath(options));
 }
 
 async function changePath(options: PathChange): Promise<GuidanceChange> {

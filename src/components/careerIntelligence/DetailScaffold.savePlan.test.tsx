@@ -6,7 +6,7 @@ import { ThemeProvider } from "@/theme";
 import { fieldTarget } from "@/lib/planView";
 import { real } from "@/types/career";
 
-jest.mock("expo-router", () => ({ useRouter: () => ({ back: jest.fn(), replace: jest.fn(), canGoBack: () => false }), usePathname: () => "/explore/domain/D001", useLocalSearchParams: () => ({}) }));
+jest.mock("expo-router", () => ({ useRouter: () => ({ back: jest.fn(), replace: jest.fn(), canGoBack: () => false }), usePathname: () => "/explore/domain/D001", useLocalSearchParams: () => ({}), useFocusEffect: () => undefined }));
 jest.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: { id: "u1" } }) }));
 jest.mock("./SavePlanSheet", () => {
   const { Text } = jest.requireActual("react-native");

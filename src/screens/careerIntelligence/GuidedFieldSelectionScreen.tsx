@@ -28,6 +28,7 @@ import { loadD078Runtime, peekD078Runtime, type D078Runtime } from "@/lib/d078Ru
 import { useD078Runtime } from "@/hooks/useD078Runtime";
 import { useSetAsidePath } from "./useSetAsidePath";
 import { queuedWork, waitingGuidancePath, whileChoosing } from "@/lib/careerCache";
+import { useHearPlan } from "@/lib/useHearPlan";
 import { useWaitingSave } from "./useWaitingSave";
 import { serializeD078RouteStacks } from "@/lib/d078RouteStacks";
 import { contextItemsToLearningCandidates } from "@/lib/guidedLearningPlanAdapter";
@@ -230,6 +231,20 @@ export default function GuidedFieldSelectionScreen() {
     showPath(accountPath);
     persistentDock?.dismiss(); // it shows the old path; a plan in the new one opens it again
     setNotice(null);
+  });
+
+  // A field, area or role page opened from here can change the plan. While this
+  // page shows the stored one, with nothing unsaved, it follows.
+  const planPage = useRef({}).current;
+  useHearPlan(sessionOnlyGuidance ? undefined : targetStudentId ?? user?.id, !targetStudentId, planPage, (stored) => {
+    if (!stored || pathRef.current !== baseRef.current || unsureRef.current.length) return;
+    if ((stored.programme || pathRef.current.programme) && !sameProgramme(stored.programme, pathRef.current.programme)) return;
+    const waits = saveNotice.current;
+    showPath(stored);
+    if (!waits) return;
+    heldBefore.current = true;
+    saveNotice.current = waits;
+    setNotice(waits);
   });
 
   useEffect(() => {
@@ -902,6 +917,7 @@ export default function GuidedFieldSelectionScreen() {
         const result = await changeGuidancePath({
           userId: user?.id,
           studentId: targetStudentId,
+          page: planPage,
           notAChoice: !isChoice,
           edit: async (stored) => {
             replaces = kept ? versionToReplace(stored) : null;
