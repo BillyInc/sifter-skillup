@@ -948,7 +948,10 @@ const readNotes = new Map<string, ReadNote>();
 
 /** Keep which item each note read from the account is on, for a change to it by id alone. */
 export function rememberReadNotes(notes: unknown): void {
-  if (Array.isArray(notes)) (notes as Note[]).forEach(({ id, entityType, entityId, body }) => readNotes.set(id, { entityType, entityId, body }));
+  if (!Array.isArray(notes)) return;
+  (notes as (Note | null)[]).forEach((note) => {
+    if (note?.id) readNotes.set(note.id, { entityType: note.entityType, entityId: note.entityId, body: note.body });
+  });
 }
 
 export const readNote = (id: string): ReadNote | undefined => readNotes.get(id);
