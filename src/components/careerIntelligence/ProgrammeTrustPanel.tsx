@@ -29,6 +29,7 @@ export function ProgrammeTrustPanel({ trust, programmeId, programmeLabel, school
         <Text style={[styles.status, { color: tone, borderColor: tone }]}>{trust.statusLabel}</Text>
       </View>
       {trust.sourceLabel ? <Text style={[styles.meta, { color: colors.textRole.secondary }]}>Source: {trust.sourceLabel}</Text> : null}
+      {trust.sourceNote ? <Text style={[styles.meta, { color: colors.textRole.muted }]}>{trust.sourceNote}</Text> : null}
       {trust.recordedOn ? <Text style={[styles.meta, { color: colors.textRole.secondary }]}>Record processed: {trust.recordedOn}</Text> : null}
       {trust.status === "needs_confirmation" ? (
         <Text style={[styles.meta, { color: colors.textRole.muted }]}>Confirm these details with the university before you apply.</Text>

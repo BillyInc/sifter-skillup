@@ -29,6 +29,7 @@ describe("programmeTrust", () => {
   });
   it("uses payload date, source label and https url only", () => {
     const t = programmeTrust(req({
+      utmeSubjects: "Any three Arts subjects.",
       requirementStatus: "complete", parsedAt: "2026-09-01T10:00:00Z",
       sourceEvidence: [
         { layer: "direct_entry", sourceLabel: "DE" },

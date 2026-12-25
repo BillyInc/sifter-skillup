@@ -156,7 +156,7 @@ export const CLASS_COPY = {
   noneListed: "none of the subjects this programme asks for are on your school's list.",
   needsChecking: "Needs checking",
   notChecked: "Sifter could not check this programme.",
-  noSource: "No source page is recorded for this programme.",
+  noSource: "The source of this programme's rule is not confirmed.",
   scope: "This covers O-level subjects only. It does not check grades or JAMB subjects, and some universities ask for something different. A class does not decide your career. Check with your school and the university.",
 } as const;
 
