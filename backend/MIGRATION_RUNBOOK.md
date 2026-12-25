@@ -1752,9 +1752,9 @@ Running it: Actions > Migrations > Run workflow (on `main`).
   `migration_role_tools` (a rewritten CHECK), `migration_student_pipeline_live` (new view columns).
   Review the entry's SQL file by hand before naming it in `baseline_ids`; the preflight and
   baseline output repeat this reminder.
-- Order for an existing database: preflight, review, baseline the named entries, status (only the
-  three 2026-11-27 migrations should be pending, plus any entry the catalogue cannot prove: see the
-  README), **take a backup (the runner takes none)**, apply dry run, apply with `plan_sha`.
+- Order for an existing database: preflight, review, baseline the named entries, status (its
+  plan is the only guide to what is still pending; no fixed list here can replace it. An entry is also
+  pending when it was applied by hand but never recorded: see the README), **take a backup (the runner takes none)**, apply dry run, apply with `plan_sha`.
 - `mode = apply`, `confirm_apply` unticked: dry run. Read it, then copy the `plan-sha:` line.
 - `mode = apply`, `confirm_apply` ticked **and** `plan_sha` filled in: runs the pending
   `schema`/`seed` entries in order and stops at the first error. It refuses if the plan changed
@@ -1763,7 +1763,23 @@ Running it: Actions > Migrations > Run workflow (on `main`).
   `rebuild` (`migration_career_v2`) and `manual_only` entries never run: apply those by hand.
 
 Pull requests only run the static job (lint, manifest, plan, unit tests); they never reach the
-database. The six migrations prepared on 2026-11-19 and 2026-10-26/28 (display name, avatars bucket,
-My World collections, grade sets, learning-interest analytics and current selections) are in the
-manifest's `[[unordered]]` list: the runner will not apply them until the owner places them in the
-ordered chain.
+database.
+
+**What the runner would apply.** The manifest has 66 ordered entries:
+
+- **Manual only, never run (2):** `migration_career_v2` (rebuild) and
+  `migration_security_hardening_2026-11-21` (access rules, last).
+- **Run only when named in `approve_ids` with an `approval_ref` (7):** `seed_subject_rule_records`,
+  `seed_subject_options`, `migration_programme_domain_review_corrections_2026-09-18`,
+  `migration_guidance_ownership_and_sociology_resources_2026-09-11`,
+  `migration_sociology_domain_tool_path_2026-09-18`, `seed_sociology_curriculum_contract_2026-09-17`
+  and `migration_guidance_global_2026-09-11`. The run stops at the first one not approved.
+- **Run without a per-entry approval (57):** every other ordered entry that the ledger does not
+  record, in order, once its prerequisites are recorded.
+
+The 57 include the student features and later migrations in section D of the manifest: display name,
+token version, avatars bucket, My World collections, grade sets, learning-interest analytics, current
+selections, JS user types, learning-interest JS exclusion, school class subjects, hard-delete
+backoff, the two hard-delete foreign-key files and the DM write rule. If one of them must wait, do not
+confirm an apply whose dry run lists it. Their prerequisites are in the README, "Student features and
+analytics". Files in `[[unordered]]` are never run. The dry run shows what applies to your database.

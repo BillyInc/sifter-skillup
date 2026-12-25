@@ -415,8 +415,8 @@ refuses when a structured preflight's `checksum` differs from the file now.
 `migration_d078_role_route_visibility_2026-10-15`, `migration_avatars_bucket_2026-11-19`, and the
 three 2026-11-27 migrations (`migration_hard_delete_fk`, `migration_hard_delete_fk_validate`,
 `migration_dm_messages_service_write_only`). They are always `unknown`, the workflow refuses to
-baseline them, and `status` keeps them pending. For the three 2026-11-27 migrations that is
-correct (they are new). For the others the owner decides: if the file is idempotent, a reviewed
+baseline them, and `status` keeps them pending until they are recorded. This says nothing about
+whether a database already has them. The owner decides for each: if the file is idempotent, a reviewed
 dry-run `apply` re-runs it safely; otherwise verify by hand and use the offline `baseline` +
 `import-baseline` commands (below), which are a deliberate human declaration, not workflow evidence.
 Sparse checkouts, a changed manifest or a new migration change this list: `preflight` output is
@@ -460,11 +460,10 @@ the source of truth.
    (N5) All database jobs share the `migrations-db` concurrency group: GitHub runs one and keeps
    one *pending* run, so queuing a third cancels the older pending one. Dispatch the next database
    job only after the previous one has been approved or has finished.
-4. **Status.** `mode = status`. Baselined entries show as applied (baseline). Expect the three
-   2026-11-27 migrations (`migration_hard_delete_fk_2026-11-27`,
-   `migration_hard_delete_fk_validate_2026-11-27`, `migration_dm_messages_service_write_only_2026-11-27`)
-   to be pending; any other pending entry is one the preflight did not prove (see the list above) and
-   needs a decision before an apply.
+4. **Status.** `mode = status`. Baselined entries show as applied (baseline). Rely on this
+   output for what is still pending; no fixed list here can replace it. A pending entry is either not
+   applied yet or not recorded, for example because the preflight cannot prove it (see the list above).
+   Decide which for each one before an apply.
 5. **Back up.** Take your own backup (dashboard backup or `pg_dump`). The runner and this workflow take none.
 6. **Dry run.** `mode = apply`, `confirm_apply` unticked. Read the output and copy `plan-sha:`.
 7. **Apply.** `mode = apply`, `confirm_apply` ticked, `plan_sha` filled in (and `approve_ids` with
@@ -477,7 +476,9 @@ a free-form preflight file is still accepted (it has no verdicts to check) and o
 
 ## Student features and analytics (section D of the manifest)
 
-The six migrations prepared in October and November 2026 are ordered at the end of the manifest.
+The six migrations prepared in October and November 2026 are ordered entries in section D of the
+manifest, together with later ones. The runner applies them without a per-entry approval once their
+prerequisites are recorded.
 Each edge below is proven by the SQL (file:line evidence is in `manifest.toml`):
 
 1. `migration_display_name_2026-11-19`: needs `users` (base `supabase-schema.sql`, not a migration).
