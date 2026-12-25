@@ -107,6 +107,7 @@ async function leaveTraces() {
   await put("@levelup_before_you_choose_questions_v1:ada", ["ada-question"]);
   await put(DRAFT, { userId: "ada", choice: "js2", studentProfile: { userType: "js2", schoolName: "ada-school", interestAreas: ["ada-draft-interest"] }, updatedAt: "2026-01-01" });
   await put("@levelup_starting_point_v1:ada", { userType: "js2", schoolName: "ada-school" });
+  await put("@levelup_setup_unsaved_v1:ada", "1");
   await put("@levelup_educator_profile_v1:ada", { institutionName: "ada-institution" });
   await put(LESSON_NOTES, [{ text: "ada-lesson" }]);
   await put(RECENT, ["ada-search"]);

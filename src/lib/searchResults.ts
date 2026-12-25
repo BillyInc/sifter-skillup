@@ -85,18 +85,25 @@ function subgroupRows(result: CareerSearchResult): SearchResult[] {
   }));
 }
 
+/** Searches offered to a professional: fields and a role in the catalogue, no programme to study. */
+export const PROFESSIONAL_SEARCHES = ["Project management", "Data analyst", "Accounting", "Cybersecurity"];
+
+/** The page of one university, which reads its name from the link. */
+export const universityHref = ({ id, name }: { id: string; name: string }, basePath = "/(tabs)/explore") =>
+  `${basePath}/admission?mode=school&school_id=${encodeURIComponent(id)}&school_name=${encodeURIComponent(name)}`;
+
 /**
  * Wording and link for a university result seen by a graduate. The university
  * is where they studied, so it is a programme list, not an admission step.
  * Shared by the search overlay and the Explore results page.
  */
-export function graduateUniversityRow(schoolId: string, basePath = "/(tabs)/explore") {
+export function graduateUniversityRow(school: { id: string; name: string }, basePath?: string) {
   return {
     meta: "Explore programmes",
     actionLabel: "View university programmes",
     contextHint:
       "Open a programme to see the domains, roles and skills it connects to. Your completed programme is background, not an admission step.",
-    href: `${basePath}/admission?mode=school&school_id=${encodeURIComponent(schoolId)}&user_type=graduate`,
+    href: `${universityHref(school, basePath)}&user_type=graduate`,
   };
 }
 
@@ -108,16 +115,14 @@ function universityRows(result: CareerSearchResult): SearchResult[] {
     title: item.name,
     subtitle: [item.city, item.state].filter(Boolean).join(", ") || "University",
     ...(result.userType === "graduate"
-      ? graduateUniversityRow(item.id)
+      ? graduateUniversityRow(item)
       : {
           meta: student ? "Explore programmes" : "View programmes and requirements",
           actionLabel: student ? "Explore university programmes" : "Check university requirements",
           contextHint: student
             ? "Open a programme to follow its domains, subgroups, roles, and next skills."
             : "Review this university's programmes and admission requirements.",
-          href: student
-            ? `/(tabs)/explore/admission?mode=school&school_id=${encodeURIComponent(item.id)}&user_type=student&journey=undergraduate_programmes`
-            : `/(tabs)/explore/admission?mode=school&school_id=${encodeURIComponent(item.id)}`,
+          href: `${universityHref(item)}${student ? "&user_type=student&journey=undergraduate_programmes" : ""}`,
         }),
     icon: "home",
   }));

@@ -14,6 +14,6 @@ it("names saved items and notes, and none of the retired pages", () => {
   render(<ThemeProvider><MyWorldScreen /></ThemeProvider>);
   expect(screen.getByText(/save programmes, universities, fields and roles, and to write private notes/)).toBeTruthy();
   expect(screen.queryByText(/progress|portfolio|guild|feed/i)).toBeNull();
-  fireEvent.press(screen.getByText("Create account"));
+  fireEvent.press(screen.getByRole("button", { name: "Create account" }));
   expect(mockPush).toHaveBeenCalledWith("/(auth)/signup");
 });

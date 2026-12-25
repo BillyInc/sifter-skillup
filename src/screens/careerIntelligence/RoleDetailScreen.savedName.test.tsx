@@ -10,11 +10,12 @@ let mockParams: Record<string, string> = {};
 const mockRoleRoute = jest.fn();
 const mockPush = jest.fn();
 let mockHasHistory = false;
+let mockUser: unknown = null;
 jest.mock("expo-router", () => {
   const router = { push: (...a: unknown[]) => mockPush(...a), replace: jest.fn(), back: jest.fn(), canGoBack: () => mockHasHistory };
   return { useRouter: () => router, useLocalSearchParams: () => mockParams, usePathname: () => "/explore/role", useFocusEffect: jest.fn() };
 });
-jest.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: { id: "u1", auth_provider: "email" } }) }));
+jest.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: mockUser }) }));
 jest.mock("@/lib/careerData", () => ({
   careerData: new Proxy({}, { get: (_t, name) => async () => (name === "getRoleV2ForStudent" ? { status: "real", data: mockRole } : { status: "empty", data: null }) }),
 }));
@@ -27,7 +28,7 @@ jest.mock("@/screens/careerIntelligence/D078MethodAwareJourney", () => ({
 
 import RoleDetailScreen from "./RoleDetailScreen";
 
-beforeEach(() => { mockParams = { id: "D001|securities trader" }; });
+beforeEach(() => { mockParams = { id: "D001|securities trader" }; mockUser = { id: "u1", auth_provider: "email" }; });
 
 const role = (workProfile: unknown) => ({
   key: "D001|securities trader", name: "securities trader", tier: "entry", description: "Buys and sells securities.",
@@ -85,7 +86,8 @@ it.each([
   mockHasHistory = false;
 });
 
-it("ends a description that was cut in mid-sentence at its last full sentence", async () => {
+it.each(["a learner", "a guest"])("ends a description that was cut in mid-sentence at its last full sentence, for %s", async (who) => {
+  if (who === "a guest") mockUser = null;
   const full = "Buys and sells securities for clients. Follows the markets through the day, keeps a record of every order and tells clients about the risks of what they want to buy, so that they can decide with the right facts in front of them.";
   mockRole = { ...role(null), description: `${full} Traders also prepare reports, talk with analysts and look after the ac` };
   await show();

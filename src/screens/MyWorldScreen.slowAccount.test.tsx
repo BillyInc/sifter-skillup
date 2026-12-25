@@ -98,7 +98,7 @@ describe("an edited note", () => {
 
   it("stays open until the save is answered, with the text if it failed", async () => {
     await editTo("After");
-    fireEvent.press(screen.getByLabelText("Close editor"));
+    fireEvent.press(screen.getByTestId("note-editor-backdrop"));
     expect(screen.getByDisplayValue("After")).toBeTruthy();
     await act(async () => answer({ status: "coming_soon", data: null, meta: { notice: "Not now." } }));
     expect(screen.getByText("Not now.")).toBeTruthy();
@@ -121,7 +121,7 @@ describe("an edited note", () => {
   it("can be closed again after a failed save", async () => {
     await editTo("After");
     await act(async () => answer({ status: "coming_soon", data: null }));
-    fireEvent.press(screen.getByLabelText("Close editor"));
+    fireEvent.press(screen.getByTestId("note-editor-backdrop"));
     expect(screen.queryByDisplayValue("After")).toBeNull();
   });
 

@@ -4,6 +4,7 @@ import { clearStartingPoint } from "./startingPoint";
 import { clearOnboardingDraft } from "./onboardingDraft";
 import { LOCAL_DRAFTS_KEY, clearAdminResume } from "./adminResume";
 import { SENT_DRAFTS_KEY } from "./sentDrafts";
+import { SETUP_UNSAVED_KEY } from "./setupUnsaved";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { OfflineQueue, clearOfflineData, clearReadCache } from "./offlineQueue";
 import { DEVICE_OWNER_KEY, clearDeviceOwner, getDeviceOwner, recordDeviceOwner } from "./deviceOwner";
@@ -68,6 +69,7 @@ const ONBOARDING_DRAFT_KEY = "@levelup_onboarding_draft_v1"; // onboardingDraft.
 export const ACCOUNT_DATA_KEYS = [
   ONBOARDING_DRAFT_KEY,
   "@levelup_starting_point_v1", // startingPoint.ts
+  SETUP_UNSAVED_KEY, // setupUnsaved.ts
   "@levelup_account_type_v1", // accountType.ts
   "@levelup_educator_profile_v1", // educatorProfile.ts
   "@levelup_admin_resume_v1", // adminResume.ts

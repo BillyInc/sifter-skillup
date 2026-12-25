@@ -38,3 +38,8 @@ it.each([false, true])("flag on: the section is there (live layout: %p)", async 
   await show({ myWorldLive, savedPlans: true });
   expect(screen.getByText("plans section")).toBeTruthy();
 });
+
+it("live layout: each way into the learning world is a button", async () => {
+  await show({ myWorldLive: true });
+  for (const name of [/Stage 1\/8/, "Hub", "Diary", "Streaks"]) expect(screen.getByRole("button", { name })).toBeTruthy();
+});

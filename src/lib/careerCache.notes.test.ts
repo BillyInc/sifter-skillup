@@ -43,7 +43,7 @@ jest.mock("./deviceId", () => ({ getOrCreateDeviceId: jest.fn().mockResolvedValu
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import {
   dropRefusedWrite, flushQueue, getCachedStale, onQueueFlushed, pendingWrites, queueGuidancePath, queueNote, queueWrite, queuedNote, refusedNote,
-  setCached, setCareerCacheIdentity,
+  setCached, setCareerCacheIdentity, takeTurn,
 } from "./careerCache";
 import { API } from "./api";
 import { jwt } from "@/lib/testing/staleTabHarness";
@@ -70,6 +70,42 @@ beforeEach(async () => {
   // The list of notes, which is looked at before one is sent again, is empty.
   global.fetch = jest.fn(async (_url: string, init: RequestInit) =>
     reply(200, { success: true, data: { status: "real", data: init.method === "GET" ? [] : null } })) as unknown as typeof fetch;
+});
+
+describe.each([
+  ["a note on an item", "/api/career/notes", note("mine")],
+  ["another change", "/api/career/plans", { body: "mine" }],
+])("a change that is sent directly, where there are no browser locks, and %s", (_name, endpoint, body) => {
+  const queue = () => queueWrite({ endpoint, method: "POST", body });
+
+  it("goes after the pass under way", async () => {
+    const answer = deferred<Response>();
+    fetchMock().mockImplementationOnce(() => answer.promise);
+    await queue();
+    const pass = flushQueue();
+    for (let i = 0; i < 20; i += 1) await settle();
+    expect(fetchMock()).toHaveBeenCalledTimes(1);
+    const direct = jest.fn(async () => "sent");
+    const turn = takeTurn(null, direct);
+    for (let i = 0; i < 20; i += 1) await settle();
+    expect(direct).not.toHaveBeenCalled();
+    answer.resolve(reply(200));
+    await pass;
+    expect(await turn).toBe("sent");
+  });
+
+  it("goes before a later pass", async () => {
+    const direct = deferred<string>();
+    const turn = takeTurn(null, () => direct.promise);
+    await queue();
+    const pass = flushQueue();
+    for (let i = 0; i < 20; i += 1) await settle();
+    expect(sentBodies()).toEqual([]);
+    direct.resolve("sent");
+    await turn;
+    await pass;
+    expect(sentBodies()).toEqual(["mine"]);
+  });
 });
 
 describe("sending", () => {
@@ -120,10 +156,12 @@ describe("sending", () => {
     const stop = onQueueFlushed((ids) => { seen.push([...ids]); });
     fetchMock().mockRejectedValueOnce(new TypeError("offline"));
     await flushQueue();
+    expect(seen.length).toBeGreaterThan(0); // told also when nothing was sent
+    expect(seen.flat()).toEqual([]);
     await flushQueue();
     stop();
     await flushQueue();
-    expect(seen).toEqual([[], [id]]);
+    expect(seen.flat()).toEqual([id]);
   });
 
   it("uses a lock shared by all tabs on web", async () => {
@@ -139,6 +177,7 @@ describe("sending", () => {
     }
     const names = request.mock.calls.map((c) => c[0]);
     expect(names).toContain("sifter-career-queue-flush");
+    expect(names).toContain("sifter-career-queue-flush-notes");
     expect(names).toContain("sifter-career-queue-store");
   });
 
@@ -166,11 +205,11 @@ describe("sending", () => {
   ])("keeps the text but stops sending it when %s, until it is saved again", async (_name, response) => {
     const { id } = await queueNote(note("a"));
     fetchMock().mockResolvedValueOnce(response);
-    const seen: string[][] = [];
-    const stop = onQueueFlushed((sent, refused) => { seen.push([...sent], [...refused]); });
+    const seen: { sent: string[]; refused: string[] } = { sent: [], refused: [] };
+    const stop = onQueueFlushed((sent, refused) => { seen.sent.push(...sent); seen.refused.push(...refused); });
     await flushQueue();
     stop();
-    expect(seen).toEqual([[], [id]]);
+    expect(seen).toEqual({ sent: [], refused: [id] });
     expect(await queuedNote("opportunity", "o1")).toEqual({ id, body: "a", refused: true });
     expect(await refusedNote("opportunity", "o1")).toEqual({ id, body: "a", refused: true });
     expect(await pendingWrites()).toBe(0);

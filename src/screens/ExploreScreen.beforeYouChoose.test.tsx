@@ -29,8 +29,8 @@ jest.mock("@/components/careerIntelligence", () => {
   const { Text } = require("react-native");
   const Label = ({ children }: { children?: React.ReactNode }) => <Text>{children}</Text>;
   return {
-    DataStateView: ({ state, empty, emptyTitle, onRetry, children }: { state: { status: string; data: unknown }; onRetry?: () => void; empty: (d: unknown) => boolean; emptyTitle: string; children: (d: unknown) => React.ReactNode }) =>
-      state.data ? <>{empty(state.data) ? <Text>{emptyTitle}</Text> : children(state.data)}</> : state.status === "error" && onRetry ? <Text onPress={onRetry}>Try again</Text> : null,
+    DataStateView: ({ state, empty, emptyTitle, emptyBody, onRetry, children }: { emptyBody?: string; state: { status: string; data: unknown }; onRetry?: () => void; empty: (d: unknown) => boolean; emptyTitle: string; children: (d: unknown) => React.ReactNode }) =>
+      state.data ? <>{empty(state.data) ? <><Text>{emptyTitle}</Text><Text>{emptyBody}</Text></> : children(state.data)}</> : state.status === "error" && onRetry ? <Text onPress={onRetry}>Try again</Text> : null,
     LockedPill: () => null,
     TierBadgeView: () => null,
     ExploreGuide: () => null,
@@ -122,6 +122,27 @@ describe("Explore Before You Choose gate", () => {
     mockStarting = { userType: "graduate", ssClass: "js1" };
     await mount();
     expect(screen.queryByTestId("byc-panel")).toBeNull();
+  });
+
+  it.each([
+    ["professional", ["Project management", "Data analyst", "Accounting", "Cybersecurity"], ["Nursing", "Civil engineering"]],
+    ["jamb", ["Nursing", "Software engineer", "Accounting", "Civil engineering"], ["Project management", "Data analyst"]],
+  ])("%s: suggested searches that fit", async (userType, offered, others) => {
+    mockStarting = { userType };
+    await mount();
+    for (const term of offered) expect(screen.getByText(term)).toBeTruthy();
+    for (const term of others) expect(screen.queryByText(term)).toBeNull();
+  });
+
+  it.each([["professional", "skill"], ["jamb", "programme"]])("%s: an empty result suggests a %s", async (userType, kind) => {
+    mockStarting = { userType };
+    mockParams = { q: "zzz" };
+    mockFound = { domains: [], subgroups: [], programmes: [], roles: [], universities: [] };
+    await mount();
+    await act(async () => { await new Promise((r) => setTimeout(r, 400)); });
+    mockParams = {};
+    mockFound = null;
+    expect(screen.getByText(`Try a broader term — a domain, a role title, or a ${kind}.`)).toBeTruthy();
   });
 
   it("professional: own entry card, no admission card, label names the action", async () => {

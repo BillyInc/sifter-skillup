@@ -16,6 +16,7 @@ export function signOutWarning(work: UnsentWork | null): string | null {
     ...count(work.noteDeletions, "note deletion"),
     ...count(work.versionDeletions, "guidance version deletion"),
     ...(work.guidance ? ["your latest guidance choices"] : []),
+    ...(work.setup ? ["your set-up details"] : []),
     ...(work.others ?? []).map((other) => `your latest ${other} changes`),
   ] : [];
   if (!parts.length) return null;

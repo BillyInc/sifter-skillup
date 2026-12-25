@@ -53,7 +53,7 @@ import { getStartingPoint, wasProfessional } from "@/lib/startingPoint";
 import { browseByTypeLabels, openBrowseByType, openExploreEntry, openUndergraduateProgrammes, savedProgrammeId } from "@/lib/exploreEntry";
 import { undergraduateProgramme } from "@/lib/homeStage";
 import { PROFESSIONAL_EXPLORE_ENTRY } from "@/lib/typeSurfaces";
-import { graduateUniversityRow, hidesUniversities } from "@/lib/searchResults";
+import { graduateUniversityRow, hidesUniversities, PROFESSIONAL_SEARCHES, universityHref } from "@/lib/searchResults";
 import { BeforeYouChoosePanel } from "@/components/careerIntelligence/BeforeYouChoosePanel";
 import { exploreJsStage, resolveJsStage } from "@/lib/beforeYouChoose";
 import { featureFlags } from "@/lib/featureFlags";
@@ -523,7 +523,7 @@ export default function ExploreScreen({
           empty={isEmptyResult}
           onRetry={() => setSearchTry((n) => n + 1)}
           emptyTitle={`No matches for \u201c${trimmed}\u201d`}
-          emptyBody="Try a broader term — a domain, a role title, or a programme."
+          emptyBody={`Try a broader term — a domain, a role title, or a ${professional ? "skill" : "programme"}.`}
         >
           {(data) => (
             <View style={styles.results}>
@@ -841,7 +841,7 @@ function ExploreIdle({
       {!adminAudience && !isGuest ? <View style={styles.section}>
         <SectionLabel>Suggested searches</SectionLabel>
         <View style={styles.filterRow}>
-          {["Nursing", "Software engineer", "Accounting", "Civil engineering"].map(
+          {(startingPoint?.userType === "professional" ? PROFESSIONAL_SEARCHES : ["Nursing", "Software engineer", "Accounting", "Civil engineering"]).map(
             (term) => (
               <FilterChip key={term} label={term} onPress={() => onPick(term)} />
             ),
@@ -1175,21 +1175,19 @@ function buildExtendedSearchGroups(
         title: item.name,
         subtitle: [item.city, item.state].filter(Boolean).join(", ") || "University",
         ...(graduate
-          ? graduateUniversityRow(item.id, basePath)
+          ? graduateUniversityRow(item, basePath)
           : professional ? {
               meta: "Explore programmes",
               actionLabel: "View university programmes",
               contextHint: "Open a programme to see the domains, roles and skills it connects to.",
-              href: `${basePath}/admission?mode=school&school_id=${encodeURIComponent(item.id)}`,
+              href: universityHref(item, basePath),
             } : {
               meta: undergraduate ? "Explore programmes" : "View programmes and requirements",
               actionLabel: undergraduate ? "Explore university programmes" : "Check university requirements",
               contextHint: undergraduate
                 ? "Open a programme to follow its domains, subgroups, roles, and next skills."
                 : "Review this university's programmes and admission requirements.",
-              href: undergraduate
-                ? `${basePath}/admission?mode=school&school_id=${encodeURIComponent(item.id)}&user_type=student&journey=undergraduate_programmes`
-                : `${basePath}/admission?mode=school&school_id=${encodeURIComponent(item.id)}`,
+              href: `${universityHref(item, basePath)}${undergraduate ? "&user_type=student&journey=undergraduate_programmes" : ""}`,
             }),
         icon: "home",
       })),

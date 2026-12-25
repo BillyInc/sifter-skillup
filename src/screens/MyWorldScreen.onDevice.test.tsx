@@ -1,5 +1,6 @@
 /** My World never calls a plan saved while it waits on this device: for every learner, whichever version is open. */
 import React from "react";
+import { Pressable } from "react-native";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { ThemeProvider } from "@/theme";
 
@@ -67,6 +68,8 @@ it.each(table)("%s, current route also a listed version: %s, older version open:
   expect(claims()).toEqual([]);
   fireEvent.press(screen.getAllByRole("button", { name: /^Delete version/ })[0]);
   expect(claims()).toEqual([]);
+  // The dimmed area only answers a tap: it holds no name or focus of its own around the dialog.
+  expect(screen.UNSAFE_getAllByType(Pressable).filter((area) => area.props.accessible !== false && !area.props.accessibilityRole)).toEqual([]);
   fireEvent.press(screen.getByText("Keep version"));
 
   mockState = state(pathFor(type, listed), false); // sent

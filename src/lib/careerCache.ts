@@ -23,6 +23,7 @@ import { getOrCreateDeviceId } from "./deviceId";
 import { SessionChangedError, checkedWriteHeaders } from "./onboardingDraft";
 import { localSavedId } from "./personalRows";
 import { endpointFamily, evictOldestNonValuableFirst, isUserDataEndpoint } from "./queueValue";
+import { isSetupUnsaved } from "./setupUnsaved";
 import type { DataState, Note } from "../types/career";
 
 const CACHE_PREFIX = "@sifter_career_cache_v2_";
@@ -461,6 +462,8 @@ export interface UnsentWork {
   noteDeletions?: number;
   versionDeletions?: number;
   others?: OtherChange[];
+  /** The set-up details, when the account did not take them. */
+  setup?: true;
 }
 
 export type OtherChange = "profile" | "grade" | "collection" | "plan" | "subscription";
@@ -521,11 +524,12 @@ export async function queuedWork(): Promise<UnsentWork | null> {
   return countWork(await ownQueue());
 }
 
-/** The same with what has no answer yet. A change that is in both is one change. */
+/** The same with what has no answer yet, or is on this device only. A change that is in both is one change. */
 export async function unsentWork(): Promise<UnsentWork | null> {
   // First, so that one which goes to the queue meanwhile is not missed.
   const pressed = unanswered.filter((entry) => entry.namespace === activeNamespace()).map((entry) => entry.change);
-  return countWork([...(await ownQueue()), ...pressed]);
+  const [work, setup] = await Promise.all([ownQueue().then((own) => countWork([...own, ...pressed])), isSetupUnsaved(activeUserId)]);
+  return setup ? { saves: 0, removals: 0, notes: 0, guidance: false, ...work, setup } : work;
 }
 
 async function ownQueue(): Promise<WriteOp[]> {
@@ -612,16 +616,20 @@ export async function sendAs<T>(account: CareerAccount | null, send: (headers?: 
 }
 
 /**
- * Run after any write or flush already under way, and before any later one, in
- * every tab. Do not call flushQueue inside: it waits for its own turn.
+ * Run after any write or flush already under way, in both lanes, and before any
+ * later one, in every tab. Do not call flushQueue inside: it waits for its own turn.
  */
 export function takeTurn<T>(account: CareerAccount | null, operation: () => Promise<T>): Promise<T> {
-  const turn = () => withBrowserLock(FLUSH_LOCK, () => {
+  const { notes, rest } = lanes;
+  const restBefore = rest.tail;
+  // The notes lock first, always: a later note cannot go ahead while this waits
+  // for the rest, and two of these never wait for each other.
+  const turn = () => withBrowserLock(notes.lock, () => restBefore.then(() => withBrowserLock(rest.lock, () => {
     if (account && !isCurrentAccount(account)) throw new Error("CAREER_ACCOUNT_CHANGED");
     return operation();
-  });
-  const result = flushTail.then(turn, turn);
-  flushTail = result.catch(() => undefined);
+  })));
+  const result = notes.tail.then(turn);
+  notes.tail = rest.tail = result.catch(() => undefined);
   return result;
 }
 
@@ -927,6 +935,8 @@ const LONG_UNCLEAR = 3;
 const triedHere = new Set<string>();
 /** The words of each item's note that this tab last saved, or read as waiting. */
 const noteWords = new Map<string, string>();
+/** Queued notes on an item that a page here asked about: they have a lane of their own (see lanes). */
+const itemNoteIds = new Set<string>();
 
 /**
  * Whether these are the words this tab last knew for the item's note. They may
@@ -976,6 +986,7 @@ export async function waitingNoteIds(entityType: string, entityId: string): Prom
 export async function queuedNote(entityType: string, entityId: string): Promise<QueuedNote | null> {
   const queue = await withQueueMutationLock(() => loadQueue());
   const note = toQueuedNote(queue.filter((op) => isNoteFor(op, entityType, entityId)).pop());
+  if (note) itemNoteIds.add(note.id);
   if (note && !note.refused) noteWords.set(noteSaveKey(entityType, entityId), note.body);
   return note;
 }
@@ -1008,7 +1019,7 @@ export async function dropRefusedWrite(id: string): Promise<void> {
  */
 export async function queueNote(payload: NotePayload, account?: CareerAccount | null, id?: string, tried?: boolean): Promise<{ id: string }> {
   const { entityType, entityId, body } = payload;
-  return withQueueMutationLock(async () => {
+  const queued = await withQueueMutationLock(async () => {
     const owner = requireIdentity(account);
     const queue = await loadQueue();
     const waiting = entityId ? queue.filter((op) => isNoteFor(op, entityType, entityId)) : [];
@@ -1019,6 +1030,8 @@ export async function queueNote(payload: NotePayload, account?: CareerAccount | 
       owner,
     );
   });
+  if (entityId) itemNoteIds.add(queued.id);
+  return queued;
 }
 
 /** A note on an item that is being saved: what was in the box at the press, and the answer to come. */
@@ -1045,7 +1058,7 @@ type FlushListener = (sentIds: ReadonlySet<string>, refusedIds: ReadonlySet<stri
 const flushListeners = new Set<FlushListener>();
 
 /**
- * Hear about every finished flush, with the ids the server accepted and those
+ * Hear about every finished pass (see lanes), with the ids the server accepted and those
  * set aside for the learner, and what the server answered to a sent guidance
  * path. Also called when nothing was sent, since another tab may have done the
  * sending.
@@ -1064,34 +1077,53 @@ export async function pendingWrites(): Promise<number> {
 
 const FLUSH_REQUEST_TIMEOUT_MS = 30_000;
 const MAX_PATH_RECHECKS = 3;
-const FLUSH_LOCK = "sifter-career-queue-flush";
-let flushTail: Promise<unknown> = Promise.resolve();
-let waitingFlush: Promise<number> | null = null;
+/**
+ * A note on an item depends on no other change: there is one per item. So these
+ * notes and the rest are sent apart, one at a time each, and neither waits for
+ * the other, also when it is pressed while the other's pass is running. A change
+ * that is sent directly holds both (see takeTurn).
+ */
+interface Lane {
+  lock: string;
+  tail: Promise<unknown>;
+  /** The pass that has not begun yet, if any. */
+  waiting: Promise<number> | null;
+  has: (op: WriteOp) => boolean;
+}
+const lanes: Record<"notes" | "rest", Lane> = {
+  notes: { lock: "sifter-career-queue-flush-notes", tail: Promise.resolve(), waiting: null, has: isItemNote },
+  rest: { lock: "sifter-career-queue-flush", tail: Promise.resolve(), waiting: null, has: (op) => !isItemNote(op) },
+};
 
 /**
- * Replay account-scoped writes when online; preserve auth failures for re-login.
- *
- * Passes run one at a time, across tabs too: overlapping passes would each send
- * the same item. A call made while a pass is running waits for a fresh one, so
- * it also covers items queued since; calls already waiting share that pass.
+ * Passes of one lane run one at a time, across tabs too: overlapping passes
+ * would each send the same item. A call made while a pass is running waits for
+ * a fresh one, so it also covers items queued since; calls already waiting
+ * share that pass.
  */
-export function flushQueue(): Promise<number> {
-  if (waitingFlush) return waitingFlush;
+function flushLane(lane: Lane): Promise<number> {
+  if (lane.waiting) return lane.waiting;
   const pass = async () => {
-    waitingFlush = null;
+    lane.waiting = null;
     const sentIds = new Set<string>();
     const refusedIds = new Set<string>();
     const paths = new Map<string, GuidanceState>();
     try {
-      return await withBrowserLock(FLUSH_LOCK, () => runFlush(sentIds, refusedIds, paths));
+      return await withBrowserLock(lane.lock, () => runFlush(lane, sentIds, refusedIds, paths));
     } finally {
       [...flushListeners].forEach((listener) => listener(sentIds, refusedIds, paths));
     }
   };
-  const next = flushTail.then(pass, pass);
-  waitingFlush = next;
-  flushTail = next.catch(() => undefined);
+  const next = lane.tail.then(pass, pass);
+  lane.waiting = next;
+  lane.tail = next.catch(() => undefined);
   return next;
+}
+
+/** Replay account-scoped writes when online; preserve auth failures for re-login. */
+export async function flushQueue(): Promise<number> {
+  const [notes, rest] = await Promise.all([flushLane(lanes.notes), flushLane(lanes.rest)]);
+  return notes + rest;
 }
 
 /** What became of one queued write. Neither: it still waits, or another tab sent it. */
@@ -1119,7 +1151,8 @@ export function flushUntilSettled(id: string): Promise<Settled> {
   return new Promise((resolve) => {
     const listener = (which: string, outcome: Settled) => { if (which === id) resolve(outcome); };
     settleListeners.add(listener);
-    void flushQueue().catch(() => 0).then(() => {
+    void flushQueue().catch(() => 0);
+    void flushLane(itemNoteIds.has(id) ? lanes.notes : lanes.rest).catch(() => 0).then(() => { // the same pass
       settleListeners.delete(listener);
       resolve({ sent: false, refused: false });
     });
@@ -1161,14 +1194,14 @@ function isRefusal(status: number): boolean {
   return status >= 400 && status < 500 && ![401, 403, 408, 429].includes(status);
 }
 
-async function runFlush(sentIds: Set<string>, refusedIds: Set<string>, paths: Map<string, GuidanceState>): Promise<number> {
+async function runFlush(lane: Lane, sentIds: Set<string>, refusedIds: Set<string>, paths: Map<string, GuidanceState>): Promise<number> {
   const account = careerAccount();
   if (!account || !activeDeviceId) return 0;
   const storageKey = queueStorageKey();
   const key = await getEncryptionKey();
   if (!storageKey || !key) return 0;
   const store: QueueStore = { storageKey, key };
-  const waitingOps = await withQueueMutationLock(() => loadQueue(store));
+  const waitingOps = (await withQueueMutationLock(() => loadQueue(store))).filter(lane.has);
   if (!waitingOps.length) return 0;
 
   const token = await API.getToken().catch(() => null);
@@ -1444,9 +1477,7 @@ async function runFlush(sentIds: Set<string>, refusedIds: Set<string>, paths: Ma
     }
   };
   try {
-    // A note on an item depends on no other change: there is one per item. So
-    // neither these nor the rest, one at a time each, hold up the other.
-    await Promise.all([send(waitingOps.filter(isItemNote)), send(waitingOps.filter((op) => !isItemNote(op)))]);
+    await send(waitingOps);
   } finally {
     if (consumedIds.size) await removeConsumed();
   }

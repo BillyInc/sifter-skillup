@@ -89,7 +89,7 @@ import { PROGRAMME_STEP, byName, searchNames } from "@/lib/programmeList";
  */
 type Mode = "school" | "programme" | "subjects";
 type Candidate = JambProgrammeSuggestion | SubjectProgrammeMatch;
-type SubjectMatchStatus = "idle" | "loading" | "real" | "unavailable";
+type SubjectMatchStatus = "idle" | "loading" | "real" | "unavailable" | "failed";
 
 type GuidanceResumeSnapshot = {
   status?: "in_progress" | "complete";
@@ -151,9 +151,19 @@ const GUIDED_GRADES_NOTE =
 const GRADES_NOT_READ =
   "We could not read the grades saved in your account, so they are not shown. Grades you enter here are used for this check only, and the saved ones stay as they are.";
 
+const hasSubjectGap = (item: Candidate) => "eligibilityStatus" in item && item.eligibilityStatus === "utme_match_olevel_gap";
+const hasGradeGap = (item: Candidate) => "eligibilityStatus" in item && item.eligibilityStatus === "olevel_grade_not_met";
 /** A programme whose own answer says something is not met yet. */
-const hasGap = (item: Candidate) =>
-  "eligibilityStatus" in item && (item.eligibilityStatus === "utme_match_olevel_gap" || item.eligibilityStatus === "olevel_grade_not_met");
+const hasGap = (item: Candidate) => hasSubjectGap(item) || hasGradeGap(item);
+/** Why some programmes are at the end of the A to Z. Null when none, or all, are. */
+function lastPlaced(items: Candidate[]): string | null {
+  if (items.every(hasGap) || !items.some(hasGap)) return null;
+  const reasons = [
+    ...(items.some(hasSubjectGap) ? ["an O-level gap"] : []),
+    ...(items.some(hasGradeGap) ? ["a grade that may not meet the requirement"] : []),
+  ];
+  return `Programmes with ${reasons.join(" or ")} come last.`;
+}
 
 function matchSummary(item: SubjectProgrammeMatch): string {
   if (item.eligibilityStatus === "olevel_grade_not_met") {
@@ -439,12 +449,13 @@ export default function AdmissionBrowseScreen() {
   const listed = mode === "subjects" ? foundMatches.slice(0, shownCount) : candidates;
   const leftToShow = mode === "subjects" ? foundMatches.length - listed.length : 0;
   const longList = sortedMatches.length > PROGRAMME_STEP;
-  const gapsLast = sortedMatches.length > 0 && !hasGap(sortedMatches[0]) && hasGap(sortedMatches[sortedMatches.length - 1]);
+  const last = lastPlaced(sortedMatches);
   // The "Show more" button can go, so the keyboard moves on to the first new programme.
   const firstNewRef = useRef<React.ComponentRef<typeof TouchableOpacity>>(null);
-  const [firstNew, setFirstNew] = useState(-1);
+  // A new object for each press: the same place can be the first new one again.
+  const [firstNew, setFirstNew] = useState<{ index: number } | null>(null);
   useEffect(() => {
-    if (firstNew >= 0) (firstNewRef.current as unknown as { focus?: () => void } | null)?.focus?.();
+    if (firstNew) (firstNewRef.current as unknown as { focus?: () => void } | null)?.focus?.();
   }, [firstNew]);
 
   const subjectLimitExceeded =
@@ -947,7 +958,9 @@ export default function AdmissionBrowseScreen() {
       );
       const nextCandidates = (state.status === "real" || state.status === "fallback") && state.data ? state.data : [];
       const matcherAvailable = state.status === "real" || state.status === "fallback";
-      setSubjectMatchStatus(matcherAvailable ? "real" : "unavailable");
+      // The server answers a failed read with a notice, not with an error: that is one to try again too.
+      const matchFailed = state.status === "error" || /temporarily unavailable/i.test(state.meta?.notice ?? "");
+      setSubjectMatchStatus(matcherAvailable ? "real" : matchFailed ? "failed" : "unavailable");
       setCandidates(nextCandidates);
       setNotice(
         nextCandidates.length === 0 && matcherAvailable
@@ -956,6 +969,8 @@ export default function AdmissionBrowseScreen() {
             : "No programmes match this subject combination yet. Try a different valid combination, or use programme search if you already have a programme in mind."
           : state.status === "fallback"
           ? "We found possible programmes from the published requirement text. Confirm each university's current requirements before deciding."
+          : matchFailed
+          ? null // said below, with a way to try again
           : state.meta?.notice ?? null,
       );
       if (guidedSubjectDiscovery) setShowSubjectEditor(false);
@@ -1847,7 +1862,15 @@ export default function AdmissionBrowseScreen() {
         </View>
       ) : null}
 
-      {mode === "subjects" && !loading && subjectMatchAttempted && subjectMatchStatus !== "unavailable" && !candidates.length && !subjectLimitExceeded && !notice ? (
+      {mode === "subjects" && !loading && subjectMatchAttempted && subjectMatchStatus === "failed" ? (
+        <View accessibilityLiveRegion="polite" style={[styles.notice, { backgroundColor: colors.goldSoft, borderColor: `${Brand.primary}66`, gap: Spacing.sm }]}>
+          <Text style={[styles.section, { color: Brand.primaryDeep, marginTop: 0 }]}>We could not check your subjects</Text>
+          <Text style={[styles.noticeText, { color: colors.text }]}>Your subjects are still here. Check your connection and try again.</Text>
+          <RouteButton label="Try again" accessibilityLabel="Try matching my subjects again" variant="secondary" onPress={() => void runSubjectMatch()} />
+        </View>
+      ) : null}
+
+      {mode === "subjects" && !loading && subjectMatchAttempted && subjectMatchStatus !== "unavailable" && subjectMatchStatus !== "failed" && !candidates.length && !subjectLimitExceeded && !notice ? (
         <View style={[styles.notice, { backgroundColor: colors.surface.subtle, borderColor: colors.border }]}>
           <Text style={[styles.noticeText, { color: colors.text }]}>{earlySecondary ? "None of the stored programme rules accept this subject combination. You can change a subject and try again." : "No programme matches were found for these subjects. You can adjust the subjects and try again."}</Text>
         </View>
@@ -1864,7 +1887,7 @@ export default function AdmissionBrowseScreen() {
                 ref={resultSearchRef}
                 accessibilityLabel="Search these programmes"
                 value={resultQuery}
-                onChangeText={(value) => { setFirstNew(-1); keepPlace({ query: value, shown: PROGRAMME_STEP }); }}
+                onChangeText={(value) => keepPlace({ query: value, shown: PROGRAMME_STEP })}
                 placeholder="Search these programmes"
                 placeholderTextColor={colors.textMuted}
                 autoCorrect={false}
@@ -1885,7 +1908,7 @@ export default function AdmissionBrowseScreen() {
           {!foundMatches.length ? (
             <Text style={[styles.hint, { color: colors.textMuted }]}>None of these programmes has that name. Check the spelling or clear the search.</Text>
           ) : longList ? (
-            <Text style={[styles.hint, { color: colors.textMuted }]}>{gapsLast ? "Listed A to Z. Programmes with an O-level gap come last." : "Listed A to Z."}</Text>
+            <Text style={[styles.hint, { color: colors.textMuted }]}>{last ? `Listed A to Z. ${last}` : "Listed A to Z."}</Text>
           ) : null}
         </View>
       ) : null}
@@ -1938,7 +1961,7 @@ export default function AdmissionBrowseScreen() {
               ) : null}
               </View>
               <TouchableOpacity
-                ref={index === firstNew ? firstNewRef : undefined}
+                ref={index === firstNew?.index ? firstNewRef : undefined}
                 accessibilityRole="button"
                 {...(mode === "subjects" ? null : a11yToggle(active))}
                 accessibilityLabel={`${mode === "subjects" ? "See this programme" : active ? "Selected" : "Select"} ${candidateDisplayName(item)}`}
@@ -1955,7 +1978,7 @@ export default function AdmissionBrowseScreen() {
           <RouteButton
             label={`Show ${Math.min(PROGRAMME_STEP, leftToShow)} more`}
             accessibilityLabel={`Show ${Math.min(PROGRAMME_STEP, leftToShow)} more programmes, ${leftToShow} left`}
-            onPress={() => { setFirstNew(shownCount); keepPlace({ shown: shownCount + PROGRAMME_STEP }); }}
+            onPress={() => { setFirstNew({ index: shownCount }); keepPlace({ shown: shownCount + PROGRAMME_STEP }); }}
           />
         ) : null}
       </View>
