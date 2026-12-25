@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import zlib
 from pathlib import Path
 from typing import Any, Mapping, Protocol, Sequence, runtime_checkable
 
@@ -130,6 +131,7 @@ def build_baseline(
     preflight_file: Path,
     operator: str,
     reason: str | None = None,
+    preflight_bytes: bytes | None = None,
 ) -> list[dict[str, Any]]:
     """Baseline rows for entries the operator names explicitly.
 
@@ -146,7 +148,11 @@ def build_baseline(
     text. Other entries ignore ``reason``.
     """
     try:
-        raw = preflight_file.read_bytes()
+        raw = (
+            preflight_bytes
+            if preflight_bytes is not None
+            else preflight_file.read_bytes()
+        )
         json.loads(raw)
     except (OSError, ValueError) as exc:
         raise BaselineError(f"cannot read preflight result {preflight_file}: {exc}")
@@ -194,6 +200,12 @@ def baseline_rows(
             checksum = mf.entry_checksum(entry, root)
         except FileNotFoundError as exc:
             raise BaselineError(str(exc))
+        except (OSError, EOFError, zlib.error) as exc:
+            # a truncated or corrupt .gz, or an unreadable file: refuse, never a traceback
+            raise BaselineError(
+                f"'{entry_id}': the migration file cannot be read "
+                f"({type(exc).__name__}); repair it and run preflight again"
+            )
         rows.append(
             {
                 "id": entry_id,

@@ -75,9 +75,10 @@ import functools
 import hashlib
 import json
 import re
+import zlib
 from dataclasses import dataclass, field, replace
 from pathlib import Path
-from typing import Any, Mapping, Protocol, Sequence
+from typing import Any, Callable, Mapping, Protocol, Sequence
 
 from . import manifest as mf
 from . import sqlio, sqltx
@@ -203,6 +204,12 @@ def _split_top_level(text: str) -> list[str]:
     return [p.strip() for p in parts if p.strip()]
 
 
+# The schema an unqualified name lands in after ``RESET search_path`` / ``... DEFAULT``: not a
+# valid identifier, so it can never collide with a real schema. It stays on the op: the
+# real schema is unknown, so ``analyse_manifest`` matches it against every schema.
+_RESET_SCHEMA = "\x00reset"
+
+
 def _qualify(name: str, schema: str) -> tuple[str, str]:
     """``(schema, name)``, folded to lower case and clipped to 63 bytes like the server does."""
     if "." in name:
@@ -300,7 +307,14 @@ def _analyse(text: str, default_schema: str = "skillup_dev") -> tuple[list[_Op],
         stmt = " ".join(raw.split())
         if not stmt:
             continue
+        path_stmt = bool(
+            re.match(r"(?:SET|RESET)\b", stmt, re.I)
+            and re.search(r"\b(?:SEARCH_PATH|SCHEMA)\b", stmt, re.I)
+            or re.match(r"RESET\s+ALL\b", stmt, re.I)
+        )
         if quoted:  # the name is blanked by masking: skipped, never guessed
+            if path_stmt:  # ``SET search_path = "x"``: the earlier schema is stale
+                schema = _RESET_SCHEMA
             unverified += 1
             continue
         up = stmt.upper()
@@ -316,11 +330,13 @@ def _analyse(text: str, default_schema: str = "skillup_dev") -> tuple[list[_Op],
             ].strip():  # ``TO a, b``: more than the recognised bare word
                 unverified += 1
             continue
-        if re.match(r"(?:SET|RESET)\b", stmt, re.I) and re.search(
-            r"\b(?:SEARCH_PATH|SCHEMA)\b", stmt, re.I
-        ):
-            # quoted / DEFAULT / FROM CURRENT / list / RESET forms: the schema later statements
-            # land in is no longer known, so the statement is counted, never guessed
+        if path_stmt:
+            # RESET / DEFAULT / FROM CURRENT / any form not recognised above: the schema
+            # later statements land in is no longer known. The schema from an earlier SET is
+            # stale and the caller's schema is only a guess, so unqualified objects from
+            # here on are attributed by the sentinel and demoted below, until a recognised
+            # ``SET search_path`` establishes a schema again. The statement is counted.
+            schema = _RESET_SCHEMA
             unverified += 1
             continue
         m = re.match(
@@ -411,10 +427,11 @@ def _analyse(text: str, default_schema: str = "skillup_dev") -> tuple[list[_Op],
                 _Op("drop", Effect("trigger", s, m.group(1).lower(), t), rename=True)
             )
             continue
-        m = re.match(rf"ALTER INDEX (?:IF EXISTS )?({_N}) RENAME TO ", stmt, re.I)
+        m = re.match(rf"ALTER INDEX (?:IF EXISTS )?({_N}) RENAME TO ({_W})", stmt, re.I)
         if m:
             s, name = _qualify(m.group(1), schema)
             ops.append(_Op("drop", Effect("index", s, name, ""), rename=True))
+            ops.append(_rename_destination(Effect("index", s, _ident(m.group(2)), "")))
             continue
         m = re.match(rf"ALTER TABLE (?:IF EXISTS )?(?:ONLY )?({_N}) (.*)\Z", stmt, re.I)
         if m and m.group(1).lower() not in _KEYWORDS_NOT_NAMES:
@@ -434,15 +451,19 @@ def _analyse(text: str, default_schema: str = "skillup_dev") -> tuple[list[_Op],
                     and op.effect.type == "constraint"
                     and not op.check
                     and not op.inline
+                    and not op.rename
                 )
                 ops.extend(clause_ops)
             continue
         m = re.match(
-            rf"ALTER (?:MATERIALIZED )?VIEW (?:IF EXISTS )?({_N}) RENAME TO", stmt, re.I
+            rf"ALTER (?:MATERIALIZED )?VIEW (?:IF EXISTS )?({_N}) RENAME TO ({_W})",
+            stmt,
+            re.I,
         )
         if m:
             s, n = _qualify(m.group(1), schema)
             ops.append(_Op("drop", Effect("view", s, n), rename=True))
+            ops.append(_rename_destination(Effect("view", s, _ident(m.group(2)))))
             continue
         if up.startswith("DROP "):
             dropped, unread = _drop_ops(stmt, schema)
@@ -453,15 +474,28 @@ def _analyse(text: str, default_schema: str = "skillup_dev") -> tuple[list[_Op],
             unverified += 1
     # A DROP / RENAME leaves an end state (the object is absent) the catalog check never
     # asserts. It is modelled only by the re-create idiom: the same file creates the object.
-    # A RENAME is different: its NEW name is never emitted, checked or counted, so the old
-    # name being re-created in the file does not make it verified. Every rename counts.
-    created = {_norm_key(op.effect) for op in ops if op.action == "create"}
+    # A RENAME is different: its NEW name is only a creator record (never checked, and it
+    # does not count as a re-create), so the old name being re-created in the file does
+    # not make it verified. Every rename counts.
+    created = {
+        _norm_key(op.effect) for op in ops if op.action == "create" and not op.rename
+    }
     unverified += sum(
         1
         for op in ops
         if op.action == "drop" and (op.rename or _norm_key(op.effect) not in created)
     )
-    return ops, unverified
+    # An unqualified name after a search_path reset lives in a schema the file cannot
+    # name. It keeps the ``_RESET_SCHEMA`` sentinel (never a guessed schema) and is never
+    # checked: ``analyse_manifest`` treats it as a possible competitor for the same name in
+    # EVERY schema, and never lets it supersede anything.
+    resolved: list[_Op] = []
+    for op in ops:
+        if op.effect.schema == _RESET_SCHEMA and op.action == "create" and op.check:
+            unverified += 1
+            op = replace(op, check=False)
+        resolved.append(op)
+    return resolved, unverified
 
 
 _TABLE_LEVEL = re.compile(
@@ -558,9 +592,9 @@ def _check_column(expr: str, columns: set[str] | None) -> tuple[bool, str | None
     if columns is None:
         return False, None
     found = {
-        w.lower()
+        _ident(w)  # the server truncates names in expressions to 63 bytes too
         for w in re.findall(r"(?<![\w.:$])([A-Za-z_][\w$]*)(?![\w$])(?!\s*\()", expr)
-        if w.lower() in columns
+        if _ident(w) in columns
     }
     return True, (next(iter(found)) if len(found) == 1 else None)
 
@@ -714,6 +748,12 @@ def _inline_create_ops(rest: str, schema: str, table: str) -> list[_Op]:
     return [replace(op, inline=True) for op in ops]
 
 
+def _rename_destination(effect: Effect) -> _Op:
+    """The NEW name of a ``RENAME``: a creator record (so sharing analysis sees it) that is
+    never checked and never counts as a re-create of a dropped object."""
+    return _Op("create", effect, check=False, rename=True)
+
+
 def _alter_clause_ops(clause: str, schema: str, table: str) -> list[_Op]:
     padded = clause + " "
     m = re.match(rf"ADD COLUMN (?:IF NOT EXISTS )?({_W}) ", padded, re.I)
@@ -769,24 +809,32 @@ def _alter_clause_ops(clause: str, schema: str, table: str) -> list[_Op]:
     m = re.match(rf"DROP (?:COLUMN )?(?:IF EXISTS )?({_W})", clause, re.I)
     if m and m.group(1).lower() not in _KEYWORDS_NOT_NAMES | {"constraint"}:
         return [_Op("drop", Effect("column", schema, _ident(m.group(1)), table))]
-    m = re.match(rf"RENAME CONSTRAINT ({_W}) TO ", clause, re.I)
+    m = re.match(rf"RENAME CONSTRAINT ({_W}) TO ({_W})", clause, re.I)
     if m:  # the old name is gone: a later ADD CONSTRAINT of it is a new generation
         return [
             _Op(
                 "drop",
                 Effect("constraint", schema, _ident(m.group(1)), table),
                 rename=True,
-            )
+            ),
+            _rename_destination(
+                Effect("constraint", schema, _ident(m.group(2)), table)
+            ),
         ]
-    m = re.match(rf"RENAME (?:COLUMN )?({_W}) TO ", clause, re.I)
+    m = re.match(rf"RENAME (?:COLUMN )?({_W}) TO ({_W})", clause, re.I)
     if m and not re.match(r"RENAME TO ", clause, re.I):
         return [
             _Op(
-                "drop", Effect("column", schema, m.group(1).lower(), table), rename=True
-            )
+                "drop", Effect("column", schema, _ident(m.group(1)), table), rename=True
+            ),
+            _rename_destination(Effect("column", schema, _ident(m.group(2)), table)),
         ]
-    if re.match(r"RENAME TO ", clause, re.I):
-        return [_Op("drop", Effect("table", schema, table), rename=True)]
+    m = re.match(rf"RENAME TO ({_W})", clause, re.I)
+    if m:
+        return [
+            _Op("drop", Effect("table", schema, table), rename=True),
+            _rename_destination(Effect("table", schema, _ident(m.group(1)))),
+        ]
     return []
 
 
@@ -872,6 +920,15 @@ class EntryEffects:
     inline_unchecked: int = (
         0  # inline CREATE TABLE constraints: creator records, not checked
     )
+    # sha256 of the normalised bytes this analysis consumed (single parsed files only); the
+    # same value ``sqlio.sha256_file`` yields for those bytes
+    content_sha256: str | None = None
+
+
+UNREADABLE_NOTE = "file unreadable: not parsed"
+# A .sql/.sql.gz pair whose copies differ and neither is pinned: which one runs is unknown,
+# so the entry supplies no creator records and (like an unreadable input) blocks present.
+AMBIGUOUS_NOTE = "source copies differ and none is pinned: not parsed"
 
 
 def _norm_key(effect: Effect) -> tuple[str, ...]:
@@ -889,7 +946,21 @@ def analyse_manifest(
     """Effects of every ordered entry and every single-file ``[[unordered]]`` item."""
     items: list[tuple[str, str, Path | None, tuple[mf.RowCheck, ...], str]] = []
     for entry in manifest.entries:
-        files = mf.entry_files(entry, root)
+        try:
+            files = mf.entry_files(entry, root)
+            ambiguous = (
+                entry.path is not None
+                and (source := mf.resolve_source(entry, root)).path is None
+                and len(source.candidates) > 1
+            )
+        except (OSError, EOFError, zlib.error):
+            # resolve_source hashes both copies of a .sql/.sql.gz pair: a corrupt one raises
+            # here. Same note as the read path, so build_report treats it the same way.
+            items.append((entry.id, entry.kind, None, entry.verify_rows, UNREADABLE_NOTE))
+            continue
+        if ambiguous:
+            items.append((entry.id, entry.kind, None, entry.verify_rows, AMBIGUOUS_NOTE))
+            continue
         single = files[0] if (not entry.is_group and len(files) == 1) else None
         note = ""
         if entry.is_group:
@@ -913,16 +984,18 @@ def analyse_manifest(
         if path is not None:
             try:
                 raw = sqlio.read_capped(path, max_bytes)
-            except OSError:
+            except (OSError, EOFError, zlib.error):  # EOFError: truncated, zlib.error: corrupt .gz
                 raw = None
-                result.note = "file unreadable: not parsed"
+                result.note = UNREADABLE_NOTE
             if raw is None:
                 result.unparsed = True
                 result.note = (
                     result.note or f"file larger than {max_bytes} bytes: not parsed"
                 )
             else:
-                sql_text = sqlio.normalise_bytes(raw).decode("utf-8", "replace")
+                normalised = sqlio.normalise_bytes(raw)
+                result.content_sha256 = hashlib.sha256(normalised).hexdigest()
+                sql_text = normalised.decode("utf-8", "replace")
                 ops = extract_ops(sql_text, schema)
                 result.data_statements = count_data_statements(sql_text)
                 result.do_blocks = count_do_blocks(sql_text)
@@ -943,17 +1016,38 @@ def analyse_manifest(
     last_action: dict[tuple[str, ...], str] = {}
     creators: dict[tuple[str, ...], set[str]] = {}
     ordered_ids = {e.id for e in manifest.entries}
+    # Objects named after a search_path reset, whose schema is unknown: (kind, table, name).
+    # Any of them (create, drop or rename) may be the same object as a checked one in ANY
+    # schema, so it weakens that object; it never supersedes anything (a guessed-schema
+    # DROP must not retire another entry's checks).
+    unknown_schema: set[tuple[str, str, str]] = set()
     for result, ops in per_entry:
         for op in ops:
             key = _norm_key(op.effect)
-            if result.id in ordered_ids:  # the order of unordered files is unknown
+            if op.effect.schema == _RESET_SCHEMA:
+                unknown_schema.add((key[0], key[2], key[3]))
+                continue
+            # the order of unordered files is unknown; a rename destination is a creator
+            # record only: it must not overwrite a DROP that superseded the old object
+            if result.id in ordered_ids and not (op.rename and op.action == "create"):
                 last_action[key] = op.action
             if op.action == "create":
                 creators.setdefault(key, set()).add(result.id)
 
+    def unknown_schema_match(effect: Effect, key: tuple[str, ...]) -> bool:
+        """A reset-scoped op names this object, or its table, in an unknown schema."""
+        if (key[0], key[2], key[3]) in unknown_schema:
+            return True
+        if (
+            effect.type == "constraint"
+            and ("constraint", effect.table, WILDCARD) in unknown_schema
+        ):
+            return True  # an unnamed constraint there may be this one under any name
+        return bool(effect.table) and ("relation", "", effect.table) in unknown_schema
+
     schema_dropped = {
         key[1]
-        for result, ops in per_entry
+        for _, ops in per_entry
         for op in ops
         if op.action == "drop" and (key := _norm_key(op.effect))[0] == "schema"
     }
@@ -1000,6 +1094,8 @@ def analyse_manifest(
                 continue
             effect = op.effect
             weaken = len(creators.get(key, ())) > 1  # shared: proves nothing alone
+            if unknown_schema_match(effect, key):
+                weaken = True  # a same-named object in an unknown schema may be this one
             if effect.schema in schema_dropped:
                 # some file drops/renames the whole schema (``DROP SCHEMA ... CASCADE`` then
                 # a re-create): what exists under that name may be an older generation
@@ -1072,6 +1168,8 @@ class PgCatalog:
         except ExecutorError:
             try:
                 self._ex.execute(_ROLLBACK_TO)
+                # the savepoint survives ROLLBACK TO: release it so they do not pile up
+                self._ex.execute(_RELEASE)
             except ExecutorError:
                 pass  # the connection is gone: every later check reads unknown too
             raise
@@ -1174,6 +1272,10 @@ class PgCatalog:
         return int(self._ex.query(sql, params)[0][0])
 
 
+_TABLE_KINDS = ("r", "p", "f")
+_VIEW_KINDS = ("v", "m")
+
+
 def check_effect(catalog: Catalog, effect: Effect) -> tuple[str, dict[str, Any]]:
     """Result (``yes|no|partial|unknown``) and the report fields for one effect."""
     detail: dict[str, Any] = {
@@ -1194,7 +1296,9 @@ def check_effect(catalog: Catalog, effect: Effect) -> tuple[str, dict[str, Any]]
             return (SOME if count > 0 else NO), detail
         if effect.type in ("table", "view"):
             kind = catalog.relation_kind(effect.schema, effect.name)
-            found = kind is not None
+            # a view is no evidence for a table effect and vice versa
+            wanted = _TABLE_KINDS if effect.type == "table" else _VIEW_KINDS
+            found = kind in wanted
         elif effect.type == "column":
             found = catalog.column_exists(effect.schema, effect.table, effect.name)
         elif effect.type == "function":
@@ -1266,6 +1370,53 @@ def render(document: Mapping[str, Any]) -> Report:
     )
 
 
+_HASH_CACHE: dict[tuple[str, int, int], str] = {}
+# Below this size a hash is cheap and an edit that keeps size and mtime is plausible in a
+# test, so only the large seed transports are memoised.
+_HASH_CACHE_MIN_BYTES = 1 << 20
+
+
+def _report_sha256_file(path: Path) -> str:
+    """``sqlio.sha256_file`` memoised per process for large files, keyed on path, size
+    and mtime. Report building only: the ledger write path always re-hashes the file."""
+    st = path.stat()
+    if st.st_size < _HASH_CACHE_MIN_BYTES:
+        return sqlio.sha256_file(path)
+    key = (str(path.resolve()), st.st_size, st.st_mtime_ns)
+    if key not in _HASH_CACHE:
+        _HASH_CACHE[key] = sqlio.sha256_file(path)
+    return _HASH_CACHE[key]
+
+
+def entry_checksums(
+    manifest: mf.Manifest,
+    root: Path,
+    hasher: Callable[[Path], str] = _report_sha256_file,
+) -> dict[str, str | None]:
+    """Ledger checksum per entry id (and per ``[[unordered]]`` path), ``None`` if unreadable.
+
+    These are the exact values ``baseline`` / ``baseline-record`` write to the ledger, so
+    putting them in the report binds the reviewed ``preflight-sha`` to the file contents.
+    """
+    entries = list(manifest.entries) + [
+        mf.Entry(id=item.path, kind="schema", path=item.path)
+        for item in manifest.unordered
+    ]
+    out: dict[str, str | None] = {}
+    for entry in entries:
+        try:
+            out.setdefault(
+                entry.id, mf.entry_checksum(entry, root, hasher=hasher)
+            )
+        except (
+            OSError,
+            EOFError,
+            zlib.error,
+        ):  # FileNotFoundError/AmbiguousSourceError are OSErrors
+            out.setdefault(entry.id, None)
+    return out
+
+
 def build_report(
     manifest: mf.Manifest,
     root: Path,
@@ -1273,7 +1424,12 @@ def build_report(
     schema: str = "skillup_dev",
 ) -> Report:
     entries: list[dict[str, Any]] = []
-    for analysed in analyse_manifest(manifest, root, schema):
+    checksums = before_checksums = entry_checksums(manifest, root)
+    analyses = analyse_manifest(manifest, root, schema)
+    # Catalog checks first: the freshness pass below must come after every read the
+    # verdicts depend on, so a file edited while the catalog was queried is still caught.
+    checks: dict[str, tuple[list[tuple[Effect, str]], list[dict[str, Any]]]] = {}
+    for analysed in analyses:
         checked: list[tuple[Effect, str]] = []
         details: list[dict[str, Any]] = []
         for effect in analysed.effects:
@@ -1281,6 +1437,53 @@ def build_report(
             detail["result"] = result
             checked.append((effect, result))
             details.append(detail)
+        checks[analysed.id] = (checked, details)
+    # The checksum and the analysis read each file separately. For a parsed single file the
+    # checksum is the hash of the very bytes the analysis consumed (so an edit at any point,
+    # even A->B->A, leaves a checksum that baseline will refuse against the current file).
+    # Groups and oversized files have no parsed bytes: keep the before/after comparison, and
+    # drop (None) a checksum that moved: baseline rejects an entry without one. The "after"
+    # pass bypasses the memo: an edit that keeps size and mtime would otherwise hit the cache
+    # twice and look unchanged.
+    after = entry_checksums(manifest, root, hasher=sqlio.sha256_file)
+    analysed_sha = {a.id: a.content_sha256 for a in analyses if a.content_sha256}
+    checksums = {
+        k: (
+            analysed_sha[k]
+            if k in analysed_sha and v is not None
+            else (v if after.get(k) == v else None)
+        )
+        for k, v in checksums.items()
+    }
+    # A verdict can depend on other entries (a competing creator makes an object weak). If
+    # any input moved during the run, or was unreadable to the analysis but readable around
+    # it, the analyses are not one snapshot: no entry may be reported present from them.
+    unstable = sorted(
+        {k for k, v in after.items() if v != before_checksums.get(k)}
+        | {
+            a.id
+            for a in analyses
+            if a.note == UNREADABLE_NOTE and after.get(a.id) is not None
+        }
+        # A->B->A on ANY entry: before and after agree, but the analysis read B
+        | {
+            k
+            for k, sha in analysed_sha.items()
+            if after.get(k) is not None and sha != after[k]
+        }
+    )
+    if unstable:
+        _HASH_CACHE.clear()  # a stale memo must not make the rerun unstable as well
+    # An input the analysis could not read (truncated or corrupt .gz), or an unpinned pair
+    # of differing copies, supplied no creator records, so another entry's object can look
+    # strong when it is shared: no present verdict until it is repaired or pinned.
+    unreadable = sorted(
+        a.id
+        for a in analyses
+        if a.note in (UNREADABLE_NOTE, AMBIGUOUS_NOTE) and a.id not in unstable
+    )
+    for analysed in analyses:
+        checked, details = checks[analysed.id]
         verdict, reason = decide(checked)
         if verdict == PRESENT and analysed.kind in NEVER_PRESENT_KINDS:
             verdict, reason = (
@@ -1295,12 +1498,24 @@ def build_report(
             )
         elif verdict == PRESENT:
             verdict, reason = decide(checked, analysed.do_blocks)
+        if verdict == PRESENT and unstable:
+            verdict, reason = (
+                UNKNOWN,
+                "inconsistent read of " + ", ".join(unstable) + ": rerun preflight",
+            )
+        elif verdict == PRESENT and unreadable:
+            verdict, reason = (
+                UNKNOWN,
+                "unreadable input " + ", ".join(unreadable)
+                + ": repair it and rerun preflight",
+            )
         if verdict == UNKNOWN and analysed.note and not checked:
             reason = analysed.note
         entries.append(
             {
                 "id": analysed.id,
                 "kind": analysed.kind,
+                "checksum": checksums.get(analysed.id),
                 "verdict": verdict,
                 "reason": reason,
                 "effects_checked": len(checked),

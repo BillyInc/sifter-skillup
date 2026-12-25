@@ -24,6 +24,7 @@ be intercepted and leaves a ``pfpg*`` directory under /dev/shm (or the temp dir)
 from __future__ import annotations
 
 import atexit
+import contextlib
 import glob
 import gzip
 import json
@@ -141,6 +142,9 @@ class Cluster:
     def _run(self, argv: list[str], **kw) -> subprocess.CompletedProcess:
         if self.root:
             argv = ["runuser", "-u", "postgres", "--", *argv]
+        # One environment for the server and every client: an inherited PGPORT/PGHOST must not
+        # move pg_ctl while psql (which has no explicit port) keeps looking at 5432.
+        kw.setdefault("env", _libpq_free_env())
         return subprocess.run(argv, capture_output=True, text=True, **kw)
 
     def start(self) -> None:
@@ -245,10 +249,18 @@ class Cluster:
         if single_transaction:  # a failed file leaves nothing behind, as in the runner
             argv.append("-1")
         argv += ["-f", str(file)] if file else ["-c", sql or ""]
-        done = subprocess.run(argv, capture_output=True, text=True, timeout=300)
+        done = subprocess.run(
+            argv, capture_output=True, text=True, timeout=300, env=_libpq_free_env()
+        )
         if check and done.returncode:
             raise RuntimeError(done.stderr[-500:])
         return done
+
+
+def _libpq_free_env() -> dict[str, str]:
+    """The environment without libpq variables: an inherited ``PGHOSTADDR`` (or ``PGHOST``,
+    ``PGSERVICE``, ...) would send psql to another server instead of the throw-away socket."""
+    return {k: v for k, v in os.environ.items() if not k.startswith("PG")}
 
 
 def _single_sql(entry: mf.Entry) -> Path | None:
@@ -297,6 +309,10 @@ def sweep(
     """
     analysed = pf.analyse_manifest(manifest, BACKEND)  # catalog-independent: parse once
     monkeypatch.setattr(pf, "analyse_manifest", lambda *a, **k: analysed)
+    # The files do not change during a sweep either: hash them once, not twice per prefix
+    # (every seed is decompressed for it). The checksum rules have their own tests.
+    checksums = pf.entry_checksums(manifest, BACKEND)
+    monkeypatch.setattr(pf, "entry_checksums", lambda *a, **k: dict(checksums))
     url = cluster.new_database(name)
     work = Path(tempfile.mkdtemp(prefix="pfapply", dir=cluster.dir))
     ran: set[str] = set()
@@ -378,16 +394,28 @@ def sweep(
     return result
 
 
+@contextlib.contextmanager
+def scrubbed_libpq_environ():
+    """No ``PG*`` variables in ``os.environ`` for the duration, restored afterwards, so the
+    in-process ``PsycopgExecutor`` clients see the same settings as the server and its
+    subprocess clients (an inherited PGPORT/PGHOSTADDR would send them to another server)."""
+    with pytest.MonkeyPatch.context() as mp:
+        for key in [k for k in os.environ if k.startswith("PG")]:
+            mp.delenv(key)
+        yield
+
+
 @pytest.fixture(scope="module")
 def cluster():
     if MISSING:  # only reachable in CI: outside it the module is skipped above
         pytest.fail(f"real-PostgreSQL oracle cannot run in CI: {MISSING}")
-    c = Cluster()
-    try:
-        c.start()
-        yield c
-    finally:
-        c.stop()
+    with scrubbed_libpq_environ():
+        c = Cluster()
+        try:
+            c.start()
+            yield c
+        finally:
+            c.stop()
 
 
 _PRELUDE_RESULT: dict = {}
