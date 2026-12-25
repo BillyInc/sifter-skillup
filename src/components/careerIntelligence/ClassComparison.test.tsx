@@ -197,7 +197,7 @@ describe("comparing (JS3)", () => {
     await press("checkbox", "Medicine");
     await press("button", school.CLASS_COPY.check);
     expect(screen.getByText(`Needs checking. ${school.reasonText("not_verified")}`)).toBeTruthy();
-    expect(screen.queryByText(/^Source|No source page/)).toBeNull();
+    expect(screen.queryByText(/^Source|The source of/)).toBeNull();
   });
   it("lists saved first, then opened, the same programme once under its JAMB id, and only programmes", async () => {
     known = { "curriculum-law": { jamb: "jamb-law", name: "Law" } };

@@ -690,7 +690,7 @@ export default function CareerHomeScreen() {
 
       {isGuest ? null : <WorkspaceReturnCard key={user?.id} />}
 
-      {isGuest || !user?.id ? null : <SchoolRequestNotice key={user.id} userId={user.id} />}
+      {isGuest || isAdmin || !user?.id ? null : <SchoolRequestNotice key={user.id} userId={user.id} />}
 
       {jsStage ? (
         <BeforeYouChooseHomeCard

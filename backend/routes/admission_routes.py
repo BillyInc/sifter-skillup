@@ -11,10 +11,13 @@ from database import db
 from logger import log
 from models import ResponseModel, JambFloorOut, ProgrammeSchoolCutoffOut, SchoolAggregateFormulaOut, CourseCompetitivenessOut, AdmissionSnapshotVersionOut, AdmissionInsightOut
 from reference_cache import REFERENCE_TTL_SECONDS, SEARCH_TTL_SECONDS, get_json, set_json
+from university_names import OWN_COURSES, full_name, listed_ids
 
 _SCHEMA = "skillup_dev"
 router = APIRouter(prefix="/api/admission", tags=["admission"])
 
+# Short names people type, with the start of the full name they mean. The full name of a
+# stored code comes from the approved list in university_names.py.
 UNIVERSITY_DISPLAY_NAMES = {
     "unilag": "University of Lagos",
     "lagos": "University of Lagos",
@@ -36,49 +39,71 @@ UNIVERSITY_DISPLAY_NAMES = {
 
 
 def _university_display_name(value: str) -> str:
+    """The full name of a stored university name or a known short name."""
     raw = (value or "").strip()
-    return UNIVERSITY_DISPLAY_NAMES.get(raw.lower(), raw)
+    shown = full_name({"name": raw, "institution_type": "university"})
+    return shown if shown != raw else UNIVERSITY_DISPLAY_NAMES.get(raw.lower(), raw)
+
+
 def _search_key(value: str) -> str:
     return re.sub(r"[^a-z0-9]", "", (value or "").lower())
 
 
-def _is_university_search_match(query: str, name: str) -> tuple[bool, int]:
-    """Match full names, abbreviations, and shortened university searches.
+def _university_search_rank(query: str, stored: str) -> Optional[int]:
+    """How well a search fits a university, 0 for best, or None when it does not.
 
-    A subsequence match handles common Nigerian shorthand without maintaining a
-    brittle alias table: `unilag` matches University of Lagos and `lasu`
-    matches Lagos State University. Full name/location matches rank first.
+    The code, the short name and the full name all count: LAGOS, "unilag" and
+    "University of Lagos" are one school.
     """
     q = _search_key(query)
-    n = _search_key(name)
     if not q:
-        return True, 0
-    if q in n:
-        return True, 0 if n.startswith(q) else 1
-    aliases = {
-        "unilag": "universityoflagos",
-        "lasu": "lagosstateuniversity",
-        "ui": "universityofibadan",
-        "abu": "ahmadu bellouniversity",
-        "unn": "universityofnigeria",
-        "oau": "obafemiawolowo university",
-        "uniben": "universityofbenin",
-    }
-    alias_target = aliases.get(q)
-    if alias_target and alias_target.replace(" ", "") in n:
-        return True, 1
-    # A long non-alias query should match the name or a location token, not an
-    # arbitrary character subsequence. That was making `lagos` match unrelated
-    # records such as religious subjects.
-    if len(q) > 4:
-        return False, 99
-    pos = 0
-    for char in q:
-        pos = n.find(char, pos)
-        if pos < 0:
-            return False, 99
-        pos += 1
-    return True, 2
+        return 0
+    shown = _university_display_name(stored)
+    keys = [_search_key(stored), _search_key(shown)]
+    short = UNIVERSITY_DISPLAY_NAMES.get(q)
+    if q in keys:
+        return 0
+    if (short and shown.startswith(short)) or any(key.startswith(q) for key in keys):
+        return 1
+    words = re.findall(r"[a-z0-9]+", shown.lower().replace("'", ""))
+    # "unimaid" and "uniuyo": "uni" and the start of the place.
+    if len(q) > 5 and q.startswith("uni") and words[:2] == ["university", "of"] and any(
+        word.startswith(q[3:]) for word in words[2:]
+    ):
+        return 1
+    if any("".join(words[start:]).startswith(q) for start in range(len(words))):
+        return 2
+    return 3 if any(q in key for key in keys) else None
+
+
+def _university_options(rows: list[dict], query: str) -> list[dict]:
+    """The universities a search offers, best first, each with the name to show.
+
+    Rows that are not schools are left out. A second spelling is found through its main
+    school. It has its own line, right under it, only while it has courses that the
+    main school's row does not, and then its name says which.
+    """
+    stands_for = listed_ids(rows)
+    groups: dict[str, list[dict]] = {}
+    for row in rows:
+        main = stands_for[str(row["id"])]
+        if main:
+            groups.setdefault(main, []).append(row)
+    found = []
+    for main, members in groups.items():
+        ranks = [rank for row in members if (rank := _university_search_rank(query, row["name"])) is not None]
+        if ranks:
+            members.sort(key=lambda row: (str(row["id"]) != main, row["name"]))
+            found.append((min(ranks), _university_display_name(members[0]["name"]).lower(), main, members))
+    options = []
+    for _rank, _name, main, members in sorted(found, key=lambda item: item[:3]):
+        for row in members:
+            shown = _university_display_name(row["name"])
+            if str(row["id"]) == main:
+                options.append({**row, "name": shown})
+            elif row["name"] in OWN_COURSES:
+                options.append({**row, "name": f"{shown} (second course list: {OWN_COURSES[row['name']]})"})
+    return options
 
 
 def _coming_soon(notice: Optional[str] = None) -> dict:
@@ -354,12 +379,13 @@ async def search_schools(
 
     Used by onboarding school pickers. Returns a lightweight list
     [{id, name, institutionType}] and accepts free-text fallback client-side.
+    Universities follow the approved list in university_names.py.
     """
     try:
         svc = db.get_service_client().schema(_SCHEMA)
         selected_type = institution_type or "university"
         query_text = (q or "").strip().lower()
-        result_key = f"admission:schools:v5:{selected_type}:{query_text}:{min(limit, 50)}"
+        result_key = f"admission:schools:v6:{selected_type}:{query_text}:{min(limit, 50)}"
         cached_items = get_json(result_key)
         if isinstance(cached_items, list) and cached_items:
             return ResponseModel(data=_real(cached_items))
@@ -368,40 +394,30 @@ async def search_schools(
         # identity fields first and enrich locations below when those columns
         # are available.
         query = svc.table("schools").select("id, name, institution_type").eq("institution_type", selected_type)
-        if selected_type == "university" and q:
+        if selected_type == "university":
             # Use the indexed name search first. Loading the entire university
             # registry for every keystroke made typeahead time out on populated
-            # projects. The bounded registry is only needed for abbreviations.
-            rows = query.ilike("name", f"%{q}%").order("name").limit(min(limit, 50)).execute().data or []
-            registry_key = "admission:university-registry:v5"
+            # projects. The bounded registry is needed for full names, short
+            # names and second spellings.
+            rows = (
+                query.ilike("name", f"%{q}%").order("name").limit(min(limit, 50)).execute().data or []
+            ) if q else []
+            registry_key = "admission:university-registry:v6"
             registry = get_json(registry_key)
             if not isinstance(registry, list):
                 registry = svc.table("schools").select("id, name, institution_type").eq(
                     "institution_type", selected_type
                 ).order("name").limit(1200).execute().data or []
                 set_json(registry_key, registry, REFERENCE_TTL_SECONDS)
-            # Merge the fast SQL matches with the bounded registry so a place
-            # query such as `lagos` can return LASU and UNILAG, while an alias
-            # query such as `unilag` can resolve to the official display name.
-            rows = list({str(row.get("id")): row for row in [*rows, *registry]}.values())
-            # Search both the stored code and its user-facing official name.
-            ranked = [
-                (rank, row)
-                for row in rows
-                for matched, rank in [
-                    _is_university_search_match(q, row.get("name") or ""),
-                    _is_university_search_match(q, _university_display_name(row.get("name") or "")),
-                ]
-                if matched
-            ]
-            rows = [row for _, row in sorted(
-                {id(row): (rank, row) for rank, row in ranked}.values(),
-                key=lambda item: (item[0], _university_display_name(item[1].get("name") or "").lower()),
-            )]
+            # Merge both, so a place query such as `lagos` can return LASU and
+            # UNILAG, and a school added since the registry was read is found.
+            merged = {str(row["id"]): row for row in [*rows, *registry] if row.get("id") and row.get("name")}
+            rows = _university_options(list(merged.values()), q or "")
         else:
             if q:
                 query = query.ilike("name", f"%{q}%")
             rows = query.order("name").limit(min(limit, 50)).execute().data or []
+        rows = rows[: min(limit, 50)]
         # Address is useful disambiguation, but it is additive to the older
         # registry schema. Never make a search fail merely because the
         # address migration has not reached this instance yet.
@@ -418,14 +434,14 @@ async def search_schools(
         items = [
             {
                 "id": r["id"],
-                "name": _university_display_name(r["name"]) if selected_type == "university" else r["name"],
+                "name": r["name"],
                 "institutionType": r.get("institution_type") or "university",
                 "address": (metadata.get(str(r.get("id"))) or {}).get("address") or r.get("address"),
                 "city": (metadata.get(str(r.get("id"))) or {}).get("city") or r.get("city"),
                 "state": (metadata.get(str(r.get("id"))) or {}).get("state") or r.get("state"),
                 "country": (metadata.get(str(r.get("id"))) or {}).get("country") or r.get("country"),
             }
-            for r in rows[: min(limit, 50)]
+            for r in rows
         ]
         set_json(result_key, items, SEARCH_TTL_SECONDS)
         return ResponseModel(data=_real(items))

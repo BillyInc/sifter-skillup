@@ -45,7 +45,7 @@ from datetime import datetime, timedelta, timezone
 import hmac
 import re
 from uuid import UUID, uuid4
-from typing import Any, List, Literal, Optional
+from typing import Any, Callable, List, Literal, Optional
 
 import jwt
 from fastapi import APIRouter, Body, Depends, File, Form, Header, HTTPException, Query, Request, UploadFile
@@ -60,6 +60,7 @@ from database import db
 from logger import log
 from models import ResponseModel
 from services.organisation_status import REGISTRATION_NOT_CHECKED, status_is_open
+from university_names import SECOND_SPELLINGS, full_name, listed_ids, main_name, typed_row, unlisted_message
 
 router = APIRouter(prefix="/api/institutions", tags=["institutions"])
 
@@ -209,7 +210,7 @@ def _org_from_school(school_id: str, *, strict: bool = False) -> Optional["Organ
         return Organization(
             id=row.get("id") or school_id,
             type=org_type,
-            name=row.get("name") or "",
+            name=full_name({**row, "institution_type": org_type}),
             official_name=row.get("official_name") or row.get("full_name"),
             short_name=row.get("short_name") or row.get("abbreviation"),
             jamb_code=row.get("jamb_code"),
@@ -877,6 +878,25 @@ def _note_created_school(school_id: Optional[str]) -> None:
         _created_schools.set(_created_schools.get() | {school_id})
 
 
+def _refuse_unlisted_name(row: dict, current_user: Optional[dict] = None) -> None:
+    """Refuse to set up a university under a name the lists do not offer.
+
+    A stored row stays open to people who have a seat in it. When it has an active
+    administrator, ``_authorize_join`` decides, so an invitation still works.
+    """
+    message = unlisted_message(row)
+    if not message:
+        return
+    if row.get("id"):
+        members = _svc().table("institution_members").select("user_id, seat_status").eq(
+            "school_id", row["id"]
+        ).limit(500).execute().data or []
+        own_id = (current_user or {}).get("id")
+        if any(_seat_is_active(member) or member.get("user_id") == own_id for member in members):
+            return
+    raise HTTPException(status_code=409, detail=message)
+
+
 def _find_or_create_school(
     claim: "VerificationClaim", current_user: Optional[dict] = None
 ) -> Optional["Organization"]:
@@ -917,6 +937,7 @@ def _find_or_create_school(
         )
         if selected:
             selected_row = selected[0]
+            _refuse_unlisted_name(selected_row, current_user)
             if current_user is not None:
                 _authorize_join(current_user, selected_row.get("id"), claim.email_proof)
             existing_address = (selected_row.get("address") or "").strip()
@@ -955,6 +976,7 @@ def _find_or_create_school(
                 except Exception as exc:  # noqa: BLE001
                     log.warning("institutions: selected school code update skipped", error=str(exc))
             return _org_from_school(school_id, strict=True)
+    _refuse_unlisted_name(typed_row(name, org_type))
     existing_rows = (
         svc.table("schools")
         .select("*")
@@ -1294,15 +1316,13 @@ def _programme_domain_rows(programme_ids: list, cap: int = 4000) -> list:
     if not programme_ids:
         return []
     try:
-        rows = (
-            _svc()
+        rows = _every_row(
+            lambda: _svc()
             .table("programme_domain")
             .select("programme_id, domain_id, match_type, elite_flag")
-            .in_("programme_id", programme_ids)
-            .limit(cap)
-            .execute()
-            .data
-        ) or []
+            .in_("programme_id", programme_ids),
+            cap,
+        )
         priority = {"direct": 0, "functional": 1, "adjacent": 2}
         return sorted(
             rows,
@@ -1341,6 +1361,21 @@ def _programme_domain_rows(programme_ids: list, cap: int = 4000) -> list:
 # fallback label when the domains table cannot be read; the live row count wins.
 _CCMAS_DOMAIN_UNIVERSE = 168
 _NATIONAL_SCAN_CAP = 20000
+_PAGE = 1000  # one request returns at most this many rows
+
+
+def _every_row(query: Callable[[], Any], cap: int) -> list[dict]:
+    """Up to ``cap`` rows of a query, page by page.
+
+    A list cut at the first page would leave universities out of a count.
+    """
+    rows: list[dict] = []
+    while len(rows) < cap:
+        page = query().order("id").range(len(rows), len(rows) + _PAGE - 1).execute().data or []
+        rows.extend(page)
+        if len(page) < _PAGE:
+            break
+    return rows[:cap]
 
 
 def _all_domains(cap: int = 1000) -> list:
@@ -1381,6 +1416,9 @@ def _reach_buckets(pd_rows: list) -> dict:
 def _national_reach_index() -> tuple:
     """(reach_by_school, schools_by_id) for every school in the registry.
 
+    Rows that are not schools are left out, and a second spelling counts as its main
+    school, with the courses of both rows (university_names.py).
+
     Computed with four bounded bulk reads rather than per-school queries:
     school_programmes → programme_mapping → programme_domain, plus the school
     registry itself. Returns ({}, {}) when any leg is unreadable — an empty
@@ -1388,13 +1426,10 @@ def _national_reach_index() -> tuple:
     """
     try:
         svc = _svc()
-        sp = (
-            svc.table("school_programmes")
-            .select("school_id, jamb_programme_id")
-            .limit(_NATIONAL_SCAN_CAP)
-            .execute()
-            .data
-        ) or []
+        sp = _every_row(
+            lambda: svc.table("school_programmes").select("school_id, jamb_programme_id"),
+            _NATIONAL_SCAN_CAP,
+        )
         if not sp:
             return {}, {}
         jamb_ids = list({r["jamb_programme_id"] for r in sp if r.get("jamb_programme_id")})
@@ -1417,15 +1452,6 @@ def _national_reach_index() -> tuple:
         for r in pd_rows:
             links_by_prog.setdefault(r.get("programme_id"), []).append(r)
 
-        reach: dict = {}
-        for row in sp:
-            school_id = row.get("school_id")
-            ccmas_id = ccmas_by_jamb.get(row.get("jamb_programme_id"))
-            if not school_id or not ccmas_id:
-                continue
-            reach.setdefault(school_id, []).extend(links_by_prog.get(ccmas_id, []))
-        reach_by_school = {sid: _reach_buckets(rows) for sid, rows in reach.items()}
-
         # select("*"): `state` is read opportunistically because the column is
         # not in any migration — naming it explicitly would 400 on a schema
         # that never had it.
@@ -1433,6 +1459,16 @@ def _national_reach_index() -> tuple:
             svc.table("schools").select("*").limit(5000).execute().data
         ) or []
         schools_by_id = {s["id"]: s for s in schools if s.get("id")}
+        stands_for = listed_ids(schools_by_id.values())
+
+        reach: dict = {}
+        for row in sp:
+            school_id = stands_for.get(row.get("school_id"), row.get("school_id"))
+            ccmas_id = ccmas_by_jamb.get(row.get("jamb_programme_id"))
+            if not school_id or not ccmas_id:
+                continue
+            reach.setdefault(school_id, []).extend(links_by_prog.get(ccmas_id, []))
+        reach_by_school = {sid: _reach_buckets(rows) for sid, rows in reach.items()}
         return reach_by_school, schools_by_id
     except Exception as exc:  # noqa: BLE001
         log.warning("institutions: national reach index skipped", error=str(exc))
@@ -3978,6 +4014,7 @@ async def get_peers(
             me = svc.table("schools").select("id, name, institution_type").eq("id", self_school_id).limit(1).execute()
             if me.data:
                 peer_schools.append(me.data[0])
+        peer_schools = _peer_list(peer_schools, str(self_school_id or ""))
         portfolios, entity_sets = _peer_institution_portfolios(peer_schools)
         my_domains = entity_sets.get(str(self_school_id), {}).get("domains", set())
         dmeta = _domain_map(list(my_domains))
@@ -4013,6 +4050,54 @@ async def get_peers(
 # University programme portfolio comparison
 # ─────────────────────────────────────────────────────────────
 
+def _peer_list(rows: list[dict], own_id: str) -> list[dict]:
+    """One row per university, by name; ``memberIds`` holds the row ids it joins.
+
+    The caller's own row stays, whatever it is, and speaks for its university. The name
+    ends with the JAMB code, because the pages search this list by name only.
+    """
+    stands_for = listed_ids(rows)
+    own_main = stands_for.get(own_id) or own_id
+    groups: dict[str, list[dict]] = {}
+    for row in rows:
+        school_id = str(row["id"])
+        main = own_id if school_id == own_id else stands_for[school_id]
+        if main:
+            groups.setdefault(own_id if main == own_main else main, []).append(row)
+    listed = []
+    for school_id, members in groups.items():
+        row = next(member for member in members if str(member["id"]) == school_id)
+        name, code = full_name(row), main_name(row) or row.get("name")
+        listed.append({
+            **row,
+            "name": name if name == code else f"{name} ({code})",
+            "memberIds": [str(member["id"]) for member in members],
+        })
+    return sorted(listed, key=lambda row: str(row["name"]).casefold())
+
+
+def _with_other_spellings(svc: Any, school: dict) -> dict:
+    """This university with its full name and the ids of every row that is the same school."""
+    main = main_name(school) or school.get("name")
+    names = [name for name, of in SECOND_SPELLINGS.items() if of == main]
+    rows = [school]
+    if names:
+        found = svc.table("schools").select("id, name, institution_type").in_(
+            "name", [main, *names]
+        ).eq("institution_type", "university").limit(100).execute().data or []
+        rows += [row for row in found if str(row.get("id")) != str(school.get("id"))]
+    stands_for = listed_ids(rows)
+    own = stands_for[str(school["id"])]
+    return {
+        **school,
+        "name": full_name(school),
+        "memberIds": [str(school["id"]), *(
+            school_id for school_id, listed in stands_for.items()
+            if own and listed == own and school_id != str(school["id"])
+        )],
+    }
+
+
 def _peer_institution_portfolios(
     schools: list[dict],
 ) -> tuple[dict[str, InstitutionPortfolioReach], dict[str, dict[str, set[str]]]]:
@@ -4020,14 +4105,30 @@ def _peer_institution_portfolios(
 
     Counts derive from each school's own JAMB offering rows and current
     JAMB→CCMAS→domain links. Demand is not inferred from taxonomy reach.
+    A course that several rows of one school list (``memberIds``) counts once.
     """
     svc = _svc()
-    school_ids = [str(row.get("id")) for row in schools if row.get("id")]
+    owner = {
+        member: str(row["id"])
+        for row in schools if row.get("id")
+        for member in row.get("memberIds") or [str(row["id"])]
+    }
+    school_ids = list(owner)
     if not school_ids:
         return {}, {}
-    offer_rows = svc.table("school_programmes").select(
-        "id, school_id, jamb_programme_id"
-    ).in_("school_id", school_ids).limit(50000).execute().data or []
+    offers: dict[tuple[str, str], dict] = {}
+    for start in range(0, len(school_ids), 100):  # a few ids at a time keep the address short
+        batch = school_ids[start : start + 100]
+        for row in _every_row(
+            lambda batch=batch: svc.table("school_programmes").select(
+                "id, school_id, jamb_programme_id"
+            ).in_("school_id", batch),
+            50000,
+        ):
+            school_id = owner[str(row["school_id"])]
+            key = (school_id, str(row.get("jamb_programme_id") or ""))
+            offers.setdefault(key, {**row, "school_id": school_id})
+    offer_rows = list(offers.values())
     jamb_ids = list({str(row.get("jamb_programme_id")) for row in offer_rows if row.get("jamb_programme_id")})
     jamb_by_id: dict[str, dict] = {}
     mappings: dict[str, list[str]] = {}
@@ -4145,7 +4246,10 @@ async def get_peer_programme_comparison(
     schools = {str(row.get("id")): row for row in rows if row.get("id")}
     if set(schools) != {str(left_id), str(right_id)}:
         raise HTTPException(status_code=404, detail="One or both university records are unavailable.")
-    portfolios, _sets = _peer_institution_portfolios([schools[str(left_id)], schools[str(right_id)]])
+    left, right = (_with_other_spellings(_svc(), schools[str(key)]) for key in (left_id, right_id))
+    if str(right_id) in left["memberIds"]:
+        raise HTTPException(status_code=422, detail="Choose two different universities.")
+    portfolios, _sets = _peer_institution_portfolios([left, right])
     current, peer = portfolios[str(left_id)], portfolios[str(right_id)]
     current_by_jamb = {row.jamb_programme_id: row for row in current.offerings}
     peer_by_jamb = {row.jamb_programme_id: row for row in peer.offerings}
@@ -4276,8 +4380,9 @@ async def get_domain_reach(
             else max(universe - len(reached), 0)
         )
 
-        reach_by_school, _schools = _national_reach_index()
-        national_rank, total_institutions = _rank_of(org_id, reach_by_school)
+        reach_by_school, schools_by_id = _national_reach_index()
+        ranked_id = listed_ids(schools_by_id.values()).get(org_id, org_id)
+        national_rank, total_institutions = _rank_of(ranked_id, reach_by_school)
 
         audit = DomainReachAudit(
             institution_id=org_id or "",
@@ -4303,6 +4408,9 @@ async def get_domain_reach(
             message = (
                 "National rank is unavailable: the cross-institution reach "
                 "index could not be built."
+                if ranked_id
+                else "This record is not one university, so it has no national rank. "
+                "Ask the Sifter team to connect you to your university's own record."
             )
         return ResponseModel(data=audit.model_dump(by_alias=True), message=message)
     except Exception as exc:  # noqa: BLE001
@@ -4363,6 +4471,7 @@ async def get_domain_reach_leaderboard(
                 ranks[total] = idx + 1
                 prev_total = total
 
+        own_id = listed_ids(schools_by_id.values()).get(org_id, org_id)
         rows: List[DomainReachLeaderboardRow] = []
         for school_id, b in ordered[:200]:
             school = schools_by_id.get(school_id) or {}
@@ -4371,7 +4480,7 @@ async def get_domain_reach_leaderboard(
             rows.append(
                 DomainReachLeaderboardRow(
                     institution_id=school_id,
-                    institution_name=school.get("name") or "",
+                    institution_name=full_name(school),
                     control=None,  # not recorded — see docstring
                     institution_type=school.get("institution_type"),
                     state=school.get("state"),
@@ -4380,7 +4489,7 @@ async def get_domain_reach_leaderboard(
                     functional_domains=len(b["functional"]),
                     adjacent_domains=len(b["adjacent"]),
                     national_rank=rank,
-                    is_self=bool(org_id and school_id == org_id),
+                    is_self=bool(own_id and school_id == own_id),
                 )
             )
         return ResponseModel(data=[r.model_dump(by_alias=True) for r in rows])

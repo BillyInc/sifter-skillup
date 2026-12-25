@@ -56,3 +56,9 @@ it("shows a neutral name first, then the catalogue name, for rows saved without 
   // Employers have no catalogue yet, so the row stays neutral.
   expect(screen.getByText("Bookmarked employer")).toBeTruthy();
 });
+
+it("names a curriculum programme after itself, not after the JAMB programme linked to it", async () => {
+  mockCareer.getProgrammeForStudent.mockResolvedValueOnce({ status: "real", data: { name: "Law", studentName: "Islamic Law/Sharia Law", studentNames: ["Islamic Law/Sharia Law"] } } as never);
+  render(<Names items={[{ entityType: "programme", entityId: id(6) }]} />);
+  expect(await screen.findByText("Law")).toBeTruthy();
+});

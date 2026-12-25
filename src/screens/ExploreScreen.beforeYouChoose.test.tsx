@@ -11,6 +11,7 @@ const mockClearField = jest.fn();
 let mockPerson = 0;
 let mockParams: Record<string, string> = {};
 let mockFound: unknown = null;
+let mockFails = false;
 jest.mock("expo-router", () => ({
   useRouter: () => ({ push: mockPush, replace: jest.fn(), back: jest.fn(), setParams: mockSetParams }),
   useLocalSearchParams: () => mockParams,
@@ -28,8 +29,8 @@ jest.mock("@/components/careerIntelligence", () => {
   const { Text } = require("react-native");
   const Label = ({ children }: { children?: React.ReactNode }) => <Text>{children}</Text>;
   return {
-    DataStateView: ({ state, empty, emptyTitle, children }: { state: { data: unknown }; empty: (d: unknown) => boolean; emptyTitle: string; children: (d: unknown) => React.ReactNode }) =>
-      state.data ? <>{empty(state.data) ? <Text>{emptyTitle}</Text> : children(state.data)}</> : null,
+    DataStateView: ({ state, empty, emptyTitle, onRetry, children }: { state: { status: string; data: unknown }; onRetry?: () => void; empty: (d: unknown) => boolean; emptyTitle: string; children: (d: unknown) => React.ReactNode }) =>
+      state.data ? <>{empty(state.data) ? <Text>{emptyTitle}</Text> : children(state.data)}</> : state.status === "error" && onRetry ? <Text onPress={onRetry}>Try again</Text> : null,
     LockedPill: () => null,
     TierBadgeView: () => null,
     ExploreGuide: () => null,
@@ -58,9 +59,10 @@ let mockHold = false;
 jest.mock("@/lib/startingPoint", () => ({
   getStartingPoint: jest.fn(() =>
     mockHold ? new Promise((r) => { mockResolve = () => r(mockStarting); }) : Promise.resolve(mockStarting)),
+  wasProfessional: async () => false,
 }));
 jest.mock("@/lib/careerData", () => ({
-  careerData: { searchCareer: jest.fn(() => Promise.resolve({ status: "real", data: mockFound })) },
+  careerData: { searchCareer: jest.fn(() => Promise.resolve(mockFails ? { status: "error", data: null } : { status: "real", data: mockFound })) },
 }));
 
 import { ThemeProvider } from "@/theme";
@@ -78,6 +80,7 @@ const DOOR = /I know what & where|I don't know yet/;
 beforeEach(() => {
   mockParams = {};
   mockFound = null;
+  mockFails = false;
   mockPush.mockClear();
   mockHold = false;
   mockResolve = null;
@@ -215,11 +218,11 @@ describe("Explore Before You Choose gate", () => {
       expect(screen.queryByText("Universities")).toBeNull();
     });
 
-    it.each([[{ userType: "senior_secondary", ssClass: "ss1" }], [{ userType: "jamb" }], [{ userType: "graduate" }], [{ userType: "professional" }], [null]])(
+    it.each([[{ userType: "senior_secondary", ssClass: "ss1" }], [{ userType: "jamb" }], [{ userType: "graduate" }], [null]])(
       "%j keeps them", async (profile) => {
         mockStarting = profile;
         await mount();
-        expect(screen.queryAllByText(/^(Universities|University programmes)$/)).toHaveLength(profile?.userType === "professional" ? 0 : 1);
+        expect(screen.queryAllByText(/^(Universities|University programmes)$/)).toHaveLength(1);
         mockParams = { q: "test" };
         screen.unmount();
         await mount();
@@ -256,6 +259,64 @@ describe("Explore Before You Choose gate", () => {
       expect(screen.queryByText(/Results for/)).toBeNull();
       expect(screen.getByText("Browse by type")).toBeTruthy();
       expect(screen.getByTestId("byc-panel")).toBeTruthy();
+    });
+
+    it("a failed search can be tried again, and then shows its results", async () => {
+      mockFails = true;
+      mockStarting = { userType: "jamb" };
+      await mount();
+      await wait();
+      expect(texts(/^Computer/)).toEqual([]);
+      mockFails = false;
+      fireEvent.press(screen.getByText("Try again"));
+      expect(screen.queryByText("Try again")).toBeNull();
+      expect(screen.getByText("Searching")).toBeTruthy();
+      await wait();
+      expect(texts(/^Computer/)).toEqual(["Computer", "Computer Engineering"]);
+    });
+
+    describe("a link to the stream comparison", () => {
+      const comeBack = async (params: Record<string, string>) => {
+        await mount();
+        await wait();
+        screen.unmount();
+        mockSetParams.mockClear();
+        mockClearField.mockClear();
+        mockParams = params;
+        await mount();
+      };
+
+      it("shows the step in place of a search left open, which does not come back", async () => {
+        mockStarting = { userType: "js3" };
+        await comeBack({ before: "compare_streams" });
+        expect(screen.queryByText(/Results for/)).toBeNull();
+        expect(screen.getByTestId("byc-panel")).toBeTruthy();
+        expect(mockClearField).toHaveBeenCalledTimes(1);
+        screen.unmount();
+        mockParams = {};
+        await mount();
+        expect(screen.queryByText(/Results for/)).toBeNull();
+      });
+
+      it("works on a page that is already open", async () => {
+        mockStarting = { userType: "js3" };
+        await mount();
+        await wait();
+        expect(screen.queryByTestId("byc-panel")).toBeNull();
+        mockParams = { before: "compare_streams" };
+        screen.rerender(<ThemeProvider><ExploreScreen /></ThemeProvider>);
+        expect(screen.getByTestId("byc-panel")).toBeTruthy();
+      });
+
+      it.each([
+        ["no such link", { userType: "js3" }, {}], ["another step", { userType: "js3" }, { before: "discover" }],
+        ["a reader without the step", { userType: "jamb" }, { before: "compare_streams" }],
+      ])("keeps the search: %s", async (_name, profile, params) => {
+        mockStarting = profile;
+        await comeBack(params as Record<string, string>);
+        expect(screen.getByText(/Results for/)).toBeTruthy();
+        expect(mockClearField).not.toHaveBeenCalled();
+      });
     });
 
     it("Clear also returns to all kinds of result, so the next search is not narrowed", async () => {
