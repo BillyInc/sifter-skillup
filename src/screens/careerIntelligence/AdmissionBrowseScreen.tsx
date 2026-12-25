@@ -26,7 +26,9 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { Feather } from "@expo/vector-icons";
 import { careerData } from "@/lib/careerData";
 import { getStartingPoint, readStartingPoint } from "@/lib/startingPoint";
-import { resolveJsStage } from "@/lib/beforeYouChoose";
+import { showAnswer } from "@/lib/bringIntoView";
+import { PANEL_COPY, resolveJsStage, type JsStage } from "@/lib/beforeYouChoose";
+import { isModalOpen, isTyping } from "@/lib/routeFocus";
 import { isJsUserType } from "@/lib/juniorSecondary";
 import { featureFlags } from "@/lib/featureFlags";
 import { jsStageOf } from "@/lib/jsUniversityStep";
@@ -89,6 +91,9 @@ import { PROGRAMME_STEP, byName, searchNames } from "@/lib/programmeList";
  */
 type Mode = "school" | "programme" | "subjects";
 type Candidate = JambProgrammeSuggestion | SubjectProgrammeMatch;
+/** Can take the focus from code, and is not a stop for the Tab key. */
+const FOCUS_BY_CODE = { focusable: true, tabIndex: -1 } as object;
+
 type SubjectMatchStatus = "idle" | "loading" | "real" | "unavailable" | "failed";
 
 type GuidanceResumeSnapshot = {
@@ -296,7 +301,7 @@ export default function AdmissionBrowseScreen() {
   const isFocusedGuidance = readParam(params.focus) === "guidance" || journeyMode === "guided_subject_discovery";
   // Whose profile has been read, and whether it says JS1 to JS3. A link can name
   // another stage; what the account says decides. `js: null`: it could not be read.
-  const [reader, setReader] = useState<{ userId: string; js: boolean | null } | null>(null);
+  const [reader, setReader] = useState<{ userId: string; js: boolean | null; stage?: JsStage | null } | null>(null);
   const readerJs = user?.id && reader?.userId === user.id ? reader.js : undefined;
   const readerIsJs = featureFlags.jsUserTypes && !isAdminExplore && readerJs === true;
   const undergraduateContext = !readerIsJs && (effectiveUserType === "student" || journeyMode === "undergraduate_programmes" || graduateContext);
@@ -441,10 +446,15 @@ export default function AdmissionBrowseScreen() {
     setListPlace(fields);
     writeBrowseState(placeKey, { fields });
   };
-  const sortedMatches = useMemo(() => mode !== "subjects" ? [] : [
+  const jsReader = featureFlags.jsUserTypes && !isAdminExplore && !guidanceStudentId
+    && (readerIsJs || Boolean(jsStageOf(effectiveUserType, contextClass)));
+  // JS1 explores: there are no exam subjects to choose yet, so the Subjects tab
+  // leads to things to look at. What the account says wins over the link.
+  const js1Exploring = jsReader && (readerIsJs ? reader?.stage : jsStageOf(effectiveUserType, contextClass)) === "js1";
+  const sortedMatches = useMemo(() => mode !== "subjects" || js1Exploring ? [] : [
     ...byName(candidates.filter((item) => !hasGap(item)), candidateDisplayName),
     ...byName(candidates.filter(hasGap), candidateDisplayName),
-  ], [candidates, mode]);
+  ], [candidates, js1Exploring, mode]);
   const foundMatches = useMemo(() => searchNames(sortedMatches, resultQuery, candidateDisplayName), [sortedMatches, resultQuery]);
   const listed = mode === "subjects" ? foundMatches.slice(0, shownCount) : candidates;
   const leftToShow = mode === "subjects" ? foundMatches.length - listed.length : 0;
@@ -457,6 +467,18 @@ export default function AdmissionBrowseScreen() {
   useEffect(() => {
     if (firstNew) (firstNewRef.current as unknown as { focus?: () => void } | null)?.focus?.();
   }, [firstNew]);
+  // The answer to a pressed "Continue" opens below the subjects: it takes the
+  // focus and comes into view. A match run while the page opens moves nothing.
+  const answerAsked = useRef(false);
+  const answerRef = useRef<Text | null>(null);
+  const noticeRef = useRef<Text | null>(null);
+  useEffect(() => {
+    if (loading || !answerAsked.current) return;
+    answerAsked.current = false;
+    if (sessionChangedMessage || (Platform.OS === "web" && (isTyping() || isModalOpen()))) return;
+    // A note about the answer stands above it: start there.
+    showAnswer(answerRef.current ?? noticeRef.current, noticeRef.current ?? answerRef.current);
+  }, [loading, sessionChangedMessage]);
 
   const subjectLimitExceeded =
     subjectExamType === "utme"
@@ -528,7 +550,8 @@ export default function AdmissionBrowseScreen() {
         if (!alive) return;
         // Without an answer and without a copy on this device, it is not known.
         const known = answered || Boolean(saved);
-        setReader({ userId, js: known ? Boolean(resolveJsStage(saved)) || (!saved && isJsUserType(schoolRecord?.stage)) : null });
+        const stage = saved ? resolveJsStage(saved) : isJsUserType(schoolRecord?.stage) ? schoolRecord.stage : null;
+        setReader({ userId, js: known ? Boolean(stage) : null, stage });
         if (!undergraduateContext) setSavedStartingPoint(saved);
       } catch (error) {
         // SessionChangedError (stale tab) or any failure: show nothing.
@@ -544,8 +567,6 @@ export default function AdmissionBrowseScreen() {
   // A JS student meets universities only on a programme's own page, so the
   // search by university is not offered, whichever link opened this screen.
   const signedInStudent = Boolean(userId) && user?.auth_provider !== "guest" && !isAdminExplore && !guidanceStudentId;
-  const jsReader = featureFlags.jsUserTypes && !isAdminExplore && !guidanceStudentId
-    && (readerIsJs || Boolean(jsStageOf(effectiveUserType, contextClass)));
   // Also while it is not known yet who reads this page.
   const universitiesHidden = jsReader || hidesUniversities({
     jsUserTypes: featureFlags.jsUserTypes, signedIn: signedInStudent, profileRead: typeof readerJs === "boolean", jsStage: null,
@@ -635,6 +656,7 @@ export default function AdmissionBrowseScreen() {
   // The exam the student chose here stays when the saved grades arrive.
   const examBodyChosenRef = useRef(false);
   const updateSubjectSelection = (next: string[], kind: "utme" | "olevel") => {
+    answerAsked.current = false;
     if (guidanceStudentId) {
       guidanceCompleteRef.current = false;
       setGuidanceComplete(false);
@@ -1022,6 +1044,8 @@ export default function AdmissionBrowseScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mode, query, schoolQuery]);
 
+  // A link or a reload can carry only the university's id. Its own programme
+  // list says its name; until then the name stays empty.
   const chooseSchool = async (school: AdmissionSchool) => {
     markAdminGuidanceInProgress();
     setChosenSchool(school);
@@ -1030,7 +1054,13 @@ export default function AdmissionBrowseScreen() {
     setLoading(true);
     try {
       const state = await careerData.getSchoolProgrammes(school.id);
-      setOfferings(state.status === "real" && state.data ? state.data : []);
+      const listed = state.status === "real" && state.data ? state.data : [];
+      setOfferings(listed);
+      if (!school.name) {
+        const row = listed.find((item) => item.schoolId === school.id) ?? listed[0];
+        const name = row?.officialName?.trim() || row?.schoolName?.trim();
+        if (name) setChosenSchool((chosen) => (chosen?.id === school.id && !chosen.name ? { ...chosen, name } : chosen));
+      }
       setNotice(state.meta?.notice ?? null);
     } finally {
       setLoading(false);
@@ -1043,13 +1073,14 @@ export default function AdmissionBrowseScreen() {
   useEffect(() => {
     if (chosenSchool) return;
     if (!initialSchoolId && draftSchool?.id && typeof draftSchool.name === "string") {
-      void chooseSchool(draftSchool);
+      // Earlier versions kept these words in the place of a name.
+      void chooseSchool(draftSchool.name === "Selected university" ? { ...draftSchool, name: "" } : draftSchool);
       return;
     }
     if (initialMode !== "school" || !initialSchoolId) return;
     void chooseSchool({
       id: initialSchoolId,
-      name: initialSchoolName || "Selected university",
+      name: initialSchoolName,
       institutionType: "university",
     });
     // The route parameters are the persisted onboarding checkpoint here.
@@ -1447,7 +1478,7 @@ export default function AdmissionBrowseScreen() {
                 ? "Find your programme"
                 : dedicatedSubjectMatch
                   ? "Find programme options from your subjects"
-                  : universitiesHidden ? "Find a programme or subject plan" : "Find a programme, university or subject plan"}
+                  : js1Exploring ? "Look at programmes and subjects" : universitiesHidden ? "Find a programme or subject plan" : "Find a programme, university or subject plan"}
       </Text>
 
       {guidedSubjectDiscovery ? (
@@ -1572,7 +1603,7 @@ export default function AdmissionBrowseScreen() {
             <View style={styles.panel}>
               <View style={styles.chosenRow}>
                 <Text style={[styles.infoTitle, { color: colors.text }]}>
-                  {chosenSchool.name}
+                  {chosenSchool.name || (loading ? "Loading the name…" : "Name not available")}
                 </Text>
                 <TouchableOpacity
                   accessibilityRole="button"
@@ -1681,13 +1712,25 @@ export default function AdmissionBrowseScreen() {
           <Text style={[styles.hint, { color: colors.textMuted }]}>
              {undergraduateContext
                ? "Search by programme name, open the programme learning profile, and follow its connected domains, subgroups, roles and next skills."
-               : "Programme search is based on the programme name. Open a result to understand the programme first, then inspect university-specific requirements. Use Subjects when you want subject-based matching."}
+               : js1Exploring
+                 ? "Search by name and open a programme to see what it is about. There is nothing to choose here."
+                 : "Programme search is based on the programme name. Open a result to understand the programme first, then inspect university-specific requirements. Use Subjects when you want subject-based matching."}
           </Text>
           <View style={[styles.variantNotice, { backgroundColor: colors.surface.subtle, borderColor: colors.border }]}>
             <Text style={[styles.variantNoticeTitle, { color: colors.text }]}>Why you may see more than one result</Text>
             <Text style={[styles.noticeText, { color: colors.textSoft }]}>
               Universities do not always use one identical programme name. A search such as “Business” may return separate recorded JAMB programme names, combined programmes, or university-specific variants. We keep them separate so each result has the right curriculum and university list. Choose the exact programme you mean, then review its universities and requirements.
             </Text>
+          </View>
+        </View>
+      ) : js1Exploring ? (
+        <View style={styles.panel}>
+          <Text accessibilityRole="header" style={[styles.section, { color: colors.text }]}>Subjects you will meet later</Text>
+          <Text style={[styles.hint, { color: colors.textMuted }]}>{PANEL_COPY.js1Streams}</Text>
+          <View style={styles.lookLinks}>
+            <RouteButton label="Browse fields" variant="secondary" onPress={() => exploreNav.domains(router)} />
+            <RouteButton label="Look at a programme" variant="secondary" onPress={() => setMode("programme")} />
+            <RouteButton label="Open Skills Matcher" variant="secondary" onPress={() => exploreNav.skillsMatcher(router)} />
           </View>
         </View>
       ) : (
@@ -1780,6 +1823,7 @@ export default function AdmissionBrowseScreen() {
           <TouchableOpacity
             activeOpacity={0.8}
             onPress={() => {
+              answerAsked.current = true;
               void runSubjectMatch();
               void keepSubjects();
             }}
@@ -1848,7 +1892,7 @@ export default function AdmissionBrowseScreen() {
 
       {notice ? (
         <View style={[styles.notice, { backgroundColor: colors.goldSoft, borderColor: `${Brand.primary}44` }]}>
-          <Text style={[styles.noticeText, { color: Brand.primaryDeep }]}>{notice}</Text>
+          <Text ref={noticeRef} {...FOCUS_BY_CODE} style={[styles.noticeText, { color: Brand.primaryDeep }]}>{notice}</Text>
         </View>
       ) : null}
 
@@ -1856,7 +1900,7 @@ export default function AdmissionBrowseScreen() {
 
       {mode === "subjects" && !loading && subjectMatchAttempted && subjectMatchStatus === "unavailable" ? (
         <View style={[styles.notice, { backgroundColor: colors.goldSoft, borderColor: `${Brand.primary}66` }]}>
-          <Text style={[styles.section, { color: Brand.primaryDeep, marginTop: 0 }]}>Subject matching is unavailable</Text>
+          <Text ref={answerRef} {...FOCUS_BY_CODE} style={[styles.section, { color: Brand.primaryDeep, marginTop: 0 }]}>Subject matching is unavailable</Text>
           <Text style={[styles.noticeText, { color: colors.text }]}>We could not turn your subjects into a programme match because the structured requirement data is not complete yet.</Text>
           <Text style={[styles.noticeText, { color: colors.text }]}>You can still search for a programme by name, compare the universities with it, and open each university&apos;s published requirements. Your subject choices remain available when the matcher is ready.</Text>
         </View>
@@ -1864,21 +1908,21 @@ export default function AdmissionBrowseScreen() {
 
       {mode === "subjects" && !loading && subjectMatchAttempted && subjectMatchStatus === "failed" ? (
         <View accessibilityLiveRegion="polite" style={[styles.notice, { backgroundColor: colors.goldSoft, borderColor: `${Brand.primary}66`, gap: Spacing.sm }]}>
-          <Text style={[styles.section, { color: Brand.primaryDeep, marginTop: 0 }]}>We could not check your subjects</Text>
+          <Text ref={answerRef} {...FOCUS_BY_CODE} style={[styles.section, { color: Brand.primaryDeep, marginTop: 0 }]}>We could not check your subjects</Text>
           <Text style={[styles.noticeText, { color: colors.text }]}>Your subjects are still here. Check your connection and try again.</Text>
-          <RouteButton label="Try again" accessibilityLabel="Try matching my subjects again" variant="secondary" onPress={() => void runSubjectMatch()} />
+          <RouteButton label="Try again" accessibilityLabel="Try matching my subjects again" variant="secondary" onPress={() => { answerAsked.current = true; void runSubjectMatch(); }} />
         </View>
       ) : null}
 
       {mode === "subjects" && !loading && subjectMatchAttempted && subjectMatchStatus !== "unavailable" && subjectMatchStatus !== "failed" && !candidates.length && !subjectLimitExceeded && !notice ? (
         <View style={[styles.notice, { backgroundColor: colors.surface.subtle, borderColor: colors.border }]}>
-          <Text style={[styles.noticeText, { color: colors.text }]}>{earlySecondary ? "None of the stored programme rules accept this subject combination. You can change a subject and try again." : "No programme matches were found for these subjects. You can adjust the subjects and try again."}</Text>
+          <Text ref={answerRef} {...FOCUS_BY_CODE} style={[styles.noticeText, { color: colors.text }]}>{earlySecondary ? "None of the stored programme rules accept this subject combination. You can change a subject and try again." : "No programme matches were found for these subjects. You can adjust the subjects and try again."}</Text>
         </View>
       ) : null}
 
       {sortedMatches.length ? (
         <View style={styles.panel}>
-          <Text accessibilityRole="header" accessibilityLiveRegion="polite" style={[styles.section, { color: colors.text }]}>
+          <Text ref={answerRef} {...FOCUS_BY_CODE} accessibilityRole="header" accessibilityLiveRegion="polite" style={[styles.section, { color: colors.text }]}>
             {resultQuery.trim() ? `${foundMatches.length} of ${sortedMatches.length} programmes` : `${sortedMatches.length} ${sortedMatches.length === 1 ? "programme" : "programmes"}`}
           </Text>
           {longList || resultQuery ? (
@@ -2117,6 +2161,7 @@ const styles = StyleSheet.create({
     gap: Spacing.md,
   },
   results: { gap: Spacing.sm },
+  lookLinks: { gap: Spacing.sm, alignItems: "flex-start", marginTop: Spacing.sm },
   card: {
     borderWidth: 1,
     borderRadius: Radius.sm,

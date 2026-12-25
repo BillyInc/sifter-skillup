@@ -53,6 +53,17 @@ describe("a quick note", () => {
     expect(writes()).toEqual([["POST", "/api/career/notes", { id: "n1", body: "Ask on Monday", category: "" }]]);
   });
 
+  it("can be closed with a button, and nothing is written", async () => {
+    await show();
+    fireEvent.press(screen.getByRole("button", { name: "Edit quick note: Ask my teacher" }));
+    fireEvent.changeText(screen.getByDisplayValue("Ask my teacher"), "Changed");
+    fireEvent.press(screen.getByRole("button", { name: "Close note" }));
+    await settle();
+    expect(screen.queryByText("Edit note")).toBeNull();
+    expect(writes()).toEqual([]);
+    expect(screen.getByText("Ask my teacher")).toBeTruthy();
+  });
+
   it("can be deleted", async () => {
     await show();
     fireEvent.press(screen.getByRole("button", { name: "Edit quick note: Ask my teacher" }));

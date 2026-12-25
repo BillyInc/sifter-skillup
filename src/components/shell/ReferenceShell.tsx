@@ -394,7 +394,7 @@ export function ReferenceShell({ children }: { children: React.ReactNode }) {
         >
           <View style={styles.brandRow}>
             <View style={[styles.brandBadge, { backgroundColor: colors.textRole.primary }]}>
-              <Text style={styles.brandBadgeText}>S</Text>
+              <Text style={[styles.brandBadgeText, { color: colors.textRole.inverse }]}>S</Text>
             </View>
             <View>
               <Text style={[styles.brandTitle, { color: colors.textRole.primary }]}>Sifter</Text>
@@ -578,7 +578,7 @@ export function ReferenceShell({ children }: { children: React.ReactNode }) {
             <View style={styles.drawerHeader}>
               <View style={styles.brandRow}>
                 <View style={[styles.brandBadge, { backgroundColor: colors.textRole.primary }]}>
-                  <Text style={styles.brandBadgeText}>S</Text>
+                  <Text style={[styles.brandBadgeText, { color: colors.textRole.inverse }]}>S</Text>
                 </View>
                 <View>
                   <Text style={[styles.brandTitle, { color: colors.textRole.primary }]}>Sifter</Text>
@@ -676,7 +676,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   brandBadgeText: {
-    color: '#fff',
     fontSize: 14,
     ...CompassFonts.displayBold,
   },

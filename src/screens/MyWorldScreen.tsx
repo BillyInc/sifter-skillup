@@ -85,6 +85,10 @@ import { HeldPathNotice } from "@/screens/myworld/HeldPathNotice";
 import { PlansSection } from "@/screens/myworld/PlansSection";
 import { d078ProgrammeIdFromSnapshot, isD078Snapshot, isSplitD078Snapshot } from "@/lib/d078SnapshotShape";
 import { currentRecord, fitsChoices, otherProgramme, savedRecord, type GuidanceRecord } from "@/lib/guidanceRecords";
+import { TOUCH_TARGET_MIN } from "@/theme/touchTarget";
+
+/** For a professional, whose route may have no programme to print. */
+const PRINT_NEEDS = "Only a route with a programme and a university can be printed. Fields and roles stay here for you to open and read.";
 
 /** Plural section titles for the saved-items groups (order = display order). */
 const SAVED_GROUP_ORDER: { type: SavedEntityType; title: string }[] = [
@@ -722,6 +726,7 @@ function GuidanceReportCard({ pathVersion }: { pathVersion: number }) {
     resumeInProgress,
     refusedBecause: answered?.reason ?? undefined,
   });
+  const note = words.note ?? (roleOnly && !checkingReport ? PRINT_NEEDS : null);
   const learningPlanRouteSummaries = learningPlanStacks.map((stack, index) => {
     const saved = stack && typeof stack === "object" ? stack as {
       route?: Record<string, unknown>;
@@ -990,7 +995,7 @@ function GuidanceReportCard({ pathVersion }: { pathVersion: number }) {
           <Text style={[styles.reportLinkText, CompassFonts.bodyBold, { color: colors.accentRole.action }]}>Continue</Text>
         </TouchableOpacity>
       )}
-      {words.note && !selectedSnapshotUnavailable ? <Text accessibilityRole="alert" style={[styles.reportNotice, CompassFonts.body, { color: colors.textRole.muted }]}>{words.note}</Text> : null}
+      {note && !selectedSnapshotUnavailable ? <Text accessibilityRole="alert" style={[styles.reportNotice, CompassFonts.body, { color: colors.textRole.muted }]}>{note}</Text> : null}
       {selectedSnapshotUnavailable ? <Text accessibilityRole="alert" style={[styles.reportNotice, CompassFonts.body, { color: colors.textRole.muted }]}>{words.versionGone}</Text> : null}
       {downloadNotice ? <Text accessibilityLiveRegion="polite" style={[styles.reportNotice, CompassFonts.body, { color: colors.textRole.muted }]}>{downloadNotice}</Text> : null}
       {shareNotice ? <Text accessibilityLiveRegion="polite" style={[styles.reportNotice, CompassFonts.body, { color: colors.textRole.muted }]}>{shareNotice}</Text> : null}
@@ -1409,7 +1414,18 @@ function NoteEditorSheet({
         >
           <View style={[styles.sheetHandle, { backgroundColor: colors.borderRole.subtle }]} />
 
-          <Text style={[styles.sheetTitle, { color: colors.textRole.primary }]}>Edit note</Text>
+          <View style={styles.sheetTop}>
+            <Text style={[styles.sheetTitle, { color: colors.textRole.primary }]}>Edit note</Text>
+            <TouchableOpacity
+              onPress={close}
+              disabled={busy}
+              style={styles.sheetClose}
+              accessibilityRole="button"
+              accessibilityLabel="Close note"
+            >
+              <Text style={[styles.sheetCloseText, { color: colors.textRole.primary }]}>Close</Text>
+            </TouchableOpacity>
+          </View>
           {label ? (
             <View style={styles.noteEntityRow}>
               {note ? <GlyphIcon glyph={noteMeta(note.entityType).icon} size={13} color={colors.textRole.muted} /> : null}
@@ -1762,7 +1778,10 @@ const styles = StyleSheet.create({
     borderRadius: Radius.full,
     marginBottom: Spacing.sm,
   },
+  sheetTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: Spacing.md },
   sheetTitle: { fontSize: FontSize.xl },
+  sheetClose: { minHeight: TOUCH_TARGET_MIN, minWidth: TOUCH_TARGET_MIN, justifyContent: "center", alignItems: "flex-end" },
+  sheetCloseText: { fontSize: FontSize.md, fontWeight: "700" },
   sheetSubtitle: {
     fontSize: FontSize.md,
     marginBottom: Spacing.xs,

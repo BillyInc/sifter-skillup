@@ -85,7 +85,8 @@ it.each([[true], [false]])("says where a professional's choices are kept (only o
   const here = screen.queryByText("These choices are only on this device. We'll keep trying to send them to your account.");
   const saved = screen.queryByText(/Your choices are saved/);
   expect([Boolean(here), Boolean(saved)]).toEqual([onDevice, !onDevice]);
-  expect(screen.queryByText(/print/i)).toBeNull();
+  // Kept in the account, it says what a report needs; before that, only where the choices are.
+  expect(screen.queryByText(/^Only a route with a programme and a university can be printed/) !== null).toBe(!onDevice);
   expect(screen.getByRole("button", { name: "Open your role" })).toBeTruthy();
 });
 

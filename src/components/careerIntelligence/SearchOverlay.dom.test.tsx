@@ -61,6 +61,48 @@ it("says Close on a phone and Esc on desktop, and closes", () => {
   expect(q(c, '[aria-label="Esc, close search"]')!.textContent).toBe("Esc");
 });
 
+describe("the chosen scope on a phone", () => {
+  const scroll = jest.fn();
+  const own = (["offsetWidth", "offsetHeight", "offsetLeft"] as const).map((name) => [name, Object.getOwnPropertyDescriptor(HTMLElement.prototype, name)!] as const);
+  const chipsIn = (el: Element) => el.querySelectorAll("[aria-pressed]").length;
+  /** jsdom lays nothing out. Here a chip is 100 wide and the row 390, as on a phone. */
+  beforeAll(() => {
+    (window as any).ResizeObserver = class {
+      constructor(private seen: (entries: { target: Element }[]) => void) {}
+      observe(target: Element) { void Promise.resolve().then(() => this.seen([{ target }])); }
+      unobserve() {}
+    };
+    const give = (name: string, get: (el: HTMLElement) => number) => Object.defineProperty(HTMLElement.prototype, name, { configurable: true, get(this: HTMLElement) { return get(this); } });
+    give("offsetHeight", () => 44);
+    give("offsetWidth", (el) => (chipsIn(el) === 1 ? 100 : 390));
+    give("offsetLeft", (el) => (chipsIn(el) === 1 ? Array.from(el.parentElement!.children).indexOf(el) * 100 : 0));
+    (HTMLElement.prototype as any).scroll = scroll;
+  });
+  afterAll(() => {
+    own.forEach(([name, was]) => Object.defineProperty(HTMLElement.prototype, name, was));
+    delete (HTMLElement.prototype as any).scroll;
+    delete (window as any).ResizeObserver;
+  });
+  beforeEach(() => { mockLayout = { isWeb: true, isDesktop: false }; scroll.mockClear(); });
+  const settle = () => act(async () => { await new Promise((resolve) => setTimeout(resolve, 20)); });
+
+  it.each([["all", null], ["domains", 24], ["roles", 224], ["opportunities", 624]])("is brought into view, sideways only: %s", async (scope, left) => {
+    open({ scope });
+    const focused = document.activeElement;
+    await settle();
+    expect(scroll.mock.lastCall ?? null).toEqual(left === null ? null : [{ left, top: 0, behavior: "auto" }]);
+    expect(document.activeElement).toBe(focused);
+  });
+
+  it("follows a scope chosen while the search is open", async () => {
+    open({ scope: "all" });
+    await settle();
+    m.rerender(<SearchOverlay visible onClose={onClose} value="" onChangeText={() => undefined} scope="tools" />);
+    await settle();
+    expect(scroll.mock.lastCall).toEqual([{ left: 424, top: 0, behavior: "auto" }]);
+  });
+});
+
 it("keeps desktop chips compact and wraps them so none is cut off", () => {
   mockLayout = { isWeb: true, isDesktop: true };
   const c = open();

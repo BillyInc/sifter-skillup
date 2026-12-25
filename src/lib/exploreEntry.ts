@@ -82,12 +82,13 @@ export function openBrowseByType(
 
 /**
  * Stage wording for the two "Browse by type" chips. JS1 explores without
- * pressure, JS2 compares options, JS3 looks things up one at a time. None of it
- * uses JAMB / admission framing; the destinations are unchanged.
+ * pressure, JS2 browses programmes and the subjects they list, JS3 looks things
+ * up one at a time. Each chip says what it opens: a search. None of it uses
+ * JAMB / admission framing; the destinations are unchanged.
  */
 const JS_BROWSE_LABELS: Record<JsStage, { programme: string; school: string }> = {
   js1: { programme: "Explore programmes", school: "Explore universities" },
-  js2: { programme: "Compare programmes", school: "Compare universities" },
+  js2: { programme: "Browse programmes", school: "Browse universities" },
   js3: { programme: "Look up programmes", school: "Look up universities" },
 };
 
