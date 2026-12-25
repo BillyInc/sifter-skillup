@@ -7,12 +7,14 @@
  */
 const mockStore = new Map<string, string>();
 let mockStorageFull = false;
+let mockStorageBroken = false;
 jest.mock("react-native", () => ({ Platform: { OS: "web" } }));
 jest.mock("@react-native-async-storage/async-storage", () => ({
   __esModule: true,
   default: {
     getItem: async (key: string) => mockStore.get(key) ?? null,
     setItem: async (key: string, value: string) => {
+      if (mockStorageBroken) throw new Error("broken");
       if (mockStorageFull && key.includes("write_queue") && value.length > (mockStore.get(key)?.length ?? 0)) throw new Error("QuotaExceededError");
       mockStore.set(key, value);
     },
@@ -67,7 +69,7 @@ let online = true;
 /** Answer every request at once, instead of when the test says so. */
 let atOnce = false;
 /** What the list of notes answers instead of the list. */
-let noList: (() => Response) | null = null;
+let noList: (() => Response | Promise<Response>) | null = null;
 let lookUps = 0;
 const onAccount = (on = "p-1") => rows.filter((row) => row.on === on).map((row) => row.body);
 
@@ -151,7 +153,7 @@ beforeAll(() => {
 afterAll(() => { if (before) Object.defineProperty(globalThis, "navigator", before); });
 beforeEach(() => {
   mockStore.clear(); tails.clear();
-  mockStorageFull = false; mockToken = jwt("u1");
+  mockStorageFull = mockStorageBroken = false; mockToken = jwt("u1");
   rows = []; posts = []; online = true; atOnce = false; noList = null; lookUps = 0;
   global.fetch = serve as typeof fetch;
 });
@@ -358,6 +360,38 @@ describe("a device that cannot keep the newer note", () => {
     expect(onAccount()).toEqual(["a newer and longer text that does not fit any more"]);
   });
 
+  it("does not drop a text that another tab saved after it", async () => {
+    const [one, two] = [await openTab(), await openTab()];
+    mockStorageFull = true;
+    const direct = one.save("a long text that does not fit");
+    await settle();
+    mockStorageFull = false;
+    const later = two.save("later");
+    await settle();
+    expect(posts).toHaveLength(1);
+    atOnce = true;
+    await posts[0].answer();
+    expect(await Promise.all([direct, later])).toEqual(["real", "real"]);
+    expect(onAccount()).toEqual(["a long text that does not fit", "later"]);
+  });
+
+  it("does not send the older one after it either when the device cannot even remove that", async () => {
+    const tab = await openTab();
+    online = false;
+    await tab.save("older");
+    online = true;
+    atOnce = true;
+    mockStorageBroken = true;
+    expect(await tab.save("newer")).toBe("real");
+    await tab.cache.flushQueue();
+    expect(onAccount()).toEqual(["newer"]);
+    mockStorageBroken = false;
+    await tab.cache.flushQueue();
+    expect(await tab.cache.pendingWrites()).toBe(0); // removed once it can be
+    expect(await tab.save("older")).toBe("real"); // unless it is saved again
+    expect(onAccount()).toEqual(["newer", "older"]);
+  });
+
   it("says so when that fails too", async () => {
     mockStorageFull = true;
     const tab = await openTab();
@@ -481,6 +515,50 @@ describe("the account does not say whether a note arrived", () => {
     expect(await tab.cache.pendingWrites()).toBe(0);
   });
 
+  describe("while the account is being looked at", () => {
+    const looking = async () => {
+      const tab = await openTab();
+      online = false;
+      await tab.save("mine");
+      online = true;
+      let answer!: () => void;
+      noList = () => new Promise((resolve) => { answer = () => resolve(real([])); });
+      const pass = tab.cache.flushQueue();
+      await settle();
+      return { tab, pass, answer: async () => { noList = null; answer(); await settle(); } };
+    };
+
+    it("signing out sends nothing afterwards", async () => {
+      const { tab, pass, answer } = await looking();
+      mockToken = null;
+      await tab.cache.setCareerCacheIdentity(null);
+      await answer();
+      await pass;
+      expect(posts).toHaveLength(0);
+    });
+
+    it("nor does another account whose sign-in took over while the first one's queue is kept", async () => {
+      const { tab, pass, answer } = await looking();
+      mockToken = jwt("u2");
+      await tab.cache.setCareerCacheIdentity("u2");
+      await answer();
+      await pass;
+      expect(posts).toHaveLength(0);
+    });
+
+    it("a newer text takes its place", async () => {
+      const { tab, pass, answer } = await looking();
+      const newer = tab.save("newer");
+      await settle();
+      await answer();
+      expect(posts.map((post) => post.body)).toEqual(["newer"]);
+      await posts[0].answer();
+      await pass;
+      expect(await newer).toBe("real");
+      expect(onAccount()).toEqual(["newer"]);
+    });
+  });
+
   it("a changed text is a new note, and goes at once", async () => {
     const tab = await openTab();
     const saving = tab.save("mine");
@@ -567,6 +645,23 @@ describe("the same words pressed again after they arrived, before the page knew"
     expect(posts).toHaveLength(1);
   });
 
+  it("an older text that waits is not sent after a newer one that was sent directly and found there", async () => {
+    const tab = await openTab();
+    online = false;
+    await tab.save("older");
+    online = true;
+    mockStorageFull = true;
+    const text = "a newer and longer text that does not fit any more";
+    const first = tab.save(text);
+    await settle();
+    await posts[0].answerLost();
+    expect(await first).toBe("coming_soon");
+    expect(await tab.save(text)).toBe("real");
+    mockStorageFull = false;
+    await tab.cache.flushQueue();
+    expect(onAccount()).toEqual([text]);
+  });
+
   it("is sent when the account's latest note is another one by now", async () => {
     const tab = await openTab();
     atOnce = true;
@@ -590,18 +685,30 @@ describe("the same words pressed again after they arrived, before the page knew"
 
 describe("a change that fails does not hold up a note on another item", () => {
   const removal = { endpoint: "/api/career/plans", method: "POST" as const, body: { body: "another change" } };
-  const paths = () => posts.map((post) => post.path.split("/").pop());
+  const paths = () => posts.map((post) => post.path.split("/").pop()).sort();
+  const sent = (path: string) => posts.find((post) => post.path.endsWith(path))!;
 
   it.each([401, 403, 408, 429, "no answer"])("another change ahead of it: %s", async (failure) => {
     const tab = await openTab();
     await tab.cache.queueWrite(removal);
     const saving = tab.save("mine");
     await settle();
-    expect(paths()).toEqual(["notes"]); // does not even wait for it
-    await posts[0].answer();
-    expect(await saving).toBe("real"); // nor for its answer
-    await (failure === "no answer" ? posts[1].lose() : posts[1].reply(failure as number));
+    expect(paths()).toEqual(["notes", "plans"]); // does not even wait for its answer
+    await (failure === "no answer" ? sent("plans").lose() : sent("plans").reply(failure as number));
+    await sent("notes").answer();
+    expect(await saving).toBe("real");
     expect(await tab.cache.pendingWrites()).toBe(1);
+  });
+
+  it("nor does a note that gets no answer hold up another change", async () => {
+    const tab = await openTab();
+    await tab.cache.queueWrite(removal);
+    const saving = tab.save("mine");
+    await settle();
+    await sent("plans").answer();
+    expect(await tab.cache.pendingWrites()).toBe(1); // the note, still on its way
+    await sent("notes").answer();
+    expect(await saving).toBe("real");
   });
 
   it.each([408, 503, "no answer"])("another note ahead of it: %s", async (failure) => {
@@ -625,7 +732,7 @@ describe("a change that fails does not hold up a note on another item", () => {
     online = true;
     const saving = tab.save("mine");
     await settle();
-    await posts[0].reply(status);
+    await sent("notes").reply(status);
     expect(paths()).toEqual(["notes", "plans"]);
     expect(await saving).toBe(answer);
   });
@@ -638,7 +745,7 @@ describe("a change that fails does not hold up a note on another item", () => {
     await tab.cache.queueWrite(removal);
     const saving = tab.save("mine");
     await settle();
-    await posts[0].reply(status);
+    await sent("notes").reply(status);
     expect(paths()).toEqual(["notes", "plans"]);
     expect(await already(saving)).toBe("pending");
   });
@@ -653,7 +760,7 @@ describe("a change that fails does not hold up a note on another item", () => {
     await settle();
     void tab.save("newer");
     await settle();
-    await posts[0].answer();
+    await sent("notes").answer();
     expect(paths()).toEqual(["notes", "plans"]);
     expect(await already(older)).toBe("pending");
   });
@@ -778,6 +885,25 @@ describe("a change in My World while a note on that item still waits", () => {
     expect((await tab.data.careerData.deleteNote("n-0")).status).toBe("real");
     expect(onAccount()).toEqual(["mine"]);
     expect(await tab.shows()).toBe("mine");
+  });
+
+  it("a deletion does not wait for a waiting text of other words", async () => {
+    rows = [{ id: "n-1", on: "p-1", body: "old" }];
+    const tab = await opened();
+    await waits(tab, "waiting");
+    expect((await tab.data.careerData.deleteNote("n-1")).status).toBe("real");
+    expect(posts).toHaveLength(0);
+    expect(await tab.shows()).toBe("waiting");
+  });
+
+  it("no copy is made of a waiting text that an older note already has, before that one is changed", async () => {
+    rows = [{ id: "n-1", on: "p-1", body: "mine" }, { id: "n-2", on: "p-1", body: "from another device" }];
+    const tab = await opened();
+    await waits(tab, "mine");
+    atOnce = true;
+    expect((await tab.data.careerData.updateNote("n-1", "edited")).status).toBe("real");
+    await tab.cache.flushQueue();
+    expect(onAccount()).toEqual(["from another device", "edited"]);
   });
 
   it("nothing read from one account is known to the next", async () => {

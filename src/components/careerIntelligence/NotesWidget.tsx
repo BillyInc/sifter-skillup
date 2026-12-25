@@ -21,7 +21,7 @@ import {
 import { useTheme, Spacing, Radius, FontSize } from "../../theme";
 import { SifterButton } from "../ui";
 import { careerData } from "../../lib/careerData";
-import { noteBeingSaved, onQueueFlushed, onWaitingChanged, onWriteSettled, queuedNote, type NoteSave, type QueuedNote } from "../../lib/careerCache";
+import { noteBeingSaved, onQueueFlushed, onSavesChanged, onWriteSettled, queuedNote, type NoteSave, type QueuedNote } from "../../lib/careerCache";
 import type { SavedEntityType } from "../../types/career";
 import { useAuth } from "@/hooks/useAuth";
 
@@ -99,6 +99,8 @@ export function NotesWidget({ entityType, entityId, style }: NotesWidgetProps) {
   const waiting = useRef<QueuedNote | null>(null);
   // Only the latest look may say what became of it.
   const looks = useRef(0);
+  // Only the latest save may say so either, or turn Save on again.
+  const follows = useRef(0);
 
   // A refused note is not waiting for anything but the learner.
   const showQueued = useCallback((note: QueuedNote) => {
@@ -132,7 +134,7 @@ export function NotesWidget({ entityType, entityId, style }: NotesWidgetProps) {
   );
 
   // Told as soon as this note is settled, as the rest of the queue may take much
-  // longer, and also when another tab sent it.
+  // longer, and also when another tab sent it or looked for it.
   useEffect(() => {
     const sent = (note: QueuedNote) => {
       looks.current += 1;
@@ -153,14 +155,16 @@ export function NotesWidget({ entityType, entityId, style }: NotesWidgetProps) {
         if (note && sentIds.has(note.id)) sent(note);
         else lookAgain();
       }),
-      onWaitingChanged("/api/career/notes", (left) => { if (left) lookAgain(); }),
+      onSavesChanged(lookAgain),
     ];
     return () => stops.forEach((stop) => stop());
   }, [checkQueued]);
 
   // Say what became of a save, whether it was started here or on an earlier visit.
   const follow = useCallback(async ({ body: sent, done }: NoteSave) => {
-    const isCurrent = () => currentKey.current === noteKey;
+    follows.current += 1;
+    const mine = follows.current;
+    const isCurrent = () => currentKey.current === noteKey && follows.current === mine;
     setSaving(sent);
     let next: NoteStatus = { kind: "failed" };
     try {
@@ -191,6 +195,8 @@ export function NotesWidget({ entityType, entityId, style }: NotesWidgetProps) {
 
   useEffect(() => {
     currentKey.current = noteKey;
+    follows.current += 1;
+    looks.current += 1;
     edited.current = false;
     waiting.current = null;
     setBody("");

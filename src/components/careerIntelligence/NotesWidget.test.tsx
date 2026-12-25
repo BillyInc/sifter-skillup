@@ -17,7 +17,7 @@ jest.mock("../../lib/careerData", () => ({
 const mockQueuedNote = jest.fn();
 const mockBeingSaved = jest.fn();
 let mockSettled: ((id: string, outcome: { sent: boolean; refused: boolean }) => void) | null = null;
-let mockWaitingChanged: ((left: boolean) => void) | null = null;
+let mockSavesChanged: (() => void) | null = null;
 let mockFlushed: ((sentIds: ReadonlySet<string>) => void) | null = null;
 jest.mock("../../lib/careerCache", () => ({
   queuedNote: (...a: unknown[]) => mockQueuedNote(...a),
@@ -27,7 +27,7 @@ jest.mock("../../lib/careerCache", () => ({
     return () => { mockFlushed = null; };
   },
   onWriteSettled: (listener: typeof mockSettled) => { mockSettled = listener; return () => { mockSettled = null; }; },
-  onWaitingChanged: (_endpoint: string, listener: typeof mockWaitingChanged) => { mockWaitingChanged = listener; return () => { mockWaitingChanged = null; }; },
+  onSavesChanged: (listener: () => void) => { mockSavesChanged = listener; return () => { mockSavesChanged = null; }; },
 }));
 
 import { NotesWidget } from "./NotesWidget";
@@ -229,13 +229,14 @@ describe("NotesWidget", () => {
       expect(screen.getByText("Note saved to your account.")).toBeTruthy();
     });
 
-    it("hears at once that another tab sent it", async () => {
+    it("hears at once that another tab looked for it, or sent it", async () => {
       await saveOffline();
+      mockQueuedNote.mockResolvedValue({ id: "w1", body: "Offline", unclear: "long" });
+      await act(async () => { mockSavesChanged?.(); });
+      expect(screen.getByText(/^We still can't tell/)).toBeTruthy();
       mockQueuedNote.mockResolvedValue(null);
       mockGetNotes.mockResolvedValue({ status: "real", data: [{ id: "n1", body: "Offline" }] });
-      await act(async () => { mockWaitingChanged?.(false); });
-      expect(saveButton(/Send now/)).toBeTruthy();
-      await act(async () => { mockWaitingChanged?.(true); });
+      await act(async () => { mockSavesChanged?.(); });
       expect(screen.getByText("Note saved to your account.")).toBeTruthy();
     });
 
@@ -409,6 +410,25 @@ describe("NotesWidget", () => {
     await act(async () => {});
     mockUpsertNote.mockReturnValue(deferred<unknown>().promise);
     fireEvent.changeText(input(), "About o2");
+    await save();
+    await act(async () => { look.resolve(null); });
+    expect(screen.getByText("Saving…")).toBeTruthy();
+    expect(isDisabled(saveButton(/./))).toBe(true);
+  });
+
+  it("a save of an earlier visit whose look ends late does not turn Save on during a new one", async () => {
+    const look = deferred<unknown>();
+    const view = await setup();
+    mockUpsertNote.mockResolvedValueOnce({ status: "pending", data: null });
+    mockQueuedNote.mockReturnValueOnce(look.promise);
+    fireEvent.changeText(input(), "First");
+    await save();
+    view.rerender(tree("o2"));
+    await act(async () => {});
+    view.rerender(tree());
+    await act(async () => {});
+    mockUpsertNote.mockReturnValue(deferred<unknown>().promise);
+    fireEvent.changeText(input(), "Second");
     await save();
     await act(async () => { look.resolve(null); });
     expect(screen.getByText("Saving…")).toBeTruthy();

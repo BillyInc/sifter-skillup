@@ -957,9 +957,19 @@ export function rememberReadNotes(notes: unknown): void {
 
 export const readNote = (id: string): ReadNote | undefined => readNotes.get(id);
 
-/** The account has this waiting note, or had it when the learner changed it there: do not send it again. */
-export async function dropArrivedNote(account: CareerAccount | null, id: string): Promise<void> {
-  await dropQueued(account, (op) => op.id === id);
+/** Notes that must not be sent any more. Also kept here, in case the device fails to store that. */
+const retired = new Set<string>();
+
+/** The account has these waiting notes, or something newer was sent directly: do not send them. */
+export async function dropNotes(account: CareerAccount | null, ids: string[]): Promise<void> {
+  ids.forEach((id) => retired.add(id));
+  await dropQueued(account, (op) => ids.includes(op.id));
+}
+
+/** What waits for one item now, so that a text saved later, in another tab, is not dropped with it. */
+export async function waitingNoteIds(entityType: string, entityId: string): Promise<string[]> {
+  const queue = await withQueueMutationLock(() => loadQueue());
+  return queue.filter((op) => isNoteFor(op, entityType, entityId)).map((op) => op.id);
 }
 
 /** This account's note for one item that is on this device but not on the server. */
@@ -1002,18 +1012,13 @@ export async function queueNote(payload: NotePayload, account?: CareerAccount | 
     const owner = requireIdentity(account);
     const queue = await loadQueue();
     const waiting = entityId ? queue.filter((op) => isNoteFor(op, entityType, entityId)) : [];
-    if (waiting.length === 1 && !waiting[0].refused && (waiting[0].body as NotePayload).body === body) return waiting[0];
+    if (waiting.length === 1 && !waiting[0].refused && !retired.has(waiting[0].id) && (waiting[0].body as NotePayload).body === body) return waiting[0];
     return appendToQueue(
       queue.filter((op) => !waiting.includes(op)),
       { id, endpoint: NOTES_ENDPOINT, method: "POST", body: payload, ...(tried ? { tried } : {}) },
       owner,
     );
   });
-}
-
-/** This device could not keep a newer note, which was sent directly: an older one must not be sent after it. */
-export async function dropWaitingNote(account: CareerAccount | null, entityType: string, entityId: string): Promise<void> {
-  await dropQueued(account, (op) => isNoteFor(op, entityType, entityId));
 }
 
 /** A note on an item that is being saved: what was in the box at the press, and the answer to come. */
@@ -1165,9 +1170,6 @@ async function runFlush(sentIds: Set<string>, refusedIds: Set<string>, paths: Ma
   const store: QueueStore = { storageKey, key };
   const waitingOps = await withQueueMutationLock(() => loadQueue(store));
   if (!waitingOps.length) return 0;
-  // A note on an item depends on no other change: there is one per item. These
-  // go first, so that a change that is slow or stops the pass holds up none.
-  const queue = [...waitingOps.filter(isItemNote), ...waitingOps.filter((op) => !isItemNote(op))];
 
   const token = await API.getToken().catch(() => null);
   if (!token) return 0;
@@ -1219,7 +1221,7 @@ async function runFlush(sentIds: Set<string>, refusedIds: Set<string>, paths: Ma
     withQueueMutationLock(async () => {
       const current = await loadQueue(store);
       const waiting = current.find((op) => op.id === id);
-      if (!waiting) return "gone";
+      if (!waiting || retired.has(id) || !isCurrentAccount(account)) return "gone";
       if (waiting.tried || triedHere.has(id)) return "again";
       triedHere.add(id); // also when a full device cannot store that
       await saveQueue(current.map((op) => (op.id === id ? { ...op, tried: true } : op)), store);
@@ -1236,13 +1238,13 @@ async function runFlush(sentIds: Set<string>, refusedIds: Set<string>, paths: Ma
   };
   // Older builds queued every path save. Only an owner's last one counts.
   const lastPath = new Map<string | undefined, string>();
-  queue.filter(isWaitingPath).forEach((op) => lastPath.set(op.ownerUserId ?? account.userId, op.id));
+  waitingOps.filter(isWaitingPath).forEach((op) => lastPath.set(op.ownerUserId ?? account.userId, op.id));
 
   let rechecks = 0;
-  // Notes that failed in a way the next one would too. The other changes still go.
+  // Notes that failed in a way the next one would too.
   let notesStopped: Pick<Settled, "signIn"> | null = null;
   let notesUnanswered = 0;
-  try {
+  const send = async (queue: WriteOp[]) => {
     for (let index = 0; index < queue.length; index += 1) {
       const op = queue[index];
       if (op.refused) continue; // waits for the learner, not for a connection
@@ -1321,11 +1323,7 @@ async function runFlush(sentIds: Set<string>, refusedIds: Set<string>, paths: Ma
           expectedUpdatedAt = saved.data?.updatedAt;
         }
         if (noted) {
-          const start = await startNote(op.id);
-          if (start === "gone") {
-            settled(op.id, { sent: false, refused: false });
-            continue;
-          }
+          let start = await startNote(op.id);
           if (start === "again") {
             // The server adds a note per request, so look whether the last one arrived.
             const query = new URLSearchParams({ entity_type: noted.entityType, entity_id: noted.entityId });
@@ -1353,6 +1351,12 @@ async function runFlush(sentIds: Set<string>, refusedIds: Set<string>, paths: Ma
               continue;
             }
             await setUnclear(op.id, false);
+            start = await startNote(op.id); // it may have been replaced, or the learner signed out, during the look
+          }
+          if (start === "gone") {
+            if (retired.has(op.id)) consumedIds.add(op.id); // the device may be able to remove it now
+            settled(op.id, { sent: false, refused: false });
+            continue;
           }
         }
         const res = await fetch(`${API_BASE}${op.endpoint}`, {
@@ -1403,14 +1407,14 @@ async function runFlush(sentIds: Set<string>, refusedIds: Set<string>, paths: Ma
           continue;
         }
         if (res.ok || isRefusal(res.status)) {
-          flushed += 1;
-          consumedIds.add(op.id);
-          if (res.ok) sentIds.add(op.id);
           if (isPath && res.ok && reply?.data) {
             paths.set(op.id, reply.data as GuidanceState);
             // First, so that the path is always in one of the two.
             await cacheGuidance(account, reply.data as GuidanceState);
           }
+          flushed += 1;
+          consumedIds.add(op.id);
+          if (res.ok) sentIds.add(op.id);
           await removeConsumed();
         } else if (res.status === 401 || res.status === 403) {
           settled(op.id, { sent: false, refused: false, signIn: true });
@@ -1438,6 +1442,11 @@ async function runFlush(sentIds: Set<string>, refusedIds: Set<string>, paths: Ma
         clearTimeout(timeout);
       }
     }
+  };
+  try {
+    // A note on an item depends on no other change: there is one per item. So
+    // neither these nor the rest, one at a time each, hold up the other.
+    await Promise.all([send(waitingOps.filter(isItemNote)), send(waitingOps.filter((op) => !isItemNote(op)))]);
   } finally {
     if (consumedIds.size) await removeConsumed();
   }

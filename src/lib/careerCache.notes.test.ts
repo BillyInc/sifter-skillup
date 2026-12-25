@@ -214,7 +214,7 @@ describe("sending", () => {
 });
 
 describe("queueing", () => {
-  it("a newer save for the same item replaces the waiting one; other items and general notes are left alone, and notes on items go first", async () => {
+  it("a newer save for the same item replaces the waiting one; other items and general notes are left alone", async () => {
     await queueNote(note("first"));
     await queueNote(note("other", "o2"));
     await queueNote({ entityType: "global", body: "g1" });
@@ -222,7 +222,10 @@ describe("queueing", () => {
     await queueNote(note("second"));
     expect((await queuedNote("opportunity", "o1"))?.body).toBe("second");
     await flushQueue();
-    expect(sentBodies()).toEqual(["other", "second", "g1", "g2"]);
+    expect(sentBodies()).toHaveLength(4);
+    // Each kind in its own order; notes on items and the rest do not wait for each other.
+    expect(sentBodies().filter((body) => !body.startsWith("g"))).toEqual(["other", "second"]);
+    expect(sentBodies().filter((body) => body.startsWith("g"))).toEqual(["g1", "g2"]);
   });
 
   it("saving the same text again keeps the waiting note", async () => {

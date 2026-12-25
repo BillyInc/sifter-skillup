@@ -113,6 +113,7 @@ beforeEach(async () => {
     const reply = await answer(...args);
     return { ...reply, json: async () => JSON.parse(await reply.text()) };
   }) as typeof fetch;
+  harness.responses.push(["/api/career/notes?", { status: "real", data: [] }]); // looked at before a note is sent again
   harness.responses.push(["/api/career/", { status: "real", data: { id: "row-1" } }]);
   await signIn("u1");
 });

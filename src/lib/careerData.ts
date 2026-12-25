@@ -87,9 +87,8 @@ import {
   rememberReadNotes,
   sameNoteAgain,
   savesChanged,
-  dropArrivedNote,
+  dropNotes,
   dropRefusedWrite,
-  dropWaitingNote,
   isLatestNote,
   sendAs,
   sendInOrder,
@@ -99,6 +98,7 @@ import {
   takeTurn,
   type CareerAccount,
   waitingGuidancePath,
+  waitingNoteIds,
   waitingSavedWrites,
   whileChanging,
   whileUnanswered,
@@ -1864,14 +1864,18 @@ export const careerData = {
       const queued = await queueNote(payload, account, writeId, again).catch((cause) => { if (!entityId) throw cause; });
       if (!queued) {
         // This device cannot keep it. After what is being sent now, and nothing older after it.
+        const older = entityId ? await waitingNoteIds(entityType, entityId) : [];
         return await takeTurn(account, async () => {
           if (entityId && again) {
             const arrived = isLatestNote((await careerData.getNotes(entityType as SavedEntityType, entityId)).data, body);
             if (arrived === null) return comingSoon<Note>("Couldn't save that note right now.");
-            if (arrived) return { status: "real", data: null };
+            if (arrived) {
+              await dropNotes(account, older);
+              return { status: "real", data: null };
+            }
           }
           const result = await sendNow();
-          if (entityId && result.status === "real") await dropWaitingNote(account, entityType, entityId);
+          if (result.status === "real") await dropNotes(account, older);
           return result;
         });
       }
@@ -1895,9 +1899,9 @@ export const careerData = {
   },
 
   /**
-   * Change or delete a note that is on the account. One that still waits here
-   * for the same item goes first, as it would otherwise follow the change and
-   * become the latest note again.
+   * Change or delete a note that is on the account. Another text that still
+   * waits here for the same item goes before an edit, as it would otherwise
+   * follow it and become the latest note again.
    */
   async changeStoredNote<T>(noteId: string, isEdit: boolean, send: () => Promise<DataState<T>>): Promise<DataState<T>> {
     const account = careerAccount();
@@ -1906,21 +1910,20 @@ export const careerData = {
       const queued = note?.entityId ? await queuedNote(note.entityType, note.entityId) : null;
       return queued?.refused ? null : queued;
     };
-    const first = await waitingHere();
-    if (first) await flushUntilSettled(first.id);
-    const left = first && (await waitingHere());
-    if (!left || left.id !== first.id) return send();
-    if (left.body !== note?.body) {
-      return isEdit
-        ? comingSoon<T>("A newer note on this item is still waiting to be sent, so this change wasn't saved. Try again once it has been sent.")
-        : send();
+    const waiting = await waitingHere();
+    if (waiting && waiting.body === note?.body) {
+      // The waiting one is this very note: it did arrive.
+      return takeTurn(account, async () => {
+        const result = await send();
+        if (result.status === "real") await dropNotes(account, [waiting.id]);
+        return result;
+      });
     }
-    // The waiting one is this very note: it did arrive.
-    return takeTurn(account, async () => {
-      const result = await send();
-      if (result.status === "real") await dropArrivedNote(account, left.id);
-      return result;
-    });
+    if (!waiting || !isEdit) return send();
+    await flushUntilSettled(waiting.id);
+    return (await waitingHere())?.id === waiting.id
+      ? comingSoon<T>("A newer note on this item is still waiting to be sent, so this change wasn't saved. Try again once it has been sent.")
+      : send();
   },
 
   updateNote(
