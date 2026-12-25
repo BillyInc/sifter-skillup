@@ -25,7 +25,9 @@ from typing import Any, Optional
 import re
 from datetime import datetime, timezone
 
+import httpx
 from fastapi import APIRouter, Body, Depends, HTTPException, Query
+from postgrest.exceptions import APIError
 
 from auth import Auth, _error_code, _is_missing_table
 from career_plans import is_plan_type
@@ -3499,10 +3501,12 @@ async def get_domain(domain_id: str, programme_id: Optional[str] = Query(None)):
         return ResponseModel(data=_real(data))
     except Exception as exc:  # noqa: BLE001 — degrade gracefully to the UI's pending state
         log.error("career get_domain failed", **_failure(exc))
-        # Not `coming_soon`: the app offers "Try again" on this page only for an error.
-        return ResponseModel(data={
-            **_coming_soon("We couldn't load this domain right now. Try again."), "status": "error",
-        })
+        answer = _coming_soon("We couldn't load this domain right now. Try again.")
+        if isinstance(exc, (APIError, httpx.HTTPError)):
+            # The app offers "Try again" on this page only for an error. It cannot
+            # help when the records themselves do not fit together.
+            answer["status"] = "error"
+        return ResponseModel(data=answer)
 
 
 @router.get("/subgroups/{subgroup_id}", response_model=ResponseModel)

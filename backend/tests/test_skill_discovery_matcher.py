@@ -122,9 +122,13 @@ def _service_mock(*, roles=None, context_rows=None):
         "career_context_items": context_rows,
     }
 
+    # Every row has an id, and the rows are already in its order.
+    for rows in tables.values():
+        for n, row in enumerate(rows):
+            row.setdefault("id", f"row-{n:04}")
+
     def table(name):
-        # Every row has an id, and the rows are already in its order.
-        return _FakeQuery({"id": f"row-{n:04}", **row} for n, row in enumerate(tables.get(name, [])))
+        return _FakeQuery(tables.get(name, []))
 
     return MagicMock(table=table)
 

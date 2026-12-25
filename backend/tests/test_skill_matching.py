@@ -680,13 +680,13 @@ def test_a_word_that_only_starts_the_same_finds_no_field():
 def test_tools_are_found_by_any_known_name_and_the_named_tool_leads():
     def tool(name):
         return {
-            "domain_id": DOMAIN_ID, "scope": "domain", "tool_name": name, "tool_group": "common",
+            "id": name, "domain_id": DOMAIN_ID, "scope": "domain", "tool_name": name, "tool_group": "common",
             "guidance_owner": "domain", "source_provenance": {}, "data_state": "source_backed",
         }
 
     service = _service_mock(roles=[], context_rows=[])
     base = service.table
-    tools = [tool("Excel for charts"), tool("Microsoft Excel"), tool("Excellence tracker")]
+    tools = [tool("Excel for charts"), tool("Excellence tracker"), tool("Microsoft Excel")]
     service.table = lambda name: _FakeQuery(tools) if name == "domain_tools" else base(name)
     for typed in ("Excel", "MS Excel"):
         found = _discover(service=service, skills=typed).data["data"]["tools"]

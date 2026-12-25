@@ -112,7 +112,7 @@ def test_only_sociology_gets_the_sociology_themes(database, name, discipline, th
 
 
 def test_a_skill_search_answers(database):
-    database.tables["domain_certifications"] = [{"domain_id": "d1", "name": "Statistics certificate"}]
+    database.tables["domain_certifications"] = [{"id": "c", "domain_id": "d1", "name": "Statistics certificate"}]
     database.tables["domain_roles"] = [{
         "id": "r", "domain_id": "d1", "role_key": "D001|analyst", "role_name": "Analyst",
         "essential_skills": ["statistics"], "data_state": "source_backed",

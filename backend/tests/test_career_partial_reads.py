@@ -196,7 +196,7 @@ def test_a_programme_whose_curriculum_could_not_be_read_does_not_say_it_has_no_f
     assert _programme_page() == cr._coming_soon("Programme detail is temporarily unavailable.")
 
 
-@pytest.mark.parametrize("refusal", FAILED)
+@pytest.mark.parametrize("refusal", [*FAILED, httpx.ReadTimeout("no answer")])
 @pytest.mark.parametrize("table", [*CURRICULUM, "programme_domain_evidence"])
 def test_a_field_whose_link_to_the_programme_could_not_be_read_can_be_tried_again(programme, table, refusal):
     assert _field_page()["data"]["programmeConnection"]["relationship"] == "direct"
