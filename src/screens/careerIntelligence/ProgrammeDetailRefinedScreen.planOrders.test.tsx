@@ -13,6 +13,7 @@ const mockWait = (kind: "read" | "save" | "lookup") => mockWaiting[kind] && new 
 let mockOutcomes: ("ok" | "failed" | "refused" | "lost")[] = [];
 let mockResume = "university_offerings";
 let mockUser = "u1";
+let mockSignIn = "email";
 let mockUnread = false;
 const mockOpen = jest.fn();
 jest.mock("expo-router", () => {
@@ -31,7 +32,7 @@ jest.mock("expo-secure-store", () => require("@/lib/testing/staleTabHarness").se
 jest.mock("@/lib/deviceId", () => ({ getOrCreateDeviceId: jest.fn().mockResolvedValue("device-1") }));
 jest.mock("@/lib/config", () => ({ API_BASE: "https://example.invalid" }));
 jest.mock("@react-native-async-storage/async-storage", () => ({ __esModule: true, default: { getItem: async () => null, setItem: async () => undefined, removeItem: async () => undefined } }));
-jest.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: { id: mockUser, auth_provider: "email" } }) }));
+jest.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: { id: mockUser, auth_provider: mockSignIn } }) }));
 jest.mock("@/lib/exploreNav", () => ({
   ADMIN_EXPLORE_BASE: "/(admin)/workspace-explore",
   useExploreNav: () => ({ base: "/explore", domain: jest.fn(), programme: mockOpen }),
@@ -42,6 +43,12 @@ jest.mock("@/lib/programmeIdentity", () => ({
   ...jest.requireActual("@/lib/programmeIdentity"),
   findJambProgramme: async (id: string) => { await mockWait("lookup"); return { status: "exact", row: { jambProgrammeId: `jamb-${id}`, programmeId: id, jambName: mockNames[id] } }; },
 }));
+/** What this device last read of the plan, when a test gives it one. */
+let mockDeviceCopy: (() => Promise<unknown>) | null = null;
+jest.mock("@/lib/careerCache", () => {
+  const actual = jest.requireActual("@/lib/careerCache");
+  return { ...actual, lastKnownGuidance: () => (mockDeviceCopy ?? actual.lastKnownGuidance)() };
+});
 jest.mock("@/lib/careerData", () => {
   const actual = jest.requireActual("@/lib/careerData");
   const real = (data: unknown) => ({ status: "real", data, meta: {} });
@@ -62,6 +69,8 @@ jest.mock("@/lib/careerData", () => {
       getProgrammeForStudent: async (id: string) => real({ id, name: mockNames[id], studentName: mockNames[id], domains: [] }),
       getJambProgramme: async (id: string) => real({ jambName: mockNames[id.slice(5)], studentName: mockNames[id.slice(5)], requirements: null }),
       getJambProgrammeSchools: async () => real([{ schoolId: "sch-1", officialName: "Test University", schoolName: "Test University" }]),
+      // "sch-old" is an earlier record of the same university.
+      getSchoolProgrammes: async (id: string) => real([{ schoolId: id === "sch-old" ? "sch-1" : id }]),
     },
   };
 });
@@ -82,6 +91,7 @@ import React from "react";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { ThemeProvider } from "@/theme";
 import { SEAT_REFUSED } from "@/lib/guidanceSave";
+import { setCareerCacheIdentity, unsentWork } from "@/lib/careerCache";
 import { cancelPendingOnboardingDraft } from "@/lib/onboardingDraft";
 import { jwt, resetHarness } from "@/lib/testing/staleTabHarness";
 import { PersistentLearningPlanDockProvider } from "@/components/careerIntelligence/PersistentLearningPlanDock";
@@ -121,6 +131,9 @@ const UNSAVED = "Your last choice is not saved yet.";
 const retry = () => screen.queryByRole("button", { name: "Try saving your choice again" });
 /** What the plan's own line says, read from the dock's props so that a closed tray counts too. */
 const says = () => screen.UNSAFE_root.findAll((node: any) => typeof node.type === "function" && node.type.name === "ProgrammePageLearningTray").map((node: any) => node.props.statusMessage ?? null)[0];
+/** The university that the tray ticks. */
+const inTray = () => screen.UNSAFE_root.findAll((node: any) => typeof node.type === "function" && Boolean(node.props.d078Route?.programmeLabel)).map((node: any) => node.props.d078Route.institutionContextLabel ?? null)[0];
+const INSTITUTION = "Institution: Test University";
 const stored = () => mockRow.stored.programme?.name;
 const plan = (id: string, name: string) => ({ programme: { id, name }, programmes: [{ programme: { id, name } }] });
 /** The tick, what is stored and the sentence all say the same. */
@@ -137,7 +150,9 @@ beforeEach(() => {
   mockOutcomes = [];
   mockResume = "university_offerings";
   mockUser = "u1";
+  mockSignIn = "email";
   mockUnread = false;
+  mockDeviceCopy = null;
   mockOpen.mockClear();
   cancelPendingOnboardingDraft();
   resetHarness(jwt("u1"));
@@ -163,6 +178,12 @@ describe("the JAMB lookup", () => {
     await open("lookup");
     agree(true);
     await press(box());
+    agree(false);
+  });
+
+  it("another programme under the other id is not this one", async () => {
+    mockRow = guidanceRow(plan("jamb-soc", "Law"));
+    await show();
     agree(false);
   });
 
@@ -315,6 +336,21 @@ describe("a save that did not work", () => {
     agree(false);
   });
 
+  it("and what this device last read of the plan comes after a newer press: that press keeps the tick", async () => {
+    mockUnread = true;
+    mockOutcomes = ["failed", "failed"];
+    let answer: (known: unknown) => void = () => undefined;
+    mockDeviceCopy = () => new Promise((resolve) => { answer = resolve; });
+    await show();
+    await press(box());
+    const first = answer;
+    await press(box());
+    first({ data: { path: plan("soc", "Sociology") } });
+    await flush();
+    expect(ticked()).toBe(false);
+    expect(says()).not.toBe("Sociology is in your learning plan.");
+  });
+
   it("taking it out failed: the choice stays until Try again, and then it is out", async () => {
     mockRow = guidanceRow(plan("soc", "Sociology"));
     mockOutcomes = ["failed"];
@@ -350,6 +386,23 @@ describe("Back after another programme was chosen", () => {
     expect(says()).toBe("Sociology is not in your learning plan.");
     agree(false);
     expect(screen.queryByText(SAVED)).toBeNull();
+    expect(inTray()).toBeNull();
+    // The plan has something else, so the open tray does not call it empty.
+    await press(screen.getAllByRole("button", { name: /Open learning plan tray/ })[0]);
+    expect(screen.getByText("Sociology is not in your learning plan.")).toBeTruthy();
+    expect(screen.queryByText("Your learning plan is empty")).toBeNull();
+  });
+
+  it("keeps an older choice that was not saved while the later one was refused: nothing took its place", async () => {
+    mockOutcomes = ["failed", "refused"];
+    await show();
+    await press(box());
+    await goTo(["soc", "eco"], "eco");
+    await press(box("Economics"));
+    await goTo(["soc", "eco"], "soc");
+    expect(screen.getByText(UNSAVED)).toBeTruthy();
+    await press(retry()!);
+    agree(true);
   });
 
   it("drops an older choice that was not saved: it is not the last one any more", async () => {
@@ -417,6 +470,20 @@ describe("Back after another programme was chosen", () => {
       await open("save");
       expect(dock()).toEqual(["Sociology", "Sociology added to your learning plan."]);
     });
+
+    it.each([
+      ["only on the page", "u1", {}, null],
+      ["in the plan", "u1", { university: { id: "sch-1" } }, INSTITUTION],
+      ["in the plan under an earlier id", "u1", { university: { id: "sch-old" } }, INSTITUTION],
+      ["on the page of a guest, who has no plan to ask", "guest", {}, INSTITUTION],
+    ])("a university that is %s", async (_name, who, more, ticks) => {
+      if (who === "guest") mockSignIn = "guest";
+      else mockRow = guidanceRow({ ...plan("soc", "Sociology"), ...more });
+      mockResume = "university_context";
+      render(docked(["soc"], "soc"));
+      await flush();
+      expect(inTray()).toBe(ticks);
+    });
   });
 
   it("a slow first save that is done only then takes the tick off the page in front", async () => {
@@ -431,6 +498,44 @@ describe("Back after another programme was chosen", () => {
 });
 
 describe("choosing a university", () => {
+  it("is ticked in the tray once the plan has it, and until the plan has not", async () => {
+    await show();
+    hold("save");
+    await university();
+    expect(inTray()).toBeNull();
+    await open("save");
+    expect(inTray()).toBe("Institution: Test University");
+    await press(box());
+    expect(inTray()).toBeNull();
+  });
+
+  it("is ticked in the tray when the plan has the programme under its other id", async () => {
+    mockRow = guidanceRow({ ...plan("jamb-soc", "Sociology"), university: { id: "sch-1" } });
+    mockResume = "university_context";
+    await show();
+    expect(inTray()).toBe(INSTITUTION);
+  });
+
+  it("that failed is not ticked in the tray", async () => {
+    mockOutcomes = ["failed"];
+    await show();
+    await university();
+    expect(inTray()).toBeNull();
+  });
+
+  it("that is stored after a later press leaves the tick where that press put it", async () => {
+    hold("save");
+    await show();
+    await university();
+    await press(box());
+    await press(box());
+    await letGo("save"); // the university, with its programme
+    await letGo("save");
+    expect(ticked()).toBe(false);
+    await open("save");
+    agree(false);
+  });
+
   it("while the programme is being saved puts both in the plan, and unticking takes both out", async () => {
     hold("save");
     await show();
@@ -523,6 +628,31 @@ describe("a change of student on the same page", () => {
     expect([ticked(), says(), retry()]).toEqual([false, null, null]);
     expect(mockStudents["stu-2"].writes).toBe(0);
     expect(Boolean(mockStudents["stu-1"].stored.programme)).toBe(outcome === "ok");
+  });
+});
+
+describe("the question before a sign-out", () => {
+  beforeEach(() => setCareerCacheIdentity("u1"));
+  afterEach(() => setCareerCacheIdentity(null));
+
+  it("names the person's own choice while it is being saved", async () => {
+    hold("save");
+    await show();
+    await press(box());
+    expect((await unsentWork())?.guidance).toBe(true);
+    await open("save");
+    expect(await unsentWork()).toBeNull();
+  });
+
+  it("does not name what staff choose for a student", async () => {
+    mockStudents["stu-1"] = guidanceRow({});
+    hold("save");
+    render(<ThemeProvider><ProgrammeDetailRefinedScreen programmeId="soc" userType="jamb" guidanceStudentId="stu-1" guidanceTarget="authorised_student" /></ThemeProvider>);
+    await flush();
+    await press(box());
+    expect(mockWaiting.save).toHaveLength(1);
+    expect(await unsentWork()).toBeNull();
+    await open("save");
   });
 });
 

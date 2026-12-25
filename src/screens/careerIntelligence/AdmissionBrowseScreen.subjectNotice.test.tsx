@@ -11,7 +11,7 @@ const mockGetStartingPoint = jest.fn((..._args: unknown[]) => Promise.resolve(mo
 const mockCheckedWriteHeaders = jest.fn(async (_id?: string | null): Promise<Record<string, string> | undefined> => ({ Authorization: "Bearer checked" }));
 class MockSessionChangedError extends Error {}
 
-jest.mock("expo-router", () => ({ useLocalSearchParams: () => mockParams, useRouter: () => mockRouter }));
+jest.mock("expo-router", () => ({ useFocusEffect: (run: () => void) => require("react").useEffect(run, [run]), useLocalSearchParams: () => mockParams, useRouter: () => mockRouter }));
 jest.mock("@/lib/careerData", () => ({ careerData: { getProgrammesBySubjects: jest.fn(), getSubjectGrades: jest.fn(() => Promise.resolve({ status: "empty", data: null })) } }));
 let mockJsOn = false;
 jest.mock("@/lib/featureFlags", () => ({ featureFlags: { get jsUserTypes() { return mockJsOn; } } }));

@@ -38,7 +38,7 @@ import { StepList } from "@/components/admin/StepList";
 import { ExternalLinkGuard } from "@/components/careerIntelligence/ExternalLinkGuard";
 import { normaliseAdminGuidanceEvidence, type AdminGuidanceEvidenceRecord } from "./adminGuidanceEvidence";
 import { isSourceReview, programmeCoverageCsv } from "@/lib/programmeIntelligenceExport";
-import { hasItemSpecificExpectationEvidence, isConfirmedExpectationGap, programmeRecords, type ProgrammeRecord } from "./programmeEvidence";
+import { connectionOrder, hasItemSpecificExpectationEvidence, isConfirmedExpectationGap, programmeRecords, type ProgrammeRecord } from "./programmeEvidence";
 import { ADMIN_NAV_LABELS } from "@/lib/adminNav";
 import { JAMB_COURSES_MEANING } from "@/lib/programmeCounts";
 
@@ -406,10 +406,8 @@ function ProgrammeRecordsSection({ report }: { report: ProgrammeSkillCoverage })
 
 function ProgrammeCoverageCard({ report, reviewer }: { report: ProgrammeSkillCoverage; reviewer: boolean }) {
   const { colors } = useTheme();
-  const orderedDomains = [...report.domains].sort((a, b) => {
-    const order = (value: string) => value === "direct" ? 0 : value === "functional" ? 1 : value === "adjacent" ? 2 : 3;
-    return order(a.matchType) - order(b.matchType) || a.domainName.localeCompare(b.domainName);
-  });
+  const orderedDomains = [...report.domains].sort((a, b) =>
+    connectionOrder(a.matchType) - connectionOrder(b.matchType) || a.domainName.localeCompare(b.domainName));
   return (
     <View style={[styles.programmeCard, { backgroundColor: colors.surface.subtle, borderColor: colors.border }]}>
       <View style={styles.programmeHeader}>

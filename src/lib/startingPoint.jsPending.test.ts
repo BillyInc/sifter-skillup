@@ -29,7 +29,7 @@ jest.mock("./onboardingDraft", () => ({
   checkedWriteHeaders: (u?: string | null) => mockChecked(u),
 }));
 
-import { clearStartingPoint, getStartingPoint, readStartingPoint, PENDING_JS_RETRY_MIN_MS, resetPendingJsRetries, saveStartingPoint } from "./startingPoint";
+import { clearStartingPoint, getStartingPoint, readStartingPoint, PENDING_JS_RETRY_MIN_MS, resetPendingJsRetries, saveStartingPoint, startingPointOnDevice } from "./startingPoint";
 import { JS_INTERESTS_KEY, JS_PENDING_KEY, readInterests, readPendingJsChoice, readPendingJsMarker, subscribePendingJsChange } from "./juniorSecondary";
 import { clearAllDeviceUserData, DEVICE_USER_DATA_PREFIXES } from "./localUserState";
 import type { StartingPointProfile } from "../types/onboarding";
@@ -466,4 +466,17 @@ it("a starting point is only read with this learner's own sign-in", async () => 
   expect(await readStartingPoint("u1")).toMatchObject({ profile: ss1, answered: false });
   expect(mockGet).not.toHaveBeenCalled();
   expect(cache("u1")).toEqual(ss1);
+});
+
+describe("the copy on this device", () => {
+  it("is the one of the account that asks", async () => {
+    mockStore.set("@levelup_starting_point_v1:u1", JSON.stringify(ss1));
+    expect(await startingPointOnDevice("u1")).toEqual(ss1);
+    expect(await startingPointOnDevice("u2")).toBeNull();
+  });
+
+  it("is nothing when it cannot be read", async () => {
+    mockStore.set("@levelup_starting_point_v1:u1", "{not json");
+    expect(await startingPointOnDevice("u1")).toBeNull();
+  });
 });

@@ -116,6 +116,8 @@ export interface GuidedLearningTrayProps {
   dropKey?: string | number;
   /** Replaces "Learning plan" on the closed plan, for a state the learner must see without opening it. */
   closedLabel?: string;
+  /** Said in place of "Your learning plan is empty" when the plan has something else. */
+  emptyLabel?: string;
   pendingDropLabel?: string | null;
   routeLabels?: Record<string, GuidedLearningTrayRouteLabels>;
   /** Area names may be shown as advisory options before an area is selected. */
@@ -553,6 +555,7 @@ export function GuidedLearningTray({
   dropKey,
   pendingDropLabel,
   closedLabel,
+  emptyLabel = "Your learning plan is empty",
   routeLabels,
   advisoryAreaLabels,
   onModeChange,
@@ -674,7 +677,7 @@ export function GuidedLearningTray({
             icon={<Feather name="folder" size={18} color={colors.accentRole.action} />}
             style={styles.emptyTray}
           >
-            <Text style={[styles.emptyTrayText, { color: colors.textRole.primary }]}>{closedLabel ? `${closedLabel}. ` : ""}Your learning plan is empty</Text>
+            <Text style={[styles.emptyTrayText, { color: colors.textRole.primary }]}>{closedLabel ? `${closedLabel}. ` : ""}{emptyLabel}</Text>
           </RouteButton>
           {onDismiss ? <RouteButton accessibilityLabel="Close learning plan tray" onPress={onDismiss} variant="quiet" icon={<Feather name="x" size={17} color={colors.textRole.muted} />} style={styles.headerIconButton} /> : null}
         </View>

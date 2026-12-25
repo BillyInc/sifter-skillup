@@ -143,11 +143,13 @@ function rejectedWrite<T>(cause: unknown, failure: string): DataState<T> | null 
  * "... temporarily unavailable.". That is a failure to retry, not content
  * that is not published.
  */
+export const couldNotBeRead = ({ status, meta }: DataState<unknown>): boolean =>
+  status === "error" || (status === "coming_soon" && /temporarily unavailable/i.test(meta?.notice ?? ""));
+
 async function liveRead<T>(path: string, failure: string): Promise<DataState<T>> {
   try {
     const result = await request<DataState<T>>(path);
-    const failed = result.status === "coming_soon" && /temporarily unavailable/i.test(result.meta?.notice ?? "");
-    return failed ? error<T>(failure) : withPlainProgrammeNames(result);
+    return couldNotBeRead(result) ? error<T>(failure) : withPlainProgrammeNames(result);
   } catch {
     return error<T>(failure);
   }

@@ -28,6 +28,12 @@ export function isConfirmedExpectationGap(resource: ProgrammeResourceEvidence): 
     && hasItemSpecificExpectationEvidence(resource);
 }
 
+/** Direct connections come first, then functional and adjacent ones. */
+export const connectionOrder = (matchType: string | undefined) => {
+  const at = ["direct", "functional", "adjacent"].indexOf(matchType ?? "");
+  return at < 0 ? 3 : at;
+};
+
 export interface ProgrammeRecord {
   resource: ProgrammeResourceEvidence;
   /** The fields or roles it is recorded for, in words. */
@@ -68,11 +74,15 @@ function placeOf(resource: ProgrammeResourceEvidence, fields: Map<string, string
 /** What a university, school or centre reads of the records kept with a programme and its fields. */
 export function programmeRecords(report: ProgrammeSkillCoverage): ProgrammeRecords {
   const fields = new Map(report.domains.map((domain) => [domain.domainId, domain.domainName]));
+  const connection = new Map(report.domains.map((domain) => [domain.domainId, connectionOrder(domain.matchType)]));
   const none = () => new Map<string, ProgrammeRecord>();
   const listed = { programme: none(), domain: none(), subgroup: none(), role: none() };
   let pending = 0;
   // The server sends the abilities twice, and in the second list those of one name only once.
   const rows = [...(report.programmeAbilities ?? []), ...(report.programmeEvidence ?? []).filter((row) => row.source !== "programme")];
+  // The closest field that a record is kept for decides its place, and is named first.
+  const closeness = (row: ProgrammeResourceEvidence) => connection.get((row.contextKey ?? "").split("|")[0]) ?? 3;
+  rows.sort((a, b) => closeness(a) - closeness(b));
   for (const resource of rows) {
     if (SETTLED_STATES.has(resource.evidenceState ?? "") || resource.dataState === "excluded") continue;
     if (!isSourceBacked(resource)) {

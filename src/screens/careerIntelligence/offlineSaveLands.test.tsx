@@ -15,13 +15,20 @@ jest.mock("react-native-safe-area-context", () => ({
 }));
 let mockPathname = "/explore/guided";
 let mockParams: Record<string, string> = {};
-jest.mock("expo-router", () => ({
-  useFocusEffect: (run: () => void) => jest.requireActual("react").useEffect(run, [run]),
-  useLocalSearchParams: () => mockParams,
-  usePathname: () => mockPathname,
-  useSegments: () => [],
-  useRouter: () => ({ push: jest.fn(), replace: jest.fn(), back: jest.fn(), canGoBack: () => false }),
-}));
+jest.mock("expo-router", () => {
+  const react = jest.requireActual("react");
+  /** False for a page that another one covers. */
+  const Shown = react.createContext(true);
+  return {
+    Shown,
+    useFocusEffect: (run: () => void) => { const shown = react.useContext(Shown); react.useEffect(() => (shown ? run() : undefined), [run, shown]); },
+    useLocalSearchParams: () => mockParams,
+    usePathname: () => mockPathname,
+    useSegments: () => [],
+    useRouter: () => ({ push: jest.fn(), replace: jest.fn(), back: jest.fn(), canGoBack: () => false }),
+  };
+});
+
 jest.mock("expo-secure-store", () => require("@/lib/testing/staleTabHarness").secureStoreMock);
 jest.mock("@/lib/deviceId", () => ({ getOrCreateDeviceId: jest.fn().mockResolvedValue("device-1") }));
 jest.mock("@/lib/config", () => ({ API_BASE: "https://example.invalid" }));
@@ -51,8 +58,10 @@ import { NavigationContext } from "@react-navigation/native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { act, fireEvent, render, renderHook, screen, within } from "@testing-library/react-native";
 import { ThemeProvider } from "@/theme";
-import { flushQueue, heldGuidancePath, setCareerCacheIdentity, unsentWork, waitingGuidancePath } from "@/lib/careerCache";
+import { careerAccount, flushQueue, heldGuidancePath, setCareerCacheIdentity, settleGuidancePath, unsentWork, waitingGuidancePath } from "@/lib/careerCache";
 import { careerData, PATH_SET_ASIDE_NOTICE } from "@/lib/careerData";
+import { HELD_ON_DEVICE, REMOVED_ON_DEVICE } from "@/lib/heldOnDevice";
+import { GuidedLearningTray } from "@/components/careerIntelligence/GuidedLearningTray";
 import { PersistentLearningPlanDockProvider } from "@/components/careerIntelligence/PersistentLearningPlanDock";
 import { cancelPendingOnboardingDraft } from "@/lib/onboardingDraft";
 import { jwt, resetHarness } from "@/lib/testing/staleTabHarness";
@@ -62,12 +71,14 @@ import GuidedFieldSelectionScreen from "./GuidedFieldSelectionScreen";
 import { useWaitingSave } from "./useWaitingSave";
 import ProgrammeDetailRefinedScreen from "./ProgrammeDetailRefinedScreen";
 
+const { Shown } = jest.requireMock("expo-router") as { Shown: React.Context<boolean> };
 const PATH = "/api/student/guidance-path";
 const law = { id: "law", name: "Law" };
 const start = { programme: law, university: { id: "u", name: "Test University" }, domains: [{ id: "D001", name: "Field D001", intent: "primary", sequence: 1 }] };
 let row = guidanceRow(start);
 let down = false;
 let unread = false;
+let schools: object[] = [];
 /** Set: each save of the path waits here until it is let go. */
 let held: (() => void)[] | null = null;
 const letGo = async () => { held!.shift()!(); await settle(); };
@@ -97,7 +108,7 @@ async function handle(url: string, init: RequestInit = {}): Promise<Response> {
   } else if (path === "/api/student/jamb-programmes/jamb-1/domains") {
     data = { status: "real", data: { domains: [] } };
   } else if (path === "/api/student/jamb-programmes/jamb-1/schools") {
-    data = { status: "real", data: [] };
+    data = { status: "real", data: schools };
   }
   const body = { success: true, data };
   return { ok: true, status: 200, headers: { get: () => null }, text: async () => JSON.stringify(body), json: async () => body } as unknown as Response;
@@ -125,6 +136,7 @@ beforeEach(async () => {
   mockPathname = "/explore/guided";
   down = false;
   unread = false;
+  schools = [];
   held = null;
   row = guidanceRow(start);
   cancelPendingOnboardingDraft();
@@ -187,6 +199,101 @@ describe("the programme page's tick while the account cannot be read", () => {
     expect(waits()).toBe(0);
     expect(screen.getByText("Sociology is in your learning plan.")).toBeTruthy();
     expect(ticked()).toBe(true);
+  });
+
+  it("unticking waits on this device too: the page says so until the account has it", async () => {
+    row = guidanceRow(sociology);
+    await show(page);
+    down = true;
+    await tick();
+    expect(ticked()).toBe(false);
+    expect(screen.getAllByText(REMOVED_ON_DEVICE)).toHaveLength(1);
+    await online();
+    expect(row.stored.programme).toBeUndefined();
+    expect([ticked(), waits()]).toEqual([false, 0]);
+  });
+
+  describe("unticked while offline, and then another page puts the programme back", () => {
+    const again = () => careerData.saveGuidancePath({ path: { ...sociology, university: { id: "u", name: "Test University" } } });
+    const status = () => screen.UNSAFE_getByType(GuidedLearningTray).props.statusMessage;
+    const removed = () => screen.queryAllByText(REMOVED_ON_DEVICE).length;
+    /** The page stays mounted behind the one that is opened from it. */
+    const stack = (inFront: boolean) => <ThemeProvider><Shown.Provider value={inFront}>{page}</Shown.Provider></ThemeProvider>;
+    const show2 = async (inFront: boolean) => { screen.rerender(stack(inFront)); await settle(); };
+    const untick = async () => {
+      row = guidanceRow(sociology);
+      render(stack(true));
+      await settle();
+      down = true;
+      await tick();
+      expect([ticked(), removed()]).toEqual([false, 1]);
+      await show2(false);
+    };
+
+    it("still offline: it waits on this device, until it has arrived", async () => {
+      await untick();
+      await again();
+      await show2(true);
+      expect([ticked(), removed()]).toEqual([true, 0]);
+      expect(status()).toBe(HELD_ON_DEVICE);
+      await online();
+      expect(row.stored.programme.name).toBe("Sociology");
+      expect(status()).toBe("Sociology is in your learning plan.");
+    });
+
+    it.each([["before", true], ["after", false]])("and it arrived %s coming back", async (_name, early) => {
+      await untick();
+      down = false;
+      await again();
+      if (early) await online();
+      await show2(true);
+      await online();
+      expect(row.stored.programme.name).toBe("Sociology");
+      expect([ticked(), removed(), waits()]).toEqual([true, 0, 0]);
+      expect(status()).toBe("Sociology is in your learning plan.");
+    });
+
+    it("and another tab sent it, which this one does not hear", async () => {
+      await untick();
+      down = false;
+      row.save({ ...sociology, programmes: [sociology] }, {});
+      await settleGuidancePath(careerAccount(), { status: "real", data: row.read(), meta: {} } as Parameters<typeof settleGuidancePath>[1]);
+      await show2(true);
+      expect([ticked(), removed()]).toEqual([true, 0]);
+      expect(status()).toBe("Sociology is in your learning plan.");
+    });
+
+    it("or this page does, with a university: it waits on this device", async () => {
+      mockParams = { resume: "university_offerings", user_type: "jamb" };
+      schools = [{ schoolId: "u", schoolName: "Test University" }];
+      row = guidanceRow(sociology);
+      await show(page);
+      down = true;
+      await tick();
+      expect(removed()).toBe(1);
+      await press(screen.getAllByText("See this university's requirements")[0]);
+      expect([ticked(), removed()]).toEqual([true, 0]);
+      expect(status()).toBe(HELD_ON_DEVICE);
+      await online();
+      expect([ticked(), waits()]).toEqual([true, 0]);
+    });
+
+    it("the page still says that the removal waits when nothing put it back", async () => {
+      await untick();
+      await show2(true);
+      expect([ticked(), removed()]).toEqual([false, 1]);
+    });
+  });
+
+  it("unticking that could not replace the account's plan is not called waiting any more", async () => {
+    row = guidanceRow(sociology);
+    await show(page);
+    down = true;
+    await tick();
+    elsewhere();
+    await online();
+    expect(waits()).toBe(0);
+    expect(screen.getAllByText(PATH_SET_ASIDE_NOTICE).length).toBeGreaterThan(0);
   });
 
   it("a save that could not replace the account's plan does not leave the tick on", async () => {

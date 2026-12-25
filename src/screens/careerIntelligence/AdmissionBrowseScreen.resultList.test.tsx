@@ -13,7 +13,7 @@ const PARAMS = {
   journey_mode: "guided_subject_discovery", olevel_subjects: "English Language,Mathematics,Biology,Chemistry,Physics",
 };
 let mockParams: Record<string, string> = PARAMS;
-jest.mock("expo-router", () => ({ useLocalSearchParams: () => mockParams, useRouter: () => ({ push: jest.fn(), replace: jest.fn(), back: jest.fn() }) }));
+jest.mock("expo-router", () => ({ useFocusEffect: (run: () => void) => require("react").useEffect(run, [run]), useLocalSearchParams: () => mockParams, useRouter: () => ({ push: jest.fn(), replace: jest.fn(), back: jest.fn() }) }));
 jest.mock("@/lib/careerData", () => ({ careerData: { getProgrammesBySubjects: async (...a: unknown[]) => { mockAsked(...a); return mockAnswer ?? { status: "real", data: mockFound, meta: {} }; } } }));
 jest.mock("@/lib/api", () => ({ API: {} }));
 jest.mock("@/lib/startingPoint", () => ({ getStartingPoint: jest.fn(), readStartingPoint: jest.fn(), saveStartingPoint: jest.fn() }));

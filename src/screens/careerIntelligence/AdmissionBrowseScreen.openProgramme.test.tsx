@@ -11,7 +11,7 @@ const mockAnswer = { answered: true };
 const mockGetStartingPoint = jest.fn((..._args: unknown[]) => Promise.resolve(mockStarting));
 class MockSessionChangedError extends Error {}
 
-jest.mock("expo-router", () => ({ useLocalSearchParams: () => mockParams, useRouter: () => mockRouter }));
+jest.mock("expo-router", () => ({ useFocusEffect: (run: () => void) => require("react").useEffect(run, [run]), useLocalSearchParams: () => mockParams, useRouter: () => mockRouter }));
 jest.mock("@/lib/careerData", () => ({ careerData: { searchJambProgrammes: jest.fn(async () => ({ status: "real", data: [{ id: "p2", jambProgrammeId: "p2", jambName: "Computer Engineering" }, { id: "p1", jambProgrammeId: "p1", jambName: "Computer" }] })), getSubjectGrades: jest.fn(() => Promise.resolve({ status: "empty", data: null })) } }));
 jest.mock("@/lib/featureFlags", () => ({ featureFlags: { jsUserTypes: false } }));
 jest.mock("@/lib/api", () => ({ API: {} }));

@@ -24,12 +24,12 @@ import {
   ProgrammeTrustPanel,
 } from "@/components/careerIntelligence";
 import { lastKnownGuidance } from "@/lib/careerCache";
-import { HELD_ON_DEVICE } from "@/lib/heldOnDevice";
+import { HELD_ON_DEVICE, REMOVED_ON_DEVICE } from "@/lib/heldOnDevice";
 import { careerData, PATH_SET_ASIDE_NOTICE, type GuidanceReportPath, type JambProgrammeRequirements, type JambProgrammeSchool, type JambProgrammeSuggestion } from "@/lib/careerData";
 import { FINISH_ERROR_SESSION_CHANGED, SessionChangedError, checkedWriteHeaders } from "@/lib/onboardingDraft";
 import { isJsUserType } from "@/lib/juniorSecondary";
 import { getStartingPoint } from "@/lib/startingPoint";
-import { listedSchoolId } from "@/lib/listedSchoolId";
+import { listedSchoolId, useListedSchoolIds } from "@/lib/listedSchoolId";
 import { changeGuidancePath, forProgramme, SEAT_REFUSED, type GuidancePath } from "@/lib/guidanceSave";
 import { inGuidedSession, NOT_THIS_STUDENTS_PAGE, NOTHING_SAVED_IN_SESSION } from "@/lib/guidedSession";
 import { provisioningData } from "@/lib/provisioningData";
@@ -250,8 +250,6 @@ function appendProgrammeChoice(
 const isProgramme = (programme: unknown, programmeId: string) => String((programme as Record<string, unknown> | undefined)?.id ?? "") === programmeId;
 /** A plan is for one programme. `programmes` is only in a path that this device has not sent yet: the account does not keep that list. */
 const hasProgramme = (path: GuidanceReportPath["path"], programmeId: string) => isProgramme(path.programme, programmeId);
-const hasUniversity = (path: GuidanceReportPath["path"], programmeId: string, schoolId: string) =>
-  hasProgramme(path, programmeId) && isProgramme(path.university, schoolId);
 
 const sameName = (a?: unknown, b?: unknown) => Boolean(a) && String(a).trim().toLowerCase() === String(b ?? "").trim().toLowerCase();
 
@@ -264,13 +262,14 @@ function idInPath(path: GuidanceReportPath["path"], programmeId: string, otherId
 /** What the page says about this programme and the plan, and what each sentence claims. */
 const isInPlan = (name: string) => `${name} is in your learning plan.`;
 const changedInPlan = (name: string, added: boolean) => `${name} ${added ? "added to" : "removed from"} your learning plan.`;
+const notInPlan = (name: string) => `${name} is not in your learning plan.`;
 const NOTHING_CHANGED = "Nothing was changed in your learning plan.";
 const [ADDING, UPDATING] = ["Adding to your learning plan…", "Updating your learning plan…"];
 const COULD_NOT_SAVE = "Could not save this programme. Try again.";
 /** Whether a sentence says that the programme is in the plan, or undefined when it says neither. */
 function claimOf(sentence: string, name: string): boolean | undefined {
   if (sentence === isInPlan(name) || sentence === changedInPlan(name, true)) return true;
-  return sentence === `${name} is not in your learning plan.` || sentence === changedInPlan(name, false) || sentence === NOTHING_CHANGED ? false : undefined;
+  return sentence === notInPlan(name) || sentence === changedInPlan(name, false) || sentence === NOTHING_CHANGED || sentence === REMOVED_ON_DEVICE ? false : undefined;
 }
 const UNIVERSITY_SAVED = " is saved in your guidance path.";
 
@@ -426,6 +425,8 @@ function ProgrammePage({ programmeId, jambProgrammeId: routeJambProgrammeId, ini
   const [clearedNotice, setClearedNotice] = useState<string | null>(null);
   /** The last choice that was not saved. `isStored`: the plan has it after all. `at`: how many saves the plan had seen by then. */
   const [retrySave, setRetrySave] = useState<{ run: () => void; isStored: (path: GuidancePath) => boolean; at: number } | null>(null);
+  /** An empty plan has no line of its own, so the page says that the change waits. */
+  const removalWaits = programmePlanNotice === REMOVED_ON_DEVICE;
   const canSaveGuidance = Boolean(user && user.auth_provider !== "guest");
 
   useEffect(() => {
@@ -594,6 +595,11 @@ function ProgrammePage({ programmeId, jambProgrammeId: routeJambProgrammeId, ini
   });
   const programmeSelected = plan.selected;
   const { known: knownPlan, inPlan, settle } = plan;
+  /** The plan can hold its university under an earlier id than the one it is listed under now. */
+  const planSchoolId = knownPlan && inPlan() ? String(knownPlan.university?.id ?? "") : "";
+  const listedAs = useListedSchoolIds(planSchoolId ? [planSchoolId] : [], schools);
+  const hasUniversity = (path: GuidancePath, schoolId: string) =>
+    hasProgramme(path, idIn(path)) && listedAs(String(path.university?.id ?? "")) === schoolId;
   // The sentences follow the plan as it is known, whatever brought it here.
   useEffect(() => {
     if (!knownPlan || !planOf || planState(planOf).running) return;
@@ -605,15 +611,18 @@ function ProgrammePage({ programmeId, jambProgrammeId: routeJambProgrammeId, ini
       settle();
     }
     const held = has && waitsOnDevice.current;
-    if (held && programmePlanNotice === null) planSaveWaits({ said: HELD_ON_DEVICE, then: isInPlan(programmeName) });
+    // Unticked here, and put back from another page: that waits now, and not the removal.
+    const saysHeld = (current: string | null) => held && (current === null || current === REMOVED_ON_DEVICE);
+    if (saysHeld(programmePlanNotice)) planSaveWaits({ said: HELD_ON_DEVICE, then: isInPlan(programmeName) });
     setProgrammePlanNotice((current) => {
-      if (current === null) return held ? HELD_ON_DEVICE : has ? isInPlan(programmeName) : null;
+      if (saysHeld(current)) return HELD_ON_DEVICE;
+      if (current === null) return has ? isInPlan(programmeName) : null;
       const claim = claimOf(current, programmeName);
       const outOfDate = retryIsOver || current === ADDING || current === UPDATING;
       if (claim === undefined ? !outOfDate : claim === has) return current;
-      return has ? isInPlan(programmeName) : `${programmeName} is not in your learning plan.`;
+      return has ? isInPlan(programmeName) : notInPlan(programmeName);
     });
-    if (!selectedSchoolId || !hasUniversity(knownPlan, idIn(knownPlan), selectedSchoolId)) {
+    if (!selectedSchoolId || !hasUniversity(knownPlan, selectedSchoolId)) {
       const noLongerSaved = (current: string | null) => (current?.endsWith(UNIVERSITY_SAVED) ? null : current);
       setNotice(noLongerSaved);
       setClearedNotice(noLongerSaved);
@@ -638,6 +647,10 @@ function ProgrammePage({ programmeId, jambProgrammeId: routeJambProgrammeId, ini
   const traySelectedSchool = jsReader ? null : selectedSchoolId
     ? visibleSchools.find((school) => school.schoolId === selectedSchoolId) ?? null
     : selectedSchool;
+  // The tray ticks what the plan has: a university on this page can have left it, or never been in it.
+  // Without a stored plan to ask (a guest, a session that saves nothing), it shows the one on the page.
+  const planSchool = traySelectedSchool && (!planOf || (knownPlan && hasUniversity(knownPlan, traySelectedSchool.schoolId)))
+    ? traySelectedSchool : null;
   const comparisonSchools = visibleSchools.filter((school) => comparisonSchoolIds.includes(school.schoolId));
   const guidanceContext: GuidanceRouteContext = {
     programmeId: activeProgrammeId,
@@ -734,7 +747,7 @@ function ProgrammePage({ programmeId, jambProgrammeId: routeJambProgrammeId, ini
   /** `isStored` is asked when the plan is known again: the reply to a save can be lost after it was stored. */
   const retryOf = (run: () => void, isStored: (path: GuidancePath) => boolean) => ({ run, isStored, at: planOf ? planState(planOf).stored : 0 });
   const retrySchool = (school: JambProgrammeSchool) =>
-    retryOf(() => void selectSchool(school), (path) => hasUniversity(path, idIn(path), school.schoolId));
+    retryOf(() => void selectSchool(school), (path) => hasUniversity(path, school.schoolId));
 
   const selectSchool = async (school: JambProgrammeSchool) => {
     if (!programme || savingSchool) return;
@@ -794,6 +807,7 @@ function ProgrammePage({ programmeId, jambProgrammeId: routeJambProgrammeId, ini
       if (result?.status === "failed" && canSaveGuidance) notSaved(isFinal(result.notice) ? result.notice : undefined);
       if (saved || result?.status === "pending") {
         // The university is saved with its programme.
+        waitsOnDevice.current = !saved;
         plan.learn(result.path);
         if (isLast()) plan.settle();
       } else if (result) {
@@ -948,7 +962,7 @@ function ProgrammePage({ programmeId, jambProgrammeId: routeJambProgrammeId, ini
         plan.settle();
         if (result.status === "saved") setProgrammePlanNotice(changedInPlan(programmeName, nextSelected));
         else if (result.status === "pending") {
-          const said = result.notice ?? HELD_ON_DEVICE;
+          const said = nextSelected ? result.notice ?? HELD_ON_DEVICE : REMOVED_ON_DEVICE;
           setProgrammePlanNotice(said);
           planSaveWaits({ said, then: changedInPlan(programmeName, nextSelected) });
         }
@@ -984,7 +998,7 @@ function ProgrammePage({ programmeId, jambProgrammeId: routeJambProgrammeId, ini
       onProgrammeTrayModeChange={setProgrammeTrayMode}
       onRemoveProgramme={toggleProgrammeSelection}
       statusMessage={trayStatusMessage(programmePlanNotice)}
-      selectedSchool={traySelectedSchool}
+      selectedSchool={planSchool}
       comparisonSchools={jsReader ? [] : comparisonSchools}
       inFront={plan.shown}
     /> : null}
@@ -1017,7 +1031,8 @@ function ProgrammePage({ programmeId, jambProgrammeId: routeJambProgrammeId, ini
       guestDescription={programme?.overview}
     >
       {(data) => <ShortlistFor stage={jsStage} userId={canSaveGuidance ? user?.id : undefined} programmeId={jambProgrammeId ?? lookedUpJambId} schools={schools}>
-        {clearedNotice || retrySave ? <View style={[styles.context, { borderColor: colors.borderRole.subtle, backgroundColor: colors.surface.subtle }]}>
+        {removalWaits || clearedNotice || retrySave ? <View style={[styles.context, { borderColor: colors.borderRole.subtle, backgroundColor: colors.surface.subtle }]}>
+          {removalWaits ? <Text accessibilityLiveRegion="polite" style={[styles.body, { color: colors.textRole.primary }]}>{REMOVED_ON_DEVICE}</Text> : null}
           {clearedNotice ? <Text accessibilityLiveRegion="polite" style={[styles.body, { color: colors.textRole.primary }]}>{clearedNotice}</Text> : null}
           {retrySave ? <>
             <Text accessibilityLiveRegion="polite" style={[styles.body, { color: colors.textRole.primary }]}>Your last choice is not saved yet.</Text>
@@ -1041,7 +1056,7 @@ function ProgrammePage({ programmeId, jambProgrammeId: routeJambProgrammeId, ini
            universityQuery={universityQuery}
            onUniversityQueryChange={setUniversityQuery}
            selectedSchool={selectedSchool}
-           trayInstitution={traySelectedSchool}
+           trayInstitution={planSchool}
            comparisonSchools={comparisonSchools}
            comparisonSchoolIds={comparisonSchoolIds}
            onToggleComparison={(schoolId) => setComparisonSchoolIds((current) => current.includes(schoolId) ? current.filter((id) => id !== schoolId) : [...current, schoolId])}
@@ -1185,6 +1200,7 @@ function ProgrammePageLearningTray({
     onModeChange={onProgrammeTrayModeChange}
     onDismiss={persistentDock?.dismiss ?? (() => setFallbackDismissed(true))}
     statusMessage={statusMessage}
+    emptyLabel={statusMessage === notInPlan(programmeName) ? statusMessage : undefined}
     style={mode === "full" ? styles.programmeTrayFull : mode === "mid" ? styles.programmeTrayMid : mode === "compact" ? styles.programmeTrayCompact : undefined}
     dropKey={`${programmeId}:${programmeSelected}:${institutionNames.join("|")}`}
   />;
@@ -1291,7 +1307,8 @@ export function ProgrammeDetailBody({
   universityQuery: string;
   onUniversityQueryChange: (value: string) => void;
   selectedSchool: JambProgrammeSchool | null;
-  trayInstitution?: JambProgrammeSchool | null;
+  /** The university the learning plan has. */
+  trayInstitution: JambProgrammeSchool | null;
   comparisonSchools: JambProgrammeSchool[];
   comparisonSchoolIds: string[];
   onToggleComparison: (schoolId: string) => void;
@@ -1386,7 +1403,7 @@ export function ProgrammeDetailBody({
         onProgrammeTrayModeChange={onProgrammeTrayModeChange}
         onRemoveProgramme={onRemoveProgramme}
         statusMessage={trayStatusMessage(statusMessage)}
-        selectedSchool={trayInstitution ?? (jsReader ? null : selectedSchool)}
+        selectedSchool={trayInstitution}
         comparisonSchools={jsReader ? [] : comparisonSchools}
       /> : null}
       {/* Shown on every tab: choosing a university switches to Overview, and the
