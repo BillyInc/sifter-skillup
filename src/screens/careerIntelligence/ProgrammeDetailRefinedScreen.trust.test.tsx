@@ -171,3 +171,39 @@ describe("subjects that are not clearly recorded", () => {
     expect(screen.queryByText("View source evidence")).toBeNull();
   });
 });
+
+// The brochure rows found by a programme's name are not its rule: "Building" is also an option of Technical Education.
+describe("a programme without general subjects on record", () => {
+  const evidence = (layer: string, text: string) => ({ layer, text, sourceFile: "Education.pdf", page: 40 });
+  const rows = [evidence("utme", "Rows of another programme."), evidence("utme", "More of them."), evidence("olevel", "O-level rows of another programme.")];
+  const none = /^No verified subject requirement for the Unified Tertiary Matriculation Examination \(UTME\) is recorded for this programme yet\.$/;
+  const show = (requirements: object, school: object = selectedSchool) =>
+    renderBody({ ...baseProps, tab: "requirements", requirements: { sourceEvidence: rows, ...requirements }, selectedSchool: school, selectedSchoolId: "unilag" });
+
+  it.each([null, "", "  "])("says that none is recorded (%p) and lists no rows for them", (utmeSubjects) => {
+    show({ utmeSubjects, olevelRequirement: "Five O-level credits." });
+    expect(screen.getByText(none)).toBeTruthy();
+    fireEvent.press(screen.getByText("View source evidence"));
+    expect(screen.queryByText(/^UTME · /)).toBeNull();
+    expect(screen.getAllByText(/^O-level · /)).toHaveLength(1);
+  });
+
+  it("does the same for O-level", () => {
+    show({ utmeSubjects: "Physics and two others.", olevelRequirement: null });
+    expect(screen.getByText("No verified O-Level requirement is recorded for this programme yet.")).toBeTruthy();
+    fireEvent.press(screen.getByText("View source evidence"));
+    expect(screen.queryByText(/^O-level · /)).toBeNull();
+    expect(screen.getAllByText(/^UTME · /)).toHaveLength(2);
+  });
+
+  it("keeps what the university itself records", () => {
+    show({ utmeSubjects: null, olevelRequirement: null }, {
+      ...selectedSchool, universityUtmeSubjects: "Mathematics, Economics and one other.",
+      universityRequirementExceptions: [{ examType: "utme", text: "Lagos accepts Further Mathematics.", parseStatus: "parsed" }],
+    });
+    expect(screen.getByText("Mathematics, Economics and one other.")).toBeTruthy();
+    fireEvent.press(screen.getByText("View source evidence"));
+    expect(screen.getByText("Lagos accepts Further Mathematics.")).toBeTruthy();
+    expect(screen.queryByText(/of another programme|More of them/)).toBeNull();
+  });
+});

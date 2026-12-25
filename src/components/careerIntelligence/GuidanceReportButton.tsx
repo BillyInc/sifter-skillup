@@ -122,6 +122,21 @@ export function invalidateGuidancePathCache() {
 // account's, here or in another tab. careerData knows which one to build on.
 onQueueFlushed(invalidateGuidancePathCache);
 
+/** What the trays last knew of each plan, for when a button cannot read it itself. Not cleared with the copies above. */
+const trayPaths = new Map<string, GuidancePathRecord>();
+const buttonsOnScreen = new Set<() => void>();
+
+/** A tray knows what the plan holds: the buttons beside it say the same. */
+export function useTellGuidanceButtons(path: GuidancePath | undefined, ownerId: string | undefined, targetStudentId?: string) {
+  React.useEffect(() => {
+    if (!path || !ownerId) return;
+    const key = pathCacheKey(targetStudentId, ownerId);
+    trayPaths.set(key, path);
+    pathCache.set(key, path);
+    buttonsOnScreen.forEach((look) => look());
+  }, [ownerId, path, targetStudentId]);
+}
+
 function pathCacheKey(targetStudentId: string | undefined, ownerId: string): string {
   return targetStudentId ? `admin:${ownerId}:${targetStudentId}` : `student:${ownerId}`;
 }
@@ -142,7 +157,7 @@ function readGuidancePath(targetStudentId: string | undefined, ownerId: string):
       if (value) pathCache.set(key, value);
       pathReads.delete(key);
     }
-    return value ?? {};
+    return value ?? trayPaths.get(key) ?? {};
   });
   pathReads.set(key, request);
   return request;
@@ -305,11 +320,14 @@ export function GuidanceReportButton({
 
   React.useEffect(() => {
     let active = true;
-    readGuidancePath(targetStudentId, ownerId).then((path) => {
+    const look = () => void readGuidancePath(targetStudentId, ownerId).then((path) => {
       if (active) setSelected(isSelected(path, selection));
     });
+    look();
+    buttonsOnScreen.add(look);
     return () => {
       active = false;
+      buttonsOnScreen.delete(look);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `selection` is a new object on every render
   }, [ownerId, selection.kind, selection.id, selection.routeKey, targetStudentId]);

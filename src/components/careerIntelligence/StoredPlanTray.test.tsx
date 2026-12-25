@@ -28,6 +28,7 @@ import { ThemeProvider } from "@/theme";
 import { savePlan } from "@/lib/planTurns";
 import { PersistentLearningPlanDockProvider, usePersistentLearningPlanDock } from "./PersistentLearningPlanDock";
 import { DetailViewportOverlayProvider } from "./DetailScrollContext";
+import { GuidanceReportButton, invalidateGuidancePathCache } from "./GuidanceReportButton";
 import { StoredPlanTray } from "./StoredPlanTray";
 
 const FULL = {
@@ -42,6 +43,7 @@ const open = async (studentId?: string) => { const view = render(page(<StoredPla
 const count = () => screen.queryByRole("button", { name: /^Open learning plan tray/ })?.props.accessibilityLabel ?? null;
 
 beforeEach(() => {
+  invalidateGuidancePathCache();
   mockParams = {}; mockBase = "/explore"; mockUser = { id: "u1", auth_provider: "email" }; mockPath = FULL;
   mockOwn.mockReset().mockImplementation(async () => ({ status: "real", data: { path: mockPath } }));
   mockStudent.mockReset().mockImplementation(async () => ({ path: mockPath }));
@@ -110,6 +112,66 @@ it("leaves the tray of a session that saves nothing", async () => {
   render(page(<><Other /><StoredPlanTray /></>));
   await flush();
   expect(screen.getByText("The plan of another page")).toBeTruthy();
+});
+
+describe("the button beside it", () => {
+  const button = <GuidanceReportButton selection={{ kind: "roles", id: "r1", name: "Teacher" }} />;
+  const says = () => screen.getByRole("button", { name: /^Select(ed)?$/ }).props.accessibilityLabel;
+  const failed = async () => ({ status: "error", data: null });
+
+  it("follows the plan when a change made here gave way to the account's", async () => {
+    mockPath = { ...FULL, roles: [] };
+    render(page(<><StoredPlanTray />{button}</>));
+    await flush();
+    expect([says(), count()]).toEqual(["Select", expect.stringMatching(/with 4 /)]);
+    // Read again: it does not say what the plan holds now.
+    await act(async () => { await savePlan("u1", {}, true, async () => { mockPath = FULL; return { status: "real" }; }); });
+    await flush();
+    expect([says(), count()]).toEqual(["Selected", expect.stringMatching(/with 6 /)]);
+  });
+
+  it("says the same when it could not read the plan and the tray could, later", async () => {
+    mockUser = { id: "u3", auth_provider: "email" };
+    mockOwn.mockImplementation(failed);
+    render(page(<><StoredPlanTray />{button}</>));
+    await flush();
+    expect([says(), count()]).toEqual(["Select", null]);
+    await act(async () => { await savePlan("u3", {}, true, async () => ({ status: "real", path: FULL as any })); });
+    await flush();
+    expect([says(), count()]).toEqual(["Selected", expect.stringMatching(/with 6 /)]);
+  });
+
+  it("says what the tray last knew when the plan cannot be read on the next page", async () => {
+    const view = await open();
+    invalidateGuidancePathCache();
+    mockOwn.mockImplementation(failed);
+    view.rerender(page(<><StoredPlanTray key="b" />{button}</>));
+    await flush();
+    expect([says(), count()]).toEqual(["Selected", expect.stringMatching(/with 6 /)]);
+  });
+
+  it("one person's plan is not told to the next, also when theirs cannot be read", async () => {
+    const shell = (account: string) => <ThemeProvider><PersistentLearningPlanDockProvider account={account}><StoredPlanTray />{button}</PersistentLearningPlanDockProvider></ThemeProvider>;
+    const view = render(shell("u1"));
+    await flush();
+    expect([says(), count()]).toEqual(["Selected", expect.stringMatching(/with 6 /)]);
+    mockUser = { id: "u2", auth_provider: "email" };
+    mockOwn.mockImplementation(failed);
+    const asked = mockOwn.mock.calls.length;
+    view.rerender(shell("u2"));
+    await flush();
+    expect(mockOwn.mock.calls.length).toBeGreaterThan(asked);
+    expect([says(), count()]).toEqual(["Select", null]);
+  });
+
+  it("not from another person's plan", async () => {
+    (await open()).unmount();
+    mockUser = { id: "u2", auth_provider: "email" };
+    mockOwn.mockImplementation(failed);
+    render(page(button));
+    await flush();
+    expect(says()).toBe("Select");
+  });
 });
 
 it("an empty plan puts nothing in the dock", async () => {
