@@ -21,6 +21,8 @@ def _holds(row: dict, column: str, rule: str) -> bool:
         return value is None
     if value is None:
         return False
+    if isinstance(value, dict) and operator == "eq":
+        return value == json.loads(wanted)  # a jsonb column compares by value
     if operator in ("eq", "neq"):
         return (str(value) == wanted) == (operator == "eq")
     assert operator == "in", rule

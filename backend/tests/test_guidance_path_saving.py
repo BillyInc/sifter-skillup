@@ -6,6 +6,7 @@ for real, and hooks put another save between a read and its write.
 """
 
 import copy
+import json
 
 import pytest
 from fastapi import FastAPI
@@ -32,6 +33,13 @@ class Duplicate(Exception):
 class PathQuery(_Query):
     @property
     def not_(self):
+        return self
+
+    def eq(self, col, val):
+        if col != "chosen_direction":
+            return super().eq(col, val)
+        # jsonb: compared by value with the text that is sent
+        self.filters.append(lambda row: row.get(col) == json.loads(val))
         return self
 
     def upsert(self, payload, on_conflict=None):
@@ -827,3 +835,159 @@ def test_reports_can_still_use_every_kind_of_version(client, fake):
             fake.stored(), snapshot_id
         )
         assert current(picked) == snapshot_id and picked["programme"] == SOCIOLOGY
+
+
+# --- Guidance is complete only while the plan has a programme ---------------------------
+
+SCHOOL_URL = "/api/provisioning"
+WITH_UNIVERSITY = {**FULL, "university": {"id": "uni-1", "name": "Example University"}}
+EMPTIED = {key: value for key, value in FULL.items() if key != "programme"}
+
+
+@pytest.fixture
+def school(client, fake, monkeypatch):
+    """The school's own student, with everything the roster and the removal read."""
+    monkeypatch.setattr(provisioning, "hard_delete_learner_content", lambda _id: None)
+    fake.tables["student_affiliations"].append(
+        {"student_id": ME, "school_id": SCHOOL, "source": "provisioned"}
+    )
+    fake.tables.update(
+        student_starting_points=[], claim_codes=[], student_provision_drafts=[]
+    )
+    return client
+
+
+def direction(fake):
+    return fake.tables["users"][0].get("chosen_direction")
+
+
+def on_roster(client):
+    answer = client.get(f"{SCHOOL_URL}/roster")
+    assert answer.status_code == 200, answer.text
+    return answer.json()["data"]["students"][0]["guidance_complete"]
+
+
+def remove(client, batch):
+    if batch:
+        return client.request(
+            "DELETE", f"{SCHOOL_URL}/students", json={"student_ids": [ME]}
+        ).status_code
+    return client.delete(f"{SCHOOL_URL}/students/{ME}").status_code
+
+
+@pytest.mark.parametrize("batch", [True, False])
+def test_taking_the_programme_out_ends_complete_guidance(school, fake, batch):
+    admin_put(school, FULL)
+    assert on_roster(school) is True and remove(school, batch) == 409
+    path = admin_put(school, EMPTIED)
+    assert "programme" not in path and direction(fake) is None
+    assert on_roster(school) is False
+    # Choosing again completes it again.
+    admin_put(school, FULL)
+    assert direction(fake) == {"programme_id": SOCIOLOGY["id"]}
+    assert on_roster(school) is True and remove(school, batch) == 409
+    admin_put(school, {**EMPTIED, "programme": {"id": "", "name": ""}})
+    assert on_roster(school) is False and remove(school, batch) == 200
+    assert fake.tables["users"] == []
+
+
+@pytest.mark.parametrize(
+    "elsewhere",
+    [
+        {"domain_key": "D078"},
+        {"domain_key": "D078", "programme_id": SOCIOLOGY["id"]},
+        {"role_key": "R1", "programme_id": SOCIOLOGY["id"]},
+        {"programme_id": "another-programme"},
+    ],
+)
+def test_a_direction_chosen_elsewhere_stays(school, fake, elsewhere):
+    fake.store(FULL)
+    saved = school.patch(
+        f"{SCHOOL_URL}/students/{ME}/guidance", json={"chosen_direction": elsewhere}
+    )
+    assert saved.status_code == 200
+    admin_put(school, EMPTIED)
+    assert direction(fake) == elsewhere and on_roster(school) is True
+
+
+def test_a_plan_that_never_had_a_programme_leaves_the_direction(school, fake):
+    imported = {"programme_id": SOCIOLOGY["id"]}
+    fake.tables["users"][0]["chosen_direction"] = dict(imported)
+    admin_put(school, EMPTIED)
+    admin_put(school, EMPTIED)
+    assert direction(fake) == imported
+
+
+def test_the_autosave_and_a_named_programme_leave_the_direction(school, fake):
+    admin_put(school, FULL)
+    admin_put(school, autosave())
+    assert fake.stored()["programme"] == SOCIOLOGY
+    assert direction(fake) == {"programme_id": SOCIOLOGY["id"]}
+    admin_put(school, {**EMPTIED, "programme": {"name": "Law"}})
+    assert on_roster(school) is True
+
+
+def test_only_this_student_is_changed(school, fake):
+    mine = {"programme_id": SOCIOLOGY["id"]}
+    fake.tables["users"].append({"id": OTHER, "chosen_direction": dict(mine)})
+    admin_put(school, FULL)
+    admin_put(school, EMPTIED)
+    assert direction(fake) is None
+    assert fake.tables["users"][1]["chosen_direction"] == mine
+
+
+def test_a_refused_save_leaves_the_direction(school, fake):
+    admin_put(school, FULL)
+    sent = {"path": EMPTIED, "expectedUpdatedAt": "2020-01-01T00:00:00Z"}
+    assert school.put(ADMIN_URL, json=sent).status_code == 409
+    assert direction(fake) == {"programme_id": SOCIOLOGY["id"]}
+
+
+def test_the_path_the_save_really_replaced_decides(school, fake):
+    """Another programme was chosen between the first read and the write."""
+    admin_put(school, FULL)
+    law = {"id": "jamb-law", "name": "Law"}
+    fake.before_write = lambda: admin_put(school, {**FULL, "programme": law})
+    admin_put(school, EMPTIED)
+    assert "programme" not in fake.stored() and direction(fake) is None
+
+
+def test_a_programme_chosen_just_after_the_save_is_kept(school, fake, monkeypatch):
+    admin_put(school, FULL)
+    write = provisioning.guidance_path.write_path
+
+    def then_another_choice(*args, **kwargs):
+        row = write(*args, **kwargs)
+        fake.tables["users"][0]["chosen_direction"] = {"programme_id": "jamb-law"}
+        return row
+
+    monkeypatch.setattr(provisioning.guidance_path, "write_path", then_another_choice)
+    admin_put(school, EMPTIED)
+    assert direction(fake) == {"programme_id": "jamb-law"}
+
+
+def test_a_saved_version_prints_after_the_plan_was_emptied(school, fake, monkeypatch):
+    monkeypatch.setattr(provisioning, "CAREER_REPORT_EXPORTS_ENABLED", True)
+    monkeypatch.setattr(
+        provisioning,
+        "_resolve_report_context",
+        lambda user, *_a: provisioning.ReportContext(student_name="Ada"),
+    )
+    whole = {key: WITH_UNIVERSITY[key] for key in ("programme", "university")}
+    admin_put(
+        school,
+        {
+            **WITH_UNIVERSITY,
+            "learningPlanSnapshots": [
+                route("v1", reportPathContext=whole),
+                route("bare", reportPathContext={}),
+            ],
+        },
+    )
+    admin_put(school, EMPTIED)
+    assert direction(fake) is None
+    for kind in ("html", "docx"):
+        url = f"{SCHOOL_URL}/students/{ME}/report.{kind}"
+        assert school.get(url, params={"snapshot_id": "v1"}).status_code == 200
+        assert school.get(url, params={"snapshot_id": "bare"}).status_code == 409
+        assert school.get(url).status_code == 409
