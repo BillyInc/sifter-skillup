@@ -1780,6 +1780,9 @@ database.
 The 57 include the student features and later migrations in section D of the manifest: display name,
 token version, avatars bucket, My World collections, grade sets, learning-interest analytics, current
 selections, JS user types, learning-interest JS exclusion, school class subjects, hard-delete
-backoff, the two hard-delete foreign-key files and the DM write rule. If one of them must wait, do not
-confirm an apply whose dry run lists it. Their prerequisites are in the README, "Student features and
+backoff, the two hard-delete foreign-key files and the DM write rule. A dry run
+stops at the first entry that needs approval, so later entries are not listed, and the `plan-sha` stays
+the same when `approve_ids` changes. Before confirming an apply, do a dry run with exactly the same
+`approve_ids` and read all of it. If an entry it lists must wait, do not confirm. The prerequisites of
+the section D entries are in the README, "Student features and
 analytics". Files in `[[unordered]]` are never run. The dry run shows what applies to your database.
