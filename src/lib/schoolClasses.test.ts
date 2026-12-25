@@ -108,7 +108,7 @@ describe("words", () => {
     expect(updatedText("nonsense")).toBe("Your school");
     expect(notOfferedText("art")).toBe("Your school says it does not have an Art class.");
     const programme = { jambProgrammeId: "p", name: "P", reason: null, classes: [], sourceLabel: null, recordedOn: "2026-09-11" };
-    expect(sourceText(programme)).toBe("No source page is recorded for this programme. Sifter recorded it on 11 Sept 2026.".replace("Sept", new Date("2026-09-11").toLocaleDateString("en-GB", { month: "short" })));
+    expect(sourceText(programme)).toBe("The source of this programme's rule is not confirmed. Sifter recorded it on 11 Sept 2026.".replace("Sept", new Date("2026-09-11").toLocaleDateString("en-GB", { month: "short" })));
     expect(sourceText({ ...programme, sourceLabel: "JAMB brochure, Sciences, page 2", recordedOn: null })).toBe("Source: JAMB brochure, Sciences, page 2.");
   });
   it("is covered by the language guard, and never scores or promises", () => {

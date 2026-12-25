@@ -38,6 +38,11 @@ describe("ProgrammeTrustPanel", () => {
     expect(screen.getByText("Source: JAMB brochure")).toBeTruthy();
     expect(screen.getByText("Record processed: 2026-09-01")).toBeTruthy();
     expect(screen.getByText("Check official source")).toBeTruthy();
+    expect(screen.queryByText(/This source is only for/)).toBeNull();
+  });
+  it("says which text the source is for when it is only one of them", () => {
+    wrap({ status: "verified", statusLabel: "Verified", sourceLabel: "JAMB brochure", sourceNote: "This source is only for the general UTME subjects." });
+    expect(screen.getByText("This source is only for the general UTME subjects.")).toBeTruthy();
   });
   it("says not available honestly", () => {
     wrap({ status: "not_available", statusLabel: "Not available" });
