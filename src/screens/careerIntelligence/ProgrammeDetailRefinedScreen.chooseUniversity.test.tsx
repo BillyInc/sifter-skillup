@@ -12,6 +12,8 @@ let mockBase = "/explore";
 let mockOutcomes: ("ok" | "failed" | "pending" | "locked")[] = [];
 /** The plan could not be read yet, except by a save. */
 let mockUnread = false;
+/** Every read fails, except by a save. */
+let mockReadFails = false;
 let mockHold: (() => void)[] | null = null;
 let mockCanGoBack = true;
 let mockJsOn = true;
@@ -54,7 +56,7 @@ jest.mock("@/lib/careerData", () => {
     ...actual,
     careerData: {
       ...actual.careerData,
-      getGuidancePath: async (options?: { fresh?: boolean }) => (mockUnread && !options?.fresh ? new Promise(() => undefined) : real(mockRow.read())),
+      getGuidancePath: async (options?: { fresh?: boolean }) => (mockReadFails && !options?.fresh ? { status: "error", data: null } : mockUnread && !options?.fresh ? new Promise(() => undefined) : real(mockRow.read())),
       saveGuidancePath: async ({ path, ...save }: { path: Record<string, any> }) => {
         if (mockHold) await new Promise<void>((go) => mockHold!.push(go));
         const outcome = mockOutcomes.shift() ?? "ok";
@@ -75,6 +77,7 @@ jest.mock("@/lib/careerData", () => {
 import React from "react";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { ThemeProvider } from "@/theme";
+import { GuidanceReportButton } from "@/components/careerIntelligence/GuidanceReportButton";
 import { PersistentLearningPlanDockProvider } from "@/components/careerIntelligence/PersistentLearningPlanDock";
 import { HELD_ON_DEVICE } from "@/lib/heldOnDevice";
 import { cancelPendingOnboardingDraft } from "@/lib/onboardingDraft";
@@ -110,6 +113,7 @@ beforeEach(() => {
   mockOutcomes = [];
   mockHold = null;
   mockUnread = false;
+  mockReadFails = false;
   mockCanGoBack = true;
   mockJsOn = true;
   [mockOpen, mockOpenField, mockFocus, mockBack, mockEvent].forEach((mock) => mock.mockClear());
@@ -165,7 +169,9 @@ it("a choice that was not saved says so once, and can be tried again", async () 
   mockOutcomes = ["failed"];
   await show("sch-1");
   await press(choose()!);
-  expect(screen.getByText("This university is not saved yet. Check your connection and try again.")).toBeTruthy();
+  expect(screen.getByText("This university is not saved yet. Something went wrong while saving it. Try again.")).toBeTruthy();
+  // The server answered, so it was not the connection.
+  expect(screen.queryByText(/Check your connection/)).toBeNull();
   expect(Boolean(screen.queryByText("Your last choice is not saved yet."))).toBe(false);
   expect([inPlan(), tray().institutionContextLabel, events().length]).toEqual([false, undefined, 0]);
   await press(screen.getByRole("button", { name: "Try again to choose this university: Test University" }));
@@ -211,6 +217,16 @@ describe("pressed before the plan is known", () => {
     await press(choose()!);
     expect([mockRow.writes, inPlan()]).toEqual([1, true]);
   });
+});
+
+it("a role page opened from here says what this page's tray says, also when the plan cannot be read there", async () => {
+  mockRow = guidanceRow({ programme: { id: "jamb-1", name: "Sociology" }, roles: [{ id: "r1", name: "Teacher" }] });
+  await show("sch-1");
+  await press(choose()!);
+  mockReadFails = true;
+  render(<ThemeProvider><GuidanceReportButton selection={{ kind: "roles", id: "r1", name: "Teacher" }} /></ThemeProvider>);
+  await flush();
+  expect(Boolean(screen.queryByRole("button", { name: "Selected" }))).toBe(true);
 });
 
 it("a plan that has only a field is not called empty, and not said to have this programme", async () => {

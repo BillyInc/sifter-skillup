@@ -36,7 +36,7 @@ export function UniversityChoice({ state, university, programme, replaces, reaso
   programme: string;
   /** What the plan has now, that this choice takes the place of. */
   replaces?: string;
-  /** Why it was not saved, when that is not the connection. */
+  /** Why it was not saved, when the answer said so. Without a connection it is held on the device instead. */
   reason?: string;
   onChoose: () => void;
 }) {
@@ -68,7 +68,7 @@ export function UniversityChoice({ state, university, programme, replaces, reaso
     <View style={styles.choice}>
       {state === "saving" ? null : state === "ask" ? <Text accessibilityLiveRegion="polite" style={[styles.body, CompassFonts.body, { color: colors.textRole.primary }]}>{`Not saved yet. ${replaces ? `${replaces} ` : ""}If you want that, press “${CHOOSE_UNIVERSITY}” again.`}</Text>
         : <Text style={body}>{`${OPENING_SAVES_NOTHING} To add it to your learning plan with ${programme}, press “${CHOOSE_UNIVERSITY}”.${replaces ? ` ${replaces}` : ""}`}</Text>}
-      {state === "failed" ? <Text accessibilityLiveRegion="polite" style={[styles.body, CompassFonts.body, { color: colors.textRole.primary }]}>{`This university is not saved yet. ${reason ?? "Check your connection and try again."}`}</Text> : null}
+      {state === "failed" ? <Text accessibilityLiveRegion="polite" style={[styles.body, CompassFonts.body, { color: colors.textRole.primary }]}>{`This university is not saved yet. ${reason ?? "Something went wrong while saving it. Try again."}`}</Text> : null}
       <RouteButton
         label={state === "saving" ? "Saving…" : state === "failed" ? "Try again" : CHOOSE_UNIVERSITY}
         accessibilityLabel={state === "saving" ? `Saving ${university}…` : `${state === "failed" ? "Try again to choose" : "Choose"} this university: ${university}`}
