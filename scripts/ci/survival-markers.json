@@ -783,21 +783,6 @@
     "why": "the tray ticks a university only while the learning plan has it"
   },
   {
-    "file": "src/screens/admin/programmeEvidence.ts",
-    "contains": "rows.sort((a, b) => closeness(a) - closeness(b));",
-    "why": "records of direct connections are listed first"
-  },
-  {
-    "file": "src/screens/careerIntelligence/ProgrammeDetailRefinedScreen.tsx",
-    "contains": "|| sentence === REMOVED_ON_DEVICE ? false",
-    "why": "a programme that is in the learning plan again is not called removed on this device"
-  },
-  {
-    "file": "src/screens/careerIntelligence/ProgrammeCompareScreen.tsx",
-    "contains": "onRetry={() => void readOneAgain(item.id)}",
-    "why": "a compared programme that could not be read can be tried again"
-  },
-  {
     "file": "src/screens/careerIntelligence/ProgrammeDetailRefinedScreen.tsx",
     "contains": "state={savingSchool === lookedAt.schoolId ? \"saving\"",
     "why": "SS1 and SS2 learners can choose a university on its page"
@@ -846,5 +831,20 @@
     "file": "src/components/careerIntelligence/DetailScaffold.tsx",
     "contains": "<StoredPlanTray studentId={targetStudentId} pageHasTray={hideScreenTitle} />",
     "why": "a field, area or role page shows the stored plan after a reload"
+  },
+  {
+    "file": "src/screens/admin/programmeEvidence.ts",
+    "contains": "rows.sort((a, b) => closeness(a) - closeness(b));",
+    "why": "records of direct connections are listed first"
+  },
+  {
+    "file": "src/screens/careerIntelligence/ProgrammeDetailRefinedScreen.tsx",
+    "contains": "|| sentence === REMOVED_ON_DEVICE ? false",
+    "why": "a programme that is in the learning plan again is not called removed on this device"
+  },
+  {
+    "file": "src/screens/careerIntelligence/ProgrammeCompareScreen.tsx",
+    "contains": "onRetry={() => void readOneAgain(item.id)}",
+    "why": "a compared programme that could not be read can be tried again"
   }
 ]
