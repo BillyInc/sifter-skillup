@@ -1783,6 +1783,6 @@ selections, JS user types, learning-interest JS exclusion, school class subjects
 backoff, the two hard-delete foreign-key files and the DM write rule. Each entry's prerequisites are
 in the manifest. Files in `[[unordered]]` are never run.
 
-A dry run stops at the first entry that needs approval, so later entries are not listed, and the
-`plan-sha` stays the same when `approve_ids` changes. Before confirming an apply, do a dry run with
-exactly the same `approve_ids` and read all of it. If an entry it lists must wait, do not confirm.
+A dry run stops at the first entry that needs approval, says `DRY RUN STOPPED EARLY`, and does not
+list later entries. The `plan-sha` covers the approvals: an apply with different `approve_ids` refuses
+and runs nothing. Before confirming an apply, do a dry run with exactly the same `approve_ids` and read all of it. If an entry it lists must wait, do not confirm.
