@@ -2,6 +2,7 @@
 
 import asyncio
 import re
+import string
 from collections import Counter, defaultdict
 from functools import lru_cache
 from types import SimpleNamespace
@@ -13,6 +14,7 @@ import routes.institutions_routes as ir
 import routes.organisation_registration_routes as orr
 import routes.student_pipeline_routes as spr
 import university_names as un
+import university_search as us
 from tests.test_seed_load_integrity import seed
 
 NOT_SURE = {"AUS", "FUTIO", "KUMO", "KWASCOE", "MSU"}
@@ -193,7 +195,7 @@ def _search(monkeypatch, q, service=None, limit=20, institution_type="university
 
 
 def test_the_full_list_has_each_school_once(monkeypatch):
-    options = ar._university_options(_tables()["schools"], "")
+    options = us.university_options(_tables()["schools"], "")
     names = [row["name"] for row in options]
     assert len(names) == len(set(names)) == 368 + 5
     assert not [name for name in names if "second course list" in name]
@@ -208,20 +210,20 @@ def test_every_school_is_found_by_its_code_and_by_its_full_name():
     rows, ids = _tables()["schools"], _ids()
     for name in set(un.FULL_NAMES) | CODE_ONLY | NOT_SURE:
         for words in {name, name.lower(), un.FULL_NAMES.get(name, name)}:
-            assert ar._university_options(rows, words)[0]["id"] == ids[name], words
+            assert us.university_options(rows, words)[0]["id"] == ids[name], words
 
 
 def test_every_second_spelling_finds_its_main_school():
     rows, ids = _tables()["schools"], _ids()
     for name, main in un.SECOND_SPELLINGS.items():
-        assert ar._university_options(rows, name)[0]["id"] == ids[main], name
+        assert us.university_options(rows, name)[0]["id"] == ids[main], name
 
 
 def test_no_search_for_a_hidden_name_returns_it():
     rows, ids = _tables()["schools"], _ids()
     hidden = {ids[name] for name in un.HIDDEN_NAMES}
     for name in un.HIDDEN_NAMES:
-        assert not hidden & {row["id"] for row in ar._university_options(rows, name)}
+        assert not hidden & {row["id"] for row in us.university_options(rows, name)}
 
 
 @pytest.mark.parametrize("typed, stored", [
@@ -231,7 +233,7 @@ def test_no_search_for_a_hidden_name_returns_it():
     ("unimaid", "MAIDUGURI"), ("uniuyo", "UYO"), ("buk", "BAYERO"), ("redeemers univ", "REDEEMERS"),
 ])
 def test_short_names_put_the_school_first(typed, stored):
-    assert ar._university_options(_tables()["schools"], typed)[0]["id"] == _ids()[stored]
+    assert us.university_options(_tables()["schools"], typed)[0]["id"] == _ids()[stored]
 
 
 def test_the_search_answers_with_full_names_in_the_same_shape(monkeypatch, cache):
@@ -258,72 +260,182 @@ def test_a_school_or_centre_registered_under_such_a_name_is_still_found(monkeypa
 
 @pytest.mark.parametrize("typed, stored", [(short, name) for short, name in un.SHORT_NAMES.items()])
 def test_every_short_name_puts_its_school_first(typed, stored):
-    letters = iter(un.search_key(stored))
-    assert all(letter in letters for letter in typed), "the letters of the short name are not in the full name"
-    first = ar._university_options(_tables()["schools"], typed)[0]
+    names = [stored, *(other for other, now in un.OTHER_NAMES.items() if now == stored)]
+    in_order = [all(letter in letters for letter in typed) for letters in map(iter, map(un.search_key, names))]
+    assert any(in_order), "the letters of the short name are not in a full name"
+    first = us.university_options(_tables()["schools"], typed)[0]
     assert first["name"] == stored
 
 
 def test_the_name_before_the_comma_is_that_school():
     rows, heads = _tables()["schools"], Counter(un.before_town(name) for name in un.FULL_NAMES.values())
     for name in un.FULL_NAMES.values():
-        first = ar._university_options(rows, un.before_town(name))[0]["name"]
+        first = us.university_options(rows, un.before_town(name))[0]["name"]
         assert first == name or (heads[un.before_town(name)] > 1 and un.before_town(first) == un.before_town(name))
     for name in ("Lagos State University", "Ahmadu Bello University"):
-        assert un.before_town(ar._university_options(rows, name)[0]["name"]) == name
+        assert un.before_town(us.university_options(rows, name)[0]["name"]) == name
 
 
 def _mistakes(word):
-    """The word with one letter missing near its start, twice in the middle, and two swapped near its end."""
-    yield word[:1] + word[2:]
-    middle, end = len(word) // 2, len(word) - 2
-    yield word[:middle] + word[middle] + word[middle:]
-    yield word[:end] + word[end + 1] + word[end]
+    """The word with one letter missing, twice, swapped with the next, or another letter, at every place.
+
+    The other letter is a different one at each place: all 26 at every place take a quarter of an hour.
+    """
+    letters = string.ascii_lowercase
+    for i, letter in enumerate(word):
+        other = letters[(i * 7 + len(word)) % 26]
+        yield word[:i] + word[i + 1:]
+        yield word[:i] + letter + word[i:]
+        yield word[:i] + word[i + 1 : i + 2] + letter + word[i + 2:]
+        yield word[:i] + other + word[i + 1:]
+        yield word[:i] + other + word[i:]
 
 
-def test_a_typing_mistake_in_any_full_name_still_puts_that_school_first():
-    ties = []
-    rows, heads = _tables()["schools"], Counter(un.before_town(name) for name in un.FULL_NAMES.values())
-    for name in un.FULL_NAMES.values():
-        head = un.before_town(name)
-        if heads[head] > 1:
-            continue
-        for typed in _mistakes(head):
-            found = ar._university_options(rows, typed)
-            if found and found[0]["name"] != name:  # "Achi Polytechnic" is one letter from Ashi and from Auchi
-                near = {row["name"]: ar._mistyped_rank(typed, un._BY_FULL_NAME[row["name"]]) for row in found}
-                assert near[found[0]["name"]] == near[name], typed
-                ties.append(name)
-            assert found, typed
-    assert len(ties) < 5, ties
+@lru_cache(maxsize=None)
+def _terms():
+    """{what a learner can type: the stored names it stands for}: codes, short names and full names."""
+    terms = defaultdict(set)
+    for name in set(un.FULL_NAMES) | CODE_ONLY | NOT_SURE:
+        full = un.FULL_NAMES.get(name, name)
+        for typed in (name, full, un.before_town(full)):
+            terms[typed.lower()].add(name)
+    for spelling, main in un.SECOND_SPELLINGS.items():
+        terms[spelling.lower()].add(main)
+    stored = {full: name for name, full in un.FULL_NAMES.items()}
+    for typed, full in [*un.SHORT_NAMES.items(), *un.OTHER_NAMES.items()]:
+        terms[typed.lower()].add(stored[full])
+        terms[un.before_town(typed).lower()].add(stored[full])
+    return terms
+
+
+def _first(typed, **options):
+    found = us.university_options(_tables()["schools"], typed, **options)
+    return {row["id"]: row["name"] for row in _tables()["schools"]}[found[0]["id"]] if found else None
+
+
+def test_every_name_code_and_short_name_puts_its_school_first():
+    for typed, schools in _terms().items():
+        assert _first(typed) in schools, typed
+
+
+@pytest.mark.parametrize("part", range(2))
+def test_a_typing_mistake_never_offers_another_school(part, monkeypatch):
+    """The first result is the school that was meant, or a school whose own name begins like that, or none."""
+    monkeypatch.setattr(us, "listed_ids", lambda _rows, listed=un.listed_ids(_tables()["schools"]): listed)
+    seen = Counter()
+    for typed, schools in sorted(_terms().items())[part::12]:  # one in six
+        for wrong in _mistakes(typed):
+            if wrong.strip() and not _first(wrong, mistakes=False):
+                first = _first(wrong)
+                assert first is None or first in schools, (typed, wrong, first)
+                seen[first is not None] += 1
+    assert seen[True] > 2 * seen[False] > 0  # most mistakes are still understood
 
 
 @pytest.mark.parametrize("typed, stored", [
-    ("unliag", "LAGOS"), ("covenent", "COVENANT"), ("babcok", "BABCOCK"), ("Univeristy of Lagos", "LAGOS"),
+    ("udusok", "UDU"), ("mautech", "MAUTY"), ("rsust", "RSU"), ("dsust", "DELSUT"), ("adustech", "KUST"),
+    ("unicross", "CRUTECH"), ("uniba", "IBADAN"), ("abu zaria", "ABU"), ("oau ife", "OAU"), ("fut akure", "FUTA"),
+    ("lagos university", "LAGOS"), ("ibadan university", "IBADAN"), ("ogun state university", "OOU"),
+    ("katsina state university", "UMYUK"), ("modibbo adama university of technology", "MAUTY"),
+    ("usman danfodio university", "UDU"), ("fce zaria", "EDZAR"), ("unilag lagos", "LAGOS"),
+])
+def test_usual_searches_find_the_school_first(typed, stored):
+    assert _first(typed) == stored
+
+
+@pytest.mark.parametrize("typed", [
+    "christin", "bigad", "udusk", "mauteck", "rsusy", "gsuzt", "unliag", "unimal", "fupare", "samued",  # one word, like a code
+    "ondo state university", "oyo state university", "niger state university", "university of niger",
+    "university of ondo", "federal university jos", "universityof oyo", "university of ilesha",
+    "oun state university", "river state university", "umar ibn university",
+    "college of education ikare", "federal university zuba",
+])
+def test_no_school_is_offered_for_another_name_or_a_code(typed):
+    assert _first(typed) is None
+
+
+STATES = [
+    "abia", "adamawa", "akwa ibom", "anambra", "bauchi", "bayelsa", "benue", "borno", "cross river", "delta", "ebonyi",
+    "edo", "ekiti", "enugu", "gombe", "imo", "jigawa", "kaduna", "kano", "katsina", "kebbi", "kogi", "kwara", "lagos",
+    "nasarawa", "niger", "ogun", "ondo", "osun", "oyo", "plateau", "rivers", "sokoto", "taraba", "yobe", "zamfara",
+]
+NO_STATE_UNIVERSITY = {"bayelsa", "kano", "niger", "ondo", "oyo"}  # none of this name on the list
+RENAMED = {
+    "anambra": {"COOU"}, "cross river": {"CRUTECH"}, "jigawa": {"SLUK"}, "katsina": {"UMYUK"},
+    "kogi": {"KASU-KABBA", "PAAU"}, "ogun": {"OOU"},
+}
+
+
+@pytest.mark.parametrize("state", STATES)
+def test_every_state_finds_its_own_university_or_none(state):
+    rows = _tables()["schools"]
+    stored = {row["id"]: row["name"] for row in rows}
+    found = [stored[row["id"]] for row in us.university_options(rows, f"{state} state university")]
+    if state in NO_STATE_UNIVERSITY:
+        assert found == []
+    elif state in RENAMED:
+        assert set(found[: len(RENAMED[state])]) == RENAMED[state]
+    else:
+        assert un.search_key(un.FULL_NAMES[found[0]]).startswith(un.search_key(f"{state} state university"))
+    named = {"lagos": "LAGOS", "delta": "UDA", "cross river": "CRUTECH"}.get(state)
+    assert _first(f"university of {state}") == named
+    for typed in (f"{state} state university", f"university of {state}"):
+        for wrong in _mistakes(typed):
+            if not _first(wrong, mistakes=False):
+                assert _first(wrong) in (None, _first(typed)), wrong
+
+
+def test_a_state_name_puts_its_university_before_the_others():
+    for typed, name in (("lagos state", "LASU"), ("lagos state univers", "LASU"), ("osun state", "UNIOSUN"), ("offa", "UOO"),
+                        ("port harcourt", "PHC"), ("kaduna", "KASU"), ("gombe", "GSU"), ("bello", "ABU"), ("zaria", "ABU"),
+                        ("nsukka", "UNN"), ("yola", "AUN"), ("bida", "EDUSOKO"), ("agbor", "UDA"), ("delta univers", "UDA")):
+        assert _first(typed) == name, typed
+
+
+def test_a_university_comes_before_its_colleges_and_programmes():
+    rows, stored = _tables()["schools"], {full: name for name, full in un.FULL_NAMES.items()}
+    towns = {un.before_town(full): full for full in un.FULL_NAMES.values() if not us._school(stored[full]).partner}
+    checked = 0
+    for college, full in un.FULL_NAMES.items():
+        if not us._school(college).partner:
+            continue
+        partner = re.search(r"degree programme with (.*)\)$", full)
+        main = towns[partner.group(1).split(",")[0]] if partner and "Federal University" not in full.split("with ")[1] else None
+        if not main and not partner:
+            main = towns.get(next((head for head in towns if full.startswith(head)), ""))
+        if not main:
+            continue
+        head, _, town = main.partition(", ")
+        for typed in filter(None, (main, head, town, head.split(" State ")[0] + " state" if " State " in head else "")):
+            names = [row["name"] for row in us.university_options(rows, typed)]
+            if full in names:
+                assert names.index(main) < names.index(full), (typed, full)
+                checked += 1
+    assert checked > 150
+
+
+@pytest.mark.parametrize("typed, stored", [
+    ("covenent", "COVENANT"), ("babcok", "BABCOCK"), ("Univeristy of Lagos", "LAGOS"),
     ("univ of lagos", "LAGOS"), ("fed uni lafia", "FED-LAFIA"), ("nnamdi azikwe", "UNIZIK"), ("madona", "MADONNA"),
 ])
 def test_common_mistakes_find_the_school(typed, stored):
-    assert ar._university_options(_tables()["schools"], typed)[0]["id"] == _ids()[stored]
+    assert us.university_options(_tables()["schools"], typed)[0]["id"] == _ids()[stored]
 
 
 @pytest.mark.parametrize("typed", ["abx", "uix", "sociology", "zzzzzz", "\u0644\u063a\u0629", "***"])
 def test_a_search_that_fits_no_school_is_not_answered_with_another(typed):
-    assert ar._university_options(_tables()["schools"], typed) == []
+    assert us.university_options(_tables()["schools"], typed) == []
 
 
 def test_a_search_that_fits_is_never_widened_with_mistakes():
-    rows = _tables()["schools"]
-    for name in un.FULL_NAMES:
-        for row in ar._university_options(rows, name):
-            assert ar._university_search_rank(name, next(r["name"] for r in rows if r["id"] == row["id"])) is not None or any(
-                ar._university_search_rank(name, other) is not None
-                for other, main in un.SECOND_SPELLINGS.items() if un.full_name({**row, "name": main}) == row["name"]
-            )
+    for name in un.FULL_NAMES.values():
+        rows = _tables()["schools"]
+        assert us.university_options(rows, name) == us.university_options(rows, name, mistakes=False)
 
 
 def test_a_second_spelling_without_its_main_school_is_offered_itself():
     rows = [{"id": "a", "name": "BUK", "institution_type": "university"}]
-    assert [row["name"] for row in ar._university_options(rows, "kano")] == ["Bayero University, Kano"]
+    assert [row["name"] for row in us.university_options(rows, "kano")] == ["Bayero University, Kano"]
 
 
 # --- setting up or claiming an organisation ---------------------------------
@@ -358,6 +470,43 @@ def test_a_hidden_or_second_name_is_neither_matched_nor_created(monkeypatch):
             assert orr._claimed_school(_claim(typed)) is None
             main = un.SECOND_SPELLINGS.get(name)
             assert (un.FULL_NAMES.get(main, main) if main else "full name") in refused.value.detail
+
+
+@pytest.mark.parametrize("current_user", [None, {"id": "me"}])
+def test_a_listed_university_typed_in_full_is_that_school(monkeypatch, current_user):
+    asked, first = [], Service()
+    monkeypatch.setattr(ir, "_authorize_join", lambda *args: asked.append(args[1]))
+    ids, listed = _ids(), list(un.FULL_NAMES.items())
+    monkeypatch.setattr(ir, "_svc", lambda: first)
+    for name, full in listed:
+        for typed in (full, full.upper(), name.lower()):
+            assert orr._claimed_school(_claim(typed)) == ids[name], typed
+    for name, full in listed[::10]:
+        service = _claiming(monkeypatch, *(dict(row) for row in first.tables["schools"]))
+        assert ir._find_or_create_school(_claim(full.lower()), current_user) == ids[name]
+        assert len(service.tables["schools"]) == 690  # nothing is added
+    # The rules of joining a school that was chosen from the list.
+    assert asked == ([ids[name] for name, _full in listed[::10]] if current_user else [])
+
+
+def test_a_row_added_earlier_under_the_full_name_stays_the_one_that_is_opened(monkeypatch):
+    full = "University of Lagos"
+    early = {"id": "early", "name": full, "institution_type": "university", "address": ADDRESS, "school_code": "X"}
+    _claiming(monkeypatch, *_tables()["schools"], early)
+    assert ir._find_or_create_school(_claim(full)) == orr._claimed_school(_claim(full)) == "early"
+
+
+def test_a_university_that_is_not_on_the_list_can_still_be_set_up(monkeypatch):
+    for typed in ("My New University", "Kogi State University"):  # the second is the name of two schools
+        _claiming(monkeypatch, *_tables()["schools"])
+        assert orr._claimed_school(_claim(typed)) is None
+        assert ir._find_or_create_school(_claim(typed)) == "new-row"
+
+
+def test_a_secondary_school_with_the_name_of_a_university_is_not_that_university(monkeypatch):
+    _claiming(monkeypatch, *_tables()["schools"])
+    claim = _claim("University of Lagos", organization_type="secondary_school")
+    assert orr._claimed_school(claim) is None and ir._find_or_create_school(claim) == "new-row"
 
 
 def test_a_secondary_school_with_such_a_name_can_be_set_up(monkeypatch):
@@ -404,6 +553,53 @@ def test_an_organisation_read_by_id_has_a_true_name(monkeypatch, name, shown):
     service = Service()
     monkeypatch.setattr(ir, "_svc", lambda: service)
     assert ir._org_from_school(_ids()[name], strict=True).name == shown
+
+
+# --- scores -----------------------------------------------------------------
+
+
+@pytest.fixture
+def scores(monkeypatch):
+    ids = _ids()
+    row = {"year": 2025, "source_url": "u", "created_at": "2025-01-01", "programmes": {"name": "Law"}, "form": "UTME"}
+    service = Service(
+        admission_snapshot_version=[{"year": 2025, "is_active": True}],
+        programme_school_cutoff=[
+            {**row, "id": number, "school_id": ids[name], "schools": {"name": name}, "programme_id": programme, "jamb_cutoff": cut}
+            for number, name, programme, cut in (
+                ("1", "ESUT", "law", 200), ("2", "ESUTECH", "law", 200), ("3", "ESUT", "arts", 180), ("4", "ESUT", "law", 210),
+                ("5", "LAGOS", "law", 250),
+            )
+        ],
+        school_aggregate_formula=[
+            {"id": name, "school_id": ids[name], "schools": {"name": name}, "year": 2025, "jamb_weight": 50, "olevel_weight": 50}
+            for name in ("ESUT", "ESUTECH", "KSUSTAA")
+        ],
+    )
+    monkeypatch.setattr(ar.db, "get_service_client", lambda: SimpleNamespace(schema=lambda _name: service))
+    return ids
+
+
+@pytest.mark.parametrize("name", ["ESUT", "ESUTECH"])
+def test_the_scores_of_a_university_are_read_from_both_rows(scores, name):
+    answer = _run(ar.get_cutoffs(school_id=scores[name], programme_id=None, year=None, form=None)).data["data"]
+    assert [(row["id"], row["programmeId"], row["jambCutoff"]) for row in answer] == [
+        ("2", "law", 200), ("3", "arts", 180), ("4", "law", 210),
+    ]
+    assert {(row["schoolId"], row["schoolName"]) for row in answer} == {(scores["ESUTECH"], un.FULL_NAMES["ESUTECH"])}
+
+
+def test_the_scores_of_a_course_name_each_university_in_full(scores):
+    answer = _run(ar.get_cutoffs(school_id=None, programme_id="law", year=None, form=None)).data["data"]
+    assert {row["schoolName"] for row in answer} == {un.FULL_NAMES["ESUTECH"], "University of Lagos"}
+    assert len(answer) == 3
+
+
+@pytest.mark.parametrize("asked, used", [("ESUT", "ESUTECH"), ("ESUTECH", "ESUTECH"), ("KSUSTA", "KSUSTAA"), ("KSUSTAA", "KSUSTAA")])
+def test_the_formula_of_a_university_is_found_on_either_row(scores, asked, used):
+    answer = _run(ar.get_school_formula(school_id=scores[asked], year=None)).data["data"]
+    main = un.SECOND_SPELLINGS.get(asked, asked)
+    assert (answer["id"], answer["schoolId"], answer["schoolName"]) == (used, scores[main], un.FULL_NAMES[main])
 
 
 # --- admin comparison and rank ----------------------------------------------

@@ -45,9 +45,10 @@ import { ConsideringList, ConsideringToggle, UniversityShortlistProvider } from 
 const server = { down: false, saved: [] as { id: string; entityType: string; entityId: string; label: string }[], calls: [] as string[] };
 const answer = (data: unknown, status = 200) => ({ ok: status < 400, status, headers: { get: () => null }, text: async () => JSON.stringify({ success: status < 400, data }), json: async () => ({ success: status < 400, data }) });
 const SCHOOL = { schoolId: "sch-1", schoolName: "Test University", officialName: "Test University" };
+const SCHOOLS = [SCHOOL];
 let m: Mounted;
 const open = async () => {
-  m = mount(<UniversityShortlistProvider userId="u1"><ConsideringToggle school={SCHOOL} programmeId="jamb-1" programmeName="Sociology" name="Test University" /></UniversityShortlistProvider>);
+  m = mount(<UniversityShortlistProvider userId="u1" programmeId="jamb-1" schools={SCHOOLS}><ConsideringToggle school={SCHOOL} programmeId="jamb-1" programmeName="Sociology" name="Test University" /></UniversityShortlistProvider>);
   await settle();
 };
 const settle = async () => { for (let i = 0; i < 8; i += 1) await flush(5); };
@@ -117,10 +118,33 @@ it("added and taken away without internet: nothing is sent later", async () => {
 
 it("lists a university saved under another of its records by its name now", async () => {
   server.saved = ["sch-old", "sch-gone"].map((id) => ({ id, entityType: "school", entityId: `jamb-1|${id}`, label: `Saved ${id}` }));
-  m = mount(<UniversityShortlistProvider userId="u1"><ConsideringList programmeId="jamb-1" schools={[SCHOOL]} nameOf={(school) => school.schoolName ?? ""} onOpen={() => undefined} /></UniversityShortlistProvider>);
+  m = mount(<UniversityShortlistProvider userId="u1" programmeId="jamb-1" schools={SCHOOLS}><ConsideringList programmeId="jamb-1" schools={SCHOOLS} nameOf={(school) => school.schoolName ?? ""} onOpen={() => undefined} /></UniversityShortlistProvider>);
   await settle();
   await settle();
   expect(q(m.container, '[aria-label="Open Test University"]')).toBeTruthy();
   expect(m.container.textContent).not.toContain("Saved sch-old");
   expect(m.container.textContent).toContain("Saved sch-gone");
+});
+
+it("ticks a university saved under another of its records, and taking it away removes every one", async () => {
+  const saved = (id: string) => ({ id, entityType: "school", entityId: `jamb-1|${id}`, label: `Saved ${id}` });
+  server.saved = [saved("sch-old"), saved("sch-gone")];
+  await open();
+  await settle();
+  expect(box().getAttribute("aria-checked")).toBe("true");
+  // Added under both ids, for example on a device that did not know the old one.
+  server.saved = [...server.saved, saved("sch-1")];
+  m.unmount();
+  await open();
+  await settle();
+  await press();
+  expect(box().getAttribute("aria-checked")).toBe("false");
+  expect(server.saved.map((item) => item.id)).toEqual(["sch-gone"]);
+});
+
+it("does not tick a university because another one is saved", async () => {
+  server.saved = [{ id: "sch-gone", entityType: "school", entityId: "jamb-1|sch-gone", label: "Saved sch-gone" }];
+  await open();
+  await settle();
+  expect(box().getAttribute("aria-checked")).toBe("false");
 });

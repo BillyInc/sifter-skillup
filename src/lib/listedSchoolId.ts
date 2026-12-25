@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { careerData } from "@/lib/careerData";
 
 /**
@@ -26,5 +26,5 @@ export function useListedSchoolIds(schoolIds: string[], schools: { schoolId: str
     return () => { active = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `missing` already follows `schools`
   }, [missing]);
-  return (schoolId) => found[schoolId] ?? schoolId;
+  return useCallback((schoolId: string) => found[schoolId] ?? schoolId, [found]);
 }

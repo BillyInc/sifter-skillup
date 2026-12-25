@@ -11,6 +11,7 @@ import re
 import pytest
 
 from routes import career_routes as career
+from routes import student_pipeline_routes
 
 DOMAIN, SOCIAL, HIDDEN = "dom-1", "dom-78", "dom-x"
 CLAIM = {"source_references": ["a source"], "source_locators": ["a place"]}
@@ -289,3 +290,27 @@ def test_other_characters_are_only_text(client, warnings, q):
     found = search(q)
     assert found["skills"] == [] and found["universities"] == []
     assert warnings == []
+
+
+@pytest.mark.parametrize("school_id", ["main", "second"])
+def test_an_undergraduate_finds_the_courses_of_both_rows_of_their_university(client, monkeypatch, school_id):
+    monkeypatch.setattr(student_pipeline_routes, "get_json", lambda _key: None)
+    monkeypatch.setattr(student_pipeline_routes, "set_json", lambda *_args: None)
+    client.tables["schools"] = [
+        {"id": "main", "name": "ESUTECH", "institution_type": "university"},
+        {"id": "second", "name": "ESUT", "institution_type": "university"},
+        {"id": "other", "name": "LAGOS", "institution_type": "university"},
+    ]
+    client.tables["school_programmes"] = [
+        {"school_id": school, "jamb_programme_id": f"j-{number}"}
+        for number, school in ((1, "main"), (2, "second"), (3, "other"))
+    ]
+    client.tables["programme_mapping"] = [
+        {"jamb_programme_id": f"j-{number}", "programme_id": f"p-{number}"} for number in (1, 2, 3)
+    ]
+    client.tables["programmes"] = [
+        {"id": f"p-{number}", "name": f"Law {number}", "institution_type": "university", "discipline": None}
+        for number in (1, 2, 3)
+    ]
+    envelope = asyncio.run(career.search_career(q="law", intent=None, user_type="student", school_id=school_id)).data
+    assert names(envelope["data"]["programmes"]) == ["Law 1", "Law 2"]

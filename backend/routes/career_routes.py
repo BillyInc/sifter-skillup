@@ -41,8 +41,10 @@ from d078_guided_areas import (
     d078_routed_role_keys,
     is_d078_area_id,
 )
-from routes.admission_routes import _university_options, _university_registry
-from routes.student_pipeline_routes import _is_js, _known_jamb_programme_labels, _looks_like_programme_label
+from routes.admission_routes import _university_registry
+from routes.student_pipeline_routes import (
+    _is_js, _known_jamb_programme_labels, _looks_like_programme_label, _same_university,
+)
 from d078_guided_content import (
     d078_area_context_items,
     d078_area_tool_options,
@@ -52,6 +54,7 @@ from d078_guided_content import (
     merge_d078_context_items,
 )
 from university_names import is_known
+from university_search import university_options
 
 router = APIRouter(prefix="/api/career", tags=["career"])
 
@@ -327,7 +330,7 @@ def _search_universities(svc: Any, term: str, read) -> list[dict]:
         rows += _university_registry(svc)
     except Exception as exc:  # noqa: BLE001
         log.warning("optional career search group unavailable", group="universities", error_type=type(exc).__name__)
-    options = _university_options(
+    options = university_options(
         list({str(row["id"]): row for row in rows if row.get("id") and row.get("name")}.values()),
         term, mistakes=False,
     )
@@ -5034,7 +5037,7 @@ async def search_career(
                 offering_rows = (
                     svc.table("school_programmes")
                     .select("jamb_programme_id")
-                    .eq("school_id", school_id)
+                    .in_("school_id", _same_university(svc).row_ids(school_id))
                     .execute()
                 ).data or []
                 jamb_ids = [

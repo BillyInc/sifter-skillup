@@ -144,6 +144,28 @@ def test_no_recorded_note_of_a_second_spelling_is_lost_or_moved_to_another_schoo
     assert checked > 100
 
 
+def test_the_remarks_of_both_rows_of_a_course_are_kept():
+    remarks = {
+        (row["school_id"], row["jamb_programme_id"]): spr._clean_text(row["remarks"]) or ""
+        for row in _database().rows["school_programmes"]
+    }
+    direct_entry = {row["requirement_text"] for row in _database().rows[EXCEPTIONS] if row["exam_type"] == "direct_entry"}
+    from_the_second = 0
+    for name in sorted({un.SECOND_SPELLINGS[spelling] for spelling in SAME}):
+        main, *others = [_school_rows()[spelling]["id"] for spelling in _spellings(name)]
+        for item in _school_programmes(main):
+            course = item["jambProgrammeId"]
+            [detail] = spr._attach_school_details([{"schoolId": main, "jambProgrammeId": course}], set(), set())
+            shown = (detail["universityNote"] or "").split(" | ")
+            for school in (main, *others):
+                for part in set(remarks.get((school, course), "").split(" | ")) - direct_entry:
+                    # The Direct Entry words of a remark are left out for every school.
+                    if part and spr._without_direct_entry(part):
+                        assert spr._without_direct_entry(part) in shown, (name, item["jambName"], part)
+                        from_the_second += school != main and part not in remarks.get((main, course), "")
+    assert from_the_second >= 10, from_the_second
+
+
 def test_two_different_rules_for_one_course_are_both_shown():
     main, second = (_school_rows()[name]["id"] for name in ("KSUSTA", "KSUSTAA"))
     course = _course("Computer Science")
@@ -261,6 +283,8 @@ def _match(subjects, olevel, school_id=None):
 def science():
     with pytest.MonkeyPatch.context() as patch:
         patch.setattr(spr, "_svc", _database)
+        patch.setattr(spr, "get_json", lambda _key: None)
+        patch.setattr(spr, "set_json", lambda *_args: None)
         yield _match("ENG PHY CHEM BIO", "ENG MATH PHY CHEM BIO")
 
 

@@ -322,6 +322,18 @@ describe("LiveAdmissionSearchField accessibility", () => {
     expect(input.props["aria-controls"]).toBe(listbox.props.nativeID);
   });
 
+  it("does not show a country alone as an address", async () => {
+    mockSearchAdmissionSchools.mockResolvedValue({ status: "real", meta: {}, data: [
+      { id: "s1", name: "Alpha University", institutionType: "university", country: "Nigeria" },
+      { id: "s2", name: "Beta University", institutionType: "university", state: "Lagos", country: "Nigeria" },
+    ] });
+    const { ui } = renderSchool();
+    await search(ui);
+    expect(ui.getByRole("option", { name: "Alpha University" })).toBeTruthy();
+    expect(ui.queryByText("Nigeria")).toBeNull();
+    expect(ui.getByText("Lagos, Nigeria")).toBeTruthy();
+  });
+
   it("moves aria-activedescendant with the arrow keys and selects the active option with Enter", async () => {
     const { ui, onSelect } = renderSchool();
     await search(ui);

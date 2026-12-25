@@ -858,7 +858,7 @@ export default function ProgrammeDetailRefinedScreen({ programmeId, jambProgramm
       requiresAccountForDetails
       guestDescription={programme?.overview}
     >
-      {(data) => <ShortlistFor stage={jsStage} userId={canSaveGuidance ? user?.id : undefined}>
+      {(data) => <ShortlistFor stage={jsStage} userId={canSaveGuidance ? user?.id : undefined} programmeId={jambProgrammeId ?? lookedUpJambId} schools={schools}>
         {clearedNotice || retrySave ? <View style={[styles.context, { borderColor: colors.borderRole.subtle, backgroundColor: colors.surface.subtle }]}>
           {clearedNotice ? <Text accessibilityLiveRegion="polite" style={[styles.body, { color: colors.textRole.primary }]}>{clearedNotice}</Text> : null}
           {retrySave ? <>
@@ -949,9 +949,15 @@ function ChooseJambProgramme({ name, rows, colors, onChoose, onSearch }: { name:
 const FINDING_RECORD = "Loading the admission subjects and universities for this programme...";
 
 /** Only JS3 keeps universities, and only in an account. */
-function ShortlistFor({ stage, userId, children }: { stage: JsStage | null; userId?: string; children: React.ReactNode }) {
+function ShortlistFor({ stage, userId, programmeId, schools, children }: {
+  stage: JsStage | null;
+  userId?: string;
+  programmeId?: string;
+  schools: JambProgrammeSchool[];
+  children: React.ReactNode;
+}) {
   return stage === "js3" && userId
-    ? <UniversityShortlistProvider key={userId} userId={userId}>{children}</UniversityShortlistProvider>
+    ? <UniversityShortlistProvider key={userId} userId={userId} programmeId={programmeId} schools={schools}>{children}</UniversityShortlistProvider>
     : <>{children}</>;
 }
 

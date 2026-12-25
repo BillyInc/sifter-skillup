@@ -115,8 +115,8 @@ def before_town(name: str) -> str:
 def school_named(name: Optional[str]) -> Optional[str]:
     """The stored name of the listed school that someone typed in full, or None.
 
-    The code, the full name, the full name without its town and a well-known short name
-    count, in any capitals and punctuation. A name that several schools share does not.
+    The code, the full name, the full name without its town, a well-known short name and
+    another name of the school count, in any capitals and punctuation. A name that several schools share does not.
     """
     return _BY_TYPED_NAME.get(search_key(name))
 
@@ -827,15 +827,20 @@ FULL_NAMES = {
 
 # Well-known short names that are not a stored name, with the full name they stand for.
 SHORT_NAMES = {
+    "abuodl": "Ahmadu Bello University Open and Distance Learning Programme, Zaria",
     "acu": "Ajayi Crowther University, Oyo",
+    "adustech": "Kano University of Science and Technology, Wudil",
     "atbu": "Abubakar Tafawa Balewa University, Bauchi",
     "basug": "Bauchi State University, Gadau",
     "bouesti": "Bamidele Olumilua University of Education, Science and Technology, Ikere-Ekiti",
+    "dsust": "Delta State University of Science and Technology, Ozoro",
     "edsu": "Edo State University, Iyamho",
     "fuam": "Federal University of Agriculture, Makurdi",
     "fubk": "Federal University, Birnin Kebbi",
     "fud": "Federal University, Dutse",
     "fudma": "Federal University, Dutsin-Ma",
+    "fudutse": "Federal University, Dutse",
+    "fudutsinma": "Federal University, Dutsin-Ma",
     "fugashua": "Federal University, Gashua",
     "fugusau": "Federal University, Gusau",
     "fukashere": "Federal University, Kashere",
@@ -843,20 +848,28 @@ SHORT_NAMES = {
     "fulokoja": "Federal University, Lokoja",
     "funai": "Alex Ekwueme Federal University, Ndufu-Alike",
     "fuotuoke": "Federal University, Otuoke",
-    "futminna": "Federal University of Technology, Minna",
     "fuoye": "Federal University, Oye-Ekiti",
+    "futminna": "Federal University of Technology, Minna",
     "fuwukari": "Federal University, Wukari",
     "gouni": "Godfrey Okoye University, Ugwuomu-Nike",
     "iaue": "Ignatius Ajuru University of Education, Port Harcourt",
     "ibbu": "Ibrahim Badamasi Babangida University, Lapai",
     "ibbul": "Ibrahim Badamasi Babangida University, Lapai",
+    "jostum": "Federal University of Agriculture, Makurdi",
     "lcu": "Lead City University, Ibadan",
+    "mautech": "Modibbo Adama University, Yola",
     "mouau": "Michael Okpara University of Agriculture, Umudike",
     "mtu": "Mountain Top University, Ogun State",
     "nsuk": "Nasarawa State University, Keffi",
+    "osustech": "Olusegun Agagu University of Science and Technology, Okitipupa",
     "pau": "Pan-Atlantic University, Lagos",
+    "polac": "Nigeria Police Academy, Wudil",
+    "rsust": "Rivers State University, Port Harcourt",
+    "slu": "Sule Lamido University, Kafin Hausa",
     "techu": "First Technical University, Ibadan",
+    "uam": "Federal University of Agriculture, Makurdi",
     "udus": "Usmanu Danfodiyo University, Sokoto",
+    "udusok": "Usmanu Danfodiyo University, Sokoto",
     "ui": "University of Ibadan",
     "umyu": "Umaru Musa Yar'adua University, Katsina",
     "unaab": "Federal University of Agriculture, Abeokuta",
@@ -864,6 +877,7 @@ SHORT_NAMES = {
     "unibadan": "University of Ibadan",
     "uniben": "University of Benin",
     "unical": "University of Calabar",
+    "unicross": "Cross River University of Technology, Calabar",
     "unidel": "University of Delta, Agbor",
     "unijos": "University of Jos",
     "unilag": "University of Lagos",
@@ -874,6 +888,25 @@ SHORT_NAMES = {
     "uniport": "University of Port Harcourt",
     "uniuyo": "University of Uyo",
     "yumsuk": "Yusuf Maitama Sule University, Kano",
+}
+
+# {earlier, later or often written name: approved name}. Learners still search for these, and
+# a search for "Ogun State University" must not be answered with the one of Osun State. Each
+# change of name was checked against published sources on 25 December 2026. They are only
+# searched for, never shown.
+OTHER_NAMES = {
+    "Aliko Dangote University of Science and Technology, Wudil": "Kano University of Science and Technology, Wudil",
+    "Anambra State University": "Chukwuemeka Odumegwu Ojukwu University, Anambra State",
+    "Jigawa State University, Kafin Hausa": "Sule Lamido University, Kafin Hausa",
+    "Joseph Sarwuan Tarka University, Makurdi": "Federal University of Agriculture, Makurdi",
+    "Katsina State University": "Umaru Musa Yar'adua University, Katsina",
+    "Kogi State University, Anyigba": "Prince Abubakar Audu University, Anyigba",
+    "Modibbo Adama University of Technology, Yola": "Modibbo Adama University, Yola",
+    "Ogun State University": "Olabisi Onabanjo University, Ago-Iwoye",
+    "Rivers State University of Science and Technology, Port Harcourt": "Rivers State University, Port Harcourt",
+    "Umar Musa Yaradua University, Katsina": "Umaru Musa Yar'adua University, Katsina",
+    "University of Cross River State": "Cross River University of Technology, Calabar",
+    "Usman Danfodio University, Sokoto": "Usmanu Danfodiyo University, Sokoto",
 }
 
 _OLD_LINE = re.compile(r"\s*\(second course list: .*\)$")
@@ -889,6 +922,10 @@ def _typed_names() -> dict[str, str]:
             short.setdefault(search_key(before_town(full)), set()).add(stored)
     for typed, full in SHORT_NAMES.items():
         short.setdefault(typed, set()).add(_BY_FULL_NAME[full])
+    # "Kogi State University" is the one in Kabba and the earlier name of the one in Anyigba.
+    for name, full in OTHER_NAMES.items():
+        for typed in (name, before_town(name)):
+            short.setdefault(search_key(typed), set()).add(_BY_FULL_NAME[full])
     return {**{typed: next(iter(names)) for typed, names in short.items() if len(names) == 1}, **exact}
 
 

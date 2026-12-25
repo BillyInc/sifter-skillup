@@ -82,6 +82,7 @@ import MyWorldScreen from "./MyWorldScreen";
 
 const BOOK = { type: "resource" as const, id: "https://example.org/social-world", name: "The social world", chip: "Resource", url: "https://example.org/social-world" };
 const SCHOOL = { schoolId: "sch-1", schoolName: "Test University", officialName: "Test University" };
+const SCHOOLS = [SCHOOL];
 const UNIVERSITY = { type: "school" as const, id: "jamb-1|sch-1", name: "Considering Test University for Sociology", chip: "School" };
 /** What is saved in this run: a resource, or a university a student is considering. */
 let item: typeof BOOK | typeof UNIVERSITY = BOOK;
@@ -128,7 +129,7 @@ const page = () => (
       </>
     ) : (
       <View testID="shortlist">
-        <UniversityShortlistProvider key={mockUser.id} userId={mockUser.id}>
+        <UniversityShortlistProvider key={mockUser.id} userId={mockUser.id} programmeId="jamb-1" schools={SCHOOLS}>
           <ConsideringToggle school={SCHOOL} programmeId="jamb-1" programmeName="Sociology" name={SCHOOL.schoolName} />
         </UniversityShortlistProvider>
       </View>

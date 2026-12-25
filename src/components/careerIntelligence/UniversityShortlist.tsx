@@ -29,16 +29,29 @@ interface Shortlist {
   /** What the last change did. `id` is the entry it was about. */
   message: { id: string; text: string } | null;
   add: (id: string, label: string) => void;
-  remove: (item: SavedItem) => void;
+  remove: (id: string, saved: SavedItem[]) => void;
+  /** The id a saved university is listed under now. */
+  listedAs: (schoolId: string) => string;
   reload: () => void;
 }
 
 const ShortlistContext = createContext<Shortlist | null>(null);
 
+const programmeOf = (schools: JambProgrammeSchool[], programmeId?: string) =>
+  schools.find((school) => school.jambProgrammeId)?.jambProgrammeId ?? programmeId;
+
 /** Mount only for a signed-in student, with `key={userId}`: a different account starts from nothing. */
-export function UniversityShortlistProvider({ userId, children }: { userId: string; children: ReactNode }) {
+export function UniversityShortlistProvider({ userId, programmeId, schools, children }: {
+  userId: string;
+  programmeId?: string;
+  schools: JambProgrammeSchool[];
+  children: ReactNode;
+}) {
   const list = useSavedItems();
   const items = useMemo(() => (list?.status === "real" ? (list.data ?? []).filter((item) => item.entityType === "school") : undefined), [list]);
+  // Read once for the page: every university on it has a box to tick.
+  const jambId = programmeOf(schools, programmeId);
+  const listedAs = useListedSchoolIds(jambId && items ? consideredFor(items, jambId).map((row) => row.schoolId) : [], schools);
   const [notTheirs, setNotTheirs] = useState(false);
   const failed = notTheirs || Boolean(list && !items);
   const [busy, setBusy] = useState<string | null>(null);
@@ -100,11 +113,18 @@ export function UniversityShortlistProvider({ userId, children }: { userId: stri
   const add = useCallback((id: string, label: string) => {
     void change(id, () => saveItem("school", id, label), "Added to the universities you are considering. It is in My World too.", true);
   }, [change]);
-  const remove = useCallback((item: SavedItem) => {
-    void change(item.entityId, () => removeSavedItem(item), "Removed from the universities you are considering.");
+  const remove = useCallback((id: string, saved: SavedItem[]) => {
+    void change(id, async () => {
+      let result: Awaited<ReturnType<typeof removeSavedItem>> | undefined;
+      for (const item of saved) {
+        result = await removeSavedItem(item);
+        if (result.status !== "real" && result.status !== "pending") break;
+      }
+      return result ?? { status: "error" };
+    }, "Removed from the universities you are considering.");
   }, [change]);
 
-  const value = useMemo(() => ({ items, failed, busy, message, add, remove, reload }), [items, failed, busy, message, add, remove, reload]);
+  const value = useMemo(() => ({ items, failed, busy, message, add, remove, listedAs, reload }), [items, failed, busy, message, add, remove, listedAs, reload]);
   return <ShortlistContext.Provider value={value}>{children}</ShortlistContext.Provider>;
 }
 
@@ -120,16 +140,18 @@ export function ConsideringToggle({ school, programmeId, programmeName, name }: 
       ? <RouteButton label="Show the ones I am considering" variant="quiet" labelStyle={styles.small} onPress={list.reload} />
       : null;
   }
-  const saved = list.items.find((item) => item.entityId === id);
+  // A choice saved earlier can hold the id of another record of the same university.
+  const matching = consideredFor(list.items, jambId).filter((row) => list.listedAs(row.schoolId) === school.schoolId).map((row) => row.item);
+  const saved = matching.length > 0;
   const tone = saved ? colors.accentRole.success : colors.textRole.primary;
   return (
     <View style={styles.toggle}>
       <SpacePressable
         accessibilityRole="checkbox"
         accessibilityLabel={`Considering this university: ${name}`}
-        {...a11yState({ checked: Boolean(saved), busy: list.busy === id, disabled: list.busy !== null })}
+        {...a11yState({ checked: saved, busy: list.busy === id, disabled: list.busy !== null })}
         disabled={list.busy !== null}
-        onPress={() => (saved ? list.remove(saved) : list.add(id, consideringLabel(school, programmeName)))}
+        onPress={() => (saved ? list.remove(id, matching) : list.add(id, consideringLabel(school, programmeName)))}
         style={[styles.check, { borderColor: saved ? colors.accentRole.success : colors.borderRole.control }]}
       >
         <Feather name={saved ? "check-square" : "square"} size={16} color={tone} />
@@ -149,9 +171,8 @@ export function ConsideringList({ programmeId, schools, nameOf, onOpen }: {
 }) {
   const { colors } = useTheme();
   const list = useContext(ShortlistContext);
-  const jambId = schools.find((school) => school.jambProgrammeId)?.jambProgrammeId ?? programmeId;
+  const jambId = programmeOf(schools, programmeId);
   const rows = jambId && list?.items ? consideredFor(list.items, jambId) : [];
-  const listedAs = useListedSchoolIds(rows.map((row) => row.schoolId), schools);
   if (!list || !jambId) return null;
   if (list.items === undefined) {
     return list.failed ? (
@@ -168,7 +189,7 @@ export function ConsideringList({ programmeId, schools, nameOf, onOpen }: {
       <SectionLabel>{`Universities I am considering (${rows.length})`}</SectionLabel>
       <Text style={[styles.body, { color: colors.textRole.secondary }]}>This is not a final choice. Keep as many as you like, or remove them all.</Text>
       {rows.map(({ item, schoolId }) => {
-        const school = schools.find((entry) => entry.schoolId === listedAs(schoolId));
+        const school = schools.find((entry) => entry.schoolId === list.listedAs(schoolId));
         const name = school ? nameOf(school) : item.label || "A university";
         return (
           <View key={item.id} style={[styles.row, { borderColor: colors.borderRole.subtle, backgroundColor: colors.surface.raised }]}>
@@ -176,7 +197,7 @@ export function ConsideringList({ programmeId, schools, nameOf, onOpen }: {
             {school ? null : <Text style={[styles.meta, { color: colors.textRole.muted }]}>This university is not in the record for this programme now.</Text>}
             <View style={styles.actions}>
               {school ? <RouteButton label="Open" accessibilityLabel={`Open ${name}`} onPress={() => onOpen(school)} /> : null}
-              <RouteButton label={list.busy === item.entityId ? "Removing..." : "Remove"} accessibilityLabel={`Remove ${name}`} variant="quiet" disabled={list.busy !== null} onPress={() => list.remove(item)} />
+              <RouteButton label={list.busy === item.entityId ? "Removing..." : "Remove"} accessibilityLabel={`Remove ${name}`} variant="quiet" disabled={list.busy !== null} onPress={() => list.remove(item.entityId, [item])} />
             </View>
           </View>
         );
