@@ -251,6 +251,25 @@ describe("universities in header search", () => {
     expect(dialog()!.textContent).not.toMatch(/Search did not work|Try again/);
   });
 
+  it("a failed search is not said of the next words, also before they are enough to search with", async () => {
+    mockFound = { status: "error", data: null };
+    expect(await search(390)).toContain("Search did not work");
+    type(q(dialog()!, "input") as HTMLInputElement, "l ");
+    await act(async () => undefined);
+    expect(dialog()!.textContent).not.toMatch(/Search did not work|Try again/);
+  });
+
+  it.each([
+    [{ userType: "professional" }, ["Project management", "Data analyst", "Accounting", "Cybersecurity"]],
+    [{ userType: "jamb" }, ["Law", "Engineering", "Accounting", "Nursing"]],
+  ])("%j gets suggestions that fit", async (profile, terms) => {
+    mockProfile = profile;
+    const c = await show(390);
+    click(q(c, '[aria-label="Open contextual search"]')!);
+    await act(async () => undefined);
+    expect(qa(dialog()!, '[aria-label^="Search for "]').map((el) => el.textContent)).toEqual(terms.map((term) => expect.stringContaining(term)));
+  });
+
   it("with the JS user types off, a JS account finds them as before", async () => {
     flags.jsUserTypes = false;
     mockProfile = { userType: "js3" };

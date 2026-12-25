@@ -57,6 +57,11 @@ describe("graduate in the admission browser", () => {
     expect((careerData.getSchoolProgrammes as jest.Mock).mock.calls.map((c) => c[0])).toContain("U1");
   });
 
+  it.each([["Test University", "Test University"], [undefined, "Selected university"]])("names the university the link was for (%s)", async (school_name, shown) => {
+    await open({ mode: "school", school_id: "U1", user_type: "graduate", ...(school_name ? { school_name } : {}) });
+    expect(screen.getByText(shown)).toBeTruthy();
+  });
+
   it("ignores mode=subjects for a graduate and shows the programme lookup", async () => {
     await open({ mode: "subjects", user_type: "graduate" });
     expect(screen.getByText("PROGRAMME LOOKUP")).toBeTruthy();

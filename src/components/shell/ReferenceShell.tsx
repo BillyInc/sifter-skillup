@@ -30,7 +30,7 @@ import { careerData } from '@/lib/careerData';
 import { WORLD_NAV } from '@/lib/worldNav';
 import { getActiveNavId, type NavId } from '@/lib/shellNav';
 import { featureFlags } from '@/lib/featureFlags';
-import { hidesUniversities, toSearchGroups, resolveSearchHref } from '@/lib/searchResults';
+import { hidesUniversities, PROFESSIONAL_SEARCHES, toSearchGroups, resolveSearchHref } from '@/lib/searchResults';
 import { exactResultsFirst } from '@/lib/exactMatchFirst';
 import { jsStageOf } from '@/lib/jsUniversityStep';
 import { exploreQueryHref } from '@/lib/exploreQuery';
@@ -637,7 +637,7 @@ export function ReferenceShell({ children }: { children: React.ReactNode }) {
         }}
         recentSearches={recentSearches}
         onRecentPress={(term) => setSearchQuery(term)}
-        suggestions={SEARCH_SUGGESTIONS}
+        suggestions={searchUserType === 'professional' ? PROFESSIONAL_SEARCHES : SEARCH_SUGGESTIONS}
         onSuggestionPress={(term) => setSearchQuery(term)}
         isGuest={isGuest}
         onSignIn={() => {
