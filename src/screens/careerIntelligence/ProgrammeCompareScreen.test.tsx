@@ -9,6 +9,8 @@ const mockOpen = jest.fn();
 jest.mock("expo-router", () => { const router = { push: jest.fn(), replace: jest.fn(), back: jest.fn(), canGoBack: () => true }; return { useRouter: () => router, useLocalSearchParams: () => ({ ids: mockIds }) }; });
 jest.mock("@/lib/api", () => ({ ...jest.requireActual("@/lib/api"), request: (...a: unknown[]) => mockRequest(...a) }));
 jest.mock("@/lib/exploreNav", () => ({ useExploreNav: () => ({ programme: (...a: unknown[]) => mockOpen(...a), domain: jest.fn(), entrepreneurship: jest.fn() }) }));
+const mockFocus = jest.fn();
+jest.mock("@/screens/myworld/planUi", () => ({ focusOn: (node: unknown) => mockFocus(node) }));
 
 import ProgrammeCompareScreen from "./ProgrammeCompareScreen";
 
@@ -93,12 +95,15 @@ describe("a programme that could not be read", () => {
     ["the programme", programme, undefined],
     ["the programme, as the server says it", programme, { status: "coming_soon", data: null, meta: { notice: "JAMB programme details are temporarily unavailable." } }],
   ])("offers Try again, which reads only that one: %s", async (_name, of, says) => {
+    mockFocus.mockClear();
     const answer = answers[of()];
     if (says) answers[of()] = says;
     else delete answers[of()];
     await show();
     expect(again()).toHaveLength(1);
     fireEvent.press(again()[0]); // still not
+    // The button is gone while it reads: the keyboard stays on the card, at its name.
+    expect(mockFocus.mock.calls.map(([node]) => node?.props?.numberOfLines)).toEqual([2]);
     await settle();
     expect(again()).toHaveLength(1);
     answers[of()] = answer;

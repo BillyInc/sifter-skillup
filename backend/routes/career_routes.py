@@ -2128,8 +2128,20 @@ def _programme_skills(svc: Any, programme_id: str) -> dict:
         return {"skillsTechnical": [], "skillsTransferable": [], "skillsCount": 0}
 
 
-def _programme_curriculum_contract(svc: Any, programme_id: str) -> dict:
+def _is_sociology_programme(programme: Optional[dict]) -> bool:
+    """The one programme that owns the reviewed themes, named as its seeds name it."""
+    row = programme or {}
+    return (
+        str(row.get("name") or "").strip().casefold() == "sociology"
+        and str(row.get("discipline") or "").strip().casefold() == "social sciences"
+    )
+
+
+def _programme_curriculum_contract(svc: Any, programme_id: str, programme: Optional[dict] = None) -> dict:
     """Read the clean programme-owned curriculum contract.
+
+    ``programme`` is the programme's own row (name and discipline). It decides
+    whether the reviewed Sociology themes belong to this programme.
 
     The legacy skills JSONB fields are intentionally not used as a fallback:
     they flatten course outcomes, programme abilities and shared records and
@@ -2298,11 +2310,11 @@ def _programme_curriculum_contract(svc: Any, programme_id: str) -> dict:
         for row in result["outcomes"]
         if str(row.get("courseCode") or "").strip().casefold() in sociology_course_codes
     }
-    # Avoid attaching the Sociology pilot's themes to an unrelated programme
-    # that happens to have one similarly named course. Its own contract remains
-    # available, but this theme catalog is emitted only on a clear course-code
-    # match to the reviewed Sociology curriculum.
-    if len(sociology_code_matches) >= 10:
+    # The themes are Sociology's own. Other Social Sciences programmes share
+    # its general and faculty courses (GST 111, SSC 301), so course codes alone
+    # cannot say whose themes these are; they only show that Sociology's
+    # courses are loaded.
+    if _is_sociology_programme(programme) and len(sociology_code_matches) >= 10:
         result["programmeThemes"] = themes
     result["themeGuidance"] = [
         {
@@ -2429,6 +2441,15 @@ def _student_programme_theme_relationship_visible(row: dict) -> bool:
     return bool(row.get("limitations"))
 
 
+# Only columns that migration_programme_domain_evidence_2026-09-17.sql creates.
+# The table has no data_state column: a row that waits for review is marked by
+# its two review flags (or by a data_state inside source_provenance).
+_PROGRAMME_DOMAIN_EVIDENCE_COLUMNS = (
+    "programme_id, domain_id, match_type, course_anchor_quality, course_anchor_count, course_anchors, "
+    "transferable_evidence, mapping_source, source_review_required, review_required, source_provenance"
+)
+
+
 def _student_programme_domain_evidence(
     row: dict,
     *,
@@ -2486,7 +2507,7 @@ async def get_programme(programme_id: str):
         duration = r.get("duration_years")
         published_domain_ids = _published_elite_entity_ids("domain")
 
-        clean_curriculum = _programme_curriculum_contract(svc, programme_id)
+        clean_curriculum = _programme_curriculum_contract(svc, programme_id, r)
 
         # Domain links for this programme (Phase 2 mapping).  A clean
         # programme contract is only allowed to expose domain links that also
@@ -2502,36 +2523,28 @@ async def get_programme(programme_id: str):
         links = pd_res.data or []
         evidence_by_domain: dict[str, dict] = {}
         if clean_curriculum.get("status") == "available":
-            try:
-                evidence_rows = (
-                    svc.table("programme_domain_evidence")
-                    .select(
-                        "programme_id, domain_id, match_type, course_anchor_quality, course_anchor_count, course_anchors, "
-                        "transferable_evidence, mapping_source, source_review_required, review_required, "
-                        "data_state, source_provenance"
-                    )
-                    .eq("programme_id", programme_id)
-                    .execute()
-                ).data or []
-                evidence_by_domain = {
-                    str(row.get("domain_id")): row
-                    for row in evidence_rows
-                    if row.get("domain_id")
-                    and _student_programme_domain_evidence(
-                        row,
-                        programme_id=str(programme_id),
-                        domain_id=str(row.get("domain_id")),
-                    )
-                }
-                links = [
-                    link for link in links
-                    if str(link.get("domain_id")) in evidence_by_domain
-                ]
-            except Exception as evidence_exc:  # noqa: BLE001
-                # The clean contract must not fall back to unreviewed legacy
-                # mappings when its evidence table is not deployed yet.
-                log.debug("programme-domain evidence gate unavailable", error=str(evidence_exc))
-                links = []
+            # A failed read reaches the handler below, like every other read of
+            # this page's links. An empty list would say "no career areas".
+            evidence_rows = (
+                svc.table("programme_domain_evidence")
+                .select(_PROGRAMME_DOMAIN_EVIDENCE_COLUMNS)
+                .eq("programme_id", programme_id)
+                .execute()
+            ).data or []
+            evidence_by_domain = {
+                str(row.get("domain_id")): row
+                for row in evidence_rows
+                if row.get("domain_id")
+                and _student_programme_domain_evidence(
+                    row,
+                    programme_id=str(programme_id),
+                    domain_id=str(row.get("domain_id")),
+                )
+            }
+            links = [
+                link for link in links
+                if str(link.get("domain_id")) in evidence_by_domain
+            ]
         else:
             # A stored legacy edge is not enough to expose downstream guidance
             # when the programme-owned curriculum contract is unavailable.
@@ -2799,7 +2812,7 @@ async def get_domain(domain_id: str, programme_id: Optional[str] = Query(None)):
             canonical_id = str(programme_id)
             programme_row = (
                 svc.table("programmes")
-                .select("id, name")
+                .select("id, name, discipline")
                 .eq("id", canonical_id)
                 .limit(1)
                 .execute()
@@ -2819,7 +2832,7 @@ async def get_domain(domain_id: str, programme_id: Optional[str] = Query(None)):
                 canonical_id = str((jamb_row[0] or {}).get("programme_id") or canonical_id)
                 programme_row = (
                     svc.table("programmes")
-                    .select("id, name")
+                    .select("id, name, discipline")
                     .eq("id", canonical_id)
                     .limit(1)
                     .execute()
@@ -2851,18 +2864,13 @@ async def get_domain(domain_id: str, programme_id: Optional[str] = Query(None)):
                 relationship = min(valid_edges, key=lambda value: relationship_priority[value])
                 if relationship in {"direct", "functional", "adjacent"}:
                     programme_name = str(programme_row[0].get("name") or "the selected programme")
-                    curriculum = _programme_curriculum_contract(svc, canonical_id)
+                    curriculum = _programme_curriculum_contract(svc, canonical_id, programme_row[0])
                     evidence: dict = {}
                     evidence_rows: list[dict] = []
                     try:
                         evidence_rows = (
                             svc.table("programme_domain_evidence")
-                            .select(
-                                "programme_id, domain_id, match_type, course_anchor_quality, course_anchor_count, course_anchors, "
-                                "transferable_evidence_count, transferable_evidence, "
-                                "mapping_source, source_review_required, review_required, "
-                                "data_state, source_provenance"
-                            )
+                            .select(_PROGRAMME_DOMAIN_EVIDENCE_COLUMNS)
                             .eq("programme_id", canonical_id)
                             .eq("domain_id", domain.get("id"))
                             .limit(1)
@@ -2884,7 +2892,7 @@ async def get_domain(domain_id: str, programme_id: Optional[str] = Query(None)):
                         # The evidence table is additive. Older databases may
                         # still expose the relationship label without anchors;
                         # never invent anchors as a fallback.
-                        log.debug("programme-domain evidence unavailable", error=str(evidence_exc))
+                        log.error("programme-domain evidence unavailable", error=str(evidence_exc))
                     evidence_is_approved = bool(evidence_rows)
                     if curriculum.get("status") != "available" or not evidence_is_approved:
                         # A stored relationship label is not enough to explain
@@ -4369,10 +4377,10 @@ async def discover_by_skills(
             "domain_id, subgroup_id, scope, tool_name, tool_group, element_name, "
             "guidance_owner, source_provenance, data_state"
         )
-        cert_select = (
-            "domain_id, subgroup_id, name, body, level, guidance_owner, review_status, "
-            "retain_in_catalogue, current_recommendation, data_state"
-        )
+        # Whole rows, as the domain page and the search read them: the review
+        # columns the visibility rule looks for are not in this table, and
+        # naming them made every skill search fail.
+        cert_select = "*"
         matcher = SkillMatcher(terms)
         catalogue_texts = list(dict.fromkeys(text for term in terms for text in search_texts(term)))
         # Search the full tool/certification catalogue by the entered terms.

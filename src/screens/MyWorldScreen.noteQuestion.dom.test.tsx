@@ -17,7 +17,7 @@ jest.mock("expo-router", () => {
   return { useRouter: () => router, useFocusEffect: (run: () => void) => jest.requireActual("react").useEffect(run, [run]) };
 });
 jest.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: { id: "u1", auth_provider: "email" } }) }));
-jest.mock("@/lib/startingPoint", () => ({ getStartingPoint: async () => ({ userType: "jamb" }) }));
+jest.mock("@/lib/startingPoint", () => ({ readStartingPoint: async () => ({ profile: { userType: "jamb" }, answered: true }) }));
 jest.mock("@/screens/myworld/CollectionsSection", () => ({ CollectionsSection: () => null }));
 const mockNote = { id: "n1", entityType: "global", entityId: null, body: "Ask my teacher", category: null, entityLabel: null, createdAt: "2026-12-01T00:00:00Z", updatedAt: "2026-12-01T00:00:00Z" };
 jest.mock("@/lib/api", () => ({ ...jest.requireActual("@/lib/api"), request: async (path: string) => ({ status: "real", data: path.startsWith("/api/career/notes") ? [mockNote] : path === "/api/career/saved" ? [] : null }) }));
