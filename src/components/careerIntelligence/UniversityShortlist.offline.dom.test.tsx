@@ -40,7 +40,7 @@ import React from "react";
 import { flushQueue, pendingWrites, setCareerCacheIdentity } from "@/lib/careerCache";
 import { jwt } from "@/lib/testing/staleTabHarness";
 import { click, flush, key, mount, q, type Mounted } from "../onboarding/domTestHarness";
-import { ConsideringToggle, UniversityShortlistProvider } from "./UniversityShortlist";
+import { ConsideringList, ConsideringToggle, UniversityShortlistProvider } from "./UniversityShortlist";
 
 const server = { down: false, saved: [] as { id: string; entityType: string; entityId: string; label: string }[], calls: [] as string[] };
 const answer = (data: unknown, status = 200) => ({ ok: status < 400, status, headers: { get: () => null }, text: async () => JSON.stringify({ success: status < 400, data }), json: async () => ({ success: status < 400, data }) });
@@ -73,6 +73,7 @@ beforeEach(async () => {
       server.saved = server.saved.filter((item) => !path.endsWith(`/${item.id}`));
       return answer({ status: "real", data: null });
     }
+    if (path.startsWith("/api/student/schools/sch-old/programmes")) return answer({ status: "real", data: [{ schoolId: "sch-1" }] });
     return answer(null, 404);
   }) as unknown as typeof fetch;
   await setCareerCacheIdentity("u1");
@@ -112,4 +113,14 @@ it("added and taken away without internet: nothing is sent later", async () => {
   server.down = false;
   await flushQueue();
   expect(server.saved).toEqual([]);
+});
+
+it("lists a university saved under another of its records by its name now", async () => {
+  server.saved = ["sch-old", "sch-gone"].map((id) => ({ id, entityType: "school", entityId: `jamb-1|${id}`, label: `Saved ${id}` }));
+  m = mount(<UniversityShortlistProvider userId="u1"><ConsideringList programmeId="jamb-1" schools={[SCHOOL]} nameOf={(school) => school.schoolName ?? ""} onOpen={() => undefined} /></UniversityShortlistProvider>);
+  await settle();
+  await settle();
+  expect(q(m.container, '[aria-label="Open Test University"]')).toBeTruthy();
+  expect(m.container.textContent).not.toContain("Saved sch-old");
+  expect(m.container.textContent).toContain("Saved sch-gone");
 });

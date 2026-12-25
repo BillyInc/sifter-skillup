@@ -41,7 +41,7 @@ from d078_guided_areas import (
     d078_routed_role_keys,
     is_d078_area_id,
 )
-from routes.admission_routes import UNIVERSITY_DISPLAY_NAMES, _university_display_name
+from routes.admission_routes import _university_options, _university_registry
 from routes.student_pipeline_routes import _is_js, _known_jamb_programme_labels, _looks_like_programme_label
 from d078_guided_content import (
     d078_area_context_items,
@@ -51,6 +51,7 @@ from d078_guided_content import (
     d078_role_context_items,
     merge_d078_context_items,
 )
+from university_names import is_known
 
 router = APIRouter(prefix="/api/career", tags=["career"])
 
@@ -119,16 +120,6 @@ def _search_intent_copy(intent_key: Optional[str], user_type: Optional[str]) -> 
         }
     label, guidance = _SEARCH_INTENT_COPY[intent_key]
     return {"label": label, "guidance": guidance}
-_UNIVERSITY_ALIASES = {
-    "unilag": "university of lagos",
-    "lasu": "lagos state university",
-    "ui": "university of ibadan",
-    "unn": "university of nigeria",
-    "oau": "obafemi awolowo university",
-    "uniben": "university of benin",
-    "abu": "ahmadu bello university",
-}
-
 _CERT_LIFECYCLE_OVERRIDES = {
     "tensorflow developer certificate": {
         "credential_type": "certification_or_qualification",
@@ -320,41 +311,32 @@ def _is_programme_label(name: str, labels: tuple[str, ...]) -> bool:
 
 
 def _search_universities(svc: Any, term: str, read) -> list[dict]:
-    """Universities whose stored or full name holds the term, with full names.
+    """The universities the admission search offers for this term, best first, with full names.
 
-    Many are stored under a short code, so the full names the admission search
-    shows are matched too. A stored name that is only part of a programme title
-    is left out, as in the university lists of the programme pages.
+    They follow the approved list in university_names.py. Another stored name that is only
+    part of a programme title is left out, as in the university lists of the programme pages.
+    A typing mistake is not guessed at here, because the term can be about anything.
     """
-    key = term.lower().replace(" ", "")
-    wanted = _UNIVERSITY_ALIASES.get(key, term.lower())
-    codes = [code.upper() for code, name in UNIVERSITY_DISPLAY_NAMES.items() if wanted in name.lower()]
-
-    def query():
-        return svc.table("schools").select("id, name, institution_type").eq("institution_type", "university")
-
-    rows = read("universities", lambda: query().in_("name", codes).limit(_PUBLIC_SEARCH_LIMIT)) if codes else []
-    rows += read(
+    rows = read(
         "universities",
-        lambda: query().ilike("name", f"%{term}%").order("name").limit(_SEARCH_GROUP_READ_LIMIT),
+        lambda: svc.table("schools").select("id, name, institution_type")
+        .eq("institution_type", "university").ilike("name", f"%{term}%").order("name")
+        .limit(_SEARCH_GROUP_READ_LIMIT),
     )
-    if key in _UNIVERSITY_ALIASES:
-        rows += read(
-            "universities",
-            lambda: query().ilike("name", f"%{wanted}%").order("name").limit(_PUBLIC_SEARCH_LIMIT),
-        )
-    labels = tuple(_known_jamb_programme_labels(svc)) if rows else ()
-    found: dict[str, dict] = {}
-    for row in rows:
-        if len(found) == _PUBLIC_SEARCH_LIMIT:
-            break
-        if row.get("id") and row.get("name") and not _is_programme_label(row["name"], labels):
-            found.setdefault(str(row["id"]), {
-                "id": row["id"],
-                "name": _university_display_name(row["name"]),
-                "institutionType": row.get("institution_type") or "university",
-            })
-    return list(found.values())
+    try:
+        rows += _university_registry(svc)
+    except Exception as exc:  # noqa: BLE001
+        log.warning("optional career search group unavailable", group="universities", error_type=type(exc).__name__)
+    options = _university_options(
+        list({str(row["id"]): row for row in rows if row.get("id") and row.get("name")}.values()),
+        term, mistakes=False,
+    )
+    labels = tuple(_known_jamb_programme_labels(svc)) if options else ()
+    found = [row for row in options if is_known(row["name"]) or not _is_programme_label(row["name"], labels)]
+    return [
+        {"id": row["id"], "name": row["name"], "institutionType": row.get("institution_type") or "university"}
+        for row in found[:_PUBLIC_SEARCH_LIMIT]
+    ]
 
 
 def _hidden_subgroup_ids(svc: Any, tool_rows: list[dict], read) -> set:

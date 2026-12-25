@@ -215,11 +215,18 @@ def test_a_university_is_found_and_shown_by_its_full_name(client, q):
     assert "Lagos Secondary School" not in names(found)
 
 
-def test_only_the_existing_name_rule_leaves_out_a_school_row(client):
+def test_a_typing_mistake_is_not_answered_with_a_university(client):
+    # The words can be about anything here, so only the school search guesses.
+    assert search("lagoos")["universities"] == []
+
+
+def test_a_row_that_is_not_a_school_is_left_out(client):
     # Part of a programme title on record.
     assert search("arts")["universities"] == []
-    # No recorded rule covers this one, so it is shown until the list is corrected.
-    assert names(search("horticulture")["universities"]) == ["AND HORTICULTURE"]
+    client.tables["schools"].append({"id": "u-new", "name": "CREATIVE", "institution_type": "university"})
+    assert search("creative")["universities"] == []
+    # On the approved list of names that are not schools.
+    assert search("horticulture")["universities"] == []
 
 
 @pytest.mark.parametrize("user_type", ["js1", "js2", "js3"])

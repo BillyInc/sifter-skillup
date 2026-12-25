@@ -11,6 +11,7 @@ import pytest
 import routes.admission_routes as ar
 import routes.institutions_routes as ir
 import routes.organisation_registration_routes as orr
+import routes.student_pipeline_routes as spr
 import university_names as un
 from tests.test_seed_load_integrity import seed
 
@@ -140,21 +141,6 @@ def test_full_names_are_different_from_each_other():
     assert len(set(un.FULL_NAMES.values())) == 366
 
 
-def test_own_courses_are_those_the_main_school_does_not_have():
-    courses = _courses()
-    own = {
-        name: courses[name] - courses[main]
-        for name, main in un.SECOND_SPELLINGS.items() if courses[name] - courses[main]
-    }
-    assert set(own) == set(un.OWN_COURSES)
-    for name, label in un.OWN_COURSES.items():
-        known = {course.casefold() for course in own[name]}
-        more = re.search(r" and (\d+) more$", label)
-        parts = label[: more.start() if more else None].split(", ")
-        assert {part.casefold() for part in parts} <= known, name
-        assert len(parts) + int(more[1] if more else 0) == len(own[name]), name
-
-
 def test_no_course_loses_its_last_university():
     courses = _courses()
     listed = {name for name in courses if name not in un.HIDDEN_NAMES}
@@ -182,6 +168,14 @@ def test_only_the_exact_stored_name_counts():
 # --- school search ----------------------------------------------------------
 
 
+@pytest.fixture(autouse=True)
+def student_cache(monkeypatch):
+    kept = {}
+    monkeypatch.setattr(spr, "get_json", kept.get)
+    monkeypatch.setattr(spr, "set_json", lambda key, value, _ttl: kept.__setitem__(key, value))
+    return kept
+
+
 @pytest.fixture
 def cache(monkeypatch):
     kept = {}
@@ -201,26 +195,13 @@ def _search(monkeypatch, q, service=None, limit=20, institution_type="university
 def test_the_full_list_has_each_school_once(monkeypatch):
     options = ar._university_options(_tables()["schools"], "")
     names = [row["name"] for row in options]
-    assert len(names) == len(set(names)) == 368 + 5 + 18
+    assert len(names) == len(set(names)) == 368 + 5
+    assert not [name for name in names if "second course list" in name]
     by_id = {row["id"]: row["name"] for row in options}
     ids = _ids()
     assert not {ids[name] for name in un.HIDDEN_NAMES} & set(by_id)
     for name in set(un.FULL_NAMES) | CODE_ONLY | NOT_SURE:
         assert by_id[ids[name]] == un.FULL_NAMES.get(name, name)
-
-
-def test_a_second_spelling_is_offered_right_under_its_main_school_only_for_its_own_courses():
-    order = [row["id"] for row in ar._university_options(_tables()["schools"], "")]
-    names = {row["id"]: row["name"] for row in ar._university_options(_tables()["schools"], "")}
-    ids = _ids()
-    for name, main in un.SECOND_SPELLINGS.items():
-        if name not in un.OWN_COURSES:
-            assert ids[name] not in names
-            continue
-        assert names[ids[name]] == f"{names[ids[main]]} (second course list: {un.OWN_COURSES[name]})"
-        others = {ids[other] for other, of in un.SECOND_SPELLINGS.items() if of == main}
-        above = order[order.index(ids[main]) + 1 : order.index(ids[name])]
-        assert order.index(ids[main]) < order.index(ids[name]) and set(above) <= others
 
 
 def test_every_school_is_found_by_its_code_and_by_its_full_name():
@@ -255,18 +236,15 @@ def test_short_names_put_the_school_first(typed, stored):
 
 def test_the_search_answers_with_full_names_in_the_same_shape(monkeypatch, cache):
     found = _search(monkeypatch, "Bayero")
-    assert [row["name"] for row in found[:2]] == [
-        "Bayero University, Kano",
-        "Bayero University, Kano (second course list: International Studies)",
-    ]
+    assert found[0]["name"] == "Bayero University, Kano"
     # Then the colleges that name it as their partner.
-    assert len(found) > 2 and all("degree programme with Bayero University" in row["name"] for row in found[2:])
+    assert len(found) > 1 and all("degree programme with Bayero University" in row["name"] for row in found[1:])
     assert set(found[0]) == {"id", "name", "institutionType", "address", "city", "state", "country"}
 
 
 def test_lists_kept_by_the_old_version_are_not_served(monkeypatch, cache):
     old = [{"id": "old", "name": "LASU", "institution_type": "university"}]
-    cache["admission:schools:v5:university:lagos:20"] = old
+    cache["admission:schools:v6:university:lagos:20"] = old
     cache["admission:university-registry:v5"] = old
     assert "old" not in {row["id"] for row in _search(monkeypatch, "lagos")}
 
@@ -276,6 +254,71 @@ def test_a_school_or_centre_registered_under_such_a_name_is_still_found(monkeypa
         mine = {"id": "mine", "name": "TECHNOLOGY", "institution_type": institution_type}
         found = _search(monkeypatch, "techn", Service(schools=[mine]), institution_type=institution_type)
         assert [(row["id"], row["name"]) for row in found] == [("mine", "TECHNOLOGY")]
+
+
+@pytest.mark.parametrize("typed, stored", [(short, name) for short, name in un.SHORT_NAMES.items()])
+def test_every_short_name_puts_its_school_first(typed, stored):
+    letters = iter(un.search_key(stored))
+    assert all(letter in letters for letter in typed), "the letters of the short name are not in the full name"
+    first = ar._university_options(_tables()["schools"], typed)[0]
+    assert first["name"] == stored
+
+
+def test_the_name_before_the_comma_is_that_school():
+    rows, heads = _tables()["schools"], Counter(un.before_town(name) for name in un.FULL_NAMES.values())
+    for name in un.FULL_NAMES.values():
+        first = ar._university_options(rows, un.before_town(name))[0]["name"]
+        assert first == name or (heads[un.before_town(name)] > 1 and un.before_town(first) == un.before_town(name))
+    for name in ("Lagos State University", "Ahmadu Bello University"):
+        assert un.before_town(ar._university_options(rows, name)[0]["name"]) == name
+
+
+def _mistakes(word):
+    """The word with one letter missing near its start, twice in the middle, and two swapped near its end."""
+    yield word[:1] + word[2:]
+    middle, end = len(word) // 2, len(word) - 2
+    yield word[:middle] + word[middle] + word[middle:]
+    yield word[:end] + word[end + 1] + word[end]
+
+
+def test_a_typing_mistake_in_any_full_name_still_puts_that_school_first():
+    ties = []
+    rows, heads = _tables()["schools"], Counter(un.before_town(name) for name in un.FULL_NAMES.values())
+    for name in un.FULL_NAMES.values():
+        head = un.before_town(name)
+        if heads[head] > 1:
+            continue
+        for typed in _mistakes(head):
+            found = ar._university_options(rows, typed)
+            if found and found[0]["name"] != name:  # "Achi Polytechnic" is one letter from Ashi and from Auchi
+                near = {row["name"]: ar._mistyped_rank(typed, un._BY_FULL_NAME[row["name"]]) for row in found}
+                assert near[found[0]["name"]] == near[name], typed
+                ties.append(name)
+            assert found, typed
+    assert len(ties) < 5, ties
+
+
+@pytest.mark.parametrize("typed, stored", [
+    ("unliag", "LAGOS"), ("covenent", "COVENANT"), ("babcok", "BABCOCK"), ("Univeristy of Lagos", "LAGOS"),
+    ("univ of lagos", "LAGOS"), ("fed uni lafia", "FED-LAFIA"), ("nnamdi azikwe", "UNIZIK"), ("madona", "MADONNA"),
+])
+def test_common_mistakes_find_the_school(typed, stored):
+    assert ar._university_options(_tables()["schools"], typed)[0]["id"] == _ids()[stored]
+
+
+@pytest.mark.parametrize("typed", ["abx", "uix", "sociology", "zzzzzz", "\u0644\u063a\u0629", "***"])
+def test_a_search_that_fits_no_school_is_not_answered_with_another(typed):
+    assert ar._university_options(_tables()["schools"], typed) == []
+
+
+def test_a_search_that_fits_is_never_widened_with_mistakes():
+    rows = _tables()["schools"]
+    for name in un.FULL_NAMES:
+        for row in ar._university_options(rows, name):
+            assert ar._university_search_rank(name, next(r["name"] for r in rows if r["id"] == row["id"])) is not None or any(
+                ar._university_search_rank(name, other) is not None
+                for other, main in un.SECOND_SPELLINGS.items() if un.full_name({**row, "name": main}) == row["name"]
+            )
 
 
 def test_a_second_spelling_without_its_main_school_is_offered_itself():
@@ -330,6 +373,21 @@ def test_a_row_chosen_from_an_old_list_is_refused_to_a_new_claimant(monkeypatch,
     with pytest.raises(ir.HTTPException) as refused:
         ir._find_or_create_school(_claim(name, "row"), {"id": "me"})
     assert refused.value.status_code == 409
+
+
+@pytest.mark.parametrize("seat_status, opens", [("active", True), ("invited", False), ("revoked", False)])
+def test_a_row_with_an_active_admin_is_left_to_the_joining_rules(monkeypatch, seat_status, opens):
+    row = {"id": "row", "name": "BEYARO", "institution_type": "university", "school_code": "X"}
+    _claiming(monkeypatch, row, members=[{"school_id": "row", "user_id": "other", "seat_status": seat_status}])
+    asked = []
+    monkeypatch.setattr(ir, "_authorize_join", lambda *args: asked.append(args[1]))
+    if opens:
+        assert ir._find_or_create_school(_claim("BEYARO", "row"), {"id": "me"}) == "row"
+        assert asked == ["row"]
+    else:
+        with pytest.raises(ir.HTTPException) as refused:
+            ir._find_or_create_school(_claim("BEYARO", "row"), {"id": "me"})
+        assert refused.value.status_code == 409 and asked == []
 
 
 def test_the_people_of_such_a_row_can_still_open_it(monkeypatch):
@@ -396,6 +454,45 @@ def test_two_universities_are_compared_with_the_courses_of_both_spellings(monkey
     assert result["peer"]["institutionName"] == "Peaceland University, Enugu State"
     assert {row["programmeName"] for row in result["peer"]["offerings"]} == courses["PEACELAND-UNI"] | courses["PEACELAND UNI"]
     assert result["current"]["institutionName"] == "University of Lagos"
+
+
+def test_a_course_that_both_spellings_have_is_listed_and_counted_once(monkeypatch):
+    ids, courses = _ids(), _courses()
+    shared = {name: courses[name] & courses[main] for name, main in un.SECOND_SPELLINGS.items()}
+    assert sum(map(len, shared.values())) > 5
+    _as_admin_of(monkeypatch, "LAGOS")
+    for main in {un.SECOND_SPELLINGS[name] for name, both in shared.items() if both}:
+        spellings = [main, *(name for name, of in un.SECOND_SPELLINGS.items() if of == main)]
+        peer = _compare(ids[main]).data["peer"]
+        listed = [row["programmeName"] for row in peer["offerings"]]
+        assert len(listed) == len(set(listed)) == len(set().union(*(courses[name] for name in spellings))), main
+        assert peer["programmesAccessible"] == len(listed)
+
+
+@pytest.mark.parametrize("own_name", ["COVENANT", "CONVENAT", "ESUT", "LAGOS", "TECHNOLOGY"])
+def test_an_admins_own_totals_use_the_rows_of_the_rank(monkeypatch, own_name):
+    own, courses = _as_admin_of(monkeypatch, own_name), _courses()
+    main = un.SECOND_SPELLINGS.get(own_name, own_name)
+    spellings = {main, *(name for name, of in un.SECOND_SPELLINGS.items() if of == main)}
+    joined = set().union(*(courses[name] for name in spellings))
+    assert len(ir._institution_programme_ids(own)) == len(ir._school_programmes({"id": "admin"}, cap=2000)) == len(joined)
+    audit = _run(ir.get_domain_reach("me", {"id": "admin"})).data
+    assert (audit["programmeCount"], audit["totalDomains"]) == (len(joined), len(joined))
+    reach, _schools = ir._national_reach_index()
+    if own_name != "TECHNOLOGY":
+        assert len(reach[_ids()[main]]["all"]) == audit["totalDomains"]
+        mine = [row for row in _run(ir.get_peers("me", {"id": "admin"})).data if row["isSelf"]]
+        assert [row["programmesAccessible"] for row in mine] == [len(joined)]
+
+
+@pytest.mark.parametrize("own_name", ["KSUSTA", "KSUSTAA"])
+def test_programme_intelligence_has_every_course_of_both_rows_once(monkeypatch, own_name):
+    _as_admin_of(monkeypatch, own_name)
+    courses = _courses()
+    assert courses["KSUSTA"] & courses["KSUSTAA"]
+    joined = set().union(*(courses[name] for name in ("KSUSTA", *un.SECOND_SPELLINGS) if un.SECOND_SPELLINGS.get(name, name) == "KSUSTA"))
+    rows = _run(ir.get_programme_skill_coverage("me", None, {"id": "admin"})).data
+    assert sorted(row["jambProgrammeName"] for row in rows) == sorted(joined)
 
 
 def test_a_university_is_not_compared_with_itself(monkeypatch):

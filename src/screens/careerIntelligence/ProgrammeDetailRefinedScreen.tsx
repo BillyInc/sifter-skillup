@@ -29,6 +29,7 @@ import { careerData, type GuidanceReportPath, type JambProgrammeRequirements, ty
 import { FINISH_ERROR_SESSION_CHANGED, SessionChangedError, checkedWriteHeaders } from "@/lib/onboardingDraft";
 import { isJsUserType } from "@/lib/juniorSecondary";
 import { getStartingPoint } from "@/lib/startingPoint";
+import { listedSchoolId } from "@/lib/listedSchoolId";
 import { changeGuidancePath, forProgramme, SEAT_REFUSED } from "@/lib/guidanceSave";
 import { useWaitingSave } from "./useWaitingSave";
 import { RouteButton } from "@/components/careerIntelligence/RouteButton";
@@ -414,8 +415,10 @@ export default function ProgrammeDetailRefinedScreen({ programmeId, jambProgramm
           : [];
         setSchools(nextSchools);
         setSchoolsUnread(schoolRows.status !== "real" && schoolRows.status !== "fallback");
-        if (initialSchoolId && nextSchools.some((school) => school.schoolId === initialSchoolId)) {
-          setSelectedSchoolId(initialSchoolId);
+        const chosenEarlier = initialSchoolId && (await listedSchoolId(initialSchoolId, nextSchools));
+        if (!active) return;
+        if (chosenEarlier && nextSchools.some((school) => school.schoolId === chosenEarlier)) {
+          setSelectedSchoolId(chosenEarlier);
         } else if (initialSchoolId) {
           setNotice("The university you chose earlier is not recorded for this programme. Choose a university from the list below.");
         }
@@ -460,8 +463,10 @@ export default function ProgrammeDetailRefinedScreen({ programmeId, jambProgramm
       const nextSchools = schoolRows.status === "real" || schoolRows.status === "fallback" ? schoolRows.data ?? [] : [];
       setSchools(nextSchools);
       setSchoolsUnread(schoolRows.status !== "real" && schoolRows.status !== "fallback");
-      if (initialSchoolId && nextSchools.some((school) => school.schoolId === initialSchoolId)) {
-        setSelectedSchoolId(initialSchoolId);
+      const chosenEarlier = initialSchoolId && (await listedSchoolId(initialSchoolId, nextSchools));
+      if (!active) return;
+      if (chosenEarlier && nextSchools.some((school) => school.schoolId === chosenEarlier)) {
+        setSelectedSchoolId(chosenEarlier);
       } else if (initialSchoolId) {
         setNotice("The university you chose earlier is not recorded for this programme. Choose a university from the list below.");
       }

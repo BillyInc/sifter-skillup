@@ -310,8 +310,9 @@ describe("LiveAdmissionSearchField accessibility", () => {
     const listbox = ui.getByLabelText("Your university suggestions");
     expect(listbox.props.role).toBe("listbox");
     expect(ui.getByRole("option", { name: "Alpha University, Lagos, Lagos, Nigeria" })).toBeTruthy();
-    // No address data: the visible fallback text is part of the name.
-    expect(ui.getByRole("option", { name: "Beta University, Address not listed" })).toBeTruthy();
+    // Without an address only the name is shown.
+    expect(ui.getByRole("option", { name: "Beta University" })).toBeTruthy();
+    expect(ui.queryByText(/not listed/i)).toBeNull();
     const status = ui.getByText("2 results available");
     expect(status.props.accessibilityLiveRegion).toBe("polite");
     expect(status.props["aria-live"]).toBe("polite");

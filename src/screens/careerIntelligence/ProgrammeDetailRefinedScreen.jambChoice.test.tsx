@@ -186,3 +186,17 @@ it("does not ask a graduate, whose page has no admission part", async () => {
   expect(screen.queryByTestId("jamb-programme-choice")).toBeNull();
   expect(mockCareer.getJambProgramme).not.toHaveBeenCalled();
 });
+
+it.each([undefined, "jamb-law"])("keeps a university chosen earlier under another of its records (%s)", async (jambProgrammeId) => {
+  mockRows = [row("jamb-law", "Law")];
+  mockCareer.getSchoolProgrammes = jest.fn(async (id: string) => real(id === "s-old" ? [{ schoolId: "s1" }] : []));
+  open({ jambProgrammeId, initialSchoolId: "s-old" });
+  await waitFor(() => expect(screen.getAllByText(/Test University/).length).toBeGreaterThan(0));
+  expect(mockCareer.getSchoolProgrammes).toHaveBeenCalledWith("s-old");
+  // One that is no longer recorded is not swapped for another.
+  screen.unmount();
+  open({ jambProgrammeId, initialSchoolId: "s-gone" });
+  await waitFor(() => expect(mockCareer.getSchoolProgrammes).toHaveBeenCalledWith("s-gone"));
+  await screen.findByText("View universities");
+  expect(screen.queryByText(/Test University/)).toBeNull();
+});

@@ -11,6 +11,7 @@ import { useFocusEffect } from "expo-router";
 import type { JambProgrammeSchool } from "@/lib/careerData";
 import { SAVED_ON_DEVICE } from "@/lib/heldOnDevice";
 import { consideredFor, consideringId, consideringLabel } from "@/lib/jsUniversityStep";
+import { useListedSchoolIds } from "@/lib/listedSchoolId";
 import { FINISH_ERROR_SESSION_CHANGED, SessionChangedError, checkedWriteHeaders } from "@/lib/onboardingDraft";
 import { isOnlyOnDevice } from "@/lib/personalRows";
 import { askSavedItems, findSaved, removeSavedItem, saveItem, useSavedItems } from "@/lib/savedItems";
@@ -149,6 +150,8 @@ export function ConsideringList({ programmeId, schools, nameOf, onOpen }: {
   const { colors } = useTheme();
   const list = useContext(ShortlistContext);
   const jambId = schools.find((school) => school.jambProgrammeId)?.jambProgrammeId ?? programmeId;
+  const rows = jambId && list?.items ? consideredFor(list.items, jambId) : [];
+  const listedAs = useListedSchoolIds(rows.map((row) => row.schoolId), schools);
   if (!list || !jambId) return null;
   if (list.items === undefined) {
     return list.failed ? (
@@ -158,7 +161,6 @@ export function ConsideringList({ programmeId, schools, nameOf, onOpen }: {
       </View>
     ) : null;
   }
-  const rows = consideredFor(list.items, jambId);
   const note = list.message?.id.startsWith(consideringId(jambId, "")) ? list.message.text : null;
   if (!rows.length) return note ? <Text accessibilityLiveRegion="polite" style={[styles.meta, { color: colors.textRole.secondary }]}>{note}</Text> : null;
   return (
@@ -166,7 +168,7 @@ export function ConsideringList({ programmeId, schools, nameOf, onOpen }: {
       <SectionLabel>{`Universities I am considering (${rows.length})`}</SectionLabel>
       <Text style={[styles.body, { color: colors.textRole.secondary }]}>This is not a final choice. Keep as many as you like, or remove them all.</Text>
       {rows.map(({ item, schoolId }) => {
-        const school = schools.find((entry) => entry.schoolId === schoolId);
+        const school = schools.find((entry) => entry.schoolId === listedAs(schoolId));
         const name = school ? nameOf(school) : item.label || "A university";
         return (
           <View key={item.id} style={[styles.row, { borderColor: colors.borderRole.subtle, backgroundColor: colors.surface.raised }]}>

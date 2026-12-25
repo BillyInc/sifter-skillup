@@ -59,6 +59,7 @@ from earlier_sign_ins import can_end_sessions, ending_update, forget_devices
 from database import db
 from logger import log
 from models import ResponseModel
+from routes.student_pipeline_routes import _same_university
 from services.organisation_status import REGISTRATION_NOT_CHECKED, status_is_open
 from university_names import SECOND_SPELLINGS, full_name, listed_ids, main_name, typed_row, unlisted_message
 
@@ -1148,10 +1149,11 @@ def _institution_programme_ids(school_id: Optional[str]) -> Optional[list]:
         return None
     try:
         svc = _svc()
+        # The courses of every row of the university, as in the national reach index.
         sp = (
             svc.table("school_programmes")
             .select("jamb_programme_id")
-            .eq("school_id", school_id)
+            .in_("school_id", _same_university(svc).row_ids(school_id))
             .limit(2000)
             .execute()
         )
@@ -3349,9 +3351,11 @@ async def get_programme_skill_coverage(
             org_id = _resolve_org(current_user)
             offering_rows = (svc.table("school_programmes")
                 .select("id, jamb_programme_id")
-                .eq("school_id", org_id)
+                .in_("school_id", _same_university(svc).row_ids(org_id))
                 .order("jamb_programme_id")
                 .limit(2000).execute().data) or [] if org_id else []
+            # A course that two rows of the university hold is one course.
+            offering_rows = list({row.get("jamb_programme_id"): row for row in offering_rows}.values())
             jamb_ids = list(dict.fromkeys(
                 str(row.get("jamb_programme_id"))
                 for row in offering_rows

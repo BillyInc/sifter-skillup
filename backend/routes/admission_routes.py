@@ -11,77 +11,109 @@ from database import db
 from logger import log
 from models import ResponseModel, JambFloorOut, ProgrammeSchoolCutoffOut, SchoolAggregateFormulaOut, CourseCompetitivenessOut, AdmissionSnapshotVersionOut, AdmissionInsightOut
 from reference_cache import REFERENCE_TTL_SECONDS, SEARCH_TTL_SECONDS, get_json, set_json
-from university_names import OWN_COURSES, full_name, listed_ids
+from university_names import SHORT_NAMES, before_town, full_name, listed_ids, search_key
 
 _SCHEMA = "skillup_dev"
 router = APIRouter(prefix="/api/admission", tags=["admission"])
 
-# Short names people type, with the start of the full name they mean. The full name of a
-# stored code comes from the approved list in university_names.py.
-UNIVERSITY_DISPLAY_NAMES = {
-    "unilag": "University of Lagos",
-    "lagos": "University of Lagos",
-    "lasu": "Lagos State University",
-    "ui": "University of Ibadan",
-    "abu": "Ahmadu Bello University",
-    "unn": "University of Nigeria, Nsukka",
-    "oau": "Obafemi Awolowo University",
-    "uniben": "University of Benin",
-    "uniport": "University of Port Harcourt",
-    "unical": "University of Calabar",
-    "unilorin": "University of Ilorin",
-    "unijos": "University of Jos",
-    "futo": "Federal University of Technology, Owerri",
-    "futa": "Federal University of Technology, Akure",
-    "abuad": "Afe Babalola University",
-    "covenant": "Covenant University",
-}
+_LONG_WORDS = {"uni": "university", "univ": "university", "fed": "federal"}
 
 
-def _university_display_name(value: str) -> str:
-    """The full name of a stored university name or a known short name."""
-    raw = (value or "").strip()
-    shown = full_name({"name": raw, "institution_type": "university"})
-    return shown if shown != raw else UNIVERSITY_DISPLAY_NAMES.get(raw.lower(), raw)
+def _university_name(row: dict) -> str:
+    return full_name({"name": row["name"], "institution_type": "university"})
 
 
-def _search_key(value: str) -> str:
-    return re.sub(r"[^a-z0-9]", "", (value or "").lower())
+def _typed_keys(query: str) -> list[str]:
+    """The search as typed, and with "uni", "univ" and "fed" written out: "univ of lagos"."""
+    words = re.findall(r"[a-z0-9]+", (query or "").lower().replace("'", ""))
+    written_out = [_LONG_WORDS.get(word, word) for word in words] if len(words) > 1 else words
+    return list(dict.fromkeys(key for key in (search_key(query), "".join(written_out)) if key))
+
+
+def _word_starts(shown: str) -> list[str]:
+    """What is left of a name from each of its words on, without spaces."""
+    words = re.findall(r"[a-z0-9]+", shown.lower().replace("'", ""))
+    return ["".join(words[start:]) for start in range(len(words))]
 
 
 def _university_search_rank(query: str, stored: str) -> Optional[int]:
     """How well a search fits a university, 0 for best, or None when it does not.
 
-    The code, the short name and the full name all count: LAGOS, "unilag" and
-    "University of Lagos" are one school.
+    The code, the well-known short name and the full name all count: LAGOS, "unilag" and
+    "University of Lagos" are one school. The name without its town is nearly as good:
+    "Lagos State University" is the one in Ojo, not its University of Education.
     """
-    q = _search_key(query)
-    if not q:
+    keys = _typed_keys(query)
+    if not keys:
+        return None if (query or "").strip() else 0
+    shown = _university_name({"name": stored})
+    ranks = [rank for q in keys if (rank := _key_rank(q, stored, shown)) is not None]
+    return min(ranks) if ranks else None
+
+
+def _key_rank(q: str, stored: str, shown: str) -> Optional[int]:
+    names = [search_key(stored), search_key(shown)]
+    if q in names:
         return 0
-    shown = _university_display_name(stored)
-    keys = [_search_key(stored), _search_key(shown)]
-    short = UNIVERSITY_DISPLAY_NAMES.get(q)
-    if q in keys:
-        return 0
-    if (short and shown.startswith(short)) or any(key.startswith(q) for key in keys):
+    if q == search_key(before_town(shown)) or SHORT_NAMES.get(q) == shown:
         return 1
-    words = re.findall(r"[a-z0-9]+", shown.lower().replace("'", ""))
-    # "unimaid" and "uniuyo": "uni" and the start of the place.
-    if len(q) > 5 and q.startswith("uni") and words[:2] == ["university", "of"] and any(
-        word.startswith(q[3:]) for word in words[2:]
-    ):
-        return 1
-    if any("".join(words[start:]).startswith(q) for start in range(len(words))):
+    starts = _word_starts(shown)
+    # "uniuyo": "uni" and the start of the place.
+    of_place = len(q) > 5 and q.startswith("uni") and shown.startswith("University of ")
+    if any(name.startswith(q) for name in names) or (of_place and any(rest.startswith(q[3:]) for rest in starts[2:])):
         return 2
-    return 3 if any(q in key for key in keys) else None
+    if any(rest.startswith(q) for rest in starts):
+        return 3
+    if q in names[0] or q in search_key(before_town(shown)):
+        return 4
+    # Last, a name that only has it in its town or in the university it works with.
+    return 5 if q in names[1] else None
 
 
-def _university_options(rows: list[dict], query: str) -> list[dict]:
+def _typing_mistakes(typed: str, name: str, most: int) -> int:
+    """Letters missing, added, wrong or swapped between two names; ``most + 1`` for more than ``most``."""
+    if abs(len(typed) - len(name)) > most:
+        return most + 1
+    before, last = [], list(range(len(name) + 1))
+    for i, letter in enumerate(typed, 1):
+        row = [i] + [most + 1] * len(name)
+        for j in range(max(1, i - most), min(len(name), i + most) + 1):
+            row[j] = min(last[j] + 1, row[j - 1] + 1, last[j - 1] + (letter != name[j - 1]))
+            if i > 1 and j > 1 and letter == name[j - 2] and typed[i - 2] == name[j - 1]:
+                row[j] = min(row[j], before[j - 2] + 1)
+        if min(row) > most:
+            return most + 1
+        before, last = last, row
+    return min(last[-1], most + 1)
+
+
+def _mistyped_rank(query: str, stored: str) -> Optional[tuple[int, int]]:
+    """(mistakes, how much of the name was typed) for a search with a small typing mistake, or None.
+
+    One mistake in 5 to 7 letters, two in a longer search. Shorter searches are codes, where
+    one other letter is another school.
+    """
+    shown = _university_name({"name": stored})
+    whole = [search_key(stored), search_key(shown), search_key(before_town(shown))]
+    whole += [short for short, name in SHORT_NAMES.items() if name == shown]
+    found = []
+    for q in _typed_keys(query):
+        most = 0 if len(q) < 5 else 1 if len(q) < 8 else 2
+        if not most:
+            continue
+        for kind, names in enumerate((whole, whole[1:2], _word_starts(shown)[1:])):
+            for name in names:
+                # Of a name still being typed only the first letters can be compared.
+                ends = [len(name)] if kind == 0 else range(len(q) - 1, min(len(name), len(q) + 1) + 1)
+                found += [(mistakes, kind) for end in ends if (mistakes := _typing_mistakes(q, name[:end], most)) <= most]
+    return min(found) if found else None
+
+
+def _university_options(rows: list[dict], query: str, *, mistakes: bool = True) -> list[dict]:
     """The universities a search offers, best first, each with the name to show.
 
-    Rows that are not schools are left out. A second spelling is found through its main
-    school. It has its own line, right under it, only while it has courses that the
-    main school's row does not, and then its name says which.
+    Rows that are not schools are left out, and a second spelling is found through its main
+    school. Only when nothing fits is a small typing mistake looked for.
     """
     stands_for = listed_ids(rows)
     groups: dict[str, list[dict]] = {}
@@ -89,21 +121,16 @@ def _university_options(rows: list[dict], query: str) -> list[dict]:
         main = stands_for[str(row["id"])]
         if main:
             groups.setdefault(main, []).append(row)
-    found = []
-    for main, members in groups.items():
-        ranks = [rank for row in members if (rank := _university_search_rank(query, row["name"])) is not None]
-        if ranks:
-            members.sort(key=lambda row: (str(row["id"]) != main, row["name"]))
-            found.append((min(ranks), _university_display_name(members[0]["name"]).lower(), main, members))
-    options = []
-    for _rank, _name, main, members in sorted(found, key=lambda item: item[:3]):
-        for row in members:
-            shown = _university_display_name(row["name"])
-            if str(row["id"]) == main:
-                options.append({**row, "name": shown})
-            elif row["name"] in OWN_COURSES:
-                options.append({**row, "name": f"{shown} (second course list: {OWN_COURSES[row['name']]})"})
-    return options
+    for rank_of in (_university_search_rank, _mistyped_rank) if mistakes else (_university_search_rank,):
+        found = []
+        for main, members in groups.items():
+            ranks = [rank for row in members if (rank := rank_of(query, row["name"])) is not None]
+            if ranks:
+                row = next(member for member in members if str(member["id"]) == main)
+                found.append((min(ranks), _university_name(row).lower(), main, row))
+        if found:
+            return [{**row, "name": _university_name(row)} for *_order, row in sorted(found, key=lambda item: item[:3])]
+    return []
 
 
 def _coming_soon(notice: Optional[str] = None) -> dict:
@@ -369,6 +396,17 @@ async def jamb_admission_insight(jamb_name: str):
 
 # ── 7. School / programme search (onboarding pickers) ─────────
 
+def _university_registry(svc) -> list[dict]:
+    registry_key = "admission:university-registry:v6"
+    registry = get_json(registry_key)
+    if not isinstance(registry, list):
+        registry = svc.table("schools").select("id, name, institution_type").eq(
+            "institution_type", "university"
+        ).order("name").limit(1200).execute().data or []
+        set_json(registry_key, registry, REFERENCE_TTL_SECONDS)
+    return registry
+
+
 @router.get("/schools", response_model=ResponseModel)
 async def search_schools(
     q: Optional[str] = Query(None),
@@ -385,7 +423,7 @@ async def search_schools(
         svc = db.get_service_client().schema(_SCHEMA)
         selected_type = institution_type or "university"
         query_text = (q or "").strip().lower()
-        result_key = f"admission:schools:v6:{selected_type}:{query_text}:{min(limit, 50)}"
+        result_key = f"admission:schools:v7:{selected_type}:{query_text}:{min(limit, 50)}"
         cached_items = get_json(result_key)
         if isinstance(cached_items, list) and cached_items:
             return ResponseModel(data=_real(cached_items))
@@ -402,13 +440,7 @@ async def search_schools(
             rows = (
                 query.ilike("name", f"%{q}%").order("name").limit(min(limit, 50)).execute().data or []
             ) if q else []
-            registry_key = "admission:university-registry:v6"
-            registry = get_json(registry_key)
-            if not isinstance(registry, list):
-                registry = svc.table("schools").select("id, name, institution_type").eq(
-                    "institution_type", selected_type
-                ).order("name").limit(1200).execute().data or []
-                set_json(registry_key, registry, REFERENCE_TTL_SECONDS)
+            registry = _university_registry(svc)
             # Merge both, so a place query such as `lagos` can return LASU and
             # UNILAG, and a school added since the registry was read is found.
             merged = {str(row["id"]): row for row in [*rows, *registry] if row.get("id") and row.get("name")}
