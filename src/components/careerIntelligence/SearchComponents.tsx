@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef } from "react";
 import {
   ActivityIndicator,
+  Keyboard,
   Platform,
   Pressable,
   ScrollView,
@@ -587,6 +588,21 @@ export function SearchOverlay({
   // An on-screen keyboard covers the lower part of the page: stay above it.
   const aboveKeyboard = useVisibleWindow(openOnWeb && isSmallWeb);
 
+  // A browser also reports a scroll when the results get shorter under the
+  // reader, as they do while a search is typed. Only a scroll the reader made
+  // since last using the field may close the keyboard; native does this itself.
+  const readerScrolls = useRef(false);
+  const fieldInUse = () => { readerScrolls.current = false; };
+  const resultsInUse = () => { readerScrolls.current = true; };
+  const closeKeyboardOnScroll = Platform.OS === "web"
+    ? {
+        onPointerDown: resultsInUse,
+        onWheel: resultsInUse,
+        onScroll: () => { if (readerScrolls.current) Keyboard.dismiss(); },
+        scrollEventThrottle: 16,
+      }
+    : { keyboardDismissMode: "on-drag" as const };
+
   if (!visible) return null;
 
   const choices = (
@@ -647,7 +663,8 @@ export function SearchOverlay({
           <SearchBar
             ref={inputRef}
             value={value}
-            onChangeText={onChangeText}
+            onChangeText={(text) => { fieldInUse(); onChangeText(text); }}
+            onFocus={fieldInUse}
             onKeyPress={openOnWeb ? passKeyToDocument : undefined}
             placeholder={`Search programmes, ${universitiesHidden ? "" : "universities, "}domains, roles or skills…`}
             loading={loading}
@@ -674,7 +691,7 @@ export function SearchOverlay({
       <ScrollView
         style={styles.overlayBody}
         keyboardShouldPersistTaps="handled"
-        keyboardDismissMode="on-drag"
+        {...closeKeyboardOnScroll}
       >
         {/* Above an on-screen keyboard there is no room for both. */}
         {isSmallWeb ? choices : null}

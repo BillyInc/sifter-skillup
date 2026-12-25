@@ -1,5 +1,6 @@
 /** My World on a connection that hangs: each part shows as soon as it is known, and can be corrected later. */
 import React from "react";
+import { Modal } from "react-native";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { ThemeProvider } from "@/theme";
 import type { DataState, SavedItem } from "@/types/career";
@@ -104,6 +105,16 @@ describe("an edited note", () => {
     mockUpdateNote.mockResolvedValueOnce({ status: "real", data: null });
     await act(async () => { fireEvent.press(screen.getByLabelText("Save note")); });
     expect(mockUpdateNote).toHaveBeenLastCalledWith("n1", "After", "Ideas");
+    expect(screen.queryByDisplayValue("After")).toBeNull();
+  });
+
+  it("is not closed by Escape or the device's Back button until the save is answered", async () => {
+    const askToClose = () => act(() => { screen.UNSAFE_getAllByType(Modal).filter((m) => m.props.visible).forEach((m) => m.props.onRequestClose()); });
+    await editTo("After");
+    askToClose();
+    expect(screen.getByDisplayValue("After")).toBeTruthy();
+    await act(async () => answer({ status: "coming_soon", data: null }));
+    askToClose();
     expect(screen.queryByDisplayValue("After")).toBeNull();
   });
 
