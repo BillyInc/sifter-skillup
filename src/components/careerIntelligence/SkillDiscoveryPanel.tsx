@@ -389,7 +389,7 @@ function SkillResults({
       {hasTerms && paths.length ? (
         <View style={styles.resultSection}>
           <SectionLabel>ROUTES THESE SKILLS COULD CONNECT TO</SectionLabel>
-           <Text style={[styles.help, { color: colors.textRole.muted }]}>A route shows how your selected skills could connect to a domain, then to a subgroup and role. Entry-level routes are placed first.</Text>
+           <Text style={[styles.help, { color: colors.textRole.muted }]}>A route shows how your selected skills could connect to a domain, then to a subgroup and role. The closest matches to your skills are placed first.</Text>
           <View style={styles.pathList}>
             {visiblePaths.map((path, index) => (
               <View key={`${path.domainId}-${path.roleKey ?? path.subgroupId ?? index}`} style={{ gap: Spacing.xs }}>
@@ -461,7 +461,7 @@ function SkillResults({
       ) : null}
 
       {data.roles.length ? (
-        <View style={styles.resultSection}><SectionLabel>ROLES</SectionLabel><Text style={[styles.help, { color: colors.textRole.muted }]}>Roles are shown after the domain route. Entry-level roles are prioritized so the next step remains realistic.</Text>{visibleRoles.map((item) => <View key={item.key ?? item.name} style={[styles.entityRow, isMobile && styles.entityRowStacked, { borderBottomColor: colors.borderRole.subtle }]}><TouchableOpacity onPress={() => item.key && onOpenRole(item.key)} accessibilityRole="button" style={[styles.entityRowOpen, !isMobile && styles.entityRowOpenWide]}><View style={{ flex: 1, gap: 2 }}><Text style={{ color: colors.textRole.primary, fontWeight: "800" }}>{item.name ?? "Unnamed role"}</Text><Text style={[styles.help, { color: colors.textRole.muted }]}>{item.domainName ?? "Domain route"}{item.tier ? ` · ${item.tier}` : ""}</Text>{item.gaps.length ? <Text style={[styles.help, { color: colors.textRole.muted }]}>Essential gaps: {item.gaps.slice(0, 2).join(", ")}</Text> : null}</View><MatchMeta label={item.matchLabel} color={colors.accentRole.action} /></TouchableOpacity>{canSave && item.key ? <SaveButton entityType="role" entityId={item.key} label={item.name ?? undefined} /> : null}</View>)}</View>
+        <View style={styles.resultSection}><SectionLabel>ROLES</SectionLabel><Text style={[styles.help, { color: colors.textRole.muted }]}>Roles are shown after the domain route, with the closest matches to your skills first.</Text>{visibleRoles.map((item) => <View key={item.key ?? item.name} style={[styles.entityRow, isMobile && styles.entityRowStacked, { borderBottomColor: colors.borderRole.subtle }]}><TouchableOpacity onPress={() => item.key && onOpenRole(item.key)} accessibilityRole="button" style={[styles.entityRowOpen, !isMobile && styles.entityRowOpenWide]}><View style={{ flex: 1, gap: 2 }}><Text style={{ color: colors.textRole.primary, fontWeight: "800" }}>{item.name ?? "Unnamed role"}</Text><Text style={[styles.help, { color: colors.textRole.muted }]}>{item.domainName ?? "Domain route"}{item.tier ? ` · ${item.tier}` : ""}</Text>{item.gaps.length ? <Text style={[styles.help, { color: colors.textRole.muted }]}>Essential gaps: {item.gaps.slice(0, 2).join(", ")}</Text> : null}</View><MatchMeta label={item.matchLabel} color={colors.accentRole.action} /></TouchableOpacity>{canSave && item.key ? <SaveButton entityType="role" entityId={item.key} label={item.name ?? undefined} /> : null}</View>)}</View>
       ) : null}
 
       {competencies.length ? (
