@@ -33,6 +33,8 @@ def _holds(row: dict, column: str, rule: str) -> bool:
         return False
     if operator in ("eq", "neq"):
         return (str(value) == wanted) == (operator == "eq")
+    if operator == "gt":
+        return str(value) > wanted
     if operator == "in":
         return str(value) in [w.strip('"') for w in wanted.strip("()").split(",")]
     assert operator == "ilike", rule

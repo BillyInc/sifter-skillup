@@ -229,17 +229,20 @@ def _paged_rows(query_factory, *, page_size: int = 1000) -> list[dict]:
     like the complete catalogue, so the matcher uses this bounded paginator.
     Pages continue until the server returns a short page. There is no product
     row cap: a valid later-page graph item must remain discoverable.
+
+    Each page is its own request, and without a unique order the database may
+    skip or repeat rows between pages. So pages follow ``id``, the primary key
+    of every table read here, and each starts after the last id already read:
+    asking for an offset instead makes the database sort all the rows again for
+    every page. The select must name ``id``, and must not set its own order.
     """
     rows: list[dict] = []
-    offset = 0
     while True:
-        end = offset + page_size - 1
-        batch = query_factory(offset, end).range(offset, end).execute().data or []
+        query = query_factory(len(rows), len(rows) + page_size - 1).order("id").limit(page_size)
+        batch = (query.gt("id", rows[-1]["id"]) if rows else query).execute().data or []
         rows.extend(batch)
         if len(batch) < page_size:
-            break
-        offset += page_size
-    return rows
+            return rows
 
 
 def _published_elite_entity_ids(entity_level: str) -> set[str]:
@@ -4374,7 +4377,7 @@ async def discover_by_skills(
             "id, domain_id, label, cluster_skills, skill_sources"
         ))
         tool_select = (
-            "domain_id, subgroup_id, scope, tool_name, tool_group, element_name, "
+            "id, domain_id, subgroup_id, scope, tool_name, tool_group, element_name, "
             "guidance_owner, source_provenance, data_state"
         )
         # Whole rows, as the domain page and the search read them: the review
@@ -4484,7 +4487,7 @@ async def discover_by_skills(
             domains = []
 
         context_select = (
-            "context_level, context_key, domain_key, item_type, item_key, name, "
+            "id, context_level, context_key, domain_key, item_type, item_key, name, "
             "plain_meaning, contextual_use, expected_output, priority, priority_reason, "
             "source_references, source_locators, geographic_scope, guidance_owner, data_state, "
             "claim_review_state, claim_evidence, link_state, link_url, link_title, "
