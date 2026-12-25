@@ -796,5 +796,20 @@
     "file": "src/screens/careerIntelligence/ProgrammeCompareScreen.tsx",
     "contains": "onRetry={() => void readOneAgain(item.id)}",
     "why": "a compared programme that could not be read can be tried again"
+  },
+  {
+    "file": "backend/routes/career_routes.py",
+    "contains": "\"transferable_evidence, mapping_source, source_review_required, review_required, source_provenance\"",
+    "why": "career areas are read by the columns the evidence table really has"
+  },
+  {
+    "file": "backend/routes/career_routes.py",
+    "contains": "if _is_sociology_programme(programme) and len(sociology_code_matches) >= 10:",
+    "why": "only Sociology shows the Sociology themes"
+  },
+  {
+    "file": "backend/tests/test_career_route_columns.py",
+    "contains": "def test_student_career_routes_read_only_what_the_migrations_create",
+    "why": "a route that names a column no migration creates fails a test"
   }
 ]
