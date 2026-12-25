@@ -11,6 +11,7 @@
  * `coming_soon`. No mock rows are returned here by design.
  */
 import { startingPointBody } from "./professionalStack";
+import { withPlainProgrammeNames } from "./programmeName";
 import { HELD_ON_DEVICE, REMOVED_ON_DEVICE, SAVED_ON_DEVICE } from "./heldOnDevice";
 import {
   type DataState,
@@ -147,7 +148,7 @@ async function liveRead<T>(path: string, failure: string): Promise<DataState<T>>
   try {
     const result = await request<DataState<T>>(path);
     const failed = result.status === "coming_soon" && /temporarily unavailable/i.test(result.meta?.notice ?? "");
-    return failed ? error<T>(failure) : result;
+    return failed ? error<T>(failure) : withPlainProgrammeNames(result);
   } catch {
     return error<T>(failure);
   }
@@ -157,7 +158,11 @@ const NOTES_READ_FAILED = "We could not load your notes. Check your connection a
 
 const inFlight = new Map<string, Promise<DataState<unknown>>>();
 
-async function readThrough<T>(
+/** Reference data, with programme names as people read them. Copies kept from before are covered too. */
+const readThrough = async <T>(...ask: Parameters<typeof readReference<T>>): Promise<DataState<T>> =>
+  withPlainProgrammeNames(await readReference<T>(...ask));
+
+async function readReference<T>(
   key: string,
   fetcher: () => Promise<DataState<T>>,
   unavailableMessage: string,

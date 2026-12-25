@@ -1,6 +1,7 @@
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
 import type { CareerLearningResource } from "@/types/career";
+import { resourceTitle } from "@/lib/resourceTitle";
 import type { SaveWord } from "@/lib/savedItems";
 import { FontSize, Radius, Spacing, useTheme } from "@/theme";
 import { isStudentResource } from "./resourceLinks";
@@ -32,27 +33,35 @@ export function CompactResourceRow({ resource, contextLevel, onSave, saveText = 
   const [savePlacement, setSavePlacement] = React.useState<"measure" | "inline" | "below">("measure");
   if (!resource.url || !isStudentResource(resource, contextLevel)) return null;
   const kind = resourceKind(resource);
-  const title = resource.targetName || resource.provider;
+  const title = resourceTitle(resource);
   // The long word would take the title's room.
   const saveFitsInline = Boolean(onSave && savePlacement === "inline" && saveText !== "Only on this device");
+  // Beside the type and the button there is no room to read it: the title gets the first line.
+  const titleOnTop = savePlacement === "below";
   const saveLabel = saveText === "Save" ? `Save ${title}` : `${title} ${saveText.toLowerCase()}`;
   const access = resource.accessType === "free" ? "Free to access"
     : resource.accessType === "paid" ? "Paid; check provider" : "Check current details";
+  const kindChip = (
+    <View key="kind" style={[styles.chip, { backgroundColor: colors.surface.raised, borderColor: colors.borderRole.subtle }]}>
+      <Text style={[styles.chipText, { color: colors.textRole.secondary }]}>{kind}</Text>
+    </View>
+  );
+  const titleText = (
+    <Text
+      key="title"
+      accessibilityLabel={title}
+      numberOfLines={titleOnTop ? undefined : 1}
+      onLayout={(event) => {
+        if (!onSave || savePlacement !== "measure") return;
+        setSavePlacement(event.nativeEvent.layout.width >= MIN_INLINE_TITLE_WIDTH + SAVE_WIDTH ? "inline" : "below");
+      }}
+      style={[styles.title, titleOnTop ? styles.titleOnTop : null, { color: colors.textRole.primary, minWidth: saveFitsInline ? MIN_INLINE_TITLE_WIDTH : 20 }]}
+    >{title}</Text>
+  );
   return (
     <View testID="compact-resource-row-container" style={styles.container}>
-      <View testID="compact-resource-row-line" style={[styles.row, { borderColor: colors.borderRole.subtle, backgroundColor: colors.surface.subtle }]}>
-        <View style={[styles.chip, { backgroundColor: colors.surface.raised, borderColor: colors.borderRole.subtle }]}>
-          <Text style={[styles.chipText, { color: colors.textRole.secondary }]}>{kind}</Text>
-        </View>
-        <Text
-          accessibilityLabel={title}
-          numberOfLines={1}
-          onLayout={(event) => {
-            if (!onSave || savePlacement !== "measure") return;
-            setSavePlacement(event.nativeEvent.layout.width >= MIN_INLINE_TITLE_WIDTH + SAVE_WIDTH ? "inline" : "below");
-          }}
-          style={[styles.title, { color: colors.textRole.primary, minWidth: saveFitsInline ? MIN_INLINE_TITLE_WIDTH : 20 }]}
-        >{title}</Text>
+      <View testID="compact-resource-row-line" style={[styles.row, titleOnTop ? styles.rowWithTitleOnTop : null, { borderColor: colors.borderRole.subtle, backgroundColor: colors.surface.subtle }]}>
+        {titleOnTop ? [titleText, kindChip] : [kindChip, titleText]}
         <ExternalLinkGuard
           url={resource.url}
           label="Open"
@@ -80,6 +89,8 @@ const styles = StyleSheet.create({
   chip: { minHeight: 22, justifyContent: "center", paddingHorizontal: 8, borderWidth: 1, borderRadius: Radius.full },
   chipText: { fontSize: 12, lineHeight: 16, fontWeight: "600" },
   title: { flex: 1, minWidth: 20, fontSize: 14, lineHeight: 18 },
+  rowWithTitleOnTop: { flexWrap: "wrap", justifyContent: "space-between" },
+  titleOnTop: { flexGrow: 1, flexShrink: 0, flexBasis: "100%", fontWeight: "600" },
   openButton: { minWidth: 44, minHeight: 44, justifyContent: "center", alignItems: "center", paddingHorizontal: 16, borderWidth: 1, borderRadius: Radius.md },
   openButtonText: { fontSize: 16, lineHeight: 20, fontWeight: "600" },
 });

@@ -286,11 +286,11 @@ export default function AdminExplorePage({
 }
 
 function Door({ icon, title, body, onPress, colors }: { icon: keyof typeof Feather.glyphMap; title: string; body: string; onPress: () => void; colors: ReturnType<typeof useTheme>["colors"] }) {
-  return <TouchableOpacity onPress={onPress} activeOpacity={0.82} style={[styles.door, { backgroundColor: colors.surface.raised, borderColor: colors.borderRole.subtle }]}><View style={[styles.iconBox, { backgroundColor: colors.surface.subtle }]}><Feather name={icon} size={18} color={colors.accentRole.action} /></View><Text style={[styles.doorTitle, CompassFonts.bodySemibold, { color: colors.textRole.primary }]}>{title}</Text><Text style={[styles.doorBody, { color: colors.textRole.secondary }]}>{body}</Text><Text style={[styles.link, { color: colors.accentRole.action }]}>Open index →</Text></TouchableOpacity>;
+  return <TouchableOpacity accessibilityRole="button" onPress={onPress} activeOpacity={0.82} style={[styles.door, { backgroundColor: colors.surface.raised, borderColor: colors.borderRole.subtle }]}><View style={[styles.iconBox, { backgroundColor: colors.surface.subtle }]}><Feather name={icon} size={18} color={colors.accentRole.action} /></View><Text style={[styles.doorTitle, CompassFonts.bodySemibold, { color: colors.textRole.primary }]}>{title}</Text><Text style={[styles.doorBody, { color: colors.textRole.secondary }]}>{body}</Text><Text style={[styles.link, { color: colors.accentRole.action }]}>Open index →</Text></TouchableOpacity>;
 }
 
 function QuickLink({ icon, title, body, onPress, colors }: { icon: keyof typeof Feather.glyphMap; title: string; body: string; onPress: () => void; colors: ReturnType<typeof useTheme>["colors"] }) {
-  return <TouchableOpacity onPress={onPress} activeOpacity={0.82} style={[styles.quick, { borderColor: colors.borderRole.subtle }]}><Feather name={icon} size={18} color={colors.accentRole.action} /><View style={{ flex: 1 }}><Text style={[styles.doorTitle, CompassFonts.bodySemibold, { color: colors.textRole.primary }]}>{title}</Text><Text style={[styles.doorBody, { color: colors.textRole.secondary }]}>{body}</Text></View></TouchableOpacity>;
+  return <TouchableOpacity accessibilityRole="button" onPress={onPress} activeOpacity={0.82} style={[styles.quick, { borderColor: colors.borderRole.subtle }]}><Feather name={icon} size={18} color={colors.accentRole.action} /><View style={{ flex: 1 }}><Text style={[styles.doorTitle, CompassFonts.bodySemibold, { color: colors.textRole.primary }]}>{title}</Text><Text style={[styles.doorBody, { color: colors.textRole.secondary }]}>{body}</Text></View></TouchableOpacity>;
 }
 
 const styles = StyleSheet.create({

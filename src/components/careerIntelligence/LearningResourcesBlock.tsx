@@ -10,6 +10,7 @@ import { isStudentResource } from "./resourceLinks";
 import { LearningResourceBadge } from "./LearningResourceBadge";
 import { sortLearningResources } from "./learningResourcePresentation";
 import { CompactResourceRow } from "./CompactResourceRow";
+import { placeInResource, resourceTitle } from "@/lib/resourceTitle";
 
 export interface LearningResourcesBlockProps {
   resources?: CareerLearningResource[];
@@ -73,10 +74,6 @@ function accessLabel(resource: CareerLearningResource): string {
   if (resource.accessType === "paid") return "Paid; check provider";
   if (resource.accessType === "mixed") return "Free and paid options";
   return "Check current details";
-}
-
-function resourceTitle(resource: CareerLearningResource): string {
-  return resource.targetName || resource.provider;
 }
 
 function openLabel(resource: CareerLearningResource): string {
@@ -211,8 +208,8 @@ export function LearningResourcesBlock({
                 <LearningResourceBadge resource={resource} />
                 <Text style={[styles.meta, { color: colors.textRole.muted }]}>{resource.provider} · {accessLabel(resource)}</Text>
               </View>
-              {typeof resource.sourceProvenance?.locator === "string" ? (
-                <Text style={[styles.description, { color: colors.textRole.secondary }]}>Where to start: {resource.sourceProvenance.locator}</Text>
+              {placeInResource(resource.sourceProvenance?.locator) ? (
+                <Text style={[styles.description, { color: colors.textRole.secondary }]}>Where to start: {placeInResource(resource.sourceProvenance?.locator)}</Text>
               ) : null}
               {resource.description ? (
                 <Text style={[styles.description, { color: colors.textRole.secondary }]} numberOfLines={3}>Why this resource is here: {resource.description}</Text>
@@ -262,8 +259,8 @@ export function LearningResourcesBlock({
                 <Text style={[styles.meta, { color: colors.textRole.muted }]}>
                   {resourceKind(resource)} · {resource.provider} · {accessLabel(resource)}
                 </Text>
-                {typeof resource.sourceProvenance?.locator === "string" ? (
-                  <Text style={[styles.description, { color: colors.textRole.secondary }]}>Where to start: {resource.sourceProvenance.locator}</Text>
+                {placeInResource(resource.sourceProvenance?.locator) ? (
+                  <Text style={[styles.description, { color: colors.textRole.secondary }]}>Where to start: {placeInResource(resource.sourceProvenance?.locator)}</Text>
                 ) : null}
                 {resource.description ? (
                   <Text style={[styles.description, { color: colors.textRole.secondary }]} numberOfLines={3}>

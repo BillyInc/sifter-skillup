@@ -41,6 +41,7 @@ import { GraduateSetupForm } from "@/components/onboarding/GraduateSetupForm";
 import { ProfessionalSetupForm } from "@/components/onboarding/ProfessionalSetupForm";
 import { JuniorSecondarySetupForm } from "@/components/onboarding/JuniorSecondarySetupForm";
 import { isJsUserType, sanitiseJuniorProfile } from "@/lib/juniorSecondary";
+import { a11yState } from "@/components/onboarding/a11y";
 import { OnboardingBackGuard } from "@/components/onboarding/OnboardingBackGuard";
 import { WorkspaceReturnButton } from "@/components/home/WorkspaceReturnCard";
 import { studentAccountApi } from "@/lib/provisioningData";
@@ -653,8 +654,15 @@ export default function OnboardingFlow({
               placeholderTextColor={colors.textRole.muted}
               style={[styles.schoolCodeInput, { color: colors.textRole.primary, borderColor: colors.borderRole.subtle, backgroundColor: colors.surface.base }]}
             />
-            <TouchableOpacity onPress={linkSchool} disabled={schoolCodeBusy} style={[styles.schoolCodeButton, { backgroundColor: colors.textRole.primary, opacity: schoolCodeBusy ? 0.6 : 1 }]}>
-              {schoolCodeBusy ? <ActivityIndicator color={colors.surface.inverse} /> : <Text style={{ color: colors.surface.inverse, fontWeight: "800" }}>Link</Text>}
+            <TouchableOpacity
+              onPress={linkSchool}
+              disabled={schoolCodeBusy}
+              accessibilityRole="button"
+              accessibilityLabel="Link school code"
+              {...a11yState({ disabled: schoolCodeBusy, busy: schoolCodeBusy })}
+              style={[styles.schoolCodeButton, { backgroundColor: colors.textRole.primary, opacity: schoolCodeBusy ? 0.6 : 1 }]}
+            >
+              {schoolCodeBusy ? <ActivityIndicator color={colors.surface.base} /> : <Text style={{ color: colors.surface.base, fontWeight: "800" }}>Link</Text>}
             </TouchableOpacity>
           </View>
           {schoolCodeMessage ? <Text style={[styles.schoolCodeHint, { color: colors.accentRole.success }]}>{schoolCodeMessage}</Text> : null}

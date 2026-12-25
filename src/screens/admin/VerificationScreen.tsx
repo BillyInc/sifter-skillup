@@ -36,6 +36,7 @@ import { CANNOT_REACH, isNetworkFailure } from "@/lib/networkFailure";
 import { getEducatorProfile, needsSecurityCode, typedOrganizationName } from "@/lib/educatorProfile";
 import { PROOF_ROLES } from "@/components/admin/ClosedOrganizationNotice";
 import { OrganizationProblem } from "@/components/admin/AdminOrganizationGate";
+import { a11yState } from "@/components/onboarding/a11y";
 import { useAuth } from "@/hooks/useAuth";
 import type { DataState } from "../../types/career";
 import type {
@@ -77,20 +78,21 @@ function tiersFor(profile: EducatorProfile | null) {
   const type = profile.organizationType;
   const role = profile?.role;
   const roleLabel = seatRoleLabel(role) || "organisation member";
+  const unproven = profile.verificationStatus === "verified" ? "" : " Proof has not yet been approved.";
   if (type === "university") {
     return [
-      { tier: "T1", title: "Claimed university", body: `The university workspace is linked for the ${roleLabel}. Proof has not yet been approved.` },
+      { tier: "T1", title: "Claimed university", body: `The university workspace is linked for the ${roleLabel}.${unproven}` },
       { tier: "T2", title: "Verified university workspace", body: "Verified university staff can use programme, curriculum and peer-intelligence tools within their role scope." },
     ];
   }
   if (type === "secondary_school") {
     return [
-      { tier: "T1", title: "Claimed secondary school", body: `The school workspace is linked for the ${roleLabel}. Proof has not yet been approved.` },
+      { tier: "T1", title: "Claimed secondary school", body: `The school workspace is linked for the ${roleLabel}.${unproven}` },
       { tier: "T2", title: "Verified school guidance workspace", body: "Verified school owners and staff unlock school-scoped guidance and session tools. Student records still require consent." },
     ];
   }
   return [
-    { tier: "T1", title: "Claimed tutorial provider", body: `The provider workspace is linked for the ${roleLabel}. Proof has not yet been approved.` },
+    { tier: "T1", title: "Claimed tutorial provider", body: `The provider workspace is linked for the ${roleLabel}.${unproven}` },
     { tier: "T2", title: "Verified provider guidance workspace", body: "Verified tutorial centres and JAMB cafés unlock provider guidance tools; they do not receive a school roster by default." },
   ];
 }
@@ -400,6 +402,8 @@ export function VerificationScreen() {
                 onPress={chooseProof}
                 activeOpacity={0.85}
                 disabled={uploading}
+                accessibilityRole="button"
+                {...a11yState({ disabled: uploading, busy: uploading })}
                 style={[
                   styles.cta,
                   {

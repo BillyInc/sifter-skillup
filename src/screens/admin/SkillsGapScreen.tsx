@@ -34,11 +34,13 @@ import type {
 import { AdminShell } from "./AdminShell";
 import { ComingSoonPanel } from "./ComingSoonPanel";
 import { AdminGuidanceEvidencePanel } from "@/components/admin/AdminGuidanceEvidencePanel";
+import { StepList } from "@/components/admin/StepList";
 import { ExternalLinkGuard } from "@/components/careerIntelligence/ExternalLinkGuard";
-import { normaliseAdminGuidanceEvidence, type AdminGuidanceEvidenceRecord } from "./adminGuidanceEvidence";
-import { programmeCoverageCsv } from "@/lib/programmeIntelligenceExport";
+import { canExposeToStudents, normaliseAdminGuidanceEvidence, type AdminGuidanceEvidenceRecord } from "./adminGuidanceEvidence";
+import { isSourceReview, programmeCoverageCsv } from "@/lib/programmeIntelligenceExport";
 import { hasItemSpecificExpectationEvidence, isConfirmedExpectationGap } from "./programmeEvidence";
 import { ADMIN_NAV_LABELS } from "@/lib/adminNav";
+import { JAMB_COURSES_MEANING } from "@/lib/programmeCounts";
 
 type MatchType = "direct" | "functional" | "adjacent" | string;
 
@@ -82,6 +84,8 @@ function audienceCopy(audience: AdminWorkspaceAudience): { eyebrow: string; titl
   };
 }
 
+const offeringName = (report: ProgrammeSkillCoverage) => report.jambProgrammeName ?? report.programmeName;
+
 function relationshipLabel(matchType: MatchType): string {
   if (matchType === "direct") return "Direct connection";
   if (matchType === "functional") return "Functional connection";
@@ -89,8 +93,23 @@ function relationshipLabel(matchType: MatchType): string {
   return "Mapped connection";
 }
 
-function isSourceReview(resource: ProgrammeResourceEvidence): boolean {
-  return resource.curriculumState === "source_review" || resource.marketState === "source_review";
+/** Long lists open a page at a time. */
+const REPORTS_AT_ONCE = 20;
+const ITEMS_AT_ONCE = 10;
+const GROUPS_AT_ONCE = 5;
+
+/** What a university, school or centre can use: programme records approved with their source. */
+function approvedProgrammeRecords(report: ProgrammeSkillCoverage): ProgrammeResourceEvidence[] {
+  const byName = new Map<string, ProgrammeResourceEvidence>();
+  for (const resource of [...(report.programmeEvidence ?? []), ...(report.programmeAbilities ?? [])]) {
+    const record = normaliseAdminGuidanceEvidence(resource as ProgrammeResourceEvidence & Record<string, unknown>, {
+      id: resource.name, name: resource.name, level: "programme", itemType: resource.kind,
+      programmeName: report.programmeName, contextName: report.programmeName,
+      sourceUrl: resource.url ?? null, sourceAccessedAt: resource.sourceAccessedAt ?? resource.observedAt ?? null,
+    });
+    if (!isSourceReview(resource) && canExposeToStudents(record).allowed) byName.set(`${resource.kind}|${resource.name}`, resource);
+  }
+  return [...byName.values()];
 }
 
 function evidenceRecordsForReport(report: ProgrammeSkillCoverage): AdminGuidanceEvidenceRecord[] {
@@ -193,7 +212,7 @@ function ResourceGroup({ title, resources }: { title: string; resources: Program
   return (
     <View style={styles.resourceGroup}>
       <Text style={[styles.groupLabel, CompassFonts.bodySemibold, { color: colors.textMuted }]}>{title}</Text>
-      <View>{resources.map((resource, index) => <ResourceRow key={`${resource.kind}-${resource.name}-${index}`} resource={resource} />)}</View>
+      <View><StepList items={resources} step={ITEMS_AT_ONCE} noun="items" render={(resource, index) => <ResourceRow key={`${resource.kind}-${resource.name}-${index}`} resource={resource} />} /></View>
     </View>
   );
 }
@@ -224,19 +243,20 @@ function ResourceGroupsByScope({
   }
   return (
     <View style={styles.resourceGroupStack}>
-      {[...groups.entries()].map(([scope, items]) => (
+      <StepList items={[...groups.entries()]} step={GROUPS_AT_ONCE} noun="groups" render={([scope, items]) => (
         <ResourceGroup key={`${title}-${scope}`} title={`${title} · ${scope}`} resources={items} />
-      ))}
+      )} />
     </View>
   );
 }
 
-function DomainCoverageCard({ domain, priority }: { domain: ProgrammeDomainSkillCoverage; priority: number }) {
+function DomainCoverageCard({ domain, priority, reviewer }: { domain: ProgrammeDomainSkillCoverage; priority: number; reviewer: boolean }) {
   const { colors } = useTheme();
   const [open, setOpen] = useState(false);
   const covered = domain.resources.filter((resource) => !isSourceReview(resource) && resource.state === "covered");
   const gapCandidates = domain.resources.filter(isConfirmedExpectationGap);
   const sourceReview = domain.resources.filter(isSourceReview);
+  const listed = reviewer ? domain.resources : domain.resources.filter((resource) => !isSourceReview(resource));
   const unconfirmed = domain.resources.filter((resource) => resource.state === "bridge" && !isSourceReview(resource) && !isConfirmedExpectationGap(resource));
   const expectationEvidence = domain.resources.filter(hasItemSpecificExpectationEvidence);
   const domainResources = domain.resources.filter((resource) => resource.source === "domain");
@@ -265,7 +285,8 @@ function DomainCoverageCard({ domain, priority }: { domain: ProgrammeDomainSkill
       <View style={styles.countRow}>
         <Text style={[styles.meta, { color: colors.textSoft }]}>Capabilities present in curriculum baseline: {covered.length}</Text>
         <Text style={[styles.meta, { color: colors.textSoft }]}>Verified learning gaps: {gapCandidates.length}</Text>
-        <Text style={[styles.meta, { color: colors.textSoft }]}>Skills {domain.resources.filter((r) => r.kind === "skill").length} · Competencies {domain.resources.filter((r) => r.kind === "competency").length} · Tools {domain.resources.filter((r) => r.kind === "tool").length} · Certifications {domain.resources.filter((r) => r.kind === "certification").length} · Source review {sourceReview.length}</Text>
+        <Text style={[styles.meta, { color: colors.textSoft }]}>Skills {listed.filter((r) => r.kind === "skill").length} · Competencies {listed.filter((r) => r.kind === "competency").length} · Tools {listed.filter((r) => r.kind === "tool").length} · Certifications {listed.filter((r) => r.kind === "certification").length}{reviewer ? ` · Source review ${sourceReview.length}` : ""}</Text>
+        {!reviewer && sourceReview.length ? <Text style={[styles.meta, { color: colors.textSoft }]}>{sourceReview.length} more {sourceReview.length === 1 ? "record is" : "records are"} still being checked and not listed yet.</Text> : null}
       </View>
 
       {open ? (
@@ -274,23 +295,23 @@ function DomainCoverageCard({ domain, priority }: { domain: ProgrammeDomainSkill
           <ResourceGroupsByScope title="Capabilities present in curriculum baseline" resources={domainResources} stateFilter="covered" />
           <ResourceGroupsByScope title="Verified learning gaps for curriculum review" resources={domainResources.filter(isConfirmedExpectationGap)} />
           <ResourceGroupsByScope title="Unconfirmed comparisons (not counted as gaps)" resources={domainResources.filter((resource) => resource.state === "bridge" && !isSourceReview(resource) && !isConfirmedExpectationGap(resource))} />
-          <ResourceGroupsByScope title="Source-review records (not counted as gaps)" resources={domainResources} stateFilter="source_review" />
+          {reviewer ? <ResourceGroupsByScope title="Source-review records (not counted as gaps)" resources={domainResources} stateFilter="source_review" /> : null}
           <ResourceGroupsByScope title="Subgroup capabilities present in curriculum baseline" resources={subgroupResources} stateFilter="covered" />
           <ResourceGroupsByScope title="Verified subgroup learning gaps" resources={subgroupResources.filter(isConfirmedExpectationGap)} />
           <ResourceGroupsByScope title="Unconfirmed subgroup comparisons (not gaps)" resources={subgroupResources.filter((resource) => resource.state === "bridge" && !isSourceReview(resource) && !isConfirmedExpectationGap(resource))} />
-          <ResourceGroupsByScope title="Subgroup source-review records" resources={subgroupResources} stateFilter="source_review" />
+          {reviewer ? <ResourceGroupsByScope title="Subgroup source-review records" resources={subgroupResources} stateFilter="source_review" /> : null}
           <ResourceGroupsByScope title="Role capabilities present in curriculum baseline" resources={roleResources} includeRole stateFilter="covered" />
           <ResourceGroupsByScope title="Verified role learning gaps" resources={roleResources.filter(isConfirmedExpectationGap)} includeRole />
           <ResourceGroupsByScope title="Unconfirmed role comparisons (not gaps)" resources={roleResources.filter((resource) => resource.state === "bridge" && !isSourceReview(resource) && !isConfirmedExpectationGap(resource))} includeRole />
-          <ResourceGroupsByScope title="Role source-review records" resources={roleResources} includeRole stateFilter="source_review" />
-          {!domain.resources.length ? <Text style={[styles.meta, { color: colors.textMuted }]}>No sourced downstream skills, tools or certifications are recorded for this connection.</Text> : null}
+          {reviewer ? <ResourceGroupsByScope title="Role source-review records" resources={roleResources} includeRole stateFilter="source_review" /> : null}
+          {!listed.length ? <Text style={[styles.meta, { color: colors.textMuted }]}>No sourced downstream skills, tools or certifications are recorded for this connection.</Text> : null}
         </View>
       ) : null}
     </View>
   );
 }
 
-function CurriculumBaseline({ report }: { report: ProgrammeSkillCoverage }) {
+function CurriculumBaseline({ report, reviewer }: { report: ProgrammeSkillCoverage; reviewer: boolean }) {
   const { colors } = useTheme();
   const [open, setOpen] = useState(false);
   const items = report.curriculumSkills;
@@ -308,7 +329,7 @@ function CurriculumBaseline({ report }: { report: ProgrammeSkillCoverage }) {
       <View style={styles.baselineHeader}>
         <View style={styles.baselineCopy}>
           <Text style={[styles.cardTitle, CompassFonts.bodyBold, { color: colors.text }]}>{report.comparisonScope === "jamb_ccmas_baseline" ? "Mapped CCMAS curriculum baseline" : "Programme curriculum record"}</Text>
-          <Text style={[styles.meta, { color: colors.textMuted }]}>{report.comparisonScope === "jamb_ccmas_baseline" ? "This is curriculum evidence mapped to the JAMB identity, not verified teaching delivery at this specific university." : "Institution teaching record"} · {curriculumEvidence.length || items.length} curriculum row(s) · {studentRows.length} student-displayable · {reviewRows} held for review</Text>
+          <Text style={[styles.meta, { color: colors.textMuted }]}>{report.comparisonScope === "jamb_ccmas_baseline" ? "This is curriculum evidence mapped to the JAMB identity, not verified teaching delivery at this specific university." : "Institution teaching record"} · {reviewer ? `${curriculumEvidence.length || items.length} curriculum row(s) · ${studentRows.length} student-displayable · ${reviewRows} held for review` : `${studentRows.length || items.length} curriculum outcome${(studentRows.length || items.length) === 1 ? "" : "s"}`}</Text>
         </View>
         <Badge label={report.curriculumContractState === "available" ? "Curriculum contract available" : "Curriculum unavailable"} variant={report.curriculumContractState === "available" ? "success" : "warning"} size="sm" />
       </View>
@@ -316,13 +337,13 @@ function CurriculumBaseline({ report }: { report: ProgrammeSkillCoverage }) {
         <CurriculumColumn title="Technical / subject capabilities" items={report.curriculumTechnical} />
         <CurriculumColumn title="Transferable capabilities" items={report.curriculumTransferable} />
       </View>
-      {courseGroups.size ? <View style={styles.curriculumList}>{[...courseGroups.entries()].map(([course, outcomes]) => <View key={course} style={[styles.courseGroup, { borderColor: colors.border }]}><Text style={[styles.courseTitle, CompassFonts.bodySemibold, { color: colors.text }]}>{course}</Text>{outcomes.map((row, index) => <Text key={`${row.outcomeId ?? row.outcomeIndex ?? index}`} style={[styles.curriculumItem, { color: colors.textSoft }]}>• {row.studentText || row.sourceText || "Outcome text not supplied"}</Text>)}</View>)}</View> : visible.length ? <View style={styles.curriculumList}>{visible.map((item, index) => <Text key={`${item}-${index}`} style={[styles.curriculumItem, { color: colors.text }]}>{item}</Text>)}</View> : <Text style={[styles.meta, { color: colors.textMuted }]}>No student-displayable curriculum outcomes are available for this programme yet.</Text>}
-      {open && curriculumEvidence.length ? <View style={styles.curriculumEvidenceList}>
+      {courseGroups.size ? <View style={styles.curriculumList}><StepList items={[...courseGroups.entries()]} step={ITEMS_AT_ONCE} noun="courses" render={([course, outcomes]) => <View key={course} style={[styles.courseGroup, { borderColor: colors.border }]}><Text style={[styles.courseTitle, CompassFonts.bodySemibold, { color: colors.text }]}>{course}</Text>{outcomes.map((row, index) => <Text key={`${row.outcomeId ?? row.outcomeIndex ?? index}`} style={[styles.curriculumItem, { color: colors.textSoft }]}>• {row.studentText || row.sourceText || "Outcome text not supplied"}</Text>)}</View>} /></View> : visible.length ? <View style={styles.curriculumList}>{visible.map((item, index) => <Text key={`${item}-${index}`} style={[styles.curriculumItem, { color: colors.text }]}>{item}</Text>)}</View> : <Text style={[styles.meta, { color: colors.textMuted }]}>{reviewer ? "No student-displayable curriculum outcomes are available for this programme yet." : "No curriculum outcomes are listed for this programme yet."}</Text>}
+      {reviewer && open && curriculumEvidence.length ? <View style={styles.curriculumEvidenceList}>
         <Text style={[styles.groupLabel, CompassFonts.bodySemibold, { color: colors.textMuted }]}>Admin source traceability</Text>
         {curriculumEvidence.slice(0, 80).map((row, index) => <Text key={`${row.outcomeId ?? row.courseCode ?? "row"}-${index}`} style={[styles.meta, { color: colors.textSoft }]}>{[row.courseCode, row.courseTitle, row.studentDisplay ? "student-displayable" : "review-only", row.dataState].filter(Boolean).join(" · ")}{row.sourceLocator ? ` · locator: ${typeof row.sourceLocator === "string" ? row.sourceLocator : JSON.stringify(row.sourceLocator)}` : ""}</Text>)}
         {curriculumEvidence.length > 80 ? <Text style={[styles.meta, { color: colors.textMuted }]}>Showing the first 80 curriculum rows; the API retains the full admin evidence set.</Text> : null}
       </View> : null}
-      {items.length > 8 ? <TouchableOpacity accessibilityRole="button" accessibilityState={{ expanded: open }} onPress={() => setOpen((value) => !value)}><Text style={[styles.openLink, { color: colors.accent }]}>{open ? "Show fewer curriculum items" : `See all ${items.length} curriculum items`}</Text></TouchableOpacity> : null}
+      {items.length > 8 && (reviewer || !courseGroups.size) ? <TouchableOpacity accessibilityRole="button" accessibilityState={{ expanded: open }} onPress={() => setOpen((value) => !value)}><Text style={[styles.openLink, { color: colors.accent }]}>{open ? "Show fewer curriculum items" : `See all ${items.length} curriculum items`}</Text></TouchableOpacity> : null}
     </View>
   );
 }
@@ -337,7 +358,7 @@ function CurriculumColumn({ title, items }: { title: string; items: string[] }) 
   );
 }
 
-function ProgrammeCoverageCard({ report }: { report: ProgrammeSkillCoverage }) {
+function ProgrammeCoverageCard({ report, reviewer }: { report: ProgrammeSkillCoverage; reviewer: boolean }) {
   const { colors } = useTheme();
   const orderedDomains = [...report.domains].sort((a, b) => {
     const order = (value: string) => value === "direct" ? 0 : value === "functional" ? 1 : value === "adjacent" ? 2 : 3;
@@ -348,20 +369,19 @@ function ProgrammeCoverageCard({ report }: { report: ProgrammeSkillCoverage }) {
       <View style={styles.programmeHeader}>
         <View style={styles.baselineCopy}>
           <Text style={[styles.programmeTitle, CompassFonts.bodyBold, { color: colors.text }]}>{report.programmeName}</Text>
-          <Text style={[styles.meta, { color: colors.textMuted }]}>{report.jambProgrammeName ? `JAMB offering${report.offeringId ? ` · Offering ${report.offeringId}` : ""}` : report.comparisonScope === "jamb_ccmas_baseline" ? "JAMB programme with shared CCMAS curriculum evidence (not university-specific teaching)" : "This institution's programme teaching versus sourced downstream evidence"}</Text>
+          <Text style={[styles.meta, { color: colors.textMuted }]}>{report.jambProgrammeName ? `JAMB offering${reviewer && report.offeringId ? ` · Offering ${report.offeringId}` : ""}` : report.comparisonScope === "jamb_ccmas_baseline" ? "JAMB programme with shared CCMAS curriculum evidence (not university-specific teaching)" : "This institution's programme teaching versus sourced downstream evidence"}</Text>
         </View>
       </View>
       {report.jambAnchorState === "unmapped" ? <Text style={[styles.meta, { color: colors.textMuted }]}>This JAMB programme has no CCMAS anchor. It remains selectable, but a CCMAS curriculum comparison cannot be calculated from the current mapping.</Text> : null}
       {report.jambAnchorState === "mapped" && report.curriculumContractState !== "available" ? <Text style={[styles.meta, { color: colors.textMuted }]}>A CCMAS programme anchor exists, but its clean curriculum contract is not available in this data source. No legacy curriculum has been substituted.</Text> : null}
       {report.comparisonScope === "jamb_ccmas_baseline" && report.jambAnchorState === "mapped" ? <Text style={[styles.meta, { color: colors.textMuted }]}>This is the mapped CCMAS curriculum baseline for this JAMB identity. It is not a claim that every university teaches the same additional content.</Text> : null}
       {report.comparisonScope === "jamb_ccmas_baseline" ? <Text style={[styles.meta, { color: colors.textMuted }]}>A separate external-curriculum comparison is not supplied by this report API yet. No conclusion about omitted curriculum components or external coverage is inferred here.</Text> : null}
-      <CurriculumBaseline report={report} />
+      <CurriculumBaseline report={report} reviewer={reviewer} />
       <View style={[styles.expectationNotice, { borderColor: colors.border, backgroundColor: colors.surface.raised }]}>
         <Text style={[styles.groupLabel, CompassFonts.bodySemibold, { color: colors.text }]}>How to read this report</Text>
         <Text style={[styles.meta, { color: colors.textMuted }]}>Course outcomes above show what the mapped curriculum records. Direct, functional and adjacent sections below show connected field paths and capability evidence; they are not proof that this university teaches those items or that every item is required. Demand is separate in Market Intelligence.</Text>
         <Text style={[styles.meta, { color: colors.textMuted }]}>Required/useful/optional status appears only when explicitly supplied by evidence. Missing expectation evidence is not counted as a learning gap; an evidence link is not automatically a learning resource.</Text>
       </View>
-      <AdminGuidanceEvidencePanel records={evidenceRecordsForReport(report)} />
       {PRIORITY.map((group, index) => {
         const domains = orderedDomains.filter((domain) => domain.matchType === group.matchType);
         if (!domains.length) return null;
@@ -369,11 +389,14 @@ function ProgrammeCoverageCard({ report }: { report: ProgrammeSkillCoverage }) {
           <View key={group.matchType} style={styles.priorityGroup}>
             <Text style={[styles.priorityTitle, CompassFonts.bodyBold, { color: colors.text }]}>{group.title}</Text>
             <Text style={[styles.explanation, { color: colors.textMuted }]}>{group.description}</Text>
-            {domains.map((domain) => <DomainCoverageCard key={`${report.programmeId}-${domain.domainId}`} domain={domain} priority={index + 1} />)}
+            {domains.map((domain) => <DomainCoverageCard key={`${report.programmeId}-${domain.domainId}`} domain={domain} priority={index + 1} reviewer={reviewer} />)}
           </View>
         );
       })}
       {!orderedDomains.length ? <Text style={[styles.meta, { color: colors.textMuted }]}>No mapped domain is recorded for this programme.</Text> : null}
+      {reviewer
+        ? <AdminGuidanceEvidencePanel records={evidenceRecordsForReport(report)} />
+        : <ResourceGroup title="Approved programme records" resources={approvedProgrammeRecords(report)} />}
     </View>
   );
 }
@@ -381,6 +404,8 @@ function ProgrammeCoverageCard({ report }: { report: ProgrammeSkillCoverage }) {
 export function SkillsGapScreen() {
   const { colors } = useTheme();
   const { user } = useAuth();
+  /** Sifter's own staff review these records; everyone else reads the finished report. */
+  const reviewer = user?.is_internal_staff === true;
   const routeParams = useLocalSearchParams<{ jamb_programme_id?: string | string[] }>();
   const requestedJambProgrammeId = Array.isArray(routeParams.jamb_programme_id)
     ? routeParams.jamb_programme_id[0]
@@ -403,7 +428,7 @@ export function SkillsGapScreen() {
 
   const downloadReport = () => {
     if (Platform.OS !== "web" || typeof document === "undefined" || !reports.length) return;
-    const blob = new Blob([programmeCoverageCsv(reports)], { type: "text/csv;charset=utf-8" });
+    const blob = new Blob([programmeCoverageCsv(selectedReport ? [selectedReport] : reports, reviewer)], { type: "text/csv;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement("a");
     anchor.href = url;
@@ -503,28 +528,29 @@ export function SkillsGapScreen() {
           </View>
           {Platform.OS === "web" && reports.length ? <View style={styles.exportActions}>
             <TouchableOpacity accessibilityRole="button" onPress={() => window.print()} style={[styles.exportButton, { borderColor: colors.border }]}><Text style={[styles.meta, { color: colors.text }]}>Print current report</Text></TouchableOpacity>
-            <TouchableOpacity accessibilityRole="button" onPress={downloadReport} style={[styles.exportButton, { borderColor: colors.border }]}><Text style={[styles.meta, { color: colors.text }]}>Download current report (CSV)</Text></TouchableOpacity>
-            <Text style={[styles.meta, { color: colors.textMuted }]}>Exports only the programme records returned for this organisation; it does not imply the full 420-JAMB catalogue.</Text>
+            <TouchableOpacity accessibilityRole="button" onPress={downloadReport} style={[styles.exportButton, { borderColor: colors.border }]}><Text style={[styles.meta, { color: colors.text }]}>{selectedReport || reports.length === 1 ? "Download current report (CSV)" : "Download all reports (CSV)"}</Text></TouchableOpacity>
+            <Text style={[styles.meta, { color: colors.textMuted }]}>{selectedReport ? "Exports the report that is open." : "Exports only the programme records returned for this organisation; it does not imply the full 420-JAMB catalogue."}</Text>
           </View> : null}
           {advisoryAudience && !selectedJambProgrammeId ? <Text style={[styles.meta, { color: colors.textMuted }]}>Search and choose a JAMB programme to open its available curriculum and downstream comparison.</Text> : null}
           {!advisoryAudience || selectedJambProgrammeId ? <ComingSoonPanel state={coverage} empty={(rows) => rows.length === 0} emptyTitle="No programme intelligence yet" emptyBody="Programme intelligence appears when the programme teaching record and sourced downstream evidence are available.">
             {(rows) => audience === "university" && !selectedJambProgrammeId ? <View style={styles.programmeList}>
               {selectedReport ? <>
                 <TouchableOpacity accessibilityRole="button" onPress={() => setSelectedReportKey(null)} style={styles.actionLink}><Text style={[styles.openLink, { color: colors.accent }]}>← Back to offering reports</Text></TouchableOpacity>
-                <ProgrammeCoverageCard report={selectedReport} />
+                <ProgrammeCoverageCard report={selectedReport} reviewer={reviewer} />
               </> : <>
                 <Text style={[styles.cardTitle, CompassFonts.bodyBold, { color: colors.text }]}>Your offering reports ({rows.length})</Text>
+                <Text style={[styles.meta, { color: colors.textMuted }]}>{JAMB_COURSES_MEANING}</Text>
                 <Text style={[styles.meta, { color: colors.textMuted }]}>Open an offering to review its course outcomes, connected field paths and available evidence. A shared CCMAS curriculum is a baseline, not a claim about institution-specific delivery.</Text>
-                {rows.map((report) => <TouchableOpacity key={reportKey(report)} accessibilityRole="button" onPress={() => setSelectedReportKey(reportKey(report))} style={[styles.indexRow, { borderColor: colors.border, backgroundColor: colors.surface.raised }]}>
+                <StepList items={[...rows].sort((a, b) => offeringName(a).localeCompare(offeringName(b)))} step={REPORTS_AT_ONCE} noun="reports" render={(report) => <TouchableOpacity key={reportKey(report)} accessibilityRole="button" onPress={() => setSelectedReportKey(reportKey(report))} style={[styles.indexRow, { borderColor: colors.border, backgroundColor: colors.surface.raised }]}>
                   <View style={styles.baselineCopy}>
-                    <Text style={[styles.programmeTitle, CompassFonts.bodyBold, { color: colors.text }]}>{report.jambProgrammeName ?? report.programmeName}</Text>
-                    <Text style={[styles.meta, { color: colors.textMuted }]}>{[report.offeringId ? `Offering ${report.offeringId}` : null, report.jambAnchorState === "unmapped" ? "No CCMAS anchor" : "CCMAS curriculum baseline"].filter(Boolean).join(" · ")}</Text>
+                    <Text style={[styles.programmeTitle, CompassFonts.bodyBold, { color: colors.text }]}>{offeringName(report)}</Text>
+                    <Text style={[styles.meta, { color: colors.textMuted }]}>{[reviewer && report.offeringId ? `Offering ${report.offeringId}` : null, report.jambAnchorState === "unmapped" ? "No CCMAS anchor" : "CCMAS curriculum baseline"].filter(Boolean).join(" · ")}</Text>
                     <Text style={[styles.meta, { color: colors.textSoft }]}>{report.domains.length} connected domains · {report.curriculumEvidence?.filter((row) => row.studentDisplay && row.dataState === "source_backed").length ?? 0} source-backed outcomes</Text>
                   </View>
                   <Text style={[styles.openLink, { color: colors.accent }]}>Open report →</Text>
-                </TouchableOpacity>)}
+                </TouchableOpacity>} />
               </>}
-            </View> : <View style={styles.programmeList}>{rows.map((report) => <ProgrammeCoverageCard key={reportKey(report)} report={report} />)}</View>}
+            </View> : <View style={styles.programmeList}>{rows.map((report) => <ProgrammeCoverageCard key={reportKey(report)} report={report} reviewer={reviewer} />)}</View>}
           </ComingSoonPanel> : null}
         </View>
       </ScrollView>

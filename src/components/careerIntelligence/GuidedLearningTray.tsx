@@ -37,6 +37,7 @@ import { sequenceGuidanceText, type StudentRelationship } from "./ContextRelatio
 import { RouteButton } from "./RouteButton";
 import { ExternalLinkGuard } from "./ExternalLinkGuard";
 import { FINISH_ERROR_SESSION_CHANGED } from "@/lib/onboardingDraft";
+import { placeInResource } from "@/lib/resourceTitle";
 import { SaveButton } from "./SaveButton";
 import { DockRoomContext } from "./floatingClearance";
 import { LearningResourceBadge } from "./LearningResourceBadge";
@@ -300,7 +301,7 @@ function LearningItemDetails({ item, route }: { item: LearningPlanCandidate; rou
       <Text style={[styles.detailText, styles.detailLabel, { color: colors.textRole.secondary }]}>Evidence for this item</Text>
       {evidenceReferences.map((reference, index) => {
         const locator = item.sourceLocators?.find((candidate) => candidate.sourceId === reference.id);
-        const locatorLabel = locator ? sourceLocatorLabel(locator) : undefined;
+        const locatorLabel = locator ? placeInResource(sourceLocatorLabel(locator)) : undefined;
         const title = reference.title || "Supporting source";
         return <View key={`${reference.url}-${index}`}>
           <ExternalLinkGuard url={reference.url} label={title} accessibilityLabel={`Open evidence source ${title}`} description={`This is a source used to explain or verify ${item.name}.`} hideUnavailable icon={<Feather name="external-link" size={14} color={colors.accentRole.action} />} style={styles.resourceLink} textStyle={styles.resourceLinkText} />
@@ -319,7 +320,7 @@ function LearningItemDetails({ item, route }: { item: LearningPlanCandidate; rou
         return <View key={`${link.url}:${index}`} style={[styles.resourceEntry, { borderColor: colors.borderRole.subtle, backgroundColor: colors.surface.raised }]}>
           <LearningResourceBadge resource={link} />
           {link.access ? <Text style={[styles.resourceAccess, { color: colors.textRole.muted }]}>{link.access}</Text> : null}
-          {link.locator ? <Text style={[styles.resourceLocator, { color: colors.textRole.secondary }]}>Where to start: {link.locator}</Text> : null}
+          {placeInResource(link.locator) ? <Text style={[styles.resourceLocator, { color: colors.textRole.secondary }]}>Where to start: {placeInResource(link.locator)}</Text> : null}
           {link.rationale ? <Text style={[styles.resourceLocator, { color: colors.textRole.secondary }]}>{link.rationale}</Text> : null}
           <View style={styles.resourceActions}>
             <ExternalLinkGuard url={link.url} label={label} accessibilityLabel={label} description={link.rationale || `This resource helps you learn ${item.name} in the context of the selected route.`} hideUnavailable icon={<Feather name={isVideo ? "play-circle" : isGuide ? "download" : "external-link"} size={14} color={colors.accentRole.action} />} style={[styles.resourceLink, styles.resourceButton]} textStyle={[styles.resourceLinkText, { color: colors.accentRole.action }]} />

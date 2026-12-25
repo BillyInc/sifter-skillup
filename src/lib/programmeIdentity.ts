@@ -5,12 +5,10 @@
  * universities must never stand in for it.
  */
 import { careerData, type JambProgrammeSuggestion } from "./careerData";
+import { withoutPageCodes } from "./programmeName";
 import type { DataState, Programme } from "@/types/career";
 
 type Named = Pick<Programme, "name"> & Partial<Pick<Programme, "studentName" | "studentNames">>;
-
-/** Some curriculum names end in the source's page codes ("… — P12, P13, P14"), which are not part of the name. */
-const PAGE_CODES = /\s+[—–-]\s+P\d+(?:\s*,\s*P\d+)*\s*$/;
 
 const same = (a?: string | null, b?: string | null) => Boolean(a) && a!.trim().toLowerCase() === (b ?? "").trim().toLowerCase();
 const linkedNames = (programme: Named) => [programme.studentName, ...(programme.studentNames ?? [])].filter((name): name is string => Boolean(name));
@@ -18,7 +16,7 @@ const rowName = (row: JambProgrammeSuggestion) => row.studentName ?? row.jambNam
 
 /** The programme's own name, in JAMB's spelling when JAMB has that very name. */
 export function programmeOwnName(programme: Named): string {
-  const name = programme.name.replace(PAGE_CODES, "").trim();
+  const name = withoutPageCodes(programme.name);
   const spellings = linkedNames(programme).filter((linked) => same(linked, name));
   // JAMB can list it in capitals as well, and which comes first is chance.
   return spellings.find((spelling) => spelling !== spelling.toUpperCase()) ?? spellings[0] ?? name;

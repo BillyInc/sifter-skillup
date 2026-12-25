@@ -197,6 +197,48 @@ def test_search_by_name(base, search, found):
     assert [o["name"] for o in answer.json()["data"]["organisations"]] == found
 
 
+def _universities(base):
+    """Universities as they are stored: under a short name."""
+    base.tables[SCHOOLS] += [
+        {"id": f"00000000-0000-4000-8000-0000000002{n:02}", "name": name, "institution_type": kind, "verification_status": status}
+        for n, (name, kind, status) in enumerate([
+            ("LAGOS", "university", "pending"), ("LASU", "university", "verified"), ("LASU", "secondary_school", "verified"),
+        ])
+    ]
+
+
+def test_a_university_is_shown_by_its_full_name_with_the_short_one(base):
+    _universities(base)
+    assert _names("?status=all") == [
+        "Acme College", "University of Lagos (UNILAG)", "Lagos State University, Ojo (LASU)", "LASU", "Other"]
+    assert _open(school="00000000-0000-4000-8000-000000000201")["name"] == "Lagos State University, Ojo (LASU)"
+    assert _open(school="00000000-0000-4000-8000-000000000202")["name"] == "LASU"
+
+
+@pytest.mark.parametrize("query, found", [
+    ("status=all&q=University of Lagos", ["University of Lagos (UNILAG)"]),
+    ("status=all&q=unilag", ["University of Lagos (UNILAG)"]),
+    ("status=all&q=Lagos State", ["Lagos State University, Ojo (LASU)"]),
+    ("status=all&q=lasu", ["Lagos State University, Ojo (LASU)", "LASU"]),
+    ("status=verified&q=unilag", []),
+    ("status=waiting&q=unilag", ["University of Lagos (UNILAG)"]),
+    ("status=waiting&q=Lagos State", []),
+])
+def test_a_university_is_found_by_every_name_people_know(base, query, found):
+    _universities(base)
+    assert _names(f"?{query}") == found
+
+
+def test_a_search_by_full_name_has_pages_too(base):
+    from university_names import FULL_NAMES
+    names = sorted(name for name, full in FULL_NAMES.items() if "University" in full)[:60]
+    base.tables[SCHOOLS] = [{"id": f"{n:03}", "name": name, "institution_type": "university", "verification_status": "verified"}
+                            for n, name in enumerate(names)]
+    pages = [http.get(f"{PATH}?status=all&q=university&page={n}", headers=_as("staff")).json()["data"] for n in (0, 1)]
+    assert [(len(p["organisations"]), p["more"]) for p in pages] == [(50, True), (10, False)]
+    assert len({o["id"] for p in pages for o in p["organisations"]}) == 60
+
+
 def test_pages(base):
     base.tables[SCHOOLS] = [{"id": f"{n:03}", "name": f"School {n:03}", "verification_status": "verified"} for n in range(60)]
     first = http.get(f"{PATH}?status=all", headers=_as("staff")).json()["data"]
