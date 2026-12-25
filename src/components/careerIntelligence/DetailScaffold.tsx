@@ -37,6 +37,7 @@ import { ShareExportButton } from "./ShareExportButton";
 import { CareerDisclaimer } from "./CareerDisclaimer";
 import { GuidanceReportButton, type GuidanceReportSelection } from "./GuidanceReportButton";
 import { useAuth } from "@/hooks/useAuth";
+import { StoredPlanTray } from "@/components/careerIntelligence/StoredPlanTray";
 import { SpacePressable, a11yState } from "@/components/onboarding/a11y";
 import { DetailScrollProvider, DetailViewportOverlayProvider } from "./DetailScrollContext";
 
@@ -265,6 +266,7 @@ export function DetailScaffold<T>({
           </View> : <View style={styles.titleSpacer} />}
           <View style={[styles.actions, hideScreenTitle ? styles.actionsFarRight : null]}>
             {planTarget && !targetStudentId ? <SavePlanButton target={planTarget} /> : null}
+            {planTarget !== undefined && !isGuest ? <StoredPlanTray studentId={targetStudentId} pageHasTray={hideScreenTitle} /> : null}
             {save ? (
               <SaveButton
                 entityType={save.entityType}

@@ -9,11 +9,15 @@ const WEB_ANCHOR_BOTTOM = 16;
 const TRAY_TOP_GAP = 8;
 
 type DockRenderer = () => ReactNode;
+/** How the key of the stored plan begins. */
+export const STORED_PLAN = "stored-plan:";
 type PersistentLearningPlanDockValue = {
   register: (renderer: DockRenderer, activationKey: string) => void;
   dismiss: () => void;
   /** Whether this is what the dock was given last, so another page has not taken it since. */
   holds: (renderer: DockRenderer) => boolean;
+  /** Nothing is in the dock, or only the stored plan (StoredPlanTray). */
+  hasNoOtherPlan: () => boolean;
 };
 
 const PersistentLearningPlanDockContext = createContext<PersistentLearningPlanDockValue | null>(null);
@@ -62,7 +66,9 @@ export function PersistentLearningPlanDockProvider({ children, viewportBottom, o
 
   const holds = useCallback((candidate: DockRenderer) => latest.current === candidate, []);
 
-  const value = useMemo(() => ({ register, dismiss, holds }), [register, dismiss, holds]);
+  const hasNoOtherPlan = useCallback(() => !currentKey.current || currentKey.current.startsWith(STORED_PLAN), []);
+
+  const value = useMemo(() => ({ register, dismiss, holds, hasNoOtherPlan }), [register, dismiss, holds, hasNoOtherPlan]);
   const defaultBottom = width < 768 ? 82 : 16;
   // The web portal already sits this far above the viewport's edge.
   const anchor = Platform.OS === "web" ? WEB_ANCHOR_BOTTOM : 0;

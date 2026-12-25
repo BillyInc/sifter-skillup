@@ -80,6 +80,8 @@ export interface D078TrayContext {
   institutionId?: string;
   /** Universities being compared. They are not in the plan, so they have no tick and are not counted. */
   comparisonLabel?: string;
+  /** The other choices of a stored plan, one line each. */
+  planRows?: { label: string; value: string }[];
   domainLabel?: string;
   domainId?: string;
   choices: D078TrayChoice[];
@@ -594,13 +596,13 @@ export function GuidedLearningTray({
   const hasSelectedRouteContent = (route: D078TrayContext) => Boolean(
     (route.programmeSelected ?? Boolean(route.programmeLabel))
     || route.institutionContextLabel || route.domainLabel || route.areaLabel || route.roleLabel
-    || route.choices.length || route.foundations.length || route.selectedItems.length,
+    || route.planRows?.length || route.choices.length || route.foundations.length || route.selectedItems.length,
   );
   const d078RouteList = allD078Routes.filter(hasSelectedRouteContent);
   const totalSelected = useMemo(() => stackSet.stacks.reduce((sum, stack) => sum + stack.selectedIds.length
     + Number(Boolean(stack.route.programmeId)) + Number(Boolean(stack.route.domainId))
     + Number(Boolean(stack.route.areaId)) + Number(Boolean(stack.route.roleId)), 0)
-    + d078RouteList.reduce((sum, route) => sum + route.choices.length + route.selectedItems.length
+    + d078RouteList.reduce((sum, route) => sum + route.choices.length + route.selectedItems.length + (route.planRows?.length ?? 0)
       + Number(route.programmeSelected ?? Boolean(route.programmeLabel)) + Number(Boolean(route.institutionContextLabel))
       + Number(Boolean(route.domainLabel)) + Number(Boolean(route.areaLabel)) + Number(Boolean(route.roleLabel)), 0), [d078RouteList, stackSet.stacks]);
   const routeCount = stackSet.stacks.length + d078RouteList.length;
@@ -773,6 +775,7 @@ export function GuidedLearningTray({
         {route.domainLabel ? <View key={route.domainId ?? route.domainLabel} style={styles.d078Row}><Feather name="check-square" size={18} color={colors.accentRole.action} /><Text style={[styles.d078Copy, { color: colors.textRole.secondary }]}>Field: {route.domainLabel}</Text></View> : null}
         {route.areaLabel ? <View key={route.areaId ?? route.areaLabel} style={styles.d078Row}><Feather name="check-square" size={18} color={colors.accentRole.action} /><Text style={[styles.d078Copy, { color: colors.textRole.secondary }]}>Area: {route.areaLabel}</Text></View> : null}
         {route.roleLabel ? <View key={route.roleId ?? route.roleLabel} style={styles.d078Row}><Feather name="check-square" size={18} color={colors.accentRole.action} /><Text style={[styles.d078Copy, { color: colors.textRole.secondary }]}>Role: {route.roleLabel}</Text></View> : null}
+        {(route.planRows ?? []).map((row, index) => <View key={`${index}:${row.label}`} style={styles.d078Row}><Feather name="check-square" size={18} color={colors.accentRole.action} /><Text style={[styles.d078Copy, { color: colors.textRole.secondary }]}>{row.label}: {row.value}</Text></View>)}
         {route.choices.length ? <View style={styles.d078Section}>
           <Text style={[styles.d078Heading, { color: colors.textRole.primary }]}>Your selected approaches and work focuses</Text>
           {route.choices.map((choice) => <View key={`${choice.kind}:${choice.id}`} style={styles.d078Row}><Feather name="check-square" size={18} color={colors.accentRole.action} /><Text style={[styles.d078Copy, { color: colors.textRole.secondary }]}>{choice.label}</Text></View>)}
@@ -820,6 +823,7 @@ export function GuidedLearningTray({
           {route.domainLabel ? <View style={styles.d078Row}><Feather name="check-square" size={18} color={colors.accentRole.action} /><Text style={[styles.d078Copy, { color: colors.textRole.secondary }]}>Field: {route.domainLabel}</Text></View> : null}
           {route.areaLabel ? <View style={styles.d078Row}><Feather name="check-square" size={18} color={colors.accentRole.action} /><Text style={[styles.d078Copy, { color: colors.textRole.secondary }]}>Area: {route.areaLabel}</Text></View> : null}
           {route.roleLabel ? <View style={styles.d078Row}><Feather name="check-square" size={18} color={colors.accentRole.action} /><Text style={[styles.d078Copy, { color: colors.textRole.secondary }]}>Role: {route.roleLabel}</Text></View> : null}
+          {(route.planRows ?? []).map((row, index) => <View key={`${index}:${row.label}`} style={styles.d078Row}><Feather name="check-square" size={18} color={colors.accentRole.action} /><Text style={[styles.d078Copy, { color: colors.textRole.secondary }]}>{row.label}: {row.value}</Text></View>)}
           {route.choices.length ? <View style={styles.d078Section}>
             <Text style={[styles.d078Heading, { color: colors.textRole.primary }]}>Your selected approaches and work focuses</Text>
             {route.choices.map((choice) => <View key={`${choice.kind}:${choice.id}`} style={styles.d078Row}>

@@ -58,6 +58,7 @@ export function universityListOpener(path: GuidancePath, userType: string | null
     // Browser Back returns to My World.
     preserveHistory: true,
     resumeStage: "university_offerings",
+    openedFrom: "my_world",
   });
 }
 

@@ -65,6 +65,8 @@ import { useDetailViewportOverlay } from "@/components/careerIntelligence/Detail
 import { usePersistentLearningPlanDock } from "@/components/careerIntelligence/PersistentLearningPlanDock";
 import { buildLearningPlanStackSet } from "@/lib/guidedLearningPlan";
 import { useUniversityComparison } from "@/lib/universityComparison";
+import { useStoredPlanRows } from "@/lib/storedPlanRows";
+import type { RouteRow } from "@/lib/currentRoute";
 import { CHOOSE_UNIVERSITY, OPENING_SAVES_NOTHING, UniversityChoice } from "./UniversityChoice";
 
 export interface ProgrammeDetailRefinedScreenProps {
@@ -360,7 +362,7 @@ function ProgrammePage({ programmeId, jambProgrammeId: routeJambProgrammeId, ini
   const isViewOnly = Boolean(viewOnly || routeViewOnly);
   const activeJourneyMode = journeyMode || (Array.isArray(routeParams.journey_mode) ? routeParams.journey_mode[0] : routeParams.journey_mode) || "";
   const activeGuidanceEntry = guidanceEntry || (Array.isArray(routeParams.guidance_entry) ? routeParams.guidance_entry[0] : routeParams.guidance_entry) || undefined;
-  const openedFromList = (Array.isArray(routeParams.opened_from) ? routeParams.opened_from[0] : routeParams.opened_from) === "university_list";
+  const openedFrom = Array.isArray(routeParams.opened_from) ? routeParams.opened_from[0] : routeParams.opened_from;
   const activeResumeStage = Array.isArray(routeParams.resume) ? routeParams.resume[0] : routeParams.resume;
   const subjectMatchOlevel = parseListParam(routeParams.olevel_subjects);
   const subjectMatchUtme = parseListParam(routeParams.subjects);
@@ -662,6 +664,10 @@ function ProgrammePage({ programmeId, jambProgrammeId: routeJambProgrammeId, ini
   const planSchool = traySelectedSchool && (!planOf || isChosen) ? traySelectedSchool : null;
   /** On the list of someone who is only looking, the university that the plan has, and not the last one opened. */
   const markedSchoolId = lookingOnly ? (planSchoolId && listedAs(planSchoolId)) || null : selectedSchoolId;
+  // The rest of the stored plan, on whichever page of the programme this is.
+  const planRows = useStoredPlanRows(programmeSelected && inPlan() ? knownPlan : undefined)
+    .filter((row) => row.label !== "University" || !(planSchool || jsReader));
+  const planHasOther = Boolean(knownPlan?.programme?.name) && !inPlan();
   const comparisonSchools = visibleSchools.filter((school) => comparisonSchoolIds.includes(school.schoolId));
   const guidanceContext: GuidanceRouteContext = {
     programmeId: activeProgrammeId,
@@ -692,9 +698,10 @@ function ProgrammePage({ programmeId, jambProgrammeId: routeJambProgrammeId, ini
     preserveHistory: true,
   });
 
+  const hasPageBehind = () => typeof (router as typeof router & { canGoBack?: () => boolean }).canGoBack === "function"
+    && (router as typeof router & { canGoBack: () => boolean }).canGoBack();
   const backToProgrammeChoices = () => {
-    const canGoBack = typeof (router as typeof router & { canGoBack?: () => boolean }).canGoBack === "function"
-      && (router as typeof router & { canGoBack: () => boolean }).canGoBack();
+    const canGoBack = hasPageBehind();
     if (universitySelectionRoute) {
       if (canGoBack) router.back();
       else exploreNav.programme(router, activeProgrammeId, { ...guidanceContext, resumeStage: "programme_preview", schoolId: undefined, replaceHistory: true });
@@ -703,7 +710,7 @@ function ProgrammePage({ programmeId, jambProgrammeId: routeJambProgrammeId, ini
     if (activeResumeStage === "university_context") {
       if (universitySelectionAllowed) {
         // To the list, as the button says: the page behind this one when it was opened there.
-        if (openedFromList && canGoBack) router.back();
+        if (openedFrom === "university_list" && canGoBack) router.back();
         else exploreNav.programme(router, activeProgrammeId, { ...guidanceContext, resumeStage: "university_offerings", schoolId: undefined, replaceHistory: true });
         return;
       }
@@ -1042,6 +1049,8 @@ function ProgrammePage({ programmeId, jambProgrammeId: routeJambProgrammeId, ini
       onRemoveProgramme={toggleProgrammeSelection}
       statusMessage={trayStatusMessage(programmePlanNotice)}
       selectedSchool={planSchool}
+      planRows={planRows}
+      planHasOther={planHasOther}
       comparisonSchools={jsReader ? [] : comparisonSchools}
       inFront={plan.shown}
     /> : null}
@@ -1061,7 +1070,7 @@ function ProgrammePage({ programmeId, jambProgrammeId: routeJambProgrammeId, ini
         </SpacePressable>
       ) : undefined}
       backLabel={universitySelectionRoute
-        ? "Back to programme preview"
+        ? openedFrom === "my_world" && hasPageBehind() ? "Back to My World" : "Back to programme preview"
         : activeResumeStage === "university_context"
           ? "Back to universities"
           : focusedGuidance ? exploreNav.base === ADMIN_EXPLORE_BASE ? "Back to programme search" : "Back to home" : "Back to programme choices"}
@@ -1100,6 +1109,8 @@ function ProgrammePage({ programmeId, jambProgrammeId: routeJambProgrammeId, ini
            onUniversityQueryChange={setUniversityQuery}
            selectedSchool={selectedSchool}
            trayInstitution={planSchool}
+           planRows={planRows}
+           planHasOther={planHasOther}
            comparisonSchools={comparisonSchools}
            comparisonSchoolIds={comparisonSchoolIds}
            onToggleComparison={toggleComparison}
@@ -1182,6 +1193,8 @@ function ShortlistFor({ stage, userId, programmeId, schools, children }: {
     : <>{children}</>;
 }
 
+const NO_ROWS: RouteRow[] = [];
+
 function ProgrammePageLearningTray({
   programmeId,
   programmeName,
@@ -1192,8 +1205,14 @@ function ProgrammePageLearningTray({
   statusMessage,
   selectedSchool,
   comparisonSchools,
+  planRows = NO_ROWS,
+  planHasOther = false,
   inFront = true,
 }: {
+  /** What the stored plan has besides the programme and the university shown here. */
+  planRows?: RouteRow[];
+  /** The stored plan is for another programme, so it is not empty. */
+  planHasOther?: boolean;
   /** Another page may be over this one, with its own plan in the dock. */
   inFront?: boolean;
   programmeId: string;
@@ -1219,7 +1238,8 @@ function ProgrammePageLearningTray({
   // A university that is only compared is not in the plan.
   const compared = comparisonSchools.filter((school) => school.schoolId !== selectedSchool?.schoolId).map(institutionLabel);
   const comparisonLabel = compared.length ? `Only for comparison, not in your plan: ${compared.join(", ")}` : undefined;
-  const institutionsKey = `${institutionContextLabel ?? ""}|${comparisonLabel ?? ""}`;
+  const rowsKey = planRows.map((row) => `${row.label} ${row.value}`).join("|");
+  const institutionsKey = `${institutionContextLabel ?? ""}|${comparisonLabel ?? ""}|${rowsKey}|${planHasOther}`;
   const routeContext: D078TrayContext = {
     routeLabel: "Programme route",
     programmeLabel: programmeName,
@@ -1228,6 +1248,7 @@ function ProgrammePageLearningTray({
     onRemoveProgramme,
     institutionContextLabel,
     comparisonLabel,
+    planRows,
     choices: [],
     foundations: [],
     selectedItems: [],
@@ -1243,7 +1264,7 @@ function ProgrammePageLearningTray({
     onModeChange={onProgrammeTrayModeChange}
     onDismiss={persistentDock?.dismiss ?? (() => setFallbackDismissed(true))}
     statusMessage={statusMessage}
-    emptyLabel={statusMessage === notInPlan(programmeName) ? statusMessage : undefined}
+    emptyLabel={planHasOther || statusMessage === notInPlan(programmeName) ? notInPlan(programmeName) : undefined}
     style={mode === "full" ? styles.programmeTrayFull : mode === "mid" ? styles.programmeTrayMid : mode === "compact" ? styles.programmeTrayCompact : undefined}
     dropKey={`${programmeId}:${programmeSelected}:${institutionContextLabel ?? ""}`}
   />;
@@ -1297,6 +1318,8 @@ export function ProgrammeDetailBody({
   universityQuery,
   onUniversityQueryChange,
   selectedSchool,
+  planRows,
+  planHasOther,
   trayInstitution,
   comparisonSchools,
   comparisonSchoolIds,
@@ -1355,6 +1378,9 @@ export function ProgrammeDetailBody({
   selectedSchool: JambProgrammeSchool | null;
   /** The university the learning plan has. */
   trayInstitution: JambProgrammeSchool | null;
+  /** For the tray, as in ProgrammePageLearningTray. */
+  planRows?: RouteRow[];
+  planHasOther?: boolean;
   comparisonSchools: JambProgrammeSchool[];
   comparisonSchoolIds: string[];
   onToggleComparison: (schoolId: string) => void;
@@ -1455,6 +1481,8 @@ export function ProgrammeDetailBody({
         onRemoveProgramme={onRemoveProgramme}
         statusMessage={trayStatusMessage(statusMessage)}
         selectedSchool={trayInstitution}
+        planRows={planRows}
+        planHasOther={planHasOther}
         comparisonSchools={jsReader ? [] : comparisonSchools}
       /> : null}
       {/* Shown on every tab: choosing a university switches to Overview, and the

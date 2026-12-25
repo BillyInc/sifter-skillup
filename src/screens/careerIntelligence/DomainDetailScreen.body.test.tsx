@@ -10,6 +10,7 @@ const mockRouter = { push: jest.fn(), replace: jest.fn(), back: jest.fn(), canGo
 
 jest.mock("expo-router", () => ({
   useRouter: () => mockRouter,
+  useFocusEffect: () => undefined,
   useLocalSearchParams: () => mockParams,
   usePathname: () => "/explore/domain/D001",
 }));

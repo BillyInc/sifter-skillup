@@ -72,13 +72,14 @@ jest.mock("@/lib/careerData", () => {
 import React from "react";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { ThemeProvider } from "@/theme";
+import { PersistentLearningPlanDockProvider } from "@/components/careerIntelligence/PersistentLearningPlanDock";
 import { HELD_ON_DEVICE } from "@/lib/heldOnDevice";
 import { cancelPendingOnboardingDraft } from "@/lib/onboardingDraft";
 import { jwt, resetHarness } from "@/lib/testing/staleTabHarness";
 import ProgrammeDetailRefinedScreen from "./ProgrammeDetailRefinedScreen";
 
 const flush = async () => { for (let i = 0; i < 8; i += 1) await act(async () => { await new Promise((r) => setTimeout(r, 0)); }); };
-const page = (schoolId?: string, studentId?: string) => <ThemeProvider><ProgrammeDetailRefinedScreen programmeId="jamb-1" jambProgrammeId="jamb-1" initialSchoolId={schoolId} guidanceStudentId={studentId} /></ThemeProvider>;
+const page = (schoolId?: string, studentId?: string) => <ThemeProvider><PersistentLearningPlanDockProvider><ProgrammeDetailRefinedScreen programmeId="jamb-1" jambProgrammeId="jamb-1" initialSchoolId={schoolId} guidanceStudentId={studentId} /></PersistentLearningPlanDockProvider></ThemeProvider>;
 const show = async (schoolId?: string, studentId?: string) => {
   mockParams = { ...mockParams, resume: schoolId ? "university_context" : "university_offerings" };
   render(page(schoolId, studentId));
@@ -355,4 +356,41 @@ it("a university picked for comparison is picked on the list and on its own page
   mockParams = { ...mockParams, resume: "university_offerings" };
   await show();
   expect(screen.queryAllByText("Selected for comparison")).toHaveLength(0);
+});
+
+describe("the tray of a programme's page", () => {
+  const rows = () => tray().planRows.map((row: any) => `${row.label}: ${row.value}`);
+  const FULL = { domains: [{ id: "D1", name: "Education" }], subgroups: [{ id: "a1", name: "Teaching" }], roles: [{ id: "r1", name: "Teacher" }] };
+
+  it("names what the stored plan has, once each, also when a student is guided", async () => {
+    mockRow = guidanceRow({ programme: { id: "jamb-1", name: "Sociology" }, university: { id: "sch-1", name: "Test University" }, ...FULL });
+    await show("sch-1");
+    expect([tray().institutionContextLabel, rows()]).toEqual(["Institution: Test University", ["Field: Education", "Area: Teaching", "Role: Teacher"]]);
+    screen.unmount();
+    // On the page of another university, the plan's own is still named.
+    await show("sch-2");
+    expect([tray().institutionContextLabel, rows()[0]]).toEqual([undefined, "University: Test University"]);
+    screen.unmount();
+    mockParams = { user_type: "senior_secondary", class_name: "ss1", guidance_student_id: "s1", guidance_target: "authorised_student" };
+    await show("sch-1", "s1");
+    expect(rows()).toEqual(["Field: Education", "Area: Teaching", "Role: Teacher"]);
+  });
+
+  it("has none of them for a programme that is not in the plan, and says so instead of calling the plan empty", async () => {
+    mockRow = guidanceRow({ programme: { id: "eco", name: "Economics" }, ...FULL });
+    await show("sch-1");
+    const empty = () => screen.UNSAFE_root.findAll((node: any) => typeof node.type === "function" && Boolean(node.props.d078Route)).map((node: any) => node.props.emptyLabel)[0];
+    expect([rows(), empty()]).toEqual([[], "Sociology is not in your learning plan."]);
+    screen.unmount();
+    mockRow = guidanceRow({});
+    await show("sch-1");
+    expect(empty()).toBeUndefined();
+  });
+});
+
+it.each([["my_world", true, "Back to My World"], ["my_world", false, "Back to programme preview"], ["", true, "Back to programme preview"]])("the list's Back names where it goes (%s, page behind it: %s)", async (from, behind, label) => {
+  mockParams = { ...mockParams, opened_from: from };
+  mockCanGoBack = behind;
+  await show();
+  expect(screen.getByText(label)).toBeTruthy();
 });

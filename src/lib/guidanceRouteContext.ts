@@ -21,7 +21,7 @@ export type GuidanceTarget =
   | "provider_session"
   | "authorised_student";
 
-export type GuidanceOrigin = "programme" | "guidance" | "university_list";
+export type GuidanceOrigin = "programme" | "guidance" | "university_list" | "my_world";
 
 export type GuidanceRouteContext = {
   userType?: string;

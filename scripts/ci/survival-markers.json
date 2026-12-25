@@ -809,7 +809,7 @@
   },
   {
     "file": "src/screens/careerIntelligence/ProgrammeDetailRefinedScreen.tsx",
-    "contains": "if (openedFromList && canGoBack) router.back();",
+    "contains": "if (openedFrom === \"university_list\" && canGoBack) router.back();",
     "why": "Back on a university's page returns to the university list"
   },
   {
@@ -836,5 +836,15 @@
     "file": "backend/services/report_gen.py",
     "contains": "def _subject_match_status(path: dict) -> tuple[str, str] | None:",
     "why": "a report says nothing about a subject check that is not recorded"
+  },
+  {
+    "file": "src/lib/storedPlanRows.ts",
+    "contains": ".filter(({ item, value }) => value !== neutralSavedName(item))",
+    "why": "the tray names the university, fields, areas and roles of the stored plan"
+  },
+  {
+    "file": "src/components/careerIntelligence/DetailScaffold.tsx",
+    "contains": "<StoredPlanTray studentId={targetStudentId} pageHasTray={hideScreenTitle} />",
+    "why": "a field, area or role page shows the stored plan after a reload"
   }
 ]
