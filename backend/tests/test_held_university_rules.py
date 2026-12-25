@@ -17,6 +17,7 @@ from migrate import sqlio
 from routes import student_pipeline_routes as spr
 from tests.test_seed_load_integrity import seed, seed_files
 from tests.test_university_requirement_sources import EXCEPTIONS, ITEM, OPTIONS, SEED, _text
+from university_names import SchoolRows, is_hidden
 
 FULL = 1000
 CATEGORY = re.compile(r"\b(?:sciences?|arts?|commercial|humanities|social\s*sciences?)\b", re.I)
@@ -266,13 +267,21 @@ def _held_pairs():
 
 def test_no_matcher_function_uses_an_offering_with_a_held_note(monkeypatch):
     monkeypatch.setattr(spr, "_svc", _database)
-    database, held = _database(), _held_pairs()
+    database = _database()
+    # Every row of a university speaks for its main school; a row that is not a school for none.
+    same = SchoolRows(database.rows["schools"])
+    not_schools = {row["id"] for row in database.rows["schools"] if is_hidden(row)}
+
+    def pair(row):
+        return same.main_id(row["school_id"]), row["jamb_programme_id"]
+
+    held = {(same.main_id(school), programme) for school, programme in _held_pairs()}
     options = [o for o in database.rows[OPTIONS] if o["rule_scope"] == "full"]
-    blocked = [o for o in options if (o["school_id"], o["jamb_programme_id"]) in held]
+    blocked = [o for o in options if pair(o) in held]
     assert len(blocked) > 50 and len(options) - len(blocked) > 100
     every = {spr._normalise_subject(name) for name in _subjects().values()}
     for exam in ("utme", "olevel"):
-        free = {(o["school_id"], o["jamb_programme_id"]) for o in options if o["exam_type"] == exam} - held
+        free = {pair(o) for o in options if o["exam_type"] == exam and o["school_id"] not in not_schools} - held
         matched = {
             (row["universityMatchSchoolId"], row["jambProgrammeId"])
             for row in spr._match_verified_school_subject_options(every, exam_type=exam)
@@ -283,8 +292,7 @@ def test_no_matcher_function_uses_an_offering_with_a_held_note(monkeypatch):
         for exam in ("utme", "olevel"):
             assert keys.get(exam, set()) == {
                 o["jamb_programme_id"] for o in options
-                if o["school_id"] == school and o["exam_type"] == exam
-                and (school, o["jamb_programme_id"]) not in held
+                if pair(o)[0] == same.main_id(school) and o["exam_type"] == exam and pair(o) not in held
             }
 
 

@@ -282,7 +282,7 @@ def test_a_course_list_kept_with_the_older_text_is_not_served(monkeypatch):
     keys = []
     monkeypatch.setattr(spr, "get_json", lambda key: keys.append(key) or [])
     asyncio.run(spr.get_school_programmes(SCHOOL, q="Music", faculty=None))
-    assert keys == [f"student:school-programmes:v2:{SCHOOL}::music"]
+    assert keys == [f"student:school-programmes:v3:{SCHOOL}::music"]
 
 
 def test_a_remark_loses_a_direct_entry_note_that_has_no_label(client):

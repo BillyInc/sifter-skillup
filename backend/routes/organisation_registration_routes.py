@@ -48,7 +48,10 @@ def _claimed_school(claim: "ir.VerificationClaim") -> Optional[str]:
         return None  # the claim does not match such a name to a listed row either
     address = (claim.address or "").strip().casefold()
     named = schools.ilike("name", (claim.organization_name or "").strip()).limit(50).execute().data or []
-    return next((row["id"] for row in named if (row.get("address") or "").strip().casefold() == address), None)
+    at_address = next((row["id"] for row in named if (row.get("address") or "").strip().casefold() == address), None)
+    return at_address or ir._listed_school_id(
+        ir._svc(), (claim.organization_name or "").strip(), ir._normal_org_type(claim.organization_type)
+    )
 
 
 def _reason_against_claim(current_user: dict, claim: "ir.VerificationClaim") -> Optional[str]:

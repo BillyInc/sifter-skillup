@@ -5,7 +5,8 @@ owner approved the list on 25 December 2026 (UNIVERSITY_LIST_APPROVED_2026-12-25
 rows of ``schools`` in ``seed_career_pilot.sql.gz``). These tables copy it:
 
 * 254 names are pieces of course titles, and 33 join two or more schools: ``HIDDEN_NAMES``;
-* 30 names are a second spelling of a school with its own row: ``SECOND_SPELLINGS``;
+* 30 names are a second spelling of a school with its own row: ``SECOND_SPELLINGS``. The
+  school is listed once, with the courses, notes and rules of all its rows;
 * 366 of the 368 real schools have a full name to show: ``FULL_NAMES``. The other two
   (MCF-DEG, SAUED) and the 5 names nobody could prove (AUS, FUTIO, KUMO, KWASCOE, MSU)
   stay in the lists under their stored name.
@@ -15,6 +16,7 @@ and the row is a university, so a school or tutorial centre with such a name is 
 touched. Lists leave hidden rows out; a read by id still answers for every row.
 """
 
+import re
 from typing import Iterable, Optional
 
 
@@ -66,6 +68,57 @@ def listed_ids(rows: Iterable[dict]) -> dict[str, Optional[str]]:
         str(row["id"]): None if is_hidden(row) else mains.get(main_name(row) or "", str(row["id"]))
         for row in rows
     }
+
+
+class SchoolRows:
+    """Which rows are the same university, from rows that hold the names in SPELLING_NAMES."""
+
+    def __init__(self, rows: Iterable[dict]):
+        rows = list(rows)
+        self._main = {row_id: main for row_id, main in listed_ids(rows).items() if main and main != row_id}
+
+    def main_id(self, school_id: object) -> str:
+        """The id of the main school when this row is a second spelling of it, otherwise the same id."""
+        return self._main.get(str(school_id), str(school_id))
+
+    def row_ids(self, school_id: object) -> list[str]:
+        """Every row of this university, the main school first."""
+        main = self.main_id(school_id)
+        return [main, *(row_id for row_id, of in self._main.items() if of == main)]
+
+
+def shown_name(name: Optional[str]) -> Optional[str]:
+    """The name to show for a university name that was saved with a learner's answers.
+
+    A saved name can be a stored code, a second spelling, or an old picker line that ended
+    with "(second course list: ...)".
+    """
+    if not name:
+        return name
+    return full_name({"name": _OLD_LINE.sub("", name.strip()), "institution_type": "university"})
+
+
+def is_known(name: Optional[str]) -> bool:
+    """Whether this is the stored or full name of a school on the approved list."""
+    return name in FULL_NAMES or name in _BY_FULL_NAME
+
+
+def search_key(value: Optional[str]) -> str:
+    return re.sub(r"[^a-z0-9]", "", (value or "").lower())
+
+
+def before_town(name: str) -> str:
+    """A full name without its town or partner: "Lagos State University" of "Lagos State University, Ojo"."""
+    return re.sub(r" \((?:degree programme with|e-learning code).*$", "", name).split(",")[0]
+
+
+def school_named(name: Optional[str]) -> Optional[str]:
+    """The stored name of the listed school that someone typed in full, or None.
+
+    The code, the full name, the full name without its town, a well-known short name and
+    another name of the school count, in any capitals and punctuation. A name that several schools share does not.
+    """
+    return _BY_TYPED_NAME.get(search_key(name))
 
 
 def _is_university(row: dict) -> bool:
@@ -399,29 +452,8 @@ SECOND_SPELLINGS = {
 }
 _MAIN_NAMES = frozenset(SECOND_SPELLINGS.values())
 
-# The 18 second spellings with courses that the main school's row does not have. Until the
-# course pages read both rows together, these stay in the picker under the main school,
-# with these courses in their name. The other 12 add no course and are not offered.
-OWN_COURSES = {
-    "AL-HIKMA": "History and International Relations",
-    "BEYARO": "International Studies",
-    "CONVENAT": "Criminology and Security Studies",
-    "CRECSENT": "Botany",
-    "CRESCENT": "Business Administration",
-    "ESUT": "Anatomy",
-    "FED- LAFIA": "History, Philosophy",
-    "FED-LOKOJAS": "Biotechnology",
-    "FEDOTUOKE": "Accounting and Finance",
-    "KADPOLY": "Vocational Education",
-    "KBSUST": "Animal and Environmental Biology",
-    "KOLA-DAISI": "Anatomy, Medical Laboratory Technology/Science and 2 more",
-    "KSUSTAA": "Electrical Engineering",
-    "MAKRUDI": "Fisheries",
-    "PEACELAND UNI": "Biology, Chemistry and 13 more",
-    "REDEEMER'S": "History and Strategic Studies, Industrial Mathematics and 2 more",
-    "SACOED B. ED": "Teacher Education",
-    "WESLEYUNIS": "Home Economics and Hotel Management",
-}
+# Every stored name of a school that has more than one row.
+SPELLING_NAMES = frozenset(SECOND_SPELLINGS) | _MAIN_NAMES
 
 # Stored name -> full name (366).
 FULL_NAMES = {
@@ -792,3 +824,109 @@ FULL_NAMES = {
     "ZING-DEG": "College of Education, Zing (degree programme with Ahmadu Bello University)",
     "ZUBA-DEG": "FCT College of Education, Zuba (degree programme with Ahmadu Bello University)",
 }
+
+# Well-known short names that are not a stored name, with the full name they stand for.
+SHORT_NAMES = {
+    "abuodl": "Ahmadu Bello University Open and Distance Learning Programme, Zaria",
+    "acu": "Ajayi Crowther University, Oyo",
+    "adustech": "Kano University of Science and Technology, Wudil",
+    "atbu": "Abubakar Tafawa Balewa University, Bauchi",
+    "basug": "Bauchi State University, Gadau",
+    "bouesti": "Bamidele Olumilua University of Education, Science and Technology, Ikere-Ekiti",
+    "dsust": "Delta State University of Science and Technology, Ozoro",
+    "edsu": "Edo State University, Iyamho",
+    "fuam": "Federal University of Agriculture, Makurdi",
+    "fubk": "Federal University, Birnin Kebbi",
+    "fud": "Federal University, Dutse",
+    "fudma": "Federal University, Dutsin-Ma",
+    "fudutse": "Federal University, Dutse",
+    "fudutsinma": "Federal University, Dutsin-Ma",
+    "fugashua": "Federal University, Gashua",
+    "fugusau": "Federal University, Gusau",
+    "fukashere": "Federal University, Kashere",
+    "fulafia": "Federal University, Lafia",
+    "fulokoja": "Federal University, Lokoja",
+    "funai": "Alex Ekwueme Federal University, Ndufu-Alike",
+    "fuotuoke": "Federal University, Otuoke",
+    "fuoye": "Federal University, Oye-Ekiti",
+    "futminna": "Federal University of Technology, Minna",
+    "fuwukari": "Federal University, Wukari",
+    "gouni": "Godfrey Okoye University, Ugwuomu-Nike",
+    "iaue": "Ignatius Ajuru University of Education, Port Harcourt",
+    "ibbu": "Ibrahim Badamasi Babangida University, Lapai",
+    "ibbul": "Ibrahim Badamasi Babangida University, Lapai",
+    "jostum": "Federal University of Agriculture, Makurdi",
+    "lcu": "Lead City University, Ibadan",
+    "mautech": "Modibbo Adama University, Yola",
+    "mouau": "Michael Okpara University of Agriculture, Umudike",
+    "mtu": "Mountain Top University, Ogun State",
+    "nsuk": "Nasarawa State University, Keffi",
+    "osustech": "Olusegun Agagu University of Science and Technology, Okitipupa",
+    "pau": "Pan-Atlantic University, Lagos",
+    "polac": "Nigeria Police Academy, Wudil",
+    "rsust": "Rivers State University, Port Harcourt",
+    "slu": "Sule Lamido University, Kafin Hausa",
+    "techu": "First Technical University, Ibadan",
+    "uam": "Federal University of Agriculture, Makurdi",
+    "udus": "Usmanu Danfodiyo University, Sokoto",
+    "udusok": "Usmanu Danfodiyo University, Sokoto",
+    "ui": "University of Ibadan",
+    "umyu": "Umaru Musa Yar'adua University, Katsina",
+    "unaab": "Federal University of Agriculture, Abeokuta",
+    "uniabuja": "University of Abuja",
+    "unibadan": "University of Ibadan",
+    "uniben": "University of Benin",
+    "unical": "University of Calabar",
+    "unicross": "Cross River University of Technology, Calabar",
+    "unidel": "University of Delta, Agbor",
+    "unijos": "University of Jos",
+    "unilag": "University of Lagos",
+    "unilesa": "University of Ilesa",
+    "unilorin": "University of Ilorin",
+    "unimaid": "University of Maiduguri",
+    "unimed": "University of Medical Sciences, Ondo",
+    "uniport": "University of Port Harcourt",
+    "uniuyo": "University of Uyo",
+    "yumsuk": "Yusuf Maitama Sule University, Kano",
+}
+
+# {earlier, later or often written name: approved name}. Learners still search for these, and
+# a search for "Ogun State University" must not be answered with the one of Osun State. Each
+# change of name was checked against published sources on 25 December 2026. They are only
+# searched for, never shown.
+OTHER_NAMES = {
+    "Aliko Dangote University of Science and Technology, Wudil": "Kano University of Science and Technology, Wudil",
+    "Anambra State University": "Chukwuemeka Odumegwu Ojukwu University, Anambra State",
+    "Jigawa State University, Kafin Hausa": "Sule Lamido University, Kafin Hausa",
+    "Joseph Sarwuan Tarka University, Makurdi": "Federal University of Agriculture, Makurdi",
+    "Katsina State University": "Umaru Musa Yar'adua University, Katsina",
+    "Kogi State University, Anyigba": "Prince Abubakar Audu University, Anyigba",
+    "Modibbo Adama University of Technology, Yola": "Modibbo Adama University, Yola",
+    "Ogun State University": "Olabisi Onabanjo University, Ago-Iwoye",
+    "Rivers State University of Science and Technology, Port Harcourt": "Rivers State University, Port Harcourt",
+    "Umar Musa Yaradua University, Katsina": "Umaru Musa Yar'adua University, Katsina",
+    "University of Cross River State": "Cross River University of Technology, Calabar",
+    "Usman Danfodio University, Sokoto": "Usmanu Danfodiyo University, Sokoto",
+}
+
+_OLD_LINE = re.compile(r"\s*\(second course list: .*\)$")
+_BY_FULL_NAME = {full: stored for stored, full in FULL_NAMES.items()}
+
+
+def _typed_names() -> dict[str, str]:
+    """{typed name without capitals and punctuation: stored name}, exact names over the looser ones."""
+    exact = {search_key(name): stored for stored, full in FULL_NAMES.items() for name in (stored, full)}
+    short: dict[str, set[str]] = {}
+    for stored, full in FULL_NAMES.items():
+        if not full.endswith("(e-learning code)"):
+            short.setdefault(search_key(before_town(full)), set()).add(stored)
+    for typed, full in SHORT_NAMES.items():
+        short.setdefault(typed, set()).add(_BY_FULL_NAME[full])
+    # "Kogi State University" is the one in Kabba and the earlier name of the one in Anyigba.
+    for name, full in OTHER_NAMES.items():
+        for typed in (name, before_town(name)):
+            short.setdefault(search_key(typed), set()).add(_BY_FULL_NAME[full])
+    return {**{typed: next(iter(names)) for typed, names in short.items() if len(names) == 1}, **exact}
+
+
+_BY_TYPED_NAME = _typed_names()

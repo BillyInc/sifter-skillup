@@ -59,8 +59,9 @@ from earlier_sign_ins import can_end_sessions, ending_update, forget_devices
 from database import db
 from logger import log
 from models import ResponseModel
+from routes.student_pipeline_routes import _same_university
 from services.organisation_status import REGISTRATION_NOT_CHECKED, status_is_open
-from university_names import SECOND_SPELLINGS, full_name, listed_ids, main_name, typed_row, unlisted_message
+from university_names import SECOND_SPELLINGS, full_name, listed_ids, main_name, school_named, typed_row, unlisted_message
 
 router = APIRouter(prefix="/api/institutions", tags=["institutions"])
 
@@ -897,6 +898,15 @@ def _refuse_unlisted_name(row: dict, current_user: Optional[dict] = None) -> Non
     raise HTTPException(status_code=409, detail=message)
 
 
+def _listed_school_id(svc, name: str, org_type: str) -> Optional[str]:
+    """The row of the university on the approved list that was typed by its name, or None."""
+    listed = school_named(name) if org_type == "university" else None
+    if not listed:
+        return None
+    rows = svc.table("schools").select("id").eq("name", listed).eq("institution_type", org_type).limit(1).execute().data
+    return rows[0]["id"] if rows else None
+
+
 def _find_or_create_school(
     claim: "VerificationClaim", current_user: Optional[dict] = None
 ) -> Optional["Organization"]:
@@ -995,6 +1005,9 @@ def _find_or_create_school(
         ),
         None,
     )
+    if row is None and (listed_id := _listed_school_id(svc, name, org_type)):
+        # A listed university typed in full is that school, with the rules of choosing it from the list.
+        return _find_or_create_school(claim.model_copy(update={"organization_id": listed_id}), current_user)
     existing_address = (row.get("address") or "").strip() if row else ""
     if row is not None and current_user is not None:
         _authorize_join(current_user, row.get("id"), claim.email_proof)
@@ -1148,10 +1161,11 @@ def _institution_programme_ids(school_id: Optional[str]) -> Optional[list]:
         return None
     try:
         svc = _svc()
+        # The courses of every row of the university, as in the national reach index.
         sp = (
             svc.table("school_programmes")
             .select("jamb_programme_id")
-            .eq("school_id", school_id)
+            .in_("school_id", _same_university(svc).row_ids(school_id))
             .limit(2000)
             .execute()
         )
@@ -3349,9 +3363,11 @@ async def get_programme_skill_coverage(
             org_id = _resolve_org(current_user)
             offering_rows = (svc.table("school_programmes")
                 .select("id, jamb_programme_id")
-                .eq("school_id", org_id)
+                .in_("school_id", _same_university(svc).row_ids(org_id))
                 .order("jamb_programme_id")
                 .limit(2000).execute().data) or [] if org_id else []
+            # A course that two rows of the university hold is one course.
+            offering_rows = list({row.get("jamb_programme_id"): row for row in offering_rows}.values())
             jamb_ids = list(dict.fromkeys(
                 str(row.get("jamb_programme_id"))
                 for row in offering_rows

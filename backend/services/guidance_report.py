@@ -9,6 +9,7 @@ from __future__ import annotations
 from typing import Any, Optional
 
 from services.guidance_path import of_another_programme
+from university_names import shown_name
 
 
 def _labels(value: Any) -> list[str]:
@@ -99,6 +100,8 @@ def _report_institution(candidate: Any, default_type: Optional[str] = None, *, p
     label = _REPORT_INSTITUTION_LABELS.get(institution_type)
     if not name or not label:
         return None
+    if institution_type == "university":
+        name = shown_name(name)
     return {
         "id": candidate.get("id") or candidate.get("schoolId"),
         "name": name,
@@ -431,7 +434,7 @@ def resolve_guidance_report_context(
         "discoveryDoor": path.get("discoveryDoor"),
         "programme": programme,
         "programmes": path.get("programmes") if isinstance(path.get("programmes"), list) else [],
-        "university": university,
+        "university": {**university, "name": shown_name(university["name"])} if university.get("name") else university,
         "attachedInstitution": attached_institution,
         "requirements": requirements,
         "subjectMatch": path.get("subjectMatch") if isinstance(path.get("subjectMatch"), dict) else {"status": "not_checked"},

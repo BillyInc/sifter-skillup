@@ -16,6 +16,7 @@ from models import ResponseModel
 from legal_versions import analytics_consent_is_current
 from routes import provisioning_routes
 from services.class_stage import compact_label
+from university_names import full_name
 
 router = APIRouter(prefix="/api/analytics/learning-interest", tags=["learning analytics"])
 _SCHEMA = "skillup_dev"
@@ -370,7 +371,7 @@ def _verified_school_memberships(user_id: str) -> list[dict]:
     return [{
         "school_id": school_id,
         "school_name": (by_id.get(school_id, {}).get("official_name")
-                        or by_id.get(school_id, {}).get("name") or "Institution"),
+                        or full_name(by_id.get(school_id, {})) or "Institution"),
         "institution_type": by_id.get(school_id, {}).get("institution_type") or "institution",
     } for school_id in school_ids if school_id in by_id]
 

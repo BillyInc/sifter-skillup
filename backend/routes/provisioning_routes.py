@@ -59,6 +59,7 @@ from services.provisioning_reconcile import (
     normalize_stream,
     reconcile_school_merge_candidates,
 )
+from university_names import full_name
 
 router = APIRouter(prefix="/api/provisioning", tags=["provisioning"])
 
@@ -2120,10 +2121,10 @@ def _school_for_affiliation(svc, code: str) -> Optional[dict]:
     """
     try:
         result = svc.table("schools").select(
-            "id, name, address, city, state, country"
+            "id, name, institution_type, address, city, state, country"
         ).eq("school_code", code).limit(1).execute()
     except Exception:
-        result = svc.table("schools").select("id, name").eq(
+        result = svc.table("schools").select("id, name, institution_type").eq(
             "school_code", code
         ).limit(1).execute()
     return (result.data or [None])[0]
@@ -2153,11 +2154,11 @@ async def affiliate(
         return ResponseModel(
             data={
                 "school_id": school["id"],
-                "school_name": school.get("name"),
+                "school_name": full_name(school) or None,
                 "school_address": school.get("address"),
                 "consent_required": True,
             },
-            message=f"You're linked to {school.get('name')}. "
+            message=f"You're linked to {full_name(school) or None}. "
                     "Choose whether to share your individual progress with them.",
         )
     except HTTPException:
@@ -2251,7 +2252,7 @@ def _consent_request_out(row: dict, school: Optional[dict] = None) -> dict:
     return {
         "id": row.get("id"),
         "school_id": row.get("school_id"),
-        "school_name": (school or {}).get("name"),
+        "school_name": full_name(school or {}) or None,
         "school_address": (school or {}).get("address"),
         "scope": row.get("scope") or "progress",
         "message": row.get("message"),
@@ -2353,11 +2354,11 @@ async def list_student_consent_requests(
         if school_ids:
             try:
                 school_rows = _svc().table("schools").select(
-                    "id, name, address"
+                    "id, name, institution_type, address"
                 ).in_("id", school_ids).execute().data or []
             except Exception:
                 school_rows = _svc().table("schools").select(
-                    "id, name"
+                    "id, name, institution_type"
                 ).in_("id", school_ids).execute().data or []
             schools = {row.get("id"): row for row in school_rows}
         return ResponseModel(data=[_consent_request_out(row, schools.get(row.get("school_id"))) for row in rows])
@@ -2704,8 +2705,8 @@ def _require_confirmed_report_path(user_id: str, snapshot_id: Optional[str] = No
 
 def _school_name(school_id: str) -> Optional[str]:
     try:
-        s = _svc().table("schools").select("name").eq("id", school_id).limit(1).execute()
-        return (s.data or [{}])[0].get("name")
+        s = _svc().table("schools").select("name, institution_type").eq("id", school_id).limit(1).execute()
+        return full_name((s.data or [{}])[0]) or None
     except Exception:  # noqa: BLE001
         return None
 

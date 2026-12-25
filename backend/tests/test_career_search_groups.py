@@ -11,6 +11,7 @@ import re
 import pytest
 
 from routes import career_routes as career
+from routes import student_pipeline_routes
 
 DOMAIN, SOCIAL, HIDDEN = "dom-1", "dom-78", "dom-x"
 CLAIM = {"source_references": ["a source"], "source_locators": ["a place"]}
@@ -215,11 +216,18 @@ def test_a_university_is_found_and_shown_by_its_full_name(client, q):
     assert "Lagos Secondary School" not in names(found)
 
 
-def test_only_the_existing_name_rule_leaves_out_a_school_row(client):
+def test_a_typing_mistake_is_not_answered_with_a_university(client):
+    # The words can be about anything here, so only the school search guesses.
+    assert search("lagoos")["universities"] == []
+
+
+def test_a_row_that_is_not_a_school_is_left_out(client):
     # Part of a programme title on record.
     assert search("arts")["universities"] == []
-    # No recorded rule covers this one, so it is shown until the list is corrected.
-    assert names(search("horticulture")["universities"]) == ["AND HORTICULTURE"]
+    client.tables["schools"].append({"id": "u-new", "name": "CREATIVE", "institution_type": "university"})
+    assert search("creative")["universities"] == []
+    # On the approved list of names that are not schools.
+    assert search("horticulture")["universities"] == []
 
 
 @pytest.mark.parametrize("user_type", ["js1", "js2", "js3"])
@@ -282,3 +290,27 @@ def test_other_characters_are_only_text(client, warnings, q):
     found = search(q)
     assert found["skills"] == [] and found["universities"] == []
     assert warnings == []
+
+
+@pytest.mark.parametrize("school_id", ["main", "second"])
+def test_an_undergraduate_finds_the_courses_of_both_rows_of_their_university(client, monkeypatch, school_id):
+    monkeypatch.setattr(student_pipeline_routes, "get_json", lambda _key: None)
+    monkeypatch.setattr(student_pipeline_routes, "set_json", lambda *_args: None)
+    client.tables["schools"] = [
+        {"id": "main", "name": "ESUTECH", "institution_type": "university"},
+        {"id": "second", "name": "ESUT", "institution_type": "university"},
+        {"id": "other", "name": "LAGOS", "institution_type": "university"},
+    ]
+    client.tables["school_programmes"] = [
+        {"school_id": school, "jamb_programme_id": f"j-{number}"}
+        for number, school in ((1, "main"), (2, "second"), (3, "other"))
+    ]
+    client.tables["programme_mapping"] = [
+        {"jamb_programme_id": f"j-{number}", "programme_id": f"p-{number}"} for number in (1, 2, 3)
+    ]
+    client.tables["programmes"] = [
+        {"id": f"p-{number}", "name": f"Law {number}", "institution_type": "university", "discipline": None}
+        for number in (1, 2, 3)
+    ]
+    envelope = asyncio.run(career.search_career(q="law", intent=None, user_type="student", school_id=school_id)).data
+    assert names(envelope["data"]["programmes"]) == ["Law 1", "Law 2"]

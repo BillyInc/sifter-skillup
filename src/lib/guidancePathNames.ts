@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { careerData } from "@/lib/careerData";
+import { listedSchoolId } from "@/lib/listedSchoolId";
 import { lookupSavedName } from "@/lib/savedItemNames";
 
 /** The records a guidance address points at. Only ids are in the address. */
@@ -15,7 +16,9 @@ export interface GuidancePathIds {
 async function universityName(schoolId: string, jambProgrammeId?: string): Promise<string | null> {
   if (!jambProgrammeId) return null;
   try {
-    return (await careerData.getJambProgrammeSchools(jambProgrammeId)).data?.find((school) => school.schoolId === schoolId)?.schoolName ?? null;
+    const schools = (await careerData.getJambProgrammeSchools(jambProgrammeId)).data ?? [];
+    const listed = await listedSchoolId(schoolId, schools);
+    return schools.find((school) => school.schoolId === listed)?.schoolName ?? null;
   } catch {
     return null;
   }

@@ -86,9 +86,9 @@ it("typing a university searches universities only, and choosing it opens the pr
   expect(ui.queryByLabelText("Programme you completed")).toBeNull();
 
   fireEvent.changeText(ui.getByLabelText("University (optional)"), "lagos");
-  await waitFor(() => expect(ui.getByLabelText("University of Lagos, Address not listed")).toBeTruthy());
+  await waitFor(() => expect(ui.getByLabelText("University of Lagos")).toBeTruthy());
   expect(mockSearchSchools).toHaveBeenCalledWith("lagos", "university");
-  fireEvent.press(ui.getByLabelText("University of Lagos, Address not listed"));
+  fireEvent.press(ui.getByLabelText("University of Lagos"));
 
   await waitFor(() => expect(ui.getByLabelText("Programme you completed")).toBeTruthy());
   expect(latest).toMatchObject({ schoolName: "University of Lagos", preferredSchoolId: "u1", institutionType: "university" });
@@ -115,8 +115,8 @@ it("changing the university clears every programme identity, including intendedP
   );
   fireEvent.press(await ui.findByLabelText("Change university (optional)"));
   fireEvent.changeText(ui.getByLabelText("University (optional)"), "ibadan");
-  await waitFor(() => expect(ui.getByLabelText("University of Ibadan, Address not listed")).toBeTruthy());
-  fireEvent.press(ui.getByLabelText("University of Ibadan, Address not listed"));
+  await waitFor(() => expect(ui.getByLabelText("University of Ibadan")).toBeTruthy());
+  fireEvent.press(ui.getByLabelText("University of Ibadan"));
   await waitFor(() => expect(latest.preferredSchoolId).toBe("u2"));
   expect(latest.programmeName).toBeUndefined();
   expect(latest.intendedProgramme).toBeUndefined();

@@ -696,5 +696,15 @@
     "file": "src/lib/careerData.ts",
     "contains": "if (entityId) rememberNoteSave(",
     "why": "#495: a save of an item's note is known after leaving the page, so an older one cannot follow a newer one"
+  },
+  {
+    "file": "backend/routes/student_pipeline_routes.py",
+    "contains": "same = _same_university(svc)",
+    "why": "#500: the courses of both spellings of a university are shown under its approved name"
+  },
+  {
+    "file": "backend/university_search.py",
+    "contains": "if len(word) < 4 or word in _REAL_WORDS or word in _CODE_WORDS:",
+    "why": "#500: a school search never swaps one real name for another"
   }
 ]

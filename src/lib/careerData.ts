@@ -1044,7 +1044,7 @@ export const careerData = {
     jambProgrammeId: string,
   ): Promise<DataState<JambProgrammeSchool[]>> {
     return readThrough(
-      `jamb-programme-schools:${jambProgrammeId}`,
+      `jamb-programme-schools:v2:${jambProgrammeId}`,
       () => request<DataState<JambProgrammeSchool[]>>(
         `/api/student/jamb-programmes/${encodeURIComponent(jambProgrammeId)}/schools`,
         { timeoutMs: CAREER_DETAIL_TIMEOUT_MS },
@@ -1060,7 +1060,7 @@ export const careerData = {
     q?: string,
     faculty?: string,
   ): Promise<DataState<SchoolProgrammeOffering[]>> {
-    const key = `school-programmes:${schoolId}:${(faculty ?? "").trim().toLowerCase()}:${(q ?? "").trim().toLowerCase()}`;
+    const key = `school-programmes:v2:${schoolId}:${(faculty ?? "").trim().toLowerCase()}:${(q ?? "").trim().toLowerCase()}`;
     return readThrough(
       key,
       () => {
@@ -1093,14 +1093,16 @@ export const careerData = {
           ...(headers ? { headers } : {}),
         },
       );
-    } catch {
-      return comingSoon("We could not add that institution right now.");
+    } catch (cause) {
+      // The server says why a name is refused and what to choose; other failures have no useful text.
+      const refused = cause instanceof ApiError && (cause.status === 409 || cause.status === 200);
+      return comingSoon((refused && cause.message) || "We could not add that institution right now.");
     }
   },
 
   async getSchoolFaculties(schoolId: string): Promise<DataState<SchoolFaculty[]>> {
     return readThrough(
-      `school-faculties:${schoolId}`,
+      `school-faculties:v2:${schoolId}`,
       () => request<DataState<SchoolFaculty[]>>(
         `/api/student/schools/${encodeURIComponent(schoolId)}/faculties`,
       ),
@@ -1798,7 +1800,7 @@ export const careerData = {
     q: string,
     institutionType?: string,
   ): Promise<DataState<AdmissionSchool[]>> {
-    const key = `admission-schools:${institutionType ?? "university"}:${q.trim().toLowerCase()}`;
+    const key = `admission-schools:v2:${institutionType ?? "university"}:${q.trim().toLowerCase()}`;
     const state = await readThrough(
       key,
       async () => {

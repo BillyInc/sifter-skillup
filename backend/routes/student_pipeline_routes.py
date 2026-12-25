@@ -31,6 +31,9 @@ from services.guidance_report import resolve_guidance_report_context
 from services import class_comparison, guidance_path, professional_stack
 from services.olevel_grades import MAX_GRADE_ENTRIES, grade_check as _olevel_grade_check, normalize_grade
 from services.report_gen import ReportContext, _d078_saved_route, build_report_docx, build_report_html
+from university_names import (
+    SPELLING_NAMES, SchoolRows, full_name, is_hidden, is_known, school_named, shown_name, typed_row, unlisted_message,
+)
 
 router = APIRouter(prefix="/api/student", tags=["student-pipeline"])
 
@@ -216,6 +219,7 @@ def _filter_user_facing_school_rows(rows: list[dict], svc) -> list[dict]:
     """
     labels = _known_jamb_programme_labels(svc)
     filtered: list[dict] = []
+    refused: list[Any] = []
     for row in rows:
         institution_type = str(
             row.get("institution_type") or row.get("institutionType") or ""
@@ -228,15 +232,70 @@ def _filter_user_facing_school_rows(rows: list[dict], svc) -> list[dict]:
             or row.get("jambName")
             or row.get("programmeName")
         )
-        if _looks_like_programme_label(school_name, programme_name, labels):
-            log.warning(
-                "suppressing malformed institution label from student response",
-                school_name=school_name,
-                programme_name=programme_name,
-            )
+        if not is_known(school_name) and _looks_like_programme_label(school_name, programme_name, labels):
+            refused.append(school_name)
             continue
         filtered.append(row)
+    if refused:
+        log.warning("suppressing malformed institution labels from student response", school_names=refused[:20])
     return filtered
+
+
+def _same_university(svc) -> SchoolRows:
+    """The rows that are a second spelling of a listed university (university_names.py)."""
+    cache_key = "student:university-spellings:v1"
+    rows = get_json(cache_key)
+    if not isinstance(rows, list):
+        rows = (
+            svc.table("schools").select("id, name, institution_type")
+            .in_("name", sorted(SPELLING_NAMES)).eq("institution_type", "university").limit(1000).execute()
+        ).data or []
+        if rows:
+            set_json(cache_key, rows, REFERENCE_TTL_SECONDS)
+    return SchoolRows(rows)
+
+
+def _both_as_recorded(values: list[Any]) -> Optional[str]:
+    """One recorded text, or every different one, each marked, when the rows of a university differ."""
+    texts = list(dict.fromkeys(text for value in values if (text := _clean_text(value))))
+    if len(texts) < 2:
+        return texts[0] if texts else None
+    return f"{len(texts)} different rules are recorded. " + " ".join(
+        f"({number}) {text}" for number, text in enumerate(texts, 1)
+    )
+
+
+def _listed_offerings(rows: list[dict], svc, own_id: Optional[str] = None) -> list[dict]:
+    """Offering rows as a learner sees them: each university once a course, by its full name.
+
+    Rows that are not a school are left out. The courses of a second spelling are shown
+    under its main school. ``own_id`` is a row the reader asked for by id, for example the
+    one their account is linked to: it still answers when lists leave it out.
+    """
+    same = _same_university(svc)
+    shown: list[dict] = []
+    by_offering: dict[tuple[str, str], list[dict]] = {}
+    for row in _filter_user_facing_school_rows(rows, svc):
+        named = {"name": row.get("school_name"), "institution_type": row.get("institution_type") or "university"}
+        if is_hidden(named) and str(row.get("school_id")) != own_id:
+            continue
+        main_id = same.main_id(row.get("school_id")) if row.get("school_id") else row.get("school_id")
+        offering = {**row, "school_id": main_id, "school_name": full_name(named) or row.get("school_name")}
+        if not main_id or not row.get("jamb_programme_id"):
+            shown.append(offering)
+            continue
+        members = by_offering.setdefault((str(main_id), str(row["jamb_programme_id"])), [])
+        if not members:
+            shown.append(offering)
+        members.append(row)
+    for offering in shown:
+        key = (str(offering.get("school_id")), str(offering.get("jamb_programme_id")))
+        members = sorted(by_offering.get(key, []), key=lambda row: str(row.get("school_id")) != key[0])
+        if len(members) > 1:
+            for column in ("utme_subjects", "olevel_requirement"):
+                if column in offering:
+                    offering[column] = _both_as_recorded([row.get(column) for row in members])
+    return shown
 
 
 def _filter_user_facing_programme_search_items(items: list[dict], svc) -> list[dict]:
@@ -621,6 +680,9 @@ def _profile_out(row: dict, subject_rows: Optional[list[dict]] = None) -> dict:
     """The signed-in user's OWN starting point. Never use it for another reader:
     it carries a professional's private stack and goal."""
     raw = row.get("raw_profile") or {}
+    school_name = row.get("preferred_school_name")
+    if row.get("preferred_institution_type") == "university":
+        school_name = shown_name(school_name)
     return {
         "id": row.get("id"),
         "userId": row.get("user_id"),
@@ -631,8 +693,8 @@ def _profile_out(row: dict, subject_rows: Optional[list[dict]] = None) -> dict:
         "exploreIntent": row.get("explore_intent") or [],
         "preferredInstitutionType": row.get("preferred_institution_type"),
         "preferredSchoolId": row.get("preferred_school_id"),
-        "preferredSchool": row.get("preferred_school_name"),
-        "schoolName": row.get("preferred_school_name"),
+        "preferredSchool": school_name,
+        "schoolName": school_name,
         "secondarySchoolId": raw.get("secondarySchoolId"),
         "secondarySchoolName": raw.get("secondarySchoolName"),
         "jambPrepMode": raw.get("jambPrepMode"),
@@ -925,7 +987,7 @@ def _claimed_school_record(user_id: str) -> Optional[dict]:
             stage = None
         return {
             "schoolId": school["id"],
-            "schoolName": school.get("name"),
+            "schoolName": full_name(school) or None,
             "institutionType": school.get("institution_type"),
             "stage": stage,
             "stream": None if _is_js(stage) else _normalise_stream(user.get("stream")),
@@ -1395,7 +1457,7 @@ async def search_jamb_programmes(q: Optional[str] = Query(None), limit: int = Qu
     try:
         svc = _svc()
         cache_key = (q or "").strip().lower()
-        cache_key = f"student:jamb-programmes:v2:{cache_key}:{min(limit, 80)}"
+        cache_key = f"student:jamb-programmes:v3:{cache_key}:{min(limit, 80)}"
         cached = get_json(cache_key)
         if isinstance(cached, list):
             # Cached rows are already frontend-shaped, so apply the same
@@ -1451,14 +1513,14 @@ async def search_jamb_programmes(q: Optional[str] = Query(None), limit: int = Qu
                 offering_rows.extend(
                     (
                         svc.table("v_school_jamb_programmes")
-                        .select("school_id, jamb_programme_id, school_name, jamb_name")
+                        .select("school_id, jamb_programme_id, school_name, institution_type, jamb_name")
                         .in_("jamb_programme_id", jamb_ids[start : start + 5])
                         .limit(2000)
                         .execute()
                     ).data
                     or []
                 )
-            offering_rows = _filter_user_facing_school_rows(offering_rows, svc)
+            offering_rows = _listed_offerings(offering_rows, svc)
             schools_by_jamb: dict[str, list[str]] = {}
             offerings_by_jamb: dict[str, list[dict[str, str]]] = {}
             for row in offering_rows:
@@ -2198,6 +2260,12 @@ async def register_school(
             message="Enter a valid institution name and type.",
             data=None,
         )
+    message = unlisted_message(typed_row(name, institution_type))
+    if message:
+        raise HTTPException(status_code=409, detail=message)
+    # A listed university typed in full is that school, not a new one.
+    listed = school_named(name) if institution_type == "university" else None
+    name = listed or name
     try:
         svc = _svc()
         existing = (
@@ -2223,7 +2291,7 @@ async def register_school(
                 .execute()
             ).data[0]
             created = True
-        elif address and not _clean_text(row.get("address")):
+        elif address and not listed and not _clean_text(row.get("address")):
             svc.table("schools").update({"address": address}).eq("id", row.get("id")).execute()
             row["address"] = address
             clear_prefix("admission:")
@@ -2231,7 +2299,7 @@ async def register_school(
         return ResponseModel(
             data=_real({
                 "id": row.get("id"),
-                "name": row.get("name") or name,
+                "name": full_name(row) or name,
                 "institutionType": row.get("institution_type") or institution_type,
                 "address": row.get("address"),
                 "created": created,
@@ -2251,7 +2319,7 @@ async def register_school(
 async def get_school_faculties(school_id: str):
     """Return faculty names present in the university's JAMB offerings."""
     try:
-        cache_key = f"student:school-faculties:{school_id}"
+        cache_key = f"student:school-faculties:v2:{school_id}"
         cached = get_json(cache_key)
         if isinstance(cached, list):
             return ResponseModel(data=_real(cached))
@@ -2259,7 +2327,7 @@ async def get_school_faculties(school_id: str):
         school_rows = (
             svc.table("school_programmes")
             .select("jamb_programme_id")
-            .eq("school_id", school_id)
+            .in_("school_id", _same_university(svc).row_ids(school_id))
             .limit(1000)
             .execute()
         ).data or []
@@ -2302,7 +2370,7 @@ async def get_school_programmes(
     try:
         query_text = (q or "").strip().lower()
         faculty_text = (faculty or "").strip()
-        cache_key = f"student:school-programmes:v2:{school_id}:{faculty_text.lower()}:{query_text}"
+        cache_key = f"student:school-programmes:v3:{school_id}:{faculty_text.lower()}:{query_text}"
         cached = get_json(cache_key)
         if isinstance(cached, list):
             return ResponseModel(data=_real(cached))
@@ -2330,7 +2398,7 @@ async def get_school_programmes(
         query = (
             svc.table("v_school_jamb_programmes")
             .select("*")
-            .eq("school_id", school_id)
+            .in_("school_id", _same_university(svc).row_ids(school_id))
         )
         if q and q.strip():
             query = query.ilike("jamb_name", f"%{q.strip()}%")
@@ -2341,7 +2409,7 @@ async def get_school_programmes(
         # small arbitrary cap; the q/faculty filters remain available for large
         # catalogues.
         res = query.order("jamb_name").limit(2000).execute()
-        rows = _filter_user_facing_school_rows(res.data or [], svc)
+        rows = _listed_offerings(res.data or [], svc, own_id=school_id)
         if not rows:
             return ResponseModel(
                 data=_real([], "No course list recorded for this institution yet.")
@@ -2411,7 +2479,7 @@ def get_jamb_programme_schools(jamb_programme_id: str, year: Optional[int] = Que
             .limit(2000)
             .execute()
         )
-        offering_rows = _filter_user_facing_school_rows(offerings.data or [], svc)
+        offering_rows = _listed_offerings(offerings.data or [], svc)
         offering_items = [
             {
                 "schoolId": r.get("school_id"),
@@ -2464,8 +2532,10 @@ def _note_is_held(note: dict) -> bool:
     return note.get("exam_type") != "direct_entry" and (note.get("parse_status") or "needs_review") == "needs_review"
 
 
-def _settled_school_options(svc: Any, options: list[dict]) -> list[dict]:
+def _settled_school_options(svc: Any, options: list[dict], same: SchoolRows) -> list[dict]:
     """Keep the rules of offerings where every note was read.
+
+    The notes of every row of a university count (``same``).
 
     The exam label of a held note is not certain, so one held note stops the
     university's own rules for both exams, as it does in the offering's status.
@@ -2473,17 +2543,19 @@ def _settled_school_options(svc: Any, options: list[dict]) -> list[dict]:
     notes = _rows_for_ids(
         svc, "school_programme_requirement_exceptions",
         "id, school_id, jamb_programme_id, exam_type, parse_status",
-        "school_id", [option.get("school_id") for option in options],
+        "school_id", [
+            row_id for option in options if option.get("school_id") for row_id in same.row_ids(option["school_id"])
+        ],
     )
     parsed = {str(note.get("id")) for note in notes if note.get("parse_status") == "parsed"}
     held = {
-        (str(note.get("school_id")), str(note.get("jamb_programme_id")))
+        (same.main_id(note.get("school_id")), str(note.get("jamb_programme_id")))
         for note in notes if _note_is_held(note)
     }
     return [
         option for option in options
         if str(option.get("exception_id")) in parsed
-        and (str(option.get("school_id")), str(option.get("jamb_programme_id"))) not in held
+        and (same.main_id(option.get("school_id")), str(option.get("jamb_programme_id"))) not in held
     ]
 
 
@@ -2673,6 +2745,9 @@ def _match_verified_school_subject_options(
         return []
     svc = _svc()
     try:
+        same = _same_university(svc)
+        school_rows = same.row_ids(school_id) if school_id else []
+
         def full_rules() -> Any:
             query = (
                 svc.table("school_programme_subject_options")
@@ -2683,7 +2758,7 @@ def _match_verified_school_subject_options(
                 .eq("exam_type", exam_type)
                 .eq("rule_scope", "full")
             )
-            return query.eq("school_id", school_id) if school_id else query
+            return query.in_("school_id", school_rows) if school_id else query
 
         options = _all_rows(full_rules)
         # Keep the predicate in Python as well as in the database query. This
@@ -2693,12 +2768,19 @@ def _match_verified_school_subject_options(
             row for row in options
             if row.get("exam_type") == exam_type
             and row.get("rule_scope") == "full"
-            and (not school_id or str(row.get("school_id")) == str(school_id))
+            and (not school_id or str(row.get("school_id")) in school_rows)
         ]
+        if options and not school_id:
+            # A row that is not a school makes no match of its own.
+            schools = _rows_for_ids(
+                svc, "schools", "id, name, institution_type", "id", [row.get("school_id") for row in options],
+            )
+            not_schools = {str(row.get("id")) for row in schools if is_hidden(row)}
+            options = [row for row in options if str(row.get("school_id")) not in not_schools]
         if not options:
             return []
 
-        options = _settled_school_options(svc, options)
+        options = _settled_school_options(svc, options, same)
         item_rows = _rows_for_ids(
             svc, "school_programme_subject_option_items",
             "option_id, requirement_role, group_key, min_from_group, distinct_group_key, "
@@ -2722,7 +2804,7 @@ def _match_verified_school_subject_options(
             )
             if not result.get("passes"):
                 continue
-            school_key = str(option.get("school_id") or "")
+            school_key = same.main_id(option["school_id"]) if option.get("school_id") else ""
             programme_key = str(option.get("jamb_programme_id") or "")
             if not school_key or not programme_key:
                 continue
@@ -2765,25 +2847,27 @@ def _verified_school_programme_rule_keys(school_id: str | None) -> dict[str, set
     if not school_id:
         return {}
     try:
+        same = _same_university(_svc())
+        school_rows = same.row_ids(school_id)
         options = (
             _svc()
             .table("school_programme_subject_options")
             .select("exception_id, school_id, jamb_programme_id, exam_type, rule_scope")
-            .eq("school_id", school_id)
+            .in_("school_id", school_rows)
             .eq("rule_scope", "full")
             .limit(5000)
             .execute()
         ).data or []
         options = [
             row for row in options
-            if str(row.get("school_id")) == str(school_id)
+            if str(row.get("school_id")) in school_rows
             and row.get("rule_scope") == "full"
             and row.get("exam_type") in {"utme", "olevel"}
             and row.get("jamb_programme_id")
             and row.get("exception_id")
         ]
         result: dict[str, set[str]] = {"utme": set(), "olevel": set()}
-        for row in _settled_school_options(_svc(), options):
+        for row in _settled_school_options(_svc(), options, same):
             result[str(row["exam_type"])].add(str(row["jamb_programme_id"]))
         return result
     except Exception as exc:  # noqa: BLE001
@@ -2798,7 +2882,7 @@ def _school_offered_programme_ids(school_id: str | None) -> set[str] | None:
         rows = (
             _svc().table("v_school_jamb_programmes")
             .select("jamb_programme_id")
-            .eq("school_id", school_id)
+            .in_("school_id", _same_university(_svc()).row_ids(school_id))
             .eq("institution_type", "university")
             .limit(5000)
             .execute()
@@ -2822,19 +2906,29 @@ def _attach_school_details(
     National JAMB requirements identify the programme first. The
     ``school_programmes`` row is then used for the selected university's own
     note or exception; it does not rewrite the national rule or downstream
-    CCMAS/domain/role mapping.
+    CCMAS/domain/role mapping. A university with a second spelling gets the
+    notes and rules of all its rows, each as recorded; items carry its main id.
     """
     items = _filter_user_facing_school_rows(items, _svc())
     school_ids = list(dict.fromkeys(str(i.get("schoolId")) for i in items if i.get("schoolId")))
     if not school_ids:
         return items
     svc = _svc()
+    same = _same_university(svc)
+    row_ids = [row_id for school_id in school_ids for row_id in same.row_ids(school_id)]
+
+    def pair(row: dict) -> tuple[str, str]:
+        return same.main_id(row.get("school_id")), str(row.get("jamb_programme_id"))
+
+    def main_first(rows: list[dict]) -> list[dict]:
+        return sorted(rows, key=lambda row: str(row.get("school_id")) != same.main_id(row.get("school_id")))
+
     locations: dict[str, dict] = {}
     try:
         rows = (
             svc.table("schools")
             .select("*")
-            .in_("id", school_ids)
+            .in_("id", [same.main_id(school_id) for school_id in school_ids])
             .execute()
         ).data or []
         locations = {str(r.get("id")): r for r in rows}
@@ -2846,12 +2940,20 @@ def _attach_school_details(
         rows = _rows_for_ids(
             svc, "school_programmes",
             "id, school_id, jamb_programme_id, utme_subjects, olevel_requirement, remarks",
-            "school_id", school_ids,
+            "school_id", row_ids,
         )
+        by_pair: dict[tuple[str, str], list[dict]] = {}
+        for r in main_first(rows):
+            if r.get("school_id") and r.get("jamb_programme_id"):
+                by_pair.setdefault(pair(r), []).append(r)
         overrides = {
-            (str(r.get("school_id")), str(r.get("jamb_programme_id"))): r
-            for r in rows
-            if r.get("school_id") and r.get("jamb_programme_id")
+            key: members[0] if len(members) == 1 else {
+                "utme_subjects": _both_as_recorded([r.get("utme_subjects") for r in members]),
+                "olevel_requirement": _both_as_recorded([r.get("olevel_requirement") for r in members]),
+                # A remark is already several notes with this mark between them.
+                "remarks": " | ".join(dict.fromkeys(r["remarks"] for r in members if r.get("remarks"))) or None,
+            }
+            for key, members in by_pair.items()
         }
     except Exception as exc:  # noqa: BLE001
         log.debug("school-specific requirement enrichment unavailable", error=str(exc))
@@ -2864,11 +2966,10 @@ def _attach_school_details(
             "id, exception_id, school_programme_id, school_id, jamb_programme_id, "
             "exam_type, rule_scope, option_label, min_required, source_text, condition_text, "
             "pass_required_codes",
-            "school_id", school_ids,
+            "school_id", row_ids,
         )
-        for option in local_options:
-            key = (str(option.get("school_id")), str(option.get("jamb_programme_id")))
-            local_options_by_pair.setdefault(key, []).append(option)
+        for option in main_first(local_options):
+            local_options_by_pair.setdefault(pair(option), []).append(option)
         option_ids = [row.get("id") for row in local_options if row.get("id")]
         if option_ids:
             local_items = _rows_for_ids(
@@ -2891,11 +2992,10 @@ def _attach_school_details(
             svc, "school_programme_requirement_exceptions",
             "school_id, jamb_programme_id, exam_type, requirement_text, "
             "source_file, source_label, parse_status",
-            "school_id", school_ids,
+            "school_id", row_ids,
         )
-        for row in exception_rows:
-            key = (str(row.get("school_id")), str(row.get("jamb_programme_id")))
-            exceptions_by_pair.setdefault(key, []).append(
+        for row in main_first(exception_rows):
+            exceptions_by_pair.setdefault(pair(row), []).append(
                 {
                     "examType": row.get("exam_type"),
                     "text": row.get("requirement_text"),
@@ -2910,7 +3010,9 @@ def _attach_school_details(
         notes_were_read = False
 
     for item in items:
-        sid = str(item.get("schoolId")) if item.get("schoolId") else ""
+        sid = same.main_id(item["schoolId"]) if item.get("schoolId") else ""
+        if sid:
+            item["schoolId"] = sid
         location = locations.get(sid) or {}
         for key in ("address", "city", "state", "country"):
             if location.get(key) is not None:
@@ -3222,6 +3324,8 @@ async def _programmes_by_subjects_core(
     grade_kwargs = {"grades_by_norm": grades_by_norm} if grades_by_norm else {}
     try:
         selected_school_id = (school_id.strip() if isinstance(school_id, str) else "") or None
+        if selected_school_id:
+            selected_school_id = _same_university(_svc()).main_id(selected_school_id)
         offered_programme_ids = _school_offered_programme_ids(selected_school_id)
         verified_school_rules = _verified_school_programme_rule_keys(selected_school_id)
 
@@ -4041,7 +4145,7 @@ def _attach_school_context(
                 ).data
                 or []
             )
-        rows = _filter_user_facing_school_rows(rows, svc)
+        rows = _listed_offerings(rows, svc, own_id=selected_school_id)
         if selected_school_id:
             rows = [
                 row for row in rows
@@ -4319,7 +4423,7 @@ async def affiliate_with_school_code(
         return ResponseModel(data=_real({
             "id": row.get("id"),
             "schoolId": s["id"],
-            "schoolName": s.get("name"),
+            "schoolName": full_name(s) or None,
             "institutionType": s.get("institution_type"),
             "providerSessionOnly": bool(s.get("provider_session_only")),
             "verificationLevel": "code_verified",
@@ -4345,7 +4449,7 @@ async def my_affiliations(current_user: dict = Depends(Auth.get_current_user)):
             out.append({
                 "id": row.get("id"),
                 "schoolId": school.get("id"),
-                "schoolName": school.get("name"),
+                "schoolName": full_name(school) or None,
                 "institutionType": school.get("institution_type"),
                 "providerSessionOnly": bool(school.get("provider_session_only")),
                 "source": row.get("source"),

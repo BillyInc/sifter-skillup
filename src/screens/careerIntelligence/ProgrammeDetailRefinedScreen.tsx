@@ -29,6 +29,7 @@ import { careerData, type GuidanceReportPath, type JambProgrammeRequirements, ty
 import { FINISH_ERROR_SESSION_CHANGED, SessionChangedError, checkedWriteHeaders } from "@/lib/onboardingDraft";
 import { isJsUserType } from "@/lib/juniorSecondary";
 import { getStartingPoint } from "@/lib/startingPoint";
+import { listedSchoolId } from "@/lib/listedSchoolId";
 import { changeGuidancePath, forProgramme, SEAT_REFUSED } from "@/lib/guidanceSave";
 import { useWaitingSave } from "./useWaitingSave";
 import { RouteButton } from "@/components/careerIntelligence/RouteButton";
@@ -414,8 +415,10 @@ export default function ProgrammeDetailRefinedScreen({ programmeId, jambProgramm
           : [];
         setSchools(nextSchools);
         setSchoolsUnread(schoolRows.status !== "real" && schoolRows.status !== "fallback");
-        if (initialSchoolId && nextSchools.some((school) => school.schoolId === initialSchoolId)) {
-          setSelectedSchoolId(initialSchoolId);
+        const chosenEarlier = initialSchoolId && (await listedSchoolId(initialSchoolId, nextSchools));
+        if (!active) return;
+        if (chosenEarlier && nextSchools.some((school) => school.schoolId === chosenEarlier)) {
+          setSelectedSchoolId(chosenEarlier);
         } else if (initialSchoolId) {
           setNotice("The university you chose earlier is not recorded for this programme. Choose a university from the list below.");
         }
@@ -460,8 +463,10 @@ export default function ProgrammeDetailRefinedScreen({ programmeId, jambProgramm
       const nextSchools = schoolRows.status === "real" || schoolRows.status === "fallback" ? schoolRows.data ?? [] : [];
       setSchools(nextSchools);
       setSchoolsUnread(schoolRows.status !== "real" && schoolRows.status !== "fallback");
-      if (initialSchoolId && nextSchools.some((school) => school.schoolId === initialSchoolId)) {
-        setSelectedSchoolId(initialSchoolId);
+      const chosenEarlier = initialSchoolId && (await listedSchoolId(initialSchoolId, nextSchools));
+      if (!active) return;
+      if (chosenEarlier && nextSchools.some((school) => school.schoolId === chosenEarlier)) {
+        setSelectedSchoolId(chosenEarlier);
       } else if (initialSchoolId) {
         setNotice("The university you chose earlier is not recorded for this programme. Choose a university from the list below.");
       }
@@ -853,7 +858,7 @@ export default function ProgrammeDetailRefinedScreen({ programmeId, jambProgramm
       requiresAccountForDetails
       guestDescription={programme?.overview}
     >
-      {(data) => <ShortlistFor stage={jsStage} userId={canSaveGuidance ? user?.id : undefined}>
+      {(data) => <ShortlistFor stage={jsStage} userId={canSaveGuidance ? user?.id : undefined} programmeId={jambProgrammeId ?? lookedUpJambId} schools={schools}>
         {clearedNotice || retrySave ? <View style={[styles.context, { borderColor: colors.borderRole.subtle, backgroundColor: colors.surface.subtle }]}>
           {clearedNotice ? <Text accessibilityLiveRegion="polite" style={[styles.body, { color: colors.textRole.primary }]}>{clearedNotice}</Text> : null}
           {retrySave ? <>
@@ -944,9 +949,15 @@ function ChooseJambProgramme({ name, rows, colors, onChoose, onSearch }: { name:
 const FINDING_RECORD = "Loading the admission subjects and universities for this programme...";
 
 /** Only JS3 keeps universities, and only in an account. */
-function ShortlistFor({ stage, userId, children }: { stage: JsStage | null; userId?: string; children: React.ReactNode }) {
+function ShortlistFor({ stage, userId, programmeId, schools, children }: {
+  stage: JsStage | null;
+  userId?: string;
+  programmeId?: string;
+  schools: JambProgrammeSchool[];
+  children: React.ReactNode;
+}) {
   return stage === "js3" && userId
-    ? <UniversityShortlistProvider key={userId} userId={userId}>{children}</UniversityShortlistProvider>
+    ? <UniversityShortlistProvider key={userId} userId={userId} programmeId={programmeId} schools={schools}>{children}</UniversityShortlistProvider>
     : <>{children}</>;
 }
 

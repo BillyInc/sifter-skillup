@@ -55,7 +55,9 @@ const SchoolOptionRow = React.memo(function SchoolOptionRow({
   activeBackground: string;
   activeCue: string;
 }) {
-  const address = [item.address, item.city, item.state, item.country].filter(Boolean).join(", ");
+  // A country alone is not an address.
+  const place = [item.address, item.city, item.state].filter(Boolean);
+  const address = place.length ? [...place, item.country].filter(Boolean).join(", ") : "";
   return (
     <SpacePressable
       nativeID={`${listId}-option-${index}`}
@@ -63,7 +65,7 @@ const SchoolOptionRow = React.memo(function SchoolOptionRow({
       role="option"
       // Options are reached with the arrow keys (aria-activedescendant), not Tab.
       {...webNoTabStop()}
-      accessibilityLabel={[item.name, address || "Address not listed"].join(", ")}
+      accessibilityLabel={[item.name, address].filter(Boolean).join(", ")}
       {...a11yState({ selected: active })}
       onPress={() => onChoose(item)}
       style={[styles.suggestion, active ? { backgroundColor: activeBackground } : null]}
@@ -80,7 +82,7 @@ const SchoolOptionRow = React.memo(function SchoolOptionRow({
         />
       ) : null}
       <Text style={[styles.suggestionText, { color: textColor }]}>{item.name}</Text>
-      <Text style={[styles.suggestionMeta, { color: mutedColor }]}>{address || "Address not listed"}</Text>
+      {address ? <Text style={[styles.suggestionMeta, { color: mutedColor }]}>{address}</Text> : null}
     </SpacePressable>
   );
 });
@@ -582,6 +584,8 @@ const styles = StyleSheet.create({
     overflow: "hidden",
   },
   suggestion: {
+    minHeight: TOUCH_TARGET_MIN,
+    justifyContent: "center",
     paddingVertical: 12,
     paddingHorizontal: 12,
   },

@@ -126,6 +126,18 @@ describe("school combobox on the web DOM", () => {
   let m: Mounted;
   afterEach(() => m?.unmount());
 
+  it("shows why the server refuses to add a name", async () => {
+    const said = "This is another spelling of Test University. Choose that name from the list.";
+    mockSearchSchools.mockResolvedValue({ status: "real", data: [], meta: {} });
+    mockRegister.mockResolvedValue({ status: "coming_soon", data: null, meta: { notice: said } });
+    ctx = setup({ allowRegister: true });
+    m = ctx.m;
+    await search(ctx, "testuni");
+    click(changeButton(m.container, "Add this school")!);
+    await flush(20);
+    expect(m.container.textContent).toContain(said);
+  });
+
   it("wires the combobox to its listbox: aria-controls only while expanded, activedescendant only after an arrow key", async () => {
     ctx = setup();
     m = ctx.m;
