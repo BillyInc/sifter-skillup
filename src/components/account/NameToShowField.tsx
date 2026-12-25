@@ -10,6 +10,7 @@ import { TEXT_MIN } from '@/theme/touchTarget';
 import { API } from '@/lib/api';
 import { whileChanging } from '@/lib/careerCache';
 import { DISPLAY_NAME_MAX, getDisplayName, NAME_TO_SHOW_MAX, sanitizeNameToShow, supportsDisplayName, type NameSource } from '@/lib/displayName';
+import { isNetworkFailure } from '@/lib/networkFailure';
 
 export default function NameToShowField({
   user,
@@ -52,7 +53,7 @@ export default function NameToShowField({
       setEditing(false);
     } catch (e) {
       const msg = e instanceof Error ? e.message : '';
-      setError(useDisplayName && msg && !/network|fetch|timeout|failed to/i.test(msg) ? msg : 'Could not save your name. Check your connection and try again.');
+      setError(useDisplayName && msg && !isNetworkFailure(e) && !/network|fetch|timeout|failed to/i.test(msg) ? msg : 'Could not save your name. Check your connection and try again.');
     } finally {
       setBusy(false);
     }

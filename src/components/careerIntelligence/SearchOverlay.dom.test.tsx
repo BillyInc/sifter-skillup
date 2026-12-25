@@ -12,7 +12,7 @@ jest.mock("../../hooks/useResponsive", () => ({ useResponsive: () => mockLayout 
 jest.mock("./SaveButton", () => ({ SaveButton: () => null }));
 
 import { SearchOverlay } from "./SearchComponents";
-import { click, mount, q, qa, type Mounted } from "../onboarding/domTestHarness";
+import { click, mount, q, qa, type, type Mounted } from "../onboarding/domTestHarness";
 import { LightColors } from "../../theme";
 
 const RESULTS = [{ label: "Domains", items: Array.from({ length: 3 }, (_, i) => ({ id: `d${i}`, type: "domain" as const, title: `Stub ${i}`, subtitle: "Cluster", contextHint: "Hint", meta: "Meta", source: "Source", actionLabel: "Open" })) }];
@@ -159,6 +159,52 @@ describe("for a keyboard or screen reader", () => {
   });
 });
 
+describe.each([["a phone or tablet", false], ["desktop", true]])("scrolling the results on %s", (_name, isDesktop) => {
+  /** Typing changes the text, as it does in the shell. */
+  function Typed() {
+    const [value, setValue] = React.useState("stub");
+    return <SearchOverlay visible onClose={() => undefined} value={value} onChangeText={setValue} results={RESULTS} />;
+  }
+  const field = () => q(m.container, "input") as HTMLInputElement;
+  const list = () => qa(m.container, '[role="dialog"] *').find((el) => getComputedStyle(el).overflowY === "auto")!;
+  const send = (el: Element, name: string) => act(() => { el.dispatchEvent(new Event(name, { bubbles: name !== "scroll" })); });
+  const inUse = () => document.activeElement === field();
+  beforeEach(() => {
+    mockLayout = { isWeb: true, isDesktop };
+    m = mount(<Typed />);
+    expect(inUse()).toBe(true);
+  });
+
+  it.each(["pointerdown", "wheel"])("closes the keyboard when the reader scrolls them (%s)", (gesture) => {
+    send(buttons(list()).at(-1)!, gesture);
+    expect(inUse()).toBe(true); // a touch is not a scroll yet
+    send(list(), "scroll");
+    expect(inUse()).toBe(false);
+  });
+
+  it("keeps the field in use while typing, though shorter results move the list", () => {
+    send(list(), "scroll");
+    expect(inUse()).toBe(true);
+    send(list(), "wheel");
+    send(list(), "scroll");
+    act(() => field().focus());
+    send(list(), "scroll"); // the rest of that scroll
+    expect(inUse()).toBe(true);
+    for (const text of ["stu", "st", "s"]) {
+      type(field(), text);
+      send(list(), "scroll");
+      expect([field().value, inUse()]).toEqual([text, true]);
+    }
+  });
+
+  it("forgets a touch that scrolled nothing once the reader types on", () => {
+    send(list(), "pointerdown");
+    type(field(), "st");
+    send(list(), "scroll");
+    expect(inUse()).toBe(true);
+  });
+});
+
 describe("with a phone's keyboard open", () => {
   /** As phone browsers do: the page keeps its height and only the visible part shrinks. */
   const view = Object.assign(new EventTarget(), { height: 844, offsetTop: 0 });
@@ -183,6 +229,14 @@ describe("with a phone's keyboard open", () => {
     keyboard(508, 60);
     expect([sheet(c).top, sheet(c).height]).toEqual(["60px", "508px"]);
     keyboard(844);
+    expect(sheet(c).height).toBe("");
+  });
+
+  it("leaves the desktop window as it is", () => {
+    mockLayout = { isWeb: true, isDesktop: true };
+    const c = open({ value: "stub", results: RESULTS });
+    expect(document.activeElement).toBe(q(c, "input"));
+    keyboard(508);
     expect(sheet(c).height).toBe("");
   });
 
