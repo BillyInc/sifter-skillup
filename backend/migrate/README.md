@@ -39,7 +39,7 @@ uv run python -m migrate baseline ... --entries migration_career_v2 --reason "wh
 
 CI runs the same commands from the repository root as `python -m backend.migrate ...`
 (`.github/workflows/migrations.yml`; the static job needs no database and no secrets).
-`plan` always prints a `plan-sha:` line (see "Reviewing a run").
+`plan` prints a `plan-sha (offline list only ...)` line; `apply` does not accept it (see "Reviewing a run").
 
 `applied.json` is `{"applied": [{"id": "...", "checksum": "...", "kind": "applied|baseline"}]}`
 (or a plain `{id: checksum}` map). Checksums are SHA-256 of the **decompressed** bytes
@@ -200,7 +200,7 @@ sqlite-backed fake behind the `Executor` seam (`executor.py`).
   blocked) entry, or whose `external_requires` names a later ordered entry that is not applied,
   are skipped with the reason; independent entries still run;
 - a `plan-sha` from a dry run must be presented with `--plan-sha` (the CLI refuses `--apply`
-  without it, and the run refuses if the plan changed since: see "Reviewing a run");
+  without it, and the run refuses if the plan or the approvals changed since: see "Reviewing a run");
 - an entry with `must_apply_with` (the two replacement subject seeds) is only run when its partner
   is approved in the same run or already in the ledger;
 - an entry with `verify_rows` has each `SELECT count(*)` (optionally scoped with `where`) checked
@@ -503,10 +503,15 @@ The manifest entry carries the reason as a lint waiver.
 
 ## Reviewing a run (plan-sha)
 
-`plan` and a dry-run `apply` print `plan-sha: <64 hex>`: a hash of the ordered list of pending and
-approval-required entries with their file checksums. `apply --apply` needs `--plan-sha` with that
-value and refuses if the manifest, a file or the ledger changed since the dry run, so a run cannot
-be approved blind or after a later PR added an entry. The workflow does the same (`plan_sha` input).
+A dry-run `apply` prints `plan-sha: <64 hex>`: a hash of exactly what that run would do, in order
+(ids and file checksums), of every other pending entry, and of the approvals given (`--approve` /
+`approve_ids`, in any order; the `approval_ref` text is not covered). `apply --apply` needs
+`--plan-sha` with that value and refuses, before running anything, if the approvals, the manifest, a
+file or the ledger differ from the dry run. The workflow does the same (`plan_sha` input).
+
+A dry run stops at the first entry that needs an approval it was not given, and says
+`DRY RUN STOPPED EARLY`: later entries are not listed. To run them, do a new dry run with that entry
+added to the approvals, read the whole list, and confirm the new `plan-sha` with the same approvals.
 
 ## Approval groups and row checks
 

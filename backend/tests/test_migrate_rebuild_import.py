@@ -162,8 +162,7 @@ def test_a_baselined_rebuild_is_never_run_and_unblocks_its_dependants(tmp_path):
 
 def test_apply_never_executes_a_rebuild_entry(tmp_path, sqlite_bootstrap):  # noqa: F811
     root, _mpath, manifest = setup(tmp_path)
-    checksum = lambda e: mf.entry_checksum(e, root)  # noqa: E731
-    sha = pl.plan_sha(pl.build_plan(manifest, InMemoryLedger(), checksum))
+    sha = ap.run_apply(manifest, root, FakeExecutor(with_ledger=False)).plan_sha
     ex = FakeExecutor()
     ap.run_apply(
         manifest,

@@ -301,8 +301,17 @@ def cmd_apply(args: argparse.Namespace, connect: Connect) -> int:
     mode = "APPLY" if args.apply else "DRY RUN (nothing executed; pass --apply to run)"
     print(f"mode: {mode}")
     _print_outcomes(result)
-    if result.plan is not None and plan_mod._sha_is_reliable(result.plan):
-        print(f"plan-sha: {plan_mod.plan_sha(result.plan)}")
+    if result.stopped_at and not args.apply:
+        print(
+            f"DRY RUN STOPPED EARLY at {result.stopped_at}: it needs approval. "
+            f"{result.not_listed} later pending entries are NOT listed above, and the "
+            "plan-sha below does not cover running them. To include "
+            f"{result.stopped_at}, do a new dry run with it added to the approvals "
+            "(approve_ids / --approve), read the whole list, and confirm the new plan-sha "
+            "with the same approvals."
+        )
+    if result.plan_sha:
+        print(f"plan-sha: {result.plan_sha}")
     applied = sum(1 for o in result.outcomes if o.status == "applied")
     print(
         f"summary: {applied} applied, {len(result.outcomes)} considered, exit {result.exit_code}"
@@ -815,8 +824,9 @@ def build_parser() -> argparse.ArgumentParser:
     apply.add_argument(
         "--plan-sha",
         metavar="SHA",
-        help="the plan-sha printed by a dry run; required with --apply and must still "
-        "match, so a run cannot be approved blind or after the plan changed",
+        help="the plan-sha printed by a dry run with the same --approve ids; required with "
+        "--apply and must still match, so a run cannot be approved blind or after the plan "
+        "or the approvals changed",
     )
     apply.add_argument(
         "--allow-unknown-ledger-ids",

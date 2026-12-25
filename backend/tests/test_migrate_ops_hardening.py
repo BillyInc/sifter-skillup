@@ -78,11 +78,11 @@ def test_plan_sha_is_stable_and_changes_with_file_or_ledger(tmp_path):
 
 def test_plan_output_prints_sha_only_when_reliable(tmp_path):
     root, manifest = two(tmp_path)
-    assert "plan-sha:" in pl.format_plan(build_pl(manifest, root))
+    assert "plan-sha (offline" in pl.format_plan(build_pl(manifest, root))
     no_checksums = pl.build_plan(
         manifest, InMemoryLedger(), pl.default_checksummer(root)
     )
-    assert "plan-sha:" not in pl.format_plan(no_checksums)
+    assert "plan-sha" not in pl.format_plan(no_checksums)
     assert pl.plan_to_dict(no_checksums)["plan_sha"] is None
 
 
@@ -93,7 +93,7 @@ def test_apply_refuses_a_stale_or_wrong_plan_sha_and_accepts_the_right_one(tmp_p
     manifest = manifest_of(entry("migration_a"))
     ex = seeded(FakeExecutor())
     dry = run_apply(manifest, root, ex)
-    sha = pl.plan_sha(dry.plan)
+    sha = dry.plan_sha
     bad = run_apply(
         manifest, root, seeded(FakeExecutor()), apply=True, expected_plan_sha="0" * 64
     )
