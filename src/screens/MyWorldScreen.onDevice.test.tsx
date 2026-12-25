@@ -48,7 +48,7 @@ const spoken = (node: Json | string): string[] => (typeof node === "string" ? [n
   : [...(typeof node.props?.accessibilityLabel === "string" ? [node.props.accessibilityLabel] : []), ...(node.children ?? []).flatMap(spoken)]);
 const card = () => {
   const all = [screen.toJSON() as Json | Json[]].flat().flatMap(spoken);
-  const start = all.indexOf("YOUR GUIDANCE REPORT");
+  const start = all.findIndex((line) => /^YOUR (GUIDANCE REPORT|CHOICES)$/.test(line));
   expect(start).toBeGreaterThan(-1);
   return all.slice(start);
 };

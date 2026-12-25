@@ -156,6 +156,57 @@ it("asks nobody for a programme before it knows who is reading", async () => {
   expect(screen.queryByText("Continue")).toBeNull();
 });
 
+describe("a saved programme without a university", () => {
+  const programme = { id: "p-cs", name: "Computer Science" };
+  const LIST = /\/explore\/programme\/p-cs\?.*resume=university_offerings/;
+
+  it.each([["js1", "Where can I study this?"], ["js2", "Where can I study this?"], ["js3", "Check what universities ask for"]])("asks a %s learner for nothing, and still opens the universities", async (type, label) => {
+    mockType = type;
+    mockPath = { programme, resume: { status: "in_progress" } };
+    await show();
+    expect(screen.getByText("YOUR CHOICES")).toBeTruthy();
+    expect(screen.queryByText(PROMPT)).toBeNull();
+    expect(screen.queryByText(/report|print|export/i)).toBeNull();
+    expect(screen.queryByText("Continue")).toBeNull();
+    fireEvent.press(screen.getByRole("button", { name: label }));
+    expect(mockPush).toHaveBeenLastCalledWith(expect.stringMatching(LIST));
+  });
+
+  it("keeps the report for a JS learner who can print it", async () => {
+    mockType = "js2";
+    mockReady = true;
+    mockPath = { programme, university: { id: "u", name: "Test University" } };
+    await show();
+    expect(screen.getByText("YOUR GUIDANCE REPORT")).toBeTruthy();
+    expect(screen.getByText("Download editable copy")).toBeTruthy();
+  });
+
+  it.each(["senior_secondary", "ss3_secondary", "jamb", "professional"])("sends %s from Continue to that programme's universities", async (type) => {
+    mockType = type;
+    mockPath = { programme };
+    await show();
+    expect(screen.getByText(PROMPT)).toBeTruthy();
+    fireEvent.press(screen.getByRole("button", { name: "Continue" }));
+    expect(mockPush).toHaveBeenLastCalledWith(expect.stringMatching(LIST));
+  });
+
+  it.each([["student", {}], ["graduate", {}], ["jamb", { university: { id: "u", name: "Test University" } }]])("keeps the programme search where that list is not the next step: %s", async (type, more) => {
+    mockType = type;
+    mockPath = { programme, ...more };
+    await show();
+    fireEvent.press(screen.getByRole("button", { name: "Continue" }));
+    expect(mockPush).toHaveBeenLastCalledWith("/(tabs)/explore/admission");
+  });
+
+  it("neither asks for a university nor speaks of a report before it knows who is reading", async () => {
+    mockType = undefined;
+    mockPath = { programme };
+    await show();
+    expect(screen.queryByText(/report|print|export/i)).toBeNull();
+    expect(screen.getByRole("button", { name: "Continue" })).toBeTruthy();
+  });
+});
+
 it("keeps the row's name and says below it that a removal did not work", async () => {
   mockSaved = [{ id: "s1", entityType: "role", entityId: "D001|dev", label: "Developer", createdAt: "2026-12-01T00:00:00Z" }];
   mockRemove.mockResolvedValue({ status: "error", data: null, meta: { notice: "Could not remove this. Try again." } });

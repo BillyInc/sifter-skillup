@@ -14,6 +14,33 @@ const lines = (facts: GuidanceReportFacts) => Object.values(guidanceReportCopy(f
 /** What will be true later is no claim about now. */
 const claims = (facts: GuidanceReportFacts) => lines(facts).filter((line) => /\bsaved\b/i.test(line.replace(/once (it has|they have) been saved to your account/, "")));
 
+const JS = ["js1", "js2", "js3"] as const;
+const everyJs = JS.flatMap((exploring) => every.filter((facts) => !facts.ready && !facts.roleOnly).map((facts) => ({ ...facts, exploring })));
+
+it("asks a JS learner without a university for nothing, and speaks of no report", () => {
+  const all = everyJs.flatMap((facts) => [facts, { ...facts, onDeviceOnly: false, refusedBecause: "Choose a programme and university before printing your report." }]);
+  // `cannotCheck` answers the print button, which is not there.
+  const said = (facts: GuidanceReportFacts) => lines(facts).filter((line) => line !== guidanceReportCopy(facts).cannotCheck);
+  expect(all.flatMap(said).filter((line) => /print|report|export|complete|before|\bchoose a\b/i.test(line))).toEqual([]);
+  expect(all.filter((facts) => guidanceReportCopy(facts).note !== (facts.onDeviceOnly ? CHOICES_ON_DEVICE : null))).toEqual([]);
+  expect(everyJs.flatMap(claims)).toEqual([]);
+});
+
+it("fits the sentence to the JS stage", () => {
+  const bodies = JS.map((exploring) => guidanceReportCopy({ ...base, onDeviceOnly: false, exploring }).body);
+  expect(bodies).toEqual([
+    "Your choices are saved. You are only exploring, so there is nothing else you need to choose.",
+    "Your choices are saved. You can keep comparing, and there is nothing else you need to choose.",
+    "Your choices are saved. You can change them at any time. Looking at universities is optional.",
+  ]);
+});
+
+it("speaks of the report again when it can be printed, also to a JS learner", () => {
+  const copy = guidanceReportCopy({ ...base, onDeviceOnly: false, ready: true, exploring: "js3" });
+  expect([copy.eyebrow, copy.rowSelected]).toEqual(["YOUR GUIDANCE REPORT", "Selected for preview and export"]);
+  expect(copy.body).toMatch(/^Your saved route connects Law/);
+});
+
 it("claims no save in any combination, and always says where the choices are", () => {
   expect(every).toHaveLength(768);
   expect(every.flatMap(claims)).toEqual([]);

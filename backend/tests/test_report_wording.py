@@ -83,10 +83,22 @@ def test_a_school_centre_or_recorded_university_is_an_attached_institution(kind,
 
 
 @pytest.mark.parametrize("match", [None, {}, {"status": "not_checked"}, {"status": "something_new"}])
-def test_an_unsaved_subject_check_is_reported_as_not_recorded(match):
+def test_a_subject_check_that_is_not_recorded_is_left_out(match):
     for text in _texts({"programme": {"name": "Law"}, "subjectMatch": match}):
-        assert "No subject check is recorded in this report." in text
-        assert "was not used" not in text
+        assert "Admission requirements" in text
+        assert "subject check" not in text.lower() and "Not checked" not in text
+
+
+@pytest.mark.parametrize("status, line", [
+    ("verified", "Checked: The selected subjects were checked against the structured rule available for this path."),
+    ("partial", "Partial check: The subject check was partial. Review the requirement gaps before treating this as a possible fit."),
+    ("unavailable", "Unavailable: Structured subject matching was not available for this path. This report is not eligibility confirmation."),
+])
+def test_a_recorded_subject_check_is_printed(status, line):
+    page, word = _texts({"programme": {"name": "Law"}, "subjectMatch": {"status": status}})
+    label, words = line.split(": ", 1)
+    assert "Subject check status" in page and label in page and words in page
+    assert "Subject check status" in word and line in word
 
 
 @pytest.mark.parametrize("path, printed", [

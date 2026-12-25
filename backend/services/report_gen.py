@@ -274,11 +274,10 @@ def _admission_parts(path: dict) -> dict:
         ) if values
     ]
     requirements = _guidance_requirement_rows(path)
-    status = _subject_match_status(path)
     return {
         "subjects": subjects if subjects or not enrolled else None,
         "requirements": requirements if requirements or not enrolled else None,
-        "check": status if status[0] != "Not checked" or not enrolled else None,
+        "check": _subject_match_status(path),
     }
 
 
@@ -367,17 +366,17 @@ def _guidance_requirement_rows(path: dict) -> list[tuple[str, str]]:
     return rows
 
 
-def _subject_match_status(path: dict) -> tuple[str, str]:
-    """Make the evidence state visible instead of implying eligibility."""
+def _subject_match_status(path: dict) -> tuple[str, str] | None:
+    """Make the evidence state visible instead of implying eligibility. None when no check is recorded."""
     payload = path.get("subjectMatch") if isinstance(path.get("subjectMatch"), dict) else {}
-    status = str(payload.get("status") or "not_checked").lower()
+    status = str(payload.get("status") or "").lower()
     if status == "verified":
         return "Checked", "The selected subjects were checked against the structured rule available for this path."
     if status == "partial":
         return "Partial check", "The subject check was partial. Review the requirement gaps before treating this as a possible fit."
     if status == "unavailable":
         return "Unavailable", "Structured subject matching was not available for this path. This report is not eligibility confirmation."
-    return "Not checked", "No subject check is recorded in this report."
+    return None
 
 
 def _learning_focus_id(item: dict) -> str:
