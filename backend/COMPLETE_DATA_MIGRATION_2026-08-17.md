@@ -205,10 +205,13 @@ seed below, in this order:
 backend/migration_sociology_curriculum_contract_2026-09-17.sql
 backend/migration_programme_curriculum_contract_general_2026-09-18.sql
 backend/seed_sociology_curriculum_contract_2026-09-17.sql
-backend/seed_programme_curriculum_contract_2026-09-18_parts_gz/part-001.sql.gz ... part-004.sql.gz
 ```
 
-The seed contains 236 Sociology course-outcome rows and seven separately
+The course details for the other 236 programmes are not in this list because
+neither committed version loads yet. See "Load check of the other 236
+programmes" below.
+
+The Sociology seed contains 236 Sociology course-outcome rows and seven separately
 stored programme abilities (243 curriculum records total). The 14 reviewed
 theme groupings explain these records without replacing or discarding outcome
 evidence. Every outcome keeps its course code/title, source
@@ -236,16 +239,47 @@ against the original CCMAS PDFs:
 
 ```powershell
 python data/career-mapping/_audit_original_ccmas_review.py --original-source-dir "C:\tmp\sifter-ccmas-original\ccmas original documents"
-python data/career-mapping/_build_programme_curriculum_contract.py --out backend\seed_programme_curriculum_contract_2026-09-18.sql
-python data/career-mapping/split_large_artifacts.py split-sql backend\seed_programme_curriculum_contract_2026-09-18.sql backend\seed_programme_curriculum_contract_2026-09-18_parts_gz --max-bytes 40000000 --gzip
+python data/career-mapping/_build_programme_curriculum_contract.py --out backend\seed_programme_curriculum_contract_YYYY-MM-DD.sql
+python data/career-mapping/split_large_artifacts.py split-sql backend\seed_programme_curriculum_contract_YYYY-MM-DD.sql backend\seed_programme_curriculum_contract_YYYY-MM-DD_parts_gz --max-bytes 40000000 --gzip
 ```
 
-After applying the general contract migration, execute the compressed parts in
-numeric order after the Sociology seed. The local build currently contains
-81,186 source-backed outcomes for 236 non-Sociology programmes. The original
-source review manifest contains the remaining review-only course rows; those
-rows are not eligible for student display. Do not treat the local seed as live
-until the manual Supabase apply and post-apply counts succeed.
+Review-only course rows are not eligible for student display. Do not treat a
+local seed as live until the manual Supabase apply and post-apply counts succeed.
+
+#### Load check of the other 236 programmes (25 December 2026)
+
+Both committed versions were run on an empty local PostgreSQL 16 after the
+runbook's new-database order, up to and including the Sociology seed:
+
+| | 18 September parts | 2 October parts |
+|---|---:|---:|
+| Outcomes written in the four parts | 81,186 | 75,236 |
+| Programmes | 236 | 236 |
+| Repeated course and outcome keys, extra rows | 333 | 26 |
+| Programmes with a repeated key | 23 | 5 |
+| Parts that load | 0 of 4 | 0 of 4 |
+
+- **Do not apply either version yet.** Every part stops at its first `INSERT`
+  with `relation "parent" does not exist`: the programme lookup is written once,
+  before the `DELETE`, and SQL keeps it for that one statement only. The part's
+  transaction is rolled back, so no row changes and Sociology keeps its 236
+  outcomes and seven abilities.
+- The repeated keys break the table's unique rule on `(programme_id, outcome_id)`,
+  so they must also be settled in the source records. Ten of the 26 October
+  repeats hold different text, from two courses that share one code.
+- The October version is the later build and matches
+  `data/career-mapping/_audit/programme_curriculum_contract_2026-10-02.json.gz`
+  programme by programme. Correct and rebuild that one; the September version is
+  superseded. `_build_programme_curriculum_contract.py` writes the same statements,
+  so correct it before running the commands above.
+- The text also needs a content pass before students see it: some outcomes hold
+  tables, reviewer notes or text from another course.
+- Once rebuilt and checked again, the parts belong directly after the Sociology
+  seed and before the contextual parts. They need the general contract migration
+  first, and one part at a time in numeric order, because one programme can
+  start in one part and finish in the next.
+- Until then `programme_curriculum_outcomes` holds 236 rows on a new database,
+  all Sociology. The figure 243 is those 236 outcomes plus the seven abilities.
 
 The local proof commands are:
 
