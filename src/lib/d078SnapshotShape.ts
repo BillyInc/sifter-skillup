@@ -4,6 +4,31 @@
  */
 export type D078Snapshot = Record<string, unknown>;
 
+/**
+ * Every key of a snapshot that belongs to its Social Sciences part. Whatever
+ * builds or copies a snapshot takes them from here, so add a new one here only.
+ * True: the learner's choice. False: a mark of the save, which a change of
+ * choices is never told by (the server's list is _NOT_CHOICES in guidance_path.py).
+ */
+const D078_PART = {
+  d078SelectionsByRoute: true,
+  d078RouteStackIds: true,
+  d078ActiveStackId: true,
+  d078RouteKey: true,
+  d078RouteTitle: false,
+};
+export type D078Part = Record<keyof typeof D078_PART, unknown>;
+export const D078_PART_KEYS = Object.keys(D078_PART) as (keyof D078Part)[];
+export const D078_CHOICE_KEYS = D078_PART_KEYS.filter((key) => D078_PART[key]);
+export const D078_MARK_KEYS = D078_PART_KEYS.filter((key) => !D078_PART[key]);
+
+/** A snapshot in two: its Social Sciences part, with only the keys it has, and everything else. */
+export function splitD078Part(snapshot: object | null | undefined): { d078: Partial<D078Part>; others: Record<string, unknown> } {
+  const entries = Object.entries(snapshot ?? {}).filter(([, value]) => value !== undefined);
+  const inPart = ([key]: [string, unknown]) => key in D078_PART;
+  return { d078: Object.fromEntries(entries.filter(inPart)), others: Object.fromEntries(entries.filter((entry) => !inPart(entry))) };
+}
+
 export function isD078Snapshot(snapshot: unknown): snapshot is D078Snapshot {
   if (!snapshot || typeof snapshot !== "object") return false;
   const value = snapshot as D078Snapshot;

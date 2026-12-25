@@ -1,6 +1,7 @@
 """Print / download gives the saved version that was asked for, for students and guided students."""
 import io
 import zipfile
+from html import escape, unescape
 
 import pytest
 from fastapi import FastAPI
@@ -180,3 +181,25 @@ def test_editing_does_not_reach_another_persons_note(notes):
 def test_a_new_quick_note_keeps_its_type(notes):
     out = notes.post("/api/career/notes", json={"entityType": "global", "body": "hello"}).json()["data"]["data"]
     assert out["entityType"] == "global" and out["entityId"] is None
+
+
+# The title of a route
+
+
+@pytest.mark.parametrize("saved_title, printed", [
+    # Saved before titles were kept: the plan keeps the title it has.
+    (None, "Sociology to Social Sciences & Behavioural Research"),
+    ("sociology", "Sociology to Social Sciences & Behavioural Research"),
+    ("social_sciences", "Social Sciences & Behavioural Research"),
+    # Only the two known titles are ever printed.
+    ("<b>Other</b>", "Sociology to Social Sciences & Behavioural Research"),
+])
+def test_both_reports_print_the_title_a_route_was_saved_with(api, saved_title, printed):
+    saved = {**FIRST, "d078RouteTitle": saved_title} if saved_title else FIRST
+    api.use({"programme": SOC, "university": UNI, "learningPlanSnapshot": saved, "learningPlanSnapshots": [saved]})
+
+    document = word(api.get("/api/student/report.docx"))
+    assert f"Saved route 1: {printed}" in unescape(document)
+    page = api.get("/api/student/report.html")
+    assert page.status_code == 200, page.text
+    assert f"<h3>{escape(printed)}</h3>" in page.text

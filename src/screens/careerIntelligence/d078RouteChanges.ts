@@ -9,6 +9,7 @@ import { NavigationContext } from "@react-navigation/native";
 import { useLocalSearchParams } from "expo-router";
 import { serializeD078RouteStacks, type D078RouteStackState } from "@/lib/d078RouteStacks";
 import { newSnapshotId } from "@/lib/guidanceSave";
+import type { D078RouteTitle } from "@/lib/sociologyReader";
 
 export interface RouteChanges {
   userId?: string;
@@ -17,6 +18,8 @@ export interface RouteChanges {
   /** The learner's actions so far, and how many of them a confirmed save has. */
   made: number;
   saved: number;
+  /** The title the stored route has, once known. A change that is not saved yet can still change it. */
+  title?: D078RouteTitle;
 }
 
 /**

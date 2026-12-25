@@ -81,6 +81,13 @@ describe("Social Sciences route", () => {
     expect(mockPush).toHaveBeenCalledWith(expect.stringContaining("/(tabs)/explore/domain/D078?programme_id=prog-soc&"));
   });
 
+  it("names a route by the title it was saved with", async () => {
+    mockPath = { learningPlanSnapshot: snapshot("v1", "prog-soc", { d078RouteTitle: "social_sciences" }) };
+    await show();
+    expect(screen.getByText(/^1 separate Social Sciences route\./)).toBeTruthy();
+    expect(screen.queryByText(/separate Sociology/)).toBeNull();
+  });
+
   it("opens a route with the programme it was saved under, also when the programme has a JAMB id", async () => {
     const programme = { id: "prog-soc", name: "Sociology", jambProgrammeId: "jamb-soc" };
     mockPath = { programme, learningPlanSnapshot: snapshot("v1", "prog-soc", { d078RouteKey: "prog-soc::D078", reportPathContext: { programme } }) };

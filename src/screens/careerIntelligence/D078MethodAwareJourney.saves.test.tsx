@@ -21,6 +21,7 @@ jest.mock("@/theme/motion", () => ({ useReducedMotion: () => true }));
 const mockOpenDocument = jest.fn();
 jest.mock("@/lib/provisioningData", () => ({ ...jest.requireActual("@/lib/provisioningData"), openStudentDocument: (...a: unknown[]) => mockOpenDocument(...a) }));
 jest.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: { id: "u1" } }) }));
+jest.mock("@/lib/startingPoint", () => ({ getStartingPoint: async () => null }));
 jest.mock("@/lib/onboardingDraft", () => ({ ...jest.requireActual("@/lib/onboardingDraft"), checkedWriteHeaders: (...a: unknown[]) => mockCheck(...a) }));
 jest.mock("react-native/Libraries/Utilities/useWindowDimensions", () => ({ __esModule: true, default: () => ({ width: mockWidth, height: 844, scale: 1, fontScale: 1 }) }));
 jest.mock("react-native-safe-area-context", () => ({
@@ -33,7 +34,7 @@ jest.mock("@/lib/careerData", () => {
     ...actual,
     careerData: {
       ...actual.careerData,
-      getSavedItems: async () => ({ status: "real", data: [] }), // the save marks would use up mockCheck's answers
+      getSavedItems: async () => ({ status: "real", data: [] }), // the save marks and the starting point would use up mockCheck's answers
       getGuidancePath: async () => {
         await mockServer.reading;
         if (mockServer.unread) return { status: "error", data: null, meta: { notice: "Could not read your saved path." } };

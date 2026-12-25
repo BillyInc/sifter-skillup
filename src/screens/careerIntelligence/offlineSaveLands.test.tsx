@@ -27,7 +27,8 @@ jest.mock("@/lib/config", () => ({ API_BASE: "https://example.invalid" }));
 jest.mock("@/lib/exploreNav", () => ({ ADMIN_EXPLORE_BASE: "/admin", useExploreNav: () => ({ base: "/explore", domain: jest.fn(), programme: jest.fn() }) }));
 jest.mock("expo-clipboard", () => ({ setStringAsync: jest.fn() }));
 const mockOpenDocument = jest.fn(async (..._args: unknown[]) => true);
-jest.mock("@/lib/provisioningData", () => ({ ...jest.requireActual("@/lib/provisioningData"), openStudentDocument: (...args: unknown[]) => mockOpenDocument(...args) }));
+const mockShare = jest.fn(async (..._args: unknown[]) => true);
+jest.mock("@/lib/provisioningData", () => ({ ...jest.requireActual("@/lib/provisioningData"), openStudentDocument: (...args: unknown[]) => mockOpenDocument(...args), shareTextSummary: (...args: unknown[]) => mockShare(...args) }));
 jest.mock("expo-crypto", () => {
   class Key {
     static generate = async () => new Key();
@@ -54,7 +55,8 @@ import { careerData, PATH_SET_ASIDE_NOTICE } from "@/lib/careerData";
 import { PersistentLearningPlanDockProvider } from "@/components/careerIntelligence/PersistentLearningPlanDock";
 import { cancelPendingOnboardingDraft } from "@/lib/onboardingDraft";
 import { jwt, resetHarness } from "@/lib/testing/staleTabHarness";
-import { D078MethodAwareJourney } from "./D078MethodAwareJourney";
+import { INITIAL_D078_SELECTION } from "@/lib/d078RouteProjection";
+import { buildD078SnapshotForSave, D078MethodAwareJourney } from "./D078MethodAwareJourney";
 import GuidedFieldSelectionScreen from "./GuidedFieldSelectionScreen";
 import { useWaitingSave } from "./useWaitingSave";
 import ProgrammeDetailRefinedScreen from "./ProgrammeDetailRefinedScreen";
@@ -250,6 +252,21 @@ describe("field selection", () => {
 
 describe("the Social Sciences plan", () => {
   const field = <D078MethodAwareJourney domainKey="D078" programmeName="Sociology" guidanceContext={{ domainId: "D078", programmeId: "prog-soc" }} />;
+
+  it("a plan with a new title is shared by it, while its save waits and after it arrived", async () => {
+    const programme = { id: "prog-soc", name: "Sociology" };
+    const { d078RouteTitle: _none, ...older } = buildD078SnapshotForSave({ programme }, INITIAL_D078_SELECTION, "prog-soc", "Sociology", undefined, "older", "2026-12-01T10:00:00Z");
+    row = guidanceRow({ programme, learningPlanSnapshot: older });
+    await show(field);
+    const shared = async () => { await press(button(/^Share/)); return String(mockShare.mock.calls.at(-1)![1]).split(" learning route")[0]; };
+    expect(await shared()).toBe("My Sociology");
+    down = true;
+    await press(button("Select Interviews"));
+    expect(await shared()).toBe("My Social Sciences");
+    await online();
+    expect(row.stored.learningPlanSnapshot.d078RouteTitle).toBe("social_sciences");
+    expect(await shared()).toBe("My Social Sciences");
+  });
 
   it("each choice is named to who signs out until it is saved, but printing is not", async () => {
     await show(field);
