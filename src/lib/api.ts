@@ -28,6 +28,7 @@ import type {
 import type { LearningInterestAnalytics, LearningInterestFilterOption, LearningInterestSchoolOption } from '../types/learningAnalytics';
 import { resolveRequestTimeout } from './requestTimeout';
 import { ApiError, readableBody, readableReason } from './errors';
+import { CANNOT_REACH, isNetworkFailure } from './networkFailure';
 import { parseRetryAfter } from './rateLimit';
 
 // Re-export types for call sites that import { UserProfile, Badge, FeedItem } from './api'
@@ -199,6 +200,11 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
       success: false,
       error: error instanceof Error ? error.message : String(error),
     });
+    // No answer came. Screens show this message, and the browser's own words
+    // ("Failed to fetch") are not for a reader. A server's answer is kept.
+    if (!(error instanceof ApiError) && isNetworkFailure(error)) {
+      throw Object.assign(new TypeError(CANNOT_REACH), { cause: error });
+    }
     throw error;
   } finally {
     clearTimeout(timeout);

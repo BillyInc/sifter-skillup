@@ -1,4 +1,5 @@
 import React from "react";
+import { ScrollView } from "react-native";
 import { render, screen } from "@testing-library/react-native";
 import { ThemeProvider } from "@/theme";
 import { SearchOverlay } from "./SearchComponents";
@@ -33,4 +34,11 @@ describe("SearchOverlay task copy by user type", () => {
     expect(screen.getByText("See programmes and admission requirements.")).toBeTruthy();
     expect(screen.queryByText("View university programmes")).toBeNull();
   });
+});
+
+it("leaves closing the keyboard to the device in the app", () => {
+  overlay("graduate", "programme_guidance");
+  const results = screen.UNSAFE_getAllByType(ScrollView).find((view) => !view.props.horizontal)!;
+  expect(results.props.keyboardDismissMode).toBe("on-drag");
+  for (const name of ["onScroll", "onWheel", "onPointerDown"]) expect(results.props[name]).toBeUndefined();
 });

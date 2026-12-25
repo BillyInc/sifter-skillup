@@ -8,6 +8,7 @@
  * as "could not link", never as "this code does not exist".
  */
 import { DISPLAY_NAME_MAX } from "./displayName";
+import { isNetworkFailure } from "./networkFailure";
 
 export const DISPLAY_NAME_MIN = 2;
 
@@ -69,7 +70,7 @@ export function describeSignupFailure(error: unknown): SignupFailure {
   if (/terms and privacy/i.test(message)) {
     return { message: "The Terms and Privacy Policy have been updated. Reload this page, read and accept them again, then create your account." };
   }
-  if (/failed to fetch|network|timed out|took too long|abort/i.test(message)) {
+  if (isNetworkFailure(error) || /failed to fetch|network|timed out|took too long|abort/i.test(message)) {
     return { message: "We could not reach the service. Check your connection and try again. Nothing has been lost." };
   }
   return { message: "We could not create your account. Check your details and try again." };
@@ -82,7 +83,7 @@ export function describeCodeRequestFailure(error: unknown): string {
   if (status === 429 || /must wait|too many/i.test(message)) {
     return "Too many attempts from this device. Wait a little while and try again.";
   }
-  if (/failed to fetch|network|timed out|took too long|abort/i.test(message)) {
+  if (isNetworkFailure(error) || /failed to fetch|network|timed out|took too long|abort/i.test(message)) {
     return "We could not reach the service. Check your connection and try again. Nothing has been lost.";
   }
   return "We could not send the verification code. Check your email address and try again.";
