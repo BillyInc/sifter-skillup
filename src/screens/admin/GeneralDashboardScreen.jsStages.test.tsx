@@ -137,3 +137,27 @@ describe("Institution Intelligence: JS1-JS3 for school owners only", () => {
     expect(screen.queryByText("JS1 student")).toBeNull();
   });
 });
+
+describe("Programme counts belong to an organisation that offers programmes", () => {
+  const summary = { status: "real", data: { institutionName: "Example", activeProgrammes: 0, domainsAccessible: 0 } };
+
+  it.each(["secondary_school", "tutorial_centre", "jamb_cafe"])("does not speak of the JAMB courses of a %s", async (organizationType) => {
+    setup({ organizationType, role: "owner" });
+    (adminData.getInstitutionSummary as jest.Mock).mockResolvedValue(summary);
+    renderScreen();
+    expect(await screen.findByText("Senior secondary (SS3)")).toBeTruthy();
+    await waitFor(() => expect(screen.queryByText(/your JAMB courses/)).toBeNull());
+    expect(screen.queryByText("Curriculum programmes")).toBeNull();
+    expect(screen.queryByText("Domains reached")).toBeNull();
+  });
+
+  it("keeps both counts and what they mean for a university", async () => {
+    setup({ organizationType: "university", role: "owner" });
+    (adminData.getInstitutionSummary as jest.Mock).mockResolvedValue(summary);
+    renderScreen();
+    expect(await screen.findByText("Senior secondary (SS3)")).toBeTruthy();
+    expect(screen.getByText("Curriculum programmes")).toBeTruthy();
+    expect(screen.getByText("Domains reached")).toBeTruthy();
+    expect(screen.getByText(/your JAMB courses/)).toBeTruthy();
+  });
+});
