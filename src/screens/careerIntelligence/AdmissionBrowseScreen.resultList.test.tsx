@@ -126,6 +126,7 @@ describe("when the subjects could not be checked", () => {
 
   it.each([
     ["offline", "error", "Subject-to-programme matching is temporarily unavailable. Please try again."],
+    ["after another failure", "error", undefined],
     ["when the server could not answer", "coming_soon", "Subject matching is temporarily unavailable. You can still browse programmes by name, compare universities and read university requirements."],
   ])("%s it says so, does not blame the data, and tries again with the same subjects", async (_when, status, notice) => {
     mockAnswer = { status, data: null, meta: { notice } };

@@ -789,6 +789,20 @@ describe("a change that fails does not hold up a note on another item", () => {
     expect(await already(next[0])).toBe("pending");
   });
 
+  it("a change that is sent directly waits for a pass of another tab, of each kind", async () => {
+    const [tab, other] = [await openTab(), await openTab()];
+    for (const start of [() => tab.save("mine"), () => tab.cache.queueWrite(removal).then(() => tab.cache.flushQueue())]) {
+      void start();
+      await settle();
+      const direct = jest.fn(async () => "sent");
+      const turn = other.cache.takeTurn(null, direct);
+      await settle();
+      expect(direct).not.toHaveBeenCalled();
+      await posts.at(-1)!.answer();
+      expect(await turn).toBe("sent");
+    }
+  });
+
   it("a change pressed while a note is slow goes at once too", async () => {
     const tab = await openTab();
     const saving = tab.save("mine");
@@ -824,6 +838,24 @@ describe("a change that fails does not hold up a note on another item", () => {
     expect(onAccount()).toEqual(["a longer note than fits", "newest"]);
   });
 
+  it("nor an edit after a note that another tab is sending", async () => {
+    const tab = await openTab();
+    await tab.cache.queueWrite(removal);
+    void tab.save("mine");
+    await settle();
+    expect(paths()).toEqual(["notes", "plans"]);
+    rows = [{ id: "n-1", on: "p-1", body: "stored" }];
+    const page = await openTab();
+    await page.data.careerData.getAllNotes();
+    const editing = page.data.careerData.updateNote("n-1", "edited").then((answer) => answer.status);
+    await settle();
+    await sent("notes").answer();
+    expect(posts.at(-1)!.body).toBe("edited");
+    await posts.at(-1)!.answer();
+    expect(await already(editing)).toBe("real");
+    expect(onAccount()).toEqual(["mine", "edited"]);
+  });
+
   it("nor does another change hold up an edit after a waiting note", async () => {
     const tab = await openTab();
     await tab.cache.queueWrite(removal);
@@ -833,8 +865,10 @@ describe("a change that fails does not hold up a note on another item", () => {
     await tab.save("waiting");
     online = true;
     rows = [{ id: "n-1", on: "p-1", body: "stored" }];
-    await tab.data.careerData.getAllNotes();
-    const editing = tab.data.careerData.updateNote("n-1", "edited").then((answer) => answer.status);
+    // From a page that did not queue it.
+    const page = await openTab();
+    await page.data.careerData.getAllNotes();
+    const editing = page.data.careerData.updateNote("n-1", "edited").then((answer) => answer.status);
     await settle();
     expect(posts.at(-1)!.body).toBe("waiting");
     await posts.at(-1)!.answer();
