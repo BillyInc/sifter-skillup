@@ -11,6 +11,7 @@ import {
   TouchableOpacity,
   View,
   type DimensionValue,
+  type LayoutRectangle,
   type NativeSyntheticEvent,
   type StyleProp,
   type TextInputKeyPressEventData,
@@ -483,12 +484,38 @@ const INTENT_OPTIONS: { value: SearchIntent; label: string; description: string 
 /** A professional starts from current work, so search does not offer study entries as a choice. */
 const STUDY_CHOICES: readonly string[] = ["programmes", "universities", "programme_guidance", "university_requirements"];
 
-/** Swiped sideways on phones; wrapped with a mouse, where a cut-off chip cannot be reached. */
-function ChipRow({ wrap, children }: { wrap: boolean; children: React.ReactNode }) {
+/**
+ * Swiped sideways on phones; wrapped with a mouse, where a cut-off chip cannot be
+ * reached. When swiped, the chosen chip (`active`, its place in the row) is kept in view.
+ */
+function ChipRow({ wrap, active = -1, children }: { wrap: boolean; active?: number; children: React.ReactNode }) {
+  const row = useRef<ScrollView>(null);
+  const at = useRef<Record<number, LayoutRectangle>>({});
+  const seen = useRef({ x: 0, width: 0 });
+  const showActive = useCallback(() => {
+    const chip = at.current[active];
+    const { x, width } = seen.current;
+    if (!chip || !width) return;
+    const hiddenRight = chip.x + chip.width - (x + width);
+    if (chip.x < x) row.current?.scrollTo({ x: Math.max(0, chip.x - Spacing.lg), animated: false });
+    else if (hiddenRight > 0) row.current?.scrollTo({ x: Math.min(chip.x, x + hiddenRight + Spacing.lg), animated: false });
+  }, [active]);
+  useEffect(() => showActive(), [showActive]);
   if (wrap) return <View style={[styles.overlayScopes, styles.overlayScopesWrap]}>{children}</View>;
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={hScroll} contentContainerStyle={styles.overlayScopes}>
-      {children}
+    <ScrollView
+      ref={row}
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      style={hScroll}
+      contentContainerStyle={styles.overlayScopes}
+      scrollEventThrottle={16}
+      onScroll={(event) => { seen.current.x = event.nativeEvent.contentOffset.x; }}
+      onLayout={(event) => { seen.current.width = event.nativeEvent.layout.width; showActive(); }}
+    >
+      {React.Children.map(children, (child, index) => (
+        <View onLayout={(event) => { at.current[index] = event.nativeEvent.layout; if (index === active) showActive(); }}>{child}</View>
+      ))}
     </ScrollView>
   );
 }
@@ -557,6 +584,7 @@ export function SearchOverlay({
   const offered = (value: SearchScope | SearchIntent) =>
     !(universitiesHidden && (value === "universities" || value === "university_requirements")) &&
     !(studyHidden && STUDY_CHOICES.includes(value));
+  const scopes = SCOPE_OPTIONS.filter((opt) => offered(opt.value));
   const selectedIntent = INTENT_OPTIONS.find((item) => item.value === intent);
   // A graduate's programme is background, not an admission step, so the
   // generic "choose a university" / "admission requirements" lines are replaced
@@ -659,8 +687,8 @@ export function SearchOverlay({
         )}
       </View>
       {!intent ? (
-        <ChipRow wrap={isDesktopWeb}>
-          {SCOPE_OPTIONS.filter((opt) => offered(opt.value)).map((opt) => (
+        <ChipRow wrap={isDesktopWeb} active={scopes.findIndex((opt) => opt.value === scope)}>
+          {scopes.map((opt) => (
             <ScopeChip key={opt.value} label={opt.label} active={scope === opt.value} onPress={() => onScopeChange?.(opt.value)} />
           ))}
         </ChipRow>

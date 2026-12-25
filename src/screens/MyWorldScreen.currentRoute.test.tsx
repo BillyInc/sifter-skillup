@@ -85,8 +85,21 @@ it.each([[true], [false]])("says where a professional's choices are kept (only o
   const here = screen.queryByText("These choices are only on this device. We'll keep trying to send them to your account.");
   const saved = screen.queryByText(/Your choices are saved/);
   expect([Boolean(here), Boolean(saved)]).toEqual([onDevice, !onDevice]);
-  expect(screen.queryByText(/print/i)).toBeNull();
+  // Kept in the account, it says what a report needs; before that, only where the choices are.
+  expect(screen.queryByText(/^Only a route with a programme and a university can be printed/) !== null).toBe(!onDevice);
   expect(screen.getByRole("button", { name: "Open your role" })).toBeTruthy();
+});
+
+it.each([
+  ["professional", true, [role]], ["professional", false, []],
+  ["graduate", false, [role]], ["graduate", true, [role]], ["undergraduate", true, [role]], ["ss3_secondary", true, [role]], ["ss3_secondary", false, [role]],
+])("says what can be printed only to a professional whose role cannot be: %s, printable %s", async (type, ready, roles) => {
+  mockType = type;
+  mockReady = ready;
+  mockPath = { roles, ...(roles.length ? {} : { programme: { id: "p-cs", name: "Computer Science" } }) };
+  await show();
+  expect(screen.getByLabelText("Current route")).toBeTruthy();
+  expect(screen.queryByText(/^Only a route with a programme/)).toBeNull();
 });
 
 it("says that choices are only on this device before it knows who is reading", async () => {
