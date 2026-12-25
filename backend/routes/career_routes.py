@@ -32,6 +32,7 @@ from career_plans import is_plan_type
 from database import db
 from logger import log
 from models import ResponseModel
+from skill_matching import LISTED, SkillMatcher, search_texts, share_of
 from d078_guided_areas import (
     d078_guided_area_data,
     d078_guided_area_names,
@@ -535,11 +536,6 @@ def _student_role_skill_lists(role: dict) -> tuple[list[str], list[str]]:
         if item.casefold() not in essential_keys
     ][:5]
     return essential, optional
-
-
-def _contains_skill(values: list[str], term: str) -> bool:
-    needle = term.casefold()
-    return any(needle in value.casefold() or value.casefold() in needle for value in values)
 
 
 def _guidance_evidence(context: Any) -> dict:
@@ -4232,16 +4228,17 @@ async def discover_by_skills(
             "domain_id, subgroup_id, name, body, level, guidance_owner, review_status, "
             "retain_in_catalogue, current_recommendation, data_state"
         )
+        matcher = SkillMatcher(terms)
+        catalogue_texts = list(dict.fromkeys(text for term in terms for text in search_texts(term)))
         # Search the full tool/certification catalogue by the entered terms.
         # Loading an arbitrary first 10,000 rows made valid later-page items
         # unsearchable.  Category browsing still receives a paged full read.
         if terms:
             tools = []
             certs = []
-            for term in terms:
-                safe_term = term.replace("%", "").replace("_", " ").strip()
-                if not safe_term:
-                    continue
+            # A wider "contains" search only narrows the catalogue; the
+            # whole-word rule below decides what is shown.
+            for safe_term in catalogue_texts:
                 tools.extend(_paged_rows(
                     lambda start, end, safe_term=safe_term: svc.table("domain_tools")
                     .select(tool_select)
@@ -4348,10 +4345,7 @@ async def discover_by_skills(
             # so a typed competency, tool, or certification can open its graph
             # even when it is not copied into a legacy skill array.
             try:
-                for term in terms:
-                    safe_term = term.replace("%", "").replace("_", " ").strip()
-                    if not safe_term:
-                        continue
+                for safe_term in catalogue_texts:
                     context_candidates.extend(_paged_rows(
                         lambda start, end, safe_term=safe_term: svc.table("career_context_items")
                         .select(context_select)
@@ -4400,10 +4394,6 @@ async def discover_by_skills(
             )
             return values
 
-        def matches(domain: dict) -> list[str]:
-            values = domain_terms(domain)
-            return [term for term in terms if _contains_skill(values, term)]
-
         def unique(values: list[str]) -> list[str]:
             seen: set[str] = set()
             result: list[str] = []
@@ -4415,8 +4405,9 @@ async def discover_by_skills(
                     result.append(clean)
             return result
 
-        def match_label(score: float, direct: bool = False) -> str:
-            if score >= 0.999 and direct:
+        def match_label(score: float) -> str:
+            # 1.0 is only reached when every typed skill is listed by name.
+            if score >= LISTED:
                 return "Direct match"
             if score >= 0.75:
                 return "Strong match"
@@ -4424,22 +4415,61 @@ async def discover_by_skills(
                 return "Partial match"
             return "Related addition"
 
-        def score_for(found: list[str]) -> float:
-            return round(len(found) / len(terms), 3) if terms else 0.0
+        def explain(found: dict[str, float], values: list[str], here: str = "") -> str:
+            return explain_strength(found, here) + matcher.product_notes(found, values)
+
+        def explain_strength(found: dict[str, float], here: str) -> str:
+            if not terms:
+                return "Shown while browsing the graph."
+            listed = sum(strength >= LISTED for strength in found.values())
+            if listed == len(terms):
+                return f"Matches every selected skill{here}."
+            if listed == len(found):
+                return f"Matches {listed} of {len(terms)} selected skills; review the gaps below."
+            if not listed:
+                return "Lists related skills, not your exact ones; review the gaps below."
+            return f"Lists {listed} of {len(terms)} selected skills, and others related to them; review the gaps below."
+
+        def best_first(row: dict) -> tuple:
+            return (
+                -(row.get("matchScore") or 0),
+                -(row.get("domainMatchScore") or 0),
+                str(row.get("roleName") or row.get("name") or "").casefold(),
+                str(row.get("domainName") or "").casefold(),
+                str(row.get("roleKey") or row.get("key") or row.get("id") or row.get("contextKey") or ""),
+            )
 
         matched_domains = []
         for domain in domains:
-            matched = matches(domain)
+            matched = matcher.best(domain_terms(domain))
             if terms and ((match_mode == "both" and len(matched) != len(terms)) or (match_mode == "either" and not matched)):
                 continue
-            matched_domains.append((domain, matched))
+            own_layers = _student_layer_skills(
+                domain.get("foundation_skills"),
+                domain.get("foundation_skill_sources"),
+                domain_key=domain.get("domain_key"),
+                scope="domain",
+            )
+            for group in groups_by_domain.get(domain.get("id"), []):
+                own_layers.extend(_student_layer_skills(
+                    group.get("cluster_skills"),
+                    group.get("skill_sources"),
+                    domain_key=domain.get("domain_key"),
+                    scope="subgroup",
+                ))
+            score = share_of(0.7 * matcher.score(matched) + 0.3 * matcher.score(matcher.best(own_layers)))
+            matched_domains.append((domain, matched, score))
+        # Best field first, so every list built from the fields starts there too.
+        matched_domains.sort(key=lambda item: (
+            -item[2], str(item[0].get("name") or "").casefold(), str(item[0].get("domain_key") or ""),
+        ))
 
         contextual_rows: list[dict] = []
         if matched_domains and (terms or category):
             try:
                 domain_keys = [
                     str(domain.get("domain_key"))
-                    for domain, _ in matched_domains
+                    for domain, _matched, _score in matched_domains
                     if domain.get("domain_key")
                 ]
                 contextual_rows = _paged_rows(
@@ -4464,7 +4494,7 @@ async def discover_by_skills(
             try:
                 matched_domain_ids = [
                     str(domain.get("id"))
-                    for domain, _ in matched_domains
+                    for domain, _matched, _score in matched_domains
                     if domain.get("id")
                 ]
                 resource_rows = _paged_rows(
@@ -4477,7 +4507,7 @@ async def discover_by_skills(
                 )
                 domain_key_by_id = {
                     str(domain.get("id")): str(domain.get("domain_key") or "")
-                    for domain, _ in matched_domains
+                    for domain, _matched, _score in matched_domains
                 }
                 resource_rows = [
                     resource
@@ -4496,7 +4526,7 @@ async def discover_by_skills(
         resource_out = []
         subgroup_out = []
         domain_out = []
-        for domain, matched in matched_domains:
+        for domain, matched, domain_score in matched_domains:
             domain_id = domain.get("id")
             domain_key = domain.get("domain_key")
             foundation = _student_layer_skills(
@@ -4520,23 +4550,23 @@ async def discover_by_skills(
                 for role in roles_by_domain.get(domain_id, [])
                 for skill in _student_role_skill_lists(role)[0]
             ])
-            domain_direct = [term for term in terms if _contains_skill(foundation + subgroup_skills, term)]
-            domain_gaps = [skill for skill in required_domain_skills if not any(_contains_skill([term], skill) for term in terms)]
-            domain_score = round((0.7 * score_for(matched)) + (0.3 * score_for(domain_direct)), 3) if terms else 0.0
+            domain_gaps = [skill for skill in required_domain_skills if not matcher.already_has(skill)]
             domain_out.append({
                 "id": domain.get("domain_key"),
                 "name": domain.get("name"),
                 "cluster": domain.get("cluster"),
                 "description": domain.get("description"),
-                "matchedSkills": matched,
+                "matchedSkills": list(matched),
                 "unmatchedSkills": [term for term in terms if term not in matched],
                 "gaps": domain_gaps,
                 "matchScore": domain_score,
-                "matchLabel": match_label(domain_score, len(matched) == len(terms) and bool(domain_direct)),
+                "matchLabel": match_label(domain_score),
                 "matchExplanation": (
-                    "Matches every selected skill." if len(matched) == len(terms) and terms
-                    else f"Matches {len(matched)} of {len(terms)} selected skills; review the gaps below."
-                ) if terms else "Shown while browsing the graph.",
+                    "Listed for roles, tools or topics in this field, not for the field as a whole."
+                    if terms and domain_score < LISTED and all(strength >= LISTED for strength in matched.values())
+                    and len(matched) == len(terms)
+                    else explain(matched, domain_terms(domain))
+                ),
             })
             for group in groups_by_domain.get(domain_id, []):
                 group_values = _student_layer_skills(
@@ -4545,61 +4575,55 @@ async def discover_by_skills(
                     domain_key=domain_key,
                     scope="subgroup",
                 )
-                group_matches = [term for term in terms if _contains_skill(group_values, term)]
+                group_matches = matcher.best(group_values)
                 if not terms or group_matches:
                     subgroup_out.append({
                         "id": group.get("id"),
                         "name": group.get("label"),
                         "domainId": domain_key,
                         "domainName": domain.get("name"),
-                        "matchedSkills": group_matches,
+                        "matchedSkills": list(group_matches),
                         "unmatchedSkills": [term for term in terms if term not in group_matches],
-                        "gaps": [skill for skill in group_values if not any(_contains_skill([term], skill) for term in terms)],
-                        "matchScore": score_for(group_matches),
-                        "matchLabel": match_label(score_for(group_matches), len(group_matches) == len(terms) and bool(group_matches)),
-                        "matchExplanation": (
-                            "Matches every selected skill." if match_mode == "both"
-                            else f"Matches {len(group_matches)} of {len(terms)} selected skills."
-                        ) if terms else "Shown while browsing the graph.",
+                        "gaps": [skill for skill in group_values if not matcher.already_has(skill)],
+                        "matchScore": matcher.score(group_matches),
+                        "matchLabel": match_label(matcher.score(group_matches)),
+                        "matchExplanation": explain(group_matches, group_values),
                     })
             for role in roles_by_domain.get(domain_id, []):
                 role_essential, role_optional = _student_role_skill_lists(role)
                 role_values = role_essential + role_optional
-                role_matches = [term for term in terms if _contains_skill(role_values, term)]
+                role_matches = matcher.best(role_values)
                 if not terms or (match_mode == "both" and len(role_matches) == len(terms)) or (match_mode == "either" and bool(role_matches)):
                     role_required = _student_role_skill_lists(role)[0]
-                    role_gaps = [skill for skill in role_required if not any(_contains_skill([term], skill) for term in terms)]
+                    role_gaps = [skill for skill in role_required if not matcher.already_has(skill)]
                     role_out.append({
                         "key": role.get("role_key"),
                         "name": role.get("role_name"),
                         "domainId": domain_key,
                         "domainName": domain.get("name"),
                         "tier": role.get("tier"),
-                        "matchedSkills": role_matches,
+                        "matchedSkills": list(role_matches),
                         "unmatchedSkills": [term for term in terms if term not in role_matches],
                         "gaps": role_gaps,
-                        "matchScore": score_for(role_matches),
-                        "matchLabel": match_label(score_for(role_matches), len(role_matches) == len(terms) and bool(role_matches)),
-                        "matchExplanation": (
-                            "Matches every selected skill in this role." if len(role_matches) == len(terms) and terms
-                            else f"Matches {len(role_matches)} of {len(terms)} selected skills; review the gaps below."
-                        ) if terms else "Shown while browsing the graph.",
+                        "matchScore": matcher.score(role_matches),
+                        "matchLabel": match_label(matcher.score(role_matches)),
+                        "matchExplanation": explain(role_matches, role_values, " in this role"),
                     })
             for tool in tools_by_domain.get(domain_id, []):
-                tool_matches = [term for term in terms if _contains_skill([str(tool.get("tool_name") or "")], term)]
+                tool_matches = matcher.best([str(tool.get("tool_name") or "")])
                 if not terms or tool_matches:
-                    tool_out.append({"name": tool.get("tool_name"), "group": tool.get("tool_group"), "domainId": domain_key, "domainName": domain.get("name"), "matchedSkills": tool_matches, "matchScore": score_for(tool_matches), "matchLabel": match_label(score_for(tool_matches), bool(tool_matches))})
+                    tool_out.append({"name": tool.get("tool_name"), "group": tool.get("tool_group"), "domainId": domain_key, "domainName": domain.get("name"), "matchedSkills": list(tool_matches), "matchScore": matcher.score(tool_matches), "matchLabel": match_label(matcher.score(tool_matches))})
             for cert in certs_by_domain.get(domain_id, []):
-                cert_matches = [term for term in terms if _contains_skill([str(cert.get("name") or "")], term)]
+                cert_matches = matcher.best([str(cert.get("name") or "")])
                 if not terms or cert_matches:
-                    cert_out.append({"name": cert.get("name"), "body": cert.get("body"), "level": cert.get("level"), "domainId": domain_key, "domainName": domain.get("name"), "matchedSkills": cert_matches, "matchScore": score_for(cert_matches), "matchLabel": match_label(score_for(cert_matches), bool(cert_matches))})
+                    cert_out.append({"name": cert.get("name"), "body": cert.get("body"), "level": cert.get("level"), "domainId": domain_key, "domainName": domain.get("name"), "matchedSkills": list(cert_matches), "matchScore": matcher.score(cert_matches), "matchLabel": match_label(matcher.score(cert_matches))})
 
         # Competencies are a first-class result, not an ambiguous skill or
         # role aggregate.  They come from the owned, source-backed context
         # rows and retain the plain-language explanation needed by students.
         domain_name_by_key = {
             str(domain.get("domain_key")): domain.get("name")
-            for domain, _matched in matched_domains
+            for domain, _matched, _score in matched_domains
             if domain.get("domain_key")
         }
         subgroup_name_by_id = {
@@ -4615,7 +4639,7 @@ async def discover_by_skills(
         for resource in resource_rows:
             domain_id = str(resource.get("domainId") or "")
             domain_key = next(
-                (str(domain.get("domain_key")) for domain, _ in matched_domains if str(domain.get("id")) == domain_id),
+                (str(domain.get("domain_key")) for domain, _matched, _score in matched_domains if str(domain.get("id")) == domain_id),
                 None,
             )
             resource_out.append({
@@ -4631,7 +4655,7 @@ async def discover_by_skills(
             name = str(row.get("name") or "").strip()
             if not name:
                 continue
-            item_matches = [term for term in terms if _contains_skill([name], term)]
+            item_matches = matcher.best([name])
             if terms and not item_matches:
                 continue
             competency_out.append({
@@ -4643,19 +4667,15 @@ async def discover_by_skills(
                 "plainMeaning": row.get("plain_meaning"),
                 "contextualUse": row.get("contextual_use"),
                 "expectedOutput": row.get("expected_output"),
-                "matchedSkills": item_matches,
-                "matchScore": score_for(item_matches),
-                "matchLabel": match_label(score_for(item_matches), bool(item_matches)),
+                "matchedSkills": list(item_matches),
+                "matchScore": matcher.score(item_matches),
+                "matchLabel": match_label(matcher.score(item_matches)),
                 "sourceReferences": row.get("source_references") or [],
                 "geographicScope": row.get("geographic_scope"),
             })
 
-        domain_out.sort(key=lambda row: row.get("matchScore", 0), reverse=True)
-        subgroup_out.sort(key=lambda row: row.get("matchScore", 0), reverse=True)
-        role_out.sort(key=lambda row: row.get("matchScore", 0), reverse=True)
-        competency_out.sort(key=lambda row: (-(row.get("matchScore") or 0), str(row.get("name") or "").casefold()))
-        tool_out.sort(key=lambda row: row.get("matchScore", 0), reverse=True)
-        cert_out.sort(key=lambda row: row.get("matchScore", 0), reverse=True)
+        for rows in (domain_out, subgroup_out, role_out, competency_out, tool_out, cert_out):
+            rows.sort(key=best_first)
 
         # A skill match is more useful when it explains the route it opens.
         # These routes are composed only from the stored domain, subgroup, and
@@ -4665,41 +4685,29 @@ async def discover_by_skills(
             for row in subgroups
             if row.get("id")
         }
-        tier_order = {"entry": 0, "junior": 0, "mid": 1, "senior": 2}
         paths: list[dict] = []
-        for domain, matched in matched_domains:
+        for domain, _matched, domain_score in matched_domains:
             domain_id = domain.get("id")
             domain_key = domain.get("domain_key")
-            domain_score = next(
-                (row.get("matchScore", 0) for row in domain_out if row.get("id") == domain_key),
-                0,
-            )
-            candidate_roles = []
             for role in roles_by_domain.get(domain_id, []):
                 role_essential, role_optional = _student_role_skill_lists(role)
                 role_values = role_essential + role_optional
-                role_matches = [term for term in terms if _contains_skill(role_values, term)]
+                role_matches = matcher.best(role_values)
                 role_required = _student_role_skill_lists(role)[0]
                 role_gaps = [
                     skill for skill in role_required
-                    if not any(_contains_skill([term], skill) for term in terms)
+                    if not matcher.already_has(skill)
                 ]
-                candidate_roles.append((role, role_matches, role_gaps))
-            candidate_roles.sort(
-                key=lambda item: (
-                    -score_for(item[1]),
-                    tier_order.get(str(item[0].get("tier") or "").casefold(), 3),
-                    str(item[0].get("role_name") or ""),
-                )
-            )
-            # Do not cap the actual mapping.  The UI may collapse the first
-            # few cards, but the API must retain every connected role.
-            for role, role_matches, role_gaps in candidate_roles:
                 group = subgroup_by_id.get(role.get("subgroup_id"))
                 role_name = role.get("role_name")
                 group_name = group.get("label") if group else None
-                if role_matches:
+                listed = sum(strength >= LISTED for strength in role_matches.values())
+                if listed and listed == len(role_matches):
                     explanation = "Your selected skills are used in this route; build the listed gaps next."
+                elif listed:
+                    explanation = "This route lists some of your selected skills, and others related to them; build the listed gaps next."
+                elif role_matches:
+                    explanation = "This route lists skills related to yours, but not the exact ones; build the listed gaps next."
                 else:
                     explanation = "Your skills connect to this domain; this is a possible specialization, but its foundation still needs to be built."
                 paths.append({
@@ -4711,12 +4719,16 @@ async def discover_by_skills(
                     "roleKey": role.get("role_key"),
                     "roleName": role_name,
                     "tier": role.get("tier"),
-                    "matchedSkills": role_matches,
+                    "matchedSkills": list(role_matches),
                     "gaps": role_gaps,
-                    "matchScore": score_for(role_matches),
-                    "matchLabel": match_label(score_for(role_matches), len(role_matches) == len(terms) and bool(role_matches)),
-                    "explanation": explanation,
+                    "matchScore": matcher.score(role_matches),
+                    "matchLabel": match_label(matcher.score(role_matches)),
+                    "explanation": explanation + matcher.product_notes(role_matches, role_values),
                 })
+
+        # Do not cap the actual mapping.  The UI may collapse the first few
+        # cards, so the closest ones lead; the API retains every connected role.
+        paths.sort(key=best_first)
 
         # Turn a match into a small, actionable next-step route. Suggestions
         # come only from skills already attached to a matched domain/role; they
@@ -4734,7 +4746,7 @@ async def discover_by_skills(
             ),
         ):
             name = str(row.get("name") or "").strip()
-            if not name or any(_contains_skill([name], term) for term in terms):
+            if not name or matcher.already_has(name):
                 continue
             identity = (str(row.get("context_key") or ""), str(row.get("item_type") or ""), name.casefold())
             if identity in seen_suggestions:
@@ -4748,7 +4760,7 @@ async def discover_by_skills(
                 "contextKey": row.get("context_key") or row.get("domain_key"),
                 "domainId": row.get("domain_key"),
                 "domainName": next(
-                    (domain.get("name") for domain, _ in matched_domains if domain.get("domain_key") == row.get("domain_key")),
+                    (domain.get("name") for domain, _matched, _score in matched_domains if domain.get("domain_key") == row.get("domain_key")),
                     None,
                 ),
                 "priority": row.get("priority") or "useful_later",
@@ -4760,7 +4772,7 @@ async def discover_by_skills(
                 "sourceReferences": references,
                 "geographicScope": row.get("geographic_scope"),
             })
-        for domain, matched in matched_domains:
+        for domain, _matched, _score in matched_domains:
             domain_id = domain.get("id")
             domain_key = domain.get("domain_key")
             foundation = unique(_student_layer_skills(
@@ -4770,7 +4782,7 @@ async def discover_by_skills(
                 scope="domain",
             ))
             for skill in foundation:
-                if any(_contains_skill([skill], term) for term in terms):
+                if matcher.already_has(skill):
                     continue
                 identity = ("domain", skill.casefold())
                 if identity in seen_suggestions:
@@ -4787,19 +4799,19 @@ async def discover_by_skills(
                     "why": f"It is part of the foundation for {domain.get('name')}; build it before narrowing into a role.",
                     "sourceBacked": True,
                 })
-        for domain, _matched in matched_domains:
+        for domain, _matched, _score in matched_domains:
             domain_id = domain.get("id")
             domain_key = domain.get("domain_key")
             ranked_roles = sorted(
                 roles_by_domain.get(domain_id, []),
                 key=lambda row: (
-                    {"entry": 0, "mid": 1, "senior": 2}.get(row.get("tier"), 3),
+                    -matcher.score(matcher.best([part for parts in _student_role_skill_lists(row) for part in parts])),
                     row.get("role_name") or "",
                 ),
             )
             for role in ranked_roles:
                 for skill in _student_role_skill_lists(role)[0]:
-                    if any(_contains_skill([skill], term) for term in terms):
+                    if matcher.already_has(skill):
                         continue
                     identity = ("role", skill.casefold())
                     if identity in seen_suggestions:
@@ -4814,7 +4826,7 @@ async def discover_by_skills(
                         "domainName": domain.get("name"),
                         "roleName": role.get("role_name"),
                         "priority": "build_next",
-                        "why": f"It is essential preparation for the entry-first role route {role.get('role_name')}.",
+                        "why": f"It is essential preparation for the role {role.get('role_name')}.",
                         "sourceBacked": True,
                     })
 

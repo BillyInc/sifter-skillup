@@ -130,6 +130,22 @@ describe("Skills Matcher panel", () => {
     expect(screen.getByText(/Check the spelling/)).toBeTruthy();
   });
 
+  it("says results lead with the closest match, in the order the server gave, and never claims an entry-level order", async () => {
+    const path = (roleKey: string, roleName: string, matchLabel: string) => ({ domainId: "D001", domainName: "Test Domain", roleKey, roleName, matchedSkills: [], gaps: [], matchScore: 0, matchLabel, explanation: "" });
+    discover.mockImplementation(async ({ skills, match: mode }) => {
+      const answer = result(skills, mode);
+      return { ...answer, data: { ...answer.data, paths: [path("r1", "Zoo Planner", "Direct match"), path("r2", "Archivist", "Partial match")] } };
+    });
+    await open();
+    await add("Python");
+    expect(screen.getByText(/The closest matches to your skills are placed first/)).toBeTruthy();
+    expect(screen.getByText(/with the closest matches to your skills first/)).toBeTruthy();
+    expect(screen.queryByText(/entry-level/i)).toBeNull();
+    const shown = screen.getAllByText(/^(Direct|Partial) match$/).map((node) => node.props.children);
+    expect(shown.indexOf("Partial match")).toBeGreaterThan(shown.indexOf("Direct match"));
+    expect(screen.getByText(/Zoo Planner/)).toBeTruthy();
+  });
+
   it("shows no confidence or source labels on results", async () => {
     await open();
     await add("Python");

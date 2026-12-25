@@ -618,6 +618,31 @@
     "why": "sign-out names an edited or deleted note until the account has answered"
   },
   {
+    "file": "backend/routes/career_routes.py",
+    "contains": "matcher = SkillMatcher(terms)",
+    "why": "the Skills Matcher compares whole words"
+  },
+  {
+    "file": "backend/routes/career_routes.py",
+    "contains": "paths.sort(key=best_first)",
+    "why": "the closest routes lead the Skills Matcher"
+  },
+  {
+    "file": "backend/skill_matching.py",
+    "contains": "if word in _NOT_A_PLURAL:",
+    "why": "security and securities are two words in the Skills Matcher"
+  },
+  {
+    "file": "backend/skill_matching.py",
+    "contains": "\"crypto\": (\"cryptocurrency\",)",
+    "why": "everyday names meet the skill they mean in the Skills Matcher"
+  },
+  {
+    "file": "backend/skill_matching.py",
+    "contains": "\"excel\": (\"spreadsheet\", \"spreadsheets\")",
+    "why": "Excel counts as a spreadsheet skill, as a partial match"
+  },
+  {
     "file": "backend/services/points.py",
     "contains": "return settings.POINTS_ENABLED is True",
     "why": "points stay paused until the server setting is turned on"
