@@ -161,3 +161,11 @@ describe("sending a document", () => {
     expect(screen.getByText("Upload proof document")).toBeTruthy();
   });
 });
+
+it.each([["verified", 0], ["pending", 1], ["unverified", 1]])("says that proof is not approved only while that is so (%s)", async (verificationStatus, times) => {
+  mockProfile.mockResolvedValue({ organizationType: "secondary_school", organizationName: "Test Org", role: "owner", verificationStatus });
+  open();
+  expect(await screen.findByText("Claimed secondary school")).toBeTruthy();
+  expect(screen.queryAllByText(/Proof has not yet been approved/)).toHaveLength(times);
+  expect(screen.getByRole("button", { name: /proof document/i })).toBeTruthy();
+});

@@ -23,6 +23,7 @@ import {
 import { isStudentResource } from "./resourceLinks";
 import { programmeThemeForCourse, type ProgrammeThemeKey } from "./programmeCurriculumThemes";
 import { programmePreviewUnavailableMessage } from "@/lib/programmePreview";
+import { placeInResource } from "@/lib/resourceTitle";
 import { explainTechnicalTerms } from "@/lib/studentExplanation";
 import sociologyThemeAbilityLedger from "../../../data/career-mapping/_audit/sociology_theme_student_abilities_2026_10_22.json";
 
@@ -591,7 +592,7 @@ export function DegreeSkills({ curriculumContract, resources, variant = "full", 
               </View>
               <Text style={[styles.readingTitle, { color: colors.textRole.primary }]}>{learnerCopy(row.title, themeTerms)}</Text>
               {row.learningNeed ? <Text style={[styles.courseMeta, { color: colors.textRole.secondary }]}>Learning need: {learnerCopy(row.learningNeed, themeTerms)}</Text> : null}
-              {row.locator ? <Text style={[styles.courseMeta, { color: colors.textRole.secondary }]}>Where to start: {row.locator}</Text> : null}
+              {placeInResource(row.locator) ? <Text style={[styles.courseMeta, { color: colors.textRole.secondary }]}>Where to start: {placeInResource(row.locator)}</Text> : null}
               {row.access ? <Text style={[styles.courseMeta, { color: colors.textRole.muted }]}>{row.access}</Text> : null}
               <View style={styles.readingActions}>
                 <ExternalLinkGuard url={row.url} label="Open" accessibilityLabel={`Open ${row.title}`} description={learnerCopy(row.description, themeTerms)} style={styles.readingOpen} textStyle={{ color: colors.accentRole.action, fontSize: 16, lineHeight: 20 }} />

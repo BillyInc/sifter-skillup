@@ -32,6 +32,9 @@ export interface GuidanceReportFacts {
   refusedBecause?: string;
 }
 
+/** The server's label for a university named in set-up but not chosen for this programme. */
+const SET_UP_UNIVERSITY = "University in your set-up: ";
+
 function bodyText(facts: GuidanceReportFacts): string {
   const { onDeviceOnly, sociologyProgramme, programmeName, institution } = facts;
   if (facts.roleOnly) {
@@ -47,11 +50,15 @@ function bodyText(facts: GuidanceReportFacts): string {
       : "Your choices are kept here so you can read or change them.";
   }
   if (facts.checkingReport) return `Your saved route for ${programmeName}. Checking whether it can be printed.`;
+  const inSetUp = institution.startsWith(SET_UP_UNIVERSITY)
+    ? `The report names ${institution.slice(SET_UP_UNIVERSITY.length)} only as the university in your set-up.`
+    : null;
   if (sociologyProgramme) {
     return facts.ready
-      ? `Your saved Social Sciences route is ready to print with ${institution}. University-specific admission requirements are included only when a university is selected.`
+      ? `Your saved Social Sciences route is ready to print${inSetUp ? `. ${inSetUp}` : ` with ${institution}.`} University-specific admission requirements are included only when a university is selected.`
       : "Your saved Social Sciences route can be reopened, but it cannot be printed yet.";
   }
+  if (facts.ready && inSetUp) return `Your saved route for ${programmeName} is ready to print, save or share. ${inSetUp}`;
   if (facts.ready) return `Your saved route connects ${programmeName} with ${institution}. Open the report when you are ready to print, save or share it.`;
   if (facts.olderVersionOpen) return "This saved route is not complete enough to create a report.";
   return facts.resumeInProgress

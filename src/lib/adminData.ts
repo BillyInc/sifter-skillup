@@ -14,6 +14,7 @@
 import { type DataState, comingSoon, locked, real } from "../types/career";
 import { request } from "./api";
 import { CANNOT_REACH, isNetworkFailure } from "./networkFailure";
+import { withPlainProgrammeNames } from "./programmeName";
 import type {
   InstitutionSummary,
   ProgrammeDemandRow,
@@ -80,7 +81,8 @@ function toVerificationProof(raw: any): VerificationProofMeta | null {
   };
 }
 
-function fromApi<T>(value: T | DataState<T>): DataState<T> {
+function fromApi<T>(answer: T | DataState<T>): DataState<T> {
+  const value = withPlainProgrammeNames(answer);
   if (
     value &&
     typeof value === "object" &&

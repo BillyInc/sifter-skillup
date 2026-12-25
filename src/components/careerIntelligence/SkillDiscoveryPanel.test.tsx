@@ -23,7 +23,7 @@ jest.mock("@/lib/careerData", () => ({
   careerData: { discoverBySkills: jest.fn(), getSavedItems: jest.fn(), saveItem: jest.fn(), removeSavedItem: jest.fn() },
 }));
 
-const match = { matchedSkills: ["Python"], unmatchedSkills: [], gaps: [], matchScore: 1, matchLabel: "Direct match", matchExplanation: "" };
+const match = { matchedSkills: ["Python"], unmatchedSkills: [], gaps: [] as string[], matchScore: 1, matchLabel: "Direct match", matchExplanation: "" };
 const result = (terms: string[], matchMode = "both", empty = false) => ({
   status: "real",
   data: {
@@ -64,6 +64,38 @@ beforeEach(() => {
 afterEach(() => jest.useRealTimers());
 
 describe("Skills Matcher panel", () => {
+  it("does not call a skill that is partly covered a gap", async () => {
+    discover.mockImplementation(async ({ skills, match: mode }) => {
+      const found = result(skills, mode);
+      const partly = { gaps: ["use spreadsheets software"], matchLabel: "Partial match", matchExplanation: "Lists 1 of 1 selected skills; review the gaps below." };
+      found.data.domains = found.data.domains.map((row) => ({ ...row, ...partly }));
+      found.data.roles = found.data.roles.map((row) => ({ ...row, ...partly }));
+      const route = { domainId: "D001", domainName: "Test Domain", roleKey: "D001::r1", roleName: "Test Role", matchedSkills: ["Excel"], matchScore: 1 };
+      return { ...found, data: { ...found.data, paths: [{ ...route, ...partly, explanation: "Your selected skills are used in this route; build the listed gaps next. For Excel, the listed skill is about spreadsheets." }] } };
+    });
+    await open();
+    await add("Excel");
+    expect(screen.getByText(/learn or deepen the listed items next\. For Excel/)).toBeTruthy();
+    expect(screen.getAllByText("Still to learn or deepen: use spreadsheets software").length).toBeGreaterThan(1);
+    expect(screen.getAllByText("Partial match").length).toBeGreaterThan(0);
+    expect(screen.queryByText(/gaps/i)).toBeNull();
+  });
+
+  it("asks whether Word alone means the program, and swaps it when pressed", async () => {
+    await open();
+    await add("Microsoft Word");
+    expect(screen.queryByText(/Do you mean the program/)).toBeNull();
+    fireEvent.press(screen.getByRole("button", { name: "Remove Microsoft Word" }));
+    await settle();
+    await add("word");
+    expect(discover.mock.calls.at(-1)![0].skills).toEqual(["word"]);
+    expect(screen.getByText(/Do you mean the program Microsoft Word/)).toBeTruthy();
+    fireEvent.press(screen.getByRole("button", { name: "Use Microsoft Word" }));
+    await settle();
+    expect(discover.mock.calls.at(-1)![0].skills).toEqual(["Microsoft Word"]);
+    expect(screen.queryByText(/Do you mean the program/)).toBeNull();
+  });
+
   it.each([
     ["Test Domain", "domain", "D001"],
     ["Test Area", "subgroup", "sg1"],

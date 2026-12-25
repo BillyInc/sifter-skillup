@@ -47,6 +47,10 @@ def certificate(name, **changes):
     }
 
 
+def jamb(row_id, name, faculty=None, award=None):
+    return {"id": row_id, "jamb_name": name, "jamb_faculty": faculty, "degree_type": award}
+
+
 def tables():
     return {
         "domains": [
@@ -55,7 +59,8 @@ def tables():
             {"id": HIDDEN, "domain_key": "D900", "name": "Left out", "cluster": "Other", "excluded": True},
         ],
         "domain_roles": [], "career_role_families": [], "career_role_family_aliases": [], "programmes": [],
-        "jamb_programmes": [{"jamb_name": "Creative Arts"}, {"jamb_name": "Forestry and Wildlife"}],
+        "jamb_programmes": [jamb("j-arts", "Creative Arts"), jamb("j-wild", "Forestry and Wildlife")],
+        "programme_mapping": [],
         "domain_subgroups": [
             {"id": "sg-1", "domain_id": DOMAIN, "label": "Survey analysis", "data_state": "source_backed"},
             {"id": "sg-2", "domain_id": DOMAIN, "label": "Survey audit", "data_state": "audit_only"},

@@ -74,6 +74,7 @@ import {
   studentKpis,
   type MetricDefinitionText,
 } from "@/lib/kpiDenominators";
+import { CURRICULUM_PROGRAMMES, CURRICULUM_PROGRAMMES_MEANING } from "@/lib/programmeCounts";
 
 const PREVIEW_ROWS = 5; // a home-screen preview, never the full table
 
@@ -281,7 +282,7 @@ export function GeneralDashboardScreen() {
         <View style={styles.stats}>
           <StatCard
             icon="🎓"
-            label="Programmes"
+            label={CURRICULUM_PROGRAMMES.title}
             state={summary}
             select={(d) => fmtInt(d.activeProgrammes)}
           />
@@ -299,6 +300,9 @@ export function GeneralDashboardScreen() {
             }
           />
         </View>
+        <Text style={[styles.dataNote, CompassFonts.bodySemibold, { color: colors.textMuted }]}>
+          {CURRICULUM_PROGRAMMES.title}: {CURRICULUM_PROGRAMMES_MEANING}
+        </Text>
 
         {summary.status === "real" && summary.data?.dataAsOf ? (
           <Text

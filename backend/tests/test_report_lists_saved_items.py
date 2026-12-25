@@ -223,12 +223,14 @@ def test_malformed_saved_values_do_not_break_the_report():
 
 
 STARTED = "You already have partial preparation from your programme"
+COMPLETED = "The programme you completed may already cover part of this preparation"
+WORKING = "Your work and training may already cover part of this preparation"
 NOT_STARTED = "You have not started a university programme yet"
 
 
 @pytest.mark.parametrize("academic, said", [
     *(({"userType": t}, NOT_STARTED) for t in ("js1", "js3", "senior_secondary", "ss3_secondary", "jamb", "SS2")),
-    *(({"userType": t}, STARTED) for t in ("student", "graduate", "professional")),
+    ({"userType": "student"}, STARTED), ({"userType": "graduate"}, COMPLETED), ({"userType": "professional"}, WORKING),
     # Guidance started by a school stores no user type: the class answers.
     *(({"class": c}, NOT_STARTED) for c in ("SS1", "ss2", "SSS 3 Gold", "JSS 1A", "Basic 8", "JAMB")),
     ({"class": None, "recordedStage": "jamb"}, NOT_STARTED),
@@ -244,7 +246,7 @@ def test_only_someone_who_started_a_programme_is_told_it_prepared_them(academic,
         "academicContext": academic, "programme": {"name": "Nursing"},
         "domains": [{"name": "Nursing and Midwifery", "intent": "primary", "skills": ["Care planning"]}],
     }))
-    assert [text for text in (STARTED, NOT_STARTED) if text in html] == ([said] if said else [])
+    assert [text for text in (STARTED, COMPLETED, WORKING, NOT_STARTED) if text in html] == ([said] if said else [])
     assert "These are the additional skills you need." in html
 
 

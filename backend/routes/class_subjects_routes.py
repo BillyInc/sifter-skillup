@@ -30,6 +30,7 @@ from auth import Auth
 from database import db
 from logger import log
 from models import ResponseModel
+from programme_names import plain_programme_name
 from routes import provisioning_routes as prov
 from routes.institutions_routes import _is_missing_column_error, _is_missing_table_error
 
@@ -340,7 +341,7 @@ async def identify_programmes(
         out.append({
             "programmeId": pid,
             "jambProgrammeId": jamb_id,
-            "name": jamb.get(jamb_id) or curriculum.get(pid),
+            "name": jamb.get(jamb_id) or plain_programme_name(curriculum.get(pid)),
             "reason": None if jamb_id else "several_programmes" if len(links_here) > 1 else "no_jamb_programme",
         })
     return ResponseModel(data={"status": "real", "meta": None, "data": out})
