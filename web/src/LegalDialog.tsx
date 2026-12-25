@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { LEGAL_OPERATOR_ADDRESS, LEGAL_OPERATOR_NAME } from "../../src/lib/legal";
 import { TERMS_SECTIONS, privacySections } from "../../src/lib/legalContent";
 import { useEscapeToClose } from "../../src/hooks/useEscapeToClose";
 
@@ -61,7 +62,7 @@ export function LegalDialog({ kind, version, onClose, onAccept }: { kind: "terms
   const dialogRef = useRef<HTMLElement | null>(null);
   const hostRef = useRef<HTMLDivElement | null>(null);
   const closeRef = useRef<HTMLButtonElement | null>(null);
-  const sections = kind === "terms" ? TERMS_SECTIONS : privacySections("Sifter LevelUp", "");
+  const sections = kind === "terms" ? TERMS_SECTIONS : privacySections(LEGAL_OPERATOR_NAME, LEGAL_OPERATOR_ADDRESS);
   useModalPageLock(hostRef);
   // Escape closes, Tab stays inside, and focus returns to the opening button.
   useEscapeToClose(true, onClose, () => dialogRef.current);
