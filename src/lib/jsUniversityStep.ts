@@ -9,7 +9,7 @@
  */
 import { resolveJsStage, type JsStage } from "./beforeYouChoose";
 import type { JambProgrammeRequirements, JambProgrammeSchool } from "./careerData";
-import { decodeRequirementEntities, sanitizeRequirementText } from "./sanitizeRequirementText";
+import { decodeRequirementEntities, isNotARule, sanitizeRequirementText } from "./sanitizeRequirementText";
 import { studentSafeUrl } from "./studentCareerBoundary";
 import type { SavedItem } from "@/types/career";
 import type { StartingPointProfile } from "@/types/onboarding";
@@ -67,6 +67,9 @@ const plain = (text?: string | null) => decodeRequirementEntities(text ?? "")
   .replace(/\s+/g, " ")
   .trim();
 
+/** The general rule to compare with, or "" when the record does not hold one. */
+const generalRule = (text?: string | null) => (isNotARule(text) ? "" : plain(text));
+
 /** Ways in after secondary school (Direct Entry, A-level, a diploma or a degree). Never listed as a subject difference. */
 const LATER_ROUTE = /direct entry|\bD\.?\/?E\b|\b[`'\u2018\u2019]?A[`'\u2018\u2019]?[ -]?levels?\b|\badvanced?\b(?! math)|\b(?:ND|OND|HND|NCE|IJMB|JUPEB|HSC|NRN|TTC|ANTC|CGPA)\b|diploma|degree|graduate|remedial|polytechnic|\bB\.? ?(?:Sc|A|Ed)\b|\b[2-5]00[ -]?level|national technical|city and guild/i;
 const SCHOOL_SUBJECT = /subject|english|math|physics|chem|biolog|econom|geograph|govern|histor|litera|french|german|account|commerce|agric|music|arabic|islamic|\b[ci]r[ks]\b|science|\barts?\b|yoruba|igbo|hausa|computer|statistic|drawing|botany|zoology|(?:same as|as in)\b/i;
@@ -101,7 +104,7 @@ const noteSource = (label?: string | null) => studentSafeUrl(/https:\/\/[^\s|]+/
 
 /** False when the general rule is not there to compare with. */
 export const canCompareUniversities = (general: JambProgrammeRequirements | null) =>
-  Boolean(plain(general?.utmeSubjects) || plain(general?.olevelRequirement));
+  Boolean(generalRule(general?.utmeSubjects) || generalRule(general?.olevelRequirement));
 
 /**
  * The universities whose record says something about school subjects that is not
@@ -112,8 +115,8 @@ export const canCompareUniversities = (general: JambProgrammeRequirements | null
  */
 export function universityDifferences(schools: JambProgrammeSchool[], general: JambProgrammeRequirements | null): UniversityDifference[] {
   if (!canCompareUniversities(general)) return [];
-  const generalUtme = plain(general?.utmeSubjects);
-  const generalOlevel = plain(general?.olevelRequirement);
+  const generalUtme = generalRule(general?.utmeSubjects);
+  const generalOlevel = generalRule(general?.olevelRequirement);
   const own = (text: string | null | undefined, rule: string) => (rule && plain(text) && plain(text) !== rule ? sanitizeRequirementText(text ?? null) : null);
   return schools
     .map((school) => {

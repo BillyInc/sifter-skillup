@@ -105,6 +105,32 @@ def test_requirements_list_what_is_recorded_and_name_what_is_not(path, printed):
         assert ("requirement details were not available" in text) is (not printed)
 
 
+UNCLEAR = "The UTME subjects for this programme are not clearly recorded yet. Check the current JAMB brochure or ask the university."
+
+
+@pytest.mark.parametrize("text", [
+    "EDUCATION 21 22 23 24 Science Education 25 26", "AGRICULTURE/VET.MEDICINE B.Agric.Tech.) DVM] 35 Fisheries",
+    "OF ARTS (Hons.)] International Relations 53.", "OFENGINEERING/ENVIRONMENTAL/TECHNOLOGY B.Tech.", " UTME SUBJECTS ",
+])
+def test_a_saved_text_that_is_not_a_rule_is_not_printed(text):
+    path = {"programme": {"name": "Building"}, "university": {"name": "U"},
+            "requirements": {"utmeSubjects": text, "requirementStatus": "review_only"},
+            "universityRequirements": {"utmeSubjects": text}}
+    rows = _rows(path)
+    assert rows["National UTME subjects"] == rows["University UTME subjects"] == UNCLEAR
+    # Nothing that was published is shown, so the report does not say that it is.
+    assert "Requirement evidence" not in rows
+    assert all(text.strip() not in page for page in _texts(path))
+    path["requirements"]["olevelRequirement"] = "Five credits"
+    rows = _rows(path)
+    assert rows["National O-level requirements"] == "Five credits" and "Requirement evidence" in rows
+
+
+def test_a_report_with_only_a_note_still_says_to_check_it():
+    path = {"programme": {"name": "Law"}, "requirements": {"requirementStatus": "review_only"}, "universityRequirements": {"note": "Government is required."}}
+    assert "Requirement evidence" in _rows(path)
+
+
 BARE = {"name": "Software", "matchType": "functional", "subgroups": [{"name": "Web"}],
         "roles": [{"name": "Developer", "tier": "entry"}]}
 
