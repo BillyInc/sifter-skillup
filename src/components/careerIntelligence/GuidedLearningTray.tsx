@@ -78,6 +78,8 @@ export interface D078TrayContext {
   programmeId?: string;
   institutionContextLabel?: string;
   institutionId?: string;
+  /** Universities being compared. They are not in the plan, so they have no tick and are not counted. */
+  comparisonLabel?: string;
   domainLabel?: string;
   domainId?: string;
   choices: D078TrayChoice[];
@@ -767,6 +769,7 @@ export function GuidedLearningTray({
           {route.active !== false && route.onRemoveProgramme ? <RouteButton accessibilityLabel={`Remove ${route.programmeLabel} from your learning plan`} onPress={() => setProgrammeRemovalRoute(route)} variant="quiet" icon={<Feather name="trash-2" size={17} color={colors.textRole.muted} />} style={styles.d078Remove} /> : null}
         </View> : null}
         {route.institutionContextLabel ? <View key={route.institutionId ?? route.institutionContextLabel} style={styles.d078Row}><Feather name="check-square" size={18} color={colors.accentRole.action} /><Text style={[styles.d078Copy, { color: colors.textRole.secondary }]}>{route.institutionContextLabel}</Text></View> : null}
+        {route.comparisonLabel ? <View style={styles.d078Row}><Feather name="columns" size={18} color={colors.textRole.muted} /><Text style={[styles.d078Copy, { color: colors.textRole.secondary }]}>{route.comparisonLabel}</Text></View> : null}
         {route.domainLabel ? <View key={route.domainId ?? route.domainLabel} style={styles.d078Row}><Feather name="check-square" size={18} color={colors.accentRole.action} /><Text style={[styles.d078Copy, { color: colors.textRole.secondary }]}>Field: {route.domainLabel}</Text></View> : null}
         {route.areaLabel ? <View key={route.areaId ?? route.areaLabel} style={styles.d078Row}><Feather name="check-square" size={18} color={colors.accentRole.action} /><Text style={[styles.d078Copy, { color: colors.textRole.secondary }]}>Area: {route.areaLabel}</Text></View> : null}
         {route.roleLabel ? <View key={route.roleId ?? route.roleLabel} style={styles.d078Row}><Feather name="check-square" size={18} color={colors.accentRole.action} /><Text style={[styles.d078Copy, { color: colors.textRole.secondary }]}>Role: {route.roleLabel}</Text></View> : null}
@@ -813,6 +816,7 @@ export function GuidedLearningTray({
             {routeIsActive && route.onRemoveProgramme ? <RouteButton accessibilityLabel={`Remove ${route.programmeLabel} from your learning plan`} onPress={() => setProgrammeRemovalRoute(route)} variant="quiet" icon={<Feather name="trash-2" size={17} color={colors.textRole.muted} />} style={styles.d078Remove} /> : null}
           </View> : null}
           {route.institutionContextLabel ? <View style={styles.d078Row}><Feather name="check-square" size={18} color={colors.accentRole.action} /><Text style={[styles.d078Copy, { color: colors.textRole.secondary }]}>{route.institutionContextLabel}</Text></View> : null}
+          {route.comparisonLabel ? <View style={styles.d078Row}><Feather name="columns" size={18} color={colors.textRole.muted} /><Text style={[styles.d078Copy, { color: colors.textRole.secondary }]}>{route.comparisonLabel}</Text></View> : null}
           {route.domainLabel ? <View style={styles.d078Row}><Feather name="check-square" size={18} color={colors.accentRole.action} /><Text style={[styles.d078Copy, { color: colors.textRole.secondary }]}>Field: {route.domainLabel}</Text></View> : null}
           {route.areaLabel ? <View style={styles.d078Row}><Feather name="check-square" size={18} color={colors.accentRole.action} /><Text style={[styles.d078Copy, { color: colors.textRole.secondary }]}>Area: {route.areaLabel}</Text></View> : null}
           {route.roleLabel ? <View style={styles.d078Row}><Feather name="check-square" size={18} color={colors.accentRole.action} /><Text style={[styles.d078Copy, { color: colors.textRole.secondary }]}>Role: {route.roleLabel}</Text></View> : null}

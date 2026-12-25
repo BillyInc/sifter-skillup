@@ -94,6 +94,16 @@ function withoutGlosses(text: string): string {
 }
 
 describe("GuidedLearningTray", () => {
+  it.each(["mid", "full"] as const)("names a university that is only compared, but does not count it (%s)", (mode) => {
+    const compared = "Only for comparison, not in your plan: Test University";
+    const route = { routeLabel: "Sociology", programmeId: "p1", programmeLabel: "Sociology", programmeSelected: true, choices: [], foundations: [], selectedItems: [], comparisonLabel: compared, onRemoveChoice: jest.fn(), onRemoveItem: jest.fn() };
+    const tray = (initialMode: "mid" | "full" | "icon") => <ThemeProvider><GuidedLearningTray key={initialMode} stackSet={buildLearningPlanStackSet({ routes: [], domainItems: [] })} d078Route={route} initialMode={initialMode} /></ThemeProvider>;
+    const rendered = render(tray(mode));
+    expect(screen.getByText(compared)).toBeTruthy();
+    rendered.rerender(tray("icon"));
+    expect(screen.getByRole("button", { name: /^Open learning plan tray for Sociology, with 1 / })).toBeTruthy();
+  });
+
   it("gives Full a viewport-filling scroll area while Mid remains bounded", () => {
     const d078Route = {
       routeLabel: "Sociology · Social Sciences",
