@@ -633,6 +633,16 @@
     "why": "security and securities are two words in the Skills Matcher"
   },
   {
+    "file": "backend/skill_matching.py",
+    "contains": "\"crypto\": (\"cryptocurrency\",)",
+    "why": "everyday names meet the skill they mean in the Skills Matcher"
+  },
+  {
+    "file": "backend/skill_matching.py",
+    "contains": "\"excel\": (\"spreadsheet\", \"spreadsheets\")",
+    "why": "Excel counts as a spreadsheet skill, as a partial match"
+  },
+  {
     "file": "backend/services/points.py",
     "contains": "return settings.POINTS_ENABLED is True",
     "why": "points stay paused until the server setting is turned on"

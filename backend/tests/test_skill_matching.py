@@ -3,7 +3,10 @@
 import pytest
 
 import routes.career_routes as cr
-from skill_matching import INSIDE, LISTED, PART, SkillMatcher, match_strength, search_texts, share_of
+from skill_matching import (
+    _AFTER_A_FIELD, _EVERYDAY_NAMES, _EVERYDAY_SAME, _NOT_A_MECHANICS_TRADE, INSIDE, LISTED, PART, SkillMatcher,
+    match_strength, search_texts, share_of,
+)
 from tests.test_skill_discovery_matcher import (
     DOMAIN_ID, _discover, _FakeQuery, _python_competency, _role, _service_mock,
 )
@@ -126,8 +129,7 @@ def test_the_words_stand_inside_a_wider_listed_skill(term, listed):
     ("New", "work closely with news teams"),
     ("Goods", "good governance"),
     ("Good", "consumer goods industry"),
-    ("Medicine", "medicines"),
-    ("Medicines", "general medicine"),
+    ("Medicine", "biomedicine"),
     ("Glasses", "cut glass"),
     ("Trust", "maintain trusts"),
     ("Shares", "document sharing procedures"),
@@ -155,6 +157,10 @@ def test_two_words_that_only_look_like_one_and_its_plural_never_meet(one, other)
     ("News", "news analytics", INSIDE),
     ("Goods", "consumer goods industry", INSIDE),
     ("Medicine", "general medicine", INSIDE),
+    ("Medicine", "medicines", PART),
+    ("Medicine", "dispense medicines", PART),
+    ("Medicines", "general medicine", PART),
+    ("Medicines", "medicines", LISTED),
     ("Patent medicine", "medicines", PART),
     ("Medicine sales", "medicines", PART),
     ("Mechanic", "mechanics", PART),
@@ -207,6 +213,222 @@ def test_a_product_after_a_doing_verb_is_still_the_product(listed, strength):
     assert match_strength("Excel", listed) == strength
 
 
+@pytest.mark.parametrize("trade, product", [
+    ("Chef", "Chef (tools for software configuration management)"),
+    ("Chef", "chef (tools for software configuration management)"),
+    ("Chef", "Chef"),
+    ("Pastry chef", "Chef"),
+    ("Chef", "Puppet and Chef"),
+    ("Puppet", "Puppet"),
+    ("Postman", "Postman"),
+    ("Eclipse", "Eclipse (integrated development environment software)"),
+    ("Absorb", "Absorb (learning management systems)"),
+    ("Blackberry", "BlackBerry"),
+    ("Gramps", "Gramps"),
+])
+def test_a_trade_or_an_ordinary_word_does_not_meet_the_product_of_that_name(trade, product):
+    assert match_strength(trade, product) == 0.0
+    assert not SkillMatcher([trade]).already_has(product)
+
+
+@pytest.mark.parametrize("term, listed, strength", [
+    ("Chef software", "Chef (tools for software configuration management)", LISTED),
+    ("Chef configuration management", "Chef", LISTED),
+    ("Eclipse IDE", "Eclipse (integrated development environment software)", LISTED),
+    ("Chef (tools for software configuration management)", "Chef (tools for software configuration management)", LISTED),
+    ("Chef", "chef", LISTED),
+    ("Chef", "assist the head chef", INSIDE),
+    ("Puppet", "develop puppet shows", INSIDE),
+    ("Ruby", "Ruby (computer programming)", LISTED),
+])
+def test_the_product_is_met_when_it_is_clearly_meant(term, listed, strength):
+    assert match_strength(term, listed) == strength
+
+
+EVERYDAY = [
+    # Another word for exactly the listed skill
+    ("Crypto", "cryptocurrency", LISTED),
+    ("Agric", "agriculture", LISTED),
+    ("Agric", "agricultural equipment", INSIDE),
+    ("Agriculture", "agricultural equipment", INSIDE),
+    ("Telecoms", "telecommunications", LISTED),
+    ("Telecom", "telecommunication industry", INSIDE),
+    ("Telecommunications", "telecom regulations", INSIDE),
+    ("Lab", "laboratory techniques", INSIDE),
+    ("Agric business management", "agricultural business management", LISTED),
+    ("Crypto trading", "cryptocurrency", PART),
+    # Can be read in more than one way
+    ("Admin", "administration", INSIDE),
+    ("Admin", "office administration", INSIDE),
+    ("Admin", "manage administrative systems", INSIDE),
+    ("Office admin", "office administration", INSIDE),
+    ("Administration", "administrative tasks in a medical environment", INSIDE),
+    ("Photo", "photography", INSIDE),
+    ("Photo", "photograph crime scenes", INSIDE),
+    ("Customer relations", "customer relationship management", INSIDE),
+    ("Customer relations", "maintain relationship with customers", INSIDE),
+    ("Client relations", "client relationship management", INSIDE),
+    ("Vet", "veterinary terminology", INSIDE),
+    ("Vet", "work with veterinarians", INSIDE),
+    ("Clinic", "clinical reports", INSIDE),
+    ("Rehab", "rehabilitation", INSIDE),
+    ("Advert", "advertising techniques", INSIDE),
+    ("Decor", "home decoration techniques", INSIDE),
+    ("Auto", "mechanics of motor vehicles", INSIDE),
+    ("Auto", "automotive engineering", INSIDE),
+    ("Bio", "biology", INSIDE),
+    ("Chem", "chemistry", INSIDE),
+    ("Physio", "manage physiotherapy staff", INSIDE),
+    ("Psych", "psychological theories", INSIDE),
+    ("Quantity survey", "quantity surveying", INSIDE),
+    ("Music", "musical instruments", INSIDE),
+    ("Maths", "mathematical modelling", INSIDE),
+    ("Environment", "environmental policy", INSIDE),
+    ("Diet", "dietetics", INSIDE),
+    ("Invest", "investment analysis", INSIDE),
+    ("Procure", "procurement legislation", INSIDE),
+    ("Rail", "railway law", INSIDE),
+    ("Art", "artistic direction", INSIDE),
+    ("Biochem", "clinical biochemistry", INSIDE),
+    ("Cloth", "clothing sizes", INSIDE),
+    ("Dye", "dyeing technology", INSIDE),
+    ("Electric", "electrical engineering", INSIDE),
+    ("Robot", "robotics", INSIDE),
+    # The person for the skill
+    ("Baker", "bakery ingredients", INSIDE),
+    ("Baker", "bake goods", INSIDE),
+    ("Chemist", "chemistry", INSIDE),
+    ("Textile chemist", "textile chemistry", INSIDE),
+    ("Textile chemist", "chemistry", PART),
+    ("Leader", "leadership principles", INSIDE),
+    ("Potter", "types of pottery material", INSIDE),
+    ("Nutritionist", "nutrition", INSIDE),
+    ("Researcher", "research", INSIDE),
+    ("Hairdresser", "hair", INSIDE),
+    ("Hair dresser", "style hair", INSIDE),
+    ("Hairdressing", "wash hair", INSIDE),
+    ("Singer", "sing", INSIDE),
+    ("Engineer", "engineering principles", INSIDE),
+    ("Civil engineer", "civil engineering", INSIDE),
+    ("Architect", "architectural design", INSIDE),
+    ("Artist", "artistic direction", INSIDE),
+    ("Confectioner", "nutrients of confectionery", INSIDE),
+    ("Dentist", "dental anatomy", INSIDE),
+    ("Diplomat", "diplomatic principles", INSIDE),
+    ("Editor", "editorial standards", INSIDE),
+    ("Entrepreneur", "entrepreneurship", INSIDE),
+    ("Jeweller", "repair jewellery", INSIDE),
+    ("Mason", "inspect masonry work", INSIDE),
+]
+
+
+@pytest.mark.parametrize("term, listed, strength", EVERYDAY)
+def test_an_everyday_name_meets_the_skill_it_means(term, listed, strength):
+    assert match_strength(term, listed) == strength
+    assert any(text in listed.casefold() for text in search_texts(term))
+
+
+def test_every_everyday_name_in_the_written_list_is_covered():
+    tested = {term.casefold() for term, _listed, _strength in EVERYDAY} | {"mathematics", "telecom"}
+    for name in {**_EVERYDAY_SAME, **_EVERYDAY_NAMES}:
+        assert name in tested or f"{name}s" in tested, name
+
+
+@pytest.mark.parametrize("term, listed", [
+    ("Crypto", "cryptography"),
+    ("Agric", "agroforestry"),
+    ("Admin", "administer appointments"),
+    ("Admin", "admit patients"),
+    ("Photo", "photovoltaic systems"),
+    ("Photo", "Adobe Photoshop"),
+    ("Telecom", "communication"),
+    ("Customer relations", "custom orders"),
+    ("Customer relations", "public relations"),
+    ("Baker", "bookkeeping"),
+    ("Vet", "support veterans"),
+    ("Clinic", "clinch sales"),
+    ("Chemist", "chemical processes"),
+    ("Leader", "lead police investigations"),
+    ("Nutritionist", "nutrients of confectionery"),
+    ("Auto", "automation technology"),
+    ("Bio", "biosecurity"),
+    ("Art", "sew textile-based articles"),
+    ("Electric", "electronics"),
+    ("Lab", "labour legislation"),
+    ("Physio", "physiology of animals"),
+    ("Photo frames", "photography"),
+])
+def test_an_everyday_name_never_meets_a_word_that_only_starts_the_same(term, listed):
+    assert match_strength(term, listed) == 0.0
+
+
+@pytest.mark.parametrize("term, listed, strength", [
+    ("Excel", "use spreadsheets software", INSIDE),
+    ("Excel", "spreadsheets", INSIDE),
+    ("MS Excel", "use spreadsheets software", INSIDE),
+    ("Advanced Excel", "use spreadsheets software", INSIDE),
+    ("Google Sheets", "use spreadsheets software", INSIDE),
+    ("Microsoft Word", "use word processing software", INSIDE),
+    ("Microsoft Word", "word processing", INSIDE),
+    ("MS Word", "use word processing software", INSIDE),
+    ("Word software", "use word processing software", INSIDE),
+    ("Word", "use word processing software", 0.0),
+    ("Word knowledge", "use word processing software", 0.0),
+    ("Google Sheets", "Microsoft Excel", 0.0),
+    ("Google Sheets", "Google Sheets", LISTED),
+    ("Spreadsheets", "Microsoft Excel", 0.0),
+    ("PowerPoint", "use spreadsheets software", 0.0),
+])
+def test_excel_and_word_meet_the_kind_of_work_they_are_made_for(term, listed, strength):
+    assert match_strength(term, listed) == strength
+
+
+def test_the_answer_says_that_the_listed_skill_is_about_spreadsheets_or_word_processing():
+    roles = [_with(_role("a", "Clerk"), ["use spreadsheets software", "use word processing software"])]
+    service = _service_mock(roles=roles, context_rows=[])
+    data = _discover(service=service, skills="Excel,Microsoft Word").data["data"]
+    note = " For Excel, the listed skill is about spreadsheets. For Microsoft Word, the listed skill is about word processing."
+    for row, text in ((data["roles"][0], "matchExplanation"), (data["paths"][0], "explanation"),
+                      (data["domains"][0], "matchExplanation")):
+        assert row["matchLabel"] == "Partial match"
+        assert row[text].endswith(note)
+    assert data["paths"][0]["gaps"] == ["use spreadsheets software", "use word processing software"]
+
+
+def test_the_answer_does_not_speak_of_spreadsheets_when_excel_itself_is_listed():
+    matcher = SkillMatcher(["Excel", "Google Sheets", "Python"])
+    for listed in (["Microsoft Excel", "use spreadsheets software"], ["Excel for charts", "spreadsheets"], ["Google Docs"]):
+        assert "Excel" not in matcher.product_notes(matcher.best(listed), listed)
+    assert matcher.product_notes(matcher.best(["Python", "Excel"]), ["Python", "Excel"]) == ""
+
+
+@pytest.mark.parametrize("term, listed", [
+    ("Class", "classes"), ("Mattress", "clean mattresses"), ("Box", "boxes"), ("Dish", "wash dishes"),
+    ("Watch", "repair watches"),
+])
+def test_a_plural_in_es_meets_its_singular(term, listed):
+    assert match_strength(term, listed) > 0
+
+
+@pytest.mark.parametrize("field", sorted(_NOT_A_MECHANICS_TRADE))
+def test_a_mechanic_does_not_meet_a_field_of_study(field):
+    assert match_strength("Mechanic", f"{field} mechanics") == 0.0
+
+
+@pytest.mark.parametrize("vehicle", ["Auto", "Automobile", "Automotive", "Car", "Motor", "Motor vehicle", "Vehicle"])
+def test_every_word_for_a_car_names_the_same_mechanic(vehicle):
+    assert match_strength(f"{vehicle} mechanic", "mechanics of motor vehicles") == LISTED
+
+
+@pytest.mark.parametrize("term, listed", [
+    *((f"Medicine {word}", "medicines") for word in ("dispensing", "sales", "seller", "selling", "shop", "store", "vendor")),
+    ("Patent medicine", "medicines"),
+    *((f"Electronic {word}", "electronics") for word in sorted(_AFTER_A_FIELD)),
+])
+def test_a_seller_or_a_field_said_short_meets_the_listed_word(term, listed):
+    assert match_strength(term, listed) == PART
+
+
 def test_letters_of_separate_words_join_into_a_name_only_from_four_letters():
     assert match_strength("ASA", "work as a team") == 0.0
     assert match_strength("Database", "maintain data base records") == INSIDE
@@ -240,7 +462,9 @@ def test_a_listed_part_of_a_longer_typed_skill_is_the_weakest_link():
     ("R&D", "R & D"), ("R & D", "R&D"), ("Color mixing", "Colour mixing"), ("Color TV", "Colour TV"), ("Dry", "Dries"),
     ("Teeth", "tooth"), ("Tooth", "Teeth care"), ("Business communication", "Business"),
     ("AutoCAD drafting", "AutoCAD"), ("Mechanic", "Aircraft mechanics"), ("Car mechanic", "mechanics of motor vehicles"),
-    ("Electronic repair", "Electronics"), ("NWjs", "NW.js"),
+    ("Electronic repair", "Electronics"), ("NWjs", "NW.js"), ("Excel", "Spreadsheets"), ("MS Word", "Word processing"), ("Chef software", "Chef"),
+    ("Baker", "Bake goods"), ("Customer relations", "Client relationship"), ("Auto", "Motor vehicles"),
+    ("Soil chemist", "Chemistry"), ("Lab", "Laboratory"), ("Hairdresser", "Hair"), ("Medicine", "Medicines"),
 ])
 def test_the_first_catalogue_search_is_never_narrower_than_the_rule(term, listed):
     assert match_strength(term, listed) > 0
@@ -248,7 +472,7 @@ def test_the_first_catalogue_search_is_never_narrower_than_the_rule(term, listed
 
 
 def test_the_first_catalogue_search_stays_short():
-    assert search_texts("Excel") == ["exce"]
+    assert search_texts("Excel") == ["exce", "spre"]
     assert search_texts("Design") == ["desi"]
     assert search_texts("Data analysis") == ["analy", "data"]
     assert search_texts("Contract negotiation") == ["contr", "negot"]
@@ -332,6 +556,29 @@ def test_every_typed_skill_counts_towards_the_strength():
         "Your selected skills are used in this route",
         "This route lists some of your selected skills, and others related to them",
     ]
+
+
+def test_the_reason_names_the_role_only_when_every_skill_is_listed():
+    data = _discover(service=_two_fields(), skills="Python").data["data"]
+    assert data["roles"][0]["matchExplanation"] == "Matches every selected skill in this role."
+    assert data["domains"][0]["matchExplanation"] == "Matches every selected skill."
+
+
+def test_the_best_field_and_the_closest_role_give_the_first_next_steps():
+    service = _two_fields()
+    roles = service.table("domain_roles")._rows
+    roles[0]["essential_skills"] = ["bookbinding"]                  # first by name, no match
+    roles[2]["essential_skills"] = ["Python", "budgeting"]          # listed by name
+    roles[4]["essential_skills"] = ["Python", "archiving"]          # in the best field
+    data = _discover(service=service, skills="Python").data["data"]
+    steps = [row["name"] for row in data["suggestedNext"]]
+    assert steps.index("archiving") < steps.index("budgeting") < steps.index("bookbinding")
+
+
+def test_a_cook_is_not_sent_to_the_software_chef():
+    roles = [_with(_role("a", "Configuration Manager"), ["Chef (tools for software configuration management)"])]
+    data = _discover(service=_service_mock(roles=roles, context_rows=[]), skills="Chef").data["data"]
+    assert data["roles"] == data["paths"] == data["domains"] == []
 
 
 def test_a_word_that_only_starts_the_same_finds_no_field():

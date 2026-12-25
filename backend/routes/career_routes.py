@@ -4343,7 +4343,10 @@ async def discover_by_skills(
                 return "Partial match"
             return "Related addition"
 
-        def explain(found: dict[str, float], here: str = "") -> str:
+        def explain(found: dict[str, float], values: list[str], here: str = "") -> str:
+            return explain_strength(found, here) + matcher.product_notes(found, values)
+
+        def explain_strength(found: dict[str, float], here: str) -> str:
             if not terms:
                 return "Shown while browsing the graph."
             listed = sum(strength >= LISTED for strength in found.values())
@@ -4490,7 +4493,7 @@ async def discover_by_skills(
                     "Listed for roles, tools or topics in this field, not for the field as a whole."
                     if terms and domain_score < LISTED and all(strength >= LISTED for strength in matched.values())
                     and len(matched) == len(terms)
-                    else explain(matched)
+                    else explain(matched, domain_terms(domain))
                 ),
             })
             for group in groups_by_domain.get(domain_id, []):
@@ -4512,7 +4515,7 @@ async def discover_by_skills(
                         "gaps": [skill for skill in group_values if not matcher.already_has(skill)],
                         "matchScore": matcher.score(group_matches),
                         "matchLabel": match_label(matcher.score(group_matches)),
-                        "matchExplanation": explain(group_matches),
+                        "matchExplanation": explain(group_matches, group_values),
                     })
             for role in roles_by_domain.get(domain_id, []):
                 role_essential, role_optional = _student_role_skill_lists(role)
@@ -4532,7 +4535,7 @@ async def discover_by_skills(
                         "gaps": role_gaps,
                         "matchScore": matcher.score(role_matches),
                         "matchLabel": match_label(matcher.score(role_matches)),
-                        "matchExplanation": explain(role_matches, " in this role"),
+                        "matchExplanation": explain(role_matches, role_values, " in this role"),
                     })
             for tool in tools_by_domain.get(domain_id, []):
                 tool_matches = matcher.best([str(tool.get("tool_name") or "")])
@@ -4648,7 +4651,7 @@ async def discover_by_skills(
                     "gaps": role_gaps,
                     "matchScore": matcher.score(role_matches),
                     "matchLabel": match_label(matcher.score(role_matches)),
-                    "explanation": explanation,
+                    "explanation": explanation + matcher.product_notes(role_matches, role_values),
                 })
 
         # Do not cap the actual mapping.  The UI may collapse the first few

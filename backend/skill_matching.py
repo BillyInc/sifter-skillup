@@ -16,13 +16,21 @@ the strength says which, so results can be labelled and ordered honestly:
 * ``PART`` (0.3): the listed skill is one part of a longer typed phrase:
   "communication" for "business communication".
 
+Everyday names (crypto, admin, vet, chemist) meet only the wordings written
+for them in ``_EVERYDAY_NAMES``, never every word that starts the same. Most of
+them can be read in another way, so they stay at ``INSIDE``. Excel and
+Microsoft Word meet spreadsheets and word processing in the same way, and the
+answer says so.
+
 Words that only look like one another's plural stay apart: "security" and
-"securities", "new" and "news". Words that do have an unusual plural meet it:
-"mechanic" and "aircraft mechanics", "menu" and "menus".
+"securities", "new" and "news". "Medicine" and "medicines" are related, so they
+meet at ``PART``. Words that do have an unusual plural meet it: "mechanic" and
+"aircraft mechanics", "menu" and "menus".
 
 Names that are also ordinary words (Excel, Word, Access, Go, React) and the
 one-letter names R and C only meet a listed skill that uses them as a name, so
-"React" does not meet "react to events" and "R" does not meet "R&D".
+"React" does not meet "react to events" and "R" does not meet "R&D". A person
+who types "Chef" means the kitchen, so the software Chef needs "Chef software".
 """
 
 from __future__ import annotations
@@ -75,6 +83,17 @@ _ORDINARY_WORD_NAMES = frozenset({
     "go", "swift", "rust", "react", "spark", "express", "unity", "less", "sage",
 })
 _ONE_LETTER_NAMES = frozenset({"r", "c"})
+# Listed products that a person who types the word alone does not mean: a trade,
+# a fruit, a relative. They need "software" after them, or what the product does.
+_NEEDS_MORE_THAN_THE_WORD = {
+    "absorb": ("lms", "learning management system"),
+    "blackberry": ("phone",),
+    "chef": ("configuration management", "software configuration management"),
+    "eclipse": ("ide", "integrated development environment"),
+    "gramps": ("genealogy",),
+    "postman": ("api", "api testing"),
+    "puppet": ("configuration management", "software configuration management"),
+}
 # "vitamin C" and "class C" are not the programming language.
 _BEFORE_A_LETTER_GRADE = frozenset({
     "vitamin", "hepatitis", "class", "grade", "type", "category", "group", "level", "schedule",
@@ -159,6 +178,85 @@ _MOTOR_VEHICLES = frozenset({
     ("auto",), ("automobile",), ("automotive",), ("car",), ("motor",), ("motor", "vehicle"), ("vehicle",),
 })
 
+# What people call a skill every day, and the only listed wordings it meets.
+# The first group is another word for exactly that skill. The second can be read
+# in more than one way, or names the person instead of the skill, so it is
+# never the listed skill itself.
+_EVERYDAY_SAME = {
+    "agric": ("agriculture", "agricultural"),
+    "agriculture": ("agricultural",),
+    "crypto": ("cryptocurrency",),
+    "lab": ("laboratory",),
+    "telecom": ("telecommunication",),
+    "telecommunication": ("telecom",),
+}
+_EVERYDAY_NAMES = {
+    # Short names
+    "admin": ("administration", "administrative"),
+    "administration": ("administrative",),
+    "advert": ("advertising", "advertisement"),
+    "auto": ("automotive", "motor vehicle"),
+    "bio": ("biology",),
+    "biochem": ("biochemistry",),
+    "chem": ("chemistry",),
+    "clinic": ("clinical",),
+    "decor": ("decoration", "decorating"),
+    "photo": ("photography", "photograph", "photographic"),
+    "physio": ("physiotherapy",),
+    "psych": ("psychology", "psychological"),
+    "rehab": ("rehabilitation",),
+    "vet": ("veterinary", "veterinarian"),
+    # Another word for the same field
+    "art": ("artistic",),
+    "client relations": ("client relationship", "customer relationship", "relationship with customers"),
+    "customer relations": ("customer relationship", "client relationship", "relationship with customers"),
+    "cloth": ("clothing",),
+    "diet": ("dietary", "dietetics"),
+    "dye": ("dyeing",),
+    "electric": ("electrical", "electricity"),
+    "environment": ("environmental",),
+    "hairdressing": ("hair",),
+    "invest": ("investment",),
+    "mathematics": ("mathematical",),
+    "music": ("musical",),
+    "procure": ("procurement",),
+    "quantity survey": ("quantity surveying",),
+    "rail": ("railway",),
+    "robot": ("robotics", "robotic"),
+    # The person, for the skill
+    "architect": ("architecture", "architectural"),
+    "artist": ("artistic",),
+    "baker": ("bakery", "baking"),
+    "chemist": ("chemistry",),
+    "confectioner": ("confectionery",),
+    "dentist": ("dentistry", "dental"),
+    "diplomat": ("diplomacy", "diplomatic"),
+    "editor": ("editing", "editorial"),
+    "engineer": ("engineering",),
+    "entrepreneur": ("entrepreneurship",),
+    "hairdresser": ("hair", "hairdressing"),
+    "jeweller": ("jewellery",),
+    "leader": ("leadership",),
+    "mason": ("masonry",),
+    "nutritionist": ("nutrition",),
+    "potter": ("pottery",),
+    "researcher": ("research",),
+    "singer": ("sing", "singing"),
+}
+# A product and the kind of work it is made for. "Word" alone is an ordinary
+# word, so it needs one of the words below to be the product.
+_PRODUCT_KINDS = {
+    "excel": ("spreadsheet", "spreadsheets"),
+    "google sheets": ("spreadsheet", "spreadsheets"),
+    "word": ("word processing", "word processing"),
+}
+_SAYS_WORD_IS_THE_PRODUCT = frozenset({
+    "microsoft", "ms", "software", "computer", "advanced", "intermediate", "beginner",
+})
+# A real singular and plural that mean different things: what a doctor
+# practises, and the drugs.
+_DISTANT_PAIRS = {"medicine": "medicines", "medicines": "medicine"}
+
 # First halves too short for the four letters that a joined word is searched by.
 _SHORT_FIRST_HALVES = frozenset({"air", "car", "key", "web"})
 
@@ -235,6 +333,18 @@ _PRODUCT_WORDS = frozenset(_normal(name) for name in _PRODUCTS)
 _NOTE_WORDS = frozenset(_normal(name) for name in _PRODUCT_NOTES)
 
 
+def _by_joined(table: dict[str, tuple[str, ...]]) -> dict[str, tuple[tuple[str, ...], ...]]:
+    return {"".join(_key(name)): tuple(_key(wording) for wording in wordings) for name, wordings in table.items()}
+
+
+_SAME_BY_NAME = {_key(name)[0]: tuple(_key(word)[0] for word in words) for name, words in _EVERYDAY_SAME.items()}
+_RELATED_BY_NAME = _by_joined(_EVERYDAY_NAMES)
+_MORE_BY_NAME = {
+    _key(name)[0]: frozenset({("software",), *(_key(more) for more in mores)})
+    for name, mores in _NEEDS_MORE_THAN_THE_WORD.items()
+}
+
+
 def _product_only(words: tuple[str, ...]) -> tuple[str, ...]:
     """"Advanced Excel" and "Python (computer programming)" name the product itself."""
     named = [word for word in words if word not in _NOTE_WORDS]
@@ -253,11 +363,16 @@ def _names(term: str) -> tuple[tuple[str, ...], ...]:
     words = _product_only(_without_skill(_key(term)))
     if all(word in _LITTLE_WORDS for word in words):
         return ()
+    if words[1:] in _MORE_BY_NAME.get(words[0], ()):
+        return ((words[0], "software"),)
     return _SAME_BY_WORDS.get(words, (words,)) + _trade_names(words)
 
 
 def _trade_names(words: tuple[str, ...]) -> tuple[tuple[str, ...], ...]:
     """The wording a role lists for a trade that people call by a shorter name."""
+    for at, word in enumerate(words):
+        if word in _SAME_BY_NAME:
+            return tuple((*words[:at], other, *words[at + 1:]) for other in _SAME_BY_NAME[word])
     if words[0] in _FIELD_SAID_SHORT and (len(words) == 1 or words[1] in _AFTER_A_FIELD):
         return ((_FIELD_SAID_SHORT[words[0]], *words[1:]),)
     if "medicine" in words and not _SOLD_OR_GIVEN.isdisjoint(words):
@@ -266,6 +381,35 @@ def _trade_names(words: tuple[str, ...]) -> tuple[tuple[str, ...], ...]:
         named = () if words[-1] == "mechanics" else ((*words[:-1], "mechanics"),)
         return named + ((("mechanics", "of", "motor", "vehicle"),) if words[:-1] in _MOTOR_VEHICLES else ())
     return ()
+
+
+def _product_kind(term: str) -> tuple[str, ...]:
+    """The kind of work a typed product is made for, and how to say it: Excel is for spreadsheets."""
+    names = _names(term)
+    if ("word",) in names and _SAYS_WORD_IS_THE_PRODUCT.isdisjoint(_key(term)):
+        return ()
+    return next((kind for product, kind in _PRODUCT_KINDS.items() if _key(product) in names), ())
+
+
+@lru_cache(maxsize=2000)
+def _related_names(term: str) -> tuple[tuple[tuple[str, ...], tuple[str, ...]], ...]:
+    """What an everyday name stands for, first in its phrase and then alone.
+
+    "Vet" is veterinary, and "soil chemist" is soil chemistry, a kind of chemistry.
+    """
+    related = [(_key(kind), _key(kind)) for kind in _product_kind(term)[:1]]
+    for name in _names(term):
+        for at in range(len(name)):
+            for wording in _RELATED_BY_NAME.get("".join(name[at:]), ()):
+                related.append(((*name[:at], *wording), wording))
+    return tuple(related)
+
+
+def _needs_more(text: str) -> str:
+    """The product that a listed skill names with a word that means something else alone, or ""."""
+    words, raw = _words(re.sub(r"\([^()]*\)", " ", text))
+    named = len(words) == 1 and words[0] in _MORE_BY_NAME and (raw[0][0].isupper() or "(" in text)
+    return words[0] if named else ""
 
 
 def _short_form(text: str) -> tuple[str, ...]:
@@ -285,6 +429,8 @@ def _listed_skills(value: str) -> tuple[frozenset[tuple[str, ...]], ...]:
         pieces = [_product_only(_key(piece)) for piece in part.split("/")]
         if len(pieces) > 1 and all(len(piece) == 1 and piece[0] in _PRODUCT_WORDS for piece in pieces):
             skills.extend(frozenset({piece}) for piece in pieces)
+        elif _needs_more(part):
+            skills.append(frozenset({(_needs_more(part), "software"), _key(part)} - {(_needs_more(part),)}))
         elif _key(part):
             skills.append(frozenset({
                 _key(part), _product_only(_key(part)), _without_skill(_key(part)), _short_form(part),
@@ -371,6 +517,11 @@ def _inside(name: tuple[str, ...], value: str) -> bool:
             return word in _ONE_LETTER_NAMES and _named_as_product(word, found, True)
         if word in _STRICT:
             return _named_as_product(word, found, False)
+        if word in _MORE_BY_NAME:
+            # "develop puppet shows", but not "Puppet and Chef".
+            return any(other == word and raw[0].islower() for other, raw in zip(found.words, found.raw)) and (
+                not _needs_more(value)
+            )
         if word == "mechanic" and len(found.words) > 1 and any(
             other == "mechanics" and (at == 0 or found.words[at - 1] not in _NOT_A_MECHANICS_TRADE)
             for at, other in enumerate(found.words)
@@ -400,14 +551,23 @@ def _part(name: tuple[str, ...], value: str) -> bool:
     return False
 
 
+def _lists(value: str, names: tuple[tuple[str, ...], ...]) -> bool:
+    return any(_names_it(names, skill) for skill in _listed_skills(value))
+
+
 def match_strength(term: str, value: str) -> float:
     """How closely one listed skill meets one typed skill; 0.0 when they do not meet."""
     names = _names(term)
-    if any(_names_it(names, skill) for skill in _listed_skills(value)):
+    if _lists(value, names):
         return LISTED
-    if any(_inside(name, value) for name in names):
+    related = tuple(phrase for phrase, _alone in _related_names(term))
+    if any(_inside(name, value) for name in (*names, *related)) or _lists(value, related):
         return INSIDE
     if names and any(_part(name, value) for name in (_key(term), *_trade_names(names[0]))):
+        return PART
+    if _lists(value, tuple(alone for _phrase, alone in _related_names(term))):
+        return PART
+    if any(len(name) == 1 and _DISTANT_PAIRS.get(name[0]) in _words(value).words for name in names):
         return PART
     return 0.0
 
@@ -456,12 +616,13 @@ def search_texts(term: str) -> list[str]:
     if not names:
         return []
     texts: set[str] = set()
-    for phrase in (_key(term), *_trade_names(names[0])):
+    related = [name for pair in _related_names(term) for name in pair]
+    for phrase in (_key(term), *_trade_names(names[0]), *related):
         if len(phrase) > 1:
             for word in phrase:
                 if len(word) > 2 and word not in _LITTLE_WORDS:
                     texts |= _starts(word, alone=False)
-    for name in names:
+    for name in (*names, *related):
         starts = [_starts(word, alone=len(name) == 1) for word in sorted(name, key=len, reverse=True)]
         if not any(all(any(text in start for text in texts) for start in found) for found in starts):
             texts |= starts[0]
@@ -494,6 +655,18 @@ class SkillMatcher:
 
     def score(self, found: dict[str, float]) -> float:
         return share_of(sum(found.values()) / len(self.terms)) if self.terms else 0.0
+
+    def product_notes(self, found: dict[str, float], values: Iterable[str]) -> str:
+        """Says which typed product was met only through the kind of work it is made for."""
+        listed = list(values)
+        notes = []
+        for term, strength in found.items():
+            kind = _product_kind(term)
+            if kind and strength == INSIDE and not any(
+                _inside(name, value) for name in _names(term) for value in listed
+            ):
+                notes.append(f" For {term}, the listed skill is about {kind[1]}.")
+        return "".join(notes)
 
     def already_has(self, value: str) -> bool:
         """Only a skill listed by name is behind the learner; a related one is still to build."""
