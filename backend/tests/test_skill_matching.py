@@ -2,8 +2,11 @@
 
 import pytest
 
-from skill_matching import INSIDE, LISTED, PART, SkillMatcher, match_strength, search_texts
-from tests.test_skill_discovery_matcher import DOMAIN_ID, _discover, _FakeQuery, _role, _service_mock
+import routes.career_routes as cr
+from skill_matching import INSIDE, LISTED, PART, SkillMatcher, match_strength, search_texts, share_of
+from tests.test_skill_discovery_matcher import (
+    DOMAIN_ID, _discover, _FakeQuery, _python_competency, _role, _service_mock,
+)
 
 
 @pytest.mark.parametrize("term, listed", [
@@ -110,6 +113,118 @@ def test_the_words_stand_inside_a_wider_listed_skill(term, listed):
     assert match_strength(term, listed) == INSIDE
 
 
+@pytest.mark.parametrize("one, other", [
+    ("Security", "securities"),
+    ("Security", "trade securities"),
+    ("Security guard", "securities"),
+    ("Security guard", "manage securities"),
+    ("Cyber security", "securities"),
+    ("Cybersecurity", "securities"),
+    ("Securities", "security threats"),
+    ("Securities trading", "security"),
+    ("News", "develop new products"),
+    ("New", "work closely with news teams"),
+    ("Goods", "good governance"),
+    ("Good", "consumer goods industry"),
+    ("Medicine", "medicines"),
+    ("Medicines", "general medicine"),
+    ("Glasses", "cut glass"),
+    ("Trust", "maintain trusts"),
+    ("Shares", "document sharing procedures"),
+    ("Canva", "paint on canvas"),
+    ("Means", "words, observations and meaning"),
+    ("Ethics", "work ethic"),
+    ("Economics", "analyse economic trends"),
+    ("Electronics", "electronic communication"),
+    ("Logistic regression", "logistics"),
+    ("Mechanic", "fluid mechanics"),
+    ("Mechanic", "material mechanics"),
+    ("Mechanic", "gameplay systems and mechanics"),
+    ("Mechanic", "mechanical engineering"),
+    ("Mechanical", "aircraft mechanics"),
+])
+def test_two_words_that_only_look_like_one_and_its_plural_never_meet(one, other):
+    assert match_strength(one, other) == 0.0
+
+
+@pytest.mark.parametrize("term, listed, strength", [
+    ("Securities", "securities", LISTED),
+    ("Securities", "trade securities", INSIDE),
+    ("Security", "security threats", INSIDE),
+    ("Security guard", "security", PART),
+    ("News", "news analytics", INSIDE),
+    ("Goods", "consumer goods industry", INSIDE),
+    ("Medicine", "general medicine", INSIDE),
+    ("Patent medicine", "medicines", PART),
+    ("Medicine sales", "medicines", PART),
+    ("Mechanic", "mechanics", PART),
+    ("Mechanic", "mechanics of motor vehicles", INSIDE),
+    ("Mechanic", "aircraft mechanics", INSIDE),
+    ("Mechanics", "aircraft mechanics", INSIDE),
+    ("Aircraft mechanic", "aircraft mechanics", LISTED),
+    ("Car mechanic", "mechanics of motor vehicles", LISTED),
+    ("Auto mechanics", "mechanics of motor vehicles", LISTED),
+    ("Motorcycle mechanic", "mechanics", PART),
+    ("Graphics design", "graphic design", LISTED),
+    ("Fabric", "embroider fabrics", INSIDE),
+    ("Fabrics", "fabric types", INSIDE),
+    ("Hydraulics", "operate hydraulic pumps", INSIDE),
+    ("Plastics", "types of plastic", INSIDE),
+    ("Fibre optic", "fibre optics", LISTED),
+    ("Electronic", "electronics", LISTED),
+    ("Electronic repair", "electronics", PART),
+    ("Logistic", "military logistics", INSIDE),
+    ("Logistic management", "logistics", PART),
+    ("API", "health data APIs", INSIDE),
+    ("Menu", "plan menus", INSIDE),
+    ("Bus", "mechanics of trolley buses", INSIDE),
+    ("Lens", "prescribe corrective lenses", INSIDE),
+    ("Knife", "replace knives", INSIDE),
+    ("Tooth", "apply antibacterial substance to teeth", INSIDE),
+])
+def test_a_word_meets_its_own_plural_whatever_its_ending(term, listed, strength):
+    assert match_strength(term, listed) == strength
+
+
+@pytest.mark.parametrize("listed", [
+    "securities", "security", "cyber security", "Cybersecurity", "cybersecurity training", "cyber risks",
+    "information security strategy", "cloud security and compliance",
+])
+def test_cybersecurity_reads_the_same_together_and_apart(listed):
+    found = {match_strength(term, listed) for term in ("Cybersecurity", "Cyber security", "cyber-security")}
+    assert len(found) == 1
+    assert search_texts("Cybersecurity") == search_texts("Cyber security")
+
+
+@pytest.mark.parametrize("listed, strength", [
+    ("use Excel", LISTED),
+    ("use Excel for charts", INSIDE),
+    ("Excel for charts", INSIDE),
+    ("use the room to excel", 0.0),
+    ("staff Excel for the team", 0.0),
+])
+def test_a_product_after_a_doing_verb_is_still_the_product(listed, strength):
+    assert match_strength("Excel", listed) == strength
+
+
+def test_letters_of_separate_words_join_into_a_name_only_from_four_letters():
+    assert match_strength("ASA", "work as a team") == 0.0
+    assert match_strength("Database", "maintain data base records") == INSIDE
+
+
+def test_the_same_long_phrase_is_the_skill_itself_not_a_part_of_it():
+    for phrase in ("use communication skills", "apply technical communication skills", "Computer skills"):
+        assert match_strength(phrase, phrase) == LISTED
+
+
+def test_nothing_is_rounded_up_to_a_full_match():
+    assert (share_of(1), share_of(0.99999), share_of(0.6), share_of(2 / 3)) == (1.0, 0.999, 0.6, 0.667)
+    matcher = SkillMatcher([f"skill{number}" for number in range(3000)])
+    found = {term: LISTED for term in matcher.terms}
+    assert matcher.score(found) == 1.0
+    assert matcher.score({**found, "skill0": INSIDE}) == 0.999
+
+
 def test_a_listed_part_of_a_longer_typed_skill_is_the_weakest_link():
     assert match_strength("Business communication", "communication") == PART
     assert match_strength("React Native", "React") == 0.0
@@ -120,11 +235,23 @@ def test_a_listed_part_of_a_longer_typed_skill_is_the_weakest_link():
     ("Excel", "Microsoft Excel"), ("SQL", "Structured query language"), ("SQL", "MySQL and SQL"),
     ("Node js", "Node.js"), ("ecommerce", "E-commerce"), ("Baking", "bake goods"), ("Planning", "plan events"),
     ("organizing", "organise events"), ("Data analysis", "analyse scientific data"), ("studies", "Study design"),
-    ("Cybersecurity", "Cyber Security"), ("human resources", "HR"),
+    ("Cybersecurity", "Cyber Security"), ("human resources", "HR"), ("Sizing", "Sizing"), ("sising", "Sizing"),
+    ("Database", "Data base"), ("Data base", "Database"), ("Website", "Web site"), ("R & D", "R & D"),
+    ("R&D", "R & D"), ("R & D", "R&D"), ("Color mixing", "Colour mixing"), ("Color TV", "Colour TV"), ("Dry", "Dries"),
+    ("Teeth", "tooth"), ("Tooth", "Teeth care"), ("Business communication", "Business"),
+    ("AutoCAD drafting", "AutoCAD"), ("Mechanic", "Aircraft mechanics"), ("Car mechanic", "mechanics of motor vehicles"),
+    ("Electronic repair", "Electronics"), ("NWjs", "NW.js"),
 ])
 def test_the_first_catalogue_search_is_never_narrower_than_the_rule(term, listed):
     assert match_strength(term, listed) > 0
     assert any(text in listed.casefold() for text in search_texts(term))
+
+
+def test_the_first_catalogue_search_stays_short():
+    assert search_texts("Excel") == ["exce"]
+    assert search_texts("Design") == ["desi"]
+    assert search_texts("Data analysis") == ["analy", "data"]
+    assert search_texts("Contract negotiation") == ["contr", "negot"]
 
 
 def test_a_term_without_a_word_reads_nothing_from_the_catalogue():
@@ -229,3 +356,52 @@ def test_tools_are_found_by_any_known_name_and_the_named_tool_leads():
         assert [(row["name"], row["matchLabel"]) for row in found] == [
             ("Microsoft Excel", "Direct match"), ("Excel for charts", "Partial match"),
         ]
+
+
+def test_direct_match_needs_every_skill_and_is_never_reached_by_rounding(monkeypatch):
+    # The stored lists are shortened to a dozen skills today; the label must not depend on that.
+    monkeypatch.setattr(cr, "_student_role_skill_lists", lambda role: (role["essential_skills"], []))
+    monkeypatch.setattr(cr, "_student_layer_skills", lambda skills, *_args, **_kwargs: list(skills or []))
+    typed = [f"skill{number}" for number in range(300)]
+    role = _with(_role("a", "Nearly All"), [*typed[1:], f"{typed[0]} planning"])
+    service = _service_mock(roles=[role], context_rows=[])
+    base = service.table
+    field = [{**base("domains")._rows[0], "foundation_skills": typed}]
+    group = [{**base("domain_subgroups")._rows[0], "cluster_skills": [*typed[1:], f"{typed[0]} planning"]}]
+    replaced = {"domains": field, "domain_subgroups": group}
+    service.table = lambda name: _FakeQuery(replaced[name]) if name in replaced else base(name)
+    data = _discover(service=service, skills=",".join(typed)).data["data"]
+    for row in (data["roles"][0], data["paths"][0], data["subgroups"][0]):
+        assert (row["matchScore"], row["matchLabel"]) == (0.999, "Strong match")
+    # The field itself lists all of them.
+    assert (data["domains"][0]["matchScore"], data["domains"][0]["matchLabel"]) == (1.0, "Direct match")
+
+    # The field lists all but one by name, and its role lists that one.
+    field[0]["foundation_skills"] = group[0]["cluster_skills"]
+    role["essential_skills"] = typed
+    data = _discover(service=service, skills=",".join(typed)).data["data"]
+    assert (data["domains"][0]["matchScore"], data["domains"][0]["matchLabel"]) == (0.999, "Strong match")
+    assert data["roles"][0]["matchLabel"] == "Direct match"
+
+
+def test_a_guard_is_not_sent_to_the_securities_market():
+    roles = [_with(_role("a", "Asset Manager"), ["securities"]), _with(_role("b", "Site Guard"), ["security threats"])]
+    service = _service_mock(roles=roles, context_rows=[])
+    data = _discover(service=service, skills="Security").data["data"]
+    assert [row["name"] for row in data["roles"]] == ["Site Guard"]
+    assert [(path["roleName"], path["matchLabel"]) for path in data["paths"]] == [
+        ("Site Guard", "Partial match"), ("Asset Manager", "Related addition"),
+    ]
+    assert data["paths"][1]["gaps"] == ["securities"]
+
+
+def test_a_skill_the_person_has_is_no_gap_of_a_role_and_no_next_step():
+    roles = [_with(_role("a", "Analyst"), ["Python", "Python with pandas", "statistics"])]
+    rows = [_python_competency(), _python_competency(item_key="statistics", name="Statistics")]
+    data = _discover(service=_service_mock(roles=roles, context_rows=rows), skills="Python").data["data"]
+    assert data["roles"][0]["gaps"] == ["Python with pandas", "statistics"]
+    assert data["paths"][0]["gaps"] == ["Python with pandas", "statistics"]
+    assert data["subgroups"][0]["gaps"] == []
+    suggested = [row["name"] for row in data["suggestedNext"]]
+    assert "Python" not in suggested
+    assert "Statistics" in suggested and "Python with pandas" in suggested

@@ -16,6 +16,10 @@ the strength says which, so results can be labelled and ordered honestly:
 * ``PART`` (0.3): the listed skill is one part of a longer typed phrase:
   "communication" for "business communication".
 
+Words that only look like one another's plural stay apart: "security" and
+"securities", "new" and "news". Words that do have an unusual plural meet it:
+"mechanic" and "aircraft mechanics", "menu" and "menus".
+
 Names that are also ordinary words (Excel, Word, Access, Go, React) and the
 one-letter names R and C only meet a listed skill that uses them as a name, so
 "React" does not meet "react to events" and "R" does not meet "R&D".
@@ -107,7 +111,56 @@ _OWN_MEANING = frozenset({
 _OTHER_ACTIVITY = frozenset({("draw", "up"), ("draw", "conclusion"), ("type", "of")})
 # In "conduct financial audits" the last word is the activity: auditing.
 _ACTIVITY_VERBS = (("carry", "out"), ("perform",), ("conduct",), ("undertake",), ("execute",))
-_IRREGULAR = {"analyses": "analysis", "children": "child", "programme": "program", "programmes": "program"}
+# Plurals that do not simply drop their last letter.
+_IRREGULAR = {
+    "ads": "ad", "analyses": "analysis", "apis": "api", "buses": "bus", "calories": "calorie",
+    "children": "child", "cookies": "cookie", "craftsmen": "craftsman", "creches": "creche", "crises": "crisis",
+    "cvs": "cv", "diagnoses": "diagnosis", "feet": "foot", "foremen": "foreman", "gases": "gas", "hooves": "hoof",
+    "hypotheses": "hypothesis", "knives": "knife", "kpis": "kpi", "leaves": "leaf", "lenses": "lens", "loaves": "loaf",
+    "mangoes": "mango", "men": "man", "menus": "menu", "movies": "movie", "pcs": "pc", "potatoes": "potato",
+    "programme": "program", "programmes": "program", "prostheses": "prosthesis", "shelves": "shelf",
+    "smoothies": "smoothie", "syntheses": "synthesis", "taxis": "taxi", "teeth": "tooth", "tomatoes": "tomato",
+    "tvs": "tv", "viruses": "virus", "women": "woman",
+}
+# Words that look like a plural but are another word, or no plural at all:
+# "securities" are bought and sold, "security" keeps people safe, and "canvas"
+# is not "Canva". The two never meet.
+_NOT_A_PLURAL = frozenset({
+    "canvas", "glasses", "goods", "lens", "means", "medicines", "news", "securities", "shares", "trusts",
+})
+# Most words in "-ics" name a field and keep their ending: "ethics" is not a
+# "work ethic". These mean the same with and without it.
+_SAME_WITHOUT_S = frozenset({
+    "aesthetics", "analgesics", "analytics", "antibiotics", "biometrics", "ceramics", "characteristics", "clinics",
+    "comics", "cosmetics", "diagnostics", "fabrics", "forensics", "geriatrics", "graphics", "hydraulics", "mechatronics",
+    "metrics", "mosaics", "optics", "orthopaedics", "paediatrics", "plastics", "pneumatics", "robotics", "statistics",
+    "tactics", "topics",
+})
+# People also say "electronic repair" and "logistic officer" for these two
+# fields. Only a typed skill is read that way, because a listed "electronic
+# communication" is not electronics.
+_FIELD_SAID_SHORT = {"electronic": "electronics", "logistic": "logistics"}
+_AFTER_A_FIELD = frozenset({
+    "coordination", "engineer", "engineering", "installation", "maintenance", "management", "manager", "officer",
+    "planning", "repair", "repairing", "service", "technician", "technology", "work",
+})
+# "Medicine" is what a doctor practises, "medicines" are drugs. Someone who sells
+# "patent medicine" means the drugs.
+_SOLD_OR_GIVEN = frozenset({
+    "dispensing", "patent", "sale", "seller", "selling", "shop", "store", "vendor",
+})
+# A mechanic's work is listed as "aircraft mechanics" or "mechanics of motor
+# vehicles". The study of forces and the rules of a game are something else.
+_NOT_A_MECHANICS_TRADE = frozenset({
+    "and", "classical", "fluid", "fracture", "game", "gameplay", "material", "quantum", "rock", "soil", "solid",
+    "statistical", "structural",
+})
+_MOTOR_VEHICLES = frozenset({
+    ("auto",), ("automobile",), ("automotive",), ("car",), ("motor",), ("motor", "vehicle"), ("vehicle",),
+})
+
+# First halves too short for the four letters that a joined word is searched by.
+_SHORT_FIRST_HALVES = frozenset({"air", "car", "key", "web"})
 
 _TOKEN = re.compile(
     r"[^\W\d_]&[^\W\d_](?![^\W_])"      # R&D, Q&A
@@ -121,6 +174,10 @@ _TOKEN = re.compile(
 def _singular(word: str) -> str:
     if word in _IRREGULAR:
         return _IRREGULAR[word]
+    if word in _NOT_A_PLURAL:
+        return word
+    if word in _SAME_WITHOUT_S:
+        return word[:-1]
     if len(word) <= 3 or not word.endswith("s") or word.endswith(("ss", "us", "is", "ics", "js")):
         return word
     if word.endswith("ies") and len(word) > 4:
@@ -154,6 +211,8 @@ def _words(text: str) -> _Words:
     plain = re.sub(r"[\u2010-\u2015\u2212]", "-", plain)
     # Node.js, Node js and NodeJS are one name.
     plain = re.sub(r"(?i)(?<![^\W_])([a-z]{2,})[. ]js\b", r"\1js", plain)
+    # Written together or apart, cybersecurity is read as the same two words.
+    plain = re.sub(r"(?i)\bcyber(?=security\b)", "cyber ", plain)
     # "C-level" is not the language C.
     plain = re.sub(r"(?<![^\W_])([CR])-(?=[A-Za-z])(?!(?:[Pp]rogramming|[Ll]anguage))", r"\1", plain)
     # "R & D" is the name R&D; other ampersands are the word "and".
@@ -194,17 +253,25 @@ def _names(term: str) -> tuple[tuple[str, ...], ...]:
     words = _product_only(_without_skill(_key(term)))
     if all(word in _LITTLE_WORDS for word in words):
         return ()
-    return _SAME_BY_WORDS.get(words, (words,))
+    return _SAME_BY_WORDS.get(words, (words,)) + _trade_names(words)
+
+
+def _trade_names(words: tuple[str, ...]) -> tuple[tuple[str, ...], ...]:
+    """The wording a role lists for a trade that people call by a shorter name."""
+    if words[0] in _FIELD_SAID_SHORT and (len(words) == 1 or words[1] in _AFTER_A_FIELD):
+        return ((_FIELD_SAID_SHORT[words[0]], *words[1:]),)
+    if "medicine" in words and not _SOLD_OR_GIVEN.isdisjoint(words):
+        return (tuple("medicines" if word == "medicine" else word for word in words),)
+    if len(words) > 1 and words[-1] in ("mechanic", "mechanics"):
+        named = () if words[-1] == "mechanics" else ((*words[:-1], "mechanics"),)
+        return named + ((("mechanics", "of", "motor", "vehicle"),) if words[:-1] in _MOTOR_VEHICLES else ())
+    return ()
 
 
 def _short_form(text: str) -> tuple[str, ...]:
     """A listed skill without its bracketed note and the doing verb in front."""
     words = _key(re.sub(r"\([^()]*\)", " ", text)) or _key(text)
-    for verb in _DOING_VERBS:
-        if words[:len(verb)] == verb and len(words) > len(verb):
-            words = words[len(verb):]
-            break
-    return _product_only(_without_skill(words))
+    return _product_only(_without_skill(words[_after_doing_verb(words):]))
 
 
 @lru_cache(maxsize=50000)
@@ -219,7 +286,9 @@ def _listed_skills(value: str) -> tuple[frozenset[tuple[str, ...]], ...]:
         if len(pieces) > 1 and all(len(piece) == 1 and piece[0] in _PRODUCT_WORDS for piece in pieces):
             skills.extend(frozenset({piece}) for piece in pieces)
         elif _key(part):
-            skills.append(frozenset({_key(part), _product_only(_key(part)), _short_form(part)}))
+            skills.append(frozenset({
+                _key(part), _product_only(_key(part)), _without_skill(_key(part)), _short_form(part),
+            }))
     return tuple(skills)
 
 
@@ -260,15 +329,21 @@ def _activities(value: str) -> frozenset[str]:
     return forms
 
 
+def _after_doing_verb(words: tuple[str, ...]) -> int:
+    """Where the skill starts: 1 in "use Excel for charts", 0 in "Excel for charts"."""
+    return next((len(verb) for verb in _DOING_VERBS if words[:len(verb)] == verb and len(words) > len(verb)), 0)
+
+
 def _named_as_product(name: str, found: _Words, one_letter: bool) -> bool:
     """The word is used as a name in this listed skill, not as an ordinary word or a letter."""
+    start = _after_doing_verb(found.words)
     for index, word in enumerate(found.words):
         if word != name or not found.raw[index][0].isupper():
             continue
         if one_letter:
             if index == 0 or found.words[index - 1] not in _BEFORE_A_LETTER_GRADE:
                 return True
-        elif index == 0 and found.words[1:2] and found.words[1] in _AFTER_A_NAME:
+        elif index == start and set(found.words[index + 1:index + 2]) & _AFTER_A_NAME:
             return True
     return False
 
@@ -296,6 +371,11 @@ def _inside(name: tuple[str, ...], value: str) -> bool:
             return word in _ONE_LETTER_NAMES and _named_as_product(word, found, True)
         if word in _STRICT:
             return _named_as_product(word, found, False)
+        if word == "mechanic" and len(found.words) > 1 and any(
+            other == "mechanics" and (at == 0 or found.words[at - 1] not in _NOT_A_MECHANICS_TRADE)
+            for at, other in enumerate(found.words)
+        ):
+            return True
         if word in _activities(value) or not _verb_forms(word).isdisjoint(found.words):
             return True
     elif name[-1] in _activities(value) and set(name[:-1]) <= set(found.words[1:]):
@@ -305,6 +385,9 @@ def _inside(name: tuple[str, ...], value: str) -> bool:
 
 
 def _part(name: tuple[str, ...], value: str) -> bool:
+    if name == ("mechanic",):
+        # "Mechanics" alone is the general subject behind the trade, not the trade.
+        return any(("mechanics",) in skill for skill in _listed_skills(value))
     if len(name) < 2:
         return False
     for candidate in (words for skill in _listed_skills(value) for words in skill):
@@ -324,21 +407,40 @@ def match_strength(term: str, value: str) -> float:
         return LISTED
     if any(_inside(name, value) for name in names):
         return INSIDE
-    if names and _part(_key(term), value):
+    if names and any(_part(name, value) for name in (_key(term), *_trade_names(names[0]))):
         return PART
     return 0.0
 
 
 def _start_of(word: str) -> str:
-    """The first letters that every spelling and ending of a word shares."""
-    if word.endswith("js") and len(word) > 4:
+    """The first letters that every ending of a word shares."""
+    if word.endswith("js") and len(word) > 2:
         return word[:-2]
     if word.endswith("ing") and len(word) > 5:
         word = word[:-3]
         word = word[:-1] if word[-1:] == word[-2:-1] else word
     elif len(word) > 3 and word[-1] in "ey":
         word = word[:-1]
+    elif len(word) == 5 and word.endswith("or"):
+        word = word[:-1]                # color and colour
     return word[:5]
+
+
+def _starts(word: str, alone: bool) -> set[str]:
+    """Texts of which every accepted spelling of a word holds at least one."""
+    start = _start_of(word)
+    if alone:
+        # "Database" is also written "data base", and "website" "web site".
+        start = start[:3] if start[:3] in _SHORT_FIRST_HALVES else start[:4]
+    # _normal() writes "sizing" with an s.
+    spelled_with_z = re.sub(r"([iy])s(?=[aei])", r"\1z", word) if len(word) >= 6 else word
+    texts = {start, spelled_with_z[:len(start)]}
+    texts.update(plural[:5] for plural, single in _IRREGULAR.items() if single == word)
+    if len(word) == 3 and word.endswith("y"):
+        texts.add(word[:-1] + "i")      # dry and dries
+    if "&" in word:
+        texts.add(word.replace("&", " & "))
+    return texts
 
 
 def search_texts(term: str) -> list[str]:
@@ -346,14 +448,29 @@ def search_texts(term: str) -> list[str]:
 
     The tool, certificate and context catalogues are not read whole for a typed
     skill. These texts keep that first "contains" search at least as wide as the
-    rule, one per name of the skill; ``match_strength`` then decides.
+    rule: one word of each name of the skill, and every word of a longer typed
+    phrase of three letters or more, because one part of it may be listed alone.
+    ``match_strength`` then decides.
     """
-    texts: list[str] = []
-    for name in _names(term):
-        starts = [_start_of(word) for word in sorted(name, key=len, reverse=True)]
-        if not any(text in start for text in texts for start in starts):
-            texts.append(starts[0])
-    return [text for text in texts if not any(other != text and other in text for other in texts)]
+    names = _names(term)
+    if not names:
+        return []
+    texts: set[str] = set()
+    for phrase in (_key(term), *_trade_names(names[0])):
+        if len(phrase) > 1:
+            for word in phrase:
+                if len(word) > 2 and word not in _LITTLE_WORDS:
+                    texts |= _starts(word, alone=False)
+    for name in names:
+        starts = [_starts(word, alone=len(name) == 1) for word in sorted(name, key=len, reverse=True)]
+        if not any(all(any(text in start for text in texts) for start in found) for found in starts):
+            texts |= starts[0]
+    return sorted(text for text in texts if not any(other != text and other in text for other in texts))
+
+
+def share_of(value: float) -> float:
+    """A strength to show, with three decimals. Only a full 1 reads as 1, so nothing is rounded up to it."""
+    return 1.0 if value >= 1 else min(round(value, 3), 0.999)
 
 
 class SkillMatcher:
@@ -376,7 +493,7 @@ class SkillMatcher:
         return {term: strength for term, strength in found.items() if strength > 0}
 
     def score(self, found: dict[str, float]) -> float:
-        return round(sum(found.values()) / len(self.terms), 3) if self.terms else 0.0
+        return share_of(sum(found.values()) / len(self.terms)) if self.terms else 0.0
 
     def already_has(self, value: str) -> bool:
         """Only a skill listed by name is behind the learner; a related one is still to build."""

@@ -31,7 +31,7 @@ from career_plans import is_plan_type
 from database import db
 from logger import log
 from models import ResponseModel
-from skill_matching import LISTED, SkillMatcher, search_texts
+from skill_matching import LISTED, SkillMatcher, search_texts, share_of
 from d078_guided_areas import (
     d078_guided_area_data,
     d078_role_label_matches,
@@ -4335,7 +4335,7 @@ async def discover_by_skills(
 
         def match_label(score: float) -> str:
             # 1.0 is only reached when every typed skill is listed by name.
-            if score >= 0.999:
+            if score >= LISTED:
                 return "Direct match"
             if score >= 0.75:
                 return "Strong match"
@@ -4382,7 +4382,7 @@ async def discover_by_skills(
                     domain_key=domain.get("domain_key"),
                     scope="subgroup",
                 ))
-            score = round(0.7 * matcher.score(matched) + 0.3 * matcher.score(matcher.best(own_layers)), 3)
+            score = share_of(0.7 * matcher.score(matched) + 0.3 * matcher.score(matcher.best(own_layers)))
             matched_domains.append((domain, matched, score))
         # Best field first, so every list built from the fields starts there too.
         matched_domains.sort(key=lambda item: (

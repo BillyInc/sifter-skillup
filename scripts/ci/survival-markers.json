@@ -628,6 +628,11 @@
     "why": "the closest routes lead the Skills Matcher"
   },
   {
+    "file": "backend/skill_matching.py",
+    "contains": "if word in _NOT_A_PLURAL:",
+    "why": "security and securities are two words in the Skills Matcher"
+  },
+  {
     "file": "backend/services/points.py",
     "contains": "return settings.POINTS_ENABLED is True",
     "why": "points stay paused until the server setting is turned on"
