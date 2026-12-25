@@ -246,6 +246,8 @@ it.each(["/guidance", "/students", "/session", "/verify", "/workspace-profile"])
   expect(screen.queryByText(/page for/)).toBeNull();
   fireEvent.press(screen.getByText("Open Learner interest"));
   expect(mockPush).toHaveBeenCalledWith("/(admin)/analytics");
+  fireEvent.press(screen.getByText("Open Organisation reviews"));
+  expect(mockPush).toHaveBeenLastCalledWith("/(admin)/organisation-reviews");
 });
 
 it("leaves Organisation reviews to the page itself, whatever the seat", async () => {
@@ -283,7 +285,19 @@ it.each([
   expect(screen.getByText(title)).toBeTruthy();
   expect(screen.getByText(says)).toBeTruthy();
   expect(screen.queryByText(notThis)).toBeNull();
-  expect(buttons()).toEqual(["Open Learner interest", "Try again"]);
+  expect(buttons()).toEqual(["Open Learner interest", "Open Organisation reviews", "Try again"]);
+});
+
+it.each([
+  ["no organisation", () => mockProfile.mockResolvedValue(null)],
+  ["an organisation that cannot be loaded", () => mockProfile.mockRejectedValue(new Error("offline"))],
+])("offers Organisation reviews to nobody else: %s", async (_name, answer) => {
+  mockUser = { id: "a1", is_internal_staff: false };
+  answer();
+  render(tree());
+  await settle();
+  expect(buttons()).toContain("Try again");
+  expect(screen.queryByText(/Organisation reviews/)).toBeNull();
 });
 
 it("tells the pages below what is known about the organisation", async () => {

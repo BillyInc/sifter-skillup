@@ -83,6 +83,7 @@ export function AdminOrganizationPage({ children }: { children: ReactNode }) {
           title={status === "error" ? "We could not load your organisation" : "This page belongs to an organisation"}
           body={`${status === "error" ? "This page needs one. Check your connection and try again." : "We found no organisation for this staff account."} Organisation reviews, Learner interest, Market intelligence, the Knowledge library and Feedback open without one.`}
           primary={{ label: "Open Learner interest", onPress: () => router.push("/(admin)/analytics" as never) }}
+          extra={{ label: "Open Organisation reviews", onPress: () => router.push(`/(admin)/${STAFF_ONLY_PAGE}` as never) }}
           onRetry={retry}
         />
       </AdminShell>

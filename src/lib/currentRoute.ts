@@ -38,10 +38,32 @@ export function currentRouteRows(path: GuidancePath, nameOf: (item: NameableSave
   ];
 }
 
+const programmeIds = (path: GuidancePath) => ({
+  programmeId: text(path.programme?.id),
+  jambProgrammeId: text(path.programme?.jambProgrammeId) || text(path.programme?.jamb_programme_id),
+});
+
+/** Their programme page has no list of universities to choose from. */
+const WITHOUT_UNIVERSITY_LIST = ["student", "graduate"];
+
+/** Opens the universities of the saved programme, when choosing one is the step that is left. Null when it is not, or this reader has no such list. */
+export function universityListOpener(path: GuidancePath, userType: string | null | undefined, nav: ExploreNav): ((router: Nav) => void) | null {
+  const { programmeId, jambProgrammeId } = programmeIds(path);
+  const id = programmeId || jambProgrammeId;
+  if (!id || text(path.university?.name) || WITHOUT_UNIVERSITY_LIST.includes(userType ?? "")) return null;
+  return (router) => nav.programme(router, id, {
+    jambProgrammeId: jambProgrammeId || undefined,
+    entryPath: MY_WORLD_PATH,
+    focused: true,
+    // Browser Back returns to My World.
+    preserveHistory: true,
+    resumeStage: "university_offerings",
+  });
+}
+
 /** Opens the last step of the route, with its programme and university. Null when nothing can be opened. */
 export function currentRouteOpener(path: GuidancePath, nav: ExploreNav): { kind: "role" | "area" | "field" | "programme"; open: (router: Nav) => void } | null {
-  const programmeId = text(path.programme?.id);
-  const jambProgrammeId = text(path.programme?.jambProgrammeId) || text(path.programme?.jamb_programme_id);
+  const { programmeId, jambProgrammeId } = programmeIds(path);
   const [role, area, field] = [latest(path.roles), latest(path.subgroups), latest(path.domains)];
   const context: GuidanceRouteContext = {
     programmeId: programmeId || undefined,

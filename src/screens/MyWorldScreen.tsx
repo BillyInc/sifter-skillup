@@ -45,7 +45,7 @@ import {
 import { Feather } from "@expo/vector-icons";
 import { DataStateView } from "@/components/careerIntelligence";
 import { careerData, type GuidanceReportPath, type ReportStatus } from "@/lib/careerData";
-import { readConsideringId } from "@/lib/jsUniversityStep";
+import { UNIVERSITY_STEP, readConsideringId } from "@/lib/jsUniversityStep";
 import { REMOVED_ON_DEVICE } from "@/lib/heldOnDevice";
 import { isOnlyOnDevice, notSavedYet } from "@/lib/personalRows";
 import { useSent } from "@/hooks/useWaitingChanged";
@@ -56,8 +56,9 @@ import { openStudentDocument, shareTextSummary } from "@/lib/provisioningData";
 import { LearningPlanShareSheet } from "@/components/careerIntelligence/LearningPlanShareSheet";
 import { buildLearningPlanShareInputFromStacks, type LearningPlanShareCopy, type LearningPlanShareInput } from "@/lib/learningPlanShare";
 import { exploreNav } from "@/lib/exploreNav";
-import { currentRouteItems, currentRouteOpener, currentRouteRows } from "@/lib/currentRoute";
+import { currentRouteItems, currentRouteOpener, currentRouteRows, universityListOpener } from "@/lib/currentRoute";
 import { getStartingPoint } from "@/lib/startingPoint";
+import { resolveJsStage, type JsStage } from "@/lib/beforeYouChoose";
 import {
   type DataState,
   type SavedItem,
@@ -203,7 +204,7 @@ function PersonalCareerBlocks({ saved, notes, refresh }: PersonalData) {
           onRetry={refresh}
           empty={(items) => items.length === 0}
           emptyTitle="No bookmarks yet"
-          emptyBody="Programmes, fields and roles you bookmark in Explore show here. What you add to your learning plan is kept separately, under Your guidance report."
+          emptyBody="Programmes, fields and roles you bookmark in Explore show here. What you add to your learning plan is kept separately, further down under “Keep your guidance together”."
         >
           {(items) => (
             <View style={styles.savedGroups}>
@@ -616,20 +617,23 @@ function GuidanceReportCard({ pathVersion }: { pathVersion: number }) {
     });
     return () => { active = false; };
   }, [path, reportSnapshotId, onDeviceOnly]);
-  // A professional may have a role and no programme. Who is reading matters only then.
+  // A professional may have a role and no programme, and a JS learner needs no
+  // university. Who is reading matters only when one of the two is missing.
   const noProgrammeChosen = Boolean(path) && !path?.programme?.name;
-  const [reader, setReader] = useState<{ userId?: string; type: string | null } | null>(null);
+  const asksWhoReads = noProgrammeChosen || (Boolean(path) && !record?.university?.name);
+  const [reader, setReader] = useState<{ userId?: string; type: string | null; js: JsStage | null } | null>(null);
   useEffect(() => {
-    if (!noProgrammeChosen) return undefined;
+    if (!asksWhoReads) return undefined;
     let active = true;
     void getStartingPoint(userId).catch(() => null)
-      .then((profile) => { if (active) setReader({ userId, type: profile?.userType ?? null }); });
+      .then((profile) => { if (active) setReader({ userId, type: profile?.userType ?? null, js: resolveJsStage(profile) }); });
     return () => { active = false; };
-  }, [noProgrammeChosen, userId]);
+  }, [asksWhoReads, userId]);
   const nameOf = useSavedItemNames(path ? currentRouteItems(path) : []);
   if (!path) return null;
 
-  const readerType = reader && reader.userId === userId ? reader.type : undefined;
+  const knownReader = reader && reader.userId === userId ? reader : undefined;
+  const readerType = knownReader?.type;
   const routeRows = currentRouteRows(path, nameOf);
   const routeOpener = currentRouteOpener(path, exploreNav);
   const programme = record?.programme;
@@ -711,13 +715,16 @@ function GuidanceReportCard({ pathVersion }: { pathVersion: number }) {
   const nothingCurrentShown = !currentRoute && !currentWithoutPlan && currentSelected;
   /** A professional's route needs no programme, so nobody asks them to choose one. */
   const roleOnly = noProgrammeChosen && readerType === "professional" && !ready && (currentSelected || selectedVersion === currentVersion);
-  const readerUnknown = noProgrammeChosen && readerType === undefined;
+  const readerUnknown = asksWhoReads && !knownReader;
+  const exploring = asksWhoReads && !ready && !record?.university?.name ? knownReader?.js ?? null : null;
+  const openUniversities = universityListOpener(path, readerType, exploreNav);
   const olderVersionOpen = Boolean(selectedVersion) && selectedVersion !== currentVersion;
   const words = guidanceReportCopy({
     onDeviceOnly,
     olderVersionOpen,
     roleOnly,
     readerUnknown,
+    exploring,
     canOpenRoute: Boolean(routeOpener),
     plan: nothingCurrentShown ? "nothing current" : currentWithoutPlanShown ? "current without plan" : "plan",
     checkingReport,
@@ -908,7 +915,7 @@ function GuidanceReportCard({ pathVersion }: { pathVersion: number }) {
       <TouchableOpacity onPress={() => setSelectedSnapshotId(ownRow ? null : String(snapshot.snapshotId))}
         accessibilityRole="button" accessibilityState={{ selected: isSelected }} style={styles.savedVersionSelect}>
         <Text style={[styles.reportRouteLabel, CompassFonts.bodyBold, { color: isSelected ? colors.accentRole.action : colors.textRole.primary }]}>{dateLabel}</Text>
-        <Text style={[styles.reportRouteMeta, CompassFonts.body, { color: colors.textRole.muted }]}>{!ownRow && snapshot === currentVersion ? "Current route · " : ""}{ofProgramme ? `${ofProgramme.name} · ` : ""}{isSelected ? "Selected for preview and export" : "Tap to preview and export"}</Text>
+        <Text style={[styles.reportRouteMeta, CompassFonts.body, { color: colors.textRole.muted }]}>{!ownRow && snapshot === currentVersion ? "Current route · " : ""}{ofProgramme ? `${ofProgramme.name} · ` : ""}{isSelected ? words.rowSelected : words.rowOther}</Text>
       </TouchableOpacity>
       {deletable ? <TouchableOpacity onPress={() => confirmDeleteSnapshot(String(snapshot.snapshotId))}
         accessibilityRole="button" accessibilityLabel={words.deleteLabel(dateLabel)} style={styles.deleteVersionButton}>
@@ -919,7 +926,7 @@ function GuidanceReportCard({ pathVersion }: { pathVersion: number }) {
 
   return (
     <View style={[styles.reportCard, { backgroundColor: colors.surface.raised, borderColor: colors.borderRole.subtle }]}>
-      <Text style={[styles.reportEyebrow, CompassFonts.bodyBold, { color: colors.accentRole.action }]}>YOUR GUIDANCE REPORT</Text>
+      <Text style={[styles.reportEyebrow, CompassFonts.bodyBold, { color: colors.accentRole.action }]}>{words.eyebrow}</Text>
       <Text style={[styles.reportTitle, CompassFonts.displaySemi, { color: colors.textRole.primary }]}>Keep your guidance together</Text>
       {d078Missing ? <D078RuntimeStatus failed={d078.failed} onRetry={d078.retry} /> : <Text style={[styles.reportBody, CompassFonts.body, { color: colors.textRole.secondary }]}>{words.body}</Text>}
       {!hasSavedPlan && (routeRows.length || (routeOpener && !roleOnly)) ? <View accessibilityLabel="Current route" style={[styles.reportPlanSummary, { backgroundColor: colors.surface.subtle, borderColor: colors.borderRole.subtle }]}>
@@ -932,7 +939,7 @@ function GuidanceReportCard({ pathVersion }: { pathVersion: number }) {
       {hasSavedPlan ? <View style={[styles.reportPlanSummary, { backgroundColor: colors.surface.subtle, borderColor: colors.borderRole.subtle }]}>
         <Text style={[styles.reportPlanTitle, CompassFonts.bodyBold, { color: colors.textRole.primary }]}>{words.planTitle}</Text>
         {d078Missing || currentWithoutPlanShown || nothingCurrentShown ? null : <Text style={[styles.reportPlanBody, CompassFonts.body, { color: colors.textRole.secondary }]}>
-          {hasD078Snapshot ? `${d078RouteSummaries.length} separate ${savedRouteTitle(learningPlanSnapshot)} route${d078RouteSummaries.length === 1 ? "" : "s"}. Each route keeps its own methods, area, role and added learning choices in the report.` : `${learningPlanStacks.length} route${learningPlanStacks.length === 1 ? "" : "s"} · ${learningPlanItemCount} selected learning item${learningPlanItemCount === 1 ? "" : "s"}. Routes remain separate in the report.`}
+          {hasD078Snapshot ? `${d078RouteSummaries.length} separate ${savedRouteTitle(learningPlanSnapshot)} route${d078RouteSummaries.length === 1 ? "" : "s"}. ${words.ownChoices}` : `${learningPlanStacks.length} route${learningPlanStacks.length === 1 ? "" : "s"} · ${learningPlanItemCount} selected learning item${learningPlanItemCount === 1 ? "" : "s"}. ${words.separateRoutes}`}
         </Text>}
         {hasD078Snapshot ? d078RouteSummaries.map((route) => <View key={route.key} style={[styles.reportRouteRow, { borderColor: colors.borderRole.subtle }]}>
           <Text style={[styles.reportRouteLabel, CompassFonts.bodyBold, { color: colors.textRole.primary }]}>Route {route.number}{route.area ? ` · ${route.area}` : " · Field only"}{route.role ? ` · ${route.role}` : ""}</Text>
@@ -946,7 +953,7 @@ function GuidanceReportCard({ pathVersion }: { pathVersion: number }) {
           <TouchableOpacity onPress={() => setSelectedSnapshotId(null)} accessibilityRole="button" accessibilityState={{ selected: currentWithoutPlanShown }}
             style={[styles.reportRouteRow, { borderColor: currentWithoutPlanShown ? colors.accentRole.action : colors.borderRole.subtle, backgroundColor: currentWithoutPlanShown ? colors.surface.raised : "transparent" }]}>
             <Text style={[styles.reportRouteLabel, CompassFonts.bodyBold, { color: currentWithoutPlanShown ? colors.accentRole.action : colors.textRole.primary }]}>{currentChoices.join(" · ")}</Text>
-            <Text style={[styles.reportRouteMeta, CompassFonts.body, { color: colors.textRole.muted }]}>{currentWithoutPlanShown ? "Selected for preview and export" : "Tap to preview and export"}</Text>
+            <Text style={[styles.reportRouteMeta, CompassFonts.body, { color: colors.textRole.muted }]}>{currentWithoutPlanShown ? words.rowSelected : words.rowOther}</Text>
           </TouchableOpacity>
         </View> : null}
         {currentRoute && typeof currentRoute.snapshotId === "string" && !currentVersion ? <View style={styles.reportRouteList} accessibilityLabel="Current route">
@@ -988,13 +995,13 @@ function GuidanceReportCard({ pathVersion }: { pathVersion: number }) {
             <Text style={[styles.reportLinkText, CompassFonts.bodyBold, { color: colors.accentRole.action }]}>Download editable copy</Text>
           </TouchableOpacity>
         </View>
-      ) : readerUnknown || olderVersionOpen ? null : roleOnly ? (
+      ) : (readerUnknown && noProgrammeChosen) || olderVersionOpen ? null : roleOnly ? (
         <TouchableOpacity onPress={() => (routeOpener ? routeOpener.open(router) : router.push("/(tabs)/explore" as never))} accessibilityRole="button" style={[styles.reportLink, styles.reportLinkAlone, { borderColor: colors.borderRole.subtle }]}>
           <Text style={[styles.reportLinkText, CompassFonts.bodyBold, { color: colors.accentRole.action }]}>{routeOpener ? openRouteLabel : "Explore fields and roles"}</Text>
         </TouchableOpacity>
       ) : (
-        <TouchableOpacity accessibilityRole="button" onPress={() => router.push("/(tabs)/explore/admission" as never)} style={[styles.reportLink, { borderColor: colors.borderRole.subtle }]}>
-          <Text style={[styles.reportLinkText, CompassFonts.bodyBold, { color: colors.accentRole.action }]}>Continue</Text>
+        <TouchableOpacity accessibilityRole="button" onPress={() => (openUniversities ? openUniversities(router) : router.push("/(tabs)/explore/admission" as never))} style={[styles.reportLink, { borderColor: colors.borderRole.subtle }]}>
+          <Text style={[styles.reportLinkText, CompassFonts.bodyBold, { color: colors.accentRole.action }]}>{exploring && openUniversities ? UNIVERSITY_STEP[exploring].door : "Continue"}</Text>
         </TouchableOpacity>
       )}
       {note && !selectedSnapshotUnavailable ? <Text accessibilityRole="alert" style={[styles.reportNotice, CompassFonts.body, { color: colors.textRole.muted }]}>{note}</Text> : null}

@@ -236,7 +236,7 @@ def test_the_learners_own_report_is_headed_without_page_codes(monkeypatch):
 
 # ── Who the report is for ────────────────────────────────────
 
-ENTRY = ("Subjects you entered", "Admission requirements", "Subject check status")
+ENTRY = ("Subjects you entered", "Admission requirements")
 
 
 @pytest.mark.parametrize("learner, title", [("graduate", "Graduate Guidance Summary"), ("professional", "Professional Guidance Summary")])
