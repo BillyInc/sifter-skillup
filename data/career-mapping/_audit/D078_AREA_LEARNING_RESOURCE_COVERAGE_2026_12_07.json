@@ -1,0 +1,110 @@
+{
+  "schema_version": 1,
+  "scope": "D078 area learning-resource links only",
+  "content_scope": "resource_links_only",
+  "inventory_status": "frozen_target_denominator",
+  "status": "closed_area_resource_link_inventory",
+  "live_status": "local_projection_only_not_live_or_database_persisted",
+  "frozen_on": "2026-12-07",
+  "fixed_target_total": 201,
+  "quality_closed_targets": 201,
+  "open_targets": 0,
+  "targets_in_exported_projection": 181,
+  "quality_note": "A target closes only when a dated resource-only batch is revalidated against the closed D078 resource catalog, exact target-specific locators, three or more media types, multiple learning levels, Nigerian context for this area, and a successful projection. Hidden task families remain in the denominator and retain their original visibility gates. The entire inventory closes only when all frozen targets close.",
+  "area_summaries": [
+    {
+      "area_id": "D078:computational-digital-social-science",
+      "target_total": 18,
+      "quality_closed_targets": 18,
+      "open_targets": 0,
+      "status": "closed_area_resource_link_inventory"
+    },
+    {
+      "area_id": "D078:economics-applied-analysis",
+      "target_total": 33,
+      "quality_closed_targets": 33,
+      "open_targets": 0,
+      "status": "closed_area_resource_link_inventory"
+    },
+    {
+      "area_id": "D078:human-geography-population",
+      "target_total": 18,
+      "quality_closed_targets": 18,
+      "open_targets": 0,
+      "status": "closed_area_resource_link_inventory"
+    },
+    {
+      "area_id": "D078:politics-governance-public-policy",
+      "target_total": 38,
+      "quality_closed_targets": 38,
+      "open_targets": 0,
+      "status": "closed_area_resource_link_inventory"
+    },
+    {
+      "area_id": "D078:psychology-social-behaviour",
+      "target_total": 45,
+      "quality_closed_targets": 45,
+      "open_targets": 0,
+      "status": "closed_area_resource_link_inventory"
+    },
+    {
+      "area_id": "D078:social-research-evaluation",
+      "target_total": 15,
+      "quality_closed_targets": 15,
+      "open_targets": 0,
+      "status": "closed_area_resource_link_inventory"
+    },
+    {
+      "area_id": "D078:sociology-social-anthropology",
+      "target_total": 34,
+      "quality_closed_targets": 34,
+      "open_targets": 0,
+      "status": "closed_area_resource_link_inventory"
+    }
+  ],
+  "batches": [
+    {
+      "batch_id": "d078_economics_area_resources_2026_12_07",
+      "target_count": 33,
+      "quality_review_status": "closed_for_this_bounded_batch",
+      "status": "locally_prepared_not_live"
+    },
+    {
+      "batch_id": "d078_human_geography_area_resources_2026_12_07",
+      "target_count": 18,
+      "quality_review_status": "closed_for_this_bounded_batch",
+      "status": "locally_prepared_not_live"
+    },
+    {
+      "batch_id": "d078_sociology_area_resources_2026_12_07",
+      "target_count": 34,
+      "quality_review_status": "closed_for_this_bounded_batch",
+      "status": "locally_prepared_not_live"
+    },
+    {
+      "batch_id": "d078_computational_digital_area_resources_2026_12_08",
+      "target_count": 18,
+      "quality_review_status": "closed_for_this_bounded_batch",
+      "status": "locally_prepared_not_live"
+    },
+    {
+      "batch_id": "d078_politics_governance_public_policy_area_resources_2026_12_08",
+      "target_count": 38,
+      "quality_review_status": "closed_for_this_bounded_batch",
+      "status": "locally_prepared_not_live"
+    },
+    {
+      "batch_id": "d078_psychology_social_behaviour_area_resources_2026_12_08",
+      "target_count": 45,
+      "quality_review_status": "closed_for_this_bounded_batch",
+      "status": "locally_prepared_not_live"
+    },
+    {
+      "batch_id": "d078_social_research_evaluation_area_resources_2026_12_08",
+      "target_count": 15,
+      "quality_review_status": "closed_for_this_bounded_batch",
+      "status": "locally_prepared_not_live"
+    }
+  ],
+  "open_target_ids": []
+}

@@ -1,0 +1,27 @@
+{
+  "as_of": "2026-12-12",
+  "status": "guarded_copy_and_relationship_text_projected",
+  "batch_report": "data\\career-mapping\\_audit\\D078_AREA_CONTEXT_COPY_REPAIR_2026_12_12_BATCH15.json",
+  "source_copy_nodes": 5,
+  "source_copy_fields": 53,
+  "task_family_copy_fields": 2,
+  "task_link_explanations_and_conditions": 5,
+  "other_relationship_explanations": 3,
+  "new_source_records": [
+    "src:d078-geographical-random-forests-2019",
+    "src:d078-nbs-general-household-survey-panel-2023-2024",
+    "src:d078-pygrf-method-paper-2024",
+    "src:d078-undesa-estimate-methods-paper",
+    "src:d078-undesa-wpp2024-methodology",
+    "src:d078-undesa-wup2025-methodology",
+    "src:d078-unsd-census-principles-rev4-2025",
+    "src:d078-unsd-migration-recommendations-2025"
+  ],
+  "protected_runtime_hash_before": "e40942a729428e987289c82094c812f081c5b42755c329acdb3c3dcac27aba36",
+  "protected_runtime_hash_after": "e40942a729428e987289c82094c812f081c5b42755c329acdb3c3dcac27aba36",
+  "protected_hash_match": true,
+  "artifacts": [
+    "src\\data\\d078MethodAwareUiData.json"
+  ],
+  "rendered_review": "Not performed; runtime data parity does not prove browser rendering or learner comprehension."
+}

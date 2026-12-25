@@ -1,5 +1,5 @@
 import React from "react";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import { ThemeProvider } from "@/theme";
 import { CollectionsSection, REMOVE_FROM_COLLECTION_COPY } from "./CollectionsSection";
 import type { SavedItem } from "@/types/career";
@@ -97,7 +97,7 @@ describe("CollectionsSection", () => {
     await waitFor(() => expect(screen.getByText("BSc Sociology")).toBeTruthy());
 
     // Add: only items not already in the collection are offered.
-    fireEvent.press(screen.getByRole("button", { name: "Add saved items" }));
+    fireEvent.press(screen.getByRole("button", { name: "Add bookmarks" }));
     expect(await screen.findByRole("checkbox", { name: /Data Analyst/ })).toBeTruthy();
     expect(screen.queryByRole("checkbox", { name: /BSc Sociology/ })).toBeNull();
     fireEvent.press(screen.getByRole("checkbox", { name: /Data Analyst/ }));
@@ -113,6 +113,18 @@ describe("CollectionsSection", () => {
     expect(mockData.removeItem).not.toHaveBeenCalled();
     fireEvent.press(screen.getByRole("button", { name: "Remove from collection" }));
     await waitFor(() => expect(mockData.removeItem).toHaveBeenCalledWith("c1", "s1"));
+  });
+
+  it("says why a bookmark cannot be added yet", async () => {
+    mockData.list.mockResolvedValue({ status: "real", data: [{ id: "c1", name: "Shortlist", kind: "custom", itemCount: 0 }] });
+    mockData.items.mockResolvedValue({ status: "real", data: [] });
+    // Sent, and the list has not been read since.
+    renderSection(savedState([{ ...analyst, id: "local_1", sent: true } as SavedItem, { ...sociology, id: "local_2" }]));
+    fireEvent.press(await screen.findByRole("button", { name: "Open collection Shortlist, 0 items" }));
+    fireEvent.press(await screen.findByRole("button", { name: "Add bookmarks" }));
+    expect((await screen.findByRole("checkbox", { name: /Data Analyst.*not ready to add yet/ })).props.accessibilityState.disabled).toBe(true);
+    expect(screen.getByText(/· not ready to add yet/)).toBeTruthy();
+    expect(screen.getByRole("checkbox", { name: /BSc Sociology.*waiting to sync/ })).toBeTruthy();
   });
 
   it("cancel in the remove confirmation keeps the item", async () => {
@@ -210,6 +222,68 @@ describe("CollectionsSection", () => {
     it("offers print only when the collection has items", async () => {
       await openDetail();
       expect(screen.getByRole("button", { name: /Print or save as PDF|Share this list/ })).toBeTruthy();
+    });
+
+    it("keeps the note open until its save is answered, so failed text can be tried again", async () => {
+      let answer: (value: unknown) => void = () => undefined;
+      mockData.setNote.mockImplementationOnce(() => new Promise((resolve) => { answer = resolve; }));
+      await openDetail();
+      fireEvent.press(screen.getByRole("button", { name: "Add note to Data Analyst" }));
+      fireEvent.changeText(await screen.findByLabelText("Note"), "Important");
+      fireEvent.press(screen.getByRole("button", { name: "Save note" }));
+      expect(screen.getByLabelText("Note").props.editable).toBe(false);
+      expect(screen.getByRole("button", { name: "Cancel" }).props.accessibilityState.disabled).toBe(true);
+      fireEvent.press(screen.getByRole("button", { name: "Cancel" }));
+      fireEvent.press(screen.getByLabelText("Close dialog", { includeHiddenElements: true }));
+      expect(screen.getByLabelText("Note").props.value).toBe("Important");
+      await act(async () => answer({ status: "error", data: null, meta: { notice: "Could not save the note." } }));
+      expect(screen.getByLabelText("Note").props.value).toBe("Important");
+      fireEvent.press(screen.getByLabelText("Close dialog", { includeHiddenElements: true }));
+      expect(screen.queryByLabelText("Note")).toBeNull();
+    });
+
+    it("does not put an older note back from a list that was asked for before the save", async () => {
+      await openDetail();
+      const lists: ((value: unknown) => void)[] = [];
+      mockData.items.mockImplementation(() => new Promise((resolve) => { lists.push(resolve); }));
+      const row = (note: string | null) => ({ status: "real", data: [{ savedItemId: "s2", entityType: "role", entityId: "r1", label: "Data Analyst", position: 0, note }] });
+      // Removing another item asks for the list again.
+      mockData.removeItem.mockResolvedValue({ status: "real", data: null });
+      fireEvent.press(screen.getByRole("button", { name: "Remove BA History from this collection" }));
+      fireEvent.press(await screen.findByRole("button", { name: "Remove from collection" }));
+      await waitFor(() => expect(lists).toHaveLength(1));
+
+      mockData.setNote.mockResolvedValue({ status: "real", data: { savedItemId: "s2", note: "Newest" } });
+      fireEvent.press(screen.getByRole("button", { name: "Add note to Data Analyst" }));
+      fireEvent.changeText(await screen.findByLabelText("Note"), "Newest");
+      await act(async () => { fireEvent.press(screen.getByRole("button", { name: "Save note" })); });
+      expect(lists).toHaveLength(2);
+      await act(async () => lists[0](row(null)));
+      expect(screen.getByText("Newest")).toBeTruthy();
+      await act(async () => lists[1](row("Newest")));
+      expect(screen.getByText("Newest")).toBeTruthy();
+    });
+
+    it("does not put the old order back from a list that was asked for before the move", async () => {
+      await openDetail();
+      const lists: ((value: unknown) => void)[] = [];
+      const before = await mockData.items.mock.results[0].value;
+      mockData.items.mockImplementation(() => new Promise((resolve) => { lists.push(resolve); }));
+      mockData.removeItem.mockResolvedValue({ status: "real", data: null });
+      fireEvent.press(screen.getByRole("button", { name: "Remove BA History from this collection" }));
+      fireEvent.press(await screen.findByRole("button", { name: "Remove from collection" }));
+      await waitFor(() => expect(lists).toHaveLength(1));
+      let moved: (value: unknown) => void = () => undefined;
+      mockData.reorder.mockImplementation(() => new Promise((resolve) => { moved = resolve; }));
+      await act(async () => { fireEvent.press(screen.getByRole("button", { name: "Move Data Analyst up" })); });
+      await act(async () => lists[0](before));
+      expect(order().slice(0, 2)).toEqual(["Data Analyst", "BSc Sociology"]);
+      await act(async () => moved({ status: "real", data: { count: 3 } }));
+      expect(order().slice(0, 2)).toEqual(["Data Analyst", "BSc Sociology"]);
+      // The change that list was asked for still has to be shown.
+      expect(lists).toHaveLength(2);
+      await act(async () => lists[1]({ ...before, data: [before.data[1], before.data[0]] }));
+      expect(order()).toEqual(["Data Analyst", "BSc Sociology"]);
     });
   });
 });

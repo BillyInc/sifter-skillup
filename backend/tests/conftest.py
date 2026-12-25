@@ -1,11 +1,18 @@
 import gzip
+import os
 import shutil
 import sys
 from pathlib import Path
 
+# config refuses to start in production mode with a default or short JWT secret.
+# Set one before anything imports config (CI sets its own).
+os.environ.setdefault("JWT_SECRET", "test-secret-for-the-backend-suite-0123456789")
+
 import pytest
 from unittest.mock import MagicMock, patch
 from fastapi.testclient import TestClient
+
+from tests.client_rules import ClientMock, is_query_stand_in, like_the_client
 
 
 # ---------------------------------------------------------------------------
@@ -14,9 +21,8 @@ from fastapi.testclient import TestClient
 # Repository transport rule (see CLAUDE.md): generated audit JSON and
 # generated seed SQL are committed only as `.json.gz` / `.sql.gz` transport
 # artifacts; the raw counterparts are not part of the push package. The
-# D078 guided-learning tests (and the production modules they import, e.g.
-# `d078_guided_areas.py` / `d078_guided_content.py`) read the plain file
-# directly, so a clean checkout needs those transports decompressed once
+# D078 guided-learning tests read the plain file directly (the API itself
+# reads either form, see `data_files.py`), so a clean checkout needs those transports decompressed once
 # before the suite runs. This mirrors the repo's existing decompress-before-
 # use convention (see `data/career-mapping/split_large_artifacts.py` and
 # `data/career-mapping/_role_tools_loader.py`), just automated for tests.
@@ -57,6 +63,14 @@ def _materialize_gz_transport(path: Path) -> None:
         shutil.copyfileobj(source, destination)
 
 
+def pytest_collection_modifyitems(items):
+    """Every in-memory query class in a test module follows the real client."""
+    for module in {item.module for item in items if getattr(item, "module", None)}:
+        for value in list(vars(module).values()):
+            if isinstance(value, type) and value.__module__.startswith("tests.") and is_query_stand_in(value):
+                like_the_client(value)
+
+
 @pytest.fixture(scope="session", autouse=True)
 def _d078_gz_transports():
     for path in _GZ_TRANSPORT_PATHS:
@@ -86,8 +100,8 @@ def patch_all_db_modules(monkeypatch):
     import database
     original_db = database.db
     mock = MagicMock()
-    mock.get_client.return_value = MagicMock()
-    mock.get_service_client.return_value = MagicMock()
+    mock.get_client.return_value = ClientMock()
+    mock.get_service_client.return_value = ClientMock()
     monkeypatch.setattr(database, "db", mock)
 
     for module in list(sys.modules.values()):
@@ -108,9 +122,31 @@ def patch_all_db_modules(monkeypatch):
     return mock
 
 
+@pytest.fixture(autouse=True)
+def _reset_auth_rate_limits():
+    """The limiter is process-wide; no test may inherit another's failures."""
+    import auth_rate_limit
+    auth_rate_limit.reset_all()
+    yield
+    auth_rate_limit.reset_all()
+
+
 @pytest.fixture
 def mock_db(patch_all_db_modules):
     return patch_all_db_modules
+
+
+@pytest.fixture
+def login_as(mock_db):
+    """Make Auth.get_current_user resolve tokens to ``user``.
+
+    The dependency loads the user row and checks the token against it (subject,
+    deletion, revocation counter), so a test that wants to act as a user must
+    supply a real row, not an unconfigured MagicMock.
+    """
+    def _login(user: dict) -> None:
+        mock_db.get_service_client().table().select().eq().single().execute.return_value = MagicMock(data=user)
+    return _login
 
 
 @pytest.fixture
@@ -167,3 +203,13 @@ def client(mock_db):
          patch("database.db", mock_db):
         from main import app
         yield TestClient(app)
+
+
+@pytest.fixture(autouse=True)
+def _inmemory_avatar_storage():
+    """Never reach the real avatars bucket: the hard-delete purge now lists it."""
+    import avatar_storage
+
+    avatar_storage.set_storage(avatar_storage.InMemoryAvatarStorage())
+    yield
+    avatar_storage.set_storage(None)

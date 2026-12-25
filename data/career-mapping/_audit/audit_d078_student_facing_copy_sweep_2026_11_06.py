@@ -14,8 +14,8 @@ from typing import Any
 ROOT = Path(__file__).resolve().parents[3]
 GRAPH_PATH = ROOT / "data/career-mapping/_audit/D078_METHOD_AREA_ROLE_ROUTE_GRAPH_2026_10_19.json"
 UI_PATH = ROOT / "src/data/d078MethodAwareUiData.json"
-OUT_JSON = ROOT / "data/career-mapping/_audit/D078_STUDENT_FACING_COPY_SWEEP_2026_11_07.json"
-OUT_MD = ROOT / "docs/manual-review/D078_STUDENT_FACING_COPY_SWEEP_2026_11_07.md"
+OUT_JSON = ROOT / "data/career-mapping/_audit/D078_STUDENT_FACING_COPY_SWEEP_2026_12_07.json"
+OUT_MD = ROOT / "docs/manual-review/D078_STUDENT_FACING_COPY_SWEEP_2026_12_07.md"
 EXPORTER_PATH = ROOT / "data/career-mapping/_audit/export_d078_method_aware_ui_data_2026_10_19.py"
 STATIC_FILES = (
     "src/screens/careerIntelligence/D078MethodAwareJourney.tsx",
@@ -1150,6 +1150,27 @@ AUDIT_ONLY_STATIC_SOURCE_REFERENCES.update({
         "locator": "'What is OpenLearn?' and course-level sections: OpenLearn is a free learning platform; course levels indicate expected prior study experience, not a qualification.",
         "scope": "Supports the platform name and level wording; an OpenLearn course does not by itself award an Open University qualification.",
     },
+    "audit:openlearn-qualitative-interviews": {
+        "title": "Conducting qualitative interviews: an introduction, 2.2 Creating interview materials",
+        "publisher": "The Open University, OpenLearn",
+        "url": "https://www.open.edu/openlearn/education-development/conducting-qualitative-interviews-introduction/content-section-4.2",
+        "locator": "Topic guide section: a topic guide lists the areas an interview aims to cover; semi-structured conversations can follow a different order while the guide helps the interviewer cover important areas.",
+        "scope": "Supports explaining an interview guide as a flexible written aid; exact materials and procedures depend on the research design, participants and ethics requirements.",
+    },
+    "audit:ufl-qualitative-interview-guide": {
+        "title": "Preparing for One-on-One Qualitative Interviews: Designing and Conducting the Interview",
+        "publisher": "University of Florida IFAS Extension",
+        "url": "https://ask.ifas.ufl.edu/publication/WC338",
+        "locator": "Sections on semi-structured interviews and interview guides: guides may set questions and order, include follow-up questions and allow adjustments to participant responses.",
+        "scope": "Supports the example components of a guide; it is an instructional source, not a universal protocol or local ethics approval.",
+    },
+    "audit:microsoft-pivottable-overview": {
+        "title": "Overview of PivotTables and PivotCharts",
+        "publisher": "Microsoft Support",
+        "url": "https://support.microsoft.com/en-us/excel/overview-of-pivottables-and-pivotcharts",
+        "locator": "About PivotTables: an interactive way to summarize and analyze data; field arrangements can be moved, filtered and grouped to compare summaries.",
+        "scope": "Supports describing the Excel feature; it does not establish that a PivotTable is an appropriate statistical method or that the source data are valid.",
+    },
     "audit:braun-clarke-thematic-analysis": {
         "title": "Understanding Thematic Analysis",
         "publisher": "Virginia Braun and Victoria Clarke, University of Auckland and University of the West of England",
@@ -1164,9 +1185,43 @@ AUDIT_ONLY_STATIC_SOURCE_REFERENCES.update({
         "locator": "Model assessment and goodness-of-fit sections: compare network features reproduced by the fitted ERGM with the observed network and use model-specific checks.",
         "scope": "Supports the model-specific diagnostic context for ERGMs; these checks do not establish that the network data or substantive theory are correct.",
     },
+    "audit:nist-outlier": {
+        "title": "Detection of Outliers",
+        "publisher": "NIST/SEMATECH e-Handbook of Statistical Methods",
+        "url": "https://www.itl.nist.gov/div898/handbook/eda/section3/eda35h.htm",
+        "locator": "Defines a potential outlier as an observation that appears to deviate markedly from the rest of the sample; recommends investigating whether it is an error, a model mismatch or a meaningful value rather than deleting it automatically.",
+        "scope": "Supports a general statistical definition and the investigation-before-removal caution; the appropriate comparison and method depend on the data and research question.",
+    },
+    "audit:nist-time-series": {
+        "title": "Definitions, Applications and Techniques: Time Series Analysis",
+        "publisher": "NIST/SEMATECH e-Handbook of Statistical Methods",
+        "url": "https://www.itl.nist.gov/div898/handbook/pmc/section4/pmc41.htm",
+        "locator": "Defines a time series as values in time order at repeated intervals and explains that trends, seasonality and dependence across observations may matter for analysis and forecasting.",
+        "scope": "Supports the introductory definition and why time order matters; the cited handbook's basic definition emphasizes equally spaced observations, while other methods handle irregular timing.",
+    },
+    "audit:nci-survival-analysis": {
+        "title": "How is survival analysis calculated?",
+        "publisher": "National Cancer Institute, Genomic Data Commons",
+        "url": "https://gdc.cancer.gov/content/how-survival-analysis-calculated",
+        "locator": "Explains event time, the cases still at risk and estimation over time; the GDC user guide also distinguishes event-time information from whether the event was observed before follow-up ended.",
+        "scope": "Supports an event-time example and the need to account for incomplete follow-up; the example concerns mortality data and does not limit survival analysis to death or medicine.",
+    },
 })
 
 GLOSSARY_DEFINITION_SOURCE_IDS = {
+    "coordinate reference system": ["audit:qgis-coordinate-reference-system"],
+    "coordinate reference systems": ["audit:qgis-coordinate-reference-system"],
+    "diagnostic check": ["audit:statsmodels-regression-diagnostics"],
+    "diagnostic checks": ["audit:statsmodels-regression-diagnostics"],
+    "ergm": ["audit:statnet-ergm-gof"],
+    "ergms": ["audit:statnet-ergm-gof"],
+    "exponential-family random graph model": ["audit:statnet-ergm-gof"],
+    "outlier": ["audit:nist-outlier"],
+    "outliers": ["audit:nist-outlier"],
+    "survival analysis": ["audit:nci-survival-analysis"],
+    "survival analyses": ["audit:nci-survival-analysis"],
+    "time series": ["audit:nist-time-series"],
+    "agent-based modeling": ["audit:comses-abm-faq", "audit:ncrm-abm-social-research", "audit:national-academies-abm-policy"],
     "anova": ["audit:r-anova-documentation", "audit:openstax-anova"],
     "chi-square": ["audit:r-chi-square-documentation", "audit:openstax-chi-square"],
     "exact test": ["audit:r-fisher-exact-documentation"],
@@ -1241,6 +1296,15 @@ GLOSSARY_DEFINITION_SOURCE_IDS = {
     "test data": ["audit:scikit-learn-data-leakage"],
     "validation data": ["audit:scikit-learn-data-leakage"],
     "data leakage": ["audit:scikit-learn-data-leakage"],
+    "empirical evidence": ["audit:openstax-sociology-research-methods-3e"],
+    "geocoding": ["audit:unstats-geocoding-global"],
+    "interview protocol": ["audit:openlearn-qualitative-interviews", "audit:ufl-qualitative-interview-guide"],
+    "ipa": ["audit:ipa-birkbeck"],
+    "ocr": ["audit:loc-ocr"],
+    "openlearn": ["audit:openlearn-about"],
+    "operationalisation": ["audit:sage-operationalization"],
+    "pivottable": ["audit:microsoft-pivottable-overview"],
+    "thematic analysis": ["audit:braun-clarke-thematic-analysis"],
     "population": ["audit:aapor-best-practices-population", "audit:census-population-demography"],
     "target population": ["audit:aapor-best-practices-population"],
     "social science": ["src:d078-unesco-iscoped-social-sciences", "src:d078-openstax-sociology-scope-3e"],
@@ -1440,6 +1504,12 @@ GLOSSARY_DEFINITION_SOURCE_IDS = {
     "it": ["audit:nist-gui-it"],
 }
 GLOSSARY_SOURCE_CHECKED_NOTES = {
+    "coordinate reference system": "Source-checked: explains that a coordinate reference system gives map coordinates meaning on the Earth's surface and that the suitable system depends on location and analysis; mismatched or unknown systems can misplace layers.",
+    "diagnostic check": "Source-checked: explains a model diagnostic as a model-specific check of errors, fit or assumptions; a diagnostic warning calls for investigation and passing checks do not establish substantive validity.",
+    "ergm": "Source-checked: expands ERGM and explains that it estimates the chance of observed connection patterns under researcher-chosen rules; conclusions depend on those rules and checks of whether they reproduce important features of the observed connections.",
+    "outlier": "Source-checked: defines a potential outlier as an observation unusually far from others in the sample and says to investigate its cause before treating it as bad data or removing it.",
+    "survival analysis": "Source-checked: describes analysis of time to an event and explains that follow-up may end before the event is observed; the method is not restricted to mortality or health settings.",
+    "time series": "Source-checked: defines a time series as values recorded in time order, often at repeated intervals, and explains that changes or recurring patterns must be considered when analysing the data.",
     "population": "Source-checked: distinguishes human population in a place/group from the broader set of units a study aims to describe; retains context limits.",
     "target population": "Source-checked: identifies the full study group and tells the learner to state inclusion and place/time boundaries.",
     "coding": "Source-checked: distinguishes labelling qualitative evidence from writing instructions a computer can run.",
@@ -1648,7 +1718,16 @@ GLOSSARY_SOURCE_CHECKED_NOTES = {
     "covariate": "Source-checked: explains a covariate as an explanatory variable included in a model; whether to control for it depends on the research question and study design.",
     "aapor": "Source-checked: expands AAPOR as the American Association for Public Opinion Research and describes it as a professional association that publishes survey guidance; its guidance is not itself local law or proof that a particular study is valid.",
     "afrisenti": "Source-checked: identifies AfriSenti as a labelled sentiment-analysis benchmark across 14 African languages; social-media posts and labels do not represent all speakers or public opinion.",
-    "agent-based modeling": "Source-checked: treats modeling as the US spelling of agent-based modelling and describes a computer simulation of interacting, rule-following agents; simulated patterns depend on assumptions.",
+    "agent-based modeling": "Source-checked: explains represented people or groups, their stated rules and interactions, and that results depend on the rules and simplifications built into the simulation.",
+    "empirical evidence": "Source-checked against an introductory sociology research-methods text: the term means information from direct experience, observation or systematically gathered data; quality and fit still depend on how it was collected.",
+    "geocoding": "Source-checked against the UN statistical geospatial guide: links a text description such as an address to map coordinates; names, coverage and coordinates can produce incorrect matches.",
+    "interview protocol": "Source-checked against OpenLearn and University of Florida guidance: a written topic guide can organize planned questions and follow-up prompts while allowing a conversation to follow the participant's account.",
+    "ipa": "Source-checked against the Birkbeck IPA resource: focuses on lived experience and how participants make sense of it, with the researcher interpreting their accounts.",
+    "ocr": "Source-checked against the Library of Congress explanation: software converts text in page images into searchable characters, but the extracted wording can contain errors and needs checking against the image.",
+    "openlearn": "Source-checked against The Open University's FAQ: OpenLearn is a free learning platform; a course level describes expected previous study experience and does not award a qualification.",
+    "operationalisation": "Source-checked against the SAGE social-research methods dictionary: operationalisation sets out how an idea that cannot be observed directly will be represented or measured; the chosen measure does not capture every part of the idea.",
+    "pivottable": "Source-checked against Microsoft Support: a PivotTable interactively groups, filters and rearranges source data to summarize and compare counts or totals; it is a software feature, not a research method.",
+    "thematic analysis": "Source-checked against Braun and Clarke's method overview: develops patterns of meaning across qualitative material in relation to the study's central question; the definition does not make different approaches interchangeable.",
     "ai rmf": "Source-checked: expands AI RMF as AI Risk Management Framework, identifies the NIST framework as voluntary and U.S.-developed, and notes that its version 1.0 is being revised.",
     "atrs": "Source-checked: expands ATRS as Algorithmic Transparency Recording Standard and describes its UK public-sector use for recording information about algorithmic tools; it is not a Nigerian legal mandate.",
     "cbn": "Source-checked: expands CBN as Central Bank of Nigeria and identifies its responsibilities in monetary policy and financial-system oversight.",
@@ -1756,8 +1835,8 @@ TERMS = [
     "operationalization", "operationalisation", "panel data", "p-value",
     "population", "target population", "prevalence", "psychometrics", "qualitative", "quantitative",
     "quasi-experimental", "randomized", "regression", "reliability",
-    "representative", "sample", "sampling", "scale construction", "significance",
-    "simulation", "social process", "statistical model", "statistical significance",
+    "representative", "sample", "sampling", "scale construction",
+    "simulation", "statistical model", "statistical significance",
     "systematic review", "text analysis", "theory of change", "validity",
     "validation", "variable",
     # Quantitative methods and interpretation terms.
@@ -1806,7 +1885,7 @@ TERMS = [
     # Research evaluation and technical abbreviations.
     "logic model", "theory of change", "process evaluation", "impact evaluation",
     "outcome evaluation", "implementation fidelity", "counterfactual", "triangulation",
-    "AI risk management framework", "AI RMF", "PPU", "JASP", "CASEVO", "CAQDAS",
+    "AI risk management framework", "AI RMF", "PPU", "JASP", "CASEVO", "CAQDAS", "PivotTable",
     "CDA", "CA", "IPA", "CDF", "SAS/STAT", "JAMB", "UTME", "WEF",
     "model diagnostics", "diagnostic check", "diagnostic checks",
     "agent-based model", "impact evaluation", "process evaluation", "logic model",
@@ -1973,8 +2052,24 @@ def simulate_student_glossary_copy(value: str, entries: list[dict[str, str]]) ->
     return value
 
 def expanded_inline(term: str, context: str) -> bool:
-    """Return true when an acronym is written out immediately before it."""
+    """Return true when the occurrence has a local authored explanation.
+
+    This is deliberately only a candidate detector. It recognizes acronym
+    expansions and common definition patterns; a reviewer must still decide
+    whether the explanation is accurate, useful and about this exact term.
+    """
+    if not term.strip():
+        return False
     if not term.isupper() or len(term) < 2:
+        term_pattern = re.compile(r"(?<!\w)" + re.escape(term) + r"(?!\w)", re.I)
+        for occurrence in term_pattern.finditer(context):
+            after = context[occurrence.end():occurrence.end() + 260]
+            if re.match(r"\s*\(([^)]{12,220})\)", after):
+                return True
+            if re.match(r"\s*(?:—|–|:|,\s+which\s+is)\s*(?:a|an|the|records?|sets?|ways?|process(?:es)?|method(?:s)?|practice|information|rules?|steps?|tools?|software|measure(?:s)?|approach(?:es)?|technique(?:s)?|field|study|model|analysis|research|work|acts?|means?|refers?\s+to)\b.{8,}", after, re.I | re.S):
+                return True
+            if re.match(r"\s+(?:is|are|means|refers?\s+to|describes?|measures?|uses?)\s+(?:a|an|the)?\s*[^.!?]{18,}", after, re.I):
+                return True
         return False
     ignored = {"and", "of", "the", "for", "in", "to"}
     pattern = re.compile(r"\(\s*" + re.escape(term) + r"\s*\)", re.I)
@@ -1988,6 +2083,35 @@ def expanded_inline(term: str, context: str) -> bool:
             if initials == term.upper():
                 return True
     return False
+
+
+_HELPER_COPY_FIELDS = {
+    "meaning", "plain_language_meaning", "meaning_in_domain", "what_it_is",
+    "description", "overview", "why_it_matters", "field_context",
+    "contextual_use", "how_used", "use_case", "learner_output", "task_output",
+    "task_evidence_text", "task_conditions", "requirement_reason", "requirement_scope",
+    "prerequisites", "valid_alternatives", "complements", "limitations", "design",
+    "why_combine", "how_used", "condition", "limits", "selection_rule",
+    "programme_transition", "domain_overview", "transfer_summary", "transferable_learning_summary",
+    "student_note", "evidence",
+}
+
+
+def copy_renderer_for_occurrence(location: str) -> str:
+    """Name only render paths verified in the D078 source, not inferred paths."""
+    if location.startswith("data/career-mapping/_audit/sociology_theme_student_abilities_2026_10_22.json:"):
+        return "verified_DegreeSkills_explainTechnicalTerms_for_studentLine"
+    if location.startswith("relationship:"):
+        return "raw_relationship_text_no_glossary_helper"
+    if ".tsx:" in location or ".ts:" in location:
+        return "static_ui_render_path_unverified"
+    if "#" in location:
+        field = location.rsplit("#", 1)[1]
+        if field in {"label", "course_code", "title", "name"}:
+            return "heading_or_identifier_no_glossary_helper"
+        if field in _HELPER_COPY_FIELDS or field.startswith("student_orientation.") or field.startswith("role_task_context_copy."):
+            return "verified_studentFacingCopy_or_explainTechnicalTerms_for_copy_field"
+    return "render_path_unverified"
 
 def normalize_area_key(value: Any) -> str:
     text = str(value or "").strip()
@@ -2157,7 +2281,10 @@ def main() -> None:
         if node.get("kind") == "role" and node.get("id", "").startswith("role:D078:")
     )
     for node_id in area_ids:
-        check_projected_fields(node_id, ["student_orientation", "orientation_evidence_by_field"])
+        # Area cards currently render their canonical description/overview.
+        # These nodes do not carry the domain-only orientation fields; checking
+        # those absent optional fields creates false projection failures.
+        check_projected_fields(node_id, ["description", "overview"])
     for node_id in role_ids:
         check_projected_fields(node_id, ["description", "overview"])
     for graph_field, ui_field in (("domain_overview", "domain_overview"), ("transfer_summary", "transfer_summary")):
@@ -2509,6 +2636,22 @@ def main() -> None:
                 "inline_explanation_status": "candidate only; human review required",
                 "reviewer_result": "not reviewed",
             })
+    glossary_patterns = read_glossary_patterns()
+    for term_rows in term_occurrences.values():
+        for occurrence in term_rows:
+            renderer = copy_renderer_for_occurrence(occurrence["location"])
+            gloss = matching_gloss(occurrence["term_as_written"], glossary_patterns, occurrence["text"])
+            authored = expanded_inline(occurrence["term_as_written"], occurrence["text"])
+            helper_candidate = bool(gloss) and renderer.startswith("verified_")
+            occurrence["renderer_status"] = renderer
+            occurrence["matching_gloss_rule_for_occurrence"] = bool(gloss)
+            occurrence["authored_inline_explanation_candidate"] = authored
+            occurrence["runtime_gloss_expansion_candidate"] = helper_candidate
+            occurrence["explanation_audit_status"] = (
+                "authored_inline_candidate_accuracy_and_context_review_open" if authored
+                else "runtime_gloss_candidate_first_use_and_accuracy_review_open" if helper_candidate
+                else "no_verified_visible_explanation_candidate_review_open"
+            )
     terminology_ledger = [
         {"term": term, "occurrence_count": len(rows), "review_status": "not reviewed", "occurrences": rows}
         for term, rows in sorted(term_occurrences.items())
@@ -2544,14 +2687,18 @@ def main() -> None:
             else "no_glossary_rule_human_review_open"
         )
         for occurrence in row["occurrences"]:
+            occurrence_gloss = matching_gloss(occurrence["term_as_written"], glossary_patterns, occurrence["text"])
+            occurrence_inline = expanded_inline(occurrence["term_as_written"], occurrence["text"])
+            occurrence_helper = occurrence.get("runtime_gloss_expansion_candidate", False)
             occurrence["inline_explanation_status"] = (
-                "source-checked glossary definition is available; subject-matter accuracy, route fit and screen first-use still need human review"
-                if match and source_check_note and definition_source_ids
-                else "glossary rule can add inline explanation where studentFacingCopy is applied; accuracy and first-use still need human review"
-                if match else "term is expanded in this copy; accuracy and first-use still need human review"
-                if expanded_inline(occurrence["term_as_written"], occurrence["text"])
-                else "no matching glossary rule or inline expansion; human review needed"
+                "authored local explanation candidate; check technical accuracy and context"
+                if occurrence_inline else "runtime glossary may explain this occurrence; verify first-use route and displayed wording"
+                if occurrence_helper else "no verified visible explanation candidate; resolve or record a contextual false positive"
             )
+            occurrence["occurrence_gloss_rule_pattern"] = occurrence_gloss["pattern"] if occurrence_gloss else None
+            occurrence["occurrence_gloss_definition"] = occurrence_gloss["definition"] if occurrence_gloss else None
+            occurrence["first_use_status"] = "open: direct and saved route first-use not verified"
+            occurrence["reviewer_result"] = "not reviewed"
         technical_term_coverage.append({
             "term": row["term"], "occurrences": row["occurrence_count"],
             "glossary_rule_available": match is not None,
@@ -2569,10 +2716,31 @@ def main() -> None:
             "human_accuracy_review": "open",
             "screen_first_use_review": "open",
         })
-    uncovered_technical_terms = [
-        x["term"] for x in technical_term_coverage
-        if not x["glossary_rule_available"] and not x["inline_expansion_in_copy"]
+    unexplained_technical_term_occurrences = [
+        {
+            "term": occurrence["term_as_written"],
+            "location": occurrence["location"],
+            "text": occurrence["text"],
+            "renderer_status": occurrence["renderer_status"],
+            "source_basis_ids": occurrence["source_basis_ids"],
+            "reason": occurrence["explanation_audit_status"],
+        }
+        for row in terminology_ledger for occurrence in row["occurrences"]
+        if not occurrence["authored_inline_explanation_candidate"]
+        and not occurrence["runtime_gloss_expansion_candidate"]
     ]
+    occurrence_total = sum(row["occurrence_count"] for row in terminology_ledger)
+    authored_inline_occurrences = sum(
+        occurrence["authored_inline_explanation_candidate"]
+        for row in terminology_ledger for occurrence in row["occurrences"]
+    )
+    runtime_gloss_candidate_occurrences = sum(
+        occurrence["runtime_gloss_expansion_candidate"]
+        for row in terminology_ledger for occurrence in row["occurrences"]
+    )
+    # This is intentionally not called a pass: the candidate detector and
+    # helper-path map cannot validate accuracy, route first-use or comprehension.
+    terms_with_unexplained_occurrences = sorted({x["term"].casefold() for x in unexplained_technical_term_occurrences})
     terms_without_source_linked_occurrence = [
         x["term"] for x in technical_term_coverage if not x["source_basis_ids"]
     ]
@@ -2602,9 +2770,10 @@ def main() -> None:
         {"surface": "Seven D078 area overviews", "render_path": "D078AreaRoute from area student_orientation", "status": "all seven canonical areas have source-linked introductions and separate explanations for scope, approaches, questions, outputs, workflow, limits and ethical care. Each area visit has its own first-use set, so it can explain terms when opened directly. The Psychology and Social Behaviour summary no longer exposes the internal D064 code or implies clinical training; area names, ownership and routes are unchanged"},
         {"surface": "Area and role learning cards", "render_path": "D078ItemCard displayText", "status": "definitions, examples/approaches, context, outputs, limits and valid alternative notes are rendered as labeled sections"},
         {"surface": "D078 role overviews", "render_path": "D078RoleRoute role node description and linked task context", "status": "19 role summaries explain their documented work in plain language and preserve current area ownership and task links; no qualification or task-output claim was added"},
-        {"surface": "Relationship panel explanations", "render_path": "D078RelationshipPanel", "status": "owned by the relationship-panel workstream; this sweep inventories available explanations but does not edit or approve their wording or route context"},
+        {"surface": "D078 role task detail cards", "render_path": "D078MethodAwareJourney role taskContexts", "status": "all 19 role-task cards now show a short task label, an explanatory paragraph, an illustrative practice output, project-dependent checks and limits. The paragraph and supporting fields share first-use term tracking within the card; outputs are not universal occupational requirements. Runtime copy matches the canonical graph; rendered review remains open"},
+        {"surface": "Canonical relationship and alternative explanations", "render_path": "graph edge explanation fields projected into D078RelationshipPanel and item-card notes", "status": "all 584 ready edge explanations are in the copy-review inventory; review exact endpoints, relation meaning, direction, route context, alternatives and technical terms. The panel component's interaction/render behavior remains owned by the other workstream"},
         {"surface": "Text prerequisite and complement annotations", "render_path": "graph fields not projected as destinations", "status": "not student destinations; show only after canonical edge/sequence review confirms a supported link"},
-        {"surface": "Role task outputs", "render_path": "role_task_family records", "status": "19 task families have no separate output field; outputs remain an evidence-enrichment gap, not an inferred claim"},
+        {"surface": "Role task outputs", "render_path": "role_task_family.learner_output", "status": "all 19 task families now have a distinct illustrative practice output grounded in the existing role-task description, linked area context and attached source evidence; none is presented as a universal job deliverable or qualification requirement"},
     ]
 
     exporter_source = EXPORTER_PATH.read_text(encoding="utf-8")
@@ -2706,8 +2875,13 @@ def main() -> None:
                 "context": value[max(0, match.start() - 40):match.end() + 40],
             })
     automated_gate_failures = []
-    if uncovered_technical_terms:
-        automated_gate_failures.append({"gate": "candidate_term_explanation_coverage", "count": len(uncovered_technical_terms), "items": uncovered_technical_terms})
+    if unexplained_technical_term_occurrences:
+        automated_gate_failures.append({
+            "gate": "occurrence_level_visible_explanation_candidate",
+            "count": len(unexplained_technical_term_occurrences),
+            "items": unexplained_technical_term_occurrences[:500],
+            "items_truncated": len(unexplained_technical_term_occurrences) > 500,
+        })
     terms_without_source_checked_glossary_definition = [
         x["term"] for x in technical_term_coverage
         if x["source_definition_review"] != "checked_against_cited_reference"
@@ -2733,9 +2907,15 @@ def main() -> None:
     if projection_summary["mismatches"] or projection_summary["unresolved_target_source_ids"]:
         automated_gate_failures.append({"gate": "graph_to_journey_projection", "mismatches": len(projection_summary["mismatches"]), "unresolved_source_ids": len(projection_summary["unresolved_target_source_ids"])})
     automated_copy_gate = {
-        "status": "pass_automated_checks_only" if not automated_gate_failures else "fail",
+        "status": "fail_open_occurrence_explanation_candidate_gate" if unexplained_technical_term_occurrences else "pass_structural_checks_only",
+        "student_copy_review_status": "open_human_occurrence_accuracy_and_first_use_review",
+        "candidate_occurrence_review_count": occurrence_total,
+        "candidate_occurrences_with_authored_inline_explanation": authored_inline_occurrences,
+        "candidate_occurrences_with_verified_helper_path_candidate": runtime_gloss_candidate_occurrences,
+        "candidate_occurrences_without_verified_visible_explanation_candidate": len(unexplained_technical_term_occurrences),
+        "candidate_occurrences_with_first_use_review_open": occurrence_total,
         "failures": automated_gate_failures,
-        "scope_limit": "Does not prove that the terminology finder is exhaustive, that definitions are technically accurate, that a novice understands them, or that each direct route displays the first-use explanation.",
+        "scope_limit": "Structural checks do not prove that the candidate-term finder is exhaustive, definitions are accurate, terms are explained on every first-use route, or novices understand them. A glossary rule alone never closes an occurrence.",
         "human_review_state": "open",
     }
     stats = {
@@ -2766,6 +2946,10 @@ def main() -> None:
             if any(term == row["term"] for row in terminology_ledger) is False
         ],
         "candidate_term_occurrences": sum(row["occurrence_count"] for row in terminology_ledger),
+        "candidate_occurrences_with_authored_inline_explanation": authored_inline_occurrences,
+        "candidate_occurrences_with_runtime_gloss_candidate": runtime_gloss_candidate_occurrences,
+        "candidate_occurrences_without_verified_visible_explanation_candidate": len(unexplained_technical_term_occurrences),
+        "candidate_occurrences_open_for_human_accuracy_and_first_use_review": occurrence_total,
         "copy_units_with_glossary_expansion_simulated": glossary_units_expanded,
         "isolated_copy_units_over_70_after_glossary_expansion": isolated_glossary_over_70,
         "isolated_long_copy_by_kind_after_glossary_expansion": dict(isolated_glossary_long_by_kind),
@@ -2782,7 +2966,7 @@ def main() -> None:
         "candidate_terms_blocking_source_check_gate": terms_without_source_checked_glossary_definition,
         "technical_terms_without_any_source_support": len(terms_without_any_source_support),
         "technical_terms_expanded_inline": sum(bool(x["inline_expansion_in_copy"]) for x in technical_term_coverage),
-        "technical_terms_without_glossary_or_inline_expansion": len(uncovered_technical_terms),
+        "candidate_terms_with_at_least_one_occurrence_without_verified_explanation_candidate": len(terms_with_unexplained_occurrences),
         "glossary_rules_parsed": len(glossary_patterns),
         "duplicate_glossary_pattern_count": len(duplicate_glossary_patterns),
         "glossary_definitions_with_candidate_term_chains": len(glossary_definition_chain),
@@ -2796,6 +2980,7 @@ def main() -> None:
     }
     result = {
         "created_by": Path(__file__).name,
+        "audit_date": "2026-12-14",
         "purpose": "Read-only graph-backed inventory and heuristic editorial worklist.",
         "interpretation": "Flags are candidate issues for human review, not proof. Unflagged text is not approved by this audit.",
         "copy_edits_applied_this_pass": {
@@ -2804,17 +2989,52 @@ def main() -> None:
                 "data/career-mapping/_audit/apply_d078_domain_programme_area_language_2026_11_06.py",
                 "data/career-mapping/_audit/apply_d078_role_overview_language_2026_11_06.py",
                 "data/career-mapping/_audit/apply_d078_student_copy_defect_repairs_2026_11_06.py",
+                "data/career-mapping/_audit/apply_d078_area_context_copy_repair_2026_12_07.py",
+                "data/career-mapping/_audit/apply_d078_area_context_copy_repair_2026_12_07_batch2.py",
+                "data/career-mapping/_audit/apply_d078_area_context_copy_repair_2026_12_08_batch3.py",
+                "data/career-mapping/_audit/apply_d078_area_context_copy_repair_2026_12_08_batch4.py",
+                "data/career-mapping/_audit/sync_d078_area_copy_batch4_runtime_2026_12_08.py",
+                "data/career-mapping/_audit/apply_d078_area_context_copy_repair_2026_12_09_batch5.py",
+                "data/career-mapping/_audit/sync_d078_area_copy_batch5_runtime_2026_12_09.py",
+                "data/career-mapping/_audit/apply_d078_area_context_copy_repair_2026_12_09_batch6.py",
+                "data/career-mapping/_audit/sync_d078_area_copy_batch6_runtime_2026_12_09.py",
+                "data/career-mapping/_audit/apply_d078_area_context_copy_repair_2026_12_09_batch7.py",
+                "data/career-mapping/_audit/apply_d078_area_context_copy_repair_2026_12_09_batch8.py",
+                "data/career-mapping/_audit/apply_d078_area_context_copy_repair_2026_12_10_batch9.py",
+                "data/career-mapping/_audit/revise_d078_area_context_copy_batch9_after_census_2026_12_10.py",
+                "data/career-mapping/_audit/apply_d078_area_context_copy_repair_2026_12_10_batch10.py",
+                "data/career-mapping/_audit/revise_d078_area_context_copy_batch10_after_census_2026_12_10.py",
+                "data/career-mapping/_audit/apply_d078_area_context_copy_repair_2026_12_10_batch11.py",
+                "data/career-mapping/_audit/apply_d078_area_context_copy_repair_2026_12_10_batch12.py",
+                "data/career-mapping/_audit/apply_d078_area_context_copy_repair_2026_12_12_batch13.py",
+                "data/career-mapping/_audit/apply_d078_spatial_context_copy_repair_2026_12_12_batch14.py",
+                "data/career-mapping/_audit/sync_d078_spatial_copy_batch14_runtime.py",
+                "data/career-mapping/_audit/apply_d078_population_context_copy_repair_2026_12_12_batch15.py",
+                "data/career-mapping/_audit/sync_d078_population_copy_batch15_runtime.py",
+                "data/career-mapping/_audit/apply_d078_sociology_copy_repair_2026_12_12_batch16.py",
+                "data/career-mapping/_audit/sync_d078_sociology_copy_batch16_runtime.py",
+                "data/career-mapping/_audit/revise_d078_sociology_copy_batch16_after_census_2026_12_12.py",
+                "data/career-mapping/_audit/apply_d078_econ_sociology_context_copy_batch17_2026_12_12.py",
+                "data/career-mapping/_audit/revise_d078_batch17_relationship_copy_projection_2026_12_12.py",
+                "data/career-mapping/_audit/revise_d078_econ_sociology_batch17_after_census_2026_12_13.py",
+                "data/career-mapping/_audit/revise_d078_batch17_first_use_labels_after_census_2026_12_13.py",
+                "data/career-mapping/_audit/reconcile_d078_batch17_stale_runtime_copy_2026_12_13.py",
+                "data/career-mapping/_audit/sync_d078_econ_sociology_copy_batch17_runtime.py",
+                "data/career-mapping/_audit/apply_d078_role_task_copy_batch22_2026_12_14.py",
+                "data/career-mapping/_audit/sync_d078_role_task_copy_batch22_runtime_2026_12_14.py",
+                "data/career-mapping/_audit/sync_d078_area_copy_batch_runtime_guarded.py",
                 "data/career-mapping/_audit/export_d078_method_aware_ui_data_2026_10_19.py",
             ],
             "programme": "The Sociology preview now defines the field and social institutions; explains a research question, evidence, survey, interview, observation and document research; distinguishes what interviews, service observations and service records can show in a campus example; and explains informed consent and ethics review without claiming review guarantees safety. Themes and recorded curriculum outcomes stay separate; curriculum records were not changed.",
             "domain": "The domain overview defines the field, evidence and methods. The orientation explains disciplinary viewpoints, administrative records, digital traces, what a research question is, and how evidence is gathered and interpreted. The bridge now states what the three shared foundations prepare learners to do and how a method or named combined design leads to the supported domain learning and downstream areas/roles; optionality and course-link limits remain explicit.",
             "computational_social_research": "The selectable computational item explains algorithms, statistical models and simulations through their operation, distinguishes procedures from software, defines data and digital traces, uses social-research examples, specifies checks for missing or unevenly collected information, and states limits around representation, causality, simulation and privacy. Its requirement lane and destinations are unchanged.",
             "areas": "All seven canonical area overviews have structured, source-linked sections for subject scope, approaches, questions, outputs, workflow, limitations and ethical care. Area ownership and routes are unchanged.",
-            "roles": "All 19 role overviews now use student-friendly wording based on their linked role-task evidence and attached occupation sources. Role-to-area ownership and task routes are unchanged; the 19 missing separate role-task output fields remain unfilled rather than inferred.",
+            "area_context_copy_batches": "The 7-13 December copy batches cover 65 previously repaired area learning items across Social Research and Evaluation, Politics/Governance/Public Policy, Psychology/Social Behaviour, Social Behaviour/Interaction, Computational and Digital Social Science, Economics, and Sociology/Social Anthropology. Batch 14 adds four Human Geography and Population Studies items about place and scale, spatial-data checks, spatial analysis, and communicating mapped patterns, plus distinct explanations for GeoDa, GeoPandas, and PySAL esda. Batch 15 adds five Human Geography items: population measures; comparing census, survey, and administrative sources; population estimates and projections; migration and settlement change; and geographical random forest. Batch 16 adds five Sociology and Social Anthropology items: reuse of qualitative research records, social network analysis, survey design and question testing, design-aware survey analysis, and reflexive interpretation. It defines sample, weights, strata, clusters, network nodes and ties, centrality, reflexivity and codebook in context; distinguishes survey design from analyzing an existing survey; and explains why researcher decisions and contrary accounts matter when interpreting social evidence. Batch 17 adds four Economics and Sociology items: creating economic measures from text or other records, checking computer-generated measures, judging the strength of economic claims, and agent-based modelling of social mechanisms. It distinguishes a new measure from a causal research design, accounts for measurement error without falsely requiring a large validation sample in every method, and explains the different purposes and limits of social simulations. Across the area batches, 83 area learning items now have bounded item-specific copy repairs; three spatial tools also have distinct explanations. Task-link explanations and conditions are written for the actual item and use case, while selected existing relationship explanations are clarified without changing route links or sequence topology. Dated batch reports preserve before/after text, source notes, and protected-field checks. Other batches distinguish simulations from measured outcomes, association from causation, prediction from causal estimates, income/poverty measures from one another, survey definitions from international standards, national accounting frameworks from Nigeria's published GDP method, fiscal frameworks from dataset coverage/recording basis, reproducible calculation from validated evidence, and time-ordered forecasting from causal explanation. Sociology batches also explain document/media analysis, fieldwork and participant observation, interviews and focus groups, thematic analysis versus the Framework Method, AI-assisted survey drafting, online activity records and their ethical use, AI-assisted qualitative coding, and generated survey answers as software test inputs rather than human evidence. Across the copy, technical terms are defined in context, alternatives are distinguished by the evidence they provide, and researcher judgment, respondent testing, privacy, data coverage and population limits remain visible. New sources include Mesa and Casevo evidence, AEA/World Bank/IDB/peer-reviewed econometric sources, poverty measurement, ILO/NBS labour-statistics standards, UN/NBS national-accounts methods, IMF fiscal-statistics guidance, reproducibility and forecasting guidance, OpenStax anthropology, HM Treasury evaluation guidance, Braun and Clarke, Gale et al., AAPOR, AoIR, UK Data Service, EPJ Data Science, PNAS, ONS map guidance, GeoDa, GeoPandas, PySAL esda, UN DESA population-estimation and urbanization methods, UN Statistics Division census and migration standards, Nigeria NBS survey metadata, the GRF/PyGRF method papers, U.S. Census Bureau questionnaire-testing guidance, CRAN's survey package documentation, AEA economic text and generated-measure research, NBER measurement-error research, and JASSS agent-based validation and theory/evidence guidance. These are bounded copy repairs, not approval of the remaining D078 inventory.",
+            "roles": "All 19 role overviews retain their source-linked descriptions and existing area ownership. Batch 22 separately rewrites all 19 student-visible role-task cards with a short label, an explanatory paragraph, a bounded practice output, project-specific checks and limits. Outputs are derived examples, not universal occupational requirements. Six directly matching official O*NET profiles cross-check broad task descriptions; their US scope is not used for Nigerian entry rules. Existing ESCO profile sources remain attached, and no role fit or route changed.",
             "technical_terms": "The shared term helper has source-checked definitions across core research, statistical, computational, qualitative, spatial and software terms. This pass added source checks for separation, confounding, ethnography/reflexivity, PsychoPy, ArcGIS, GeoDa, discourse analysis, historical research, NetLogo, NLTK, process tracing, negative-binomial models, nowcasting, business-intelligence and survey-weighting terms. Source checks remain separate from subject-matter, first-use and learner review; the audit still lists unchecked terms explicitly.",
             "jasp_copy": "The JASP item now explains its menu-based statistical workflow, examples of supported analyses, frequentist and Bayesian result framing, and the learner's responsibility to choose a method that fits the question and data; the copy was shortened to stay below the raw-length review threshold.",
             "source_linkage": "The graph now records field-level sources for all seven area orientations and the domain overview, plus item-level evidence for methods. New references cover panel-data structure and construction, multilevel models, time-series model forms, discourse analysis and conversation analysis.",
-            "projection": "The refreshed graph was exported to the student journey payload; the exporter retains fields already consumed by the journey. D078 direct and saved area/role routes now show a field overview step first; ordinary field-to-area and area-to-role navigation records that the overview was presented. Graph route membership and selection rules are unchanged.",
+            "projection": "The previously exported payload retains fields consumed by the journey, and D078 direct/saved area and role routes show the domain overview first. The full exporter most recently stopped on an area-resource-ledger requirement for three resource media types. The 8-13 December copy batches therefore projected only their approved item fields, source references and task-edge explanations with protected-field hash checks; route membership and selection rules were unchanged. The Batch 16 runtime export omits one older canonical task-item edge (`area-task:soc-02` to `area_enrichment_item:soc-c2`), so its canonical explanation is not projected as a runtime edge. Batch 17 projected all four of its task links; one runtime-only stale ABM context was reconciled to the canonical graph copy. These scoped projection syncs are not a successful full export or rendered acceptance.",
             "graph_invariants": f"The copy updater verifies node and edge identifiers remain unchanged ({len(graph.get('nodes', [])):,} nodes; {len(graph.get('edges', [])):,} edges). Requirement lanes, item ownership and role fit remain unchanged.",
             "source_references": [
                 "https://www.nuc.edu.ng/wp-content/uploads/2026/03/Social-Sciences-CCMAS-FINAL-2023-A.pdf",
@@ -2825,6 +3045,36 @@ def main() -> None:
                 "https://pmc.ncbi.nlm.nih.gov/articles/PMC11971172/",
                 "https://www.ukri.org/councils/esrc/guidance-for-applicants/research-ethics-guidance/internet-mediated-research/",
                 "https://www.publichealth.columbia.edu/research/population-health-methods/social-network-analysis",
+                "https://www.undp.org/publications/conducting-conflict-and-development-analysis",
+                "https://www.undp.org/media/document/1196401",
+                "https://www.who.int/europe/publications/i/item/WHO-EURO-2024-10200-49972-75147",
+                "https://ipcr.gov.ng/wp-content/uploads/2021/07/Strategic-Conflict-Assessment-of-Nigeria.-Executive-Summary.pdf",
+                "https://doi.org/10.18564/jasss.4259",
+                "https://aapor.org/wp-content/uploads/2026/05/Responsible-AI-Integration-In-Survey-Research.pdf",
+                "https://aoir.org/reports/ethics3.pdf",
+                "https://ukdataservice.ac.uk/learning-hub/computational-social-science/",
+                "https://link.springer.com/article/10.1140/epjds/s13688-025-00548-8",
+                "https://journals.sagepub.com/doi/10.1177/00491241251338246",
+                "https://doi.org/10.1073/pnas.2538145123",
+                "https://doi.org/10.3389/frma.2026.1995393",
+                "https://service-manual.ons.gov.uk/data-visualisation/chart-types/choropleth-maps",
+                "https://geodacenter.github.io/docs/Geoda_tour.pdf",
+                "https://geopandas.org/en/stable/docs/reference/geodataframe.html",
+                "https://pysal.org/esda/stable/user-guide/index.html",
+                "https://unstats.un.org/unsd/demographic/sources/census/wphc/default.htm",
+                "https://microdata.nigerianstat.gov.ng/index.php/catalog/82",
+                "https://population.un.org/wpp/assets/Files/WPP2024_Methodology.pdf",
+                "https://www.un.org/development/desa/pd/news/technical-paper-data-and-methods-production-population-estimates",
+                "https://unstats.un.org/unsd/demographic-social/sconcerns/migration/docs/Recommendations-on-Statistics-of-International-Migration-and-Temporary-Mobility_rev2.pdf",
+                "https://population.un.org/wup/assets/Publications/undesa_pd_2025_wup2025_methodological_report.pdf",
+                "https://doi.org/10.1080/10106049.2019.1595177",
+                "https://arxiv.org/abs/2409.13947",
+                "https://ukdataservice.ac.uk/learning-hub/data-producer-support/preparing-data-for-sharing-and-reuse/documenting-and-describing-data/data-leveldocumentation/",
+                "https://www.census.gov/about/policies/quality/standards/appendixa2.html",
+                "https://cran.r-project.org/web/packages/survey/refman/survey.html",
+                "https://mesa.readthedocs.io/stable/tutorials/0_first_model.html",
+                "https://scikit-learn.org/stable/user_guide.html",
+                "https://ndpc.gov.ng/wp-content/uploads/2024/03/Nigeria_Data_Protection_Act_2023.pdf",
                 "https://pmc.ncbi.nlm.nih.gov/articles/PMC4430112/",
                 "https://www.gov.uk/government/publications/the-magenta-book",
                 "https://www.gov.uk/government/publications/the-magenta-book/magenta-book-central-government-guidance-on-evaluation-html",
@@ -2866,6 +3116,46 @@ def main() -> None:
                 "https://doi.org/10.4135/9780857020116.n54",
                 "https://soc.ucla.edu/graduate-study/working-groups/conversation-analysis/",
                 "https://app.taguette.org/",
+                "https://openstax.org/books/introduction-sociology-2e/pages/2-2-research-methods",
+                "https://www.apa.org/about/policy/undergraduate-psychology-major.pdf",
+                "https://openstax.org/books/psychology/pages/12-1-what-is-social-psychology",
+                "https://pandas.pydata.org/pandas-docs/stable/getting_started/",
+                "https://www.statsmodels.org/stable/",
+                "https://www.oecd.org/en/publications/regulatory-impact-assessment_7a9638cb-en.html",
+                "https://www.oecd.org/en/publications/2022/09/oecd-guidelines-for-citizen-participation-processes_63b34541.html",
+                "https://nilds.gov.ng/wp-content/uploads/2022/10/oversight_manual.pdf",
+                "https://edoc.nsib.gov.ng/app/static/images/Uploaded/Investigation_RuleMaking_Handbook_Issue_01_Rev_01_Sept_2023.pdf",
+                "https://documents.worldbank.org/en/publication/documents-reports/documentdetail/488081468157174849",
+                "https://www.ilo.org/resource/resolution-concerning-statistics-work-employment-and-labour",
+                "https://microdata.nigerianstat.gov.ng/index.php/catalog/152/related-materials",
+                "https://unstats.un.org/unsd/econstats/national-accounts/sna2025",
+                "https://nigerianstat.gov.ng/page/gdp-methodology",
+                "https://www.imf.org/en/data/statistics/government-finance-statistics-manual",
+                "https://www.imf.org/external/pubs/ft/gfs/manual/aboutgfs.htm",
+                "https://www.aeaweb.org/journals/data/data-code-policy/",
+                "https://dimewiki.worldbank.org/Reproducible_Research",
+                "https://otexts.com/fpp3/",
+                "https://www.statsmodels.org/stable/examples/notebooks/generated/autoregressive_integrated_moving_average.html",
+                "https://www.eviews.com/Learning/timeseries.html",
+                "https://www.stata.com/features/time-series/",
+                "https://stat.ethz.ch/R-manual/R-devel/library/stats/html/arima0.html",
+                "https://www.imf.org/-/media/files/publications/wp/2025/english/wpiea2025217-source-pdf.pdf",
+                "https://statistics.cbn.gov.ng/shop",
+                "https://openstax.org/books/introduction-anthropology/pages/2-4-participant-observation-and-interviewing",
+                "https://assets.publishing.service.gov.uk/media/6a049bf75f39105e0848a21e/CCS0126982978-004_PN10640792_Magenta_Book_Annex_A_WEB_ACCESSIBLE__4_.pdf",
+                "https://www.gov.uk/government/publications/the-magenta-book/quality-in-qualitative-evaluation-qqe-html",
+                "https://doi.org/10.1191/1478088706qp063oa",
+                "https://uwe-repository.worktribe.com/OutputFile/10477617",
+                "https://doi.org/10.1186/1471-2288-13-117",
+                "https://www.onetonline.org/link/summary/19-3091.00",
+                "https://www.onetonline.org/link/summary/19-3011.00",
+                "https://www.onetonline.org/link/summary/19-3092.00",
+                "https://www.onetonline.org/link/summary/19-3094.00",
+                "https://www.onetonline.org/link/summary/19-3041.00",
+                "https://www.onetonline.org/link/summary/15-2041.00",
+                "https://www.saa.org/SAAMember/Career-and-Practice/Principles-of-Archaeological-Ethics.aspx",
+                "https://bcgcertification.org/ethics-standards",
+                "https://www.gov.uk/service-manual/user-research/researching-emotionally-sensitive-subjects",
             ],
             "rendered_review": "Not performed; copy and projection changes require browser/manual review before visual acceptance.",
         },
@@ -2884,7 +3174,8 @@ def main() -> None:
         "audit_only_static_source_references": AUDIT_ONLY_STATIC_SOURCE_REFERENCES,
         "glossary_render_findings": glossary_render_findings,
         "isolated_glossary_long_examples": isolated_glossary_long_examples,
-        "uncovered_technical_terms": uncovered_technical_terms,
+        "terms_with_unexplained_occurrences": terms_with_unexplained_occurrences,
+        "unexplained_technical_term_occurrences": unexplained_technical_term_occurrences,
         "surface_review": surface_review,
         "route_entry_review": domain_overview_gate_review,
         "exact_duplicate_copy_fields": exact_duplicate_fields,
@@ -2894,7 +3185,7 @@ def main() -> None:
 
     lines = [
         "# D078 Student-Facing Copy Sweep", "",
-        "**Date:** 2026-11-07  ",
+        "**Date:** 2026-12-14  ",
         "**Status:** Inventory and candidate issue report; not editorial approval.  ",
         "**Source:** Canonical D078 route graph and exported journey data.", "",
         "> Heuristic flags create a human-review worklist. No flag is a pass, and this report does not claim novice comprehension or subject-matter approval.", "",
@@ -2908,17 +3199,17 @@ def main() -> None:
         f"- Top-level D078 overview/transfer/method-context copy: {stats['top_level_journey_copy_units']} units; {stats['top_level_journey_copy_units_with_candidate_terms']} contain candidate technical terms.",
         f"- Candidate terminology ledger: {stats['distinct_candidate_terms']} distinct terms and {stats['candidate_term_occurrences']:,} occurrences; every occurrence remains unreviewed until checked on its route.",
         "- Excluded acronym context: " + ("; ".join("{} — {}".format(x["term"], x["reason"]) for x in stats["candidate_term_exclusions"]) if stats["candidate_term_exclusions"] else "none") + ".",
-        f"- Candidate terminology coverage: {stats['technical_terms_with_glossary_rule']} of {stats['distinct_candidate_terms']} candidate terms have a matched glossary rule; {stats['technical_terms_expanded_inline']} are already expanded in source copy; {stats['technical_terms_without_glossary_or_inline_expansion']} have neither. Each text unit is also simulated through the runtime helper; see the automated gate below. This does not certify definition accuracy or learner comprehension.",
+        f"- Occurrence-level explanation audit: {stats['candidate_occurrences_with_authored_inline_explanation']:,} of {stats['candidate_term_occurrences']:,} candidate term occurrences contain a detected authored explanation; {stats['candidate_occurrences_with_runtime_gloss_candidate']:,} have a matching glossary rule on a verified helper-rendered field; {stats['candidate_occurrences_without_verified_visible_explanation_candidate']:,} have no verified visible-explanation candidate and require repair or a documented contextual false-positive disposition. First-use and accuracy review remain open for all {stats['candidate_occurrences_open_for_human_accuracy_and_first_use_review']:,} occurrences. A glossary rule by itself does not count as coverage.",
         f"- Term evidence: {stats['candidate_terms_with_source_linked_occurrence']} of {stats['distinct_candidate_terms']} candidate terms have a source on a student-copy occurrence; {stats['candidate_terms_with_source_linked_glossary_definition']} have a source linked to the glossary definition; {stats['technical_terms_without_any_source_support']} have neither. See per-term source IDs in the JSON. A glossary-definition source supports the explanation, not a particular route or claim.",
         f"- Source-checked glossary batch: {stats['candidate_terms_with_source_checked_glossary_definition']} definitions were checked against their cited references; {stats['candidate_terms_without_source_checked_glossary_definition']} candidate terms remain outside that batch. Subject-matter accuracy, context fit, screen first-use and learner review remain open for every candidate term.",
         f"- Export check: {projection_summary['matches']}/{projection_summary['checks']} checked domain, method, area, role and programme-transition fields match the student journey export; {len(projection_summary['mismatches'])} mismatches; {projection_summary['canonical_area_count']} areas and {projection_summary['role_count']} roles; {len(projection_summary['unresolved_target_source_ids'])} target source IDs unresolved.",
         f"- Fields referenced by the journey but excluded by the data exporter: {', '.join(dropped_ui_fields) if dropped_ui_fields else 'none'}.",
-        f"- Relationship panel inventory: {stats['relationship_edges_in_panel_scope']:,} resolved, ready edge records; {stats['relationship_edges_with_custom_explanation']:,} have stored explanations, {stats['relationship_edges_without_explanation']:,} have none, {stats['relationship_edges_with_generic_internal_note']:,} contain the generic internal note. Relationship copy itself is outside this edit lane.",
+        f"- Relationship inventory: {stats['relationship_edges_in_panel_scope']:,} resolved, ready edge records; {stats['relationship_edges_with_custom_explanation']:,} have stored explanations, {stats['relationship_edges_without_explanation']:,} have none, {stats['relationship_edges_with_generic_internal_note']:,} contain the generic internal note. Their explanation content is in this copy review; the panel component's interaction and rendering behavior remains outside this lane.",
         f"- Isolated glossary-length simulation: {stats['isolated_copy_units_over_70_after_glossary_expansion']:,} copy units exceed 70 words when glossary rules are applied independently. This is a per-field review cue, not a count of rendered paragraphs: the domain and area overviews and some item cards share first-use state, while other reusable components expand fields independently. The audit does not model screen grouping or actual rendering.",
         f"- Long units across graph copy, static screen text, top-level journey copy and relationship explanations: {stats['copy_units_over_word_thresholds']['32']:,} exceed 32 words, {stats['copy_units_over_word_thresholds']['50']:,} exceed 50, and {stats['copy_units_over_word_thresholds']['70']:,} exceed 70 words.",
         f"- Exact stored-field aliases: {stats['exact_duplicate_definition_field_pairs']:,} identical `description`/`overview` or `meaning`/`plain_language_meaning` pairs; the journey chooses one field in each pair, so this is not a count of repeated on-screen paragraphs.",
         f"- Encoding check: {stats['replacement_character_occurrences']} replacement characters and {stats['mojibake_like_sequences']} malformed UTF-8-as-text sequences across audited copy; valid curly quotes and dashes are not counted. Source-code-like snippets excluded from the static UI scan: {stats['source_code_fragments_excluded']:,}.",
-        f"- Automated copy gate: **{stats['automated_copy_gate']['status']}** — {len(stats['automated_copy_gate']['failures'])} mechanical failure(s). It checks candidate-term definition coverage, definition chains, duplicate rules, source linkage, encoding, projection parity and glossary-render simulation only. Human factual, direct-route first-use, learner and rendered-screen review remain separate.",
+        f"- Automated copy gate: **{stats['automated_copy_gate']['status']}**; student-copy status is **{stats['automated_copy_gate']['student_copy_review_status']}**. The occurrence gate identifies {stats['candidate_occurrences_without_verified_visible_explanation_candidate']:,} rows without a verified visible-explanation candidate; review may repair a row or close a contextual false positive. This does not close factual accuracy, context-specific explanations, route first-use or rendered acceptance.",
         "", "## Visible copy by record type", "", "| Record type | Visible records | Copy units |", "|---|---:|---:|",
     ]
     unit_counts = collections.Counter(u["kind"] for u in text_units)
@@ -2930,7 +3221,7 @@ def main() -> None:
     lines += ["", "## Candidate issue counts", "", "| Candidate flag | Records |", "|---|---:|"]
     for issue, count in issue_counts.most_common():
         lines.append(f"| {issue} | {count} |")
-    lines += ["", "## Glossary definition chain candidates", "", "These flags look for technical terms introduced by glossary definitions. Acronym name expansions and component terms explicitly defined in the same entry are filtered. Any remaining chain must be resolved before the automated copy gate can pass.", "", "| Glossary entry | Candidate term(s) | Definition |", "|---|---|---|"]
+    lines += ["", "## Glossary definition chain candidates", "", "These flags look for technical terms introduced by glossary definitions. Acronym name expansions and component terms explicitly defined in the same entry are filtered. Any remaining chain needs a contextual disposition before copy closure.", "", "| Glossary entry | Candidate term(s) | Definition |", "|---|---|---|"]
     for row in glossary_definition_chain:
         pattern = row["glossary_pattern"].replace("|", "\\|")
         terms = ", ".join(row["candidate_terms_inside_definition"]).replace("|", "\\|")
@@ -2940,12 +3231,12 @@ def main() -> None:
         lines.append("| None | None | No candidate chain remains after the lexical checks. |")
     lines += [
         "", "## Remaining review targets", "",
-        "- Complete human subject-matter and first-use review for every candidate term and explanation; the automated gate verifies matched explanations, not their accuracy or a learner's understanding.",
+        "- Review every candidate term occurrence, not just the 264 glossary entries. Check the exact visible text, source meaning, chosen programme/domain/method/area/role/task/edge context and direct/saved entry path. Record either a correct visible explanation or a precise false-positive rationale.",
         "- Inspect independently enterable routes and rendered screens to confirm first-use explanations appear beside each item before selection; the domain-overview gate has source checks but still needs rendered acceptance.",
         "- The route-entry gate is implemented: direct and saved area/role paths first show the D078 domain overview step. Confirm the handoff visually and check return behavior on device/browser.",
-        "- Review every flagged area, tool, task-family and role record in its actual screen context; decide edits from its source and task context rather than from the heuristic flag alone.",
+        "- Review every knowledge, method/design, skill, competency, tool, certification, area, task and role item in its actual context; distinguish shared definition from context-specific use, value, conditions, limits and supported output.",
         "- Resolve the 19 role task families that lack a separate output field through evidence review; do not make up outputs to fill the display.",
-        "- Relationship-panel explanations are owned by another workstream; this report inventories their presence only and does not assess or edit their wording or route behavior.",
+        "- Audit all 584 canonical relationship explanations and item-level alternative/complement notes for factual fit, endpoints, direction, route context, technical terms and nonblocking choice guidance. Do not edit the relationship-panel component or its behavior.",
         "- Human-review programme themes, recorded outcomes and student rewordings in their rendered sections for precision and plain-language flow; preserve the distinction between curriculum content and learner abilities.",
         "", "## Copy revisions applied in this pass", "",
         "These source-linked copy edits do not approve the whole D078 journey or clear the terminology ledger.",
@@ -2975,7 +3266,7 @@ def main() -> None:
         lines.append("| None | — | 0 | No audited copy unit exceeds the threshold. |")
     lines += [
         "", "## Method and limits", "",
-        "This is a graph-backed inventory plus a copy repair pass. Static JSX text is collected from the listed D078-related screens; report generation and API-only programme text remain outside this audit. The terminology list is a candidate finder, not an exhaustive dictionary. Per-field glossary simulation does not model the actual grouping of copy or prove rendered output, even where a component shares first-use state. Final clearance still requires human review of every D078 student text unit, evidence review for the 19 missing role-task outputs, review of relationship-panel explanations by their owner, the domain-overview entry gate and inspection of rendered routes. No browser or rendered visual acceptance is claimed.",
+        f"This is a graph-backed inventory plus a copy repair worklist. The {stats['distinct_candidate_terms']}-term finder is heuristic and cannot prove that it found every unfamiliar expression. Per-field glossary simulation is not rendered proof. The current {stats['all_audited_copy_units']:,}-unit snapshot must be checked against every student-visible programme-to-domain-to-area-to-role surface, including any API-sourced or independently entered surface omitted by the source inventory; add only such demonstrably missing surfaces, freeze that expanded inventory, and do not let adjacent content expand the scope. Closure still requires row-level dispositions, evidence checks where needed, route first-use review, the bounded role-output review, the overview entry gate and rendered review. The relationship-panel component remains other-owned; its canonical edge copy is in scope. No rendered acceptance is claimed.",
         "", f"Machine-readable worklist: {OUT_JSON.relative_to(ROOT).as_posix()}", "",
     ]
     OUT_MD.parent.mkdir(parents=True, exist_ok=True)

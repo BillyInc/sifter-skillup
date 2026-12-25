@@ -160,16 +160,16 @@ SELECT
     )
 FROM parent
 CROSS JOIN (VALUES
-    ('Microsoft Excel', 'Microsoft', 'free documentation and training', 'official documentation', 'https://support.microsoft.com/en-us/excel', 'Organise and inspect tabular information. Excel is one starting option, not the only way to prepare data.'),
-    ('IBM SPSS Statistics', 'IBM', 'official product information', 'official product information', 'https://www.ibm.com/products/spss-statistics', 'Analyse quantitative evidence through a guided statistical workflow. Use it as one analysis option.'),
-    ('Python', 'Python Software Foundation', 'free getting-started guide', 'official documentation', 'https://www.python.org/about/gettingstarted/', 'Compute, automate and extend analysis when a project needs programming. It is not required for every Social Sciences route.'),
-    ('R', 'R for Data Science', 'free online book', 'open online book', 'https://r4ds.hadley.nz/', 'Analyse and visualise data through a reproducible workflow. R is an alternative to other analysis tools.'),
-    ('SAS', 'SAS', 'free programming course', 'self-paced course', 'https://www.sas.com/sas/training/forms/roles/sas-programming-course.html', 'Carry out statistical programming where the project or workplace uses SAS.'),
-    ('Structured query language SQL', 'SQLBolt', 'free interactive lessons', 'interactive lessons', 'https://sqlbolt.com/', 'Query structured data. SQL complements analysis tools when information is stored in a database.'),
-    ('Microsoft Power BI', 'Microsoft Learn', 'free fundamentals module', 'learning module', 'https://learn.microsoft.com/en-us/training/modules/get-started-with-power-bi/', 'Turn analysed information into visual explanations and dashboards.'),
-    ('Tableau', 'Tableau', 'free training resources', 'training resources', 'https://www.tableau.com/learn/training', 'Create visual explanations of patterns. Tableau is an alternative to other visualisation tools.'),
-    ('ESRI ArcGIS software', 'Esri', 'free public lessons', 'public lessons', 'https://learn.arcgis.com/en/', 'Study how social questions vary by place. Some lessons may require product access.'),
-    ('Microsoft Access', 'Microsoft', 'free documentation and training', 'official documentation', 'https://support.microsoft.com/en-us/access', 'Store and query smaller structured datasets. Access is one database option, not a universal requirement.')
+    ('Microsoft Excel', 'Microsoft', 'free', 'official documentation', 'https://support.microsoft.com/en-us/excel', 'Organise and inspect tabular information. Excel is one starting option, not the only way to prepare data. Access: free documentation and training.'),
+    ('IBM SPSS Statistics', 'IBM', 'dynamic', 'official product information', 'https://www.ibm.com/products/spss-statistics', 'Analyse quantitative evidence through a guided statistical workflow. Use it as one analysis option. Access: official product information.'),
+    ('Python', 'Python Software Foundation', 'free', 'official documentation', 'https://www.python.org/about/gettingstarted/', 'Compute, automate and extend analysis when a project needs programming. It is not required for every Social Sciences route. Access: free getting-started guide.'),
+    ('R', 'R for Data Science', 'free', 'open online book', 'https://r4ds.hadley.nz/', 'Analyse and visualise data through a reproducible workflow. R is an alternative to other analysis tools. Access: free online book.'),
+    ('SAS', 'SAS', 'free', 'self-paced course', 'https://www.sas.com/sas/training/forms/roles/sas-programming-course.html', 'Carry out statistical programming where the project or workplace uses SAS. Access: free programming course.'),
+    ('Structured query language SQL', 'SQLBolt', 'free', 'interactive lessons', 'https://sqlbolt.com/', 'Query structured data. SQL complements analysis tools when information is stored in a database. Access: free interactive lessons.'),
+    ('Microsoft Power BI', 'Microsoft Learn', 'free', 'learning module', 'https://learn.microsoft.com/en-us/training/modules/get-started-with-power-bi/', 'Turn analysed information into visual explanations and dashboards. Access: free fundamentals module.'),
+    ('Tableau', 'Tableau', 'free', 'training resources', 'https://www.tableau.com/learn/training', 'Create visual explanations of patterns. Tableau is an alternative to other visualisation tools. Access: free training resources.'),
+    ('ESRI ArcGIS software', 'Esri', 'free', 'public lessons', 'https://learn.arcgis.com/en/', 'Study how social questions vary by place. Some lessons may require product access. Access: free public lessons.'),
+    ('Microsoft Access', 'Microsoft', 'free', 'official documentation', 'https://support.microsoft.com/en-us/access', 'Store and query smaller structured datasets. Access is one database option, not a universal requirement. Access: free documentation and training.')
 ) AS rows(target_name, provider, access_type, delivery, url, description);
 
 COMMIT;

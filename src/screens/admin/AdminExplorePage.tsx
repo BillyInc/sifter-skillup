@@ -17,6 +17,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { careerData } from "@/lib/careerData";
 import { adminNav, type Nav } from "@/lib/adminNav";
 import { ADMIN_EXPLORE_BASE } from "@/lib/exploreNav";
+import { guidedRouter } from "@/lib/guidedSession";
 import { exploreQueryHref, searchScopeForExplore } from "@/lib/exploreQuery";
 import { resolveSearchHref, toSearchGroups } from "@/lib/searchResults";
 import { SearchResultsGroup } from "@/components/careerIntelligence/SearchComponents";
@@ -84,7 +85,8 @@ export default function AdminExplorePage({
 }) {
   const { colors } = useTheme();
   const { user } = useAuth();
-  const router = useRouter();
+  // Opened while someone is being guided, its links stay in that session.
+  const router = guidedRouter(useRouter());
   const [query, setQuery] = useState(initialQuery);
   const [scope, setScope] = useState<AdminScope>(initialScope);
   const [results, setResults] = useState<DataState<CareerSearchResult>>({ status: "pending", data: null });
@@ -140,7 +142,7 @@ export default function AdminExplorePage({
     [results.data, scope, selectedScope.searchScope],
   );
   const organizationLabel = profile?.organizationName?.trim() || "your organisation";
-  const organizationType = profile?.organizationType ?? "secondary_school";
+  const organizationType = profile?.organizationType;
 
   const openResult = (result: SearchResult) => {
     const href = routeForAdmin(result);
@@ -148,7 +150,10 @@ export default function AdminExplorePage({
   };
 
   const openAdmission = (where: "programme" | "school") => {
-    router.push(`/(admin)/workspace-explore/admission?mode=${where}&admin=1` as never);
+    // The page shows nothing without knowing whom the organisation guides. With
+    // no confirmed organisation it asks, as anonymous guidance does.
+    const context = organizationType ? `admin_type=${encodeURIComponent(organizationType)}` : "guidance_target=self";
+    router.push(`${ADMIN_EXPLORE_BASE}/admission?mode=${where}&admin=1&${context}` as never);
   };
 
   const saveSearch = async () => {
@@ -224,7 +229,7 @@ export default function AdminExplorePage({
             placeholder="Search programmes, universities, domains, areas, roles or tools"
             placeholderTextColor={colors.textRole.placeholder}
             returnKeyType="search"
-            accessibilityLabel="Search the admin catalogue"
+            accessibilityLabel="Search programmes, universities, domains, areas, roles or tools"
             style={[styles.searchInput, { color: colors.textRole.primary }]}
           />
           {query ? <TouchableOpacity onPress={() => setQuery("")} accessibilityRole="button"><Text style={{ color: colors.accentRole.action }}>Clear</Text></TouchableOpacity> : null}
@@ -283,11 +288,11 @@ export default function AdminExplorePage({
 }
 
 function Door({ icon, title, body, onPress, colors }: { icon: keyof typeof Feather.glyphMap; title: string; body: string; onPress: () => void; colors: ReturnType<typeof useTheme>["colors"] }) {
-  return <TouchableOpacity onPress={onPress} activeOpacity={0.82} style={[styles.door, { backgroundColor: colors.surface.raised, borderColor: colors.borderRole.subtle }]}><View style={[styles.iconBox, { backgroundColor: colors.surface.subtle }]}><Feather name={icon} size={18} color={colors.accentRole.action} /></View><Text style={[styles.doorTitle, CompassFonts.bodySemibold, { color: colors.textRole.primary }]}>{title}</Text><Text style={[styles.doorBody, { color: colors.textRole.secondary }]}>{body}</Text><Text style={[styles.link, { color: colors.accentRole.action }]}>Open index →</Text></TouchableOpacity>;
+  return <TouchableOpacity accessibilityRole="button" onPress={onPress} activeOpacity={0.82} style={[styles.door, { backgroundColor: colors.surface.raised, borderColor: colors.borderRole.subtle }]}><View style={[styles.iconBox, { backgroundColor: colors.surface.subtle }]}><Feather name={icon} size={18} color={colors.accentRole.action} /></View><Text style={[styles.doorTitle, CompassFonts.bodySemibold, { color: colors.textRole.primary }]}>{title}</Text><Text style={[styles.doorBody, { color: colors.textRole.secondary }]}>{body}</Text><Text style={[styles.link, { color: colors.accentRole.action }]}>Open index →</Text></TouchableOpacity>;
 }
 
 function QuickLink({ icon, title, body, onPress, colors }: { icon: keyof typeof Feather.glyphMap; title: string; body: string; onPress: () => void; colors: ReturnType<typeof useTheme>["colors"] }) {
-  return <TouchableOpacity onPress={onPress} activeOpacity={0.82} style={[styles.quick, { borderColor: colors.borderRole.subtle }]}><Feather name={icon} size={18} color={colors.accentRole.action} /><View style={{ flex: 1 }}><Text style={[styles.doorTitle, CompassFonts.bodySemibold, { color: colors.textRole.primary }]}>{title}</Text><Text style={[styles.doorBody, { color: colors.textRole.secondary }]}>{body}</Text></View></TouchableOpacity>;
+  return <TouchableOpacity accessibilityRole="button" onPress={onPress} activeOpacity={0.82} style={[styles.quick, { borderColor: colors.borderRole.subtle }]}><Feather name={icon} size={18} color={colors.accentRole.action} /><View style={{ flex: 1 }}><Text style={[styles.doorTitle, CompassFonts.bodySemibold, { color: colors.textRole.primary }]}>{title}</Text><Text style={[styles.doorBody, { color: colors.textRole.secondary }]}>{body}</Text></View></TouchableOpacity>;
 }
 
 const styles = StyleSheet.create({

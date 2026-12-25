@@ -12,7 +12,7 @@
  * and routes to the consent-gated /(admin)/students page, which adminData
  * returns as `locked` (never coming_soon). Chrome uses theme tokens only.
  */
-import React, { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import React, { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   View,
   Text,
@@ -36,21 +36,62 @@ import {
   CompassFonts,
   Shadow,
 } from "@/theme";
-import { adminNav, getAdminNavGroups } from "@/lib/adminNav";
+import {
+  ADMIN_NAV_LABELS,
+  activeAdminNavKey,
+  adminNav,
+  getAdminNavGroups,
+  type AdminNavGroup,
+  type AdminNavItem,
+} from "@/lib/adminNav";
 import { getEducatorProfile } from "@/lib/educatorProfile";
+import { AdminOrganizationContext } from "@/hooks/useAdminOrganization";
+import { useGuidancePathNames } from "@/lib/guidancePathNames";
+import { isFocusedGuidanceHref } from "@/lib/guidanceRouteContext";
+import { guidedSessionOf, openGuidedSessions, setGuidedSession } from "@/lib/guidedSession";
 import { useAuth } from "@/hooks/useAuth";
+import { useVisibleStudentName } from "@/hooks/useVisibleStudentName";
 import { useEscapeToClose } from "@/hooks/useEscapeToClose";
-import { ADMIN_EXPLORE_SEGMENT } from "@/lib/exploreNav";
 import {
   adminAudienceForProfile,
   adminAudienceLabel,
+  isAdminHomePath,
   type AdminAudience,
 } from "@/lib/adminAudience";
 import type { EducatorProfile } from "../../types/institution";
-import { clearAdminResume, saveAdminResume } from "@/lib/adminResume";
+import { saveAdminResume } from "@/lib/adminResume";
+import { AdminWebNav } from "./AdminWebNav";
+import "@/styles/sharedWebStyles";
 
 const SIDEBAR_WIDTH = 232;
 const WIDE_BREAKPOINT = 900;
+
+/**
+ * The web admin shell swaps the sidebar for a drawer at this width. It mirrors
+ * the stylesheet's `@media (max-width: 900px)` exactly, so the drawer is
+ * mounted only while the sidebar is hidden. Without matchMedia (tests, SSR) the
+ * viewport counts as narrow, which is the previous behaviour.
+ */
+const NARROW_QUERY = "(max-width: 900px)";
+export function useNarrowViewport(): boolean {
+  const supported = () => typeof window !== "undefined" && typeof window.matchMedia === "function";
+  const [narrow, setNarrow] = useState(() => (supported() ? window.matchMedia(NARROW_QUERY).matches : true));
+  useEffect(() => {
+    if (!supported()) return undefined;
+    const query = window.matchMedia(NARROW_QUERY);
+    const update = () => setNarrow(query.matches);
+    update();
+    // Safari before 14 and some embedded webviews only have the legacy
+    // addListener/removeListener pair.
+    if (typeof query.addEventListener === "function") {
+      query.addEventListener("change", update);
+      return () => query.removeEventListener("change", update);
+    }
+    query.addListener?.(update);
+    return () => query.removeListener?.(update);
+  }, []);
+  return narrow;
+}
 
 function adminResumeLabel(path: string) {
   if (path.includes("/students/")) return "Student guidance";
@@ -59,6 +100,7 @@ function adminResumeLabel(path: string) {
   if (path.includes("/workspace-explore/admission")) return "Admission guidance";
   if (path.includes("/workspace-explore")) return "Explore programmes and domains";
   if (path.includes("/verify")) return "Verification";
+  if (path.includes("/class-subjects")) return "Class subjects";
   if (path.includes("/skills-gap")) return "Programme skills review";
   if (path.includes("/reports")) return "Reports";
   if (path.includes("/guidance")) return "Guidance workspace";
@@ -70,38 +112,42 @@ function adminResumeLabel(path: string) {
 // an unrelated type alias here.
 type Nav = Parameters<(typeof adminNav)["dashboard"]>[0];
 
-interface AdminNavItem {
-  key: string;
-  label: string;
-  icon: string;
-  go: (nav: Nav) => void;
-  /** Matches the trailing path segment to mark the row active. */
-  match: string;
-  /** Privacy-locked (consent-gated) — rendered with a lock glyph. */
-  locked?: boolean;
+/**
+ * The page "Exit guidance" returns to, or null for the audience's Home. Only
+ * the two pages that start a session count. `/admin/…` is what older addresses
+ * carry; the exported website has no such path.
+ */
+function guidanceExitHref(entry?: string): string | null {
+  const page = entry?.match(/^\/(?:\(admin\)|admin)\/(guidance-start|session)$/)?.[1];
+  return page ? `/(admin)/${page}` : null;
 }
+
+/** Staff without a seat: the pages that need no organisation. */
+const STAFF_ROWS = ["organisation-reviews", "learning-interest", "market-intelligence", "explore", "feedback", "account-settings"];
 
 /**
  * The sidebar is built by getAdminNavGroups() in src/lib/adminNav.ts — the
- * single source of truth for admin navigation.
- *
- * This file previously carried its OWN inline copy of the whole nav tree and
- * never called getAdminNavGroups, so that exported function was dead code and
- * the two definitions had already drifted apart (different group titles,
- * different membership). Editing adminNav.ts had no effect on what users
- * actually saw. One definition now, shaped by audience there.
+ * single source of truth for admin navigation: groups (Home / Manage /
+ * Intelligence / Explore / Settings), their order, and which rows an audience
+ * sees. Nothing here adds or reorders rows. Without a confirmed organisation
+ * only the rows that are the same for every type are kept.
  */
-function navGroupsFor(
-  audience: AdminAudience,
+const TYPE_FREE_ROWS = ["learning-interest", "market-intelligence", "explore", "profile", "verify", "feedback"];
+export function navGroupsFor(
   profile: EducatorProfile | null,
   isInternalStaff: boolean,
-): { title: string; items: AdminNavItem[] }[] {
-  return getAdminNavGroups({
+): AdminNavGroup[] {
+  const groups = getAdminNavGroups({
     organizationType: profile?.organizationType,
     providerSessionOnly: profile?.providerSessionOnly,
     role: profile?.role,
     isInternalStaff,
-  }) as { title: string; items: AdminNavItem[] }[];
+  });
+  if (profile) return groups;
+  const rows = isInternalStaff ? STAFF_ROWS : TYPE_FREE_ROWS;
+  return groups
+    .map((group) => ({ ...group, items: group.items.filter((item) => rows.includes(item.key)) }))
+    .filter((group) => group.items.length > 0);
 }
 
 export interface AdminShellProps {
@@ -111,6 +157,12 @@ export interface AdminShellProps {
   eyebrow?: string;
   /** Optional actions rendered in the top bar (e.g. export buttons). */
   actions?: ReactNode;
+  /**
+   * The children are a navigator (Knowledge library), not a page. On the Expo
+   * web export a navigator fills its parent instead of growing with its
+   * content, so the content region needs a height; see public/index.html.
+   */
+  nestedStack?: boolean;
   children: ReactNode;
 }
 
@@ -118,6 +170,7 @@ export function AdminShell({
   title = "Administrator",
   eyebrow,
   actions,
+  nestedStack = false,
   children,
 }: AdminShellProps) {
   const { colors } = useTheme();
@@ -125,43 +178,19 @@ export function AdminShell({
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useGlobalSearchParams<Record<string, string | string[]>>();
-  const { user, signOut, deleteAccount } = useAuth();
-  const [profile, setProfile] = useState<EducatorProfile | null>(null);
-  const [accountAction, setAccountAction] = useState<"sign-out" | "delete" | null>(null);
+  const { user, signOut } = useAuth();
+  const [profile, setProfile] = useState<EducatorProfile | null>(useContext(AdminOrganizationContext));
+  const [signOutOpen, setSignOutOpen] = useState(false);
   const [actionBusy, setActionBusy] = useState(false);
   const [adminSearch, setAdminSearch] = useState("");
 
   const wide = Platform.OS === "web" && width >= WIDE_BREAKPOINT;
   const [drawerOpen, setDrawerOpen] = useState(false);
   const audience = adminAudienceForProfile(profile);
-  const navGroups = navGroupsFor(audience, profile, user?.is_internal_staff === true);
-  // Universities land on the dashboard; advisory organisations land on
-  // Explore (adminHomeForProfile). This drives whether the Back button shows.
-  //
-  // Key and URL segment are tracked separately because they stopped being the
-  // same string: the admin Explore stack lives at /workspace-explore (the plain
-  // /explore path collides with the student stack) while its nav key is still
-  // "explore". One `homeMatch` compared against both would always be wrong for
-  // one of them.
-  const homeKey = audience === "university" ? "dashboard" : "explore";
-  const homeSegment =
-    audience === "university" ? "dashboard" : ADMIN_EXPLORE_SEGMENT;
+  const navGroups = navGroupsFor(profile, user?.is_internal_staff === true);
+  // Back visibility is decided by isAdminHomePath so it can tell a home page
+  // from a child page; the current nav row by activeAdminNavKey.
   const readParam = (value: string | string[] | undefined) => Array.isArray(value) ? value[0] : value;
-  const focusedGuidance = readParam(searchParams?.guided) === "1"
-    || readParam(searchParams?.focus) === "guidance"
-    || readParam(searchParams?.journey) === "guided_subject_discovery"
-    || readParam(searchParams?.journey_mode) === "guided_subject_discovery";
-  const guidancePathLabel = [
-    readParam(searchParams?.programme_id) ? `Programme ID: ${readParam(searchParams?.programme_id)}` : null,
-    readParam(searchParams?.jamb_programme_id) ? `JAMB programme ID: ${readParam(searchParams?.jamb_programme_id)}` : null,
-    readParam(searchParams?.school_id) ? `University context ID: ${readParam(searchParams?.school_id)}` : null,
-    readParam(searchParams?.domain_id) ? `Domain ID: ${readParam(searchParams?.domain_id)}` : null,
-    readParam(searchParams?.subgroup_id) ? `Subgroup ID: ${readParam(searchParams?.subgroup_id)}` : null,
-    (readParam(searchParams?.role_id) || readParam(searchParams?.role_key))
-      ? `Role ID: ${readParam(searchParams?.role_id) || readParam(searchParams?.role_key)}`
-      : null,
-  ].filter(Boolean).join(" → ");
-  const guidanceEntry = readParam(searchParams?.guidance_entry);
   const resumeQuery = useMemo(
     () => Object.entries(searchParams ?? {})
       .flatMap(([key, value]) => (Array.isArray(value) ? value.map((item) => [key, item] as const) : [[key, value] as const]))
@@ -170,6 +199,35 @@ export function AdminShell({
       .join("&"),
     [searchParams],
   );
+  const focusedGuidance = isFocusedGuidanceHref(`?${resumeQuery}`);
+  const guidancePathLabel = useGuidancePathNames({
+    programmeId: readParam(searchParams?.programme_id),
+    jambProgrammeId: readParam(searchParams?.jamb_programme_id),
+    schoolId: readParam(searchParams?.school_id),
+    domainId: readParam(searchParams?.domain_id),
+    subgroupId: readParam(searchParams?.subgroup_id),
+    roleId: readParam(searchParams?.role_id) || readParam(searchParams?.role_key),
+  }, focusedGuidance);
+  const guidanceStudentId = readParam(searchParams?.guidance_student_id);
+  const guidanceStudentName = useVisibleStudentName(focusedGuidance ? guidanceStudentId : null, user?.id);
+  const session = useMemo(
+    () => guidedSessionOf(focusedGuidance, searchParams ?? {}, profile?.organizationType),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `resumeQuery` is what the address says
+    [focusedGuidance, resumeQuery, profile?.organizationType],
+  );
+  // Before the effects of the page inside, which may save.
+  useLayoutEffect(() => openGuidedSessions(), []);
+  useLayoutEffect(() => setGuidedSession(session), [session]);
+  // The stack inside opens after the organisation is known. Until then the router
+  // knows only the first part of the address and shortens what the browser has,
+  // so the next reload would lose the page and whom it is for. Say it in full again.
+  useEffect(() => {
+    if (!nestedStack) return;
+    const timer = setTimeout(() => router.setParams({}), 0);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, when the shell opens
+  }, []);
+  const guidanceExit = guidanceExitHref(readParam(searchParams?.guidance_entry));
 
   useEffect(() => {
     if (!user?.id || !pathname) return;
@@ -192,30 +250,19 @@ export function AdminShell({
     };
   }, [user?.id]);
 
-  // Match against EVERY path segment, not just the last one. Explore is a
-  // nested stack now (/explore/domain/D001), so the last segment is often an
-  // id — keying on it alone left the whole stack with no highlighted nav row
-  // and, worse, made isHome true on a detail screen, hiding the Back button.
-  const segments = (pathname ?? "").split("/").filter(Boolean);
-  const lastSegment = segments[segments.length - 1] ?? "";
-  const activeKey = (() => {
-    for (const group of navGroups) {
-      for (const item of group.items) {
-        if (segments.includes(item.match)) return item.key;
-      }
-    }
-    return homeKey;
-  })();
-  // Home means the home route ITSELF, not anything pushed on top of it.
-  const isHome = activeKey === homeKey && (
-    lastSegment === homeSegment
-    // Keep old Vite/admin bookmarks usable while the canonical segment is
-    // /workspace-explore.
-    || (homeSegment === ADMIN_EXPLORE_SEGMENT && lastSegment === "explore")
-  );
+  // The current row comes from the path, not the last segment alone: Explore
+  // is a nested stack (/explore/domain/D001) and a student's guidance page ends
+  // in /guidance. A page that is no row's destination (a child step such as the
+  // expert dossier) marks no row current rather than a wrong one.
+  const activeKey = activeAdminNavKey(navGroups, pathname, { mode: readParam(searchParams?.mode) });
+  // Home means the audience's home route ITSELF, not anything pushed on top of
+  // it (and not Explore, which advisory audiences open from Guidance).
+  // A focused-guidance session on the home path (?guided=1) still needs its
+  // "Exit guidance" button: the sidebar is collapsed there.
+  const isHome = !focusedGuidance && isAdminHomePath(pathname, audience);
   const goBack = () => {
-    if (focusedGuidance && guidanceEntry?.startsWith("/")) {
-      router.replace(guidanceEntry as never);
+    if (focusedGuidance && guidanceExit) {
+      router.replace(guidanceExit as never);
       return;
     }
     if (focusedGuidance) {
@@ -241,29 +288,15 @@ export function AdminShell({
     adminNav.explore(router as Nav, query);
   };
 
-  const completeSignOut = async () => {
-    await signOut();
-    router.replace("/(auth)/sign-in" as never);
-  };
-
-  const completeDelete = async () => {
-    try {
-      await deleteAccount();
-    } finally {
-      await clearAdminResume(user?.id);
-      router.replace("/(auth)/sign-in" as never);
-    }
-  };
-
-  const confirmAccountAction = (action: "sign-out" | "delete") => setAccountAction(action);
-
-  const runAccountAction = async () => {
-    if (!accountAction || actionBusy) return;
+  // Sign out is the only account action in the shell. Account deletion lives on
+  // Profile + team (DeleteAccountSection), away from the primary navigation.
+  const runSignOut = async () => {
+    if (!signOutOpen || actionBusy) return;
     setActionBusy(true);
     try {
-      if (accountAction === "delete") await completeDelete();
-      else await completeSignOut();
-      setAccountAction(null);
+      await signOut();
+      router.replace("/(auth)/sign-in" as never);
+      setSignOutOpen(false);
     } finally {
       setActionBusy(false);
     }
@@ -273,12 +306,12 @@ export function AdminShell({
     <NavList
       activeKey={activeKey}
       audience={audience}
+      known={profile !== null}
       groups={navGroups}
       onNavigate={navigate}
       onClose={() => setDrawerOpen(false)}
       showClose={!wide}
-      onSignOut={() => confirmAccountAction("sign-out")}
-      onDeleteAccount={() => confirmAccountAction("delete")}
+      onSignOut={() => setSignOutOpen(true)}
     />
   );
 
@@ -293,6 +326,7 @@ export function AdminShell({
         title={title}
         eyebrow={eyebrow}
         actions={actions}
+        nestedStack={nestedStack}
         children={children}
         audience={audience}
         profile={profile}
@@ -300,18 +334,22 @@ export function AdminShell({
         activeKey={activeKey}
         focusedGuidance={focusedGuidance}
         guidancePathLabel={guidancePathLabel}
+        guidanceStudentName={guidanceStudentName}
         isHome={isHome}
         drawerOpen={drawerOpen}
         onDrawerOpen={() => setDrawerOpen(true)}
         onDrawerClose={() => setDrawerOpen(false)}
         onNavigate={navigate}
         onBack={goBack}
-        onSignOut={() => confirmAccountAction("sign-out")}
-        onDeleteAccount={() => confirmAccountAction("delete")}
-        accountAction={accountAction}
+        onSignOut={() => {
+          // One overlay at a time: the dialog replaces the phone drawer.
+          setDrawerOpen(false);
+          setSignOutOpen(true);
+        }}
+        signOutOpen={signOutOpen}
         actionBusy={actionBusy}
-        onCancelAction={() => setAccountAction(null)}
-        onRunAction={() => void runAccountAction()}
+        onCancelAction={() => setSignOutOpen(false)}
+        onRunAction={() => void runSignOut()}
         adminSearch={adminSearch}
         onAdminSearchChange={setAdminSearch}
         onAdminSearchSubmit={submitAdminSearch}
@@ -342,7 +380,7 @@ export function AdminShell({
             { backgroundColor: colors.surface.raised, borderBottomColor: colors.borderRole.subtle },
           ]}
         >
-          {!wide && !focusedGuidance ? (
+          {!wide ? (
             <TouchableOpacity
               onPress={() => setDrawerOpen(true)}
               hitSlop={10}
@@ -392,10 +430,10 @@ export function AdminShell({
               value={adminSearch}
               onChangeText={setAdminSearch}
               onSubmitEditing={submitAdminSearch}
-              placeholder="Search the admin catalogue…"
+              placeholder="Search programmes, universities, domains, roles or tools…"
               placeholderTextColor={colors.textRole.placeholder}
               returnKeyType="search"
-              accessibilityLabel="Search the admin catalogue"
+              accessibilityLabel="Search the Explore catalogue"
               style={[styles.adminSearchInput, { color: colors.textRole.primary, borderColor: colors.borderRole.subtle }]}
             />
             <TouchableOpacity onPress={submitAdminSearch} accessibilityRole="button" style={[styles.adminSearchButton, { backgroundColor: colors.accentRole.action }]}>
@@ -410,7 +448,8 @@ export function AdminShell({
             stream={readParam(searchParams?.stream)}
             journey={readParam(searchParams?.journey_mode) || readParam(searchParams?.journey)}
             pathLabel={guidancePathLabel}
-            studentTarget={readParam(searchParams?.guidance_student_id) ? "student" : "anonymous"}
+            studentTarget={guidanceStudentId ? "student" : "anonymous"}
+            studentName={guidanceStudentName}
           />
         ) : null}
         <View style={{ flex: 1 }}>{children}</View>
@@ -420,23 +459,21 @@ export function AdminShell({
       {!wide && drawerOpen ? (
         <Drawer onClose={() => setDrawerOpen(false)}>{Nav}</Drawer>
       ) : null}
-      <Modal visible={accountAction !== null} transparent animationType="fade" onRequestClose={() => setAccountAction(null)}>
+      <Modal visible={signOutOpen} transparent animationType="fade" onRequestClose={() => setSignOutOpen(false)}>
         <View style={styles.modalOverlay}>
           <View style={[styles.modalCard, { backgroundColor: colors.surface.raised, borderColor: colors.borderRole.subtle }]}>
             <Text style={[styles.modalTitle, CompassFonts.displayBold, { color: colors.textRole.primary }]}>
-              {accountAction === "delete" ? "Delete this account?" : "Sign out?"}
+              Sign out?
             </Text>
             <Text style={[styles.modalBody, CompassFonts.body, { color: colors.textRole.secondary }]}>
-              {accountAction === "delete"
-                ? "Your account will be marked for deletion. A 24-hour recovery cooldown starts immediately, so another account cannot be created from this device until it ends."
-                : "You will need to sign in again to continue."}
+              You will need to sign in again to continue.
             </Text>
             <View style={styles.modalActions}>
-              <TouchableOpacity onPress={() => setAccountAction(null)} disabled={actionBusy} style={[styles.modalButton, { borderColor: colors.borderRole.subtle }]}>
+              <TouchableOpacity onPress={() => setSignOutOpen(false)} disabled={actionBusy} style={[styles.modalButton, { borderColor: colors.borderRole.subtle }]}>
                 <Text style={[styles.modalButtonText, { color: colors.textRole.primary }]}>Cancel</Text>
               </TouchableOpacity>
-              <TouchableOpacity onPress={runAccountAction} disabled={actionBusy} style={[styles.modalButton, { backgroundColor: colors.accentRole.danger, borderColor: colors.accentRole.danger, opacity: actionBusy ? 0.6 : 1 }]}>
-                <Text style={[styles.modalButtonText, { color: "#fff" }]}>{accountAction === "delete" ? "Delete account" : "Sign out"}</Text>
+              <TouchableOpacity onPress={runSignOut} disabled={actionBusy} style={[styles.modalButton, { backgroundColor: colors.accentRole.danger, borderColor: colors.accentRole.danger, opacity: actionBusy ? 0.6 : 1 }]}>
+                <Text style={[styles.modalButtonText, { color: "#fff" }]}>Sign out</Text>
               </TouchableOpacity>
             </View>
           </View>
@@ -446,10 +483,11 @@ export function AdminShell({
   );
 }
 
-function WebAdminShell({
+export function WebAdminShell({
   title,
   eyebrow,
   actions,
+  nestedStack,
   children,
   audience,
   profile,
@@ -457,6 +495,7 @@ function WebAdminShell({
   activeKey,
   focusedGuidance,
   guidancePathLabel,
+  guidanceStudentName = "",
   isHome,
   drawerOpen,
   onDrawerOpen,
@@ -464,8 +503,7 @@ function WebAdminShell({
   onNavigate,
   onBack,
   onSignOut,
-  onDeleteAccount,
-  accountAction,
+  signOutOpen,
   actionBusy,
   onCancelAction,
   onRunAction,
@@ -476,13 +514,16 @@ function WebAdminShell({
   title: string;
   eyebrow?: string;
   actions?: ReactNode;
+  nestedStack?: boolean;
   children: ReactNode;
   audience: AdminAudience;
   profile: EducatorProfile | null;
-  groups: { title: string; items: AdminNavItem[] }[];
-  activeKey: string;
+  groups: AdminNavGroup[];
+  activeKey: string | null;
   focusedGuidance: boolean;
   guidancePathLabel: string;
+  /** The student being guided, when this admin may see them. */
+  guidanceStudentName?: string;
   isHome: boolean;
   drawerOpen: boolean;
   onDrawerOpen: () => void;
@@ -490,8 +531,7 @@ function WebAdminShell({
   onNavigate: (item: AdminNavItem) => void;
   onBack: () => void;
   onSignOut: () => void;
-  onDeleteAccount: () => void;
-  accountAction: "sign-out" | "delete" | null;
+  signOutOpen: boolean;
   actionBusy: boolean;
   onCancelAction: () => void;
   onRunAction: () => void;
@@ -499,16 +539,85 @@ function WebAdminShell({
   onAdminSearchChange: (value: string) => void;
   onAdminSearchSubmit: () => void;
 }) {
-  const workspaceName = profile?.organizationName || adminAudienceLabel(audience);
+  const workspaceName = profile ? profile.organizationName || adminAudienceLabel(audience) : "Administrator";
   const drawerRef = useRef<HTMLElement | null>(null);
-  const drawerActive = drawerOpen && !focusedGuidance;
+  // A ref, not getElementById: the Expo web stack keeps earlier screens mounted
+  // but hidden, so several shells (and several #main-content) can be in the DOM.
+  const mainRef = useRef<HTMLElement | null>(null);
+  const narrow = useNarrowViewport();
+  // Focused guidance has no sidebar at any width, so its menu is the drawer.
+  const usesDrawer = narrow || focusedGuidance;
+  const drawerActive = drawerOpen && usesDrawer;
+  // The drawer state survives a resize. Widening past the breakpoint shows the
+  // sidebar, so close the drawer: only one navigation landmark is ever exposed.
+  useEffect(() => {
+    if (drawerOpen && !usesDrawer) onDrawerClose();
+  }, [drawerOpen, usesDrawer, onDrawerClose]);
+  // When the drawer unmounts because the viewport widened, the control that
+  // opened it (the menu button) is hidden and cannot take focus back, so focus
+  // would be lost to <body>. Land on the main content region instead.
+  const drawerWasActive = useRef(false);
+  useEffect(() => {
+    if (drawerWasActive.current && !drawerActive && !usesDrawer) {
+      mainRef.current?.focus();
+    }
+    drawerWasActive.current = drawerActive;
+  }, [drawerActive, usesDrawer]);
+  // The page's heading is the document title, so a tab, history entry or screen
+  // reader announcement names the page the same way the nav row and h1 do. A
+  // page that renders its own h1 inside the content region makes the title more
+  // specific, but only for the Knowledge library, whose child pages (domain,
+  // programme, role) share one shell and would otherwise all carry the same
+  // title. Every other page keeps its nav label as the title.
+  const heading = focusedGuidance ? "Guidance workspace" : title;
+  const [childHeading, setChildHeading] = useState<string | null>(null);
+  useEffect(() => {
+    const main = mainRef.current;
+    if (!main || focusedGuidance || heading !== ADMIN_NAV_LABELS.knowledgeLibrary) {
+      setChildHeading(null);
+      return undefined;
+    }
+    const read = () => setChildHeading(main.querySelector("h1")?.textContent?.trim() || null);
+    read();
+    if (typeof MutationObserver !== "function") return undefined;
+    const observer = new MutationObserver(read);
+    // Cost: the callback is one querySelector and setState bails out when the
+    // text is unchanged. childList+subtree is needed because the h1 can appear
+    // anywhere below the region; characterData is needed because React updates
+    // an h1's text in place (no node added or removed). No attribute watching.
+    observer.observe(main, { childList: true, subtree: true, characterData: true });
+    return () => observer.disconnect();
+  }, [focusedGuidance, heading]);
+  // Gated on the page here as well as in the effect: childHeading is state, so
+  // on the render that navigates away from the Knowledge library it still holds
+  // the old value until the effect clears it, and would give a stale title.
+  const documentTitle =
+    heading === ADMIN_NAV_LABELS.knowledgeLibrary && childHeading && childHeading !== heading
+      ? `${childHeading} | ${heading}`
+      : heading;
+  useEffect(() => {
+    const previous = document.title;
+    document.title = `${documentTitle} | Sifter LevelUp`;
+    return () => {
+      document.title = previous;
+    };
+  }, [documentTitle]);
   // Escape closes the mobile drawer, Tab stays inside it, and focus returns to
   // the menu button that opened it.
   useEscapeToClose(drawerActive, onDrawerClose, () => drawerRef.current);
   useEffect(() => {
     if (drawerActive) drawerRef.current?.focus();
   }, [drawerActive]);
-  const nav = (
+  // The sign-out dialog takes focus, keeps Tab inside, closes on Escape and
+  // returns focus to whatever opened it.
+  const dialogRef = useRef<HTMLElement | null>(null);
+  useEscapeToClose(signOutOpen, () => { if (!actionBusy) onCancelAction(); }, () => dialogRef.current);
+  useEffect(() => {
+    if (signOutOpen) dialogRef.current?.focus();
+  }, [signOutOpen]);
+  // The sidebar and the drawer both render this tree, so each instance gets its
+  // own id prefix: the group labels are referenced by aria-labelledby.
+  const renderNav = (idPrefix: string) => (
     <div className="web-admin-nav-inner">
       <div className="web-admin-brand">
         <Image
@@ -519,33 +628,21 @@ function WebAdminShell({
           style={{ width: 214, height: 56, flexShrink: 0 }}
         />
         <span className="web-admin-brand-context"><small>{workspaceName}</small></span>
-        {drawerOpen ? <button className="web-admin-close" onClick={onDrawerClose} aria-label="Close navigation">×</button> : null}
+        {idPrefix === "drawer" ? <button className="web-admin-close" onClick={onDrawerClose} aria-label="Close navigation">×</button> : null}
       </div>
-      <nav className="web-admin-nav" aria-label="Administrator navigation">
-        {groups.map((group) => (
-          <section key={group.title} className="web-admin-nav-group">
-            <p>{group.title}</p>
-            {group.items.map((item) => (
-              <button key={item.key} className={item.key === activeKey ? "active" : ""} onClick={() => onNavigate(item)}>
-                <span aria-hidden="true" className="web-admin-nav-icon"><GlyphIcon glyph={item.icon} size={16} color="currentColor" /></span><span>{item.label}</span>{item.locked ? <small>Locked</small> : null}
-              </button>
-            ))}
-          </section>
-        ))}
-      </nav>
-      {audience === "school" ? <p className="web-admin-privacy-note">Student data stays private. Individual access requires verified consent.</p> : null}
+      <AdminWebNav groups={groups} activeKey={activeKey} idPrefix={idPrefix} onNavigate={onNavigate} label={idPrefix === "drawer" ? "Administrator navigation menu" : "Administrator navigation"} />
+      {profile && audience === "school" ? <p className="web-admin-privacy-note">Student data stays private. Individual access requires verified consent.</p> : null}
       <div className="web-admin-account">
         <button onClick={onSignOut}>Sign out</button>
-        <button className="danger" onClick={onDeleteAccount}>Delete account</button>
       </div>
     </div>
   );
 
   return (
-    <div className={`web-admin-shell${focusedGuidance ? " is-focused" : ""}`}>
-      {!focusedGuidance ? <a className="skip-link" href="#main-content" onClick={(event) => { event.preventDefault(); const target = document.getElementById("main-content"); target?.focus(); target?.scrollIntoView?.(); }}>Skip to content</a> : null}
-      {!focusedGuidance ? <aside className="web-admin-sidebar">{nav}</aside> : null}
-      {drawerOpen && !focusedGuidance ? <div className="web-admin-drawer-layer"><button className="web-admin-drawer-backdrop" onClick={onDrawerClose} aria-label="Close navigation" /><aside className="web-admin-drawer" ref={drawerRef} tabIndex={-1} aria-label="Administrator navigation drawer">{nav}</aside></div> : null}
+    <div className={`web-admin-shell${focusedGuidance ? " is-focused" : ""}`} data-nested-stack={nestedStack ? "" : undefined}>
+      {!focusedGuidance ? <a className="skip-link" href="#main-content" onClick={(event) => { event.preventDefault(); mainRef.current?.focus(); mainRef.current?.scrollIntoView?.(); }}>Skip to content</a> : null}
+      {!focusedGuidance ? <aside className="web-admin-sidebar" aria-label="Administrator sidebar">{renderNav("sidebar")}</aside> : null}
+      {drawerActive ? <div className="web-admin-drawer-layer"><button className="web-admin-drawer-backdrop" onClick={onDrawerClose} aria-label="Close navigation" /><aside className="web-admin-drawer" ref={drawerRef} tabIndex={-1} aria-label="Administrator navigation drawer">{renderNav("drawer")}</aside></div> : null}
       <section className="web-admin-main">
         <header className="web-admin-header">
           <button className="web-admin-menu" onClick={onDrawerOpen} aria-label="Open navigation"><GlyphIcon glyph="☰" size={20} color="currentColor" /></button>
@@ -553,30 +650,30 @@ function WebAdminShell({
           <div className="web-admin-heading">
             {focusedGuidance ? <><span className="web-admin-guidance-brand-full"><Image source={{ uri: "/brand/levelup-lockup-light.png" }} accessibilityLabel="LevelUp" accessible resizeMode="contain" style={{ width: 132, height: 35, flexShrink: 0 }} /></span><span className="web-admin-guidance-brand-compact"><Image source={{ uri: "/brand/levelup-icon-light.png" }} accessibilityLabel="LevelUp icon" accessible resizeMode="contain" style={{ width: 34, height: 34, flexShrink: 0 }} /></span></> : null}
             {eyebrow ? <span>{eyebrow}</span> : null}
-            <h1>{focusedGuidance ? "Guidance workspace" : title}</h1>
+            <h1>{heading}</h1>
           </div>
           {!focusedGuidance ? (
             <form className="web-admin-global-search" onSubmit={(event) => { event.preventDefault(); onAdminSearchSubmit(); }}>
               <input
                 value={adminSearch}
                 onChange={(event) => onAdminSearchChange(event.target.value)}
-                placeholder="Search the admin catalogue…"
-                aria-label="Search the admin catalogue"
+                placeholder="Search programmes, universities, domains, roles or tools…"
+                aria-label="Search the Explore catalogue"
               />
               <button type="submit">Search</button>
             </form>
           ) : null}
           {actions ? <div className="web-admin-actions">{actions}</div> : null}
         </header>
-        {focusedGuidance ? <div className="web-admin-context" role="status"><strong>Focused guidance workspace</strong><span>{guidancePathLabel ? `Route context: ${guidancePathLabel}. ` : ""}Navigation is collapsed while you work. Your target and resume context remain attached to this route.</span></div> : null}
-        <main className="web-admin-content" id="main-content" tabIndex={-1}>{children}</main>
+        {focusedGuidance ? <div className="web-admin-context" role="status"><strong>{guidanceStudentName ? `Guiding ${guidanceStudentName}` : "Focused guidance workspace"}</strong><span>{guidancePathLabel ? `${guidancePathLabel}. ` : ""}Use Exit guidance to leave.</span></div> : null}
+        <main className="web-admin-content" id="main-content" tabIndex={-1} ref={mainRef}>{children}</main>
       </section>
-      {accountAction ? <div className="web-admin-modal-backdrop" role="presentation"><section className="web-admin-modal" role="dialog" aria-modal="true" aria-labelledby="web-admin-action-title"><h2 id="web-admin-action-title">{accountAction === "delete" ? "Delete this account?" : "Sign out?"}</h2><p>{accountAction === "delete" ? "Your account will be marked for deletion. A 24-hour recovery cooldown starts immediately." : "You will need to sign in again to continue."}</p><div><button className="secondary" onClick={onCancelAction} disabled={actionBusy}>Cancel</button><button className="danger-button" onClick={onRunAction} disabled={actionBusy}>{accountAction === "delete" ? "Delete account" : "Sign out"}</button></div></section></div> : null}
+      {signOutOpen ? <div className="web-admin-modal-backdrop" role="presentation"><section className="web-admin-modal" ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="web-admin-action-title"><h2 id="web-admin-action-title">Sign out?</h2><p>You will need to sign in again to continue.</p><div><button className="secondary" onClick={onCancelAction} disabled={actionBusy}>Cancel</button><button className="danger-button" onClick={onRunAction} disabled={actionBusy}>Sign out</button></div></section></div> : null}
     </div>
   );
 }
 
-function GuidanceContextBanner({ studentClass, stream, journey, pathLabel, studentTarget }: { studentClass?: string; stream?: string; journey?: string; pathLabel?: string; studentTarget: "student" | "anonymous" }) {
+function GuidanceContextBanner({ studentClass, stream, journey, pathLabel, studentTarget, studentName }: { studentClass?: string; stream?: string; journey?: string; pathLabel?: string; studentTarget: "student" | "anonymous"; studentName?: string }) {
   const { colors } = useTheme();
   const journeyLabel = journey ? journey.replace(/_/g, " ") : "";
   const context = [studentClass, stream].filter(Boolean).join(" · ");
@@ -587,10 +684,10 @@ function GuidanceContextBanner({ studentClass, stream, journey, pathLabel, stude
     >
       <View style={styles.guidanceContextCopy}>
         <Text style={[styles.guidanceContextEyebrow, CompassFonts.bodySemibold, { color: colors.accentRole.action }]}>{studentTarget === "student" ? "TARGET STUDENT GUIDANCE" : "ANONYMOUS GUIDANCE"}</Text>
-        <Text style={[styles.guidanceContextTitle, CompassFonts.bodySemibold, { color: colors.textRole.primary }]}>{studentTarget === "student" ? "This workspace is scoped to the selected student" : "This workspace is not attached to a student record"}</Text>
+        <Text style={[styles.guidanceContextTitle, CompassFonts.bodySemibold, { color: colors.textRole.primary }]}>{studentTarget === "student" ? (studentName ? `Guiding ${studentName}` : "This workspace is scoped to the selected student") : "This workspace is not attached to a student record"}</Text>
         <Text style={[styles.guidanceContextBody, CompassFonts.body, { color: colors.textRole.secondary }]}>{studentTarget === "student" ? "Selections use this student&apos;s authorised guidance path. Access and consent checks remain enforced." : "Use this for your own or a walk-in-style exploration without identifying or inspecting a student."}</Text>
       </View>
-      {pathLabel ? <Text style={[styles.guidanceContextMeta, CompassFonts.data, { color: colors.textRole.muted }]}>Route context (record IDs): {pathLabel}</Text> : null}
+      {pathLabel ? <Text style={[styles.guidanceContextMeta, CompassFonts.data, { color: colors.textRole.muted }]}>{pathLabel}</Text> : null}
       {context || journeyLabel ? <Text style={[styles.guidanceContextMeta, CompassFonts.data, { color: colors.textRole.muted }]}>{[context, journeyLabel].filter(Boolean).join(" · ")}</Text> : null}
     </View>
   );
@@ -600,21 +697,22 @@ function GuidanceContextBanner({ studentClass, stream, journey, pathLabel, stude
 function NavList({
   activeKey,
   audience,
+  known,
   groups,
   onNavigate,
   onClose,
   showClose,
   onSignOut,
-  onDeleteAccount,
 }: {
-  activeKey: string;
+  activeKey: string | null;
   audience: AdminAudience;
-  groups: { title: string; items: AdminNavItem[] }[];
+  /** False while the organisation is not confirmed. */
+  known: boolean;
+  groups: AdminNavGroup[];
   onNavigate: (item: AdminNavItem) => void;
   onClose: () => void;
   showClose: boolean;
   onSignOut: () => void;
-  onDeleteAccount: () => void;
 }) {
   const { colors } = useTheme();
   return (
@@ -631,7 +729,7 @@ function NavList({
         </View>
         <View style={{ flex: 1 }}>
           <Text style={[styles.brandName, CompassFonts.bodySemibold, { color: colors.textRole.primary }]}>
-            {adminAudienceLabel(audience)}
+            {known ? adminAudienceLabel(audience) : "Administrator"}
           </Text>
           <Text style={[styles.brandSub, CompassFonts.bodySemibold, { color: colors.textRole.muted }]}>
             Workspace
@@ -649,8 +747,8 @@ function NavList({
         showsVerticalScrollIndicator={false}
       >
         {groups.map((group) => (
-          <View key={group.title} style={styles.navGroup}>
-            <Text style={[styles.groupTitle, CompassFonts.bodySemibold, { color: colors.textMuted }]}>
+          <View key={group.key} style={styles.navGroup}>
+            <Text accessibilityRole="header" style={[styles.groupTitle, CompassFonts.bodySemibold, { color: colors.textMuted }]}>
               {group.title.toUpperCase()}
             </Text>
             {group.items.map((item) => {
@@ -659,6 +757,8 @@ function NavList({
                 <TouchableOpacity
                   key={item.key}
                   onPress={() => onNavigate(item)}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: active }}
                   activeOpacity={0.75}
                     style={[
                       styles.navRow,
@@ -687,7 +787,7 @@ function NavList({
           </View>
         ))}
 
-        {audience === "school" ? (
+        {known && audience === "school" ? (
           <Text style={[styles.privacyNote, { color: colors.textMuted }]}>
             Student data stays private. Individual access requires verified
             consent.
@@ -698,9 +798,6 @@ function NavList({
           <Text style={[styles.groupTitle, CompassFonts.bodySemibold, { color: colors.textMuted }]}>ACCOUNT</Text>
           <TouchableOpacity onPress={onSignOut} style={styles.accountRow}>
             <Text style={[styles.accountText, { color: colors.textRole.secondary }]}>Sign out</Text>
-          </TouchableOpacity>
-          <TouchableOpacity onPress={onDeleteAccount} style={styles.accountRow}>
-            <Text style={[styles.accountText, { color: colors.accentRole.danger }]}>Delete account</Text>
           </TouchableOpacity>
         </View>
       </ScrollView>
@@ -782,7 +879,7 @@ const styles = StyleSheet.create({
   menuBtn: { paddingVertical: 2, paddingHorizontal: 2 },
   menuIcon: { fontSize: 22 },
   backBtn: {
-    minHeight: 34,
+    minHeight: 44,
     borderWidth: StyleSheet.hairlineWidth,
     borderRadius: Radius.md,
     paddingHorizontal: Spacing.md,
@@ -799,8 +896,8 @@ const styles = StyleSheet.create({
   title: { fontSize: FontSize.lg },
   actions: { flexDirection: "row", alignItems: "center", gap: Spacing.sm },
   adminSearchRow: { flexDirection: "row", alignItems: "center", gap: Spacing.sm, paddingHorizontal: Spacing.lg, paddingVertical: Spacing.sm, borderBottomWidth: StyleSheet.hairlineWidth },
-  adminSearchInput: { flex: 1, minHeight: 42, borderWidth: 1, borderRadius: Radius.md, paddingHorizontal: Spacing.md, fontSize: FontSize.sm },
-  adminSearchButton: { minHeight: 42, borderRadius: Radius.md, paddingHorizontal: Spacing.lg, alignItems: "center", justifyContent: "center" },
+  adminSearchInput: { flex: 1, minHeight: 44, borderWidth: 1, borderRadius: Radius.md, paddingHorizontal: Spacing.md, fontSize: FontSize.sm },
+  adminSearchButton: { minHeight: 44, borderRadius: Radius.md, paddingHorizontal: Spacing.lg, alignItems: "center", justifyContent: "center" },
 
   // Brand
   brand: {

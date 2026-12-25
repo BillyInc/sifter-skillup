@@ -9,8 +9,12 @@ import { Modal, SafeAreaView, ScrollView, StyleSheet, Text, TouchableOpacity, Vi
 import { useRouter } from "expo-router";
 import { useTheme, CompassFonts, FontSize, Radius, Spacing, webContainer } from "@/theme";
 import { useAuth } from "@/hooks/useAuth";
+import { useSignOutWarning } from "@/hooks/useSignOutWarning";
+import { AccountActionError } from "@/components/account/AccountActionError";
+import { deleteAccountFailureMessage, isSessionExpiredError } from "@/lib/accountDeletion";
 import Avatar from "@/components/account/Avatar";
 import { getDisplayName } from "@/lib/displayName";
+import { TOUCH_TARGET_MIN } from "@/theme/touchTarget";
 import { getStartingPoint } from "@/lib/startingPoint";
 import type { StartingPointProfile, UserType } from "@/types/onboarding";
 import { isAdminAccount } from "@/lib/accountType";
@@ -19,6 +23,9 @@ import { adminHomeForProfile } from "@/lib/adminAudience";
 import { WebCard, WebCol, WebDivider, WebPageHeader, WebRow, WebShell, useIsWebWide } from "@/components/web/WebGrid";
 
 const USER_TYPE_LABEL: Record<UserType, string> = {
+  js1: "JS1 student",
+  js2: "JS2 student",
+  js3: "JS3 student",
   senior_secondary: "Senior secondary student",
   ss3_secondary: "SS3 student",
   jamb: "JAMB / UTME candidate",
@@ -31,7 +38,7 @@ const USER_TYPE_LABEL: Record<UserType, string> = {
 function AccountRow({ label, sub, onPress, danger = false }: { label: string; sub?: string; onPress: () => void; danger?: boolean }) {
   const { colors } = useTheme();
   return (
-    <TouchableOpacity style={styles.accountRow} onPress={onPress} activeOpacity={0.75}>
+    <TouchableOpacity accessibilityRole="button" style={styles.accountRow} onPress={onPress} activeOpacity={0.75}>
       <View style={{ flex: 1 }}>
         <Text style={[styles.accountLabel, { color: danger ? colors.accentRole.danger : colors.textRole.primary }, CompassFonts.bodySemibold]}>{label}</Text>
         {sub ? <Text style={[styles.accountSub, { color: colors.textRole.muted }]}>{sub}</Text> : null}
@@ -44,20 +51,27 @@ function AccountRow({ label, sub, onPress, danger = false }: { label: string; su
 function startingPointSummary(starting: StartingPointProfile | null): string {
   if (!starting) return "Not selected yet";
   const values: string[] = [];
+  if (starting.userType === "js1" || starting.userType === "js2" || starting.userType === "js3") {
+    // A JS student's class is their user type, not a senior-secondary class.
+    values.push(starting.userType.toUpperCase());
+    if (starting.secondarySchoolName) values.push(starting.secondarySchoolName);
+    return values.join(" · ");
+  }
   if (starting.ssClass) values.push(starting.ssClass.toUpperCase());
   if (starting.stream) values.push(`${starting.stream} stream`);
   if (starting.programmeName || starting.intendedProgramme) values.push(starting.programmeName || starting.intendedProgramme || "");
   if (starting.schoolName || starting.preferredSchool) values.push(starting.schoolName || starting.preferredSchool || "");
-  return values.filter(Boolean).join(" · ") || USER_TYPE_LABEL[starting.userType] || "Guidance profile saved";
+  return values.filter(Boolean).join(" · ") || "Guidance profile saved";
 }
 
 export default function ProfileScreen() {
   const router = useRouter();
   const { colors } = useTheme();
-  const { user, signOut, deleteAccount } = useAuth();
+  const { user, signOut, deleteAccount, clearDeleteAttempt } = useAuth();
   const [starting, setStarting] = useState<StartingPointProfile | null>(null);
   const [accountAction, setAccountAction] = useState<"sign-out" | "delete" | null>(null);
   const [busy, setBusy] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
   const isWide = useIsWebWide();
   const isAdmin = isAdminAccount(user?.account_type);
   const isGuest = user?.auth_provider === "guest";
@@ -70,23 +84,39 @@ export default function ProfileScreen() {
     return () => { active = false; };
   }, [isGuest, user?.id]);
 
+  const { warning, mayLeave } = useSignOutWarning(accountAction === "sign-out");
+  // Opening, cancelling or closing the dialog starts a fresh deletion attempt.
+  useEffect(() => { setActionError(null); clearDeleteAttempt(); }, [accountAction, clearDeleteAttempt]);
+
   const go = useCallback((href: string) => router.push(href as never), [router]);
   const handleAdmin = useCallback(async () => {
-    const profile = await getEducatorProfile(user?.id);
+    const profile = await getEducatorProfile(user?.id).catch(() => null);
     go(adminHomeForProfile(profile));
   }, [go, user?.id]);
   const runAction = useCallback(async () => {
     if (!accountAction || busy) return;
     setBusy(true);
+    setActionError(null);
     try {
       if (accountAction === "delete") await deleteAccount();
+      else if (!isGuest && !(await mayLeave())) return;
       else await signOut();
       setAccountAction(null);
       router.replace("/(auth)/sign-in" as never);
+    } catch (error) {
+      if (accountAction !== "delete") throw error;
+      if (isSessionExpiredError(error)) {
+        // The session is already gone; deleteAccount ended it. Sign in again to retry.
+        setAccountAction(null);
+        router.replace("/(auth)/sign-in" as never);
+      } else {
+        // Nothing was deleted and the user is still signed in: say so and allow a retry.
+        setActionError(deleteAccountFailureMessage(error));
+      }
     } finally {
       setBusy(false);
     }
-  }, [accountAction, busy, deleteAccount, router, signOut]);
+  }, [accountAction, busy, deleteAccount, isGuest, mayLeave, router, signOut]);
 
   const context = (
     <View style={[styles.context, { backgroundColor: colors.surface.raised, borderColor: colors.borderRole.subtle }]}>
@@ -149,7 +179,9 @@ export default function ProfileScreen() {
         <View style={styles.modalOverlay}><View style={[styles.modalCard, { backgroundColor: colors.surface.raised, borderColor: colors.borderRole.subtle }]}>
           <Text style={[styles.modalTitle, { color: colors.textRole.primary }, CompassFonts.displayBold]}>{accountAction === "delete" ? "Delete your account?" : "Sign out?"}</Text>
           <Text style={[styles.body, { color: colors.textRole.secondary }]}>{accountAction === "delete" ? "Your account will be marked for deletion and the recovery cooldown will start immediately." : "You will need to log in again to continue."}</Text>
-          <View style={styles.modalActions}><TouchableOpacity onPress={() => setAccountAction(null)} disabled={busy} style={[styles.modalButton, { borderColor: colors.borderRole.subtle }]}><Text style={{ color: colors.textRole.primary }}>Cancel</Text></TouchableOpacity><TouchableOpacity onPress={runAction} disabled={busy} style={[styles.modalButton, { backgroundColor: colors.accentRole.danger, borderColor: colors.accentRole.danger }]}><Text style={{ color: "#fff" }}>{accountAction === "delete" ? "Delete account" : "Sign out"}</Text></TouchableOpacity></View>
+          {actionError ? <AccountActionError message={actionError} /> : null}
+          {warning ? <AccountActionError message={warning} testID="sign-out-warning" /> : null}
+          <View style={styles.modalActions}><TouchableOpacity onPress={() => setAccountAction(null)} disabled={busy} style={[styles.modalButton, { borderColor: colors.borderRole.subtle }]}><Text style={{ color: colors.textRole.primary }}>{warning ? "Stay signed in" : "Cancel"}</Text></TouchableOpacity><TouchableOpacity onPress={runAction} disabled={busy} style={[styles.modalButton, { backgroundColor: colors.accentRole.danger, borderColor: colors.accentRole.danger }]}><Text style={{ color: "#fff" }}>{accountAction === "delete" ? (actionError ? "Try again" : "Delete account") : warning ? "Sign out anyway" : "Sign out"}</Text></TouchableOpacity></View>
         </View></View>
       </Modal>
     </SafeAreaView>
@@ -161,18 +193,18 @@ const styles = StyleSheet.create({
   scroll: { ...webContainer, padding: Spacing.lg, gap: Spacing.md },
   title: { fontSize: FontSize.xxl, marginBottom: Spacing.sm },
   context: { borderWidth: 1, borderRadius: Radius.xl, padding: Spacing.lg, gap: Spacing.sm },
-  contextLabel: { fontSize: FontSize.xs, letterSpacing: 0.8 },
+  contextLabel: { fontSize: FontSize.md, letterSpacing: 0.8 },
   identity: { flexDirection: "row", alignItems: "center", gap: Spacing.sm },
   contextTitle: { fontSize: FontSize.lg },
-  body: { fontSize: FontSize.sm, lineHeight: 21 },
-  meta: { fontSize: FontSize.xs, lineHeight: 18 },
-  inlineAction: { alignSelf: "flex-start", paddingVertical: Spacing.xs },
-  inlineActionText: { fontSize: FontSize.sm },
-  primaryAction: { alignSelf: "flex-start", marginTop: Spacing.md, borderRadius: Radius.md, backgroundColor: "#f59e0b", paddingHorizontal: Spacing.lg, paddingVertical: Spacing.sm },
-  primaryActionText: { color: "#fff", fontSize: FontSize.sm, ...CompassFonts.bodySemibold },
-  accountRow: { flexDirection: "row", alignItems: "center", gap: Spacing.sm, paddingVertical: Spacing.sm },
-  accountLabel: { fontSize: FontSize.sm },
-  accountSub: { fontSize: FontSize.xs, marginTop: 2 },
+  body: { fontSize: FontSize.md, lineHeight: 21 },
+  meta: { fontSize: FontSize.md, lineHeight: 18 },
+  inlineAction: { minHeight: TOUCH_TARGET_MIN, justifyContent: "center", alignSelf: "flex-start", paddingVertical: Spacing.xs },
+  inlineActionText: { fontSize: FontSize.md },
+  primaryAction: { minHeight: TOUCH_TARGET_MIN, justifyContent: "center", alignSelf: "flex-start", marginTop: Spacing.md, borderRadius: Radius.md, backgroundColor: "#f59e0b", paddingHorizontal: Spacing.lg, paddingVertical: Spacing.sm },
+  primaryActionText: { color: "#fff", fontSize: FontSize.md, ...CompassFonts.bodySemibold },
+  accountRow: { minHeight: TOUCH_TARGET_MIN, flexDirection: "row", alignItems: "center", gap: Spacing.sm, paddingVertical: Spacing.sm },
+  accountLabel: { fontSize: FontSize.md },
+  accountSub: { fontSize: FontSize.md, marginTop: 2 },
   arrow: { fontSize: FontSize.lg },
   modalOverlay: { ...StyleSheet.absoluteFillObject, backgroundColor: "rgba(0,0,0,.45)", alignItems: "center", justifyContent: "center", padding: Spacing.xl },
   modalCard: { width: "100%", maxWidth: 420, borderWidth: 1, borderRadius: Radius.xl, padding: Spacing.xl, gap: Spacing.md },

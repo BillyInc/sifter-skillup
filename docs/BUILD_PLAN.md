@@ -17,7 +17,7 @@
 | Phase 7b | ✅ | Search integration: SearchOverlay wired into ReferenceShell (global search trigger on mobile + web), scoped SearchBar in OpportunitiesScreen. Removed legacy search stub from shell. |
 | Phase 8a | ✅ | New components: Toast (provider + inline + showToast), StatusBadge (locked/pending/verified/live), SkeletonRedesign (shimmer bar + SkeletonText/Avatar/Card/Row/Stat), PersonaCard, ApplicationWindowTimeline. Secondary button variant added to SifterButton. |
 | Phase 8b | ✅ | InputComponents (TextInput, Select, ChipSelect, DatePicker), TierBadgeView freshness stamp, MetricTooltip relocated to careerIntelligence/ + semantic tokens, Banner unified (offline/sync/streak/celebration variants + dismiss), SifterButton `danger` → `destructive` rename. |
-| Phase 9 | ✅ | All 9 legacy screens migrated: PortfolioScreen, PortfolioHubScreen, SkillsScreen, QuantMapScreen, OnboardingScreen, HomeScreen, GitHubScreen, LessonScreen, InterviewModeScreen. All pre-existing type errors fixed (13→0). Zero TypeScript errors. |
+| Phase 9 | ✅ | All 9 legacy screens migrated: PortfolioScreen, PortfolioHubScreen, SkillsScreen, QuantMapScreen, OnboardingScreen (since removed in #357; superseded by OnboardingFlow), HomeScreen, GitHubScreen, LessonScreen, InterviewModeScreen. All pre-existing type errors fixed (13→0). Zero TypeScript errors. |
 | Phase 10 | ✅ | Structural screen redesigns: responsive retrofit + token cleanup for Explore, Opportunities, Auth, My World screens. StreaksScreen/IslandMapScreen/LessonScreen/LearnMoreScreen excluded per scope. |
 | Phase 11 | ✅ | Motion System: all 11 animations built — route-line draw-in, count-up, stagger, tab slide, press lift, save pop, skeleton crossfade, celebration burst, theme crossfade, shared element, reduce-motion column |
 | Phase 12 | ✅ | Asset Pipeline: 3-tier domain icon system (36 clusters → 167 domains → 4,092 roles), Feather icons replacing emoji in career-intelligence screens, DomainIcon component, temp Python files deleted |
@@ -186,7 +186,7 @@ All 9 legacy screens migrated to semantic tokens + CompassFonts. All 13 pre-exis
 | `PortfolioHubScreen.tsx` | ✅ Colors→semantic tokens |
 | `SkillsScreen.tsx` | ✅ Colors→semantic tokens |
 | `QuantMapScreen.tsx` | ✅ Colors→semantic tokens + fixed `active_track_id` → `active_track` |
-| `OnboardingScreen.tsx` | ✅ Colors→semantic tokens |
+| `OnboardingScreen.tsx` (removed in #357; see `OnboardingFlow.tsx`) | ✅ Colors→semantic tokens |
 | `HomeScreen.tsx` | ✅ Fixed 5 string/number type errors (TrackIsometricScene width/height parsing) |
 | `GitHubScreen.tsx` | ✅ Colors→semantic tokens + FontWeight constants |
 | `LessonScreen.tsx` | ✅ Colors→semantic tokens (102 refs) |
@@ -299,7 +299,7 @@ All 11 animations from design prompt Section 10, minus chart-related ones.
 |-----------|--------|----------------|
 | Route-line draw-in | ✅ Built | `RouteLine.tsx` — 320ms inOut-cubic draw + spring station pops |
 | Stat numeral count-up | ✅ Built | `StatTile.tsx` — 520ms out-quad count-up via useSharedValue + useAnimatedReaction |
-| Staggered card cascade | ✅ Applied | `StaggerReveal` component wrapped into: ExploreScreen, OpportunitiesScreen, CareerHomeScreen, HomeScreen, FeedScreen, GuildScreen, LeaderboardScreen, AuthScreen, SignUpScreen, SettingsScreen, ProfileScreen, CareerProfileScreen, MySchoolScreen, NotificationSettingsScreen, DiaryScreen, MyWorldScreen, SkillsScreen, QuantMapScreen, PortfolioScreen, PortfolioHubScreen, OnboardingScreen, OnboardingFlow, AccountTypeGate, ForgotPasswordScreen, GitHubScreen, InterviewModeScreen, ReferralScreen, StreaksScreen, LearnMoreScreen + all 25 admin screens |
+| Staggered card cascade | ✅ Applied | `StaggerReveal` component wrapped into: ExploreScreen, OpportunitiesScreen, CareerHomeScreen, HomeScreen, FeedScreen, GuildScreen, LeaderboardScreen, AuthScreen, SignUpScreen, SettingsScreen, ProfileScreen, CareerProfileScreen, MySchoolScreen, NotificationSettingsScreen, DiaryScreen, MyWorldScreen, SkillsScreen, QuantMapScreen, PortfolioScreen, PortfolioHubScreen, OnboardingFlow, AccountTypeGate, ForgotPasswordScreen, GitHubScreen, InterviewModeScreen, ReferralScreen, StreaksScreen, LearnMoreScreen + all 25 admin screens |
 | Tab-change station-dot slide | ✅ Migrated | `ReferenceShell.tsx` — migrated from RN `Animated` to Reanimated `useSharedValue` + `useAnimatedStyle` + `Spring.arrive` preset. Respects `useReducedMotion()`. |
 | Card press lift | ✅ Applied | `PressLift` component wired into: OpportunityCard, ScholarshipCard, OrganisationCard, ElitePathwayCard, ApplicationWindowCard, PersonaCard |
 | Save-button pop | ✅ Built | `SaveButton.tsx` — Reanimated spring sequence (scale 1→0.9→1.15→1) using `Spring.press`/`Spring.arrive`. Respects reduced motion. |

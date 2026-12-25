@@ -6,7 +6,10 @@ import React from "react";
 import { View, Text, StyleSheet, TouchableOpacity } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import { useTheme, Spacing, Radius, FontSize, CompassFonts } from "../../theme";
+import { WRAP_LONG_WORDS } from "../../theme/wrapText";
+import { SubjectNotice } from "./SubjectNotice";
 import type {
+  SubjectReadiness,
   HomeStageInfo,
   HomeRoute,
   HomeConnectionGroup,
@@ -26,8 +29,10 @@ export interface StageHomeProps {
   /** Undergraduate only: the programme's existing domain links, by relationship. */
   connections?: HomeConnectionGroup[];
   onOpenDomain?: (domainId: string, matchType: string) => void;
-  /** Opens the existing student Skills Matcher. */
-  onOpenSkillsMatcher?: () => void;
+  /** Derived from the saved subject lists; drives the reduced-guidance notice. */
+  subjectReadiness?: SubjectReadiness;
+  /** Opens the existing subject matcher in subject mode ("Add or edit subjects"). */
+  onAddSubjects?: () => void;
 }
 
 const HEADINGS: Record<HomeStageInfo["key"], { title: string; body: string }> =
@@ -56,12 +61,12 @@ export function StageHome(props: StageHomeProps) {
   };
 
   return (
-    <View style={styles.wrap} testID="stage-home">
-      <View style={[styles.stageStrip, card]}>
+    <View style={homeStyles.wrap} testID="stage-home">
+      <View style={[homeStyles.stageStrip, card]}>
         <View style={{ flex: 1 }}>
           <Text
             style={[
-              styles.eyebrow,
+              homeStyles.eyebrow,
               { color: colors.textRole.muted },
               CompassFonts.bodyBold,
             ]}
@@ -70,7 +75,7 @@ export function StageHome(props: StageHomeProps) {
           </Text>
           <Text
             style={[
-              styles.stageValue,
+              homeStyles.stageValue,
               { color: colors.textRole.primary },
               CompassFonts.displayBold,
             ]}
@@ -84,12 +89,12 @@ export function StageHome(props: StageHomeProps) {
           accessibilityLabel="Edit my learning stage"
           activeOpacity={0.7}
           onPress={props.onEditStage}
-          style={styles.edit}
+          style={homeStyles.edit}
           testID="stage-edit"
         >
           <Text
             style={[
-              styles.editText,
+              homeStyles.editText,
               { color: colors.accentRole.action },
               CompassFonts.bodyBold,
             ]}
@@ -99,10 +104,18 @@ export function StageHome(props: StageHomeProps) {
         </TouchableOpacity>
       </View>
 
-      <View style={[styles.primary, card]}>
+      {stage.key !== "undergraduate" && props.subjectReadiness && props.onAddSubjects ? (
+        <SubjectNotice
+          readiness={props.subjectReadiness}
+          onAdd={props.onAddSubjects}
+          testID="home-subject-notice"
+        />
+      ) : null}
+
+      <View style={[homeStyles.primary, card]}>
         <Text
           style={[
-            styles.title,
+            homeStyles.title,
             { color: colors.textRole.primary },
             CompassFonts.displayBold,
           ]}
@@ -111,7 +124,7 @@ export function StageHome(props: StageHomeProps) {
         </Text>
         <Text
           style={[
-            styles.body,
+            homeStyles.body,
             { color: colors.textRole.secondary },
             CompassFonts.body,
           ]}
@@ -124,8 +137,8 @@ export function StageHome(props: StageHomeProps) {
         ) : (
           <View
             style={[
-              styles.routes,
-              stage.key === "early_secondary" && styles.routesRow,
+              homeStyles.routes,
+              stage.key === "early_secondary" && homeStyles.routesRow,
             ]}
           >
             {routes.map((route, i) => {
@@ -139,7 +152,8 @@ export function StageHome(props: StageHomeProps) {
                   activeOpacity={0.85}
                   onPress={() => props.onOpenRoute(route)}
                   style={[
-                    styles.route,
+                    homeStyles.route,
+                    stage.key === "early_secondary" && homeStyles.routeHalf,
                     {
                       borderColor: colors.borderRole.subtle,
                       backgroundColor: colors.surface.base,
@@ -150,7 +164,7 @@ export function StageHome(props: StageHomeProps) {
                   {stage.key === "admission" ? (
                     <Text
                       style={[
-                        styles.routeNum,
+                        homeStyles.routeNum,
                         { color: colors.accentRole.action },
                         CompassFonts.displayBold,
                       ]}
@@ -161,7 +175,7 @@ export function StageHome(props: StageHomeProps) {
                   <View style={{ flex: 1, gap: 2 }}>
                     <Text
                       style={[
-                        styles.routeTitle,
+                        homeStyles.routeTitle,
                         { color: colors.textRole.primary },
                         CompassFonts.bodyBold,
                       ]}
@@ -170,7 +184,7 @@ export function StageHome(props: StageHomeProps) {
                     </Text>
                     <Text
                       style={[
-                        styles.body,
+                        homeStyles.body,
                         { color: colors.textRole.muted },
                         CompassFonts.body,
                       ]}
@@ -180,7 +194,7 @@ export function StageHome(props: StageHomeProps) {
                     {reason ? (
                       <Text
                         style={[
-                          styles.reason,
+                          homeStyles.reason,
                           { color: colors.textRole.secondary },
                           CompassFonts.body,
                         ]}
@@ -199,6 +213,28 @@ export function StageHome(props: StageHomeProps) {
             })}
           </View>
         )}
+        {stage.key !== "undergraduate" &&
+        props.subjectReadiness?.status === "ready" &&
+        props.onAddSubjects ? (
+          <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel="Add or edit subjects"
+            activeOpacity={0.7}
+            onPress={props.onAddSubjects}
+            style={homeStyles.cardLink}
+            testID="home-edit-subjects"
+          >
+            <Text
+              style={[
+                homeStyles.editText,
+                { color: colors.accentRole.action },
+                CompassFonts.bodyBold,
+              ]}
+            >
+              Add or edit subjects
+            </Text>
+          </TouchableOpacity>
+        ) : null}
       </View>
 
       {stage.key === "undergraduate" && props.connections?.length ? (
@@ -207,62 +243,63 @@ export function StageHome(props: StageHomeProps) {
           onOpenDomain={props.onOpenDomain}
         />
       ) : null}
-
-      {props.onOpenSkillsMatcher ? (
-        <SkillsMatcherCard onOpen={props.onOpenSkillsMatcher} />
-      ) : null}
     </View>
   );
 }
 
-function ProgrammeConnections({
+export function ProgrammeConnections({
   groups,
   onOpenDomain,
+  title = "Where your programme can take you",
+  body = "The domains linked to your programme, grouped by how closely they connect. Choose one to see its roles.",
+  testID = "home-connections",
 }: {
   groups: HomeConnectionGroup[];
   onOpenDomain?: (domainId: string, matchType: string) => void;
+  title?: string;
+  body?: string;
+  testID?: string;
 }) {
   const { colors } = useTheme();
   return (
     <View
       style={[
-        styles.primary,
+        homeStyles.primary,
         {
           backgroundColor: colors.surface.raised,
           borderColor: colors.borderRole.subtle,
         },
       ]}
-      testID="home-connections"
+      testID={testID}
     >
       <Text
         accessibilityRole="header"
         style={[
-          styles.title,
+          homeStyles.title,
           { color: colors.textRole.primary },
           CompassFonts.displayBold,
         ]}
       >
-        Where your programme can take you
+        {title}
       </Text>
       <Text
         style={[
-          styles.body,
+          homeStyles.body,
           { color: colors.textRole.secondary },
           CompassFonts.body,
         ]}
       >
-        The domains linked to your programme, grouped by how closely they
-        connect. Choose one to see its roles.
+        {body}
       </Text>
       {groups.map((group) => (
         <View
           key={group.key}
-          style={styles.tier}
+          style={homeStyles.tier}
           testID={`home-connections-${group.key}`}
         >
           <Text
             style={[
-              styles.routeTitle,
+              homeStyles.routeTitle,
               { color: colors.textRole.primary },
               CompassFonts.bodyBold,
             ]}
@@ -271,14 +308,14 @@ function ProgrammeConnections({
           </Text>
           <Text
             style={[
-              styles.body,
+              homeStyles.body,
               { color: colors.textRole.muted },
               CompassFonts.body,
             ]}
           >
             {group.hint}
           </Text>
-          <View style={styles.chips}>
+          <View style={homeStyles.chips}>
             {group.domains.map((d) => (
               <TouchableOpacity
                 key={d.domainId}
@@ -287,7 +324,7 @@ function ProgrammeConnections({
                 activeOpacity={0.85}
                 onPress={() => onOpenDomain?.(d.domainId, group.key)}
                 style={[
-                  styles.chip,
+                  homeStyles.chip,
                   {
                     borderColor: colors.borderRole.control,
                     backgroundColor: colors.surface.base,
@@ -297,7 +334,7 @@ function ProgrammeConnections({
               >
                 <Text
                   style={[
-                    styles.chipText,
+                    homeStyles.chipText,
                     { color: colors.textRole.primary },
                     CompassFonts.bodyMedium,
                   ]}
@@ -313,7 +350,17 @@ function ProgrammeConnections({
   );
 }
 
-function SkillsMatcherCard({ onOpen }: { onOpen: () => void }) {
+export function SkillsMatcherCard({
+  onOpen,
+  heading = "Start from what you can do",
+  body = "Add skills you have or want to learn and see the domains and roles they could connect to.",
+  testID = "home-skills-matcher",
+}: {
+  onOpen: () => void;
+  heading?: string;
+  body?: string;
+  testID?: string;
+}) {
   const { colors } = useTheme();
   return (
     <TouchableOpacity
@@ -322,19 +369,19 @@ function SkillsMatcherCard({ onOpen }: { onOpen: () => void }) {
       activeOpacity={0.88}
       onPress={onOpen}
       style={[
-        styles.route,
+        homeStyles.route,
         {
           backgroundColor: colors.surface.raised,
           borderColor: colors.borderRole.subtle,
         },
       ]}
-      testID="home-skills-matcher"
+      testID={testID}
     >
       <Feather name="compass" size={22} color={colors.accentRole.action} />
       <View style={{ flex: 1, gap: 2 }}>
         <Text
           style={[
-            styles.eyebrow,
+            homeStyles.eyebrow,
             { color: colors.accentRole.action },
             CompassFonts.bodyBold,
           ]}
@@ -343,22 +390,21 @@ function SkillsMatcherCard({ onOpen }: { onOpen: () => void }) {
         </Text>
         <Text
           style={[
-            styles.routeTitle,
+            homeStyles.routeTitle,
             { color: colors.textRole.primary },
             CompassFonts.bodyBold,
           ]}
         >
-          Start from what you can do
+          {heading}
         </Text>
         <Text
           style={[
-            styles.body,
+            homeStyles.body,
             { color: colors.textRole.muted },
             CompassFonts.body,
           ]}
         >
-          Add skills you have or want to learn and see the domains and roles
-          they could connect to.
+          {body}
         </Text>
       </View>
       <Feather name="arrow-right" size={18} color={colors.textRole.muted} />
@@ -371,11 +417,11 @@ function UndergraduateProgramme(props: StageHomeProps) {
   const { programme, programmeHref } = props;
   const hasProgramme = Boolean(programme?.programme);
   return (
-    <View style={styles.routes}>
+    <View style={homeStyles.routes}>
       {hasProgramme ? (
         <Text
           style={[
-            styles.routeTitle,
+            homeStyles.routeTitle,
             { color: colors.textRole.primary },
             CompassFonts.bodyBold,
           ]}
@@ -388,7 +434,7 @@ function UndergraduateProgramme(props: StageHomeProps) {
       ) : (
         <Text
           style={[
-            styles.body,
+            homeStyles.body,
             { color: colors.textRole.muted },
             CompassFonts.body,
           ]}
@@ -397,17 +443,17 @@ function UndergraduateProgramme(props: StageHomeProps) {
           where it connects.
         </Text>
       )}
-      <View style={styles.actions}>
+      <View style={homeStyles.actions}>
         {hasProgramme && programmeHref ? (
           <TouchableOpacity
             accessibilityRole="button"
             accessibilityLabel="Open programme intelligence"
             activeOpacity={0.85}
             onPress={props.onOpenProgramme}
-            style={[styles.cta, { backgroundColor: colors.accentRole.action }]}
+            style={[homeStyles.cta, { backgroundColor: colors.accentRole.action }]}
             testID="home-open-programme"
           >
-            <Text style={[styles.ctaText, CompassFonts.bodyBold]}>
+            <Text style={[homeStyles.ctaText, CompassFonts.bodyBold]}>
               Open programme intelligence
             </Text>
           </TouchableOpacity>
@@ -419,12 +465,12 @@ function UndergraduateProgramme(props: StageHomeProps) {
           }
           activeOpacity={0.7}
           onPress={props.onEditStage}
-          style={styles.cardLink}
+          style={homeStyles.cardLink}
           testID="home-edit-programme"
         >
           <Text
             style={[
-              styles.editText,
+              homeStyles.editText,
               { color: colors.accentRole.action },
               CompassFonts.bodyBold,
             ]}
@@ -437,7 +483,7 @@ function UndergraduateProgramme(props: StageHomeProps) {
   );
 }
 
-const styles = StyleSheet.create({
+export const homeStyles = StyleSheet.create({
   wrap: { gap: Spacing.sm },
   stageStrip: {
     flexDirection: "row",
@@ -448,7 +494,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.md,
   },
   eyebrow: {
-    fontSize: FontSize.sm,
+    fontSize: FontSize.md,
     letterSpacing: 0.5,
     textTransform: "uppercase",
   },
@@ -458,9 +504,11 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 6,
     minHeight: 44,
+    minWidth: 44,
+    justifyContent: "center",
     paddingHorizontal: Spacing.sm,
   },
-  editText: { fontSize: FontSize.sm },
+  editText: { fontSize: FontSize.md },
   primary: {
     borderWidth: 1,
     borderRadius: Radius.lg,
@@ -468,7 +516,7 @@ const styles = StyleSheet.create({
     gap: Spacing.sm,
   },
   title: { fontSize: FontSize.xl },
-  body: { fontSize: FontSize.sm, lineHeight: FontSize.sm * 1.5 },
+  body: { fontSize: FontSize.md, lineHeight: FontSize.md * 1.5 },
   routes: { gap: Spacing.sm },
   route: {
     flexDirection: "row",
@@ -483,7 +531,7 @@ const styles = StyleSheet.create({
   routeHalf: { flex: 1, flexBasis: 260, minWidth: 0 },
   routeNum: { fontSize: FontSize.xl, width: 24, textAlign: "center" },
   routeTitle: { fontSize: FontSize.md },
-  reason: { fontSize: FontSize.sm, fontStyle: "italic" },
+  reason: { fontSize: FontSize.md, fontStyle: "italic" },
   actions: {
     flexDirection: "row",
     flexWrap: "wrap",
@@ -496,7 +544,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.lg,
     justifyContent: "center",
   },
-  ctaText: { color: "#fff", fontSize: FontSize.sm },
+  ctaText: { color: "#fff", fontSize: FontSize.md },
   cardLink: { minHeight: 44, justifyContent: "center" },
   tier: { gap: 4, marginTop: Spacing.xs },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: Spacing.xs },
@@ -506,6 +554,8 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderRadius: Radius.md,
     paddingHorizontal: Spacing.md,
+    // A long domain name wraps inside its chip instead of running off the card.
+    maxWidth: "100%",
   },
-  chipText: { fontSize: FontSize.sm },
+  chipText: { fontSize: FontSize.md, flexShrink: 1, ...WRAP_LONG_WORDS },
 });

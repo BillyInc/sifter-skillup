@@ -1,0 +1,476 @@
+{
+  "as_of": "2026-12-12",
+  "status": "applied_population_and_spatial_prediction_copy_repair",
+  "scope": "Five existing Human Geography and Population Studies area items; five item-specific task-link explanations and conditions; two existing GRF comparison/extension explanations; one existing population sequence explanation; and one embedded item-relationship explanation. No node membership, ownership, lane, selectability, route link, edge endpoint, relationship type, alternative, or sequence topology changed.",
+  "source_search": {
+    "queries": [
+      "UN Statistics Division population and housing census principles and recommendations revision 4 official",
+      "Nigeria National Bureau of Statistics General Household Survey Panel 2023-2024 catalogue",
+      "UN DESA World Population Prospects 2024 methodology population estimates projections fertility mortality migration",
+      "UN DESA national population estimates data methods time adjustment official",
+      "UN Statistics Division 2025 recommendations international migration stocks flows",
+      "UN DESA World Urbanization Prospects 2025 methodology national urban definitions migration natural increase reclassification",
+      "Geographical random forests 2019 spatially local random forest population modelling original paper",
+      "PyGRF 2024 local training sample bandwidth prediction error paper"
+    ],
+    "source_ids": [
+      "src:d078-unsd-census-principles-rev4-2025",
+      "src:d078-nbs-general-household-survey-panel-2023-2024",
+      "src:d078-undesa-wpp2024-methodology",
+      "src:d078-undesa-estimate-methods-paper",
+      "src:d078-unsd-migration-recommendations-2025",
+      "src:d078-undesa-wup2025-methodology",
+      "src:d078-geographical-random-forests-2019",
+      "src:d078-pygrf-method-paper-2024"
+    ],
+    "limits": "Official demographic standards and methods describe definitions and production practices, not the quality of every local dataset. UN migration recommendations are for international statistics. The GRF sources support a predictive/exploratory use and method limits, not causal claims or universal suitability."
+  },
+  "counts": {
+    "item_nodes_rewritten": 5,
+    "item_copy_fields_rewritten": 53,
+    "task_family_copy_fields_rewritten": 2,
+    "task_link_explanations_and_conditions_rewritten": 5,
+    "embedded_task_contexts_rewritten": 4,
+    "existing_relationship_explanations_rewritten": 4,
+    "source_records_added": 8
+  },
+  "items": [
+    {
+      "node_id": "area_enrichment_item:d078-human-geography-geographical-random-forest",
+      "label_before": "Geographical random forest for spatially varying prediction",
+      "label_after": "Geographical random forest: compare predictions across places",
+      "fields_before": {
+        "label": "Geographical random forest for spatially varying prediction",
+        "meaning": "A geographical random forest fits related prediction models for different locations so a researcher can explore whether patterns vary across space. Use it only when there are enough observations in each local area and compare its predictions with a suitable overall model. It can help map local patterns, but it does not prove why those patterns occur.",
+        "plain_language_meaning": "A geographical random forest fits related prediction models for different locations so a researcher can explore whether patterns vary across space. Use it only when there are enough observations in each local area and compare its predictions with a suitable overall model. It can help map local patterns, but it does not prove why those patterns occur.",
+        "why_it_matters": "Use this optional specialist extension within spatial-pattern work when the question asks whether a predictive relationship differs by place. It follows the selected spatial or quantitative route; it is not required for describing or mapping spatial patterns.",
+        "contextual_use": null,
+        "task_context": "Use this optional specialist extension within spatial-pattern work when the question asks whether a predictive relationship differs by place. It follows the selected spatial or quantitative route; it is not required for describing or mapping spatial patterns.",
+        "learner_output": "A comparison with an overall-model baseline, a map of local predictions or errors, the validation design, and a short account of local sample size and uncertainty.",
+        "limitations": [
+          "Prediction is not causal explanation.",
+          "Local models can be unstable when a place has too few suitable observations or when bandwidth choices are poor.",
+          "Validation must match the intended use and account for spatial dependence; a random split may overstate transfer to new places."
+        ],
+        "prerequisites": null
+      },
+      "fields_after": {
+        "label": "Geographical random forest: compare predictions across places",
+        "meaning": "A geographical random forest (GRF) predicts values separately for different places. A regular random forest combines many decision trees - simple if-then rules learned from data - to predict across a whole study area. GRF fits similar prediction systems using records from nearby places, so its rules can vary by location. For example, it can estimate how many people live in a neighbourhood from building or satellite information. The results show where predictions differ, not why; check them using enough local records and places left out when the systems were fitted.",
+        "plain_language_meaning": "A geographical random forest (GRF) predicts values separately for different places. A regular random forest combines many decision trees - simple if-then rules learned from data - to predict across a whole study area. GRF fits similar prediction systems using records from nearby places, so its rules can vary by location. For example, it can estimate how many people live in a neighbourhood from building or satellite information. The results show where predictions differ, not why; check them using enough local records and places left out when the systems were fitted.",
+        "why_it_matters": "Use it only when a location-based question asks whether a prediction changes by place, such as whether building features predict how many people live in different neighbourhoods. Compare its local results with one prediction system fitted to the whole study area, then check both using places left out when the systems were fitted.",
+        "contextual_use": "This is an optional advanced extension after basic location-data checks and prediction. Choose it when the task needs estimates for places or asks whether the predictive pattern differs across locations. Skip it for ordinary mapping, description, or questions about causes.",
+        "task_context": "This optional extension fits work comparing place-based patterns only when the learner needs to predict values and compare how the prediction changes across locations. It is not needed to describe where a population or service is located.",
+        "learner_output": "A short comparison of local and whole-area predictions, naming what is being predicted, the input information, map area (for example, a neighbourhood or local government area), how many nearby records each local system uses, which places were left out for checking, and what the result cannot establish.",
+        "limitations": [
+          "A prediction system fitted around one place can be unreliable when too few records from nearby places are available or when the chosen area around it is a poor fit.",
+          "Nearby places may resemble each other, so randomly splitting records can make prediction accuracy look better for new places than it is; check on separate locations when that matches the intended use.",
+          "A prediction or mapped feature importance does not show that an input caused the outcome."
+        ],
+        "prerequisites": [
+          "A clear prediction question, prepared location-linked data, and basic understanding of how a random forest predicts values or categories.",
+          "Ability to check predictions on records or locations that were not used to fit the prediction system."
+        ]
+      },
+      "added_source_ids": [
+        "src:d078-geographical-random-forests-2019",
+        "src:d078-pygrf-method-paper-2024"
+      ]
+    },
+    {
+      "node_id": "area_enrichment_item:d078-human-geography-population-census-survey-admin-appraisal",
+      "label_before": "Appraise census, survey and administrative population data",
+      "label_after": "Compare census counts, survey results, and service records",
+      "fields_before": {
+        "label": "Appraise census, survey and administrative population data",
+        "meaning": "A method for comparing population data sources by coverage, definitions, reference period, quality, missingness and intended use.",
+        "plain_language_meaning": "A method for comparing population data sources by coverage, definitions, reference period, quality, missingness and intended use.",
+        "why_it_matters": "Helps the learner decide whether a census, survey, register or administrative source can answer the question.",
+        "field_context": "This is a D078 area-level addition or route-specific option, not automatically a shared domain foundation.",
+        "contextual_use": null,
+        "learner_output": "A source-comparison table with coverage, definitions, quality limitations and a justified choice.",
+        "limitations": [
+          "Data appraisal does not make a source complete or unbiased.",
+          "Different sources may measure different populations or periods and should not be merged silently."
+        ],
+        "prerequisites": [
+          "Population question and awareness of data-source metadata.",
+          "Basic sampling/coverage and measurement concepts."
+        ],
+        "valid_alternatives": [
+          "Use one bounded official table with an explicit limitation.",
+          "Qualitative/field data when official sources cannot answer the question."
+        ],
+        "complements": [
+          "NBS/NPC catalogues",
+          "Data stewardship",
+          "Spatial unit and scale checks."
+        ]
+      },
+      "fields_after": {
+        "label": "Compare census counts, survey results, and service records",
+        "meaning": "Population means the defined group of people being studied. Before using information about that group, check who it includes, what it counts, when and how it was collected, and what may be missing. A census aims to count everyone in a defined group at a stated time. A survey asks selected people or households to estimate a larger group. Administrative records arise when organizations deliver services or keep registers, such as birth, school-enrolment, or residence-permit records. Each source can cover different people, places, and periods.",
+        "plain_language_meaning": "Population means the defined group of people being studied. Before using information about that group, check who it includes, what it counts, when and how it was collected, and what may be missing. A census aims to count everyone in a defined group at a stated time. A survey asks selected people or households to estimate a larger group. Administrative records arise when organizations deliver services or keep registers, such as birth, school-enrolment, or residence-permit records. Each source can cover different people, places, and periods.",
+        "why_it_matters": "Information can be accurate for its original purpose and still miss people or places in the question you want to answer. Checking who is covered, definitions, dates, collection methods, and missing records helps you choose a suitable source and avoid treating unlike counts as directly comparable.",
+        "field_context": "For population-change work, compare who a source covers, which places and dates it describes, and how it defines key terms with the people and change you want to study. The Nigeria General Household Survey catalogue is one example of checking a survey's topics, map-area codes, description, and access conditions before use.",
+        "contextual_use": "Use this optional area item before choosing or combining a census, a survey of selected people, or service records for a population measure. Check who is included, which places and dates are covered, how key terms are defined, how records were collected, what is missing, and whether access conditions permit the planned use. Skip the comparison when one suitable source already answers the question.",
+        "learner_output": "A source-comparison table that names the research population and question, then records each source's people and places covered, dates, definitions, collection process, known gaps, access conditions, and why the chosen source fits.",
+        "limitations": [
+          "Appraising a source does not add people who were missed or remove every error in the data.",
+          "A service list records people or events encountered by that service; it should not be treated as a complete population count unless its coverage has been shown to support that use.",
+          "Do not combine sources silently when they define residents, locations, or time periods differently."
+        ],
+        "prerequisites": [
+          "A clear question about which people and places you want to describe.",
+          "A basic check of each source's description, dates, coverage, and how it collected the information."
+        ],
+        "valid_alternatives": [
+          "Use one suitable official table and state what it does not cover.",
+          "Use interviews or field observations to understand people's experiences or possible reasons behind a pattern; these do not replace a population count."
+        ],
+        "complements": [
+          "Nigeria's National Bureau of Statistics and National Population Commission catalogues help locate official sources; check each dataset's scope before use.",
+          "Responsible data handling means documenting where records came from, how they were changed, who may access them, and how privacy is protected.",
+          "Check that the map areas and comparison levels match the information being compared."
+        ]
+      },
+      "added_source_ids": [
+        "src:d078-unsd-census-principles-rev4-2025",
+        "src:d078-nbs-general-household-survey-panel-2023-2024"
+      ]
+    },
+    {
+      "node_id": "area_enrichment_item:d078-human-geography-population-demographic-estimation-projection",
+      "label_before": "Population estimation and projection with uncertainty",
+      "label_after": "Estimate current numbers and explore future scenarios",
+      "fields_before": {
+        "label": "Population estimation and projection with uncertainty",
+        "meaning": "A method for producing or interpreting estimates/projections using stated inputs, time adjustment, assumptions and uncertainty.",
+        "plain_language_meaning": "A method for producing or interpreting estimates/projections using stated inputs, time adjustment, assumptions and uncertainty.",
+        "why_it_matters": "Adds a projection route only when the question needs future population scenarios or estimates beyond direct counts.",
+        "field_context": "This is a D078 area-level addition or route-specific option, not automatically a shared domain foundation.",
+        "contextual_use": null,
+        "learner_output": "A documented estimate/projection with inputs, assumptions, sensitivity or uncertainty explanation and non-use warning.",
+        "limitations": [
+          "A projection is conditional, not a fact or promise.",
+          "Model choice, input quality and migration assumptions can materially change results."
+        ],
+        "prerequisites": [
+          "Demographic rates and source quality.",
+          "Basic quantitative reasoning and ability to state assumptions."
+        ],
+        "valid_alternatives": [
+          "Descriptive historical trend without projection.",
+          "Scenario narrative where data do not support numeric projection."
+        ],
+        "complements": [
+          "UN DESA methods",
+          "Population measures",
+          "R/Python/SPSS or another tool only if the chosen model requires it."
+        ]
+      },
+      "fields_after": {
+        "label": "Estimate current numbers and explore future scenarios",
+        "meaning": "Here, population means the people in the place or group being counted. An estimate uses counts and records to calculate how many people lived there at a stated time. A projection calculates possible future numbers under stated expectations about births, deaths, and moves. A common method, called cohort-component projection, follows age groups over time, adds births and moves in, and subtracts deaths and moves out. Each scenario is a set of numbers under one set of expectations, showing what could happen under those conditions, not a promise about the future.",
+        "plain_language_meaning": "Here, population means the people in the place or group being counted. An estimate uses counts and records to calculate how many people lived there at a stated time. A projection calculates possible future numbers under stated expectations about births, deaths, and moves. A common method, called cohort-component projection, follows age groups over time, adds births and moves in, and subtracts deaths and moves out. Each scenario is a set of numbers under one set of expectations, showing what could happen under those conditions, not a promise about the future.",
+        "why_it_matters": "Estimates help when a complete count is not available for the date or place a decision concerns. Projections help compare possible future needs, such as school or clinic capacity. Name the starting count, sources, expectations, and what is uncertain so readers can see how those choices may change the numbers.",
+        "field_context": "In population planning, use an estimate for a defined date when direct counts are incomplete or unavailable, and a projection when the question concerns possible future numbers. The United Nations Department of Economic and Social Affairs (UN DESA) uses cohort-component projection: it follows age groups over time while accounting for births, deaths, and movement. Its global estimates combine census and survey information with official birth and death records and other public-service records.",
+        "contextual_use": "Choose this optional route when a task needs a population estimate for a date without a complete count, or future scenarios for a stated place. First define the population and period, appraise the available sources, and state the assumptions. For a historical description with adequate counts, report the observed data instead of adding a projection.",
+        "learner_output": "A documented estimate or set of future scenarios stating the starting count and date, area, sources, expectations about births, deaths, and movement, method, and an uncertainty range or how the numbers change under different expectations. State that a scenario is a possible future under those conditions, not a guaranteed prediction.",
+        "limitations": [
+          "A projection is conditional on its starting data and assumptions; different reasonable assumptions can produce different future numbers.",
+          "Weak or outdated counts and incomplete migration information can make results less certain, especially for small areas.",
+          "A projected population does not by itself explain why people will move, have children, or die at particular rates."
+        ],
+        "prerequisites": [
+          "Basic understanding of how births, deaths, and moves change the size of a group, and how to check who and what a source covers.",
+          "Basic number skills and ability to state what patterns are assumed for the future."
+        ],
+        "valid_alternatives": [
+          "Describe the historical counts without projecting beyond them.",
+          "Describe possible future conditions in words when the data would not support a defensible numerical estimate."
+        ],
+        "complements": [
+          "United Nations guidance on population estimates and projections.",
+          "Population measures that define the people, dates, and rates used.",
+          "A calculation tool only when the chosen method needs more computation than a transparent table or spreadsheet."
+        ]
+      },
+      "added_source_ids": [
+        "src:d078-undesa-wpp2024-methodology",
+        "src:d078-undesa-estimate-methods-paper"
+      ]
+    },
+    {
+      "node_id": "area_enrichment_item:d078-human-geography-population-migration-urbanisation-interpretation",
+      "label_before": "Interpret migration and urbanisation patterns",
+      "label_after": "Migration and settlement change across places",
+      "fields_before": {
+        "label": "Interpret migration and urbanisation patterns",
+        "meaning": "Relate migration, settlement and urban change to place, time and social/economic context while separating description from explanation.",
+        "plain_language_meaning": "Relate migration, settlement and urban change to place, time and social/economic context while separating description from explanation.",
+        "why_it_matters": "Supports analysis of how movement and settlement change communities and services without assuming one cause.",
+        "field_context": "This is a D078 area-level addition or route-specific option, not automatically a shared domain foundation.",
+        "contextual_use": null,
+        "learner_output": "A bounded migration/urbanisation comparison with source, period, place, competing explanations and limits.",
+        "limitations": [
+          "Migration association does not establish why people moved.",
+          "Urban categories and boundaries vary; international examples cannot be transferred uncritically to Nigeria."
+        ],
+        "prerequisites": [
+          "Migration definitions and reference period.",
+          "Evidence appraisal and contextual knowledge."
+        ],
+        "valid_alternatives": [
+          "A local qualitative case narrative.",
+          "Descriptive official statistics without causal interpretation."
+        ],
+        "complements": [
+          "UNSD migration standards",
+          "Spatial/place analysis",
+          "Interviews or administrative data when appropriate."
+        ]
+      },
+      "fields_after": {
+        "label": "Migration and settlement change across places",
+        "meaning": "Migration means changing where a person usually lives; a trip or border crossing is not always a change of home. Internal migration changes residence within a country; international migration changes the country of usual residence. A flow counts moves during a period; a stock counts people in a defined migrant group living in a place on a date. Urbanisation is change in how many people live in places called urban. Countries may use different urban rules, and those rules can change over time.",
+        "plain_language_meaning": "Migration means changing where a person usually lives; a trip or border crossing is not always a change of home. Internal migration changes residence within a country; international migration changes the country of usual residence. A flow counts moves during a period; a stock counts people in a defined migrant group living in a place on a date. Urbanisation is change in how many people live in places called urban. Countries may use different urban rules, and those rules can change over time.",
+        "why_it_matters": "These distinctions help researchers separate people moving during a period from the number of migrants living in a place at one date. They also prevent a changed boundary or an official change to which places count as urban from being mistaken for people moving into a settlement.",
+        "field_context": "In Human Geography and Population Studies, compare movement and settlement patterns by place and period, then check how the data define usual residence and urban areas. A settlement can grow because of migration, more births than deaths, or an official change to its boundary or urban label; the observed change alone does not show which explanation applies.",
+        "contextual_use": "Use this optional item when a population-change question asks where people moved, where migrant populations live, or how settlement patterns changed. Record whether the evidence measures moves over time or people counted at a date, define the time and area, and check whether urban boundaries or labels changed before comparing places.",
+        "learner_output": "A bounded comparison of migration flows, migrant populations, or urban settlement change, with the definition, source, time period, place units, observed pattern, possible explanations, and evidence limits stated separately.",
+        "limitations": [
+          "A recorded move does not by itself reveal why the person moved or whether a policy or event caused the move.",
+          "Migration flow and migrant population counts answer different questions and should not be read as interchangeable numbers.",
+          "Rules for which places count as urban and the boundaries used can vary; state any changes before comparing places or years."
+        ],
+        "prerequisites": [
+          "A defined population, place, and reference period, with the source's residence and migration definitions checked.",
+          "Basic population measures and evidence appraisal so counts, flows, and rates are not confused."
+        ],
+        "valid_alternatives": [
+          "Use a local account or interviews to describe people's experience, alongside counts when the question needs totals.",
+          "Describe official statistics without claiming that one factor caused the change."
+        ],
+        "complements": [
+          "United Nations recommendations on measuring cross-border moves and migrant populations.",
+          "Compare places using a clear map unit and a stated time period.",
+          "Interviews or public-service records can add context when their scope and limits fit the question."
+        ]
+      },
+      "added_source_ids": [
+        "src:d078-unsd-migration-recommendations-2025",
+        "src:d078-undesa-wup2025-methodology"
+      ]
+    },
+    {
+      "node_id": "area_enrichment_item:d078-human-geography-population-population-measures",
+      "label_before": "Population measures and demographic change",
+      "label_after": "How many people, who they are, and how numbers change",
+      "fields_before": {
+        "label": "Population measures and demographic change",
+        "meaning": "Understanding population size, composition, fertility, mortality, migration, growth and change over time.",
+        "plain_language_meaning": "Understanding population size, composition, fertility, mortality, migration, growth and change over time.",
+        "why_it_matters": "Provides the concepts needed to interpret population tables, rates, projections and migration measures.",
+        "field_context": "This is a D078 area-level addition or route-specific option, not automatically a shared domain foundation.",
+        "contextual_use": null,
+        "learner_output": "A clearly defined population profile or change summary with denominator, period and source stated.",
+        "limitations": [
+          "A rate or projection is not a direct count of every person or a forecast certainty.",
+          "Population data can be delayed, undercounted or definition-dependent."
+        ],
+        "prerequisites": [
+          "Basic numeracy and understanding of rates/denominators.",
+          "A defined population and reference period."
+        ],
+        "valid_alternatives": [
+          "Qualitative demographic context when numeric measurement is not justified.",
+          "A bounded local case study rather than a population-wide claim."
+        ],
+        "complements": [
+          "Census/survey/administrative data appraisal",
+          "Migration concepts",
+          "Uncertainty communication."
+        ]
+      },
+      "fields_after": {
+        "label": "How many people, who they are, and how numbers change",
+        "meaning": "Population means the defined group of people being studied. Population measures describe how many people are in that group, who they are, and how it changes. Size is a count; composition is its mix by age or residence. Fertility tracks births, mortality tracks deaths, and migration tracks moves. A rate relates events to a base group over time; the base is the people included in the calculation. For example, a fertility rate may compare yearly births with the number of women in a stated age group.",
+        "plain_language_meaning": "Population means the defined group of people being studied. Population measures describe how many people are in that group, who they are, and how it changes. Size is a count; composition is its mix by age or residence. Fertility tracks births, mortality tracks deaths, and migration tracks moves. A rate relates events to a base group over time; the base is the people included in the calculation. For example, a fertility rate may compare yearly births with the number of women in a stated age group.",
+        "why_it_matters": "A count or rate is meaningful only when readers know which people, area, and period it describes. Population definitions also help researchers compare sources and distinguish observed change from possible explanations such as births, deaths, migration, or boundary changes.",
+        "field_context": "For a population-change question, begin by defining the people and places to count, the date or period, and whether the comparison needs a count, a group breakdown, or a rate. This makes later source checks, migration interpretation, and estimates easier to judge.",
+        "contextual_use": "Use this as the starting population lens for tasks about population size or change. Define the group, place, and time first; choose a count, composition breakdown, or rate that answers the question; and state the base population for any rate. Skip it when the task is not about people, population groups, or demographic change.",
+        "learner_output": "A short population profile or change summary stating the group, place, date or period, measure, source, and base population for each rate, with observed numbers kept separate from explanations.",
+        "limitations": [
+          "A rate is not a count of every person, and a comparison can change when the population definition or time period changes.",
+          "Population data may be delayed, incomplete, or affected by changes in residence definitions and geographic boundaries.",
+          "A measured change can be consistent with several explanations; the measure alone does not establish its cause."
+        ],
+        "prerequisites": [
+          "Basic arithmetic and a clear group of people, place, and date or period to describe.",
+          "For a rate, know which people form its base - the group included in the calculation."
+        ],
+        "valid_alternatives": [
+          "Use interviews or local accounts to understand people's experience of change; they do not replace a population count.",
+          "Describe one well-documented local example instead of making a claim about a whole population."
+        ],
+        "complements": [
+          "Check whether a data source counts the right people, places, and dates.",
+          "Use clear definitions for people changing where they usually live and for moves between places.",
+          "Explain how missing records or assumptions could change the numbers."
+        ]
+      },
+      "added_source_ids": [
+        "src:d078-undesa-wpp2024-methodology",
+        "src:d078-unsd-migration-recommendations-2025",
+        "src:d078-unsd-census-principles-rev4-2025"
+      ]
+    }
+  ],
+  "task_family_label_update": {
+    "node_id": "area-task:d078-human-geography-population-population-change",
+    "fields_before": {
+      "label": "Measure and explain population change using fertility, mortality and migration concepts, checking source coverage and assumptions before comparing estimates or projections.",
+      "learner_output": "A population profile or scenario projection with definitions, source dates, assumptions and uncertainty."
+    },
+    "fields_after": {
+      "label": "Explain how the number and makeup of people in a place change over time",
+      "learner_output": "Give a short summary of how the number or mix of people changed, naming the place, period, and source. If you show future numbers, state what you assumed about births, deaths, and movement, and how a different assumption would change the result."
+    }
+  },
+  "edges": [
+    {
+      "edge_id": "task_has_area_learning_item:area-task:d078-human-geography-population-population-change->area_enrichment_item:d078-human-geography-population-population-measures",
+      "source": "area-task:d078-human-geography-population-population-change",
+      "target": "area_enrichment_item:d078-human-geography-population-population-measures",
+      "relationship": "task_has_area_learning_item",
+      "edge_scope": "task_context",
+      "old_explanation": "Start by defining the population, place, period, and measure. This gives later fertility, mortality, and migration comparisons a clear base; use it for population-change questions, not as a requirement for every Human Geography task.",
+      "new_explanation": "Start by defining the population, place, period, and measure. This gives comparisons of births (fertility), deaths (mortality), and moves between places (migration) a clear base; use it for population-change questions, not as a requirement for every Human Geography task.",
+      "old_condition": "Choose this when the task measures population size or change. State who is counted, where, when, and the base for any rate; skip it when population is not part of the question.",
+      "new_condition": "Choose this when the task measures population size or change. State who is counted, where, when, and the base for any rate; skip it when population is not part of the question."
+    },
+    {
+      "edge_id": "task_has_area_learning_item:area-task:d078-human-geography-population-population-change->area_enrichment_item:d078-human-geography-population-census-survey-admin-appraisal",
+      "source": "area-task:d078-human-geography-population-population-change",
+      "target": "area_enrichment_item:d078-human-geography-population-census-survey-admin-appraisal",
+      "relationship": "task_has_area_learning_item",
+      "edge_scope": "task_context",
+      "old_explanation": "Use this when a population-change answer depends on choosing or comparing a census, sample survey, or service-record source. Check who and which places each source covers, its dates and definitions, and what it may miss before using or combining its numbers.",
+      "new_explanation": "Use this when a population-change answer depends on choosing or comparing a census, sample survey, or service-record source. Check who and which places each source covers, its dates and definitions, and what it may miss before using or combining its numbers.",
+      "old_condition": "Choose it when source coverage or definitions could change the answer. A suitable single source may be enough; do not combine sources with different populations or periods without explaining the difference.",
+      "new_condition": "Choose it when source coverage or definitions could change the answer. A suitable single source may be enough; do not combine sources with different populations or periods without explaining the difference."
+    },
+    {
+      "edge_id": "task_has_area_learning_item:area-task:d078-human-geography-population-population-change->area_enrichment_item:d078-human-geography-population-migration-urbanisation-interpretation",
+      "source": "area-task:d078-human-geography-population-population-change",
+      "target": "area_enrichment_item:d078-human-geography-population-migration-urbanisation-interpretation",
+      "relationship": "task_has_area_learning_item",
+      "edge_scope": "task_context",
+      "old_explanation": "Use this when the question concerns people changing their usual residence or settlement patterns changing across places. Separate moves recorded over a period from migrant residents counted at a date, and check whether the urban classification changed.",
+      "new_explanation": "Use this when the question concerns people changing their usual residence or settlement patterns changing across places. Separate moves recorded over a period from migrant residents counted at a date, and check whether the urban classification changed.",
+      "old_condition": "Choose it when migration or settlement change is part of the question. State the move, residence, place, and period definitions; skip it when no movement or settlement claim is needed.",
+      "new_condition": "Choose it when migration or settlement change is part of the question. State the move, residence, place, and period definitions; skip it when no movement or settlement claim is needed."
+    },
+    {
+      "edge_id": "task_has_area_learning_item:area-task:d078-human-geography-population-population-change->area_enrichment_item:d078-human-geography-population-demographic-estimation-projection",
+      "source": "area-task:d078-human-geography-population-population-change",
+      "target": "area_enrichment_item:d078-human-geography-population-demographic-estimation-projection",
+      "relationship": "task_has_area_learning_item",
+      "edge_scope": "task_context",
+      "old_explanation": "Use this when a task needs an estimate for a date without a complete count, or scenarios for possible future population. It depends on a defined population, usable starting data, and stated assumptions about births, deaths, and movement; historical counts may be enough for descriptive work.",
+      "new_explanation": "Use this when a task needs an estimate for a date without a complete count, or future scenarios - sets of numbers under stated assumptions. It depends on a defined population, usable starting data, and assumptions about births, deaths, and movement; historical counts may be enough for descriptive work.",
+      "old_condition": "Choose it for missing-date estimates or forward-looking scenarios. Skip projection when the question only asks what observed counts show, or when the data cannot support the assumptions.",
+      "new_condition": "Choose it for estimates where counts are missing or for forward-looking scenarios. Skip projection when the question only asks what observed counts show, or when the data cannot support stated assumptions."
+    },
+    {
+      "edge_id": "d078-method-resolution:12098",
+      "source": "area_enrichment_item:d078-human-geography-geographical-random-forest",
+      "target": "domain-item:d078-spatial-social-analysis",
+      "relationship": "specialist_extension_of",
+      "edge_scope": "existing_relationship_copy",
+      "old_explanation": "This area-owned extension adds prediction to spatial social analysis when the question needs estimates for locations or a comparison of how a predictive pattern varies by place. It remains optional and does not turn prediction into evidence of cause.",
+      "new_explanation": "This area-owned extension adds prediction to analysis of social patterns across places when the question needs estimates for locations or compares how predicted patterns vary by place. It remains optional and does not show that location caused an outcome."
+    },
+    {
+      "edge_id": "d078-method-resolution:12099",
+      "source": "area_enrichment_item:d078-human-geography-geographical-random-forest",
+      "target": "domain-item:d078-tree-ensemble-prediction",
+      "relationship": "specialist_extension_of",
+      "edge_scope": "existing_relationship_copy",
+      "old_explanation": "A tree-ensemble model combines many decision trees to predict a value or category. Geographical random forest fits related models around locations so predictions can vary by place; compare it with a whole-area model and check performance on separate locations.",
+      "new_explanation": "A tree ensemble combines decision trees - simple rules learned from data - to predict a value or category. Geographical random forest fits related prediction systems around locations so results can vary by place; compare it with one system for the whole area and check both on separate locations."
+    },
+    {
+      "edge_id": "verified-source-family-item:area-task:d078-human-geography-population-spatial-patterns->area_enrichment_item:d078-human-geography-geographical-random-forest",
+      "source": "area-task:d078-human-geography-population-spatial-patterns",
+      "target": "area_enrichment_item:d078-human-geography-geographical-random-forest",
+      "relationship": "task_has_area_learning_item",
+      "edge_scope": "task_context",
+      "old_explanation": "Choose this optional extension only when a spatial-pattern task needs predictions and asks whether the prediction changes by location. It adds local models to the spatial route; a map or description of observed values does not need it.",
+      "new_explanation": "Choose this optional extension only when a task needs predictions and asks whether they change by location. It fits separate prediction systems using nearby records; a map or description of observed values does not need it.",
+      "old_condition": "Optional specialist choice for local prediction questions. Skip it for ordinary mapping, description, or causal claims.",
+      "new_condition": "Optional specialist choice for local prediction questions. Skip it for ordinary mapping, description, or causal claims."
+    },
+    {
+      "edge_id": "area-sequence:direct-area-order:16",
+      "source": "area_enrichment_item:d078-human-geography-population-population-measures",
+      "target": "area_enrichment_item:d078-human-geography-population-migration-urbanisation-interpretation",
+      "relationship": "builds_on",
+      "edge_scope": "existing_relationship_copy",
+      "old_explanation": "For population-change questions, first define the group, place, period, and measures. Use those definitions when interpreting migration and settlement patterns; the observed pattern still needs separate evidence before it can support an explanation.",
+      "new_explanation": "For population-change questions, first define the group, place, period, and measures. Use those definitions when interpreting migration and settlement patterns; the observed pattern still needs separate evidence before it can support an explanation."
+    }
+  ],
+  "embedded_task_contexts": [
+    {
+      "node_id": "area_enrichment_item:d078-human-geography-population-population-measures",
+      "task_family_id": "area-task:d078-human-geography-population-population-change",
+      "old_explanation": "Start by defining the population, place, period, and measure. This gives later fertility, mortality, and migration comparisons a clear base; use it for population-change questions, not as a requirement for every Human Geography task.",
+      "new_explanation": "Start by defining the population, place, period, and measure. This gives comparisons of births (fertility), deaths (mortality), and moves between places (migration) a clear base; use it for population-change questions, not as a requirement for every Human Geography task.",
+      "old_condition": "Choose this when the task measures population size or change. State who is counted, where, when, and the base for any rate; skip it when population is not part of the question.",
+      "new_condition": "Choose this when the task measures population size or change. State who is counted, where, when, and the base for any rate; skip it when population is not part of the question."
+    },
+    {
+      "node_id": "area_enrichment_item:d078-human-geography-population-census-survey-admin-appraisal",
+      "task_family_id": "area-task:d078-human-geography-population-population-change",
+      "old_explanation": "Use this when a population-change answer depends on choosing or comparing a census, sample survey, or service-record source. Check who and which places each source covers, its dates and definitions, and what it may miss before using or combining its numbers.",
+      "new_explanation": "Use this when a population-change answer depends on choosing or comparing a census, sample survey, or service-record source. Check who and which places each source covers, its dates and definitions, and what it may miss before using or combining its numbers.",
+      "old_condition": "Choose it when source coverage or definitions could change the answer. A suitable single source may be enough; do not combine sources with different populations or periods without explaining the difference.",
+      "new_condition": "Choose it when source coverage or definitions could change the answer. A suitable single source may be enough; do not combine sources with different populations or periods without explaining the difference."
+    },
+    {
+      "node_id": "area_enrichment_item:d078-human-geography-population-migration-urbanisation-interpretation",
+      "task_family_id": "area-task:d078-human-geography-population-population-change",
+      "old_explanation": "Use this when the question concerns people changing their usual residence or settlement patterns changing across places. Separate moves recorded over a period from migrant residents counted at a date, and check whether the urban classification changed.",
+      "new_explanation": "Use this when the question concerns people changing their usual residence or settlement patterns changing across places. Separate moves recorded over a period from migrant residents counted at a date, and check whether the urban classification changed.",
+      "old_condition": "Choose it when migration or settlement change is part of the question. State the move, residence, place, and period definitions; skip it when no movement or settlement claim is needed.",
+      "new_condition": "Choose it when migration or settlement change is part of the question. State the move, residence, place, and period definitions; skip it when no movement or settlement claim is needed."
+    },
+    {
+      "node_id": "area_enrichment_item:d078-human-geography-population-demographic-estimation-projection",
+      "task_family_id": "area-task:d078-human-geography-population-population-change",
+      "old_explanation": "Use this when a task needs an estimate for a date without a complete count, or scenarios for possible future population. It depends on a defined population, usable starting data, and stated assumptions about births, deaths, and movement; historical counts may be enough for descriptive work.",
+      "new_explanation": "Use this when a task needs an estimate for a date without a complete count, or future scenarios - sets of numbers under stated assumptions. It depends on a defined population, usable starting data, and assumptions about births, deaths, and movement; historical counts may be enough for descriptive work.",
+      "old_condition": "Choose it for missing-date estimates or forward-looking scenarios. Skip projection when the question only asks what observed counts show, or when the data cannot support the assumptions.",
+      "new_condition": "Choose it for estimates where counts are missing or for forward-looking scenarios. Skip projection when the question only asks what observed counts show, or when the data cannot support stated assumptions."
+    }
+  ],
+  "node_relationship_update": {
+    "node_id": "area_enrichment_item:d078-human-geography-population-migration-urbanisation-interpretation",
+    "target_key": "population-measures",
+    "old_explanation": "Define the population, place, and period first; migration analysis uses those choices to compare movement or settlement patterns. Counts of moves and counts of migrant residents answer different questions, and the observed pattern alone does not explain why people moved.",
+    "new_explanation": "First define which people, places, and period the population measures cover. Then compare the number of people moving during a period with the number of migrant residents counted on a date. The observed pattern alone does not explain why people moved."
+  },
+  "protected_graph_hash_before": "5862329794b41cdc2aad568f2d2dc10a22dc4ef63933ba51a29dd36c7346afa8",
+  "protected_graph_hash_after": "5862329794b41cdc2aad568f2d2dc10a22dc4ef63933ba51a29dd36c7346afa8",
+  "artifacts": [
+    "data\\career-mapping\\_audit\\D078_METHOD_AREA_ROLE_ROUTE_GRAPH_2026_10_19.json",
+    "data\\career-mapping\\_audit\\D078_METHOD_AREA_ROLE_ROUTE_GRAPH_2026_10_19.json.gz"
+  ],
+  "rendered_review": "Not performed; graph data checks do not prove browser rendering or learner comprehension.",
+  "follow_up": [
+    "A separate sequence audit should reconcile the existing area-sequence edge area-sequence:direct-area-order:16 with the migration node's builds_on target population-measures. This copy repair preserves the edge endpoints and relationship type.",
+    "The full D078 copy inventory remains open; this bounded batch is not whole-domain clearance."
+  ]
+}

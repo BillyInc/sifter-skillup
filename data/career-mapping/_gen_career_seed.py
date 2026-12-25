@@ -14,6 +14,7 @@ from _role_overlay_loader import load_overlay_roles
 from _role_tools_loader import load_role_tools
 from _role_learning_core import student_skill_lists, selection_metadata
 from _role_subgroup_route import effective_subgroup_code
+from _jamb_canonical_names import canonical_keys, catalogue_names
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SEED_OUTPUT_PATH = os.environ.get("CAREER_SEED_OUTPUT_PATH") or os.path.join(HERE, "..", "..", "backend", "seed_career_v2.sql")
@@ -116,7 +117,7 @@ def alias_values(value):
         return []
     return [part.strip() for part in re.split(r"[;|·•]", str(value)) if part.strip() and part.strip().lower() != "nan"]
 prog_dom = load("programme_domain_final.json")
-jamb_dom = load("jamb_domain_map.json")
+jamb_dom = canonical_keys(load("jamb_domain_map.json"), catalogue_names())
 scores = load("programme_role_scores.json")
 cross_domain_families = load("cross_domain_role_families.json") if os.path.exists(os.path.join(HERE, "cross_domain_role_families.json")) else {"families": []}
 computational_links = load("computational_role_subgroup_links.json") if os.path.exists(os.path.join(HERE, "computational_role_subgroup_links.json")) else {"links": []}

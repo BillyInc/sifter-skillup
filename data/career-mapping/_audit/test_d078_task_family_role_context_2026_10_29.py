@@ -19,7 +19,7 @@ class D078TaskFamilyRoleContextTests(unittest.TestCase):
         cls.edges = cls.graph["edges"]
         cls.ui = json.loads(UI_DATA.read_text(encoding="utf-8"))
 
-    def test_optional_family_focus_only_uses_method_routed_families(self):
+    def test_family_route_context_is_complete_and_only_exactly_routed_families_are_selectable(self):
         routed = {family_id for route in self.graph["method_area_routes"] for family_id in route.get("task_family_ids", [])}
         for design in self.graph.get("combination_designs", []):
             for route in design.get("area_routes", []):
@@ -40,9 +40,58 @@ class D078TaskFamilyRoleContextTests(unittest.TestCase):
         self.assertTrue(all(self.nodes[node_id].get("student_visible") is True for node_id in routed))
         self.assertTrue(all(self.nodes[node_id].get("student_visible") is False for node_id in families - routed))
         contract = self.graph["area_task_family_selection_contract"]
-        self.assertEqual(contract["minimum_selections"], 0)
+        self.assertEqual(contract["schema_version"], "d078_area_task_family_focus_v2")
+        self.assertEqual(contract["minimum_selections"], 1)
+        self.assertEqual(contract["minimum_explicit_selections_when_no_inherited_context"], 1)
+        self.assertTrue(contract["reviewed_inherited_context_satisfies_minimum"])
         self.assertTrue(contract["multiple_selection_allowed"])
-        self.assertIn("do not block", contract["no_family_selected_behavior"])
+        self.assertIn("Hide family-owned area learning and roles", contract["no_family_selected_behavior"])
+
+        family_item_edges = [edge for edge in self.edges if edge.get("relationship") == "task_has_area_learning_item"
+                             and edge.get("status") == "resolved_ready_for_use" and edge.get("source") in routed]
+        family_role_edges = [edge for edge in self.edges if edge.get("relationship") == "area_task_family_supports_role_task"
+                             and edge.get("status") == "resolved_ready_for_use" and edge.get("source") in routed]
+        for family_id in routed:
+            self.assertTrue(any(edge.get("source") == family_id for edge in family_item_edges), family_id)
+            self.assertTrue(any(edge.get("source") == family_id for edge in family_role_edges), family_id)
+
+        for route in self.graph["selection_progression_contract"]["routes"]:
+            plan = route["sequence_plan"]
+            families = plan["stages"][5]["task_family_ids"]
+            role_stage = plan["stages"][7]
+            role_learning = plan["stages"][8]
+            self.assertTrue(families, route["route_id"])
+            self.assertTrue(role_stage["role_visibility_requires_selected_or_inherited_family_context"])
+            self.assertTrue(role_stage["route_role_candidates_excluded_without_reviewed_family_path"] is not None)
+            route_role_ids = set(role_stage["role_ids"])
+            reached_role_ids = {
+                edge.get("target") for edge in family_role_edges
+                if edge.get("source") in families
+            }
+            reached_role_ids = {self.nodes[task_id].get("role_id") for task_id in reached_role_ids if task_id in self.nodes}
+            self.assertEqual(route_role_ids, reached_role_ids, route["route_id"])
+            self.assertTrue(role_learning["role_paths"], route["route_id"])
+
+            items_by_family = {}
+            for edge in route["task_family_area_item_edges"]:
+                items_by_family.setdefault(edge["task_family_id"], set()).add(edge["area_item_id"])
+            role_paths_by_family = {}
+            for edge in route["role_task_paths"]:
+                role_paths_by_family.setdefault(edge["task_family_id"], []).append(edge)
+            for size in range(1, len(families) + 1):
+                for selected in combinations(families, size):
+                    selected_set = set(selected)
+                    expected_items = set().union(*(items_by_family.get(family_id, set()) for family_id in selected))
+                    expected_tasks = {
+                        (path["role_task_id"], path["role_id"])
+                        for family_id in selected
+                        for path in role_paths_by_family.get(family_id, [])
+                    }
+                    self.assertTrue(expected_items, (route["route_id"], selected))
+                    self.assertTrue(expected_tasks, (route["route_id"], selected))
+                    self.assertEqual(len(expected_items), len(set(expected_items)))
+                    self.assertTrue(all(family_id in families for family_id in selected_set))
+                    self.assertTrue(all(role_id in route_role_ids for _, role_id in expected_tasks))
 
     def test_stale_programme_area_and_specialist_flags_are_reconciled(self):
         programme = self.nodes["programme:social-sciences:sociology"]
@@ -128,27 +177,61 @@ class D078TaskFamilyRoleContextTests(unittest.TestCase):
         active = [edge for edge in self.edges if edge.get("relationship") in relations]
         eligible = [edge for edge in active if edge.get("student_visible") is True]
         excluded = [edge for edge in active if edge.get("status") == "excluded_from_student_route"]
-        self.assertEqual((len(active), len(eligible), len(excluded)), (684, 677, 7))
+        summary = self.graph["route_relationship_evidence_reconciliation"]
+        relation_names = {
+            "method_applies_to_area_task", "method_contribution_applies_to_area_task",
+            "domain_item_supports_area_task", "task_has_area_learning_item",
+        }
+        self.assertEqual(
+            len(active),
+            sum(summary[relation]["total"] for relation in relation_names),
+        )
+        self.assertEqual(
+            len(eligible),
+            sum(summary[relation]["resolved_visible"] for relation in relation_names),
+        )
+        self.assertEqual(
+            len(excluded),
+            sum(summary[relation]["excluded"] for relation in relation_names),
+        )
         self.assertTrue(all(edge.get("status") == "resolved_ready_for_use" for edge in eligible))
         self.assertTrue(all(edge.get("blocking_policy") == "never" for edge in active))
         self.assertTrue(all(edge.get("sequence_policy") == "none" for edge in active))
         self.assertTrue(all(
             (edge.get("relationship") == "domain_item_supports_area_task"
-             and edge.get("evidence_basis") == "no_exact_reviewed_domain_area_task_crosswalk")
+             and edge.get("evidence_basis") in {
+                 "no_exact_reviewed_domain_area_task_crosswalk",
+                 "duplicate_legacy_family_context_excluded",
+             })
             or (edge.get("relationship") == "task_has_area_learning_item"
-                and edge.get("evidence_basis") == "no_unique_exact_source_task_item_membership")
+                and edge.get("evidence_basis") in {
+                    "no_unique_exact_source_task_item_membership",
+                    "duplicate_legacy_family_context_excluded",
+                })
             for edge in excluded
         ))
 
     def test_domain_and_area_item_links_have_exact_relationship_evidence(self):
         domain_links = [edge for edge in self.edges if edge.get("relationship") == "domain_item_supports_area_task"]
         area_links = [edge for edge in self.edges if edge.get("relationship") == "task_has_area_learning_item"]
-        self.assertEqual(len(domain_links), 260)
+        self.assertEqual(len(domain_links), 259)
         self.assertEqual(len(area_links), 125)
         for edge in domain_links:
             if edge.get("status") == "excluded_from_student_route":
                 self.assertIs(edge.get("student_visible"), False)
-                self.assertEqual(edge.get("evidence_basis"), "no_exact_reviewed_domain_area_task_crosswalk")
+                self.assertIn(edge.get("evidence_basis"), {
+                    "no_exact_reviewed_domain_area_task_crosswalk",
+                    "duplicate_legacy_family_context_excluded",
+                })
+                continue
+            if edge.get("evidence_basis") == "reviewed_legacy_family_alias_to_canonical_context":
+                self.assertTrue(edge.get("legacy_area_route_reconciliation"))
+                self.assertTrue(edge.get("route_fit"))
+                self.assertTrue(edge.get("fit_claim_limit"))
+                self.assertTrue(edge.get("source_references"))
+                self.assertTrue(edge.get("condition"))
+                self.assertEqual(edge.get("blocking_policy"), "never")
+                self.assertEqual(edge.get("sequence_policy"), "none")
                 continue
             self.assertEqual(edge.get("evidence_basis"), "reviewed_domain_item_area_task_synthesis")
             self.assertTrue(edge.get("route_fit"))
@@ -159,7 +242,10 @@ class D078TaskFamilyRoleContextTests(unittest.TestCase):
         for edge in area_links:
             if edge.get("status") == "excluded_from_student_route":
                 self.assertIs(edge.get("student_visible"), False)
-                self.assertEqual(edge.get("evidence_basis"), "no_unique_exact_source_task_item_membership")
+                self.assertIn(edge.get("evidence_basis"), {
+                    "no_unique_exact_source_task_item_membership",
+                    "duplicate_legacy_family_context_excluded",
+                })
                 continue
             if edge.get("evidence_basis") == "reviewed_internal_task_learning_concept_to_existing_canonical_item":
                 self.assertTrue(edge.get("id", "").startswith("reviewed-local-task-item:"))
@@ -173,7 +259,11 @@ class D078TaskFamilyRoleContextTests(unittest.TestCase):
                 continue
             if edge.get("evidence_basis") == "reviewed_canonical_domain_tool_area_context":
                 self.assertTrue(edge.get("id", "").startswith("canonical-area-tool-context:"))
-                self.assertIn(edge.get("target"), {"domain-item:d078-mesa-tool", "domain-item:d078-casevo-tool"})
+                self.assertIn(edge.get("target"), {
+                    "domain-item:d078-mesa-tool",
+                    "domain-item:d078-casevo-tool",
+                    "domain-item:d078-networkx-tool",
+                })
                 self.assertTrue(edge.get("area_id"))
                 self.assertEqual(edge.get("blocking_policy"), "never")
                 self.assertTrue(any(ref.get("source_role") == "domain_item_evidence" for ref in edge.get("source_references", [])))
@@ -190,12 +280,52 @@ class D078TaskFamilyRoleContextTests(unittest.TestCase):
                 self.assertTrue(any(ref.get("source_role") == "area_item_evidence" for ref in edge.get("source_references", [])))
                 self.assertTrue(any(ref.get("source_role") == "task_specific_learning_resource" for ref in edge.get("source_references", [])))
                 continue
+            if edge.get("evidence_basis") == "reviewed_nested_supplement_membership_and_final_candidate_disposition":
+                self.assertEqual(
+                    edge.get("id"),
+                    "reviewed-supplement-family-item:area-task:d078-politics-governance-public-policy-strategic-foresight-and-policy-scenarios->area_enrichment_item:d078-a03-method-policy-foresight-scenarios",
+                )
+                self.assertEqual(edge.get("candidate_disposition"), "exact_scenario_analysis_route_materialized")
+                self.assertTrue(any("D078_AREAS_03_04_EMERGING_TASKS_SUPPLEMENT_2026_10_10.json.gz#$/task_families/3/items/0" in ref.get("locator", "") for ref in edge.get("source_references", [])))
+                continue
             self.assertEqual(edge.get("evidence_basis"), "reviewed_area_task_item_synthesis")
             self.assertTrue(edge.get("condition"))
             self.assertTrue(edge.get("fit_claim_limit"))
             self.assertTrue(edge.get("source_references"))
             self.assertTrue(any(ref.get("source_role") == "area_item_evidence" for ref in edge["source_references"]))
             self.assertTrue(any(ref.get("source_role") == "area_task_evidence" for ref in edge["source_references"]))
+
+    def test_legacy_family_edges_are_retargeted_or_explicitly_excluded_and_projected(self):
+        audit = self.graph["legacy_area_route_edge_reconciliation"]
+        self.assertEqual(audit["status"], "all_known_legacy_family_edges_reconciled")
+        self.assertEqual(audit["expected_edge_pair_count"], 14)
+        self.assertEqual(audit["observed_edge_pair_count"], 14)
+        self.assertEqual(audit["retargeted_edge_count"], 7)
+        self.assertEqual(audit["duplicate_excluded_edge_count"], 7)
+        self.assertTrue(audit["no_active_edge_targets_legacy_family"])
+        self.assertEqual(len(audit["edges"]), 14)
+        self.assertTrue(all(row.get("reason") or row.get("decision") for row in audit["edges"]))
+
+        excluded = [
+            edge for edge in self.edges
+            if edge.get("evidence_basis") == "duplicate_legacy_family_context_excluded"
+        ]
+        self.assertEqual(len(excluded), 7)
+        self.assertTrue(all(edge.get("student_visible") is False for edge in excluded))
+        self.assertTrue(all(edge.get("legacy_area_route_reconciliation", {}).get("superseded_by") for edge in excluded))
+
+        nvivo_edge = next(
+            edge for edge in self.edges
+            if edge.get("legacy_area_route_reconciliation", {}).get("decision")
+            == "nvivo_human_geography_population_change_narrative_context"
+        )
+        self.assertEqual(nvivo_edge["target"], "area-task:d078-human-geography-population-population-change")
+        self.assertIn("migration", nvivo_edge["condition"].lower())
+        self.assertIn("external:oxford-refugee-resident-digital-age-2021", nvivo_edge["evidence_source_ids"])
+        self.assertEqual(
+            self.graph["route_relationship_projection_validation"],
+            {"domain_item_supports_area_task": 246, "task_has_area_learning_item": 124},
+        )
 
     def test_local_sociology_task_item_links_reach_every_matching_sequence_route(self):
         addenda = self.graph["area_task_item_link_addenda"]
@@ -284,7 +414,7 @@ class D078TaskFamilyRoleContextTests(unittest.TestCase):
     def test_role_task_context_has_reviewed_area_and_role_evidence(self):
         family_role = [edge for edge in self.edges if edge.get("relationship") == "area_task_family_supports_role_task"]
         role_edges = [edge for edge in self.edges if edge.get("relationship") == "role_task_family_of_role"]
-        self.assertEqual(len(family_role), 47)
+        self.assertEqual(len(family_role), 96)
         self.assertEqual(len(role_edges), 19)
         self.assertEqual(sum(node.get("kind") == "role_task_family" for node in self.nodes.values()), 19)
         for edge in family_role:
@@ -331,14 +461,16 @@ class D078TaskFamilyRoleContextTests(unittest.TestCase):
     def test_alternative_edges_and_all_prose_notes_have_explicit_dispositions(self):
         audit = self.graph["alternative_relationship_reconciliation"]
         self.assertEqual(audit["status"], "all_typed_alternative_edges_and_prose_notes_dispositioned")
-        self.assertEqual(audit["typed_alternative_edge_count"], 164)
-        self.assertEqual(audit["approved_selectable_typed_edge_count"], 164)
-        self.assertEqual(audit["unapproved_typed_edge_count"], 0)
         self.assertEqual(audit["non_pairwise_candidate_count"], 2)
         self.assertEqual(len(audit["non_pairwise_candidate_dispositions"]), 2)
         self.assertEqual(audit["prose_alternative_note_count"], 419)
         self.assertEqual(audit["notes_with_one_exact_target_candidate"], 0)
-        self.assertEqual(audit["structured_alternative_relationship_note_count"], 42)
+        structured_notes = audit["structured_relationship_notes"]
+        structured_note_ids = [note["note_id"] for note in structured_notes]
+        self.assertEqual(audit["structured_alternative_relationship_note_count"], len(structured_notes))
+        self.assertEqual(len(structured_note_ids), len(set(structured_note_ids)))
+        self.assertEqual(len(structured_notes), 43)
+        self.assertTrue(all(note.get("decision") and note.get("selection_effect") for note in structured_notes))
         self.assertEqual(audit["notes_covered_by_approved_typed_groups"], 5)
         self.assertTrue(audit["no_fuzzy_target_creation"])
 
@@ -347,7 +479,10 @@ class D078TaskFamilyRoleContextTests(unittest.TestCase):
         }]
         approved = [edge for edge in typed_alternatives if edge.get("alternative_review_disposition") == "approved"]
         unapproved = [edge for edge in typed_alternatives if edge.get("alternative_review_disposition") == "unapproved"]
-        self.assertEqual((len(approved), len(unapproved)), (164, 0))
+        self.assertEqual(audit["typed_alternative_edge_count"], len(typed_alternatives))
+        self.assertEqual(audit["approved_selectable_typed_edge_count"], len(approved))
+        self.assertEqual(audit["unapproved_typed_edge_count"], len(unapproved))
+        self.assertGreater(len(approved), 0)
         for edge in approved:
             self.assertIn(edge["source"], self.nodes)
             self.assertIn(edge["target"], self.nodes)
@@ -410,17 +545,20 @@ class D078TaskFamilyRoleContextTests(unittest.TestCase):
         ui_alternatives = [edge for edge in self.ui["typed_relationship_edges"] if edge.get("relationship") in {
             "alternative_to", "alternative_tool_option", "tool_alternative_for_role_task",
         }]
-        self.assertEqual(len(ui_alternatives), 164)
+        self.assertEqual(
+            {edge["id"] for edge in ui_alternatives},
+            {edge["id"] for edge in approved},
+        )
         self.assertTrue(all(edge.get("evidenceBasis") and edge.get("sourceReferences") for edge in ui_alternatives))
 
     def test_ui_projection_contains_family_role_edges_and_source_explanations(self):
         ui_edges = [edge for edge in self.ui["typed_relationship_edges"] if edge.get("relationship") == "area_task_family_supports_role_task"]
-        # Two broad/duplicate family-to-role links were removed when their
-        # method routes were reconciled to canonical families.
-        self.assertEqual(len(ui_edges), 47)
+        canonical_role_edges = [edge for edge in self.edges if edge.get("relationship") == "area_task_family_supports_role_task"
+                                and edge.get("status") == "resolved_ready_for_use"]
+        self.assertEqual(len(ui_edges), len(canonical_role_edges))
         self.assertTrue(all(edge.get("condition") and edge.get("fitClaimLimit") for edge in ui_edges))
         self.assertTrue(all(edge.get("sourceReferences") for edge in ui_edges))
-        self.assertEqual(self.ui["area_task_family_selection_contract"]["minimum_selections"], 0)
+        self.assertEqual(self.ui["area_task_family_selection_contract"]["minimum_selections"], 1)
         self.assertTrue(self.ui["student_visible"])
         self.assertFalse(self.ui["student_ui_gate"]["enabled"])
         self.assertFalse(self.ui["student_ui_gate"]["student_facing_approved"])
@@ -477,9 +615,9 @@ class D078TaskFamilyRoleContextTests(unittest.TestCase):
 
     def test_task_preparation_context_is_present_only_as_nonblocking_selected_work_guidance(self):
         reconciliation = self.graph["area_task_preparation_reconciliation"]
-        self.assertEqual(reconciliation["task_context_count"], 46)
+        self.assertEqual(reconciliation["task_context_count"], 43)
         self.assertEqual(reconciliation["specialist_task_families_reviewed"], 14)
-        self.assertEqual(reconciliation["selectable_task_families_dispositioned"], 46)
+        self.assertEqual(reconciliation["selectable_task_families_dispositioned"], 43)
         self.assertEqual(reconciliation["source_task_records_reviewed"], 14)
         self.assertFalse(reconciliation["creates_prerequisite_or_sequence_edges"])
         self.assertEqual(reconciliation["display_policy"], "only after the exact area task family is selected")
@@ -487,7 +625,7 @@ class D078TaskFamilyRoleContextTests(unittest.TestCase):
             node_id for node_id, node in self.nodes.items()
             if node.get("kind") == "area_task_family" and node.get("student_visible") is True
         }
-        self.assertEqual(len(visible_families), 46)
+        self.assertEqual(len(visible_families), 43)
         for family_id in visible_families:
             context = self.nodes[family_id].get("task_preparation_context")
             self.assertIsInstance(context, dict, family_id)
@@ -532,16 +670,15 @@ class D078TaskFamilyRoleContextTests(unittest.TestCase):
 
     def test_selection_progression_contract_covers_method_design_area_role_item_and_tool_paths(self):
         contract = self.graph["selection_progression_contract"]
-        self.assertEqual(contract["version"], "d078-selection-progression-contract-2026-11-14-v9")
+        self.assertEqual(contract["version"], "d078-selection-progression-contract-2026-12-01-v11")
         self.assertEqual(len(contract["routes"]), 207)
         self.assertEqual(contract["counts"]["method_area_routes"], 117)
         self.assertEqual(contract["counts"]["named_design_area_routes"], 31)
-        # The exact named-combination contribution reconciliation removes one
-        # stale duplicate path; the current graph has 243 distinct reviewed
-        # domain-item-to-area-task edges across all supported routes.
-        self.assertEqual(contract["counts"]["selected_domain_item_area_task_edges"], 243)
-        self.assertEqual(contract["counts"]["task_family_area_item_edges"], 123)
-        self.assertEqual(contract["counts"]["area_task_role_paths"], 47)
+        # These counts are deduplicated graph relationships across the current
+        # 207 route plans, not stale pre-reconciliation totals.
+        self.assertEqual(contract["counts"]["selected_domain_item_area_task_edges"], 246)
+        self.assertEqual(contract["counts"]["task_family_area_item_edges"], 124)
+        self.assertEqual(contract["counts"]["area_task_role_paths"], 96)
         self.assertEqual(contract["counts"]["role_item_context_edges"], 220)
         node_ids = set(self.nodes)
         for route in contract["routes"]:
@@ -674,7 +811,15 @@ class D078TaskFamilyRoleContextTests(unittest.TestCase):
             self.assertTrue(node.get("student_selectable"), item_id)
         context_edges = [edge for edge in self.edges if edge.get("relationship") == "task_has_area_learning_item"
                          and edge.get("target") in canonical_ids and edge.get("deduplicated_from_area_node_id")]
-        self.assertEqual(len(context_edges), 5)
+        expected_tool_contexts = {
+            ("area-task:d078-computational-digital-social-science-core-task-family", "domain-item:d078-mesa-tool"),
+            ("area-task:d078-computational-digital-social-science-core-task-family", "domain-item:d078-casevo-tool"),
+            ("area-task:d078-social-behaviour-interaction-study-ai-mediated-social-behaviour-and-simulation", "domain-item:d078-casevo-tool"),
+            ("area-task:soc-05", "domain-item:d078-mesa-tool"),
+            ("area-task:soc-05", "domain-item:d078-casevo-tool"),
+            ("area-task:d078-econ-computational-economic-scenarios", "domain-item:d078-casevo-tool"),
+        }
+        self.assertEqual({(edge.get("source"), edge.get("target")) for edge in context_edges}, expected_tool_contexts)
         self.assertTrue(all(edge.get("area_id") and edge.get("status") == "resolved_ready_for_use" for edge in context_edges))
 
     def test_all_candidates_have_final_dispositions_and_selectable_candidates_have_exact_routes(self):
@@ -718,6 +863,55 @@ class D078TaskFamilyRoleContextTests(unittest.TestCase):
             if edge.get("relationship") == "task_has_area_learning_item" and edge.get("source") == family_id
         }
         self.assertEqual(item_targets, {"area_enrichment_item:econ-a1", "area_enrichment_item:econ-c2"})
+
+    def test_policy_foresight_family_item_link_is_rebuilt_from_exact_reviewed_supplement_record(self):
+        family_id = "area-task:d078-politics-governance-public-policy-strategic-foresight-and-policy-scenarios"
+        item_id = "area_enrichment_item:d078-a03-method-policy-foresight-scenarios"
+        rows = [edge for edge in self.edges
+                if edge.get("source") == family_id and edge.get("target") == item_id
+                and edge.get("relationship") == "task_has_area_learning_item"
+                and edge.get("status") == "resolved_ready_for_use"]
+        self.assertEqual(len(rows), 1)
+        edge = rows[0]
+        self.assertEqual(edge["id"], f"reviewed-supplement-family-item:{family_id}->{item_id}")
+        self.assertEqual(edge["evidence_basis"], "reviewed_nested_supplement_membership_and_final_candidate_disposition")
+        self.assertEqual(edge["candidate_disposition"], "exact_scenario_analysis_route_materialized")
+        self.assertEqual(edge["blocking_policy"], "never")
+        self.assertEqual(edge["sequence_policy"], "none")
+        refs = edge["source_references"]
+        self.assertTrue(any("D078_AREAS_03_04_EMERGING_TASKS_SUPPLEMENT_2026_10_10.json.gz#$/task_families/3/items/0" in ref.get("locator", "") for ref in refs))
+        self.assertTrue(any(ref.get("url") == "https://www.oecd.org/en/publications/foresight-toolkit-for-resilient-public-policy_bcdd9304-en.html" for ref in refs))
+        self.assertTrue(self.nodes[family_id]["student_visible"])
+        self.assertTrue(self.nodes[item_id]["student_visible"])
+
+    def test_geographical_random_forest_is_a_real_optional_item_on_spatial_patterns_routes(self):
+        family_id = "area-task:d078-human-geography-population-spatial-patterns"
+        item_id = "area_enrichment_item:d078-human-geography-geographical-random-forest"
+        edge_id = f"verified-source-family-item:{family_id}->{item_id}"
+        item = self.nodes[item_id]
+        self.assertEqual(item["area_id"], "D078:human-geography-population")
+        self.assertEqual(item["approval"], "approved")
+        self.assertTrue(item["student_visible"])
+        self.assertTrue(item["student_selectable"])
+        self.assertTrue(item["skippable"])
+        self.assertEqual(item["blocking_policy"], "never")
+        edge = next(row for row in self.edges if row.get("id") == edge_id)
+        self.assertEqual(edge["relationship"], "task_has_area_learning_item")
+        self.assertEqual(edge["requirement_lane"], "useful_optional")
+        self.assertEqual(edge["status"], "resolved_ready_for_use")
+        self.assertEqual(edge["blocking_policy"], "never")
+        self.assertEqual(edge["sequence_policy"], "none")
+        self.assertTrue(any(ref.get("id") == "external:geographical-random-forests-population-modelling"
+                            for ref in edge["source_references"]))
+        self.assertTrue(any(ref.get("id") == "resource:pygrf-notebooks"
+                            for ref in edge["source_references"]))
+        routes = [row for row in self.graph["selection_progression_contract"]["routes"]
+                  if family_id in row.get("task_family_ids", [])]
+        self.assertTrue(routes)
+        for route in routes:
+            self.assertIn(edge_id, {row.get("edge_id") for row in route["task_family_area_item_edges"]})
+            family_path = next(row for row in route["area_learning_paths"] if row["task_family_id"] == family_id)
+            self.assertIn(edge_id, {row.get("edge_id") for row in family_path["area_learning_item_edges"]})
 
     def test_every_family_selection_subset_keeps_its_exact_route_content_resolvable(self):
         ui_nodes = self.ui["nodes_by_id"]

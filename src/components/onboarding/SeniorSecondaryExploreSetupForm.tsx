@@ -4,10 +4,11 @@
  * This is pre-JAMB guidance. The form evolves as the student chooses class,
  * stream and goal, instead of showing every possible question at once.
  */
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { View, Text, StyleSheet } from "react-native";
 import { useTheme, Spacing, FontSize, Brand } from "../../theme";
 import { SifterButton } from "../ui";
+import { SavedAnswersNotice } from "./SavedAnswersNotice";
 import { LiveAdmissionSearchField } from "./LiveAdmissionSearchField";
 import { LiveSubjectMultiSelect, MAX_OLEVEL_SUBJECTS } from "./LiveSubjectMultiSelect";
 import { SelectField } from "./primitives";
@@ -17,23 +18,40 @@ import {
 } from "../../lib/waecSubjects";
 import type { SetupFormProps } from "../../types/onboarding";
 import LocalLegalNotice from "../LocalLegalNotice";
+import {
+  CONTINUE_HELPER_ID,
+  ContinueHelper,
+  SUBJECTS_LATER_READY_TEXT,
+  seniorSecondaryMissing,
+  seniorSecondarySubjectsShort,
+} from "./continueHelper";
+import { SubjectsLaterToggle } from "./SubjectsLaterToggle";
 
 export function SeniorSecondaryExploreSetupForm({
   value,
   onChange,
   onContinue,
+  userId,
 }: SetupFormProps) {
   const { colors } = useTheme();
   const ssClass = value.ssClass;
   const stream = value.stream as SchoolStream | undefined;
   const hasSchool = Boolean(value.secondarySchoolId);
-  const selectedSubjects = value.olevelSubjects ?? [];
-  const hasProgramme = Boolean(value.intendedJambProgrammeId);
+  // "I'll add my subjects later" is local to this form; nothing is stored.
+  // It only applies while the subject requirement is actually unmet.
+  const subjectsShort = seniorSecondarySubjectsShort(value);
+  const [subjectsLater, setSubjectsLater] = useState(false);
+  useEffect(() => {
+    if (!subjectsShort) setSubjectsLater(false);
+  }, [subjectsShort]);
+  const deferred = subjectsLater && subjectsShort;
+  const missing = seniorSecondaryMissing(value, { subjectsLater: deferred });
   const classLabel =
     ssClass === "ss2" ? "SS2" : ssClass === "ss1" ? "SS1" : "Secondary student";
 
   return (
     <View style={{ gap: Spacing.xl }}>
+      <SavedAnswersNotice />
       <View style={{ gap: Spacing.xs }}>
         <Text style={[styles.heading, { color: colors.text }]}>
           Plan your {classLabel} subjects
@@ -70,6 +88,7 @@ export function SeniorSecondaryExploreSetupForm({
             kind="school"
             institutionType="secondary_school"
             allowRegister
+            userId={userId}
             helperText="Add your school so your guidance can be connected to the right students and programmes. If it is listed, select it; otherwise add its name."
           />
         </>
@@ -129,20 +148,26 @@ export function SeniorSecondaryExploreSetupForm({
         </View>
       ) : null}
 
-      <SifterButton
-        label="Continue"
-        onPress={onContinue}
-        disabled={
-          !ssClass ||
-          !hasSchool ||
-          !stream ||
-          (selectedSubjects.length < 5 && !hasProgramme)
-        }
-        variant="track"
-        color={Brand.primary}
-        size="lg"
-        fullWidth
-      />
+      <View style={{ gap: Spacing.sm }}>
+        <ContinueHelper
+          missing={missing}
+          canDefer={subjectsShort && !deferred}
+          readyText={deferred ? SUBJECTS_LATER_READY_TEXT : undefined}
+        />
+        {subjectsShort ? (
+          <SubjectsLaterToggle selected={deferred} onToggle={() => setSubjectsLater((v) => !v)} />
+        ) : null}
+        <SifterButton
+          label="Continue"
+          onPress={onContinue}
+          disabled={missing.length > 0}
+          describedBy={CONTINUE_HELPER_ID}
+          variant="track"
+          color={Brand.primary}
+          size="lg"
+          fullWidth
+        />
+      </View>
     </View>
   );
 }
@@ -154,7 +179,7 @@ const styles = StyleSheet.create({
     lineHeight: FontSize.xxl * 1.2,
   },
   sub: { fontSize: FontSize.md, lineHeight: FontSize.md * 1.5 },
-  caption: { fontSize: FontSize.xs, lineHeight: FontSize.xs * 1.5 },
+  caption: { fontSize: FontSize.md, lineHeight: FontSize.md * 1.5 },
   lockedContext: {
     borderWidth: 1,
     borderRadius: 10,
@@ -162,7 +187,7 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing.sm,
     gap: 2,
   },
-  lockedLabel: { fontSize: FontSize.xs, fontWeight: "800" },
+  lockedLabel: { fontSize: FontSize.md, fontWeight: "800" },
   lockedText: { fontSize: FontSize.md, fontWeight: "900" },
 });
 

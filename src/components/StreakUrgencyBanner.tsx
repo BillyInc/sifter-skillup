@@ -23,6 +23,7 @@ import {
   useTheme, Spacing, Radius, FontSize, FontWeight, AnimPreset,
 } from '../theme';
 import type { StreakStatus } from '../lib/StreakEngine';
+import { streaksEnabled } from '../lib/streaks';
 
 // ─── Types ─────────────────────────────────────────────────────────────────────
 
@@ -48,7 +49,7 @@ export default function StreakUrgencyBanner({
   const scaleAnim    = useRef(new Animated.Value(0.9)).current;
 
   // Don't show if: done today, lost already, dismissed this session, or safe
-  const shouldShow = !dismissed &&
+  const shouldShow = streaksEnabled() && !dismissed &&
     !status.completedToday &&
     !status.isLost &&
     (status.isAtRisk || status.hoursLeft <= 6);

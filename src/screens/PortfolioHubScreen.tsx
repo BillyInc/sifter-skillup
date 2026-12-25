@@ -18,15 +18,17 @@
  *   - Tableau / Medium / Upwork: generates package for manual upload
  */
 
+import { openExternalUrl } from "@/lib/safeUrl";
 import React, { useState, useEffect, useCallback } from 'react';
 import {
   View, Text, StyleSheet, ScrollView, TouchableOpacity,
-  StatusBar, Linking, ActivityIndicator, Alert,
+  StatusBar, ActivityIndicator, Alert,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Spacing, Radius, FontSize, Shadow, useTheme, webContainer, FontWeight, ColorPalette } from '@/theme';
 import { API } from '@/lib/api';
 import { useAuth } from '@/hooks/useAuth';
+import { streaksEnabled } from '@/lib/streaks';
 import DisclaimerFooter from '@/components/DisclaimerFooter';
 import {
   WebShell, WebPageHeader, WebRow, WebCol, WebCard,
@@ -812,7 +814,7 @@ export default function PortfolioHubScreen() {
   const handleConnect = useCallback(async (platformId: string) => {
     try {
       const { url } = await API.getPlatformAuthUrl(platformId);
-      await Linking.openURL(url);
+      if (!(await openExternalUrl(url))) throw new Error("This link could not be opened.");
     } catch {
       Alert.alert('Error', `Could not open ${platformId} auth. Please try again.`);
     }
@@ -869,13 +871,15 @@ export default function PortfolioHubScreen() {
           />
 
           {/* Row 1: XP stats (3 col) */}
-          <WebRow cols={3}>
+          <WebRow cols={streaksEnabled() ? 3 : 2}>
             <WebCard accentBar accentColor={colors.accentRole.action}>
               <WebStatTile emoji="⚡" label="Total XP" value={(user?.points ?? 0).toLocaleString()} color={colors.accentRole.action} />
             </WebCard>
-            <WebCard accentBar accentColor={colors.accentRole.warning}>
-              <WebStatTile emoji="🔥" label="Day Streak" value={`${user?.streak ?? 0} days`} color={colors.accentRole.warning} />
-            </WebCard>
+            {streaksEnabled() ? (
+              <WebCard accentBar accentColor={colors.accentRole.warning}>
+                <WebStatTile emoji="🔥" label="Day Streak" value={`${user?.streak ?? 0} days`} color={colors.accentRole.warning} />
+              </WebCard>
+            ) : null}
             <WebCard accentBar accentColor={colors.xpGreen}>
               <WebStatTile emoji="📚" label="Levels Done" value={`${(user?.completed_levels ?? []).length}`} color={colors.xpGreen} />
             </WebCard>
@@ -1002,11 +1006,15 @@ export default function PortfolioHubScreen() {
               <Text style={styles.xpStatLabel}>Total XP</Text>
             </View>
             <View style={[styles.xpDivider, { backgroundColor: 'rgba(255,255,255,0.25)' }]} />
-            <View style={styles.xpStat}>
-              <Text style={styles.xpStatVal}>🔥 {user?.streak ?? 0}</Text>
-              <Text style={styles.xpStatLabel}>Day Streak</Text>
-            </View>
-            <View style={[styles.xpDivider, { backgroundColor: 'rgba(255,255,255,0.25)' }]} />
+            {streaksEnabled() ? (
+              <>
+                <View style={styles.xpStat}>
+                  <Text style={styles.xpStatVal}>🔥 {user?.streak ?? 0}</Text>
+                  <Text style={styles.xpStatLabel}>Day Streak</Text>
+                </View>
+                <View style={[styles.xpDivider, { backgroundColor: 'rgba(255,255,255,0.25)' }]} />
+              </>
+            ) : null}
             <View style={styles.xpStat}>
               <Text style={styles.xpStatVal}>📚 {(user?.completed_levels ?? []).length}</Text>
               <Text style={styles.xpStatLabel}>Levels Done</Text>

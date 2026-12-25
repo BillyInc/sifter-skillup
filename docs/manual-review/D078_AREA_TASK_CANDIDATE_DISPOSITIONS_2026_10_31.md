@@ -54,12 +54,13 @@ No SQL was regenerated or applied by this disposition pass.
 The earlier “eight approved area-sequence edges” and “161 route-eligible role
 items” statements above describe the earlier graph snapshot; they are not the
 current generated counts. The current graph is schema
-`2026-11-14.d078-method-area-role-route-graph.v12` and its sequence-scope
+`2026-12-01.d078-method-area-role-route-graph.v15` and its sequence-scope
 contract is `D078_ROUTE_ORDERING_SCOPE_CONTRACT_2026_11_14.md`. It has 207
 ordered route plans and 15 reviewed ordering edges (3 conditional prerequisites
 and 12 workflow recommendations). The role-item source review still supports
 zero pairwise role prerequisites. Role items are nevertheless placed after the
-selected method, area, role and reviewed role-task context; unconnected items
-are parallel skippable choices inside that selected context, not detached
-items. Read the current contract before using the historical count paragraphs
+selected method, area, role and reviewed role-task context. Where no item-pair
+edge exists, the graph makes no claim that one optional item must precede
+another or that the two should be learned together; the items remain attached
+to their selected task context. Read the current contract before using the historical count paragraphs
 above to make implementation or release decisions.

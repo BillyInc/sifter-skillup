@@ -147,8 +147,8 @@ class PushTokenUpdate(BaseModel):
 
 class StarknetAuthRequest(BaseModel):
     email:      Optional[str] = None
-    # Privy creates the wallet server-side - client can send email,
-    # but the backend can also recover it from Privy/Supabase.
+    # Privy creates the wallet server-side. ``email`` is accepted from older
+    # clients and ignored: the backend asks Privy for the confirmed address.
     privy_token: Optional[str] = None
     starknet_address: Optional[str] = None
 
@@ -641,6 +641,14 @@ class ResponseModel(BaseModel):
     success: bool          = True
     message: Optional[str] = None
     data:    Optional[Any] = None
+
+    @field_validator("data", mode="after")
+    @classmethod
+    def _never_expose_secrets(cls, value):
+        """Last line of defence: no response envelope carries a password hash,
+        token version or other server-only user column, whatever the route did."""
+        from user_sanitize import strip_secrets
+        return strip_secrets(value)
 
 class ErrorResponse(BaseModel):
     success: bool          = False

@@ -27,6 +27,9 @@ import type {
 } from '../types/api';
 import type { LearningInterestAnalytics, LearningInterestFilterOption, LearningInterestSchoolOption } from '../types/learningAnalytics';
 import { resolveRequestTimeout } from './requestTimeout';
+import { ApiError, readableBody, readableReason } from './errors';
+import { CANNOT_REACH, isNetworkFailure } from './networkFailure';
+import { parseRetryAfter } from './rateLimit';
 
 // Re-export types for call sites that import { UserProfile, Badge, FeedItem } from './api'
 export type { UserProfile, Badge, FeedItem } from '../types/api';
@@ -157,9 +160,21 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
       const detailMessage = typeof json?.detail?.message === "string" ? json.detail.message : undefined;
       const error = typeof json?.error === "string" ? json.error : undefined;
       const message = typeof json?.message === "string" ? json.message : undefined;
-      throw new Error(
-        error ?? detail ?? detailMessage ?? message ??
-        (responseText.trim() ? responseText.trim().slice(0, 240) : `Request failed (${res.status})`),
+      const given = error ?? detail ?? detailMessage ?? message;
+      const reason = given === undefined ? readableBody(responseText) : readableReason(given);
+      // ApiError is an Error subclass carrying the HTTP status, so callers can
+      // tell a server RESPONSE (4xx/5xx: not an offline condition) from a
+      // transport failure (fetch rejects with no response).
+      throw new ApiError(
+        reason || `Request failed (${res.status})`,
+        res.status,
+        res.status === 429
+          ? parseRetryAfter(
+              res.headers?.get?.('Retry-After'),
+              Date.now(),
+              res.headers?.get?.('Date'),
+            )
+          : undefined,
       );
     }
 
@@ -185,6 +200,11 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
       success: false,
       error: error instanceof Error ? error.message : String(error),
     });
+    // No answer came. Screens show this message, and the browser's own words
+    // ("Failed to fetch") are not for a reader. A server's answer is kept.
+    if (!(error instanceof ApiError) && isNetworkFailure(error)) {
+      throw Object.assign(new TypeError(CANNOT_REACH), { cause: error });
+    }
     throw error;
   } finally {
     clearTimeout(timeout);
@@ -252,9 +272,10 @@ export const API = {
       method: 'POST', body: JSON.stringify({ code }),
     }),
 
-  deferAdminMfa: () =>
+  // Deferring admin security is a downgrade, so the server asks for the password again.
+  deferAdminMfa: (password?: string) =>
     request<{ status: string }>('/api/auth/mfa/defer', {
-      method: 'POST', body: JSON.stringify({}),
+      method: 'POST', body: JSON.stringify(password ? { password } : {}),
     }),
 
   confirmPasswordReset: (email: string, code: string, password: string) =>
@@ -405,9 +426,13 @@ export const API = {
     request<void>('/api/game/last-position', { method: 'DELETE' }),
 
   // Onboarding
-  completeOnboarding: (data: { active_track?: string; recommended_tracks?: string[]; account_type?: 'student' | 'educator' | 'institution_admin' }) =>
+  completeOnboarding: (
+    data: { active_track?: string; recommended_tracks?: string[]; account_type?: 'student' | 'educator' | 'institution_admin' },
+    headers?: Record<string, string>,
+  ) =>
     request<UserProfile>('/api/users/onboarding-complete', {
       method: 'POST', body: JSON.stringify(data),
+      ...(headers ? { headers } : {}),
     }),
 
   // Interview Mode
@@ -441,8 +466,9 @@ export const API = {
     entity_type: string; entity_id: string; entity_label: string;
     learner_stage?: string; programme_id?: string; institution_id?: string; domain_id?: string;
     area_id?: string; role_id?: string; route_label?: string; selection_scope_id?: string; method_ids?: string[]; design_ids?: string[];
-  }) => request<{ tracked: boolean; reason?: string }>('/api/analytics/learning-interest/event', {
+  }, headers?: Record<string, string>) => request<{ tracked: boolean; reason?: string }>('/api/analytics/learning-interest/event', {
     method: 'POST', body: JSON.stringify(event),
+    ...(headers ? { headers } : {}),
   }),
   getLearningInterestAnalytics: (params: {
     days?: number; entity_type?: string; domain_id?: string; area_id?: string; learner_stage?: string; state?: string;

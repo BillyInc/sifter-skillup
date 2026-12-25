@@ -1,0 +1,413 @@
+{
+  "as_of": "2026-12-13",
+  "batch": 18,
+  "status": "batch_copy_complete_scoped_census_passed_full_d078_review_open",
+  "scope": "Six student-visible Sociology/Social Anthropology task families; task explanation and useful learner result only.",
+  "items": [
+    {
+      "node_id": "area-task:d078-social-anthro-computational-social-inquiry",
+      "label": "Study digitally mediated social patterns with computational methods",
+      "fields_before": {
+        "task_evidence_text": null,
+        "learner_output": null,
+        "label": "Study digitally mediated social patterns with computational methods"
+      },
+      "fields_after": {
+        "task_evidence_text": "Examine text, links, or other records created when people use websites, apps, or digital services to answer a social question. Describe where the records came from, how you chose them, and whose activity the service may not record. Then summarize patterns in the records while keeping their social setting in view.",
+        "learner_output": "A report that records where the digital material came from and how it was chosen; steps another person could follow to repeat the analysis; a description or comparison checked for errors and gaps; and a note about whose activity the service may not record.",
+        "label": "Study patterns in digital records using computer-based methods"
+      },
+      "source_ids_already_attached_to_task": [
+        "internal:data/career-mapping/_audit/d078_area_enrichment_lanes_2026_10_10/AREAS_01_02_DEEP_ENRICHMENT_2026_10_10.json.gz#$/areas/0/task_families/5",
+        "internal:data/career-mapping/_audit/d078_area_enrichment_lanes_2026_10_10/D078_AREAS_01_02_DEEP_ENRICHMENT_2026_10_10.json.gz#$/area_task_families/2",
+        "SGSSS_TEXT_ANALYSIS",
+        "SICSS_CURRICULUM",
+        "UKDS_COMPUTATIONAL",
+        "external:ukds-computational-social-science",
+        "internal:data/career-mapping/_audit/d078_area_enrichment_lanes_2026_10_10/AREAS_01_02_DEEP_ENRICHMENT_2026_10_10.json.gz#$/areas/0/task_families/5/candidate_items/0",
+        "AAA_ETHICS",
+        "UNESCO_GENAI",
+        "internal:data/career-mapping/_audit/d078_area_enrichment_lanes_2026_10_10/AREAS_01_02_DEEP_ENRICHMENT_2026_10_10.json.gz#$/areas/0/task_families/5/candidate_items/1",
+        "GEPHI_QUICKSTART",
+        "internal:data/career-mapping/_audit/d078_area_enrichment_lanes_2026_10_10/AREAS_01_02_DEEP_ENRICHMENT_2026_10_10.json.gz#$/areas/0/task_families/5/candidate_items/2",
+        "NELSON_LLM_CODING_2025",
+        "internal:data/career-mapping/_audit/d078_area_enrichment_lanes_2026_10_10/AREAS_01_02_DEEP_ENRICHMENT_2026_10_10.json.gz#$/areas/0/task_families/5/candidate_items/3",
+        "LLM_SYNTHETIC_DATA_PNAS_2026",
+        "LLM_HUMAN_PARTICIPANT_DIVERSITY",
+        "internal:data/career-mapping/_audit/D078_DOMAIN_AREA_ROUTE_CROSSWALK_2026_10_10.json.gz#$/records/19/area_routes/0",
+        "esrc_research_ethics_core_principles_2026",
+        "aapor_responsible_ai_survey_research_2026",
+        "G01",
+        "G19",
+        "internal:data/career-mapping/_audit/D078_DOMAIN_AREA_ROUTE_CROSSWALK_2026_10_10.json.gz#$/records/24/area_routes/0",
+        "programming_historian_python_sentiment_2026",
+        "programming_historian_python_text_mining_2026",
+        "external:https://docs.python.org/3/tutorial/",
+        "external:https://datacarpentry.org/python-socialsci/",
+        "S08",
+        "internal:data/career-mapping/_audit/D078_DOMAIN_AREA_ROUTE_CROSSWALK_2026_10_10.json.gz#$/records/29/area_routes/0",
+        "sklearn_mooc_text_dimensionality_2026",
+        "uw_text_as_data_social_science_workshop",
+        "external:https://scikit-learn.org/stable/user_guide.html",
+        "external:https://arxiv.org/abs/2211.15971",
+        "external:https://scikit-learn.org/1.3/tutorial/text_analytics/working_with_text_data.html",
+        "external:https://scikit-learn.org/stable/modules/cross_validation.html",
+        "S11",
+        "internal:D078_AREA_TASK_CANDIDATE_DISPOSITIONS_2026_10_31#soc-03"
+      ],
+      "source_record_locator": "data/career-mapping/_audit/d078_area_enrichment_lanes_2026_10_10/AREAS_01_02_DEEP_ENRICHMENT_2026_10_10.json",
+      "copy_basis": "Paraphrases the area task-family record's task and learner_output; retains source selection, repeatability, checking, context, and limits."
+    },
+    {
+      "node_id": "area-task:d078-social-anthro-fieldwork-and-community-evidence",
+      "label": "Gather situated evidence through fieldwork",
+      "fields_before": {
+        "task_evidence_text": null,
+        "learner_output": null,
+        "label": "Gather situated evidence through fieldwork"
+      },
+      "fields_after": {
+        "task_evidence_text": "Use interviews, group discussions, or observation to learn about a social question in the setting where it happens. Keep notes about what people said or did and about the setting. Explain the study and obtain permission before gathering personal information. Keep a clear account of how the interpretation connects to what was observed.",
+        "learner_output": "Notes about what happened in the setting, records of interviews or group discussions, a short description of the setting, and an explanation of how information was gathered and permission was handled.",
+        "label": "Gather information through interviews, group discussions, and observation"
+      },
+      "source_ids_already_attached_to_task": [
+        "internal:data/career-mapping/_audit/d078_area_enrichment_lanes_2026_10_10/AREAS_01_02_DEEP_ENRICHMENT_2026_10_10.json.gz#$/areas/0/task_families/1",
+        "internal:data/career-mapping/_audit/d078_area_enrichment_lanes_2026_10_10/D078_AREAS_01_02_DEEP_ENRICHMENT_2026_10_10.json.gz#$/area_task_families/0",
+        "ONET_SOCIOLOGISTS",
+        "OPENSTAX_SOCIOLOGY_METHODS",
+        "external:uk-magenta-qualitative-observation-and-interviews",
+        "internal:data/career-mapping/_audit/d078_area_enrichment_lanes_2026_10_10/AREAS_01_02_DEEP_ENRICHMENT_2026_10_10.json.gz#$/areas/0/task_families/1/candidate_items/0",
+        "AAA_FIELDWORK",
+        "UNESCO_ISCED",
+        "internal:data/career-mapping/_audit/d078_area_enrichment_lanes_2026_10_10/AREAS_01_02_DEEP_ENRICHMENT_2026_10_10.json.gz#$/areas/0/task_families/1/candidate_items/1",
+        "UKDS_QUALITATIVE",
+        "NISER_METHODS",
+        "internal:data/career-mapping/_audit/d078_area_enrichment_lanes_2026_10_10/AREAS_01_02_DEEP_ENRICHMENT_2026_10_10.json.gz#$/areas/0/task_families/1/candidate_items/2",
+        "KOBO_DATA_COLLECTION",
+        "KOBO_ABOUT",
+        "internal:data/career-mapping/_audit/D078_DOMAIN_AREA_ROUTE_CROSSWALK_2026_10_10.json.gz#$/records/5/area_routes/0",
+        "casrai_focus_group_research_method_2026",
+        "ncrm_free_research_methods_tutorials_2026",
+        "G08",
+        "G09",
+        "G12",
+        "internal:data/career-mapping/_audit/D078_DOMAIN_AREA_ROUTE_CROSSWALK_2026_10_10.json.gz#$/records/9/area_routes/0",
+        "kyoto_ocw_participatory_action_research_2026",
+        "mit_ocw_practice_par_2026",
+        "G15",
+        "G01"
+      ],
+      "source_record_locator": "data/career-mapping/_audit/d078_area_enrichment_lanes_2026_10_10/AREAS_01_02_DEEP_ENRICHMENT_2026_10_10.json",
+      "copy_basis": "Paraphrases the area task-family record's fieldwork task/output and the existing research-ethics references; does not claim that every project uses the same consent procedure."
+    },
+    {
+      "node_id": "area-task:d078-social-anthro-qualitative-and-mixed-analysis",
+      "label": "Interpret qualitative and mixed-method evidence",
+      "fields_before": {
+        "task_evidence_text": null,
+        "learner_output": null,
+        "label": "Interpret qualitative and mixed-method evidence"
+      },
+      "fields_after": {
+        "task_evidence_text": "Qualitative analysis examines words, observations, images, or documents rather than treating everything as numbers. Sort the material into themes or categories, compare cases, and look for examples that do not fit. If the study also uses numerical results, explain where the two kinds of evidence agree, differ, or answer different parts of the question.",
+        "learner_output": "An analysis note showing how words, observations, or documents were sorted and compared, with examples that fit and do not fit the interpretation. If numerical results are included, explain how both kinds of evidence were brought together.",
+        "label": "Interpret interviews, observations, and documents alongside numbers when useful"
+      },
+      "source_ids_already_attached_to_task": [
+        "internal:data/career-mapping/_audit/d078_area_enrichment_lanes_2026_10_10/AREAS_01_02_DEEP_ENRICHMENT_2026_10_10.json.gz#$/areas/0/task_families/2",
+        "internal:data/career-mapping/_audit/d078_area_enrichment_lanes_2026_10_10/D078_AREAS_01_02_DEEP_ENRICHMENT_2026_10_10.json.gz#$/area_task_families/1",
+        "OPENSTAX_SOCIOLOGY_METHODS",
+        "TUM_CSS_LLM",
+        "APA_QUAL_AI_POLICY",
+        "SICSS_CURRICULUM",
+        "external:uk-magenta-qualitative-methods",
+        "internal:data/career-mapping/_audit/d078_area_enrichment_lanes_2026_10_10/AREAS_01_02_DEEP_ENRICHMENT_2026_10_10.json.gz#$/areas/0/task_families/2/candidate_items/0",
+        "UKDS_QUALITATIVE",
+        "OPENSTAX_METHODS",
+        "internal:data/career-mapping/_audit/d078_area_enrichment_lanes_2026_10_10/AREAS_01_02_DEEP_ENRICHMENT_2026_10_10.json.gz#$/areas/0/task_families/2/candidate_items/1",
+        "TAGUETTE_OFFICIAL",
+        "NVIVO_VENDOR_OVERVIEW",
+        "internal:data/career-mapping/_audit/d078_area_enrichment_lanes_2026_10_10/AREAS_01_02_DEEP_ENRICHMENT_2026_10_10.json.gz#$/areas/0/task_families/2/candidate_items/2",
+        "NELSON_LLM_CODING_2025",
+        "EPJDS_LLM_CODING_2025",
+        "ASHWIN_LLM_BIAS_2026",
+        "UNESCO_GENAI",
+        "internal:data/career-mapping/_audit/D078_DOMAIN_AREA_ROUTE_CROSSWALK_2026_10_10.json.gz#$/records/5/area_routes/0",
+        "casrai_focus_group_research_method_2026",
+        "ncrm_free_research_methods_tutorials_2026",
+        "G08",
+        "G09",
+        "G12",
+        "internal:data/career-mapping/_audit/D078_DOMAIN_AREA_ROUTE_CROSSWALK_2026_10_10.json.gz#$/records/20/area_routes/0",
+        "nvivo_coding_guide",
+        "taguette_tutorial",
+        "external:https://lumivero.com/products/nvivo/",
+        "external:https://open.ed.ac.uk/nvivo-11-video-tutorial/",
+        "external:https://www.youtube.com/watch?v=Ulfu8jPTGUk",
+        "external:https://community.lumivero.com/s/article/NV15Win-Content-coding-coding?language=en_US",
+        "nvivo_licensing"
+      ],
+      "source_record_locator": "data/career-mapping/_audit/d078_area_enrichment_lanes_2026_10_10/AREAS_01_02_DEEP_ENRICHMENT_2026_10_10.json",
+      "copy_basis": "Paraphrases the area task-family record; the mixed-method wording follows the existing mixed-method design sources, which require an explained point of integration."
+    },
+    {
+      "node_id": "area-task:d078-social-anthro-secondary-and-documentary-research",
+      "label": "Analyze existing qualitative, documentary, and archival evidence",
+      "fields_before": {
+        "task_evidence_text": null,
+        "learner_output": null,
+        "label": "Analyze existing qualitative, documentary, and archival evidence"
+      },
+      "fields_after": {
+        "task_evidence_text": "Study documents, records, or archived material that already exists, whether it was first collected for research or another purpose. Note who made each source, when and why it was created, how sources were chosen and compared, and what the material does not show about the question you are asking now.",
+        "learner_output": "A list of the documents or records used, plus a note on who created them, when and why they were made, how sources were chosen and compared, and what they cannot tell you.",
+        "label": "Study existing documents and records"
+      },
+      "source_ids_already_attached_to_task": [
+        "internal:data/career-mapping/_audit/d078_area_enrichment_lanes_2026_10_10/AREAS_01_02_DEEP_ENRICHMENT_2026_10_10.json.gz#$/areas/0/task_families/3",
+        "internal:data/career-mapping/_audit/d078_area_enrichment_lanes_2026_10_10/D078_AREAS_01_02_DEEP_ENRICHMENT_2026_10_10.json.gz#$/area_task_families/1",
+        "OPENSTAX_SOCIOLOGY_METHODS",
+        "TUM_CSS_LLM",
+        "APA_QUAL_AI_POLICY",
+        "SICSS_CURRICULUM",
+        "external:ukds-qualitative-secondary-data",
+        "internal:data/career-mapping/_audit/d078_area_enrichment_lanes_2026_10_10/AREAS_01_02_DEEP_ENRICHMENT_2026_10_10.json.gz#$/areas/0/task_families/3/candidate_items/0",
+        "UKDS_QUALITATIVE",
+        "UKDS_SECONDARY_QUAL",
+        "internal:data/career-mapping/_audit/d078_area_enrichment_lanes_2026_10_10/AREAS_01_02_DEEP_ENRICHMENT_2026_10_10.json.gz#$/areas/0/task_families/3/candidate_items/1",
+        "GOVUK_DOCUMENT_ANALYSIS",
+        "internal:data/career-mapping/_audit/D078_DOMAIN_AREA_ROUTE_CROSSWALK_2026_10_10.json.gz#$/records/7/area_routes/0",
+        "rug_open_case_research_reader_2026",
+        "open_textbook_comparative_casebook_2026",
+        "G08",
+        "G09",
+        "internal:data/career-mapping/_audit/D078_DOMAIN_AREA_ROUTE_CROSSWALK_2026_10_10.json.gz#$/records/8/area_routes/0",
+        "leicester_doing_archival_research_2026",
+        "ipsrm_archival_research_chapter_2026",
+        "G12",
+        "internal:data/career-mapping/_audit/D078_DOMAIN_AREA_ROUTE_CROSSWALK_2026_10_10.json.gz#$/records/14/area_routes/0",
+        "campbell_oli_systematic_review_free_course",
+        "jbi_manual_evidence_synthesis_2024",
+        "campbell_social_science_evidence_synthesis",
+        "eppi_systematic_review_principles",
+        "prisma_2020_reporting_guideline",
+        "cochrane_handbook_search_selection_ch4",
+        "internal:data/career-mapping/_audit/D078_DOMAIN_AREA_ROUTE_CROSSWALK_2026_10_10.json.gz#$/records/16/area_routes/0",
+        "zotero_quick_start",
+        "G16"
+      ],
+      "source_record_locator": "data/career-mapping/_audit/d078_area_enrichment_lanes_2026_10_10/AREAS_01_02_DEEP_ENRICHMENT_2026_10_10.json",
+      "copy_basis": "Paraphrases the area task-family record's source inventory, provenance, context, selection, comparison, and reuse limits."
+    },
+    {
+      "node_id": "area-task:d078-social-anthro-survey-design-and-analysis",
+      "label": "Design and analyze social survey evidence",
+      "fields_before": {
+        "task_evidence_text": null,
+        "learner_output": null,
+        "label": "Design and analyze social survey evidence"
+      },
+      "fields_after": {
+        "task_evidence_text": "A survey asks a planned set of questions of a defined group of people. Set out who the survey is meant to describe, how people will be selected, and how the questions will be checked. When analyzing answers, explain any adjustment used to account for how people were selected and how much the results may vary; say which people the results may or may not describe.",
+        "learner_output": "A copy of the survey questions, a note on who they were meant to describe and how people were selected, and a results table or short report. Explain any adjustment to how much each answer counts, if used, how much results may vary under this survey design, and which people the results can or cannot describe.",
+        "label": "Ask a planned set of questions and analyze people's answers"
+      },
+      "source_ids_already_attached_to_task": [
+        "internal:data/career-mapping/_audit/d078_area_enrichment_lanes_2026_10_10/AREAS_01_02_DEEP_ENRICHMENT_2026_10_10.json.gz#$/areas/0/task_families/4",
+        "internal:data/career-mapping/_audit/d078_area_enrichment_lanes_2026_10_10/D078_AREAS_01_02_DEEP_ENRICHMENT_2026_10_10.json.gz#$/area_task_families/5",
+        "AAPOR_AI_SURVEY",
+        "AAPOR_SURVEY_BEST_PRACTICES",
+        "external:ons-questionnaire-development",
+        "external:aapor-best-practices",
+        "internal:data/career-mapping/_audit/d078_area_enrichment_lanes_2026_10_10/AREAS_01_02_DEEP_ENRICHMENT_2026_10_10.json.gz#$/areas/0/task_families/4/candidate_items/0",
+        "UKDS_SURVEY_DATA",
+        "UKDS_SURVEY_TRAINING",
+        "AAPOR_BEST_PRACTICES",
+        "NASA_NIGERIA",
+        "internal:data/career-mapping/_audit/d078_area_enrichment_lanes_2026_10_10/AREAS_01_02_DEEP_ENRICHMENT_2026_10_10.json.gz#$/areas/0/task_families/4/candidate_items/1",
+        "UKDS_R_SURVEY_GUIDE",
+        "R_SURVEY_PACKAGE",
+        "NBS_GHS_PANEL",
+        "internal:data/career-mapping/_audit/d078_area_enrichment_lanes_2026_10_10/AREAS_01_02_DEEP_ENRICHMENT_2026_10_10.json.gz#$/areas/0/task_families/4/candidate_items/2",
+        "AAPOR_RESPONSIBLE_AI_2026",
+        "internal:data/career-mapping/_audit/D078_DOMAIN_AREA_ROUTE_CROSSWALK_2026_10_10.json.gz#$/records/2/area_routes/0",
+        "macewan_social_research_measurement_ch4",
+        "G05",
+        "G07",
+        "internal:data/career-mapping/_audit/D078_DOMAIN_AREA_ROUTE_CROSSWALK_2026_10_10.json.gz#$/records/4/area_routes/0",
+        "gesis_cognitive_pretesting",
+        "G06",
+        "internal:data/career-mapping/_audit/D078_DOMAIN_AREA_ROUTE_CROSSWALK_2026_10_10.json.gz#$/records/12/area_routes/0",
+        "pmc_scale_development_validation_primer_2026",
+        "G09",
+        "internal:data/career-mapping/_audit/D078_DOMAIN_AREA_ROUTE_CROSSWALK_2026_10_10.json.gz#$/records/17/area_routes/0",
+        "freecodecamp_r_statistical_computing_2019",
+        "external:https://stat.ethz.ch/R-manual/R-devel/library/stats/html/00Index.html",
+        "G17",
+        "internal:data/career-mapping/_audit/D078_DOMAIN_AREA_ROUTE_CROSSWALK_2026_10_10.json.gz#$/records/18/area_routes/0",
+        "stata_official_video_tutorials_2026",
+        "external:https://www.stata.com/features/overview/",
+        "external:https://www.stata.com/features/time-series/",
+        "external:https://www.stata.com/features/panel-longitudinal-data/",
+        "G18",
+        "internal:data/career-mapping/_audit/D078_DOMAIN_AREA_ROUTE_CROSSWALK_2026_10_10.json.gz#$/records/23/area_routes/0",
+        "ibm_spss_resources",
+        "ibm_spss_essentials",
+        "external:https://www.ibm.com/products/spss-statistics",
+        "external:https://www.open.edu/openlearn/society-politics-law/sociology/getting-started-spss/content-section-0?active-tab=description-tab",
+        "external:https://www.ibm.com/docs/en/spss-statistics/31.0.0?topic=features-chi-square-test",
+        "external:https://www.ibm.com/docs/en/spss-statistics/30.0.0?topic=reference-t-test",
+        "ibm_spss_pricing",
+        "internal:data/career-mapping/_audit/D078_DOMAIN_AREA_ROUTE_CROSSWALK_2026_10_10.json.gz#$/records/30/area_routes/0",
+        "openlearn_jamovi",
+        "external:https://docs.jamovi.org/",
+        "jamovi_official_docs_2026",
+        "esrc_training_2022"
+      ],
+      "source_record_locator": "data/career-mapping/_audit/d078_area_enrichment_lanes_2026_10_10/AREAS_01_02_DEEP_ENRICHMENT_2026_10_10.json",
+      "copy_basis": "Paraphrases the area task-family learner_output and existing AAPOR/ONS/UK Data Service references; uncertainty and adjustments are conditional on the sample design."
+    },
+    {
+      "node_id": "area-task:soc-05",
+      "label": "Explore social mechanisms with agent-based simulation",
+      "fields_before": {
+        "task_evidence_text": null,
+        "learner_output": null,
+        "label": "Explore social mechanisms with agent-based simulation"
+      },
+      "fields_after": {
+        "task_evidence_text": "An agent-based simulation is a simplified computer version of a social process. It represents people or organizations separately and sets rules for how they act and interact. Run it with different starting conditions or rules to see what patterns those rules produce, then compare results with relevant theory or real-world evidence. These results are simulated; they are not records of what real people did.",
+        "learner_output": "A computer simulation another person can run again, a list of what the model assumes and the rules followed by the simulated people or organizations, results under different starting conditions or rules, and a note that these are simulated results—not records of real people's actions.",
+        "label": "Explore how social interactions may create wider patterns"
+      },
+      "source_ids_already_attached_to_task": [
+        "internal:data/career-mapping/_audit/d078_area_enrichment_lanes_2026_10_10/D078_AREAS_01_02_DEEP_ENRICHMENT_2026_10_10.json.gz#$/area_task_families/4",
+        "CASEVO_PAPER",
+        "MESA_FRAMEWORK",
+        "AEA_AI_AGENTS_UPDATE",
+        "SICSS_CURRICULUM",
+        "internal:data/career-mapping/_audit/d078_area_enrichment_lanes_2026_10_10/D078_AREAS_01_02_DEEP_ENRICHMENT_2026_10_10.json.gz#$/area_task_families/4/items/2",
+        "internal:data/career-mapping/_audit/d078_area_enrichment_lanes_2026_10_10/D078_AREAS_01_02_DEEP_ENRICHMENT_2026_10_10.json.gz#$/area_task_families/4/items/0",
+        "internal:data/career-mapping/_audit/d078_area_enrichment_lanes_2026_10_10/D078_AREAS_01_02_DEEP_ENRICHMENT_2026_10_10.json.gz#$/area_task_families/4/items/1",
+        "internal:data/career-mapping/_audit/D078_DOMAIN_AREA_ROUTE_CROSSWALK_2026_10_10.json.gz#$/records/26/area_routes/0",
+        "ncrm_agent_based_modelling",
+        "national_academies_social_models",
+        "gmu_css_catalog",
+        "internal:data/career-mapping/_audit/D078_DOMAIN_AREA_ROUTE_CROSSWALK_2026_10_10.json.gz#$/records/27/area_routes/0",
+        "networkx_tutorial",
+        "external:https://networkx.org/documentation/stable/tutorial.html",
+        "external:https://networkx.org/nx-guides/content/exploratory_notebooks/facebook_notebook.html",
+        "external:https://networkx.org/documentation/stable/",
+        "cornell_css"
+      ],
+      "source_record_locator": "data/career-mapping/_audit/d078_area_enrichment_lanes_2026_10_10/D078_AREAS_01_02_DEEP_ENRICHMENT_2026_10_10.json",
+      "copy_basis": "Paraphrases the SOC-05 task-family learner_output; the source-backed documentation and limits follow the existing ODD protocol and JASSS model-validation references."
+    }
+  ],
+  "counts": {
+    "task_families": 6,
+    "copy_fields": 18
+  },
+  "protected_graph_hash_before": "92765445179b647cb9516313b73649b998ae615299cc5a32aecd6418885efd29",
+  "protected_graph_hash_after": "92765445179b647cb9516313b73649b998ae615299cc5a32aecd6418885efd29",
+  "protected_graph_hash_match": true,
+  "routes_requirement_lanes_ownership_and_relationships_changed": false,
+  "gzip_matches_canonical_json": true,
+  "external_review_basis": [
+    {
+      "id": "src:d078-aapor-survey-best-practices",
+      "url": "https://aapor.org/standards-and-ethics/best-practices/",
+      "used_for": "survey sample, question testing, appropriate reporting and limits"
+    },
+    {
+      "id": "src:mixed-methods-designs",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4097839/",
+      "used_for": "explain how qualitative and quantitative components are integrated"
+    },
+    {
+      "id": "src:d078-odd-agent-based-model-protocol-2020",
+      "url": "https://doi.org/10.18564/jasss.4259",
+      "used_for": "state model purpose, entities, rules, assumptions and outputs"
+    },
+    {
+      "id": "src:d078-ukds-computational-social-science",
+      "url": "https://ukdataservice.ac.uk/learning-hub/computational-social-science/",
+      "used_for": "computational social-science task scope and data-use limits"
+    }
+  ],
+  "rendered_review": "Not performed; copy fields and data projection do not prove rendered appearance or learner comprehension.",
+  "runtime_sync": {
+    "report": "data/career-mapping/_audit/D078_SOCIETY_TASK_COPY_REPAIR_2026_12_13_BATCH18_RUNTIME_SYNC.json",
+    "protected_hash_match": true,
+    "canonical_runtime_copy_match": true
+  },
+  "post_census_copy_refinements": [
+    {
+      "node_id": "area-task:d078-social-anthro-computational-social-inquiry",
+      "field": "label",
+      "before": "Study digitally mediated social patterns with computational methods",
+      "after": "Study patterns in digital records using computer-based methods"
+    },
+    {
+      "node_id": "area-task:d078-social-anthro-fieldwork-and-community-evidence",
+      "field": "label",
+      "before": "Gather situated evidence through fieldwork",
+      "after": "Gather information through interviews, group discussions, and observation"
+    },
+    {
+      "node_id": "area-task:d078-social-anthro-qualitative-and-mixed-analysis",
+      "field": "label",
+      "before": "Interpret qualitative and mixed-method evidence",
+      "after": "Interpret interviews, observations, and documents alongside numbers when useful"
+    },
+    {
+      "node_id": "area-task:d078-social-anthro-secondary-and-documentary-research",
+      "field": "label",
+      "before": "Analyze existing qualitative, documentary, and archival evidence",
+      "after": "Study existing documents and records"
+    },
+    {
+      "node_id": "area-task:d078-social-anthro-survey-design-and-analysis",
+      "field": "label",
+      "before": "Design and analyze social survey evidence",
+      "after": "Ask a planned set of questions and analyze people's answers"
+    },
+    {
+      "node_id": "area-task:soc-05",
+      "field": "label",
+      "before": "Explore social mechanisms with agent-based simulation",
+      "after": "Explore how social interactions may create wider patterns"
+    }
+  ],
+  "label_review_note": "Simplified six button labels after the copy census flagged specialist-first terms; their adjacent task explanations retain the precise method and scope.",
+  "post_census": {
+    "census_file": "data/career-mapping/_audit/D078_STUDENT_FACING_COPY_SWEEP_2026_12_07.json",
+    "all_audited_copy_units": 7480,
+    "graph_backed_visible_copy_units": 5821,
+    "static_ui_copy_units": 1064,
+    "top_level_journey_copy_units": 11,
+    "relationship_copy_units": 584,
+    "candidate_term_occurrences": 6084,
+    "unexplained_candidate_occurrences": 2263,
+    "terms_with_unexplained_candidates": 150,
+    "distinct_candidate_terms": 258,
+    "candidate_flagged_nodes": 63,
+    "candidate_issue_counts": {
+      "missing_task_output": 43,
+      "short_task_label_needs_explanation": 2,
+      "long_copy_unit_over_70_words": 17,
+      "possible_internal_or_audit_language": 3
+    },
+    "batch18_node_issues": {
+      "area-task:d078-social-anthro-computational-social-inquiry": [],
+      "area-task:d078-social-anthro-fieldwork-and-community-evidence": [],
+      "area-task:d078-social-anthro-qualitative-and-mixed-analysis": [],
+      "area-task:d078-social-anthro-secondary-and-documentary-research": [],
+      "area-task:d078-social-anthro-survey-design-and-analysis": [],
+      "area-task:soc-05": []
+    },
+    "batch18_unexplained_term_candidates": 0,
+    "heuristic_limit": "No heuristic flag is not proof of accuracy, route first-use placement, or learner comprehension; human review remains open."
+  }
+}

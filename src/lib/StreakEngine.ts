@@ -9,6 +9,7 @@
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { STREAK } from '../theme';
+import { streaksEnabled } from './streaks';
 
 // ─── Types ─────────────────────────────────────────────────────────────────────
 
@@ -52,10 +53,14 @@ function todayISO(): string {
   return new Date().toISOString().slice(0, 10);
 }
 
-function yesterdayISO(): string {
+function daysAgoISO(days: number): string {
   const d = new Date();
-  d.setDate(d.getDate() - 1);
+  d.setDate(d.getDate() - days);
   return d.toISOString().slice(0, 10);
+}
+
+function yesterdayISO(): string {
+  return daysAgoISO(1);
 }
 
 /** Hours remaining until midnight in user's local timezone */
@@ -76,6 +81,14 @@ function defaultState(): StreakState {
     totalDaysActive: 0,
   };
 }
+
+/** What everyone sees while streaks are paused: no streak, and nothing at risk. */
+const PAUSED_STATUS: StreakStatus = {
+  streak: 0, longestStreak: 0,
+  isAtRisk: false, atRisk: false, isLost: false,
+  hoursLeft: 24, hoursUntilLoss: 24, minutesLeft: 1440,
+  freezesAvailable: 0, completedToday: false, totalDaysActive: 0,
+};
 
 // ─── Engine ────────────────────────────────────────────────────────────────────
 
@@ -111,6 +124,9 @@ class StreakEngineClass {
   // ── Core: record activity ─────────────────────────────────────────────────
 
   async recordActivity(): Promise<StreakRecordResult> {
+    if (!streaksEnabled()) {
+      return { streak: 0, wasRestored: false, continuedStreak: false, alreadyDoneToday: true };
+    }
     await this.ready();
     const state = this.state!;
     const today = todayISO();
@@ -133,8 +149,10 @@ class StreakEngineClass {
       // Perfect — extending streak
       state.currentStreak += 1;
     } else {
-      // Gap detected — reset to 1 (or use freeze)
-      if (state.freezesAvailable > 0 && state.currentStreak > 0) {
+      // Gap detected: reset to 1, or use a freeze. A freeze covers one missed
+      // day, so a long gap (streaks were paused, say) always starts again at 1.
+      const missedOneDay = state.lastActivityDate === daysAgoISO(2);
+      if (missedOneDay && state.freezesAvailable > 0 && state.currentStreak > 0) {
         // Freeze consumed — streak preserved
         state.freezesAvailable -= 1;
       } else {
@@ -160,6 +178,7 @@ class StreakEngineClass {
   // ── Read: status ───────────────────────────────────────────────────────────
 
   async status(): Promise<StreakStatus> {
+    if (!streaksEnabled()) return { ...PAUSED_STATUS };
     await this.ready();
     const state = this.state!;
     const today = todayISO();

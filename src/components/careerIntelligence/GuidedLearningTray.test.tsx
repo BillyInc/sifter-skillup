@@ -718,3 +718,39 @@ describe("GuidedLearningTray", () => {
     expect(onSelectAlternative).toHaveBeenCalledWith(routeKey, "analysis-tool", python);
   });
 });
+
+describe("a route outside Social Sciences", () => {
+  const route = (extra: object = {}) => ({
+    routeLabel: "Computer Science", programmeLabel: "Computer Science", programmeSelected: true,
+    choices: [], foundations: [], selectedItems: [], onRemoveChoice: jest.fn(), onRemoveItem: jest.fn(), ...extra,
+  });
+  const show = (mode: "compact" | "full", extra?: object) => render(<ThemeProvider><GuidedLearningTray
+    stackSet={buildLearningPlanStackSet({ routes: [], domainItems: [] })} d078Route={route(extra)} initialMode={mode} pendingDropLabel="Added to your route"
+  /></ThemeProvider>);
+
+  it.each(["compact", "full"] as const)("does not count or mention methods it never has (%s)", (mode) => {
+    show(mode);
+    expect(screen.queryByText(/method|foundations/i)).toBeNull();
+    expect(screen.queryByText(/0 added items/)).toBeNull();
+    if (mode === "full") expect(screen.getByText("No learning items added yet.")).toBeTruthy();
+  });
+
+  it("counts the items it does have", () => {
+    show("full", { selectedItems: [{ id: "i1", label: "Read code", lane: "Core", contextLevel: "domain" }] });
+    expect(screen.getByText("1 added item")).toBeTruthy();
+  });
+
+  it("keeps the method count of a Social Sciences route with nothing chosen yet", () => {
+    show("compact", { domainId: "D078", domainLabel: "Social Sciences" });
+    expect(screen.getByText("0 selected method/designs · 0 added items")).toBeTruthy();
+  });
+
+  it("shows the message for an added item inside the open tray, which clips its edges", () => {
+    show("compact");
+    let node = screen.getByText("Added to your route").parent;
+    while (node && typeof node.type !== "string") node = node.parent;
+    let style: { top?: number } = {};
+    for (let up = node; up && style.top === undefined; up = up.parent) style = StyleSheet.flatten(up.props.style) ?? {};
+    expect(style.top).toBeGreaterThanOrEqual(0);
+  });
+});

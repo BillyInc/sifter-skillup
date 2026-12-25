@@ -1,456 +1,394 @@
 /**
- * Pathways is the route-selection layer for the career graph.
+ * Pathways: find a role through its domain and area, then open its page.
  *
- * A qualification, credential, chartered route, or PhD is not a separate
- * product destination. It is requirement evidence attached to:
- * pathway user type → domain → subgroup → role.
- *
- * The old deep-link files remain compatibility wrappers, but they all mount
- * this screen and focus the relevant requirement lens inside Target path.
- * Existing account/user types are not changed by this pathway taxonomy.
+ * Everything listed here comes from the career API: domains, their areas and
+ * roles, and published pathway rows. Skills, credentials and sources stay on
+ * the role page, which already applies the review rules. When there is nothing
+ * to show the page says so; it never fills gaps with template text.
  */
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Feather } from "@expo/vector-icons";
-import { View, Text, StyleSheet, TouchableOpacity } from "react-native";
-import { DetailScaffold } from "@/components/careerIntelligence";
-import CareerDisclaimer from "@/components/careerIntelligence/CareerDisclaimer";
-import { EntrepreneurshipPathwayScreen } from "@/screens/careerIntelligence/EntrepreneurshipPathwayScreen";
+import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { useRouter } from "expo-router";
+import { DetailScaffold } from "@/components/careerIntelligence/DetailScaffold";
+import { DataStateView } from "@/components/careerIntelligence/DataStateView";
+import { a11yToggle } from "@/components/onboarding/a11y";
 import { careerData, type DomainClusterGroup } from "@/lib/careerData";
 import { rolesForPathwaySelection } from "@/lib/areaRoleOptions";
-import { NIGERIAN_USER_TYPES, type NigerianUserTypeKey } from "@/lib/elitePathwayPolicy";
+import { useExploreNav } from "@/lib/exploreNav";
 import {
   BRIDGE_LAYER_ORDER,
-  comingSoon,
+  pending,
+  type BridgeLayer,
   type BridgePlan,
-  type CareerChangeType,
-  type CareerChangerPath,
   type DataState,
-  type DomainRoleSummary,
-  type DomainRoleV2,
   type DomainV2,
   type ElitePathway,
   type ElitePathwaySummary,
 } from "@/types/career";
-import {
-  CompassFonts,
-  FontSize,
-  FontWeight,
-  Radius,
-  Spacing,
-  useTheme,
-  type ColorPalette,
-} from "@/theme";
+import { CompassFonts, FontSize, Radius, Spacing, useTheme, type ColorPalette } from "@/theme";
 
-export type PathwaySection = "overview" | "target" | "career-change" | "build";
 export type PathwayRequirementFocus = "qualification" | "credentials" | "research" | "elite";
 
 export interface PathwaysHubScreenProps {
-  initialSection?: PathwaySection;
-  /** Legacy deep links use this to load a selected elite destination. */
+  /** Opens one published pathway instead of the role finder. */
   pathwayId?: string;
-  /** Legacy deep links focus a requirement lens, not a new screen. */
+  /** The topic of a direct link such as /pathways/phd. */
   requirementFocus?: PathwayRequirementFocus;
-  entrepreneurshipContext?: { programmeName?: string; domainId?: string };
 }
 
-const SECTION_TABS: { key: PathwaySection; label: string; icon: keyof typeof Feather.glyphMap }[] = [
-  { key: "overview", label: "Overview", icon: "map" },
-  { key: "target", label: "Target path", icon: "compass" },
-  { key: "career-change", label: "Career change", icon: "repeat" },
-  { key: "build", label: "Build a business", icon: "briefcase" },
-];
-
-const REQUIREMENT_FOCI: { key: PathwayRequirementFocus; label: string }[] = [
-  { key: "qualification", label: "Qualifications & bridges" },
-  { key: "credentials", label: "Credentials & chartered routes" },
-  { key: "research", label: "PhD & research evidence" },
-  { key: "elite", label: "Elite route evidence" },
-];
-
-const SIX_LAYER_COPY: Record<string, string> = {
-  global_standard: "The destination standard and selection bar.",
-  nigerian_qualification_map: "How the Nigerian starting qualification maps, without assuming equivalence.",
-  bridge_inventory: "Top-ups, Direct Entry, ELR, credentials, experience, and other bridge options.",
-  timeline_cost: "Cycle-labelled time and cost data; figures appear only when a named source is available.",
-  employer_entry: "Named Nigerian entry institutions, employers, or routes into the field.",
-  ownership_path: "Documented proof that the route has been walked; no invented success stories.",
+const FOCUS_COPY: Record<PathwayRequirementFocus, { title: string; note: string }> = {
+  qualification: {
+    title: "Qualification upgrades",
+    note: "We do not have checked upgrade routes to show yet. You can still choose a role and see what is recorded for it.",
+  },
+  credentials: {
+    title: "Credentials",
+    note: "We do not have a separate list of credentials to show yet. Choose a role: any reviewed credentials for it are on its page.",
+  },
+  research: {
+    title: "PhD and research routes",
+    note: "We do not have checked PhD or research routes to show yet. You can still choose a role and see what is recorded for it.",
+  },
+  elite: { title: "Published pathways", note: "" },
 };
 
-const CAREER_CHANGE_TYPES: { key: CareerChangeType; label: string }[] = [
-  { key: "job_switch", label: "Same field · new role" },
-  { key: "adjacent_pivot", label: "Adjacent pivot" },
-  { key: "significant_change", label: "Significant change" },
-  { key: "forced_change", label: "Forced change" },
-];
+export function PathwaysHubScreen({ pathwayId, requirementFocus }: PathwaysHubScreenProps) {
+  return pathwayId
+    ? <PublishedPathway key={pathwayId} pathwayId={pathwayId} />
+    : <RoleFinder focus={requirementFocus} />;
+}
 
-export function PathwaysHubScreen({
-  initialSection = "overview",
-  pathwayId,
-  requirementFocus = "qualification",
-  entrepreneurshipContext,
-}: PathwaysHubScreenProps) {
+function RoleFinder({ focus }: { focus?: PathwayRequirementFocus }) {
   const { colors } = useTheme();
-  const [section, setSection] = useState<PathwaySection>(initialSection);
-  const [focus, setFocus] = useState<PathwayRequirementFocus>(requirementFocus);
-  const [startingPoint, setStartingPoint] = useState(NIGERIAN_USER_TYPES[0]?.key ?? "ss3_jamb_candidate");
-  const [domainClusters, setDomainClusters] = useState<DataState<DomainClusterGroup[]>>(() =>
-    comingSoon<DomainClusterGroup[]>("Domain, subgroup, and role data is being added.")
-  );
-  const [selectedDomainId, setSelectedDomainId] = useState<string | null>(null);
-  const [domainState, setDomainState] = useState<DataState<DomainV2>>(() =>
-    comingSoon<DomainV2>("Select a domain to inspect its subgroups, roles, and route requirements.")
-  );
-  const [selectedSubgroupId, setSelectedSubgroupId] = useState<string | null>(null);
-  const [selectedRoleKey, setSelectedRoleKey] = useState<string | null>(null);
-  const [roleState, setRoleState] = useState<DataState<DomainRoleV2> | null>(null);
-  const [eliteState, setEliteState] = useState<DataState<ElitePathwaySummary[]>>(() =>
-    comingSoon<ElitePathwaySummary[]>("Sourced elite route data is being added.")
-  );
-  const [eliteDetail, setEliteDetail] = useState<DataState<ElitePathway> | null>(null);
-  const [bridgeState, setBridgeState] = useState<DataState<BridgePlan> | null>(null);
-  const [careerState, setCareerState] = useState<DataState<CareerChangerPath[]>>(() =>
-    comingSoon<CareerChangerPath[]>("Verified career-change route detail is being added.")
-  );
-  const [careerType, setCareerType] = useState<CareerChangeType>("adjacent_pivot");
+  const router = useRouter();
+  const exploreNav = useExploreNav();
+  const [domains, setDomains] = useState<DataState<DomainClusterGroup[]>>(() => pending());
+  const [published, setPublished] = useState<DataState<ElitePathwaySummary[]>>(() => pending());
+  const [chosen, setChosen] = useState<{ id: string; name: string } | null>(null);
+  const [domainState, setDomainState] = useState<DataState<DomainV2>>(() => pending());
+  const [areaId, setAreaId] = useState<string | null>(null);
+  /** Only the latest request may fill the page. */
+  const domainRequest = useRef(0);
+  const publishedRequest = useRef(0);
 
-  useEffect(() => {
-    setSection(initialSection);
-  }, [initialSection]);
+  const loadDomains = useCallback(() => {
+    setDomains(pending());
+    void careerData.getDomainClusters().then(setDomains);
+  }, []);
 
-  useEffect(() => {
-    setFocus(requirementFocus);
-  }, [requirementFocus]);
-
-  useEffect(() => {
-    let active = true;
-    (async () => {
-      const [clusters, elite, career] = await Promise.all([
-        careerData.getDomainClusters(),
-        careerData.getElitePathways(),
-        careerData.getCareerChangerPaths(),
-      ]);
-      if (!active) return;
-      setDomainClusters(clusters);
-      setEliteState(elite);
-      setCareerState(career);
-    })();
-    return () => {
-      active = false;
-    };
+  const loadPublished = useCallback(() => {
+    const request = ++publishedRequest.current;
+    setPublished(pending());
+    void careerData.getElitePathways().then((next) => {
+      if (request === publishedRequest.current) setPublished(next);
+    });
   }, []);
 
   useEffect(() => {
-    if (section !== "target" || !pathwayId) {
-      setEliteDetail(null);
-      setBridgeState(null);
-      return;
-    }
-    void loadEliteDetail(pathwayId);
-  }, [pathwayId, section]);
+    loadDomains();
+    loadPublished();
+  }, [loadDomains, loadPublished]);
 
-  const loadEliteDetail = async (id: string) => {
-    const detail = await careerData.getElitePathway(id);
-    setEliteDetail(detail);
-    setBridgeState(null);
-    if (detail.data?.bridgePlanId) {
-      setBridgeState(await careerData.getBridgePlan(detail.data.bridgePlanId));
-    }
+  const chooseDomain = (domain: { id: string; name: string }) => {
+    const request = ++domainRequest.current;
+    setChosen({ id: domain.id, name: domain.name });
+    setAreaId(null);
+    setDomainState(pending());
+    void careerData.getDomainV2ForStudent(domain.id).then((next) => {
+      if (request === domainRequest.current) setDomainState(next);
+    });
   };
 
-  const chooseDomain = async (domainId: string) => {
-    setSelectedDomainId(domainId);
-    setSelectedSubgroupId(null);
-    setSelectedRoleKey(null);
-    setRoleState(null);
-    setDomainState(await careerData.getDomainV2ForStudent(domainId));
+  const changeDomain = () => {
+    domainRequest.current += 1;
+    setChosen(null);
+    setAreaId(null);
   };
 
-  const selectedDomain = domainState.data;
-  const selectedSubgroup = selectedDomain?.subgroups.find((item) => item.id === selectedSubgroupId);
-  const availableRoles = rolesForPathwaySelection(selectedDomain ?? undefined, selectedSubgroupId);
-  const selectedRole = availableRoles.find((item) => item.key === selectedRoleKey);
-
-  const chooseSubgroup = (subgroupId: string) => {
-    setSelectedSubgroupId(subgroupId);
-    setSelectedRoleKey(null);
-    setRoleState(null);
-  };
-
-  const chooseRole = async (roleKey: string) => {
-    if (!availableRoles.some((role) => role.key === roleKey)) return;
-    setSelectedRoleKey(roleKey);
-    setRoleState(await careerData.getRoleV2ForStudent(
-      roleKey,
-      undefined,
-      selectedDomain?.id === "D078" ? selectedSubgroupId ?? undefined : undefined,
-    ));
-  };
-
-  const selectedCareerRoutes = useMemo(
-    () => careerState.data?.filter((route) => route.type === careerType) ?? [],
-    [careerState.data, careerType],
-  );
-  const selectedUserType = NIGERIAN_USER_TYPES.find((item) => item.key === startingPoint);
+  const copy = focus ? FOCUS_COPY[focus] : null;
+  const rows = (published.status === "real" && published.data) || [];
 
   return (
-    <DetailScaffold
-      eyebrow="PATHWAYS"
-      title="Choose the route from where you are"
-      pdf
-      state={{ status: "real", data: true }}
-      disclaimer={false}
-    >
+    <DetailScaffold eyebrow="PATHWAYS" title={copy?.title ?? "Find a role"} state={{ status: "real", data: true }}>
       {() => (
         <View style={styles.body}>
-          <Text style={[styles.lead, { color: colors.textRole.secondary }, CompassFonts.body]}>
-            Pathways connects a pathway user type to a chosen domain, subgroup, and role. Qualifications, credentials, chartered routes, research evidence, and bridge skills explain what is needed to reach that destination.
-          </Text>
+          {copy?.note ? <Copy colors={colors}>{copy.note}</Copy> : null}
 
-          <PathwayUserTypePicker value={startingPoint} onChange={setStartingPoint} colors={colors} />
+          {rows.length ? (
+            <View style={styles.section}>
+              {focus === "elite" ? null : <Heading colors={colors}>Published pathways</Heading>}
+              {rows.map((path) => (
+                <RowButton
+                  key={path.id}
+                  title={path.name}
+                  detail={path.cluster}
+                  onPress={() => exploreNav.elitePathway(router, path.id)}
+                  colors={colors}
+                />
+              ))}
+            </View>
+          ) : focus === "elite" ? (
+            published.status === "pending" ? (
+              <ActivityIndicator accessibilityLabel="Loading published pathways" color={colors.accentRole.action} />
+            ) : published.status === "error" ? (
+              <LoadFailed state={published} onRetry={loadPublished} />
+            ) : (
+              <Copy colors={colors}>There are no published pathways to show right now. You can still choose a role and see what is recorded for it.</Copy>
+            )
+          ) : null}
 
-          <View style={styles.sectionTabs}>
-            {SECTION_TABS.map((item) => (
-              <TouchableOpacity
-                key={item.key}
-                onPress={() => setSection(item.key)}
-                style={[styles.sectionTab, { borderColor: section === item.key ? colors.accentRole.action : colors.borderRole.subtle, backgroundColor: section === item.key ? colors.surface.subtle : colors.surface.raised }]}
-                accessibilityRole="tab"
-                accessibilityState={{ selected: section === item.key }}
+          <View style={styles.section}>
+            <Heading colors={colors}>{chosen ? chosen.name : "Choose a domain"}</Heading>
+            {chosen ? (
+              <>
+                <TextLink label="Choose another domain" onPress={changeDomain} colors={colors} />
+                <DataStateView state={domainState} spinnerOnPending onRetry={() => chooseDomain(chosen)}>
+                  {(domain) => (
+                    <DomainRoles
+                      domain={domain}
+                      areaId={areaId}
+                      onArea={setAreaId}
+                      onRole={(key) => exploreNav.role(router, key, areaId && domain.id === "D078" ? { areaId } : undefined)}
+                      colors={colors}
+                    />
+                  )}
+                </DataStateView>
+              </>
+            ) : (
+              <DataStateView
+                state={domains}
+                spinnerOnPending
+                empty={(groups) => !groups.some((group) => group.domains.length)}
+                emptyTitle="No domains to show"
+                emptyBody="Please try again later."
+                onRetry={loadDomains}
               >
-                <Feather name={item.icon} size={15} color={section === item.key ? colors.accentRole.action : colors.textRole.muted} />
-                <Text style={[styles.sectionTabText, { color: section === item.key ? colors.textRole.primary : colors.textRole.secondary }, CompassFonts.bodySemibold]}>{item.label}</Text>
-              </TouchableOpacity>
-            ))}
+                {(groups) => groups.map((group) => (
+                  <View key={group.cluster} style={styles.group}>
+                    <Text style={[styles.groupTitle, { color: colors.textRole.secondary }, CompassFonts.bodySemibold]}>{group.cluster}</Text>
+                    <View style={styles.chips}>
+                      {group.domains.map((domain) => (
+                        <Chip key={domain.id} label={domain.name} onPress={() => chooseDomain(domain)} colors={colors} />
+                      ))}
+                    </View>
+                  </View>
+                ))}
+              </DataStateView>
+            )}
           </View>
 
-          {section === "overview" ? <OverviewSection colors={colors} onSelect={setSection} /> : null}
-          {section === "target" ? (
-            <TargetPathSection
-              colors={colors}
-              focus={focus}
-              onFocus={setFocus}
-              domainClusters={domainClusters}
-              selectedDomainId={selectedDomainId}
-              onDomain={chooseDomain}
-              domainState={domainState}
-              selectedSubgroupId={selectedSubgroupId}
-              onSubgroup={chooseSubgroup}
-              selectedRoleKey={selectedRoleKey}
-              availableRoles={availableRoles}
-              onRole={chooseRole}
-              roleState={roleState}
-              userType={selectedUserType?.label ?? startingPoint}
-              domain={selectedDomain ?? undefined}
-              subgroup={selectedSubgroup}
-              role={selectedRole}
-              eliteState={eliteState}
-              eliteDetail={eliteDetail}
-              bridge={bridgeState}
-              onElite={loadEliteDetail}
-            />
-          ) : null}
-          {section === "career-change" ? <CareerChangeSection colors={colors} state={careerState} type={careerType} selected={selectedCareerRoutes} onType={setCareerType} /> : null}
-          {section === "build" ? <BuildSection context={entrepreneurshipContext} /> : null}
-
-          <CareerDisclaimer variant="footer" />
+          <View style={styles.section}>
+            <Heading colors={colors}>Other places to look</Heading>
+            <TextLink label="See domains your skills could carry into" onPress={() => exploreNav.careerChange(router)} colors={colors} />
+            <TextLink label="See build ideas" onPress={() => exploreNav.entrepreneurship(router)} colors={colors} />
+          </View>
         </View>
       )}
     </DetailScaffold>
   );
 }
 
-function PathwayUserTypePicker({ value, onChange, colors }: { value: NigerianUserTypeKey; onChange: (value: NigerianUserTypeKey) => void; colors: ColorPalette }) {
-  const selected = NIGERIAN_USER_TYPES.find((item) => item.key === value);
-  return (
-    <View style={[styles.contextCard, { backgroundColor: colors.surface.raised, borderColor: colors.borderRole.subtle }]}>
-      <Text style={[styles.sectionLabel, { color: colors.textRole.muted }, CompassFonts.bodySemibold]}>PATHWAY USER TYPE</Text>
-      <Text style={[styles.contextTitle, { color: colors.textRole.primary }, CompassFonts.displayBold]}>{selected?.label ?? "Choose your current position"}</Text>
-      <Text style={[styles.contextBody, { color: colors.textRole.secondary }, CompassFonts.body]}>This is route context, not a new account or user type. It changes the qualification and bridge evidence shown for the destination.</Text>
-      <View style={styles.chips}>
-        {NIGERIAN_USER_TYPES.map((item) => (
-          <TouchableOpacity key={item.key} onPress={() => onChange(item.key)} style={[styles.chip, { borderColor: item.key === value ? colors.accentRole.action : colors.borderRole.subtle, backgroundColor: item.key === value ? colors.surface.subtle : colors.surface.base }]} accessibilityRole="button">
-            <Text style={[styles.chipText, { color: item.key === value ? colors.accentRole.action : colors.textRole.secondary }, CompassFonts.bodySemibold]}>{item.label}</Text>
-          </TouchableOpacity>
-        ))}
-      </View>
-    </View>
-  );
-}
-
-function OverviewSection({ colors, onSelect }: { colors: ColorPalette; onSelect: (section: PathwaySection) => void }) {
-  return (
-    <View style={styles.section}>
-      <Text style={[styles.sectionTitle, { color: colors.textRole.primary }, CompassFonts.displayBold]}>One pathway layer</Text>
-      <Text style={[styles.sectionBody, { color: colors.textRole.secondary }, CompassFonts.body]}>Where you are now → target domain → subgroup → role → the qualifications, credentials, chartered routes, capabilities, and proof that make the next move credible.</Text>
-      <TouchableOpacity onPress={() => onSelect("target")} style={[styles.featureCard, { backgroundColor: colors.surface.raised, borderColor: colors.borderRole.subtle }]}>
-        <Feather name="compass" size={22} color={colors.accentRole.action} />
-        <Text style={[styles.cardTitle, { color: colors.textRole.primary }, CompassFonts.displayBold]}>Choose a target path</Text>
-        <Text style={[styles.cardBody, { color: colors.textRole.secondary }, CompassFonts.body]}>Select a domain, subgroup, and role. Requirement details then appear in context rather than as disconnected upgrade or credential pages.</Text>
-      </TouchableOpacity>
-      <TouchableOpacity onPress={() => onSelect("career-change")} style={[styles.featureCard, { backgroundColor: colors.surface.raised, borderColor: colors.borderRole.subtle }]}>
-        <Feather name="repeat" size={22} color={colors.accentRole.action} />
-        <Text style={[styles.cardTitle, { color: colors.textRole.primary }, CompassFonts.displayBold]}>Change direction</Text>
-        <Text style={[styles.cardBody, { color: colors.textRole.secondary }, CompassFonts.body]}>Translate existing evidence for a same-field move, adjacent pivot, significant change, or forced change.</Text>
-      </TouchableOpacity>
-      <TouchableOpacity onPress={() => onSelect("build")} style={[styles.featureCard, { backgroundColor: colors.surface.raised, borderColor: colors.borderRole.subtle }]}>
-        <Feather name="briefcase" size={22} color={colors.accentRole.action} />
-        <Text style={[styles.cardTitle, { color: colors.textRole.primary }, CompassFonts.displayBold]}>Build from knowledge</Text>
-        <Text style={[styles.cardBody, { color: colors.textRole.secondary }, CompassFonts.body]}>Open the existing entrepreneurship Opportunity Map from a programme, domain, skill, idea, or market problem.</Text>
-      </TouchableOpacity>
-    </View>
-  );
-}
-
-function TargetPathSection({ colors, focus, onFocus, domainClusters, selectedDomainId, onDomain, domainState, selectedSubgroupId, onSubgroup, selectedRoleKey, availableRoles, onRole, roleState, userType, domain, subgroup, role, eliteState, eliteDetail, bridge, onElite }: {
-  colors: ColorPalette;
-  focus: PathwayRequirementFocus;
-  onFocus: (focus: PathwayRequirementFocus) => void;
-  domainClusters: DataState<DomainClusterGroup[]>;
-  selectedDomainId: string | null;
-  onDomain: (id: string) => void;
-  domainState: DataState<DomainV2>;
-  selectedSubgroupId: string | null;
-  onSubgroup: (id: string) => void;
-  selectedRoleKey: string | null;
-  availableRoles: DomainRoleSummary[];
+function DomainRoles({ domain, areaId, onArea, onRole, colors }: {
+  domain: DomainV2;
+  areaId: string | null;
+  onArea: (id: string | null) => void;
   onRole: (key: string) => void;
-  roleState: DataState<DomainRoleV2> | null;
-  userType: string;
-  domain?: DomainV2;
-  subgroup?: DomainV2["subgroups"][number];
-  role?: DomainV2["roles"][number];
-  eliteState: DataState<ElitePathwaySummary[]>;
-  eliteDetail: DataState<ElitePathway> | null;
-  bridge: DataState<BridgePlan> | null;
-  onElite: (id: string) => void;
+  colors: ColorPalette;
 }) {
+  const roles = rolesForPathwaySelection(domain, areaId);
+  // D078 roles are only reviewed per area, so an area has to be chosen first.
+  const needsArea = domain.id === "D078" && !areaId;
   return (
     <View style={styles.section}>
-      <SectionHeading colors={colors} title="Target path" body="The requirement view is selected after the destination is clear. Qualifications and credentials are route details, not independent destinations." />
-      <View style={styles.chips}>
-        {REQUIREMENT_FOCI.map((item) => (
-          <TouchableOpacity key={item.key} onPress={() => onFocus(item.key)} style={[styles.chip, { borderColor: focus === item.key ? colors.accentRole.action : colors.borderRole.subtle, backgroundColor: focus === item.key ? colors.surface.subtle : colors.surface.raised }]}>
-            <Text style={[styles.chipText, { color: focus === item.key ? colors.accentRole.action : colors.textRole.secondary }, CompassFonts.bodySemibold]}>{item.label}</Text>
-          </TouchableOpacity>
-        ))}
-      </View>
-
-      <Text style={[styles.subsectionTitle, { color: colors.textRole.primary }, CompassFonts.displayBold]}>1. Choose a domain</Text>
-      {domainClusters.status === "real" && domainClusters.data?.length ? (
-        <View style={styles.domainGroups}>{domainClusters.data.map((group) => <View key={group.cluster} style={styles.group}><Text style={[styles.groupTitle, { color: colors.textRole.muted }, CompassFonts.bodySemibold]}>{group.cluster}</Text><View style={styles.chips}>{group.domains.map((item) => <TouchableOpacity key={item.id} onPress={() => onDomain(item.id)} style={[styles.chip, { borderColor: item.id === selectedDomainId ? colors.accentRole.action : colors.borderRole.subtle, backgroundColor: item.id === selectedDomainId ? colors.surface.subtle : colors.surface.raised }]}><Text style={[styles.chipText, { color: item.id === selectedDomainId ? colors.accentRole.action : colors.textRole.secondary }, CompassFonts.bodySemibold]}>{item.name}</Text></TouchableOpacity>)}</View></View>)}</View>
-      ) : <StateNote colors={colors} state={domainClusters} />}
-
-      {selectedDomainId ? <>
-        <Text style={[styles.subsectionTitle, { color: colors.textRole.primary }, CompassFonts.displayBold]}>2. Choose a subgroup</Text>
-        {domain?.subgroups?.length ? <View style={styles.chips}>{domain.subgroups.map((item) => <TouchableOpacity key={item.id} onPress={() => onSubgroup(item.id)} style={[styles.chip, { borderColor: item.id === selectedSubgroupId ? colors.accentRole.action : colors.borderRole.subtle, backgroundColor: item.id === selectedSubgroupId ? colors.surface.subtle : colors.surface.raised }]}><Text style={[styles.chipText, { color: item.id === selectedSubgroupId ? colors.accentRole.action : colors.textRole.secondary }, CompassFonts.bodySemibold]}>{item.name}</Text></TouchableOpacity>)}</View> : <StateNote colors={colors} state={domainState} />}
-        <Text style={[styles.subsectionTitle, { color: colors.textRole.primary }, CompassFonts.displayBold]}>3. Choose a role</Text>
-        {domain?.id === "D078" && !selectedSubgroupId ? (
-          <Text style={[styles.sectionBody, { color: colors.textRole.secondary }, CompassFonts.body]}>Choose an area above to see only the roles connected to it.</Text>
-        ) : availableRoles.length ? <View style={styles.cards}>{availableRoles.map((item) => <TouchableOpacity key={item.key} onPress={() => onRole(item.key)} style={[styles.card, { backgroundColor: colors.surface.raised, borderColor: item.key === selectedRoleKey ? colors.accentRole.action : colors.borderRole.subtle }]}><View style={styles.cardText}><Text style={[styles.cardTitle, { color: colors.textRole.primary }, CompassFonts.displayBold]}>{item.name}</Text><Text style={[styles.cardBody, { color: colors.textRole.muted }, CompassFonts.body]}>{item.tier ?? "Role"}{item.eliteStatus ? ` · ${item.eliteStatus}` : ""}</Text></View><Feather name="chevron-right" size={18} color={colors.textRole.muted} /></TouchableOpacity>)}</View> : domain?.id === "D078" ? (
-          <Text style={[styles.sectionBody, { color: colors.textRole.muted }, CompassFonts.body]}>No role is currently connected to this area.</Text>
-        ) : <StateNote colors={colors} state={domainState} />}
-      </> : null}
-
-      {selectedRoleKey ? <RequirementPanel colors={colors} focus={focus} userType={userType} domain={domain} subgroup={subgroup} role={role} roleState={roleState} /> : null}
-      <EliteRequirementSection colors={colors} state={eliteState} detail={eliteDetail} bridge={bridge} onSelect={onElite} />
+      {domain.subgroups.length ? (
+        <>
+          <Heading colors={colors}>Choose an area</Heading>
+          <View style={styles.chips}>
+            {domain.id === "D078" ? null : <Chip label="All areas" active={!areaId} onPress={() => onArea(null)} colors={colors} />}
+            {domain.subgroups.map((area) => (
+              <Chip key={area.id} label={area.name} active={area.id === areaId} onPress={() => onArea(area.id)} colors={colors} />
+            ))}
+          </View>
+        </>
+      ) : null}
+      <Heading colors={colors}>Choose a role</Heading>
+      {roles.length ? (
+        roles.map((role) => <RowButton key={role.key} title={role.name} onPress={() => onRole(role.key)} colors={colors} />)
+      ) : (
+        <Copy colors={colors}>
+          {needsArea ? "Choose an area above to see its roles." : areaId ? "No roles are recorded for this area yet." : "No roles are recorded for this domain yet."}
+        </Copy>
+      )}
     </View>
   );
 }
 
-function RequirementPanel({ colors, focus, userType, domain, subgroup, role, roleState }: { colors: ColorPalette; focus: PathwayRequirementFocus; userType: string; domain?: DomainV2; subgroup?: DomainV2["subgroups"][number]; role?: DomainV2["roles"][number]; roleState: DataState<DomainRoleV2> | null }) {
-  const roleDetail = roleState?.data;
-  const certifications = [
-    ...(domain?.gatewayCertifications ?? []),
-    ...(subgroup?.certifications ?? []),
-    ...(roleDetail?.certifications ?? []),
-  ];
-  const bridgeSkills = [
-    ...(domain?.domainBridgeSkills ?? []).map((item) => item.name),
-    ...(roleDetail?.roleBridgeSkills ?? []).map((item) => item.name),
-  ];
+function PublishedPathway({ pathwayId }: { pathwayId: string }) {
+  const { colors } = useTheme();
+  const router = useRouter();
+  const exploreNav = useExploreNav();
+  const [state, setState] = useState<DataState<ElitePathway>>(() => pending());
+  /** Null when the pathway names no bridge plan. */
+  const [bridgeState, setBridgeState] = useState<DataState<BridgePlan> | null>(null);
+  /** Only the latest request may fill the page. */
+  const latest = useRef(0);
+
+  const loadBridge = useCallback(async (planId: string) => {
+    const id = ++latest.current;
+    setBridgeState(pending());
+    const plan = await careerData.getBridgePlan(planId);
+    if (id === latest.current) setBridgeState(plan);
+  }, []);
+
+  const load = useCallback(async () => {
+    const id = ++latest.current;
+    setState(pending());
+    setBridgeState(null);
+    const next = await careerData.getElitePathway(pathwayId);
+    if (id !== latest.current) return;
+    setState(next);
+    if (next.data?.bridgePlanId) void loadBridge(next.data.bridgePlanId);
+  }, [loadBridge, pathwayId]);
+
+  useEffect(() => {
+    void load();
+    return () => { latest.current += 1; };
+  }, [load]);
+
+  const pathway = state.data;
+  const bridge = bridgeState?.data;
+  // Until the steps have arrived, nobody knows whether more is recorded.
+  const bridgeSettled = !bridgeState || (bridgeState.status !== "pending" && bridgeState.status !== "error");
+  const layers = BRIDGE_LAYER_ORDER
+    .map(({ key }) => bridge?.layers.find((layer) => layer.key === key))
+    .filter((layer): layer is BridgeLayer => Boolean(layer && (layer.body || layer.items?.length)));
+
   return (
-    <View style={[styles.requirements, { backgroundColor: colors.surface.subtle, borderColor: colors.borderRole.subtle }]}>
-      <Text style={[styles.sectionLabel, { color: colors.textRole.muted }, CompassFonts.bodySemibold]}>ROUTE REQUIREMENTS</Text>
-      <Text style={[styles.subsectionTitle, { color: colors.textRole.primary }, CompassFonts.displayBold]}>{role?.name ?? "Selected role"}</Text>
-      <Text style={[styles.cardBody, { color: colors.textRole.secondary }, CompassFonts.body]}>Starting point: {userType}</Text>
-      <Text style={[styles.cardBody, { color: colors.textRole.secondary }, CompassFonts.body]}>Domain: {domain?.name ?? "Selected domain"}{subgroup ? ` · ${subgroup.name}` : ""}</Text>
-      <RequirementBlock colors={colors} title={focus === "qualification" ? "Qualifications and bridges" : "Qualification context"} items={bridgeSkills} empty="No verified qualification or bridge rows are available for this role yet." />
-      <RequirementBlock colors={colors} title={focus === "credentials" ? "Credentials and chartered / registration routes" : "Credential context"} items={certifications.map((item) => `${item.name}${item.body ? ` · ${item.body}` : ""}`)} empty="No verified credential or chartered requirement is published for this role yet." />
-      <RequirementBlock colors={colors} title={focus === "research" ? "PhD and research evidence" : "Research evidence"} items={roleDetail?.careerLadder ?? []} empty="Research requirements, publications, and non-academic bridges remain source-gated for this role." />
-      <RequirementBlock colors={colors} title="Evidence status" items={roleState?.meta?.sources ?? []} empty={roleState?.meta?.notice ?? "Select a role to load source-backed requirement detail."} />
+    <DetailScaffold eyebrow="PATHWAYS" title={pathway?.name ?? "Pathway"} state={{ status: "real", data: true }}>
+      {() => state.status === "pending" ? (
+        <ActivityIndicator accessibilityLabel="Loading pathway" color={colors.accentRole.action} />
+      ) : state.status === "error" ? (
+        <View style={styles.body}>
+          <LoadFailed state={state} onRetry={() => { void load(); }} />
+          <TextLink label="Find a role" onPress={() => exploreNav.pathways(router)} colors={colors} />
+        </View>
+      ) : (
+        <View style={styles.body}>
+          {pathway?.cluster ? <Copy colors={colors}>{pathway.cluster}</Copy> : null}
+          {pathway?.description ? <Copy colors={colors}>{pathway.description}</Copy> : null}
+          {pathway ? null : <Copy colors={colors}>We could not find this pathway. It may not be published yet.</Copy>}
+          {pathway && !pathway.description && bridgeSettled && !layers.length ? <Copy colors={colors}>No more details are recorded for this pathway yet.</Copy> : null}
+          {bridgeState?.status === "pending" ? <ActivityIndicator accessibilityLabel="Loading pathway steps" color={colors.accentRole.action} /> : null}
+          {bridgeState?.status === "error" && pathway?.bridgePlanId ? (
+            <LoadFailed state={bridgeState} onRetry={() => { void loadBridge(pathway.bridgePlanId!); }} />
+          ) : null}
+          {layers.map((layer) => (
+            <View key={layer.key} style={[styles.card, { backgroundColor: colors.surface.raised, borderColor: colors.borderRole.subtle }]}>
+              <Heading colors={colors}>{layer.title}</Heading>
+              {layer.body ? <Copy colors={colors}>{layer.body}</Copy> : null}
+              {layer.items?.map((item) => <Copy key={item} colors={colors}>- {item}</Copy>)}
+            </View>
+          ))}
+          <TextLink label="Find a role" onPress={() => exploreNav.pathways(router)} colors={colors} />
+        </View>
+      )}
+    </DetailScaffold>
+  );
+}
+
+/** A read that failed: what could not be loaded, and Try again. */
+function LoadFailed({ state, onRetry }: { state: DataState<unknown>; onRetry: () => void }) {
+  return (
+    <View accessibilityLiveRegion="polite">
+      <DataStateView state={state} onRetry={onRetry}>{() => null}</DataStateView>
     </View>
   );
 }
 
-function RequirementBlock({ colors, title, items, empty }: { colors: ColorPalette; title: string; items: string[]; empty: string }) {
-  return <View style={styles.requirementBlock}><Text style={[styles.cardTitle, { color: colors.textRole.primary }, CompassFonts.bodySemibold]}>{title}</Text>{items.length ? items.map((item, index) => <Text key={`${title}-${index}`} style={[styles.cardBody, { color: colors.textRole.secondary }, CompassFonts.body]}>• {item}</Text>) : <Text style={[styles.pending, { color: colors.textRole.muted }, CompassFonts.body]}>{empty}</Text>}</View>;
+function Heading({ colors, children }: { colors: ColorPalette; children: React.ReactNode }) {
+  return <Text accessibilityRole="header" style={[styles.heading, { color: colors.textRole.primary }, CompassFonts.displayBold]}>{children}</Text>;
 }
 
-function EliteRequirementSection({ colors, state, detail, bridge, onSelect }: { colors: ColorPalette; state: DataState<ElitePathwaySummary[]>; detail: DataState<ElitePathway> | null; bridge: DataState<BridgePlan> | null; onSelect: (id: string) => void }) {
-  return <View style={styles.subsection}><SectionHeading colors={colors} title="Structured route evidence" body="Elite pathways are destination evidence attached to the selected route. Every detail follows the six-layer bridge model." />{state.data?.length ? <View style={styles.cards}>{state.data.map((path) => <TouchableOpacity key={path.id} onPress={() => onSelect(path.id)} style={[styles.card, { backgroundColor: colors.surface.raised, borderColor: colors.borderRole.subtle }]}><Feather name="award" size={20} color={colors.accentRole.action} /><View style={styles.cardText}><Text style={[styles.cardTitle, { color: colors.textRole.primary }, CompassFonts.displayBold]}>{path.name}</Text><Text style={[styles.cardBody, { color: colors.textRole.secondary }, CompassFonts.body]}>{path.cluster ?? "Structured destination"}</Text></View><Feather name="chevron-right" size={18} color={colors.textRole.muted} /></TouchableOpacity>)}</View> : <StateNote colors={colors} state={state} />}{detail?.data ? <EliteLayers colors={colors} detail={detail.data} bridge={bridge} /> : null}{detail && !detail.data ? <StateNote colors={colors} state={detail} /> : null}</View>;
+function Copy({ colors, children }: { colors: ColorPalette; children: React.ReactNode }) {
+  return <Text style={[styles.copy, { color: colors.textRole.secondary }, CompassFonts.body]}>{children}</Text>;
 }
 
-function EliteLayers({ colors, detail, bridge }: { colors: ColorPalette; detail: ElitePathway; bridge: DataState<BridgePlan> | null }) {
-  const layers = bridge?.data?.layers ?? [];
-  return <View style={styles.subsection}><Text style={[styles.subsectionTitle, { color: colors.textRole.primary }, CompassFonts.displayBold]}>{detail.name}: six evidence layers</Text><Text style={[styles.sectionBody, { color: colors.textRole.secondary }, CompassFonts.body]}>Claims, numbers, timelines, costs, entry points, and proof appear only where a named source is available.</Text><View style={styles.layers}>{BRIDGE_LAYER_ORDER.map((definition, index) => { const layer = layers.find((item) => item.key === definition.key); return <View key={definition.key} style={[styles.layer, { backgroundColor: colors.surface.raised, borderColor: colors.borderRole.subtle }]}><View style={[styles.layerNumber, { backgroundColor: colors.surface.subtle }]}><Text style={[styles.layerNumberText, { color: colors.accentRole.action }, CompassFonts.data]}>{index + 1}</Text></View><View style={styles.cardText}><Text style={[styles.layerTitle, { color: colors.textRole.primary }, CompassFonts.bodySemibold]}>{layer?.title ?? definition.title}</Text><Text style={[styles.cardBody, { color: colors.textRole.secondary }, CompassFonts.body]}>{layer?.body ?? SIX_LAYER_COPY[definition.key]}</Text>{layer?.items?.length ? layer.items.map((item, itemIndex) => <Text key={`${definition.key}-${itemIndex}`} style={[styles.layerItem, { color: colors.textRole.secondary }, CompassFonts.body]}>• {item}</Text>) : <Text style={[styles.pending, { color: colors.textRole.muted }, CompassFonts.body]}>More detail will appear when a named source is available.</Text>}</View></View>; })}</View>{bridge?.meta?.sources?.length ? <Text style={[styles.sourceText, { color: colors.textRole.muted }, CompassFonts.body]}>Sources: {bridge.meta.sources.join(" · ")}</Text> : null}</View>;
+/** Without `active` this is a plain button; with it, a pressed or unpressed choice. */
+function Chip({ label, active, onPress, colors }: { label: string; active?: boolean; onPress: () => void; colors: ColorPalette }) {
+  return (
+    <TouchableOpacity
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      {...(active === undefined ? null : a11yToggle(active))}
+      onPress={onPress}
+      style={[styles.chip, {
+        backgroundColor: active ? colors.accentRole.action : colors.surface.raised,
+        borderColor: active ? colors.accentRole.action : colors.borderRole.subtle,
+      }]}
+    >
+      <Text style={[styles.linkText, { color: active ? colors.textRole.inverse : colors.textRole.primary }, CompassFonts.bodySemibold]}>{label}</Text>
+    </TouchableOpacity>
+  );
 }
 
-function CareerChangeSection({ colors, state, type, selected, onType }: { colors: ColorPalette; state: DataState<CareerChangerPath[]>; type: CareerChangeType; selected: CareerChangerPath[]; onType: (type: CareerChangeType) => void }) {
-  return <View style={styles.section}><SectionHeading colors={colors} title="Career change" body="Career change remains an interactive route component: translate existing evidence, show full or partial credit, and make forced-change stability visible." /><View style={styles.chips}>{CAREER_CHANGE_TYPES.map((item) => <TouchableOpacity key={item.key} onPress={() => onType(item.key)} style={[styles.chip, { borderColor: type === item.key ? colors.accentRole.action : colors.borderRole.subtle, backgroundColor: type === item.key ? colors.surface.subtle : colors.surface.raised }]}><Text style={[styles.chipText, { color: type === item.key ? colors.accentRole.action : colors.textRole.secondary }, CompassFonts.bodySemibold]}>{item.label}</Text></TouchableOpacity>)}</View>{selected.length ? <View style={styles.cards}>{selected.map((route) => <View key={route.type} style={[styles.card, { backgroundColor: colors.surface.raised, borderColor: colors.borderRole.subtle }]}><View style={styles.cardText}><Text style={[styles.cardTitle, { color: colors.textRole.primary }, CompassFonts.displayBold]}>{route.title}</Text><Text style={[styles.cardBody, { color: colors.textRole.secondary }, CompassFonts.body]}>{route.body ?? "More route detail will appear when a named source is available."}</Text></View></View>)}</View> : <StateNote colors={colors} state={state} />}</View>;
+function RowButton({ title, detail, onPress, colors }: { title: string; detail?: string; onPress: () => void; colors: ColorPalette }) {
+  return (
+    <TouchableOpacity
+      accessibilityRole="button"
+      accessibilityLabel={title}
+      onPress={onPress}
+      style={[styles.row, { backgroundColor: colors.surface.raised, borderColor: colors.borderRole.subtle }]}
+    >
+      <View style={styles.rowText}>
+        <Text style={[styles.linkText, { color: colors.textRole.primary }, CompassFonts.bodyBold]}>{title}</Text>
+        {detail ? <Copy colors={colors}>{detail}</Copy> : null}
+      </View>
+      <Feather name="chevron-right" size={18} color={colors.textRole.muted} />
+    </TouchableOpacity>
+  );
 }
 
-function BuildSection({ context }: { context?: { programmeName?: string; domainId?: string } }) {
-  return <View style={styles.section}><EntrepreneurshipPathwayScreen embedded initialProgrammeName={context?.programmeName} initialDomainId={context?.domainId} /></View>;
-}
-
-function SectionHeading({ colors, title, body }: { colors: ColorPalette; title: string; body: string }) {
-  return <View style={styles.heading}><Text style={[styles.sectionTitle, { color: colors.textRole.primary }, CompassFonts.displayBold]}>{title}</Text><Text style={[styles.sectionBody, { color: colors.textRole.secondary }, CompassFonts.body]}>{body}</Text></View>;
-}
-
-function StateNote<T>({ colors, state }: { colors: ColorPalette; state: DataState<T> }) {
-  const title = state.status === "real" ? "No verified rows yet" : state.status === "pending" ? "Loading your saved items" : state.status === "fallback" ? "Standard data" : "Evidence-gated detail";
-  return <View style={[styles.stateNote, { backgroundColor: colors.surface.subtle, borderColor: colors.borderRole.subtle }]}><Feather name={state.status === "error" ? "alert-triangle" : "lock"} size={17} color={colors.textRole.muted} /><View style={styles.cardText}><Text style={[styles.cardTitle, { color: colors.textRole.primary }, CompassFonts.bodySemibold]}>{title}</Text><Text style={[styles.cardBody, { color: colors.textRole.secondary }, CompassFonts.body]}>{state.meta?.notice ?? "This route will open when its source, cycle, and evidence checks are complete."}</Text></View></View>;
+function TextLink({ label, onPress, colors }: { label: string; onPress: () => void; colors: ColorPalette }) {
+  return (
+    <TouchableOpacity accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={styles.link}>
+      <Text style={[styles.linkText, { color: colors.accentRole.action }, CompassFonts.bodySemibold]}>{label}</Text>
+      <Feather name="arrow-right" size={15} color={colors.accentRole.action} />
+    </TouchableOpacity>
+  );
 }
 
 export default PathwaysHubScreen;
 
 const styles = StyleSheet.create({
   body: { gap: Spacing.lg },
-  lead: { fontSize: FontSize.md, lineHeight: FontSize.md * 1.5 },
-  contextCard: { borderWidth: 1, borderRadius: Radius.lg, padding: Spacing.lg, gap: Spacing.sm },
-  sectionLabel: { fontSize: FontSize.xs, fontWeight: FontWeight.heavy, letterSpacing: 1.2 },
-  contextTitle: { fontSize: FontSize.xl, lineHeight: FontSize.xl * 1.2 },
-  contextBody: { fontSize: FontSize.sm, lineHeight: FontSize.sm * 1.45 },
-  chips: { flexDirection: "row", flexWrap: "wrap", gap: Spacing.xs },
-  chip: { borderWidth: 1, borderRadius: Radius.full, paddingHorizontal: Spacing.sm, paddingVertical: Spacing.xs },
-  chipText: { fontSize: FontSize.xs },
-  sectionTabs: { flexDirection: "row", flexWrap: "wrap", gap: Spacing.xs },
-  sectionTab: { flexDirection: "row", alignItems: "center", gap: 5, borderWidth: 1, borderRadius: Radius.md, paddingHorizontal: Spacing.sm, paddingVertical: Spacing.sm },
-  sectionTabText: { fontSize: FontSize.xs },
-  section: { gap: Spacing.md },
-  heading: { gap: Spacing.xs },
-  sectionTitle: { fontSize: FontSize.xl, lineHeight: FontSize.xl * 1.2 },
-  sectionBody: { fontSize: FontSize.sm, lineHeight: FontSize.sm * 1.5 },
-  subsection: { gap: Spacing.sm, marginTop: Spacing.sm },
-  subsectionTitle: { fontSize: FontSize.lg, lineHeight: FontSize.lg * 1.25 },
-  group: { gap: Spacing.xs },
-  groupTitle: { fontSize: FontSize.xs, letterSpacing: 0.5 },
-  domainGroups: { gap: Spacing.md },
-  cards: { gap: Spacing.sm },
-  card: { flexDirection: "row", alignItems: "flex-start", gap: Spacing.sm, borderWidth: 1, borderRadius: Radius.lg, padding: Spacing.md },
-  cardText: { flex: 1, gap: 4 },
-  cardTitle: { fontSize: FontSize.md, lineHeight: FontSize.md * 1.25 },
-  cardBody: { fontSize: FontSize.sm, lineHeight: FontSize.sm * 1.5 },
-  featureCard: { borderWidth: 1, borderRadius: Radius.lg, padding: Spacing.lg, gap: Spacing.sm },
-  requirements: { borderWidth: 1, borderRadius: Radius.lg, padding: Spacing.lg, gap: Spacing.md },
-  requirementBlock: { gap: Spacing.xs },
-  layers: { gap: Spacing.sm },
-  layer: { flexDirection: "row", alignItems: "flex-start", gap: Spacing.sm, borderWidth: 1, borderRadius: Radius.md, padding: Spacing.md },
-  layerNumber: { width: 26, height: 26, borderRadius: Radius.full, alignItems: "center", justifyContent: "center" },
-  layerNumberText: { fontSize: FontSize.sm, fontWeight: FontWeight.bold },
-  layerTitle: { fontSize: FontSize.sm },
-  layerItem: { fontSize: FontSize.sm, lineHeight: FontSize.sm * 1.45 },
-  pending: { fontSize: FontSize.xs, lineHeight: FontSize.xs * 1.5, fontStyle: "italic" },
-  sourceText: { fontSize: FontSize.xs },
-  stateNote: { flexDirection: "row", alignItems: "flex-start", gap: Spacing.sm, borderWidth: 1, borderRadius: Radius.md, padding: Spacing.md },
+  section: { gap: Spacing.sm },
+  heading: { fontSize: FontSize.lg, lineHeight: FontSize.lg * 1.3 },
+  copy: { fontSize: FontSize.md, lineHeight: FontSize.md * 1.5, maxWidth: 820 },
+  group: { gap: Spacing.xs, marginTop: Spacing.sm },
+  groupTitle: { fontSize: FontSize.md },
+  chips: { flexDirection: "row", flexWrap: "wrap", gap: Spacing.sm },
+  chip: {
+    borderWidth: 1,
+    borderRadius: Radius.full,
+    paddingHorizontal: Spacing.md,
+    paddingVertical: Spacing.sm,
+    minHeight: 44,
+    justifyContent: "center",
+  },
+  card: { borderWidth: 1, borderRadius: Radius.lg, padding: Spacing.lg, gap: Spacing.xs, maxWidth: 820 },
+  row: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: Spacing.sm,
+    borderWidth: 1,
+    borderRadius: Radius.lg,
+    paddingHorizontal: Spacing.lg,
+    paddingVertical: Spacing.sm,
+    minHeight: 52,
+    maxWidth: 820,
+  },
+  rowText: { flex: 1, gap: 2 },
+  link: { alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: Spacing.xs, minHeight: 44 },
+  linkText: { fontSize: FontSize.md, lineHeight: FontSize.md * 1.4 },
 });

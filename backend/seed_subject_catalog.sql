@@ -22,29 +22,30 @@ INSERT INTO skillup_dev.subject_catalog (code, name, aliases, exam_types, catego
 ('PHY',  'Physics',                     ARRAY[]::TEXT[],                                                     ARRAY['utme','olevel'], 'science',    ARRAY['science']),
 ('CHEM', 'Chemistry',                   ARRAY[]::TEXT[],                                                     ARRAY['utme','olevel'], 'science',    ARRAY['science']),
 ('BIO',  'Biology',                     ARRAY[]::TEXT[],                                                     ARRAY['utme','olevel'], 'science',    ARRAY['science']),
-('AGR',  'Agricultural Science',        ARRAY['Agric','Agriculture','Agric Science','Agric. Science'],        ARRAY['olevel'],        'science',    ARRAY['science']),
-('AGRIC','Agriculture',                 ARRAY[]::TEXT[],                                                     ARRAY['utme','olevel'], 'science',    ARRAY['science','commercial','art']),
+('AGRIC','Agriculture',                 ARRAY['Agricultural Science','Agric','Agric Science','Agric. Science'], ARRAY['utme','olevel'], 'science',    ARRAY['science','commercial','art']),
+('INT_AGR','Introduction to Agricultural Science', ARRAY['Introduction To Agric Science'],                    ARRAY['olevel'],        'technical',  ARRAY['science']),
 ('FMATH','Further Mathematics',         ARRAY['Additional Mathematics','Further Maths'],                     ARRAY['olevel'],        'science',    ARRAY['science']),
 ('HSC',  'Health Science',              ARRAY['Health Education'],                                           ARRAY['olevel'],        'science',    ARRAY['science']),
-('HED',  'Health Education',            ARRAY[]::TEXT[],                                                     ARRAY['olevel'],        'technical',  ARRAY['science']),
 ('PE',   'Physical Education',           ARRAY[]::TEXT[],                                                     ARRAY['olevel'],        'technical',  ARRAY['science','art']),
-('PHE',  'Physical and Health Education', ARRAY['PHE','Physical Education'],                                 ARRAY['olevel'],        'science',    ARRAY['science']),
+('PHE',  'Physical and Health Education', ARRAY['PHE'],                                                      ARRAY['utme','olevel'], 'science',    ARRAY['science']),
 ('ANH',  'Animal Husbandry',            ARRAY[]::TEXT[],                                                     ARRAY['olevel'],        'science',    ARRAY['science']),
 ('FSN',  'Food and Nutrition',          ARRAY['Foods and Nutrition'],                                        ARRAY['olevel'],        'science',    ARRAY['science','art']),
-('CSC',  'Computer Studies',            ARRAY['Computer Science','ICT','Data Processing'],                   ARRAY['olevel'],        'technical',  ARRAY['science','commercial']),
+('CSC',  'Computer Studies',            ARRAY[]::TEXT[],                                                     ARRAY['utme','olevel'], 'technical',  ARRAY['science','commercial']),
+('CSCI', 'Computer Science',            ARRAY[]::TEXT[],                                                     ARRAY['olevel'],        'technical',  ARRAY['science','commercial']),
 ('DPR',  'Data Processing',             ARRAY[]::TEXT[],                                                     ARRAY['olevel'],        'technical',  ARRAY['science','commercial']),
+('INTS', 'Integrated Science',          ARRAY['Integrated Sciences'],                                        ARRAY['olevel'],        'science',    ARRAY['science']),
 ('ENVS', 'Environmental Science',       ARRAY[]::TEXT[],                                                     ARRAY['olevel'],        'science',    ARRAY['science']),
 ('IT',   'Information Technology',      ARRAY[]::TEXT[],                                                     ARRAY['olevel'],        'technical',  ARRAY['science','commercial']),
 
 -- ── Commercial ────────────────────────────────────────────────
 ('ECON', 'Economics',                   ARRAY[]::TEXT[],                                                     ARRAY['utme','olevel'], 'commercial', ARRAY['commercial','science','art']),
 ('COMM', 'Commerce',                    ARRAY[]::TEXT[],                                                     ARRAY['utme','olevel'], 'commercial', ARRAY['commercial']),
-('ACC',  'Principles of Accounts',      ARRAY['Accounting','Accounts','Financial Accounting','Accounting/Financial Accounting','Book Keeping','Bookkeeping'], ARRAY['utme','olevel'], 'commercial', ARRAY['commercial']),
+('ACC',  'Principles of Accounts',      ARRAY['Accounting','Accounts','Financial Accounting','Accounting/Financial Accounting'], ARRAY['utme','olevel'], 'commercial', ARRAY['commercial']),
 ('BOOKKEEP','Book Keeping',             ARRAY['Bookkeeping'],                                                ARRAY['olevel'],        'commercial', ARRAY['commercial']),
 ('MKT',  'Marketing',                   ARRAY[]::TEXT[],                                                     ARRAY['olevel'],        'commercial', ARRAY['commercial']),
 ('INS',  'Insurance',                   ARRAY[]::TEXT[],                                                     ARRAY['olevel'],        'commercial', ARRAY['commercial']),
 ('OFP',  'Office Practice',             ARRAY[]::TEXT[],                                                     ARRAY['olevel'],        'commercial', ARRAY['commercial']),
-('STORE','Store Management',            ARRAY['Store Keeping'],                                              ARRAY['olevel'],        'commercial', ARRAY['commercial']),
+('STORE','Store Management',            ARRAY[]::TEXT[],                                                     ARRAY['olevel'],        'commercial', ARRAY['commercial']),
 ('STOREKEEP','Store Keeping',           ARRAY[]::TEXT[],                                                     ARRAY['olevel'],        'commercial', ARRAY['commercial']),
 ('BMETHOD','Business Methods',           ARRAY['Business Method'],                                            ARRAY['olevel'],        'commercial', ARRAY['commercial']),
 ('STAT', 'Statistics',                   ARRAY[]::TEXT[],                                                     ARRAY['olevel'],        'commercial', ARRAY['commercial','science']),
@@ -64,11 +65,12 @@ INSERT INTO skillup_dev.subject_catalog (code, name, aliases, exam_types, catego
 ('IGB',  'Igbo',                        ARRAY[]::TEXT[],                                                     ARRAY['utme','olevel'], 'language',   ARRAY['art']),
 ('FRE',  'French',                      ARRAY[]::TEXT[],                                                     ARRAY['utme','olevel'], 'language',   ARRAY['art']),
 ('ARA',  'Arabic',                      ARRAY[]::TEXT[],                                                     ARRAY['utme','olevel'], 'language',   ARRAY['art']),
+('EFIK', 'Efik',                        ARRAY[]::TEXT[],                                                     ARRAY['olevel'],        'language',   ARRAY['art']),
 
 -- ── Creative / technical / vocational ─────────────────────────
 ('MUS',  'Music',                       ARRAY[]::TEXT[],                                                     ARRAY['utme','olevel'], 'art',        ARRAY['art']),
 ('ART',  'Fine Art',                    ARRAY['Visual Arts','Visual Art','Fine Arts','Creative Arts'],       ARRAY['utme','olevel'], 'art',        ARRAY['art']),
-('HEC',  'Home Economics',              ARRAY['Home Management'],                                            ARRAY['utme','olevel'], 'technical',  ARRAY['art','science']),
+('HEC',  'Home Economics',              ARRAY[]::TEXT[],                                                     ARRAY['utme','olevel'], 'technical',  ARRAY['art','science']),
 ('HMG',  'Home Management',             ARRAY[]::TEXT[],                                                     ARRAY['olevel'],        'technical',  ARRAY['art','science']),
 ('TD',   'Technical Drawing',           ARRAY['Building/Engineering Drawing'],                              ARRAY['olevel'],        'technical',  ARRAY['science']),
 ('BLD',  'Building Construction',       ARRAY[]::TEXT[],                                                     ARRAY['olevel'],        'technical',  ARRAY['science']),
@@ -87,9 +89,16 @@ INSERT INTO skillup_dev.subject_catalog (code, name, aliases, exam_types, catego
 ('GRAPH_DES','Graphics Design',         ARRAY['Graphic Design'],                                            ARRAY['olevel'],        'technical',  ARRAY['science']),
 ('GRAPH_PRINT','Graphic Printing',      ARRAY[]::TEXT[],                                                     ARRAY['olevel'],        'technical',  ARRAY['science']),
 ('MWK',  'Metalwork',                   ARRAY['metal work','General Metal Work'],                           ARRAY['olevel'],        'technical',  ARRAY['science']),
+('MAT_MACH','Materials and Workshop Process and Machining', ARRAY[]::TEXT[],                                  ARRAY['olevel'],        'technical',  ARRAY['science']),
+('TRACTOR','Tractor Layout Power Unit Under Carriage and Auto Electricity', ARRAY[]::TEXT[],                    ARRAY['olevel'],        'technical',  ARRAY['science']),
+('TRANS_SYS','Transmission System',      ARRAY[]::TEXT[],                                                     ARRAY['olevel'],        'technical',  ARRAY['science']),
+('IMPL_MACH','Implement and Machine',     ARRAY[]::TEXT[],                                                     ARRAY['olevel'],        'technical',  ARRAY['science']),
+('CROP_HUSB','Principles of Crop Husbandry and Land Use', ARRAY['Principle Of Crop Husbandry And Land Use','Crop Husbandry And Land Use'], ARRAY['olevel'], 'technical', ARRAY['science']),
+('MAT_WORK','Materials and Workshop Processes', ARRAY[]::TEXT[],                                               ARRAY['olevel'],        'technical',  ARRAY['science']),
+('AGR_MACH','Construction and Maintenance of Agricultural Machines', ARRAY[]::TEXT[],                          ARRAY['olevel'],        'technical',  ARRAY['science']),
 ('ELEC', 'Basic Electricity',           ARRAY['Electricity'],                                                ARRAY['olevel'],        'technical',  ARRAY['science']),
 ('AUTO', 'Auto Mechanics',              ARRAY['Motor Vehicle Mechanics'],                                    ARRAY['olevel'],        'technical',  ARRAY['science']),
-('GMT',  'Garment Making',              ARRAY['Clothing and Textiles','Dress Making','Textile','Spinning','Weaving','Surface Design and Printing','Bleaching','Dyeing and Finishing','Men Garment Construction and Finishing','Ladies Garment Construction and Finishing'], ARRAY['olevel'], 'technical', ARRAY['art']),
+('GMT',  'Garment Making',              ARRAY['Fashion Design and Garment Making'],                          ARRAY['olevel'],        'technical', ARRAY['art']),
 ('CLT',  'Clothing and Textile',         ARRAY['Clothing & Textile'],                                          ARRAY['olevel'],        'technical',  ARRAY['art']),
 ('TXT',  'Textiles',                    ARRAY['Textile'],                                                     ARRAY['olevel'],        'technical',  ARRAY['art']),
 ('DYEB', 'Dyeing and Bleaching',        ARRAY['Dyeing & Bleaching','Dyeing Bleaching'],                       ARRAY['olevel'],        'technical',  ARRAY['art']),
@@ -104,7 +113,7 @@ INSERT INTO skillup_dev.subject_catalog (code, name, aliases, exam_types, catego
 ('CONSTR','Construction',               ARRAY[]::TEXT[],                                                     ARRAY['olevel'],        'technical',  ARRAY['science']),
 ('BCFS','Basic Catering and Food Services', ARRAY[]::TEXT[],                                                   ARRAY['olevel'],        'technical',  ARRAY['art','commercial']),
 ('BAKERY','Bakery and Confectioneries',  ARRAY[]::TEXT[],                                                     ARRAY['olevel'],        'technical',  ARRAY['art','commercial']),
-('CAT',  'Catering Craft Practice',     ARRAY['Catering','Basic Catering and Food Services','Bakery and Confectioneries'], ARRAY['olevel'], 'technical', ARRAY['art','commercial']),
+('CAT',  'Catering Craft Practice',     ARRAY['Catering'],                                                  ARRAY['olevel'],        'technical', ARRAY['art','commercial']),
 ('TOU',  'Tourism',                     ARRAY[]::TEXT[],                                                     ARRAY['olevel'],        'commercial', ARRAY['commercial','art'])
 
 ON CONFLICT (code) DO UPDATE SET
@@ -133,4 +142,4 @@ SET stream_tags = CASE
 END
 WHERE code IN ('ENG', 'MATH', 'CIV');
 
--- sanity: SELECT count(*) FROM skillup_dev.subject_catalog;  -- expect 82
+-- sanity: SELECT count(*) FROM skillup_dev.subject_catalog;  -- expect 85

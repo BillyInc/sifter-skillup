@@ -12,7 +12,7 @@
  * All data-driven blocks read careerData (currently `coming_soon`) through
  * DataStateView, so they degrade gracefully - never mock rows.
  */
-import React, { useCallback, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { GlyphIcon } from "@/components/icons/GlyphIcon";
 import {
   View,
@@ -35,22 +35,34 @@ import {
 } from "@/theme";
 import { DataStateView, LockedPill } from "@/components/careerIntelligence";
 import { careerData } from "@/lib/careerData";
+import { notSavedYet } from "@/lib/personalRows";
+import { useSent } from "@/hooks/useWaitingChanged";
+import { askSavedItems, useSavedItems } from "@/lib/savedItems";
+import { useSavedItemNames } from "@/lib/savedItemNames";
 import { getStartingPoint } from "@/lib/startingPoint";
 import {
   type DataState,
   type SavedItem,
   type Note,
-  type SavedEntityType,
 } from "../types/career";
 import type {
   StartingPointProfile,
   UserType,
 } from "../types/onboarding";
+import { TEXT_MIN } from "@/theme/touchTarget";
 import { useAuth } from "@/hooks/useAuth";
+import { isAdminAccount, type AccountType } from "@/lib/accountType";
+import { getEducatorProfile } from "@/lib/educatorProfile";
+import { useSignOutWarning } from "@/hooks/useSignOutWarning";
+import { AccountActionError } from "@/components/account/AccountActionError";
 import { getDisplayName } from "@/lib/displayName";
+import { savedItemMeta } from "@/screens/myworld/entityMeta";
 import Avatar from "@/components/account/Avatar";
 
 const USER_TYPE_LABEL: Record<UserType, string> = {
+  js1: "Junior secondary (JS1)",
+  js2: "Junior secondary (JS2)",
+  js3: "Junior secondary (JS3)",
   senior_secondary: "Senior secondary (SS1/SS2)",
   ss3_secondary: "Senior secondary (SS3)",
   jamb: "JAMB / UTME candidate",
@@ -60,51 +72,68 @@ const USER_TYPE_LABEL: Record<UserType, string> = {
   graduate: "Graduate",
 };
 
-const ENTITY_META: Record<SavedEntityType, { icon: string; label: string }> = {
-  programme: { icon: "PRG", label: "Programme" },
-  school: { icon: "SCH", label: "School" },
-  domain: { icon: "DOM", label: "Domain" },
-  subgroup: { icon: "SUB", label: "Subgroup" },
-  role: { icon: "ROL", label: "Role" },
-  comparison: { icon: "CMP", label: "Comparison" },
-  opportunity: { icon: "OPP", label: "Opportunity" },
-  organisation: { icon: "ORG", label: "Employer" },
-  elite_pathway: { icon: "ELT", label: "Pathway" },
-  resource: { icon: "RES", label: "Resource" },
-};
 const UNCATEGORISED = "Uncategorised";
+/** After this long the starting point card stops only saying "Loading": a read may wait 3 minutes. */
+export const STARTING_POINT_SLOW_MS = 8_000;
 
 export default function CareerProfileScreen() {
   const router = useRouter();
   const { colors } = useTheme();
-  const { user, signOut, deleteAccount } = useAuth();
-  const [accountAction, setAccountAction] = useState<'sign-out' | 'delete' | null>(null);
+  const { user, signOut } = useAuth();
+  // Account deletion lives on Settings and Profile; this screen only offers sign-out.
+  const [signOutOpen, setSignOutOpen] = useState(false);
   const [actionBusy, setActionBusy] = useState(false);
   const isGuest = user?.auth_provider === "guest";
+  const { warning, mayLeave } = useSignOutWarning(signOutOpen);
+  // The setup page refuses these a starting point while they have a place in an
+  // organisation (AccountTypeGate). Whether they have is asked here too: "in",
+  // "none", or undefined while it is not known. Then neither is claimed.
+  const isAdministrator = user?.onboarding_completed === true && isAdminAccount(user.account_type as AccountType | undefined);
+  const [place, setPlace] = useState<{ userId: string; is: "in" | "none" } | null>(null);
+  const organisationPlace = place && place.userId === user?.id ? place.is : undefined;
 
   const [profile, setProfile] = useState<StartingPointProfile | null>(null);
-  const [saved, setSaved] = useState<DataState<SavedItem[]> | null>(null);
+  // Whose starting point has been read. Until it is this user's, the card says
+  // it is loading instead of asking a finished user to start onboarding.
+  const [profileFor, setProfileFor] = useState<string | null>(null);
+  const profileLoaded = Boolean(user?.id) && profileFor === user?.id;
+  // Whose starting point is taking too long. A late answer still replaces the card.
+  const [slowFor, setSlowFor] = useState<string | null>(null);
+  const profileSlow = !profileLoaded && Boolean(user?.id) && slowFor === user?.id;
+  const saved = useSavedItems(!isGuest);
   const [notes, setNotes] = useState<DataState<Note[]> | null>(null);
   // Notifications and opportunity subscriptions stay out of this screen
   // until their delivery and preference contract is live.
 
+  // The newest request for notes; an answer to an earlier one is not used.
+  const notesAsked = useRef(0);
+  const loadNotes = useCallback(async () => {
+    const asked = ++notesAsked.current;
+    const state = await careerData.getAllNotes();
+    if (asked === notesAsked.current) setNotes(state);
+  }, []);
+
   const loadProfileData = useCallback(async (isActive: () => boolean) => {
     if (isGuest) {
+      notesAsked.current += 1;
       setProfile(null);
-      setSaved(null);
       setNotes(null);
       return;
     }
-    const [sp, savedState, notesState] = await Promise.all([
-      getStartingPoint(user?.id),
-      careerData.getSavedItems(),
-      careerData.getAllNotes(),
+    // Shown as soon as it is known: it does not wait for saved items or notes.
+    const startingPoint = getStartingPoint(user?.id)
+      .catch(() => null)
+      .then((sp) => {
+        if (!isActive()) return;
+        setProfile(sp);
+        setProfileFor(user?.id ?? null);
+      });
+    await Promise.all([
+      askSavedItems(),
+      loadNotes(),
+      startingPoint,
     ]);
-    if (!isActive()) return;
-    setProfile(sp);
-    setSaved(savedState);
-    setNotes(notesState);
-  }, [isGuest, user?.id]);
+  }, [isGuest, loadNotes, user?.id]);
 
   useFocusEffect(
     useCallback(() => {
@@ -116,22 +145,44 @@ export default function CareerProfileScreen() {
     }, [loadProfileData]),
   );
 
+  useSent("/api/career/notes", () => { if (!isGuest) void loadNotes(); });
+
+  useEffect(() => {
+    if (isGuest || !user?.id || profileLoaded) return;
+    const id = user.id;
+    const timer = setTimeout(() => setSlowFor(id), STARTING_POINT_SLOW_MS);
+    return () => clearTimeout(timer);
+  }, [isGuest, profileLoaded, user?.id]);
+
+  useFocusEffect(
+    useCallback(() => {
+      if (!isAdministrator || !user?.id) return undefined;
+      const id = user.id;
+      let active = true;
+      getEducatorProfile(id).then(
+        (seat) => { if (active) setPlace({ userId: id, is: seat ? "in" : "none" }); },
+        () => { if (active) setPlace(null); },
+      );
+      return () => { active = false; };
+    }, [isAdministrator, user?.id]),
+  );
+
   const displayName = getDisplayName(user);
 
-  const runAccountAction = useCallback(async () => {
-    if (!accountAction || actionBusy) return;
+  const runSignOut = useCallback(async () => {
+    if (actionBusy) return;
     setActionBusy(true);
     try {
-      if (accountAction === 'delete') await deleteAccount();
-      else await signOut();
-      setAccountAction(null);
+      if (!isGuest && !(await mayLeave())) return;
+      await signOut();
+      setSignOutOpen(false);
       router.replace("/(auth)/sign-in");
     } finally {
       setActionBusy(false);
     }
-  }, [accountAction, actionBusy, deleteAccount, router, signOut]);
+  }, [actionBusy, isGuest, mayLeave, router, signOut]);
 
-  if (isGuest) return <GuestProfileView />;
+  if (isGuest) return <GuestProfileView onSignOut={runSignOut} busy={actionBusy} />;
 
   return (
     <SafeAreaView style={[styles.screen, { backgroundColor: colors.surface.base }]}>
@@ -171,14 +222,28 @@ export default function CareerProfileScreen() {
         ) : null}
 
         {/*  Starting point  */}
-        <Section title="Your starting point">
+        <Section title={isAdministrator && organisationPlace !== "none" ? "Your organisation account" : "Your starting point"}>
           <View
             style={[
               styles.card,
               { backgroundColor: colors.surface.raised, borderColor: colors.borderRole.subtle },
             ]}
           >
-            {profile ? (
+            {isAdministrator ? (
+              <Text style={[styles.cardBody, CompassFonts.bodyBold, { color: colors.textRole.secondary }]}>
+                {organisationPlace === "none"
+                  ? "You have no active place in an organisation at the moment. You can choose a student starting point, or join or set up an organisation."
+                  : `This is an organisation account.${organisationPlace === "in" ? " Starting points are for student accounts." : ""}`}
+              </Text>
+            ) : !profileLoaded ? (
+              <Text accessibilityLiveRegion="polite" style={[styles.cardBody, CompassFonts.bodyBold, { color: colors.textRole.secondary }]}>
+                {!profileSlow
+                  ? "Loading your starting point\u2026"
+                  : user?.onboarding_completed
+                    ? "Your starting point is taking a long time to load. You can keep waiting, or set it again."
+                    : "This is taking a long time to load. You can keep waiting, or start onboarding."}
+              </Text>
+            ) : profile ? (
               <>
                 <Text style={[styles.cardEyebrow, CompassFonts.bodyBold, { color: colors.accentRole.action }]}>
                   {USER_TYPE_LABEL[profile.userType] ?? "Profile"}
@@ -189,30 +254,34 @@ export default function CareerProfileScreen() {
               </>
             ) : (
               <Text style={[styles.cardBody, CompassFonts.bodyBold, { color: colors.textRole.secondary }]}>
-                {"Tell us where you\u2019re starting from so we can tailor the domains, roles and Opportunities we show you."}
+                {user?.onboarding_completed
+                  ? "We can\u2019t show your starting point right now. You can set it again if you need to."
+                  : "Tell us where you\u2019re starting from so we can tailor the domains, roles and Opportunities we show you."}
               </Text>
             )}
-            <TouchableOpacity
+            {isAdministrator || profileLoaded || profileSlow ? <TouchableOpacity
+              accessibilityRole="button"
               activeOpacity={0.7}
-              onPress={() => router.push(isGuest ? "/(auth)/signup" : "/(auth)/onboarding?restart=1")}
+              // An organisation form that was started is continued, not cleared.
+              onPress={() => router.push(isAdministrator ? "/(auth)/onboarding" : "/(auth)/onboarding?restart=1")}
               style={styles.linkBtn}
             >
               <Text style={[styles.linkText, CompassFonts.bodyBold, { color: colors.accentRole.action }]}>
-                {isGuest ? "Create account" : profile ? "Update your starting point" : "Start onboarding"}
+                {isAdministrator ? organisationPlace === "none" ? "Choose a starting point or an organisation" : "Join or set up an organisation" : profile ? "Update your starting point" : user?.onboarding_completed ? "Set your starting point" : "Start onboarding"}
               </Text>
-            </TouchableOpacity>
+            </TouchableOpacity> : null}
           </View>
         </Section>
 
-        {/*  Saved & bookmarked  */}
-        <Section title="Saved & bookmarked">
+        {/*  My World: everything saved  */}
+        <Section title="My World">
           {saved ? (
             <DataStateView
               state={saved}
               onRetry={() => { void loadProfileData(() => true); }}
               empty={(items) => items.length === 0}
-              emptyTitle="Nothing saved yet"
-              emptyBody="Items you save across the app show up here."
+              emptyTitle="No bookmarks yet"
+              emptyBody="Programmes, fields and roles you bookmark in Explore show here. Your learning plan is kept in My World too."
             >
               {(items) => (
                 <View style={styles.list}>
@@ -224,6 +293,17 @@ export default function CareerProfileScreen() {
             </DataStateView>
           ) : null}
           <TouchableOpacity
+            activeOpacity={0.7}
+            accessibilityRole="button"
+            onPress={() => router.push("/(tabs)/myworld")}
+            style={styles.linkBtn}
+          >
+            <Text style={[styles.linkText, CompassFonts.bodyBold, { color: colors.accentRole.action }]}>
+              Open My World
+            </Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            accessibilityRole="button"
             activeOpacity={0.7}
             onPress={() => router.push("/(tabs)/explore")}
             style={styles.linkBtn}
@@ -262,9 +342,10 @@ export default function CareerProfileScreen() {
           ) : null}
         </Section>
 
-        {/*  My World (locked)  */}
-        <Section title="My World">
+        {/*  Learning layer (locked)  */}
+        <Section title="Learning tracks">
           <TouchableOpacity
+            accessibilityRole="button"
             activeOpacity={0.85}
             onPress={() => router.push("/(tabs)/myworld")}
             style={[
@@ -277,8 +358,7 @@ export default function CareerProfileScreen() {
               <LockedPill />
             </View>
             <Text style={[styles.subtle, { color: colors.textRole.secondary }]}>
-              Your gamified domain tracks, levels and verifiable portfolio are
-              locked until the learning layer opens.
+              Learning tracks and your portfolio are not open yet.
             </Text>
           </TouchableOpacity>
         </Section>
@@ -301,7 +381,7 @@ export default function CareerProfileScreen() {
               icon="OUT"
               label="Sign out"
               danger
-              onPress={() => setAccountAction('sign-out')}
+              onPress={() => setSignOutOpen(true)}
             />
           </View>
         </Section>
@@ -327,21 +407,22 @@ export default function CareerProfileScreen() {
 
         <View style={{ height: Spacing.xxxl }} />
       </ScrollView>
-      <Modal visible={accountAction !== null} transparent animationType="fade" onRequestClose={() => setAccountAction(null)}>
+      <Modal visible={signOutOpen} transparent animationType="fade" onRequestClose={() => setSignOutOpen(false)}>
         <View style={styles.modalOverlay}>
           <View style={[styles.modalCard, { backgroundColor: colors.surface.raised, borderColor: colors.borderRole.subtle }]}>
             <Text style={[styles.modalTitle, { color: colors.textRole.primary }, CompassFonts.displayBold]}>
-              {accountAction === 'delete' ? 'Delete your account?' : 'Sign out?'}
+              Sign out?
             </Text>
             <Text style={[styles.modalBody, { color: colors.textRole.secondary }, CompassFonts.body]}>
-              {accountAction === 'delete' ? 'Your account will be marked for deletion. A 24-hour recovery cooldown starts immediately, so another account cannot be created from this device until it ends.' : 'You will need to log in again to continue.'}
+              You will need to log in again to continue.
             </Text>
+            {warning ? <AccountActionError message={warning} testID="sign-out-warning" /> : null}
             <View style={styles.modalActions}>
-              <TouchableOpacity onPress={() => setAccountAction(null)} disabled={actionBusy} style={[styles.modalButton, { borderColor: colors.borderRole.subtle }]}>
-                <Text style={[styles.modalButtonText, { color: colors.textRole.primary }]}>Cancel</Text>
+              <TouchableOpacity accessibilityRole="button" onPress={() => setSignOutOpen(false)} disabled={actionBusy} style={[styles.modalButton, { borderColor: colors.borderRole.subtle }]}>
+                <Text style={[styles.modalButtonText, { color: colors.textRole.primary }]}>{warning ? 'Stay signed in' : 'Cancel'}</Text>
               </TouchableOpacity>
-              <TouchableOpacity onPress={runAccountAction} disabled={actionBusy} style={[styles.modalButton, { backgroundColor: colors.accentRole.danger, borderColor: colors.accentRole.danger, opacity: actionBusy ? 0.6 : 1 }]}>
-                <Text style={[styles.modalButtonText, { color: '#fff' }]}>{accountAction === 'delete' ? 'Delete account' : 'Sign out'}</Text>
+              <TouchableOpacity accessibilityRole="button" onPress={runSignOut} disabled={actionBusy} style={[styles.modalButton, { backgroundColor: colors.accentRole.danger, borderColor: colors.accentRole.danger, opacity: actionBusy ? 0.6 : 1 }]}>
+                <Text style={[styles.modalButtonText, { color: '#fff' }]}>{warning ? 'Sign out anyway' : 'Sign out'}</Text>
               </TouchableOpacity>
             </View>
           </View>
@@ -352,7 +433,7 @@ export default function CareerProfileScreen() {
 }
 
 /** Guest Profile is an account entry point, not a partially loaded student profile. */
-function GuestProfileView() {
+function GuestProfileView({ onSignOut, busy }: { onSignOut: () => void; busy: boolean }) {
   const router = useRouter();
   const { colors } = useTheme();
   return (
@@ -369,10 +450,10 @@ function GuestProfileView() {
           <Text style={[styles.cardBody, CompassFonts.bodyBold, { color: colors.textRole.primary }]}>Read-only preview</Text>
           <Text style={[styles.subtle, { color: colors.textRole.secondary }]}>Browse programmes, universities, domains, subgroups and roles. Create an account when you want to save guidance, write notes or keep your place.</Text>
           <View style={styles.modalActions}>
-            <TouchableOpacity onPress={() => router.push('/(auth)/signup' as any)} style={[styles.modalButton, { backgroundColor: colors.accentRole.action, borderColor: colors.accentRole.action }]}>
+            <TouchableOpacity accessibilityRole="button" onPress={() => router.push('/(auth)/signup' as any)} style={[styles.modalButton, { backgroundColor: colors.accentRole.action, borderColor: colors.accentRole.action }]}>
               <Text style={[styles.modalButtonText, { color: colors.textRole.inverse }]}>Create account</Text>
             </TouchableOpacity>
-            <TouchableOpacity onPress={() => router.push('/(auth)/sign-in' as any)} style={[styles.modalButton, { borderColor: colors.borderRole.subtle }]}>
+            <TouchableOpacity accessibilityRole="button" onPress={() => router.push('/(auth)/sign-in' as any)} style={[styles.modalButton, { borderColor: colors.borderRole.subtle }]}>
               <Text style={[styles.modalButtonText, { color: colors.textRole.primary }]}>Sign in</Text>
             </TouchableOpacity>
           </View>
@@ -386,6 +467,12 @@ function GuestProfileView() {
               sub="Theme, legal and app preferences"
               onPress={() => router.push('/(tabs)/settings' as any)}
             />
+            <AccountRow
+              icon="OUT"
+              label={busy ? "Ending guest session…" : "End guest session"}
+              sub="Leave guest browsing and clear its data from this device"
+              onPress={onSignOut}
+            />
           </View>
         </Section>
       </ScrollView>
@@ -397,6 +484,12 @@ function GuestProfileView() {
 function summariseStartingPoint(p: StartingPointProfile): string {
   const parts: string[] = [];
   switch (p.userType) {
+    case "js1":
+    case "js2":
+    case "js3":
+      parts.push(p.userType.toUpperCase());
+      if (p.secondarySchoolName) parts.push(p.secondarySchoolName);
+      break;
     case "senior_secondary":
       if (p.ssClass) parts.push(p.ssClass.toUpperCase());
       if (p.jambSubjects?.length)
@@ -429,7 +522,7 @@ function summariseStartingPoint(p: StartingPointProfile): string {
       if (p.yearsExperience) parts.push(`${p.yearsExperience} experience`);
       break;
   }
-  return parts.filter(Boolean).join(" / ") || "Profile saved";
+  return parts.filter(Boolean).join(" / ") || "Starting point chosen";
 }
 
 /** Group notes by category; ungrouped fall under "Uncategorised" (always last). */
@@ -470,7 +563,8 @@ function Section({
 
 function SavedRow({ item }: { item: SavedItem }) {
   const { colors } = useTheme();
-  const meta = ENTITY_META[item.entityType];
+  const nameOf = useSavedItemNames([item]);
+  const meta = savedItemMeta(item.entityType);
   return (
     <View
       style={[
@@ -481,10 +575,10 @@ function SavedRow({ item }: { item: SavedItem }) {
       <GlyphIcon glyph={meta.icon} size={20} color={colors.textRole.secondary} fallbackStyle={styles.rowIcon} accessibilityLabel={meta.label} />
       <View style={{ flex: 1 }}>
         <Text style={[styles.rowTitle, CompassFonts.bodyBold, { color: colors.textRole.primary }]} numberOfLines={1}>
-          {item.label ?? meta.label}
+          {nameOf(item)}
         </Text>
         <Text style={[styles.rowMeta, { color: colors.textRole.muted }]}>
-          {meta.label}
+          {[meta.label, notSavedYet(item)].filter(Boolean).join(" · ")}
         </Text>
       </View>
     </View>
@@ -526,6 +620,7 @@ function AccountRow({
   const { colors } = useTheme();
   return (
     <TouchableOpacity
+      accessibilityRole="button"
       activeOpacity={0.7}
       onPress={onPress}
       style={styles.accountRow}
@@ -561,7 +656,7 @@ const styles = StyleSheet.create({
     flexGrow: 1,
   },
   eyebrow: {
-    fontSize: FontSize.xs,
+    fontSize: TEXT_MIN,
     letterSpacing: 1.5,
     marginTop: Spacing.sm,
   },
@@ -571,15 +666,15 @@ const styles = StyleSheet.create({
     fontSize: FontSize.display,
     lineHeight: FontSize.display * 1.15,
   },
-  subtle: { fontSize: FontSize.sm, lineHeight: FontSize.sm * 1.5 },
+  subtle: { fontSize: FontSize.md, lineHeight: FontSize.md * 1.5 },
   banner: { borderRadius: Radius.md, padding: Spacing.md, borderWidth: 1 },
   bannerText: {
-    fontSize: FontSize.sm,
-    lineHeight: FontSize.sm * 1.4,
+    fontSize: FontSize.md,
+    lineHeight: FontSize.md * 1.4,
   },
   sectionWrap: { gap: Spacing.sm, marginTop: Spacing.md },
   section: {
-    fontSize: FontSize.sm,
+    fontSize: FontSize.md,
     letterSpacing: 0.5,
     textTransform: "uppercase",
   },
@@ -590,7 +685,7 @@ const styles = StyleSheet.create({
     gap: Spacing.sm,
   },
   cardEyebrow: {
-    fontSize: FontSize.xs,
+    fontSize: TEXT_MIN,
     letterSpacing: 0.8,
   },
   cardBody: {
@@ -598,7 +693,7 @@ const styles = StyleSheet.create({
     lineHeight: FontSize.md * 1.4,
   },
   linkBtn: { minHeight: 44, justifyContent: "center" },
-  linkText: { fontSize: FontSize.sm },
+  linkText: { fontSize: FontSize.md },
   list: { gap: Spacing.sm },
   row: {
     flexDirection: "row",
@@ -611,18 +706,18 @@ const styles = StyleSheet.create({
   },
   rowIcon: { fontSize: 22 },
   rowTitle: { fontSize: FontSize.md },
-  rowMeta: { fontSize: FontSize.xs, marginTop: 2 },
+  rowMeta: { fontSize: TEXT_MIN, marginTop: 2 },
   noteGroups: { gap: Spacing.lg },
   noteGroup: { gap: Spacing.sm },
-  groupLabel: { fontSize: FontSize.xs, letterSpacing: 1 },
+  groupLabel: { fontSize: TEXT_MIN, letterSpacing: 1 },
   noteCard: {
     padding: Spacing.md,
     borderRadius: Radius.lg,
     borderWidth: 1,
     gap: 2,
   },
-  noteEntity: { fontSize: FontSize.xs },
-  noteBody: { fontSize: FontSize.sm, lineHeight: FontSize.sm * 1.5 },
+  noteEntity: { fontSize: TEXT_MIN },
+  noteBody: { fontSize: FontSize.md, lineHeight: FontSize.md * 1.5 },
   lockedHead: {
     flexDirection: "row",
     alignItems: "center",
@@ -637,13 +732,13 @@ const styles = StyleSheet.create({
   },
   accountIcon: { fontSize: 18 },
   accountLabel: { fontSize: FontSize.md },
-  accountSub: { fontSize: FontSize.xs, marginTop: 2 },
+  accountSub: { fontSize: TEXT_MIN, marginTop: 2 },
   accountArrow: { fontSize: FontSize.lg },
   modalOverlay: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0,0,0,0.45)', alignItems: 'center', justifyContent: 'center', padding: Spacing.xl },
   modalCard: { width: '100%', maxWidth: 420, borderRadius: Radius.xl, borderWidth: 1, padding: Spacing.xl, gap: Spacing.md },
   modalTitle: { fontSize: FontSize.xl },
-  modalBody: { fontSize: FontSize.sm, lineHeight: 20 },
+  modalBody: { fontSize: FontSize.md, lineHeight: 20 },
   modalActions: { flexDirection: 'row', gap: Spacing.sm },
   modalButton: { flex: 1, minHeight: 44, borderWidth: 1, borderRadius: Radius.xl, alignItems: 'center', justifyContent: 'center', paddingHorizontal: Spacing.sm },
-  modalButtonText: { fontSize: FontSize.sm, fontWeight: '800' },
+  modalButtonText: { fontSize: FontSize.md, fontWeight: '800' },
 });

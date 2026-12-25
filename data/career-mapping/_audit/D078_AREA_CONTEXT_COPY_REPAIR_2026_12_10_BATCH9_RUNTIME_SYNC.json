@@ -1,0 +1,24 @@
+{
+  "as_of": "2026-12-10",
+  "status": "guarded_copy_and_sources_projected",
+  "batch_report": "data\\career-mapping\\_audit\\D078_AREA_CONTEXT_COPY_REPAIR_2026_12_10_BATCH9.json",
+  "source_copy_nodes": 4,
+  "source_copy_fields": 44,
+  "task_edge_explanations": 6,
+  "nested_graph_contexts": 4,
+  "runtime_context_note": "The reduced runtime item projection has no area_task_contexts property; task-specific copy is carried by typed relationship edges.",
+  "new_source_records": [
+    "src:d078-aea-applied-econometrics-jep-2017",
+    "src:d078-casevo-preprint-2024",
+    "src:d078-double-debiased-ml-econometrics-journal-2018",
+    "src:d078-mesa-abm-docs-2026",
+    "src:d078-world-bank-impact-evaluation-2e"
+  ],
+  "protected_runtime_hash_before": "fbd15b58c7881bbc989fb3a61cc76bb48b7af88450451f239ded29a6ab4c07d2",
+  "protected_runtime_hash_after": "fbd15b58c7881bbc989fb3a61cc76bb48b7af88450451f239ded29a6ab4c07d2",
+  "protected_hash_match": true,
+  "artifacts": [
+    "src\\data\\d078MethodAwareUiData.json"
+  ],
+  "rendered_review": "Not performed; runtime data parity does not prove what a browser renders or what a learner understands."
+}

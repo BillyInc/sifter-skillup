@@ -1,0 +1,310 @@
+{
+  "schema_version": 1,
+  "batch_id": "D078_ROLE_RESOURCE_ENRICHMENT_2026_12_12_SPATIAL_URBAN_PLANNING",
+  "content_scope": "resource_links_only",
+  "status": "locally_prepared_not_live",
+  "quality_review_status": "closed",
+  "target_count": 2,
+  "target_count_by_source_node_kind": {
+    "role_item_candidate": 2
+  },
+  "resource_standard": {
+    "minimum_links_per_target": 3,
+    "minimum_distinct_media_types": 3,
+    "minimum_distinct_learning_levels": 2,
+    "nigeria_specific_source_required": true,
+    "all_targets_have_source_locator": true
+  },
+  "sources_reused_from": [
+    "closed D078 human-geography area QGIS/social-data resources",
+    "official Federal Ministry of Housing and Urban Development policy",
+    "NOUN courseware and UN-Habitat open planning resources",
+    "PLAC Laws of Nigeria repository (status caveat retained)"
+  ],
+  "targets": [
+    {
+      "target_id": "role-item:6:spatial-planning-optional",
+      "target_name": "spatial planning",
+      "role_ids": [
+        "role:D078:16:economist",
+        "role:D078:22:geographer",
+        "role:D078:24:demographer",
+        "role:D078:3:sociologist"
+      ],
+      "area_ids": [
+        "D078:economics-applied-analysis",
+        "D078:human-geography-population",
+        "D078:sociology-social-anthropology"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-12",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-role-plan-noun-tpm105-practical-geography",
+          "locator": "Start with practical map reading, thematic mapping, digitisation and spatial accuracy."
+        },
+        {
+          "resource_id": "d078-role-plan-noun-ehs413-urban-sustainable-development",
+          "locator": "Connect spatial analysis to urban growth, land use and sustainable African urban development."
+        },
+        {
+          "resource_id": "d078-role-plan-nigeria-nudp-revised-2023",
+          "locator": "Study Nigeria's current national urban policy and its coordinated spatial/land-use planning frame."
+        },
+        {
+          "resource_id": "d078-spatial-ucdavis-tutorial",
+          "locator": "Practise introductory QGIS mapping and spatial analysis with an open tutorial."
+        },
+        {
+          "resource_id": "d078-spatial-qgis-training-manual",
+          "locator": "Advance to the official QGIS training manual for reproducible spatial-analysis workflows."
+        },
+        {
+          "resource_id": "d078-spatial-cessda-video",
+          "locator": "Watch a social-science QGIS workshop that links spatial data and research questions."
+        },
+        {
+          "resource_id": "d078-role-plan-unhabitat-planned-urbanization-video",
+          "locator": "Use a short lecture to connect spatial planning with regulation, design and finance."
+        },
+        {
+          "resource_id": "d078-role-plan-unhabitat-city-leaders-guide",
+          "locator": "Extend from mapping to urban planning instruments and city-level implementation."
+        }
+      ]
+    },
+    {
+      "target_id": "role-item:50:urban-planning-optional",
+      "target_name": "urban planning",
+      "role_ids": [
+        "role:D078:22:geographer",
+        "role:D078:24:demographer"
+      ],
+      "area_ids": [
+        "D078:human-geography-population"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-12",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-role-plan-noun-tpm105-practical-geography",
+          "locator": "Build map and settlement-pattern reading skills before planning decisions."
+        },
+        {
+          "resource_id": "d078-role-plan-noun-ehs413-urban-sustainable-development",
+          "locator": "Study urban growth, regional analysis, sustainable design and land-use policy in an African context."
+        },
+        {
+          "resource_id": "d078-role-plan-nigeria-nudp-revised-2023",
+          "locator": "Use the revised Nigerian policy as the current national urban-planning framework."
+        },
+        {
+          "resource_id": "d078-role-plan-unhabitat-planned-urbanization-video",
+          "locator": "Begin with the planning principles lecture on rules, design and finance."
+        },
+        {
+          "resource_id": "d078-role-plan-unhabitat-city-leaders-guide",
+          "locator": "Use the free guide for city growth, planning instruments and implementation practice."
+        },
+        {
+          "resource_id": "d078-role-plan-unhabitat-compact-cities-video",
+          "locator": "Explore city-region planning, planned extensions and compact connected growth."
+        },
+        {
+          "resource_id": "d078-area-human-geography-arcgis-spatial-analyst",
+          "locator": "Optional spatial-analysis software extension; ArcGIS licensing may be paid or institution-dependent."
+        },
+        {
+          "resource_id": "d078-role-plan-plac-nigerian-urban-regional-planning-act",
+          "locator": "Consult the Nigerian planning-law text for plan tiers; verify current state/FCT instruments."
+        }
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "id": "d078-role-plan-noun-tpm105-practical-geography",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "NOUN TPM 105: Introduction to Practical Geography",
+      "provider": "National Open University of Nigeria",
+      "region": "nigeria",
+      "accessType": "free",
+      "mediaType": "book",
+      "learningLevel": "beginner",
+      "sequenceOrder": 930,
+      "url": "https://nou.edu.ng/coursewarecontent/TPM105%20Introduction%20to%20Practical%20Geography%20PROF%20DUKIYA.%20Updated%20%281%29.pdf#page=1",
+      "sourceUrl": "https://nou.edu.ng/ecourseware-faculty-of-management-sc/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-plan-noun-tpm105-practical-geography",
+        "source_type": "official Nigerian university practical-geography courseware",
+        "locator": "Course units include map scales, image interpretation, thematic and population mapping, map digitisation, field orientation and map accuracy.",
+        "access_terms": "Public NOUN courseware for educational use; use as foundational map skills and pair with current GIS software documentation and current local planning instruments.",
+        "accessed_on": "2026-12-12",
+        "verification_status": "Official NOUN PDF opened; course code, developer affiliation, map-analysis units and practical learning objectives checked."
+      }
+    },
+    {
+      "id": "d078-role-plan-noun-ehs413-urban-sustainable-development",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "NOUN EHS 413: Urban Planning and Sustainable Development",
+      "provider": "National Open University of Nigeria",
+      "region": "nigeria",
+      "accessType": "free",
+      "mediaType": "book",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 931,
+      "url": "https://nou.edu.ng/coursewarecontent/EHS413.pdf#page=16",
+      "sourceUrl": "https://nou.edu.ng/ecourseware-faculty-of-sciences/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-plan-noun-ehs413-urban-sustainable-development",
+        "source_type": "official Nigerian university urban-planning courseware",
+        "locator": "Course modules cover planning history and theory, urban ecology, regional analysis, urban growth, design, land-use policy and planning in an African environment.",
+        "access_terms": "Public NOUN courseware for educational use; course material is a learning text, not a current substitute for planning law, policy or professional registration requirements.",
+        "accessed_on": "2026-12-12",
+        "verification_status": "Official NOUN courseware opened; course aim, African planning context, urban/regional analysis units and land-use-policy unit checked."
+      }
+    },
+    {
+      "id": "d078-role-plan-nigeria-nudp-revised-2023",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Nigeria National Urban Development Policy (revised 2023; FEC-approved 2025)",
+      "provider": "Federal Ministry of Housing and Urban Development, Federal Republic of Nigeria",
+      "region": "nigeria",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "advanced",
+      "sequenceOrder": 932,
+      "url": "https://www.fmhud.gov.ng/themes/front_end_themes_01/images/download/25060893318.pdf#page=10",
+      "sourceUrl": "https://fmhud.gov.ng/read/3544",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-plan-nigeria-nudp-revised-2023",
+        "source_type": "official current Nigerian national urban-development policy",
+        "locator": "Policy framework for sustainable urbanisation and coordinated planning; use its urban context, planning pillars, implementation framework and land-use/transport policies.",
+        "access_terms": "Public Federal Ministry policy PDF. The revised policy was approved by FEC in June 2025 and replaces the 2012 edition; confirm later circulars and applicable state/FCT instruments for operational decisions.",
+        "accessed_on": "2026-12-12",
+        "verification_status": "Official Ministry approval announcement and direct policy PDF opened; revised-policy title, 2023 revision and June 2025 approval/replacement statement checked."
+      }
+    },
+    {
+      "id": "d078-role-plan-unhabitat-city-leaders-guide",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "UN-Habitat: Urban Planning for City Leaders",
+      "provider": "United Nations Human Settlements Programme (UN-Habitat)",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "book",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 933,
+      "url": "https://unhabitat.org/sites/default/files/download-manager-files/1403615306wpdm_Urban%20Planning%20for%20City%20Leaders.pdf#page=16",
+      "sourceUrl": "https://unhabitat.org/urban-planning-for-city-leaders-0",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-plan-unhabitat-city-leaders-guide",
+        "source_type": "official UN-Habitat urban-planning guide",
+        "locator": "Free practical guide to urban-planning instruments, city growth, infrastructure, public space and implementation; use with the newer Nigerian NUDP for local policy.",
+        "access_terms": "Free UN-Habitat PDF, second edition dated 2013; global guidance, not Nigerian law or a substitute for current national/local policy.",
+        "accessed_on": "2026-12-12",
+        "verification_status": "Official UN-Habitat publication page and direct PDF opened; edition, intended audience, planning scope and publication date checked."
+      }
+    },
+    {
+      "id": "d078-role-plan-unhabitat-planned-urbanization-video",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "UN-Habitat: Principles of Planned Urbanization",
+      "provider": "United Nations Human Settlements Programme (UN-Habitat)",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "video",
+      "learningLevel": "beginner",
+      "sequenceOrder": 934,
+      "url": "https://www.youtube.com/watch?v=MFHAGrCKAzk",
+      "sourceUrl": "https://www.youtube.com/watch?v=MFHAGrCKAzk",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-plan-unhabitat-planned-urbanization-video",
+        "source_type": "official UN-Habitat urban-planning lecture video",
+        "locator": "Introductory lecture explains rules and regulations, urban design and financial planning as linked parts of planned urbanization.",
+        "access_terms": "Public YouTube lecture is free to watch, subject to platform availability and standard platform terms; playback was not independently verified.",
+        "accessed_on": "2026-12-12",
+        "verification_status": "UN-Habitat channel attribution, video title and indexed lecture description checked; playback was not independently verified."
+      }
+    },
+    {
+      "id": "d078-role-plan-unhabitat-compact-cities-video",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "UN-Habitat: Compact, Integrated and Connected Cities",
+      "provider": "United Nations Human Settlements Programme (UN-Habitat)",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "video",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 935,
+      "url": "https://www.youtube.com/watch?v=9Y9Run_COnI",
+      "sourceUrl": "https://unhabitat.org/on-compact-integrated-connected-cities-raf-tuts-un-habitat",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-plan-unhabitat-compact-cities-video",
+        "source_type": "official UN-Habitat urban and regional planning lecture video",
+        "locator": "Lecture covers city-region planning, planned extensions, density, infrastructure, urban policy and approaches to sprawl and segregation.",
+        "access_terms": "Public YouTube lecture is free to watch, subject to platform availability and standard platform terms; playback was not independently verified.",
+        "accessed_on": "2026-12-12",
+        "verification_status": "UN-Habitat lecture page and indexed video metadata opened; speaker, planning topics and associated guide checked; playback was not independently verified."
+      }
+    },
+    {
+      "id": "d078-role-plan-plac-nigerian-urban-regional-planning-act",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Nigerian Urban and Regional Planning Act 1992: planning-framework text",
+      "provider": "Policy and Legal Advocacy Centre (PLAC), Laws of Nigeria repository",
+      "region": "nigeria",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "advanced",
+      "sequenceOrder": 936,
+      "url": "https://lawsofnigeria.placng.org/print.php?sn=394",
+      "sourceUrl": "https://lawsofnigeria.placng.org/print.php?sn=394",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-plan-plac-nigerian-urban-regional-planning-act",
+        "source_type": "Nigerian statutory text in a public legal repository",
+        "locator": "Text identifies federal, state and local plan types and planning institutions; consult relevant state/FCT laws and verify current amendments before operational use.",
+        "access_terms": "Public text hosted by PLAC, not the official gazette. The Act is dated 1992; amendment, implementation and state/FCT applicability must be independently verified. Not legal advice.",
+        "accessed_on": "2026-12-12",
+        "verification_status": "PLAC Laws of Nigeria page opened; statutory title/date, plan tiers and disclaimer-worthy hosting/status limitations recorded."
+      }
+    }
+  ]
+}

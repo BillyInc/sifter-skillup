@@ -40,6 +40,7 @@ export type OrgRole =
   | "dean"
   | "admissions_officer"
   | "provisioning_manager"
+  | "educator" // the server's name for a seat with no other role
   | "data_viewer";
 
 /** Tiered identity assurance. Real verification logic lands with data/ops. */
@@ -48,7 +49,9 @@ export type VerificationStatus =
   | "claimed" // T1 - claimed an institution; awaiting proof
   | "pending" // proof submitted; under review
   | "verified" // T2 - verified org member
-  | "rejected";
+  | "rejected"
+  | "suspended"
+  | "revoked";
 
 export type VerificationMethod =
   | "email_domain"
@@ -56,6 +59,30 @@ export type VerificationMethod =
   | "cac_registration"
   | "registry_match"
   | "manual";
+
+/** The answer to a claim: the workspace plus the account type the server decided. */
+export type ClaimedOrganization = Organization & { accountType?: "educator" | "institution_admin" };
+
+/** The answer to an accepted invitation: the organisation plus the seat it gave. */
+export type JoinedOrganization = Organization & { accountType: "educator" | "institution_admin"; role: OrgRole };
+
+/** Joining ends the session it was sent with: `token` is the one to use from then on. */
+export type AcceptedInvitation = JoinedOrganization & { token: string };
+
+/** An open invitation for the signed-in account's email address. */
+export interface ReceivedInvitation {
+  id: string;
+  organizationName: string;
+  organizationType: OrganizationType;
+  role: OrgRole;
+  expiresAt?: string | null;
+}
+
+/** Given once an emailed code proved the address; accepting needs the proof. */
+export interface ReceivedInvitations {
+  emailProof: string;
+  invitations: ReceivedInvitation[];
+}
 
 export interface Organization {
   id: string;
@@ -127,7 +154,8 @@ export interface EducatorProfile {
   organizationCountry?: string;
   /** Set once an org record exists; before that the claim is free-text. */
   organizationId?: string;
-  role: OrgRole;
+  /** Absent when the server could not say. */
+  role?: OrgRole;
   workEmail?: string;
   /** Registry anchor entered at onboarding (JAMB/NUC/MoE/CAC, per org type). */
   registryCode?: string;
@@ -184,7 +212,12 @@ export interface StudentConsentRequest {
 
 //  Provisioning: drafts -> review grid -> generate -> roster 
 export type ProvisioningStream = "science" | "art" | "commercial";
-export type ProvisioningStudentType = "ss1" | "ss2" | "ss3" | "jamb";
+/**
+ * "js1".."js3" are junior-secondary class stages (secondary schools only; the
+ * server rejects them for every other organisation type). They are not
+ * examination contexts. "ss3"/"jamb" double as a provider's O-level/UTME.
+ */
+export type ProvisioningStudentType = "js1" | "js2" | "js3" | "ss1" | "ss2" | "ss3" | "jamb";
 
 /** A staged student row in the assisted-import review grid, before any account
  *  is minted. Extracted (vision) or manually entered; the educator corrects it. */
@@ -198,6 +231,8 @@ export interface ProvisionDraft {
   guardianConsent: boolean;
   guardianName?: string | null;
   status: "draft" | "generated" | "discarded";
+  /** On this device only: what was sent for this row while no answer has come back. */
+  sentAs?: { name: string; studentType: ProvisionDraft["studentType"] };
 }
 
 /** The career direction picked from the (in-memory) mapping - the only derived
@@ -682,6 +717,15 @@ export interface StudentIntelligenceSummary {
   topDomains: StudentIntelligenceDomain[];
   /** True when the cohort is under the k-anonymity threshold (mix suppressed). */
   belowThreshold?: boolean;
+  /**
+   * Additive KPI counts; absent on older servers, null when not computed.
+   * claimedCount: of provisionedByYou, accounts the student has claimed.
+   * activeInWindow: affiliated students whose latest sign-in is inside the last
+   * activeWindowDays days (unclaimed provisioned accounts never count).
+   */
+  claimedCount?: number | null;
+  activeInWindow?: number | null;
+  activeWindowDays?: number | null;
 }
 
 //  Feedback (Section 6A) 

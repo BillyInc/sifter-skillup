@@ -53,12 +53,12 @@ const SLIDES: Slide[] = [
   {
     eyebrow: "WHAT YOU GET",
     title: "Your programme,\nfully mapped",
-    body: "Search any programme and see the domains, roles and skills it connects to. Verified Opportunities appear when available, with local, global and remote signals kept separate.",
+    body: "Search any programme and see the domains, roles and skills it connects to. Opportunities appear when available, with local, global and remote signals kept separate.",
   },
   {
     eyebrow: "WHAT YOU GET",
     title: "Opportunities,\nwhen available",
-    body: "See the domains, roles and skills connected to your programme, then discover verified Opportunities when they are available.",
+    body: "See the domains, roles and skills connected to your programme, then see Opportunities when they are available.",
   },
 ];
 
@@ -114,7 +114,7 @@ export function IntroCarousel({ onDone }: { onDone: () => void }) {
       <LinearGradient colors={gradient} style={StyleSheet.absoluteFill} />
 
       {/* Skip */}
-      <TouchableOpacity style={styles.skip} onPress={finish} hitSlop={12}>
+      <TouchableOpacity accessibilityRole="button" style={styles.skip} onPress={finish} hitSlop={12}>
         <Text style={[styles.skipText, { color: colors.textRole.muted }, CompassFonts.body]}>Skip</Text>
       </TouchableOpacity>
 
@@ -153,7 +153,7 @@ export function IntroCarousel({ onDone }: { onDone: () => void }) {
                 <Text style={[styles.eyebrow, { color: colors.accentRole.action }, CompassFonts.bodyBold]}>
                   {slide.eyebrow}
                 </Text>
-                <Text style={[styles.title, { color: colors.textRole.primary }, CompassFonts.displayBold]}>
+                <Text accessibilityRole={i === index ? "header" : undefined} style={[styles.title, { color: colors.textRole.primary }, CompassFonts.displayBold]}>
                   {slide.title}
                 </Text>
                 <Text style={[styles.body, { color: colors.textRole.secondary }, CompassFonts.body]}>
@@ -201,7 +201,7 @@ export function IntroCarousel({ onDone }: { onDone: () => void }) {
           fullWidth
         />
         {isLast ? (
-          <TouchableOpacity style={styles.signIn} onPress={goToLogin} hitSlop={8}>
+          <TouchableOpacity accessibilityRole="button" style={styles.signIn} onPress={goToLogin} hitSlop={8}>
             <Text style={[styles.signInText, { color: colors.textRole.secondary }, CompassFonts.body]}>
               I already have an account
             </Text>

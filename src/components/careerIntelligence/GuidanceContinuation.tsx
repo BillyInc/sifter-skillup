@@ -47,15 +47,17 @@ export function GuidanceContinuation({ programmeName, connection, domainName, do
   const roleCompulsory = roleName ? additiveStageItems(roleItems, inheritedCompulsory, "needed") : [];
   const roleOptional = roleName ? additiveStageItems(roleItems, [...inheritedCompulsory, ...inheritedOptional], "optional") : [];
   const hasProgrammeStage = Boolean(programmeName && (connection?.explanation?.trim() || programmeCourses.length || transferNarrative));
-  const hasDomainStage = Boolean(domainName);
-  const hasSubgroupStage = Boolean(subgroupName);
-  const hasRoleStage = Boolean(roleName);
+  // Without a programme to connect, a stage earns its place by the learning it lists.
+  const shown = (name: string | null | undefined, items: unknown[]) => Boolean(name) && (hasProgrammeStage || items.length > 0);
+  const hasDomainStage = shown(domainName, [...domainCompulsory, ...domainOptional]);
+  const hasSubgroupStage = shown(subgroupName, [...areaCompulsory, ...areaOptional]);
+  const hasRoleStage = shown(roleName, [...roleCompulsory, ...roleOptional]);
   const hasAny = hasProgrammeStage || hasDomainStage || hasSubgroupStage || hasRoleStage;
   if (!hasAny) return null;
   return (
     <View style={styles.container}>
       <SectionLabel>How this path builds</SectionLabel>
-      <Text style={[styles.intro, { color: colors.textRole.secondary }]}>This view follows the learning from your programme into a field, then into an area and role where those routes are supported. Each stage explains what carries forward and what is newly added; optional choices stay separate unless you select them.</Text>
+      <Text style={[styles.intro, { color: colors.textRole.secondary }]}>{hasProgrammeStage ? "This view follows the learning from your programme into a field, then into an area and role where those routes are supported." : "This view follows the learning from a field into an area and role where those routes are supported."} Each stage explains what carries forward and what is newly added; optional choices stay separate unless you select them.</Text>
       <View style={styles.grid}>
         {hasProgrammeStage ? (
           <View style={styles.programmeStage}>
@@ -74,7 +76,7 @@ export function GuidanceContinuation({ programmeName, connection, domainName, do
         ) : null}
         {hasDomainStage ? <Stage title="Compulsory domain foundations" text={connection?.domainAddsExplanation || `The domain adds field-wide learning after ${programmeName ? "your programme learning" : "the field overview"}. This is additional preparation for work and study across the domain, not a claim that your programme already taught every item shown here. Optional useful edges remain separate and can be skipped.`} compulsoryCount={domainCompulsory.length} optionalCount={domainOptional.length} /> : null}
         {hasSubgroupStage ? <Stage title={`Compulsory additions for ${subgroupName}`} text="The selected area builds on the compulsory domain path and focuses it on this part of the field. Any optional domain choices you selected remain your choices; opening the area does not add them automatically." compulsoryCount={areaCompulsory.length} optionalCount={areaOptional.length} /> : null}
-        {hasRoleStage ? <Stage title={`Compulsory additions for ${roleName}`} text={subgroupName ? `This role adds learning for its supported tasks after the selected domain and area path. The role-specific additions explain what further preparation those tasks call for; they do not replace the earlier learning.` : domainHasAreas ? `This role is supported through one or more areas in this domain. Choose the area route that fits your interest; its context explains which parts of the role draw on that specialization.` : "This role connects directly to a domain that has no area layer. The selected route therefore moves from the domain to the role without implying area-specific learning."} compulsoryCount={roleCompulsory.length} optionalCount={roleOptional.length} /> : null}
+        {hasRoleStage ? <Stage title={`Compulsory additions for ${roleName}`} text={subgroupName ? `This role adds learning for its supported tasks after the selected domain and area path. The role-specific additions explain what further preparation those tasks call for; they do not replace the earlier learning.` : domainHasAreas ? `This role is supported through one or more areas in this domain. Choose the area route that fits your interest; its context explains which parts of the role draw on that specialization.` : "This role adds learning for its own tasks after the learning shared across the field."} compulsoryCount={roleCompulsory.length} optionalCount={roleOptional.length} /> : null}
       </View>
     </View>
   );

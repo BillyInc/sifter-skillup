@@ -1,0 +1,492 @@
+{
+  "schema_version": "2026-12-02.d078-domain-method-resource-enrichment.v1",
+  "batch_id": "D078-DOMAIN-LINKS-15",
+  "content_scope": "resource_links_only",
+  "target_count": 6,
+  "status": "locally_prepared_not_live",
+  "quality_review_status": "closed",
+  "merge_existing_resources": true,
+  "targets": [
+    {
+      "item_key": "psychometrics_and_scale_construction",
+      "node_id": "domain-item:psychometrics-and-scale-construction",
+      "item_name": "Psychometrics and scale construction",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-02",
+      "nigeria_context_required": false,
+      "resource_ids": ["d078-b15-psychometrics-intro-video", "d078-b15-psychometrics-series-page"]
+    },
+    {
+      "item_key": "r_statistical_computing",
+      "node_id": "domain-item:r-statistical-computing",
+      "item_name": "R for statistical computing and data analysis",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-02",
+      "nigeria_context_required": true,
+      "resource_ids": ["d078-b15-r4ds-book", "d078-b15-r-eda-video", "d078-b15-nbs-ghs-panel"]
+    },
+    {
+      "item_key": "reference_and_literature_management",
+      "node_id": "domain-item:reference-and-literature-management",
+      "item_name": "Finding and organising research sources",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-02",
+      "nigeria_context_required": false,
+      "resource_ids": ["d078-b15-literature-search-guide", "d078-b15-literature-search-video-series", "d078-b15-zotero-database-video"]
+    },
+    {
+      "item_key": "reliability_validity_and_uncertainty",
+      "node_id": "domain-item:reliability-validity-and-uncertainty",
+      "item_name": "Checking reliability, validity and uncertainty",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-02",
+      "nigeria_context_required": false,
+      "resource_ids": ["d078-b15-openintro-modern-statistics", "d078-b15-uva-validity-reliability-video"]
+    },
+    {
+      "item_key": "stata_quantitative_social_science_workflow",
+      "node_id": "domain-item:stata-quantitative-social-science-workflow",
+      "item_name": "Stata for quantitative social-science workflows",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-02",
+      "nigeria_context_required": true,
+      "resource_ids": ["d078-b15-stata-start-video", "d078-b15-stata-import-video", "d078-b15-nbs-ghs-panel"]
+    },
+    {
+      "item_key": "systematic_and_scoping_evidence_synthesis",
+      "node_id": "domain-item:systematic-and-scoping-evidence-synthesis",
+      "item_name": "Evidence synthesis: systematic reviews and scoping reviews",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-02",
+      "nigeria_context_required": false,
+      "resource_ids": ["d078-b15-cochrane-review-videos", "d078-b15-campbell-review-course"]
+    }
+  ],
+  "resources": [
+    {
+      "id": "d078-b15-psychometrics-intro-video",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Introduction to Psychometrics and Scale Development Lecture Series",
+      "provider": "Prof. Vishal Gupta, Indian Institute of Management Ahmedabad",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Public lecture-series introduction video.",
+      "mediaType": "video",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 10,
+      "url": "https://www.youtube.com/watch?v=RsY5UcOSQSs",
+      "sourceUrl": "https://www.youtube.com/watch?v=RsY5UcOSQSs",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "iima-vishal-gupta-psychometrics-scale-development-intro-video",
+        "source_type": "social-science methods lecture-series video by an IIMA faculty member",
+        "locator": "Video introduction to the social-science lecture series; description lists test construction, item analysis, reliability, validity, measurement error and practice-oriented sessions.",
+        "access_terms": "Public video is free to watch. The instructor page links additional series materials through short URLs; those files and reuse permissions were not checked.",
+        "accessed_on": "2026-12-02",
+        "verification_status": "video_listing_and_description_checked_player_playback_not_verified"
+      }
+    },
+    {
+      "id": "d078-b15-psychometrics-series-page",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Psychometrics and Scale Development in Social Sciences",
+      "provider": "Prof. Vishal Gupta, Indian Institute of Management Ahmedabad",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Faculty page for a social-science psychometrics lecture series.",
+      "mediaType": "course",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 20,
+      "url": "https://faculty.iima.ac.in/vishal/facultypage.php?facultyid=vishal&menuname=Lectures&menuno=14&pageid=27",
+      "sourceUrl": "https://faculty.iima.ac.in/vishal/facultypage.php?facultyid=vishal&menuname=Lectures&menuno=14&pageid=27",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "iima-vishal-gupta-psychometrics-social-sciences-series-page",
+        "source_type": "official IIMA faculty lecture-series page",
+        "locator": "Psychometrics section: social-science scale-development lecture series and linked YouTube playlist, instruction sheet and workshop files.",
+        "access_terms": "The faculty page is public. The playlist and supplementary files are linked through short URLs; direct availability and reuse permissions for those materials were not checked.",
+        "accessed_on": "2026-12-02",
+        "verification_status": "official_faculty_page_opened_series_description_checked_supplemental_shortlinks_not_checked"
+      }
+    },
+    {
+      "id": "d078-b15-r4ds-book",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "R for Data Science, 2nd edition",
+      "provider": "Hadley Wickham, Mine Çetinkaya-Rundel and Garrett Grolemund; Posit resource listing",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Free online book with exercises.",
+      "mediaType": "book",
+      "learningLevel": "beginner",
+      "sequenceOrder": 10,
+      "url": "https://r4ds.hadley.nz/",
+      "sourceUrl": "https://opensource.posit.co/resources/books/r-for-data-science/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "posit-r-for-data-science-second-edition-online-book",
+        "source_type": "R data-science textbook and official Posit resource record",
+        "locator": "2nd edition: online text and exercises covering data import, transformation, visualization, modelling and workflow; the publisher page says no prior programming experience is assumed.",
+        "access_terms": "Full book is free to read online; publisher page lists O'Reilly as the print publisher. Reuse rights should be checked in the book itself.",
+        "accessed_on": "2026-12-02",
+        "verification_status": "official_posit_resource_page_opened_edition_access_and_contents_checked"
+      }
+    },
+    {
+      "id": "d078-b15-r-eda-video",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Exploratory Data Analysis in R, Step by Step: Clean, Filter and Visualize with ggplot2",
+      "provider": "Posit Open Source",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Public 19-minute tutorial video.",
+      "mediaType": "video",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 20,
+      "url": "https://www.youtube.com/watch?v=ndq2Mm3Dju8",
+      "sourceUrl": "https://opensource.posit.co/resources/videos/2025-08-04_exploratory-data-analysis-in-r-step-by-step-clean-filter-and-visualize-with-ggplot2/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "posit-r-exploratory-data-analysis-video",
+        "source_type": "official Posit R tutorial page with embedded video and transcript",
+        "locator": "19-minute video: project setup, CSV import, data inspection, cleaning, summaries, missing values and ggplot2; the official page provides the transcript and chapter times.",
+        "access_terms": "Free to watch on Posit's public resource page and YouTube. Reuse rights for the video are not stated on the page.",
+        "accessed_on": "2026-12-02",
+        "verification_status": "official_posit_video_page_and_embed_id_checked_player_playback_not_verified"
+      }
+    },
+    {
+      "id": "d078-b15-nbs-ghs-panel",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Nigeria General Household Survey, Panel 2023-2024, Wave 5",
+      "provider": "National Bureau of Statistics, Nigeria",
+      "region": "nigeria",
+      "accessType": "dynamic",
+      "delivery": "NBS study catalogue with microdata access route.",
+      "mediaType": "dataset",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 30,
+      "url": "https://microdata.nigerianstat.gov.ng/index.php/catalog/82",
+      "sourceUrl": "https://microdata.nigerianstat.gov.ng/index.php/catalog/82",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "nbs-nigeria-ghs-panel-wave5-2023-24-catalog",
+        "source_type": "official National Bureau of Statistics microdata catalogue entry",
+        "locator": "Study catalogue: Wave 5, 2023-24; repeated household panel, nationally representative and representative across six geopolitical zones; the entry describes an edited, anonymized dataset for public distribution and provides a Get Microdata route.",
+        "access_terms": "The catalogue is public. Microdata access runs through the NBS portal, which displays registration/login; any request, eligibility or download conditions must be confirmed there. Direct file access was not tested.",
+        "accessed_on": "2026-12-02",
+        "verification_status": "official_nbs_catalog_opened_study_metadata_and_distribution_status_checked_microdata_download_not_tested"
+      }
+    },
+    {
+      "id": "d078-b15-literature-search-guide",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "How do I do a literature search?",
+      "provider": "Open University Library",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Public step-by-step library research guide.",
+      "mediaType": "tutorial",
+      "learningLevel": "beginner",
+      "sequenceOrder": 10,
+      "url": "https://university.open.ac.uk/library/finding-information-on-your-research-topic/how-do-i-do-a-literature-search",
+      "sourceUrl": "https://university.open.ac.uk/library/finding-information-on-your-research-topic/how-do-i-do-a-literature-search",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "open-university-library-literature-search-guide",
+        "source_type": "official university library tutorial",
+        "locator": "Guide sections: planning keywords, choosing databases and Google Scholar, combining search terms, evaluating sources and organising results.",
+        "access_terms": "Publicly accessible guide. Some linked OU activities and library resources require an OU login; the guide itself is open.",
+        "accessed_on": "2026-12-02",
+        "verification_status": "official_ou_library_page_opened_guide_and_access_notes_checked"
+      }
+    },
+    {
+      "id": "d078-b15-literature-search-video-series",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Smarter searching with library databases series",
+      "provider": "Open University Library",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Public YouTube playlist of short library-search videos.",
+      "mediaType": "video",
+      "learningLevel": "beginner",
+      "sequenceOrder": 20,
+      "url": "https://www.youtube.com/playlist?list=PLdFKmb9225s4",
+      "sourceUrl": "https://university.open.ac.uk/library/training-and-events/smarter-searching-with-library-databases",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "open-university-smarter-searching-video-series",
+        "source_type": "official university library video-series listing",
+        "locator": "OU Library recording playlist for database searching; the official page lists identifying keywords, search techniques and database access as session outcomes and links the YouTube playlist.",
+        "access_terms": "Publicly linked from the Open University Library page. Playback and reuse permissions for the playlist videos were not verified.",
+        "accessed_on": "2026-12-02",
+        "verification_status": "official_ou_page_and_youtube_playlist_id_checked_playlist_playback_not_verified"
+      }
+    },
+    {
+      "id": "d078-b15-zotero-database-video",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Zotero 7: How to Gather Sources from a Database",
+      "provider": "UTSA Libraries",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Public short tutorial video.",
+      "mediaType": "video",
+      "learningLevel": "beginner",
+      "sequenceOrder": 30,
+      "url": "https://www.youtube.com/watch?v=LlQtubOsFQE",
+      "sourceUrl": "https://www.youtube.com/watch?v=LlQtubOsFQE",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "utsa-libraries-zotero7-database-sources-video",
+        "source_type": "university library Zotero tutorial video",
+        "locator": "Video description covers searching library databases, saving citation records, attaching full-text PDFs and organizing sources in Zotero 7.",
+        "access_terms": "Public video is free to watch. The tutorial demonstrates UTSA Library access; access to other databases depends on the learner's institution. Reuse rights are not stated.",
+        "accessed_on": "2026-12-02",
+        "verification_status": "university_library_video_listing_and_description_checked_player_playback_not_verified"
+      }
+    },
+    {
+      "id": "d078-b15-openintro-modern-statistics",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Introduction to Modern Statistics, 2nd edition",
+      "provider": "OpenIntro; Mine Çetinkaya-Rundel and Johanna Hardin",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Free online introductory statistics textbook.",
+      "mediaType": "book",
+      "learningLevel": "beginner",
+      "sequenceOrder": 10,
+      "url": "https://www.openintro.org/go/?id=ims_online",
+      "sourceUrl": "https://www.openintro.org/go/?id=ims_online",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "openintro-introduction-to-modern-statistics-second-edition",
+        "source_type": "open introductory statistics textbook",
+        "locator": "2nd edition online text: inference and confidence intervals; the OpenIntro page provides the book and supplementary labs/tutorials.",
+        "access_terms": "The book is free to read online; the publisher states that the textbook and supplements use a CC BY-SA 3.0 license. Print versions may cost money.",
+        "accessed_on": "2026-12-02",
+        "verification_status": "official_openintro_book_page_and_free_access_license_and_confidence_interval_scope_checked"
+      }
+    },
+    {
+      "id": "d078-b15-uva-validity-reliability-video",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Criteria: validity and reliability | Quantitative methods | The Scientific Method",
+      "provider": "Research Methods and Statistics, Faculty of Social and Behavioural Sciences, University of Amsterdam",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Public university research-methods video.",
+      "mediaType": "video",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 20,
+      "url": "https://www.youtube.com/watch?v=Nk2OmH6yeLI",
+      "sourceUrl": "https://www.youtube.com/watch?v=Nk2OmH6yeLI",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "uva-research-methods-validity-reliability-video",
+        "source_type": "official University of Amsterdam research-methods video",
+        "locator": "Video 2.3, 'Criteria: validity and reliability'; description identifies reliability, construct validity, internal validity and external validity.",
+        "access_terms": "Public video is free to watch. Reuse permissions are not stated in the listing.",
+        "accessed_on": "2026-12-02",
+        "verification_status": "official_channel_listing_and_video_description_checked_player_playback_not_verified"
+      }
+    },
+    {
+      "id": "d078-b15-stata-start-video",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "What's it like—Getting started in Stata 19",
+      "provider": "StataCorp LLC",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Public 27-minute introductory software tutorial.",
+      "mediaType": "video",
+      "learningLevel": "beginner",
+      "sequenceOrder": 10,
+      "url": "https://www.youtube.com/watch?v=BTHpUB6gkGI",
+      "sourceUrl": "https://www.youtube.com/watch?v=BTHpUB6gkGI",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "statacorp-getting-started-stata19-video",
+        "source_type": "official StataCorp beginner tutorial video",
+        "locator": "Official video: importing Excel data, labeling variables, summaries, graphs, linear regression, marginal predictions and do-file workflow.",
+        "access_terms": "Video is free to watch. Stata software is commercial; a license or institutional access may be needed to reproduce the workflow.",
+        "accessed_on": "2026-12-02",
+        "verification_status": "official_stata_tutorial_page_and_direct_youtube_destination_checked_player_playback_not_verified"
+      }
+    },
+    {
+      "id": "d078-b15-stata-import-video",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Importing delimited data into Stata",
+      "provider": "StataCorp LLC",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Public short software tutorial video.",
+      "mediaType": "video",
+      "learningLevel": "beginner",
+      "sequenceOrder": 20,
+      "url": "https://www.youtube.com/watch?v=8vwRchxkaZs",
+      "sourceUrl": "https://www.stata.com/links/video-tutorials/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "statacorp-importing-delimited-data-video",
+        "source_type": "official Stata video tutorial linked from StataCorp's tutorial index",
+        "locator": "StataCorp video tutorial index, Data management section: 'Importing delimited data'; direct YouTube video destination.",
+        "access_terms": "Video is free to watch. Stata software is commercial; a license or institutional access may be needed to reproduce the workflow.",
+        "accessed_on": "2026-12-02",
+        "verification_status": "official_stata_index_and_direct_youtube_destination_checked_player_playback_not_verified"
+      }
+    },
+    {
+      "id": "d078-b15-cochrane-review-videos",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Key steps in a systematic review: introductory videos",
+      "provider": "Cochrane and Evidence Synthesis Ireland",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Four short public videos with transcripts.",
+      "mediaType": "video",
+      "learningLevel": "beginner",
+      "sequenceOrder": 10,
+      "url": "https://www.cochrane.org/learn/courses-and-resources/getting-started-evidence/key-steps-systematic-review",
+      "sourceUrl": "https://www.cochrane.org/learn/courses-and-resources/getting-started-evidence/key-steps-systematic-review",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "cochrane-key-steps-systematic-review-videos",
+        "source_type": "Cochrane introductory video series with transcripts",
+        "locator": "Four videos: asking the right question, finding evidence, assessing evidence and synthesizing evidence.",
+        "access_terms": "Cochrane states the videos are free to use with attribution; check the page for current attribution and reuse conditions before redistribution.",
+        "accessed_on": "2026-12-02",
+        "verification_status": "official_cochrane_page_and_four_video_topics_and_transcripts_checked"
+      }
+    },
+    {
+      "id": "d078-b15-campbell-review-course",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Systematic Reviews and Meta-Analysis: A Campbell Collaboration Online Course",
+      "provider": "Campbell Collaboration and Carnegie Mellon University Open Learning Initiative",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Self-paced Open & Free online course.",
+      "mediaType": "course",
+      "learningLevel": "advanced",
+      "sequenceOrder": 20,
+      "url": "https://oli.cmu.edu/courses/systematic-reviews-and-meta-analysis-o-f/",
+      "sourceUrl": "https://www.campbellcollaboration.org/get-involved/training/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "campbell-cmu-systematic-review-meta-analysis-course",
+        "source_type": "Campbell Collaboration social-science evidence-synthesis course hosted by CMU OLI",
+        "locator": "Course outline covers question formulation, searching, screening, coding, appraisal, synthesis, reporting and meta-analysis; the course is intended for learners with introductory graduate-level methods and statistics.",
+        "access_terms": "CMU OLI lists an Open & Free self-paced version for independent learners with no instructor, assessment or certificate; Campbell labels the course free during its pilot phase. The course page states CC BY-NC-ND 4.0 and prohibits adapting course content.",
+        "accessed_on": "2026-12-02",
+        "verification_status": "campbell_training_page_and_cmu_oli_course_page_opened_access_scope_level_and_license_checked"
+      }
+    }
+  ],
+  "item_resource_mappings": [
+    {
+      "node_id": "domain-item:psychometrics-and-scale-construction",
+      "resources": [
+        {"resource_id": "d078-b15-psychometrics-intro-video", "locator": "Video introduction to IIMA's social-science psychometrics series."},
+        {"resource_id": "d078-b15-psychometrics-series-page", "locator": "IIMA faculty page for the psychometrics and scale-development lecture series."}
+      ]
+    },
+    {
+      "node_id": "domain-item:r-statistical-computing",
+      "resources": [
+        {"resource_id": "d078-b15-r4ds-book", "locator": "Free online R data-science book and exercises."},
+        {"resource_id": "d078-b15-r-eda-video", "locator": "Direct Posit exploratory-data-analysis tutorial video."},
+        {"resource_id": "d078-b15-nbs-ghs-panel", "locator": "NBS Wave 5 panel dataset catalogue and microdata access route."}
+      ]
+    },
+    {
+      "node_id": "domain-item:reference-and-literature-management",
+      "resources": [
+        {"resource_id": "d078-b15-literature-search-guide", "locator": "Open University Library literature-search guide."},
+        {"resource_id": "d078-b15-literature-search-video-series", "locator": "Open University Library database-search video playlist."},
+        {"resource_id": "d078-b15-zotero-database-video", "locator": "UTSA Libraries Zotero 7 video on gathering database sources and full-text PDFs."}
+      ]
+    },
+    {
+      "node_id": "domain-item:reliability-validity-and-uncertainty",
+      "resources": [
+        {"resource_id": "d078-b15-openintro-modern-statistics", "locator": "OpenIntro text section and supplements on statistical inference and confidence intervals."},
+        {"resource_id": "d078-b15-uva-validity-reliability-video", "locator": "UvA video on reliability and construct, internal and external validity."}
+      ]
+    },
+    {
+      "node_id": "domain-item:stata-quantitative-social-science-workflow",
+      "resources": [
+        {"resource_id": "d078-b15-stata-start-video", "locator": "StataCorp Stata 19 getting-started tutorial video."},
+        {"resource_id": "d078-b15-stata-import-video", "locator": "StataCorp direct video on importing delimited data."},
+        {"resource_id": "d078-b15-nbs-ghs-panel", "locator": "NBS Wave 5 panel dataset catalogue for practice; portal data-access terms apply."}
+      ]
+    },
+    {
+      "node_id": "domain-item:systematic-and-scoping-evidence-synthesis",
+      "resources": [
+        {"resource_id": "d078-b15-cochrane-review-videos", "locator": "Cochrane introductory video series and transcripts covering four review steps."},
+        {"resource_id": "d078-b15-campbell-review-course", "locator": "Campbell/CMU OLI self-paced social-science review and meta-analysis course."}
+      ]
+    }
+  ]
+}

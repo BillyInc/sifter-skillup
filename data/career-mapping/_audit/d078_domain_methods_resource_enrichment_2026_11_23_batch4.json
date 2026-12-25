@@ -1,0 +1,1293 @@
+{
+  "schema_version": "d078-domain-learning-resource-links.v2",
+  "audit_date": "2026-11-28",
+  "status": "locally_prepared_not_live",
+  "content_scope": "resource_links_only",
+  "target_count": 6,
+  "quality_review_status": "closed",
+  "quality_reviewed_on": "2026-11-28",
+  "context_level": "domain",
+  "context_key": "D078",
+  "batch_closure_rule": "Review the six fixed item bundles for direct access, exact locators, ordered learning levels, useful resource-type variety, source provenance, and Nigerian context where relevant. A missing core resource remains open; optional-format no-hits are recorded after bounded search. This batch does not close the full domain or later area and role stages.",
+  "targets": [
+    {
+      "item_key": "ai-assisted-and-digital-trace-research-ethics",
+      "node_id": "domain-item:ai-assisted-and-digital-trace-research-ethics",
+      "item_name": "Ethics for AI-assisted and digital-trace research",
+      "nigeria_context_required": true,
+        "quality_review_status": "closed",
+        "quality_reviewed_on": "2026-11-28",
+      "resource_ids": [
+        "d078-method4-digital-video",
+        "d078-method4-digital-aoir-guidelines",
+        "d078-method4-digital-course",
+          "d078-method4-digital-nigeria-law",
+          "d078-method4-digital-webscraping-ethics",
+          "d078-method4-nigeria-gaid-2025"
+      ]
+    },
+    {
+      "item_key": "d078-agent-based-modeling",
+      "node_id": "domain-item:d078-agent-based-modeling",
+      "item_name": "Agent-based modelling of social processes",
+      "nigeria_context_required": false,
+        "quality_review_status": "closed",
+        "quality_reviewed_on": "2026-11-28",
+      "resource_ids": [
+        "d078-method4-abm-netlogo-tutorial",
+        "d078-method4-abm-video",
+        "d078-method4-abm-netlogo-procedures",
+        "d078-method4-abm-social-research-course",
+        "d078-method4-abm-validation-article"
+      ]
+    },
+    {
+      "item_key": "d078-care-for-research-data",
+      "node_id": "domain-item:d078-care-for-research-data",
+      "item_name": "Organise and protect research information when a project uses data",
+      "nigeria_context_required": true,
+        "quality_review_status": "closed",
+        "quality_reviewed_on": "2026-11-28",
+      "resource_ids": [
+        "d078-method4-data-basel-video",
+          "d078-method4-data-ukds-workshop-video",
+        "d078-method4-data-dmp-tool",
+        "d078-method4-data-ukds-guide",
+        "d078-method4-data-anonymisation-guide",
+          "d078-method4-data-ukds-documenting-module",
+          "d078-method4-data-nbs-privacy-policy",
+          "d078-method4-data-nigeria-law",
+          "d078-method4-nigeria-gaid-2025"
+      ]
+    },
+    {
+      "item_key": "d078-communicate-evidence",
+      "node_id": "domain-item:d078-communicate-evidence",
+      "item_name": "Communicate findings for the intended audience",
+      "nigeria_context_required": false,
+        "quality_review_status": "closed",
+        "quality_reviewed_on": "2026-11-28",
+      "resource_ids": [
+        "d078-method4-communication-reading-guide",
+        "d078-method4-communication-video",
+        "d078-method4-communication-toolkit",
+        "d078-method4-communication-policy-brief-guide"
+      ]
+    },
+    {
+      "item_key": "d078-computational-social-research",
+      "node_id": "domain-item:d078-computational-social-research",
+      "item_name": "Computational and digital social-research methods",
+      "nigeria_context_required": false,
+        "quality_review_status": "closed",
+        "quality_reviewed_on": "2026-11-28",
+      "resource_ids": [
+          "d078-method4-css-ukds-video",
+        "d078-method4-css-actiss-course",
+        "d078-method4-css-textbook",
+        "d078-method4-css-edinburgh-open-course"
+      ]
+    },
+    {
+      "item_key": "d078-evaluate-evidence-and-limits",
+      "node_id": "domain-item:d078-evaluate-evidence-and-limits",
+      "item_name": "Evaluate evidence and explain what it can and cannot show",
+      "nigeria_context_required": false,
+        "quality_review_status": "closed",
+        "quality_reviewed_on": "2026-11-28",
+      "resource_ids": [
+        "d078-method4-appraisal-usc-guide",
+        "d078-method4-appraisal-campbell-video",
+        "d078-method4-appraisal-campbell-course",
+        "d078-method4-appraisal-nigeria-survey"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "id": "d078-method4-digital-aoir-guidelines",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Internet Research: Ethical Guidelines 3.0",
+      "provider": "Association of Internet Researchers",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Free open guidance PDF; Creative Commons BY-NC-SA 4.0.",
+      "mediaType": "document",
+      "learningLevel": "advanced",
+      "sequenceOrder": 20,
+      "url": "https://aoir.org/reports/ethics3.pdf",
+      "sourceUrl": "https://aoir.org/reports/ethics3.pdf",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "aoir-internet-research-ethics-guidelines-3",
+        "source_type": "research association ethics guidance",
+        "locator": "Internet Research: Ethical Guidelines 3.0, full report; framing of internet research as human interaction, contextual ethical decision-making and research lifecycle considerations.",
+        "access_terms": "Free PDF licensed CC BY-NC-SA 4.0; attribute, use non-commercially and share adaptations alike.",
+        "accessed_on": "2026-11-23",
+        "verification_status": "publisher_pdf_and_license_checked"
+      }
+    },
+    {
+      "id": "d078-method4-digital-course",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Introduction to Digital Trace Data: Quality, Ethics, and Analysis",
+      "provider": "Utrecht University",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Public course materials with lectures, labs and solutions; verify current cohort/material availability.",
+      "mediaType": "course",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 30,
+      "url": "https://digitaltracedata.github.io/",
+      "sourceUrl": "https://digitaltracedata.github.io/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "utrecht-digital-trace-data-course",
+        "source_type": "university open course materials",
+        "locator": "Course overview and manual; lectures, labs and solutions on digital trace data quality, ethics and analysis.",
+        "access_terms": "Publicly accessible course site; verify cohort-specific components and data/dataset terms before reuse.",
+        "accessed_on": "2026-11-23",
+        "verification_status": "course_site_and_manual_checked"
+      }
+    },
+    {
+      "id": "d078-method4-digital-nigeria-law",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Nigeria Data Protection Act 2023",
+      "provider": "National Cybersecurity Coordination Centre (ngCERT), Government of Nigeria",
+      "region": "nigeria",
+      "accessType": "free",
+      "delivery": "Free direct PDF copy of Nigeria Data Protection Act 2023 hosted by a Nigerian government cybersecurity resource.",
+      "mediaType": "document",
+      "learningLevel": "expert",
+      "sequenceOrder": 40,
+      "url": "https://cert.gov.ng/ngcert/resources/Nigeria_Data_Protection_Act_2023.pdf",
+      "sourceUrl": "https://cert.gov.ng/ngcert/resources/Nigeria_Data_Protection_Act_2023.pdf",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "nigeria-data-protection-act-2023-official-pdf",
+        "source_type": "Nigerian primary legislation",
+          "locator": "Nigeria Data Protection Act 2023, sections 24–25 on processing principles and lawful basis; sections 39–40 on security, confidentiality, and personal-data breaches.",
+          "access_terms": "Free direct government-hosted PDF.",
+          "accessed_on": "2026-11-28",
+          "verification_status": "official_ngcert_pdf_opened_and_relevant_sections_checked"
+      }
+    },
+    {
+      "id": "d078-method4-digital-video",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Introduction to anonymisation techniques for social-science research data",
+      "provider": "UK Data Service",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Free recorded public workshop video; UK legal references are jurisdiction-specific.",
+      "mediaType": "video",
+      "learningLevel": "beginner",
+      "sequenceOrder": 10,
+      "url": "https://www.youtube.com/watch?v=m1i62A69wR4",
+      "sourceUrl": "https://www.youtube.com/watch?v=m1i62A69wR4",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "ukds-social-science-anonymisation-video-2025",
+        "source_type": "national data service training video",
+        "locator": "Recorded workshop description: anonymisation principles, de-identification versus anonymisation, direct/indirect identifiers and common social-science data types.",
+        "access_terms": "Free to stream on YouTube; access and captions subject to platform availability.",
+        "accessed_on": "2026-11-23",
+        "verification_status": "official_channel_video_description_checked"
+      }
+    },
+    {
+      "id": "d078-method4-abm-netlogo-tutorial",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "NetLogo Tutorial 1: Running Models",
+      "provider": "Northwestern University Center for Connected Learning / NetLogo",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Free official online tutorial and free NetLogo software; check software license and current version.",
+      "mediaType": "tutorial",
+      "learningLevel": "beginner",
+      "sequenceOrder": 10,
+      "url": "https://docs.netlogo.org/tutorial1.html",
+      "sourceUrl": "https://docs.netlogo.org/tutorial1.html",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "netlogo-official-tutorial-running-models",
+        "source_type": "official software documentation",
+        "locator": "NetLogo User Manual Tutorial 1: Models; opening the Models Library and running a sample model.",
+        "access_terms": "Documentation is freely accessible; software and model licenses govern use and redistribution.",
+        "accessed_on": "2026-11-23",
+        "verification_status": "official_documentation_tutorial_checked"
+      }
+    },
+    {
+      "id": "d078-method4-abm-video",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Introduction to agent-based modelling",
+      "provider": "National Centre for Research Methods",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Free introductory public video.",
+      "mediaType": "video",
+      "learningLevel": "beginner",
+      "sequenceOrder": 20,
+      "url": "https://www.youtube.com/watch?v=8qfv_Blf3_s",
+      "sourceUrl": "https://repository.ncrm.ac.uk/resources/online/all/agent_based_modelling",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "ncrm-introduction-agent-based-modelling-video",
+        "source_type": "research methods training video",
+        "locator": "NCRM video description: Dr André Grow introduces ABM basics and examples of questions the method can address.",
+          "access_terms": "Free YouTube video; NCRM page provides downloadable transcript and slides.",
+          "accessed_on": "2026-11-28",
+          "verification_status": "ncrm_video_page_and_embedded_video_checked"
+      }
+    },
+    {
+      "id": "d078-method4-abm-netlogo-procedures",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "NetLogo Tutorial 3: Procedures",
+      "provider": "Northwestern University Center for Connected Learning / NetLogo",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Free official online tutorial; freely accessible NetLogo software subject to its license.",
+      "mediaType": "tutorial",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 25,
+      "url": "https://docs.netlogo.org/7.0.4/tutorial3.html",
+      "sourceUrl": "https://docs.netlogo.org/7.0.4/tutorial3.html",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "netlogo-official-tutorial-procedures",
+        "source_type": "official software documentation",
+        "locator": "NetLogo 7.0.4 Tutorial 3: Procedures; agents and procedures, model setup/go, experimentation, variables, plots and the complete model example.",
+        "access_terms": "Documentation is freely accessible; software and model licenses govern use and redistribution.",
+        "accessed_on": "2026-11-23",
+        "verification_status": "official_netlogo_tutorial_3_checked"
+      }
+    },
+    {
+      "id": "d078-method4-abm-social-research-course",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Agent-based modelling for social research",
+      "provider": "National Centre for Research Methods",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Free online course blocks and videos; advanced audience and coding experience recommended.",
+      "mediaType": "course",
+      "learningLevel": "advanced",
+      "sequenceOrder": 30,
+      "url": "https://repository.ncrm.ac.uk/resources/online/ABM_index.php",
+      "sourceUrl": "https://repository.ncrm.ac.uk/resources/online/ABM_index.php",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "ncrm-agent-based-modelling-social-research-course",
+        "source_type": "national research methods online course",
+        "locator": "Course overview and block links; modelling language, tailoring models, statistical analysis, experimental design and documentation.",
+        "access_terms": "Publicly accessible course resources; no fee stated for online materials. Confirm any linked service or material conditions.",
+        "accessed_on": "2026-11-23",
+        "verification_status": "ncrm_course_scope_and_block_resources_checked"
+      }
+    },
+    {
+      "id": "d078-method4-abm-validation-article",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Agent-based models in empirical social research",
+      "provider": "Sociological Methods & Research / PubMed Central",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Free open-access peer-reviewed article.",
+      "mediaType": "document",
+      "learningLevel": "expert",
+      "sequenceOrder": 40,
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4430112/",
+      "sourceUrl": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4430112/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "bruch-atwell-agent-based-models-empirical-social-research",
+        "source_type": "peer-reviewed open-access methods article",
+        "locator": "Article sections on empirical social research motivations, data incorporation, validation, sensitivity analysis and methodological recommendations.",
+        "access_terms": "Free full text via PubMed Central; check article copyright and citation terms before reuse.",
+        "accessed_on": "2026-11-23",
+        "verification_status": "peer_reviewed_article_full_text_and_topics_checked"
+      }
+    },
+    {
+      "id": "d078-method4-data-dmp-tool",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "DMPonline data-management planning tool",
+      "provider": "Digital Curation Centre",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Free online tool for drafting data-management plans; account and funder/institution template availability may vary.",
+      "mediaType": "software",
+      "learningLevel": "beginner",
+      "sequenceOrder": 10,
+      "url": "https://dmponline.dcc.ac.uk/",
+      "sourceUrl": "https://dmponline.dcc.ac.uk/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "dcc-dmponline-data-management-planning-tool",
+        "source_type": "research data planning software",
+        "locator": "DMPonline landing page and tool purpose: create/review data management plans using funder or institutional templates.",
+        "access_terms": "Tool described as free; account, institutional template and service conditions may apply. Review current terms before entering sensitive project information.",
+        "accessed_on": "2026-11-23",
+        "verification_status": "dcc_tool_and_access_description_checked"
+      }
+    },
+    {
+      "id": "d078-method4-data-ukds-guide",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "targetName": "Research data management planning for social science",
+      "provider": "UK Data Service",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Free online social-science data planning guidance.",
+      "mediaType": "webpage",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 20,
+      "url": "https://ukdataservice.ac.uk/learning-hub/data-producer-support/planning-and-governing-research-data/planning/data-management-planning/",
+      "sourceUrl": "https://ukdataservice.ac.uk/learning-hub/data-producer-support/planning-and-governing-research-data/planning/data-management-planning/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "resourceType": "skill_learning",
+      "sourceProvenance": {
+        "source_id": "ukds-data-management-planning-guidance",
+        "source_type": "national data service research guidance",
+        "locator": "Data Management Planning page; key considerations on aims/methods, responsibilities, institutional policy, storage, sharing and updating the plan.",
+        "access_terms": "Free public guidance page; UKRI/legal requirements are UK-specific.",
+        "accessed_on": "2026-11-23",
+        "verification_status": "official_guidance_page_and_planning_topics_checked"
+      }
+    },
+    {
+      "id": "d078-method4-data-basel-video",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Introduction to Research Data Management",
+      "provider": "University Library Basel",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Free public 8-minute video tutorial.",
+      "mediaType": "video",
+      "learningLevel": "beginner",
+      "sequenceOrder": 10,
+      "url": "https://www.youtube.com/watch?v=oNqL42IzNAs",
+      "sourceUrl": "https://www.youtube.com/watch?v=oNqL42IzNAs",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "basel-introduction-research-data-management-video-2024",
+        "source_type": "university library training video",
+        "locator": "Video tutorial description identifies research data management, data-management plans and FAIR principles; 8:16 minutes.",
+        "access_terms": "Free to stream on YouTube; access and captions subject to platform availability.",
+        "accessed_on": "2026-11-23",
+        "verification_status": "publisher_video_page_and_topic_description_checked"
+      }
+    },
+    {
+      "id": "d078-method4-data-anonymisation-guide",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Anonymising social-science data and protecting participants",
+      "provider": "UK Data Service",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Free public specialist guidance page.",
+      "mediaType": "webpage",
+      "learningLevel": "advanced",
+      "sequenceOrder": 40,
+      "url": "https://ukdataservice.ac.uk/learning-hub/data-producer-support/preparing-data-for-sharing-and-reuse/anonymising-data-and-protecting-participants/",
+      "sourceUrl": "https://ukdataservice.ac.uk/learning-hub/data-producer-support/preparing-data-for-sharing-and-reuse/anonymising-data-and-protecting-participants/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "ukds-anonymising-data-protecting-participants-guide-2026",
+        "source_type": "national data service specialist guidance",
+        "locator": "Anonymising Data and Protecting Participants; core concepts, step-by-step anonymisation, indirect identifiers and text/audio/video/tabular data.",
+        "access_terms": "Free public guidance; detailed legal references are UK-specific.",
+        "accessed_on": "2026-11-23",
+        "verification_status": "official_guidance_page_and_topic_sections_checked"
+      }
+    },
+    {
+      "id": "d078-method4-data-nigeria-law",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Nigeria Data Protection Act 2023",
+      "provider": "National Cybersecurity Coordination Centre (ngCERT), Government of Nigeria",
+      "region": "nigeria",
+      "accessType": "free",
+      "delivery": "Free direct PDF copy of Nigeria Data Protection Act 2023 hosted by a Nigerian government cybersecurity resource.",
+      "mediaType": "document",
+      "learningLevel": "expert",
+      "sequenceOrder": 50,
+      "url": "https://cert.gov.ng/ngcert/resources/Nigeria_Data_Protection_Act_2023.pdf",
+      "sourceUrl": "https://cert.gov.ng/ngcert/resources/Nigeria_Data_Protection_Act_2023.pdf",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "nigeria-data-protection-act-2023-data-management",
+        "source_type": "Nigerian primary legislation",
+          "locator": "Nigeria Data Protection Act 2023, sections 24–25 on processing principles and lawful basis; sections 39–40 on security, confidentiality, and personal-data breaches.",
+          "access_terms": "Free direct government-hosted PDF.",
+          "accessed_on": "2026-11-28",
+          "verification_status": "official_ngcert_pdf_opened_and_relevant_sections_checked"
+      }
+    },
+    {
+      "id": "d078-method4-communication-reading-guide",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Communicating research for policy audiences",
+      "provider": "University of Bath",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Free university online guide.",
+      "mediaType": "webpage",
+      "learningLevel": "beginner",
+      "sequenceOrder": 10,
+      "url": "https://www.bath.ac.uk/guides/communicating-research-for-policy-audiences/",
+      "sourceUrl": "https://www.bath.ac.uk/guides/communicating-research-for-policy-audiences/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "bath-communicating-research-policy-audiences",
+        "source_type": "university research-communication guidance",
+        "locator": "Guide sections on key messages, audience, policy context, evidence, implications and communication choices.",
+        "access_terms": "Free public university guide; follow any linked resource terms.",
+        "accessed_on": "2026-11-23",
+        "verification_status": "university_guide_and_scope_checked"
+      }
+    },
+    {
+      "id": "d078-method4-communication-video",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "How to write a policy brief",
+      "provider": "Bristol University Press",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Free public video on YouTube.",
+      "mediaType": "video",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 20,
+      "url": "https://www.youtube.com/watch?v=qx76cTKYNOg",
+      "sourceUrl": "https://www.youtube.com/watch?v=qx76cTKYNOg",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "bristol-university-press-policy-brief-video",
+        "source_type": "academic publisher instructional video",
+        "locator": "Video description on audience, structure and writing an effective policy brief for decision-makers and think tanks.",
+        "access_terms": "Free to stream on YouTube; platform conditions apply.",
+        "accessed_on": "2026-11-23",
+        "verification_status": "publisher_video_description_checked"
+      }
+    },
+    {
+      "id": "d078-method4-communication-toolkit",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Research engagement with policymakers: practical policy-brief guide",
+      "provider": "UCL Centre for Behaviour Change / NIHR Policy Research Unit",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Free open-access guide and downloadable PDF under CC BY 4.0.",
+      "mediaType": "document",
+      "learningLevel": "advanced",
+      "sequenceOrder": 30,
+      "url": "https://discovery.ucl.ac.uk/id/eprint/10141871/1/A%20practical%20guide%20to%20writing%20policy%20briefs.pdf",
+      "sourceUrl": "https://discovery.ucl.ac.uk/id/eprint/10141871/1/A%20practical%20guide%20to%20writing%20policy%20briefs.pdf",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "ucl-nihr-policy-brief-practical-guide",
+        "source_type": "open-access scholarly practice guide",
+          "locator": "Direct PDF, contents pages 4–21; section 6 ‘How to write a brief’ and Appendix 1 policy-brief template.",
+        "access_terms": "Open access under CC BY 4.0; attribute the authors and source.",
+          "accessed_on": "2026-11-28",
+          "verification_status": "ucl_direct_pdf_opened_and_contents_checked"
+      }
+    },
+    {
+      "id": "d078-method4-communication-policy-brief-guide",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "University of Reading policy-brief guide and template",
+      "provider": "University of Reading",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Free university guide with accessible template download.",
+      "mediaType": "tutorial",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 40,
+      "url": "https://www.reading.ac.uk/research-innovation-hub/communications-engagement-and-impact/research-communications/writing-a-policy-brief",
+      "sourceUrl": "https://www.reading.ac.uk/research-innovation-hub/communications-engagement-and-impact/research-communications/writing-a-policy-brief",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "reading-policy-brief-writing-guide-template",
+        "source_type": "university tutorial and template",
+        "locator": "Writing a Policy Brief page; purpose, brief structure and accessible template download.",
+        "access_terms": "Guide and template are publicly available; check template reuse terms before redistribution.",
+        "accessed_on": "2026-11-23",
+        "verification_status": "university_guide_template_link_and_scope_checked"
+      }
+    },
+    {
+      "id": "d078-method4-css-ukds-video",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "How to become a computational social scientist",
+      "provider": "UK Data Service",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Free public 90-minute introductory workshop recording; no coding skills required.",
+      "mediaType": "video",
+      "learningLevel": "beginner",
+      "sequenceOrder": 10,
+      "url": "https://www.youtube.com/watch?v=0bHsxaRtE3Q",
+      "sourceUrl": "https://ukdataservice.ac.uk/events/how-to-become-a-computational-social-scientist-2026-09-14-2/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+          "source_id": "ukds-computational-social-science-introductory-workshop-2026",
+          "source_type": "national data service workshop recording",
+          "locator": "Full UK Data Service workshop recording, ‘How to become a computational social scientist’ (14 September 2026); event page describes the beginner-level agenda and slides.",
+          "access_terms": "Free public YouTube recording; the source event page links presentation slides.",
+          "accessed_on": "2026-11-28",
+          "verification_status": "official_ukds_event_page_and_direct_youtube_recording_checked"
+      }
+    },
+    {
+      "id": "d078-method4-css-actiss-course",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "ACTiSS computational thinking for social sciences",
+      "provider": "University of Warsaw, University of Groningen and Alexander von Humboldt Institute for Internet and Society",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Free open course and teaching materials; a FutureLearn course page may have platform-specific access conditions.",
+      "mediaType": "webpage",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 20,
+      "url": "https://actiss-edu.eu/",
+      "sourceUrl": "https://actiss-edu.eu/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "actiss-computational-thinking-social-sciences",
+        "source_type": "multi-university open educational project",
+        "locator": "Project page describing open course modules and freely available teaching/learning materials for computational social science.",
+        "access_terms": "Project materials stated to be freely available; linked MOOC platform may have separate account, audit or certificate terms.",
+        "accessed_on": "2026-11-23",
+        "verification_status": "project_page_and_material_access_claim_checked"
+      }
+    },
+    {
+      "id": "d078-method4-css-textbook",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Computational Analysis of Communication: open textbook",
+      "provider": "CSSBook open textbook authors",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Free open-access textbook with Python and R examples.",
+      "mediaType": "book",
+      "learningLevel": "advanced",
+      "sequenceOrder": 30,
+      "url": "https://cssbook.net/index.html",
+      "sourceUrl": "https://cssbook.net/index.html",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "computational-analysis-of-communication-open-textbook",
+        "source_type": "open-access computational social-science textbook",
+        "locator": "Book overview and contents for computational analysis of texts, networks and images with Python/R code.",
+        "access_terms": "Free to read online; follow the book's stated license and attribution terms.",
+        "accessed_on": "2026-11-23",
+        "verification_status": "textbook_site_contents_and_access_checked"
+      }
+    },
+    {
+      "id": "d078-method4-css-edinburgh-open-course",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Understanding Society with Big Data: Computational Social Science",
+      "provider": "University of Edinburgh",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Public open course pages and linked labs; course components and reuse terms vary.",
+      "mediaType": "tutorial",
+      "learningLevel": "expert",
+      "sequenceOrder": 40,
+      "url": "https://opencourse.inf.ed.ac.uk/css",
+      "sourceUrl": "https://opencourse.inf.ed.ac.uk/css",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "edinburgh-open-course-computational-social-science",
+        "source_type": "university open course materials",
+        "locator": "Course principal aim and linked topics/labs including question formulation, data collection, experiments, AI, text analysis, bias, fairness and ethics.",
+        "access_terms": "Course pages are publicly accessible; individual lab rights and any platform services may differ. Verify before copying or reusing materials.",
+        "accessed_on": "2026-11-23",
+        "verification_status": "course_overview_and_topic_links_checked"
+      }
+    },
+    {
+      "id": "d078-method4-appraisal-usc-guide",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Evaluating information sources for research",
+      "provider": "University of Southern California Libraries",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Free university library research guide.",
+      "mediaType": "webpage",
+      "learningLevel": "beginner",
+      "sequenceOrder": 10,
+      "url": "https://libguides.usc.edu/c.php?g=741391&p=5303671",
+      "sourceUrl": "https://libguides.usc.edu/c.php?g=741391&p=5303671",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "usc-library-evaluating-information-sources",
+        "source_type": "university library research guide",
+        "locator": "Evaluate Your Sources page; CRAAP/IMVAIN questions on currency, relevance, accuracy, authority, purpose, independence and verification.",
+        "access_terms": "Free public library guide; method is a starting checklist rather than a validated universal scoring instrument.",
+        "accessed_on": "2026-11-23",
+        "verification_status": "university_guide_and_criteria_checked"
+      }
+    },
+    {
+      "id": "d078-method4-appraisal-campbell-course",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Systematic reviews and meta-analysis: Campbell online course",
+      "provider": "Campbell Collaboration",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Free pilot course; enrolment requires a free OLI account and course key SRMA23EVAL.",
+      "mediaType": "course",
+      "learningLevel": "advanced",
+      "sequenceOrder": 30,
+      "url": "https://oli.cmu.edu/courses/systematic-reviews-and-meta-analysis/",
+      "sourceUrl": "https://www.campbellcollaboration.org/get-involved/training/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "campbell-systematic-review-meta-analysis-course",
+        "source_type": "evidence-synthesis research organization course",
+          "locator": "OLI course page, modules 1–40: problem formulation, searching, screening, coding and critical appraisal, synthesis, meta-analysis, and reporting.",
+          "access_terms": "Free pilot; requires an OLI account and course key SRMA23EVAL. Course terms may change.",
+          "accessed_on": "2026-11-28",
+          "verification_status": "campbell_free_pilot_and_oli_enrolment_requirements_checked"
+      }
+    },
+    {
+      "id": "d078-method4-appraisal-campbell-video",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Searching and reporting in Campbell Collaboration systematic reviews",
+      "provider": "Campbell Collaboration",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Free direct 39-minute Campbell Collaboration webinar recording on YouTube.",
+      "mediaType": "video",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 20,
+      "url": "https://www.youtube.com/watch?v=yS2ENSur4xM",
+      "sourceUrl": "https://www.campbellcollaboration.org/get-involved/training/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "campbell-methods-video-playlists",
+        "source_type": "research organization recorded training",
+          "locator": "Full 39:29 recording, ‘Searching and reporting in Campbell Collaboration systematic reviews’, Webinar 10 (2023 series).",
+        "access_terms": "Public videos are free to stream; platform availability and captions may vary.",
+          "accessed_on": "2026-11-28",
+          "verification_status": "campbell_official_training_page_and_direct_video_listing_checked"
+      }
+    },
+    {
+      "id": "d078-method4-appraisal-nigeria-survey",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Nigeria Corruption Survey 2024: report and methodological annex",
+      "provider": "National Bureau of Statistics Nigeria and United Nations Office on Drugs and Crime",
+      "region": "nigeria",
+      "accessType": "free",
+      "delivery": "Free public survey report PDF with methodology annex.",
+      "mediaType": "document",
+      "learningLevel": "expert",
+      "sequenceOrder": 40,
+      "url": "https://www.nigerianstat.gov.ng/pdfuploads/UN_Nigeria24_report_2024_07_09_logos%20%281%29.pdf",
+      "sourceUrl": "https://www.nigerianstat.gov.ng/pdfuploads/UN_Nigeria24_report_2024_07_09_logos%20%281%29.pdf",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "nbs-unodc-nigeria-corruption-survey-2024-report",
+        "source_type": "official Nigerian national statistical survey report",
+        "locator": "Methodological Annex, Main Survey sample design and weighting procedure; replacement sample notes and coverage limitations.",
+        "access_terms": "Free public report PDF; cite the report and observe any data-specific access terms for microdata.",
+        "accessed_on": "2026-11-23",
+        "verification_status": "nbs_report_and_methodological_annex_checked"
+      }
+    },
+    {
+      "id": "d078-method4-digital-webscraping-ethics",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Web scraping and Covid-19: Ethics-and-conclusion",
+      "provider": "National Centre for Research Methods / University of the West of Scotland",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Free NCRM video series with downloadable transcripts.",
+      "mediaType": "video",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 20,
+      "url": "https://www.youtube.com/watch?v=CnRLp-RLlas",
+      "sourceUrl": "https://repository.ncrm.ac.uk/resources/online/all/web_scraping_covid_19",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "ncrm-web-scraping-ethics-and-conclusion-video",
+        "source_type": "research methods training video",
+        "locator": "Final video ‘Ethics-and-conclusion’ in the NCRM Web scraping and Covid-19 series; transcript download is listed beneath the video.",
+        "access_terms": "Free public resource page and videos; transcripts are linked from the page.",
+        "accessed_on": "2026-11-28",
+        "verification_status": "official_ncrm_listing_and_youtube_title_verified_direct_fetch_unavailable"
+      }
+    },
+    {
+      "id": "d078-method4-nigeria-gaid-2025",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Nigeria Data Protection Act General Application and Implementation Directive (GAID), 2025",
+      "provider": "Nigeria Data Protection Commission",
+      "region": "nigeria",
+      "accessType": "free",
+      "delivery": "Free direct PDF of the Nigeria Data Protection Act General Application and Implementation Directive.",
+      "mediaType": "document",
+      "learningLevel": "expert",
+      "sequenceOrder": 60,
+      "url": "https://ndpc.gov.ng/wp-content/uploads/2025/03/NDP-ACT-GAID-2025-MARCH-20TH.pdf",
+      "sourceUrl": "https://ndpc.gov.ng/wp-content/uploads/2025/03/NDP-ACT-GAID-2025-MARCH-20TH.pdf",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "nigeria-ndp-act-gaid-2025-official-pdf",
+        "source_type": "Nigerian data protection regulatory directive",
+        "locator": "Official PDF, Articles 1–2 on application and material context of personal-data processing.",
+        "access_terms": "Free PDF published by the Nigeria Data Protection Commission.",
+        "accessed_on": "2026-11-28",
+        "verification_status": "official_ndpc_pdf_opened_and_articles_1_2_checked"
+      }
+    },
+    {
+      "id": "d078-method4-data-ukds-workshop-video",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Introduction to effective and practical research data management",
+      "provider": "UK Data Service",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Free public 90-minute workshop recording; presentation slides and worksheets are linked from the event page.",
+      "mediaType": "video",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 20,
+      "url": "https://www.youtube.com/watch?v=alDOWn9iu1E",
+      "sourceUrl": "https://ukdataservice.ac.uk/training-events/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "ukds-effective-practical-research-data-management-workshop-2026",
+        "source_type": "national data service workshop recording",
+        "locator": "Full workshop recording; description lists planning, organising, documenting, data quality, storage, backups, preservation, and sharing.",
+        "access_terms": "Free public video; UKDS event page links presentation slides and worksheets.",
+        "accessed_on": "2026-11-28",
+        "verification_status": "official_ukds_channel_recording_and_workshop_topics_checked"
+      }
+    },
+    {
+      "id": "d078-method4-data-ukds-documenting-module",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Best practices for documenting data collections",
+      "provider": "UK Data Service",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Free self-paced interactive learning module.",
+      "mediaType": "tutorial",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 45,
+      "url": "https://trainingmodules.ukdataservice.ac.uk/documenting_collections/",
+      "sourceUrl": "https://ukdataservice.ac.uk/learning-hub/data-skills-modules/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "ukds-best-practices-documenting-data-collections-module",
+        "source_type": "social-science research data interactive module",
+        "locator": "Interactive module titled ‘Best practices for documenting data collections’.",
+        "access_terms": "The UK Data Service learning hub lists this as a free interactive module; module delivery is browser-based.",
+        "accessed_on": "2026-11-28",
+        "verification_status": "official_ukds_module_listing_and_direct_url_checked"
+      }
+    },
+    {
+      "id": "d078-method4-data-nbs-privacy-policy",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "NBS Microdata Policy and Data Privacy Policy",
+      "provider": "National Bureau of Statistics Nigeria",
+      "region": "nigeria",
+      "accessType": "free",
+      "delivery": "Free official NBS policy page; access to some microdata requires a licence or data-enclave approval.",
+      "mediaType": "webpage",
+      "learningLevel": "advanced",
+      "sequenceOrder": 60,
+      "url": "https://www.nigerianstat.gov.ng/page/data-privacy-policy",
+      "sourceUrl": "https://www.nigerianstat.gov.ng/page/data-privacy-policy",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "nbs-microdata-privacy-and-access-policy",
+        "source_type": "Nigerian national statistics agency data policy",
+        "locator": "Data Privacy Policy page sections on public-use files, licensed files, the National Data Archive, and on-site data-enclave access.",
+        "access_terms": "Policy page is free; microdata access may require an agreement, approval, or on-site access.",
+        "accessed_on": "2026-11-28",
+        "verification_status": "official_nbs_policy_page_and_access_categories_checked"
+      }
+    }
+  ],
+  "item_resource_mappings": [
+    {
+      "node_id": "domain-item:ai-assisted-and-digital-trace-research-ethics",
+      "resources": [
+        {
+          "resource_id": "d078-method4-digital-aoir-guidelines",
+          "locator": "Full report framing internet research as human interaction and offering contextual ethics decision guidance across the research lifecycle."
+        },
+        {
+          "resource_id": "d078-method4-digital-course",
+          "locator": "Course overview on collecting, analysing and interpreting digital behavioural data while examining data and algorithmic inequality."
+        },
+        {
+          "resource_id": "d078-method4-digital-course",
+          "locator": "Course themes on data quality, ethics, analysis and how algorithms can reinforce social inequalities."
+        },
+        {
+          "resource_id": "d078-method4-digital-nigeria-law",
+          "locator": "Act definitions and provisions on personal data, online identifiers and processing."
+        },
+        {
+          "resource_id": "d078-method4-digital-aoir-guidelines",
+          "locator": "Guideline's contextual ethics decision-making approach and research lifecycle coverage."
+        },
+        {
+          "resource_id": "d078-method4-digital-nigeria-law",
+          "locator": "Nigeria Data Protection Act 2023, definitions of personal data and processing and statutory protection provisions."
+        },
+        {
+          "resource_id": "d078-method4-digital-course",
+          "locator": "Course manual and practical labs on digital-trace collection, analysis, quality and ethics."
+        },
+        {
+          "resource_id": "d078-method4-digital-video",
+          "locator": "Video instruction on identifiers and anonymisation techniques across social-science data."
+        },
+        {
+          "resource_id": "d078-method4-digital-aoir-guidelines",
+          "locator": "Contextual, lifecycle-oriented approach to internet research ethics."
+        },
+        {
+          "resource_id": "d078-method4-digital-nigeria-law",
+          "locator": "Act provisions and definitions relevant to online identifiers and personal-data processing."
+        },
+        {
+          "resource_id": "d078-method4-digital-video",
+          "locator": "Workshop content on re-identification and distinctions between de-identification and anonymisation."
+        },
+        {
+          "resource_id": "d078-method4-digital-webscraping-ethics",
+          "locator": "Final Ethics-and-conclusion segment of the NCRM web-scraping series; use its discussion of ethical implications when collecting online material."
+        },
+        {
+          "resource_id": "d078-method4-nigeria-gaid-2025",
+          "locator": "GAID 2025 Articles 1–2 on application and material context; use alongside the Act when assessing Nigerian research-data processing."
+        }
+      ]
+    },
+    {
+      "node_id": "domain-item:d078-agent-based-modeling",
+      "resources": [
+        {
+          "resource_id": "d078-method4-abm-video",
+          "locator": "NCRM video introduction to ABM and the kinds of questions it can address."
+        },
+        {
+          "resource_id": "d078-method4-abm-netlogo-tutorial",
+          "locator": "NetLogo Tutorial 1 on opening and running sample models."
+        },
+        {
+          "resource_id": "d078-method4-abm-social-research-course",
+          "locator": "Course blocks on tailoring models to research purposes and experimental design."
+        },
+        {
+          "resource_id": "d078-method4-abm-validation-article",
+          "locator": "Article discussion of empirical motivation, model testing, sensitivity and validation."
+        },
+        {
+          "resource_id": "d078-method4-abm-netlogo-tutorial",
+          "locator": "Tutorial steps for opening and exploring models in the NetLogo Models Library."
+        },
+        {
+          "resource_id": "d078-method4-abm-video",
+          "locator": "NCRM introduction to social-research questions and ABM."
+        },
+        {
+          "resource_id": "d078-method4-abm-netlogo-tutorial",
+          "locator": "Running sample models and inspecting model rules and outcomes."
+        },
+        {
+          "resource_id": "d078-method4-abm-netlogo-procedures",
+          "locator": "Tutorial 3 procedures, setup/go controls, variables, plots and staged construction of a complete model."
+        },
+        {
+          "resource_id": "d078-method4-abm-validation-article",
+          "locator": "Article's guidance on model formulation, sensitivity, validation and transparent reporting."
+        },
+        {
+          "resource_id": "d078-method4-abm-social-research-course",
+          "locator": "Course audience statement: PhD-level/early-career researchers with coding experience."
+        },
+        {
+          "resource_id": "d078-method4-abm-social-research-course",
+          "locator": "Course overview and stated advanced learner prerequisites."
+        },
+        {
+          "resource_id": "d078-method4-abm-video",
+          "locator": "Short introductory video description and stated scope."
+        },
+        {
+          "resource_id": "d078-method4-abm-validation-article",
+          "locator": "Article sections on data integration, sensitivity analysis, model testing and validation."
+        },
+        {
+          "resource_id": "d078-method4-abm-social-research-course",
+          "locator": "Course topics on statistical analysis, experimental design and documentation."
+        },
+        {
+          "resource_id": "d078-method4-abm-video",
+          "locator": "NCRM video description's ABM introduction and question scope."
+        },
+        {
+          "resource_id": "d078-method4-abm-social-research-course",
+          "locator": "NCRM course sections on model construction, model analysis and model documentation for social research."
+        }
+      ]
+    },
+    {
+      "node_id": "domain-item:d078-care-for-research-data",
+      "resources": [
+        {
+          "resource_id": "d078-method4-data-basel-video",
+          "locator": "Video tutorial on what research data and data management are, data-management plans and FAIR principles."
+        },
+        {
+          "resource_id": "d078-method4-data-ukds-guide",
+          "locator": "Data-management planning guidance on responsibilities, storage, sharing and ongoing review."
+        },
+        {
+          "resource_id": "d078-method4-data-dmp-tool",
+          "locator": "DMPonline planning fields for data types, roles, storage, ethics and sharing."
+        },
+        {
+          "resource_id": "d078-method4-data-ukds-guide",
+          "locator": "Sections on secure storage, clear responsibilities, legal/ethical duties and FAIR/CARE-informed sharing."
+        },
+        {
+          "resource_id": "d078-method4-data-anonymisation-guide",
+          "locator": "Core concepts on direct and indirect identifiers and privacy protection throughout research and sharing."
+        },
+        {
+          "resource_id": "d078-method4-data-dmp-tool",
+          "locator": "DMPonline tool sections for describing data, responsibilities, storage, preservation and sharing."
+        },
+        {
+          "resource_id": "d078-method4-data-nigeria-law",
+          "locator": "Nigeria Data Protection Act 2023 provisions relevant to processing personal data."
+        },
+        {
+          "resource_id": "d078-method4-data-ukds-guide",
+          "locator": "Planning guidance on data organisation, roles, storage and sharing strategies."
+        },
+        {
+          "resource_id": "d078-method4-data-anonymisation-guide",
+          "locator": "Practical guidance on handling identifiers in survey and qualitative data."
+        },
+        {
+          "resource_id": "d078-method4-data-ukds-guide",
+          "locator": "Planning guidance spans different data types and includes project-specific roles and decisions."
+        },
+        {
+          "resource_id": "d078-method4-data-basel-video",
+          "locator": "Video introduction to research data management, data-management planning and FAIR principles."
+        },
+        {
+          "resource_id": "d078-method4-data-nigeria-law",
+          "locator": "Official Nigerian Data Protection Act 2023."
+        },
+        {
+          "resource_id": "d078-method4-data-anonymisation-guide",
+          "locator": "Anonymisation guidance's legal references and privacy-protection scope."
+        },
+        {
+          "resource_id": "d078-method4-data-ukds-workshop-video",
+          "locator": "Workshop sections on planning, organising, documenting, quality, storage, backups, preservation and sharing research data."
+        },
+        {
+          "resource_id": "d078-method4-data-ukds-documenting-module",
+          "locator": "Interactive module on documenting data collections and creating reusable documentation."
+        },
+        {
+          "resource_id": "d078-method4-data-nbs-privacy-policy",
+          "locator": "NBS policy sections distinguishing public-use, licensed and enclave-access microdata."
+        },
+        {
+          "resource_id": "d078-method4-nigeria-gaid-2025",
+          "locator": "GAID 2025 Articles 1–2 on application and material context of processing personal data in Nigeria."
+        }
+      ]
+    },
+    {
+      "node_id": "domain-item:d078-communicate-evidence",
+      "resources": [
+        {
+          "resource_id": "d078-method4-communication-reading-guide",
+          "locator": "Guide sections on audience, key messages, policy context, evidence and implications."
+        },
+        {
+          "resource_id": "d078-method4-communication-video",
+          "locator": "Video overview of audience and structure for a policy brief."
+        },
+        {
+          "resource_id": "d078-method4-communication-toolkit",
+          "locator": "Guide's research-engagement and policy-brief planning advice."
+        },
+        {
+          "resource_id": "d078-method4-communication-reading-guide",
+          "locator": "Bath guide's focus on communicating implications in the relevant policy context."
+        },
+        {
+          "resource_id": "d078-method4-communication-policy-brief-guide",
+          "locator": "Guide and template sections on brief structure and audience."
+        },
+        {
+          "resource_id": "d078-method4-communication-video",
+          "locator": "Video topics on policy-brief audience and structure."
+        },
+        {
+          "resource_id": "d078-method4-communication-reading-guide",
+          "locator": "Guide recommendations on key messages, plain-language communication and implications."
+        },
+        {
+          "resource_id": "d078-method4-communication-toolkit",
+          "locator": "Guide sections on evidence, recommendations, references and intended policy audience."
+        },
+        {
+          "resource_id": "d078-method4-communication-policy-brief-guide",
+          "locator": "Guide presents a policy brief as a specific output with a defined purpose and audience."
+        },
+        {
+          "resource_id": "d078-method4-communication-reading-guide",
+          "locator": "Guide situates policy communication within audience and decision context."
+        }
+      ]
+    },
+    {
+      "node_id": "domain-item:d078-computational-social-research",
+      "resources": [
+        {
+          "resource_id": "d078-method4-css-textbook",
+          "locator": "Textbook overview and contents on computational text, network and image analysis."
+        },
+        {
+          "resource_id": "d078-method4-css-actiss-course",
+          "locator": "ACTiSS project's explanation of computational thinking and models for social-science questions."
+        },
+        {
+          "resource_id": "d078-method4-css-edinburgh-open-course",
+          "locator": "Course topics on question formulation, data collection, methods, bias, fairness and ethics."
+        },
+        {
+          "resource_id": "d078-method4-css-edinburgh-open-course",
+          "locator": "Open course labs on collecting data, experiments, AI/text analysis and ethics."
+        },
+        {
+          "resource_id": "d078-method4-css-actiss-course",
+          "locator": "Course materials on computational models and social-science applications."
+        },
+        {
+          "resource_id": "d078-method4-css-textbook",
+          "locator": "Code examples for analysis of texts, networks and images."
+        },
+        {
+          "resource_id": "d078-method4-css-actiss-course",
+          "locator": "Course is specifically framed around computational thinking and methods in social sciences."
+        },
+        {
+          "resource_id": "d078-method4-css-edinburgh-open-course",
+          "locator": "Course overview distinguishes linked open pages/labs and does not state a single price or learner-level guarantee."
+        },
+        {
+          "resource_id": "d078-method4-css-textbook",
+          "locator": "Textbook examples and code for communication-related computational analysis."
+        },
+        {
+          "resource_id": "d078-method4-css-textbook",
+          "locator": "Separate book chapters/sections on text, network and image analysis."
+        },
+        {
+          "resource_id": "d078-method4-css-edinburgh-open-course",
+          "locator": "Course outline names separate AI, text-analysis and other computational topics."
+        },
+        {
+          "resource_id": "d078-method4-css-ukds-video",
+          "locator": "UK Data Service introductory recording, How to become a computational social scientist; overview of computational social science and starting a first project, aimed at beginners."
+        }
+      ]
+    },
+    {
+      "node_id": "domain-item:d078-evaluate-evidence-and-limits",
+      "resources": [
+        {
+          "resource_id": "d078-method4-appraisal-usc-guide",
+          "locator": "Guide questions on author/publisher, source purpose, authority, accuracy and relevance."
+        },
+        {
+          "resource_id": "d078-method4-appraisal-nigeria-survey",
+          "locator": "Methodological annex on population, sampling, fieldwork and weighting."
+        },
+        {
+          "resource_id": "d078-method4-appraisal-campbell-course",
+          "locator": "Systematic review course coverage from research question through synthesis."
+        },
+        {
+          "resource_id": "d078-method4-appraisal-nigeria-survey",
+          "locator": "Methodological annex details sampling design, replacement and weighting decisions."
+        },
+        {
+          "resource_id": "d078-method4-appraisal-usc-guide",
+          "locator": "Evaluate Your Sources questions on currency, relevance, accuracy, authority and purpose."
+        },
+        {
+          "resource_id": "d078-method4-appraisal-nigeria-survey",
+          "locator": "Nigerian survey methodological annex and report sections."
+        },
+        {
+          "resource_id": "d078-method4-appraisal-campbell-course",
+          "locator": "Course stages on formulating a question, searching, quality assessment and synthesis."
+        },
+        {
+          "resource_id": "d078-method4-appraisal-nigeria-survey",
+          "locator": "Sampling and weighting annex for an example source-check and conclusion-limits note."
+        },
+        {
+          "resource_id": "d078-method4-appraisal-campbell-video",
+          "locator": "Campbell playlists on searching, coding/quality, meta-analysis and evidence mapping."
+        },
+        {
+          "resource_id": "d078-method4-appraisal-campbell-course",
+          "locator": "Full review-course description from question formulation to meta-analysis."
+        },
+        {
+          "resource_id": "d078-method4-appraisal-nigeria-survey",
+          "locator": "Report and methodological annex for an official Nigerian survey design."
+        }
+      ]
+    }
+  ]
+}

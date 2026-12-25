@@ -1,10 +1,10 @@
 # D078 Route Ordering Scope Contract
 
-**Date:** 2026-11-14  
+**Date:** 2026-12-01 (reconciled)  
 **Status:** Implemented in the local graph generator and regenerated graph/UI data; live SQL and student-facing release approval are separate.  
 **Canonical graph:** `data/career-mapping/_audit/D078_METHOD_AREA_ROLE_ROUTE_GRAPH_2026_10_19.json`  
-**Graph schema:** `2026-11-14.d078-method-area-role-route-graph.v12`  
-**Progression contract:** `d078-selection-progression-contract-2026-11-14-v9`
+**Graph schema:** `2026-12-01.d078-method-area-role-route-graph.v15`  
+**Progression contract:** `d078-selection-progression-contract-2026-12-01-v11`
 
 ## Decision
 
@@ -56,20 +56,21 @@ the supported baseline route.
    remains attached to its upstream method, area, family or role context.
 3. **Within-group order:** A reviewed `conditional_prerequisite` or `workflow`
    edge orders only the exact item pair it names. Other selectable items in
-   the same group are parallel choices, not a ranked list and not missing
-   route data.
+   the same group remain skippable choices in that route context. No before/after
+   order is claimed for those pairs, and they are not presented as a ranked
+   learning sequence or as items that must be learned together.
 4. **Alternatives and tools:** Alternatives are exact compare choices; tools
    remain attached to their supporting method/task context. Neither becomes a
    sequence step merely because it is listed after another card.
 5. **Display arrays:** Array position and alphabetical order are stable
    rendering details only; neither is a learning rank.
 
-Do not use legacy phrases such as “no relative order” or “independent choice”
-for a route item. The generated item disposition must state the route stage,
-all group memberships, the within-group ordering rule, and applicable reviewed
-edge identifiers. “Parallel choice within the selected ordered route group”
-means the route is ordered while that exact item has no approved pairwise
-prerequisite against its peers.
+Avoid the ambiguous label “parallel choice” when a group has no pairwise order
+evidence. The generated item disposition must state the route stage, all group
+memberships, the within-group ordering rule, and applicable reviewed edge
+identifiers. “No pairwise precedence claimed” means only that the graph does
+not assert one item must come before another; the item remains attached to its
+selected upstream route, task and requirement lane.
 
 ## Current graph evidence
 
@@ -97,14 +98,15 @@ must check that:
 - each of the 207 routes has stages 1–9 in the declared order;
 - every item disposition has a stage, one or more same-stage group memberships,
   and an explicit within-group ordering scope;
-- items without reviewed pairwise edges are described as parallel choices
-  within the selected route/group, never as independent or unordered routes;
+- items without reviewed pairwise edges are described as skippable choices
+  inside their selected route/group, without claiming either a ranked order or
+  that the items should be learned together;
 - the role route preserves selected area and reviewed role-task context, and
   role item nodes do not carry stale item-level approval booleans;
 - alternatives remain comparison choices, optional skips preserve the route,
   and the exported UI graph carries the same contract;
-- the graph output contains no deprecated “no relative order” or “independent
-  skippable choice” disposition.
+- the graph output contains no stale item-level approval flags and does not
+  label every no-edge item as a “parallel” item.
 
 The generator and exporter were run locally for this checkpoint. No SQL was
 generated or applied, and no live Supabase or rendered-browser approval is

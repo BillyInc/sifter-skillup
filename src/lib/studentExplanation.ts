@@ -48,7 +48,8 @@ export function studentContextSections(value?: string | null) {
 const TECHNICAL_GLOSSES: Array<[RegExp, string]> = [
   // Exact, context-specific definitions come first so a broad match such as
   // "model", "outcome" or "data" cannot stand in for the actual method term.
-  [/\bagent[- ]based models?\b/i, "agent-based model (a computer simulation in which represented people or groups follow stated rules and interact, letting researchers explore what group patterns those interactions could produce; the result is a modelled possibility, not a prediction of exactly how real people will act)"],
+  [/\bagent[- ]based models\b/i, "agent-based models (computer-run ways of representing separate people, groups or organizations that follow stated rules and interact; researchers examine the broader patterns those rules produce, which depend on which people, rules and conditions are represented)"],
+  [/\bagent[- ]based model\b/i, "agent-based model (a computer-run way of representing separate people, groups or organizations that follow stated rules and interact; researchers examine the broader patterns those rules produce, which depend on which people, rules and conditions are represented)"],
   [/\bbinary outcomes\b/i, "binary outcomes (results that each have only two possible categories, such as yes/no or used/not used)"],
   [/\bbinary outcome\b/i, "binary outcome (a result with only two possible categories, such as yes/no or used/not used)"],
   [/\bgeneralized linear models?\b/i, "generalized linear model (a statistical approach that relates measured information to an outcome such as a count or yes/no answer, where a straight-line model of the outcome would not fit)"],
@@ -57,12 +58,21 @@ const TECHNICAL_GLOSSES: Array<[RegExp, string]> = [
   [/\bprocess evaluation\b/i, "process evaluation (an assessment of how a programme was carried out, whom it reached, what activities took place and what helped or obstructed delivery; it explains implementation, not by itself whether the programme caused an outcome)"],
   [/\blogic models?\b/i, "logic model (a map linking a programme's resources and activities to its immediate products and intended changes, while making the steps and assumptions visible)"],
   [/\bmodel diagnostics\b/i, "model diagnostics (checks of whether a model reproduces important features in the data and whether its assumptions fit the analysis; the right checks depend on the kind of model)"],
+  [/\bdiagnostic checks?\b/i, "diagnostic check (a check of how a fitted model behaves against what its assumptions and data should show; a warning may reveal a problem, while passing checks does not prove the model is correct)"],
+  [/\bexponential[- ]family random graph models?\b/i, "exponential-family random graph model (ERGM; a mathematical method for estimating the chance of seeing patterns of connections, such as mutual ties, shared contacts or closed groups, under rules chosen by the researcher; conclusions depend on those rules and on checks of whether they reproduce important features of the observed connections)"],
+  [/\bERGMs?\b/, "ERGM (exponential-family random graph model; a mathematical method for estimating the chance of seeing patterns of connections, such as mutual ties, shared contacts or closed groups, under rules chosen by the researcher; conclusions depend on those rules and on checks of whether they reproduce important features of the observed connections)"],
+  [/\boutliers\b/i, "outliers (values that stand unusually far from others under the comparison being made; they may reflect an error, a real rare case or a feature of the data, so investigate before changing or removing them)"],
+  [/\boutlier\b/i, "outlier (a value that stands unusually far from others under the comparison being made; it may reflect an error, a real rare case or a feature of the data, so investigate before changing or removing it)"],
+  [/\bsurvival analyses\b/i, "survival analyses (methods for studying how long it takes for an event to occur, while accounting for cases where follow-up ends before the event is observed)"],
+  [/\bsurvival analysis\b/i, "survival analysis (methods for studying how long it takes for an event to occur, while accounting for cases where follow-up ends before the event is observed)"],
   [/\bmodel fit\b/i, "model fit (how closely a calculation's predicted pattern matches the pattern seen in data; a close match alone does not show that the calculation or its assumptions are correct)"],
   [/\bnull hypothesis\b/i, "null hypothesis (the starting assumption in a statistical test that the specified difference, relationship or effect is absent; the test asks whether the data would be unusual under that assumption)"],
   [/\bODD protocols?\b/i, "ODD protocol (a three-part description—Overview, Design concepts, and Details—of a computer-run study where represented people or groups follow rules; it shows what the study includes and how it works)"],
   [/\bodds ratios?\b/i, "odds ratio (a number comparing two groups' odds, where odds means how many people have an outcome for each person who does not; it describes how the outcome's odds differ between groups, not proof that one factor caused the other)"],
   [/\bsocial network analysis\b/i, "social network analysis (a way to represent people or organizations and the relationships between them, then examine patterns such as who is connected to whom; the result depends on which relationships were recorded)"],
   [/\btraining data\b/i, "training data (the examples a computer model uses to learn a pattern; if the examples do not reflect the people or cases it will meet later, its results may not transfer)"],
+  [/\bdata leakage\b/i, "data leakage (using information that would not be available at prediction time when building or checking a prediction method; this can make its performance look better than it may be in real use)"],
+  [/\bsupervised learning\b/i, "supervised learning (a computer method that learns a pattern from examples with the answer or category already provided, then applies that pattern to new examples)"],
   [/\btest data\b/i, "test data (examples kept separate from model-building and tuning, then used at the end to check how well the model works on cases it has not already learned from)"],
   [/\bvalidation data\b/i, "validation data (examples kept separate from model training and used to compare or tune model choices before a final test)"],
   [/\bdigital traces?\b/i, "digital trace (a record created when someone uses a digital service, such as a post, search or transaction; it shows only what that service records, not the person's full life or views)"],
@@ -116,8 +126,8 @@ const TECHNICAL_GLOSSES: Array<[RegExp, string]> = [
   [/\bcombined research designs\b/i, "combined research designs (plans that use two or more ways to gather or analyse information in one study and explain how their results will be connected)"],
   [/\bcombined research design\b/i, "combined research design (a plan that uses two or more ways to gather or analyse information in one study and explains how their results will be connected)"],
   [/\bbehavioural research\b/i, "behavioural research (research into how people think and act, and how other people and settings influence those actions)"],
-  [/\bsocial sciences\b/i, "social sciences (fields that study people, groups, institutions and how societies work and change)"],
-  [/\bsocial science\b/i, "social science (a field that studies people, groups, institutions and how societies work and change)"],
+  [/\bsocial sciences\b/i, "social sciences (fields that study how people live, relate and organize shared life, and how groups and organizations change)"],
+  [/\bsocial science\b/i, "social science (a field that studies how people live, relate and organize shared life, and how groups and organizations change)"],
   [/\bresearch\b/i, "research (a planned process of asking a question, gathering information and checking what it can show)"],
   [/\bresearch question\b/i, "research question (the focused question a study is designed to answer; it guides what information is needed and how it should be examined)"],
   [/\bevidence\b/i, "evidence (information examined to help answer a question or support a conclusion)"],
@@ -163,8 +173,8 @@ const TECHNICAL_GLOSSES: Array<[RegExp, string]> = [
   [/\bp-values\b/i, "p-values (numbers describing, if a test's starting assumption and conditions were correct, how often the same test would produce results at least as different from what that assumption predicts as the observed results; they are not the chance that the assumption is true or that the results happened by chance)"],
   [/\bp-value\b/i, "p-value (a number describing, if a test's starting assumption and conditions were correct, how often the same test would produce a result at least as different from what that assumption predicts as the observed result; it is not the chance that the assumption is true or that the result happened by chance)"],
   [/\bpsychometrics\b/i, "psychometrics (the study of how tests and questionnaires represent qualities such as attitudes or abilities, and whether their scores are consistent and supported for the intended use)"],
-  [/\bstatistical models\b/i, "statistical models (mathematical descriptions that use recorded numbers to summarize patterns or compare relationships; each simplifies reality, so its conditions and fit to the data need checking)"],
-  [/\bstatistical model\b/i, "statistical model (a mathematical description that uses recorded numbers to summarize patterns or compare relationships; it simplifies reality, so its conditions and fit to the data need checking)"],
+  [/\bstatistical models\b/i, "statistical models (mathematical descriptions that use recorded information to estimate patterns or compare relationships; each simplifies reality, so its assumptions and fit to the information need checking)"],
+  [/\bstatistical model\b/i, "statistical model (a mathematical description that uses recorded information to estimate patterns or compare relationships; it simplifies reality, so its assumptions and fit to the information need checking)"],
   [/\bmodels\b/i, "models (simplified descriptions of how processes or systems may work, used to examine patterns or explore what could happen under stated conditions)"],
   [/\bmodel\b/i, "model (a simplified description of how a process or system may work, used to examine patterns or explore what could happen under stated conditions)"],
   [/\bvalidation\b/i, "validation (checking with suitable evidence whether a measure, model or procedure works for its intended people, setting and use; passing one check does not prove it will work in every setting)"],
@@ -179,9 +189,10 @@ const TECHNICAL_GLOSSES: Array<[RegExp, string]> = [
   [/\bmultilevel models\b/i, "multilevel models (methods for data where observations are grouped, such as pupils within schools; they account for shared group influences so pupils in one school are not treated as completely unrelated cases)"],
   [/\bmultilevel models?\b/i, "multilevel model (a method for data where observations are grouped, such as pupils within schools; it accounts for shared group influences so pupils in one school are not treated as completely unrelated cases)"],
   [/\bmultilevel\b/i, "multilevel (in research, data or a model with more than one level of grouping, such as records within a person and people within a school; members of the same group may be more alike than members of different groups)"],
-  [/\btime[- ]series\b/i, "time series (values recorded in time order, such as monthly prices or yearly counts of residents, so changes and trends can be examined)"],
+  [/\btime[- ]series\b/i, "time series (values recorded in time order, usually at repeated intervals, such as monthly prices or yearly counts of people living in a place; the order can reveal changes or repeating patterns that should be considered when analysing the data)"],
+  [/\bcoordinate reference systems?\b/i, "coordinate reference system (CRS; the rules that give map coordinates meaning on the Earth's surface, so locations from different map layers can be placed together; the choice should suit the mapped area and analysis)"],
   [/\bspatial analysis\b/i, "spatial analysis (examining where things happen and how their locations, distances or surrounding places relate to a pattern; for example, comparing travel time to clinics across neighbourhoods)"],
-  [/\bthematic analysis\b/i, "thematic analysis (a way to develop and explain patterns of meaning across interviews, observations or documents in relation to a research question; a theme is more than a topic or a word that appears often)"],
+  [/\bthematic analysis\b/i, "thematic analysis (a way to develop and explain patterns of meaning across interviews, observations or documents in relation to the study's central question; a theme is more than a topic or a word that appears often)"],
   [/\bcontent analysis\b/i, "content analysis (a planned method for examining communication, such as reports, interviews or posts, to describe patterns in what it says; researchers may interpret meaning or apply consistent categories or counts, depending on the question)"],
   [/\bevidence synthesis\b/i, "evidence synthesis (a planned way to find and bring together relevant findings from more than one study or record, while checking how the sources differ and how much confidence they support)"],
   [/\binter-coder reliability\b/i, "inter-coder reliability (a check of whether different researchers apply the same labels to the same passages or records consistently; agreement alone does not show that the labels capture meaningful ideas)"],
@@ -190,7 +201,7 @@ const TECHNICAL_GLOSSES: Array<[RegExp, string]> = [
   [/\breliability\b/i, "reliability (how consistently a measure or procedure gives similar results under comparable conditions; for example, a clear question should not produce very different answers just because it was asked in the same way again. Consistency alone does not show that it measures the intended idea)"],
   [/\bvalidity\b/i, "validity (how well evidence supports the meaning and use a researcher gives to a measure or conclusion; a measure can give consistent scores yet still miss the idea it is meant to capture)"],
   [/\bmeasurement\b/i, "measurement (turning an idea or feature into recorded observations, answers, counts or scores; for example, a study might use several questions to represent students' sense of belonging, then check whether those answers really capture that idea)"],
-  [/\boperationali[sz]ation\b/i, "operationalisation (deciding exactly how an idea will be observed or measured, such as which questions, records or scoring rule will stand for trust or belonging)"],
+  [/\boperationali[sz]ation\b/i, "operationalisation (deciding how an idea that cannot be seen directly will be observed or measured, such as which survey questions or records will help a study examine trust or belonging)"],
   [/\brepresentative\b/i, "representative (similar to a defined wider group in the features relevant to the research question; this depends on who could be selected, who took part and how missing responses were handled)"],
   [/\bsampling\b/i, "sampling (choosing which people, places, records or events to study from a larger group; who can be selected and who takes part affects what the findings can say about the group, and not every sample represents that wider group)"],
   [/\bsample\b/i, "sample (the people, places, records or events included in a study; it is selected from a wider group and may or may not reflect that group well)"],
@@ -217,8 +228,8 @@ const TECHNICAL_GLOSSES: Array<[RegExp, string]> = [
   [/\bethnography\b/i, "ethnography (research into how people carry out and understand everyday practices in context, often using observation, conversations, interviews or records over time; the researcher also examines how their own presence shapes what they learn)"],
   [/\bcorrelation\b/i, "correlation (a measure of how two quantities vary together; it does not by itself show that one causes the other)"],
   [/\bhypothesis\b/i, "hypothesis (a specific expectation about a pattern or relationship that can be checked against evidence; not every study uses one)"],
-  [/\balgorithms\b/i, "algorithms (defined sets of steps or rules a computer follows to turn inputs into outputs)"],
-  [/\balgorithm\b/i, "algorithm (a defined set of steps or rules a computer follows to turn input into output)"],
+  [/\balgorithms\b/i, "algorithms (sets of precise instructions a computer follows to sort, count, match or change information)"],
+  [/\balgorithm\b/i, "algorithm (a set of precise instructions a computer follows to sort, count, match or change information)"],
   [/\bt-tests\b/i, "t-tests (sets of rules for comparing an average with a reference value or comparing averages between two groups; the appropriate version depends on the data and study plan)"],
   [/\bt-test\b/i, "t-test (a set of rules for comparing an average with a reference value or comparing averages between two groups; the appropriate version depends on the data and study plan)"],
   [/\bSPSS\b/, "SPSS (software for managing data and carrying out statistical analyses; the software does not choose a suitable method or make an interpretation valid by itself)"],
@@ -226,13 +237,13 @@ const TECHNICAL_GLOSSES: Array<[RegExp, string]> = [
   [/\bquantitative\b/i, "quantitative (using numbers such as counts, measurements or scores to describe amounts and compare patterns; what those numbers can show depends on what was measured and who was included)"],
   [/\bqualitative\b/i, "qualitative (using words, observations or other non-number material to understand how people describe experiences, meanings or processes in context; it can explain how an issue is experienced, but does not by itself tell how many people share it)"],
   [/\bcomputational\b/i, "computational (using defined computer-run steps or models to organize or analyse data, measure patterns or simulate scenarios; simply using a computer is not enough)"],
-  [/\badministrative records\b/i, "administrative records (information organizations create while registering people, providing services or keeping official accounts, usually for purposes other than research; the original purpose affects what the records measure)"],
-  [/\badministrative record\b/i, "administrative record (information an organization creates while registering someone, providing a service or keeping official accounts, usually for purposes other than research; the original purpose affects what the record measures)"],
+  [/\badministrative records\b/i, "administrative records (information an organization creates while registering people, providing services or keeping records; it was made to run the service, so it may not answer a later study question)"],
+  [/\badministrative record\b/i, "administrative record (information an organization creates while registering someone, providing a service or keeping records; it was made to run the service, so it may not answer a later study question)"],
   [/\bnetwork analysis\b/i, "network analysis (a way to represent people or organizations as points and their relationships as links, then measure patterns in those connections)"],
   [/\bagent-based modelling\b/i, "agent-based modelling (a computer-run approach that represents separate people, groups or organizations following stated rules, then explores what broader patterns their interactions could produce)"],
-  [/\bagent-based modeling\b/i, "agent-based modeling (a computer simulation in which represented people, groups or organizations follow stated rules and interact, so researchers can examine what larger patterns those interactions could produce; the result depends on the model assumptions)"],
+  [/\bagent-based modeling\b/i, "agent-based modeling (using a computer to represent separate people, groups or organizations following stated rules and interacting, then examining the broader patterns those rules produce; results depend on which people, rules and conditions are represented)"],
   [/\bsimulations\b/i, "simulations (computer-run explorations of a process using stated rules or conditions, to see what outcomes those rules could produce)"],
-  [/\bsimulation\b/i, "simulation (a computer-run exploration of a process using stated rules or conditions to see what outcomes those rules could produce; it shows possibilities under the model, not what will happen in real life)"],
+  [/\bsimulation\b/i, "simulation (a computer-run version of a process that follows stated rules to show what those rules could produce; it explores possibilities, not exactly what will happen in real life)"],
   [/\bbias\b/i, "bias (a systematic influence that can tilt who or what is included, what gets measured, or how results are interpreted; it can arise without anyone intending to mislead)"],
   [/\bcritical discourse analysis\b/i, "critical discourse analysis (a way to study how spoken or written language, such as a policy describing different groups, reflects or challenges power and inequality in its social setting)"],
   [/\bconversation analysis\b/i, "conversation analysis (a close study of recorded, naturally occurring interaction that examines how each turn follows another and what actions people carry out through talk)"],
@@ -293,7 +304,7 @@ const TECHNICAL_GLOSSES: Array<[RegExp, string]> = [
   [/\bOCR\b/, "OCR (optical character recognition, software that converts text in images or scanned pages into machine-readable characters; errors need checking)"],
   [/\bGUI\b/, "GUI (graphical user interface, the buttons, menus and windows through which a person uses software)"],
   [/\bGIS\b/, "GIS (geographic information system: a computer-based system that links information to locations so people can store, compare, analyse and map what is happening in different places)"],
-  [/\bCRS\b/, "CRS (coordinate reference system, the rules that locate mapped data on the Earth's surface; mismatched systems can put layers in the wrong place)"],
+  [/\bCRS\b/, "CRS (coordinate reference system: the rules that give map coordinates meaning on the Earth's surface, so locations from different map layers can be placed together; the choice should suit the mapped area and analysis)"],
   [/\bSNA\b/, "SNA (social network analysis: the study of relationships among people, groups or organizations by mapping who or what is connected to whom or what)"],
   [/\bNLP\b/, "NLP (natural language processing: computer methods for analyzing or producing human language, such as sorting messages by topic; results need checking against the task and original text)"],
   [/\bML\b/, "ML (machine learning, computer methods that use examples to learn patterns and apply them to new cases; a prediction does not by itself explain why something happened)"],
@@ -326,7 +337,7 @@ const TECHNICAL_GLOSSES: Array<[RegExp, string]> = [
   [/\bPsyToolkit\b/i, "PsyToolkit (a platform for creating and running cognitive psychology experiments, including browser-based examples that researchers and students can explore or adapt)"],
   [/\bCASEVO\b/i, "CASEVO (Cognitive Agents and Social Evolution, an open-source Python framework for social simulations with multiple computer agents, including agents built around language models; its demonstrations do not prove that simulated people represent or predict real populations)"],
   [/\bCORE Econ\b/i, "CORE Econ (an open-access economics education project that publishes textbooks and learning materials)"],
-  [/\bOpenLearn\b/i, "OpenLearn (The Open University's free learning platform; a course level describes the prior study experience expected, not a qualification earned)"],
+  [/\bOpenLearn\b/i, "OpenLearn (The Open University's free learning platform; a course level describes the previous study experience expected, not a qualification earned)"],
   [/\bFamilySearch\b/i, "FamilySearch (an online family-history service with historical records and a shared family tree; a suggested match should be checked against original records)"],
   [/\bREADME\b/i, "README (a file of project instructions, setup steps or an overview that accompanies software)"],
   [/\bUnited Kingdom\b/i, "United Kingdom (the country made up of England, Scotland, Wales and Northern Ireland)"],
@@ -370,6 +381,7 @@ const TECHNICAL_GLOSSES: Array<[RegExp, string]> = [
   [/\bJASP\b/, "JASP (statistical software with a graphical interface for running and reporting common analyses)"],
   [/\bfrequentist\b/i, "frequentist (an approach that compares a result with what repeated samples could produce if stated conditions held)"],
   [/\bcontingency tables?\b/i, "organized counts for combinations of categories, such as year group and yes-or-no service use"],
+  [/\bPivotTables?\b/i, "PivotTable (an interactive Excel summary that groups, filters or rearranges records so counts or totals can be compared)"],
   [/\bstandard deviation\b/i, "standard deviation (a measure of how far values typically spread from their average)"],
   [/\bstandard error\b/i, "standard error (a measure of how much a calculated result would vary over repeated data collections under the method used)"],
   [/\bautocorrelation\b/i, "autocorrelation (how strongly measurements relate to earlier measurements in the same time-ordered series; it can affect time-series analysis)"],
@@ -408,6 +420,7 @@ const TECHNICAL_GLOSSES: Array<[RegExp, string]> = [
   [/\breflexive\b/i, "reflexive (deliberately examining how a researcher's position and involvement shape the study and its interpretation)"],
   [/\bresiduals?\b/i, "residual (the difference between an observed value and the value predicted by a model; patterns in these differences can reveal a poor fit)"],
   [/\bsemi-structured interview\b/i, "semi-structured interview (a guided conversation with planned topics or questions that also allows relevant follow-up questions)"],
+  [/\binterview protocol\b/i, "interview protocol (a written guide listing the topics and questions for an interview, with possible follow-up prompts)"],
   [/\bstructured interview\b/i, "structured interview (an interview that asks each participant the same planned questions in the same order)"],
   [/\bsentiment analysis\b/i, "sentiment analysis (computer methods that label the tone expressed in text, such as positive or negative; wording, language and context can make the label wrong)"],
   [/\bseparation\b/i, "separation (in a logistic model, a condition where one or more measured features perfectly sort the observed cases into outcome groups, so standard model estimates may not exist or may grow without limit)"],
@@ -435,16 +448,25 @@ const TECHNICAL_GLOSSES: Array<[RegExp, string]> = [
   [/\bID\b/, "ID (identifier, a code used to distinguish one record or item from another)"],
   [/\bTV\b/, "TV (television)"],
   [/\bYouTube Data API\b/i, "YouTube Data API (a Google service that lets software request defined information about videos, channels or playlists, subject to quotas and platform rules)"],
-  [/\bsignificance\b/i, "significance (the meaning or importance of something; in statistics, statistical significance has a narrower technical meaning)"],
 ];
 
 /** The first time a technical word appears, add a short plain-English meaning. */
 export function explainTechnicalTerms(value: string, previouslyExplained?: Set<string>): string {
+  // A web address is one unit: a definition placed inside it breaks the link.
+  const searchable = value.replace(/\bhttps?:\/\/\S+/gi, (address) => " ".repeat(address.length));
   const candidates = TECHNICAL_GLOSSES.flatMap(([pattern, gloss], order) => {
-    const match = pattern.exec(value);
+    const match = pattern.exec(searchable);
     if (!match || match.index === undefined) return [];
     const termKey = pattern.source.toLocaleLowerCase();
     const after = value.slice(match.index + match[0].length);
+    const explicitDefinitionAfterVerb = /^\s+(?:is|are|means|refers to)\s+(?:(?:a|an|the)\s+)?(?:[\w-]+\s+){0,3}(?:record|records|set|sets|collection|collections|field|fields|process|processes|planned way|measure|measures|form|forms|system|systems|software|information|range|method|methods|study|studies|computer-run|defined steps|instructions|description|descriptions|explanation|explanations|estimate|estimates|calculation|calculations|number|numbers|question|questions|decision|decisions|agreement|agreements|conversation|conversations|organization|organizations)\b/i.test(after);
+    const explicitDefinitionAfterDash = /^\s*[\u2014\u2013]\s*(?:(?:a|an|the)\s+)?(?:[\w-]+\s+){0,2}(?:information|records?|sets?|series|ways?|process(?:es)?|measures?|numbers?|calculations?|counts?|maps?|descriptions?|explanations?|instructions|organizations?|arrangements?|rewards?|costs?|rules?|results?|studies|computers?|versions?|estimates?|assessments?)\b/i.test(after);
+    const explicitDefinitionByAction = (/\bstatistical models?\b/i.test(match[0]) && /^\s+uses?\s+mathematical relationships\b/i.test(after))
+      || (/\bsimulations?\b/i.test(match[0]) && /^\s+runs?\s+(?:a\s+)?(?:simplified|computer-run)\s+model\b/i.test(after))
+      || (/\bqualitative\b/i.test(match[0]) && /^\s+(?:study|information|evidence)\s+(?:uses?|draws on|comes from|is based on)\b/i.test(after))
+      || (/\bquantitative\b/i.test(match[0]) && /^\s+(?:study|information|evidence)\s+(?:uses?|draws on|comes from|is based on)\b/i.test(after))
+      || (/\bmixed[- ]methods\b/i.test(match[0]) && /^\s+(?:combines?|uses?)\b/i.test(after))
+      || (/\bsurveys?\b/i.test(match[0]) && /^\s+collects?\s+(?:answers|responses)\s+to\s+planned\s+questions\b/i.test(after));
     // Never gloss inside text that is already a parenthetical definition:
     // running this twice over the same copy would otherwise nest a definition
     // inside a definition.
@@ -455,6 +477,9 @@ export function explainTechnicalTerms(value: string, previouslyExplained?: Set<s
     // the reader: inserting a definition would split it mid-word.
     if (/^-\p{L}/u.test(after)) return [];
     if (/^\s*\(/.test(after)
+      || explicitDefinitionAfterVerb
+      || explicitDefinitionAfterDash
+      || explicitDefinitionByAction
       || /^\s+\S+\s*,\s*which\b/i.test(after)
       || /^\s+(?:is|are|means|refers to)\s+(?:a|an|the)?\s*(?:record|set|collection|field|process|planned way|measure|form|system|software|information|range|method|study|computer-run|defined steps)\b/i.test(after)) {
       previouslyExplained?.add(termKey);
@@ -500,12 +525,74 @@ export function explainTechnicalTerms(value: string, previouslyExplained?: Set<s
   );
 }
 
+/** Evidence that reviewers appended to a learner sentence: role-by-role task
+ * records, excerpts and source addresses. Everything after it is evidence. */
+const REVIEW_EVIDENCE_START = /\s*\b(?:Current role-task records|Role-record task evidence excerpt|Authoritative task\/profile sources)\s*:/i;
+
+/** Wording that only a reviewer of the learning records would write or need. */
+const REVIEWER_NOTE = new RegExp([
+  "\\bThe role evidence is used\\b", "\\bESCO\\b", "\\bnon-displayable\\b", "\\badjudicat", "\\bunsubstantiated\\b",
+  "\\b(?:one role|apparent scope|single|this) (?:occurrence|anomaly)\\b", "\\boccurrence (?:is an|label|count)\\b", "\\boccurrences span\\b",
+  "\\b(?:role-task|the) inventory (?:records|says)\\b", "\\b(?:the|this) record associates\\b", "\\bdistinguish this record\\b",
+  "\\breviewed local contract\\b", "\\btask family concerns\\b", "\\bThe role is a [\\w-]+ [\\w-]+ profile\\b",
+  "\\bsource profile\\b", "\\bsource concept\\b", "\\bthis pair(?:['\u2019]s)?\\b", "\\boptional pair\\b",
+  "\\bbroad role item\\b", "\\boptional (?:[\\w-]+ )?label\\b", "\\bessential (?:label|priority)\\b", "\\blabel alone\\b",
+  "\\bessential universal skill\\b", "\\bKeep the underlying analysis\\b", "\\bCurrent area route is recorded\\b", "\\bCurrent role\\/task provenance\\b", "\\bplacement (?:follows|is inferred)\\b", "\\bNo D0\\d\\d\\b", "\\bD0\\d\\d (?:area boundary|student route|placement|genealogist)\\b",
+  "\\bplausible but unverified\\b", "\\bif (?:evidenced )?later\\b", "\\blater (?:supported|established)\\b", "\\bnot the meaning of this card\\b", "\\bDo not show it\\b",
+  // About how the record may be shown or filed, not about the work itself.
+  "\\btoo broad to (?:present|show)\\b", "\\bnot established here\\b", "\\bsingle learnable unit\\b",
+  "\\bdo not present this as a general prerequisite\\b", "\\bKeep separate from\\b",
+].join("|"), "i");
+
+/** Instructions for whoever shows the record, said to the learner instead. The condition itself stays. */
+const addressLearner = (text: string) => text
+  .replace(/(^|[.!?]\s+)Show only (when|if|as)\b/g, "$1Use this only $2")
+  .replace(/(^|[.!?]\s+)(?:Show|Offer) (this (?:[\w-]+ ){1,4}|[A-Z][\w-]+ )only (when|if|after|inside)\b/g, "$1Use $2only $3")
+  .replace(/(^|[.!?]\s+)Introduce only for\b/g, "$1Use it only for")
+  .replace(/\b(?:a|the) learner (choose|select)s\b/g, "you $1")
+  .replace(/\bThe learner may\b/g, "You may")
+  .replace(/\bD078-appropriate example\b/g, "Example")
+  // A field code means nothing to a learner. "D078|..." is a key, not a sentence.
+  .replace(/\bD078\b(?!\|)/g, "Social Sciences");
+
+/** Keep what a learner can use from a reviewed record and leave out the notes
+ * reviewers wrote to each other. The record itself is not changed. */
+export function withoutReviewerNotes(value?: string | null): string {
+  const text = String(value ?? "").split(REVIEW_EVIDENCE_START, 1)[0].replace(/^\s*Task\/output basis\s*:\s*/i, "")
+    .replace(/\bESCO skill URI \S+;\s*saved definition:\s*(\p{L})/giu, (_, first: string) => first.toLocaleUpperCase())
+    // "In the current ... task family, use this when" keeps its condition only.
+    .replace(/(^|[.:]\s+)(?:For|In) the [^.;,:]*\btask family,\s+(\p{L})/gu, (_, lead: string, first: string) => lead + first.toLocaleUpperCase());
+  return addressLearner(sentencesForLearners(text));
+}
+
+function sentencesForLearners(text: string): string {
+  if (!REVIEWER_NOTE.test(text)) return text.trim();
+  let leftOut = false;
+  return text.split(/(?<=[.!?])\s+(?=\p{Lu})/u).flatMap((sentence) => {
+    // "But ..." and "Those ..." make no sense without the sentence before them.
+    if (!REVIEWER_NOTE.test(sentence) && !(leftOut && /^(?:But|Those|Therefore)\b/.test(sentence))) {
+      leftOut = false;
+      return [sentence.trim()];
+    }
+    leftOut = true;
+    // The useful part can come first, with the note after a semicolon.
+    const clauses = sentence.split(/;\s+/);
+    const useful = clauses.slice(0, Math.max(0, clauses.findIndex((clause) => REVIEWER_NOTE.test(clause))));
+    return useful.length ? [`${useful.join("; ").replace(/[\s.]+$/, "")}.`] : [];
+  }).join(" ").trim();
+}
+
+/** Leave out a last sentence that the record cuts off in the middle. */
+export function completeSentences(value: unknown): string {
+  return typeof value === "string" ? value.trim().match(/^[\s\S]*[.!?](?=\s|$)/)?.[0] ?? "" : "";
+}
+
 /** Remove known staff-only placement language before narration is displayed.
  * This is a presentation safeguard, not a replacement for reviewed source copy.
  */
 export function studentFacingCopy(value?: string | null, previouslyExplained?: Set<string>): string {
   if (!value) return "";
-  return explainTechnicalTerms(value
+  return explainTechnicalTerms(withoutReviewerNotes(value)
     .split(/\s*(?:Route note|Task|Guardrail|No programme mapping claimed|Not claimed as programme outcome|Programme mapping is not asserted|No programme-specific transfer is asserted)\s*:/i)[0]
     .replace(/(?:No programme mapping claimed|Not claimed as programme outcome|Programme mapping is not asserted|No programme-specific transfer is asserted)[^.!?]*(?:[.!?]|$)/gi, "")
     .replace(/\b(?:shared foundation candidate|area[- ]specific enrichment candidate|domain learning option|deferred emerging conditional extension)\b[^.!?]*(?:[.!?]|$)/gi, "")

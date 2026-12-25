@@ -122,7 +122,157 @@ def auth_client():
     app.dependency_overrides.clear()
 
 
+def _privy_patches(monkeypatch, service, did, email="alice@example.com"):
+    monkeypatch.setattr(starknet_routes.settings, "PRIVY_APP_ID", "app", raising=False)
+    monkeypatch.setattr(starknet_routes.settings, "PRIVY_APP_SECRET", "secret", raising=False)
+    monkeypatch.setattr(starknet_routes.db, "get_service_client", lambda: service)
+    monkeypatch.setattr(starknet_routes, "_verify_privy_token", lambda _token: {"sub": did})
+    monkeypatch.setattr(starknet_routes, "get_user_email", lambda _did: _async_result(email))
+    monkeypatch.setattr(
+        starknet_routes,
+        "_ensure_privy_starknet_wallet",
+        lambda _did: _async_result(({"address": "0xnew", "id": "w-new", "public_key": "p"}, False)),
+    )
+    monkeypatch.setattr(starknet_routes.Auth, "create_jwt", lambda user_id, *a, **kw: f"jwt-{user_id}")
+
+
+class TestPrivyLoginRefusesDeletedAccounts:
+    @pytest.mark.parametrize("marker", [{"is_deleted": True}, {"deletion_cooldown_until": "2099-01-01T00:00:00"}])
+    def test_deleted_row_matched_by_did_is_refused_and_untouched(self, monkeypatch, marker):
+        row = {"id": "gone", "email": None, "username": "x", "auth_provider": "guest",
+               "privy_did": "did:privy:gone", **marker}
+        before = dict(row)
+        users = [row]
+        _privy_patches(monkeypatch, _FakeService(users), "did:privy:gone")
+
+        with pytest.raises(starknet_routes.HTTPException) as exc_info:
+            asyncio.run(starknet_routes.starknet_auth_email(
+                StarknetAuthRequest(email="alice@example.com", privy_token=VALID_PRIVY_TOKEN),
+                BackgroundTasks(),
+                None,
+            ))
+
+        assert exc_info.value.status_code == 401
+        assert users == [before]  # no wallet/email/last_login write-back, no new account
+
+    def test_deleted_row_matched_by_email_is_refused(self, monkeypatch):
+        users = [{"id": "gone", "email": "alice@example.com", "auth_provider": "email", "is_deleted": True}]
+        _privy_patches(monkeypatch, _FakeService(users), "did:privy:other")
+
+        with pytest.raises(starknet_routes.HTTPException) as exc_info:
+            asyncio.run(starknet_routes.starknet_auth_email(
+                StarknetAuthRequest(email="alice@example.com", privy_token=VALID_PRIVY_TOKEN),
+                BackgroundTasks(),
+                None,
+            ))
+
+        assert exc_info.value.status_code == 401
+        assert len(users) == 1 and "starknet_address" not in users[0]
+
+    def test_row_without_is_deleted_column_still_signs_in(self, monkeypatch):
+        users = [{"id": "live", "email": "alice@example.com", "auth_provider": "guest",
+                  "privy_did": "did:privy:live"}]
+        _privy_patches(monkeypatch, _FakeService(users), "did:privy:live")
+
+        result = asyncio.run(starknet_routes.starknet_auth_email(
+            StarknetAuthRequest(email="alice@example.com", privy_token=VALID_PRIVY_TOKEN),
+            BackgroundTasks(),
+            None,
+        ))
+
+        assert result.success is True
+        assert users[0]["starknet_wallet_id"] == "w-new"
+
+    def test_deleted_row_matched_only_by_starknet_address_is_refused_and_untouched(self, monkeypatch):
+        row = {"id": "gone", "email": "other@example.com", "auth_provider": "guest",
+               "starknet_address": "0xnew", "is_deleted": True}
+        before = dict(row)
+        users = [row]
+        _privy_patches(monkeypatch, _FakeService(users), "did:privy:unknown")
+
+        with pytest.raises(starknet_routes.HTTPException) as exc_info:
+            asyncio.run(starknet_routes.starknet_auth_email(
+                StarknetAuthRequest(email="alice@example.com", privy_token=VALID_PRIVY_TOKEN),
+                BackgroundTasks(),
+                None,
+            ))
+
+        assert exc_info.value.status_code == 401
+        assert users == [before]
+
+    @pytest.mark.parametrize("cooldown", [None, ""])
+    def test_live_row_with_empty_cooldown_still_signs_in(self, monkeypatch, cooldown):
+        users = [{"id": "live", "email": "alice@example.com", "auth_provider": "guest",
+                  "privy_did": "did:privy:live", "is_deleted": False,
+                  "deletion_cooldown_until": cooldown}]
+        _privy_patches(monkeypatch, _FakeService(users), "did:privy:live")
+
+        result = asyncio.run(starknet_routes.starknet_auth_email(
+            StarknetAuthRequest(email="alice@example.com", privy_token=VALID_PRIVY_TOKEN),
+            BackgroundTasks(),
+            None,
+        ))
+
+        assert result.success is True
+
+    def test_duplicate_insert_fallback_onto_a_deleted_row_is_refused(self, monkeypatch):
+        users = [{"id": "gone", "email": "alice@example.com", "auth_provider": "email", "is_deleted": True}]
+        service = _FakeService(users, duplicate_insert=True)
+        _privy_patches(monkeypatch, service, "did:privy:fresh")
+        # the pre-insert email lookup misses (e.g. a race); the fallback finds the deleted row
+        calls = {"n": 0}
+        real = _FakeService.execute
+
+        def flaky(self_, table, action, payload, filters):
+            if table == "users" and action == "select" and "email" in filters:
+                calls["n"] += 1
+                if calls["n"] == 1:
+                    return _FakeExecuteResult([])
+            return real(self_, table, action, payload, filters)
+
+        monkeypatch.setattr(_FakeService, "execute", flaky)
+
+        with pytest.raises(starknet_routes.HTTPException) as exc_info:
+            asyncio.run(starknet_routes.starknet_auth_email(
+                StarknetAuthRequest(email="alice@example.com", privy_token=VALID_PRIVY_TOKEN),
+                BackgroundTasks(),
+                None,
+            ))
+
+        assert exc_info.value.status_code == 401
+        assert "starknet_address" not in users[0]
+
+
 # ─────────────────────────────────────────────────────────────
+class TestOnlyTheAddressPrivyConfirmedCounts:
+    REQUESTED = StarknetAuthRequest(email="alice@example.com", privy_token=VALID_PRIVY_TOKEN)
+
+    def _sign_in(self, existing=None):
+        return asyncio.run(starknet_routes.starknet_auth_email(self.REQUESTED, BackgroundTasks(), existing))
+
+    @pytest.mark.parametrize("confirmed", [None, ""])
+    def test_an_address_in_the_request_opens_and_creates_nothing(self, monkeypatch, confirmed):
+        users = [{"id": "live", "email": "alice@example.com", "auth_provider": "email"}]
+        before = [dict(row) for row in users]
+        _privy_patches(monkeypatch, _FakeService(users), "did:privy:other", confirmed)
+        with pytest.raises(starknet_routes.HTTPException) as exc_info:
+            self._sign_in()
+        assert exc_info.value.status_code == 400
+        assert users == before
+
+    def test_the_confirmed_address_wins_over_the_requested_one(self, monkeypatch):
+        users = [{"id": "alice", "email": "alice@example.com"}, {"id": "bola", "email": "bola@example.com"}]
+        _privy_patches(monkeypatch, _FakeService(users), "did:privy:b", " Bola@Example.com ")
+        assert self._sign_in().data["token"] == "jwt-bola"
+
+    @pytest.mark.parametrize("signed_in", [True, False])
+    def test_an_account_already_linked_or_signed_in_needs_no_address(self, monkeypatch, signed_in):
+        row = {"id": "mine", "email": None, "privy_did": None if signed_in else "did:privy:mine"}
+        _privy_patches(monkeypatch, _FakeService([row]), "did:privy:mine", None)
+        assert self._sign_in(dict(row) if signed_in else None).data["token"] == "jwt-mine"
+        assert row["email"] is None
+
+
 # /auth/email
 # ─────────────────────────────────────────────────────────────
 
@@ -160,7 +310,7 @@ class TestStarknetAuthEmail:
                 "public_key": "pub-n",
             }, True)),
         )
-        monkeypatch.setattr(starknet_routes.Auth, "create_jwt", lambda user_id: f"jwt-{user_id}")
+        monkeypatch.setattr(starknet_routes.Auth, "create_jwt", lambda user_id, *a, **kw: f"jwt-{user_id}")
 
         result = asyncio.run(starknet_routes.starknet_auth_email(
             StarknetAuthRequest(email="newbie@example.com", privy_token=VALID_PRIVY_TOKEN),
@@ -200,7 +350,7 @@ class TestStarknetAuthEmail:
                 "public_key": "pub-1",
             }, True)),
         )
-        monkeypatch.setattr(starknet_routes.Auth, "create_jwt", lambda user_id: f"jwt-{user_id}")
+        monkeypatch.setattr(starknet_routes.Auth, "create_jwt", lambda user_id, *a, **kw: f"jwt-{user_id}")
 
         result = asyncio.run(starknet_routes.starknet_auth_email(
             StarknetAuthRequest(email="alice@example.com", privy_token=VALID_PRIVY_TOKEN),
@@ -238,7 +388,7 @@ class TestStarknetAuthEmail:
                 "public_key": "pub-2",
             }, False)),
         )
-        monkeypatch.setattr(starknet_routes.Auth, "create_jwt", lambda user_id: f"jwt-{user_id}")
+        monkeypatch.setattr(starknet_routes.Auth, "create_jwt", lambda user_id, *a, **kw: f"jwt-{user_id}")
 
         result = asyncio.run(starknet_routes.starknet_auth_email(
             StarknetAuthRequest(email="alice@example.com", privy_token=VALID_PRIVY_TOKEN),

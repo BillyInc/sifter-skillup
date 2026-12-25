@@ -27,6 +27,9 @@ describe('getDisplayName', () => {
   it('never returns the generic placeholders', () => {
     expect(getDisplayName({ username: 'Student' })).toBeNull();
     expect(getDisplayName({ username: 'guest' })).toBeNull();
+    expect(getDisplayName({ username: 'Guest_46ac3845' })).toBeNull();
+    expect(getGreetingName({ username: 'Guest_46ac3845', first_name: 'Ada' })).toBe('Ada');
+    expect(getDisplayName({ username: 'Guest_house' })).toBe('Guest_house');
     expect(getDisplayName(null)).toBeNull();
   });
   it('collapses whitespace', () => {
@@ -67,5 +70,44 @@ describe('display_name support', () => {
     expect(sanitizeNameToShow('x'.repeat(31), DISPLAY_NAME_MAX).ok).toBe(false);
     expect(sanitizeNameToShow('A', DISPLAY_NAME_MAX).ok).toBe(false);
     expect(sanitizeNameToShow('Ada', DISPLAY_NAME_MAX)).toEqual({ ok: true, value: 'Ada' });
+  });
+});
+
+describe('sanitizeNameToShow keeps Unicode letters and combining tone marks', () => {
+  // Yoruba / Igbo names carry tone marks and under-dots. They arrive precomposed
+  // (NFC) from most keyboards and decomposed (NFD) from some, and both must pass
+  // unchanged: the validator may not strip, reject or re-normalise them.
+  const names = ['Ọlá', 'Ànùlì', 'Ṣọla', 'Chukwuemeka Ọkọrọ', 'Adébáyò', 'Ìfẹ́'];
+  for (const name of names) {
+    for (const form of ['NFC', 'NFD'] as const) {
+      it(`accepts ${JSON.stringify(name)} as ${form} unchanged`, () => {
+        const input = name.normalize(form);
+        expect(sanitizeNameToShow(input)).toEqual({ ok: true, value: input });
+        expect(sanitizeNameToShow(input, DISPLAY_NAME_MAX)).toEqual({ ok: true, value: input });
+      });
+    }
+  }
+  it('has genuinely different code units for the NFC and NFD forms of the fixtures', () => {
+    expect('Ànùlì'.normalize('NFC')).not.toBe('Ànùlì'.normalize('NFD'));
+    expect('Ọlá'.normalize('NFD').length).toBeGreaterThan('Ọlá'.normalize('NFC').length);
+  });
+  it('still treats letters plus marks as one name when the greeting takes the first word', () => {
+    const name = 'Ànùlì'.normalize('NFD');
+    expect(getGreetingName({ display_name: name })).toBe(name);
+  });
+  it('passes the validator for every name, in both forms, including at the server length limit', () => {
+    for (const name of names) {
+      for (const form of ['NFC', 'NFD'] as const) {
+        const input = name.normalize(form);
+        const result = sanitizeNameToShow(input, Math.max(DISPLAY_NAME_MAX, input.length));
+        expect(result.ok).toBe(true);
+      }
+    }
+  });
+  it('does not strip or reorder combining marks, so the stored value is code-unit identical', () => {
+    const input = 'A\u0300nu\u0300li\u0300';
+    const result = sanitizeNameToShow(input);
+    expect(result).toEqual({ ok: true, value: input });
+    expect((result as { value: string }).value.length).toBe(input.length);
   });
 });

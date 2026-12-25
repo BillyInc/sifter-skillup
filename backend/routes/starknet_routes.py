@@ -13,8 +13,11 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from auth import Auth
 from config import settings
 from database import db
+from earlier_sign_ins import ending_update, forget_devices
 from logger import log
 from models import ResponseModel, StarknetAuthRequest, StarknetRPCRequest
+from user_sanitize import sanitize_user_row
+from services.points import starting_points
 from services.privy_starknet import create_starknet_wallet, get_user_email, get_user_wallets
 
 
@@ -190,7 +193,10 @@ async def _optional_current_user(
             .single()
             .execute()
         )
-        return result.data or None
+        user = result.data or None
+        # Same rule as Auth.get_current_user: a token issued before a password
+        # reset (or for a deleted account) must not resolve to the user here.
+        return user if Auth.token_matches_user(payload, user) else None
     except Exception:
         return None
 
@@ -253,7 +259,8 @@ def _get_user_from_sifter_token(sifter_token: Optional[str]) -> Optional[dict]:
             .single()
             .execute()
         )
-        return result.data or None
+        user = result.data or None
+        return user if Auth.token_matches_user(payload, user) else None
     except Exception:
         return None
 
@@ -385,13 +392,36 @@ async def starknet_rpc(
     raise HTTPException(503, f"Starknet RPC unavailable: {last_error}")
 
 
+def _refuse_soft_deleted(row: dict | None) -> None:
+    """Refuse sign-in to a soft-deleted account before anything is written.
+
+    Mirrors ``Auth.get_current_user`` (401 "User not found"). The row matched
+    by DID or email is neither updated (no wallet/email/last_login write-back
+    during retention) nor replaced by a fresh account. A row without the
+    ``is_deleted`` column reads as not deleted.
+    """
+    if row and (row.get("is_deleted") is True or row.get("deletion_cooldown_until")):
+        raise HTTPException(401, "User not found")
+
+
+def _ending_for_confirmed_address(user_row: dict) -> dict:
+    """What to write when only the confirmed address opened this account.
+
+    Without a password nobody had confirmed the address here before, so, as at
+    sign-up, every earlier session and linked sign-in ends.
+    """
+    if user_row.get("password_hash"):
+        return {}
+    return {**ending_update(user_row), "auth_provider": "privy_starknet"}
+
+
 @starknet_router.post("/auth/email", response_model=ResponseModel)
 async def starknet_auth_email(
     body: StarknetAuthRequest,
     background_tasks: BackgroundTasks,
     existing_user: Optional[dict] = Depends(_optional_current_user),
+    x_device_id: Optional[str] = Header(default=None, alias="X-Device-Id"),
 ):
-    email = (body.email or "").strip().lower()
 
     privy_token = body.privy_token or ""
     if not _looks_like_jwt(privy_token):
@@ -413,19 +443,19 @@ async def starknet_auth_email(
         privy_email = await get_user_email(privy_did)
     except httpx.HTTPStatusError as exc:
         log.warning(
-            "Failed to fetch Privy email; continuing with request/Supabase fallback",
+            "Failed to fetch Privy email; continuing without one",
             privy_did_fp=privy_did[:12],
             status=exc.response.status_code,
         )
     except Exception as exc:
         log.warning(
-            "Failed to resolve Privy email; continuing with fallback",
+            "Failed to resolve Privy email; continuing without one",
             privy_did_fp=privy_did[:12],
             error=str(exc),
         )
 
-    if privy_email:
-        email = privy_email.strip().lower()
+    # Only the address Privy confirmed identifies an account, never one from the request.
+    email = (privy_email or "").strip().lower()
 
     try:
         wallet, _ = await _ensure_privy_starknet_wallet(privy_did)
@@ -437,6 +467,7 @@ async def starknet_auth_email(
     service = db.get_service_client()
     user_row: Optional[dict] = existing_user
     matched_by_did = False
+    ending: dict = {}
     is_new_user = False
 
     if user_row is None:
@@ -461,6 +492,7 @@ async def starknet_auth_email(
         )
         if email_lookup.data:
             user_row = email_lookup.data[0]
+            ending = _ending_for_confirmed_address(user_row)
 
     if user_row is None:
         wallet_lookup = (
@@ -473,8 +505,11 @@ async def starknet_auth_email(
         if wallet_lookup.data:
             user_row = wallet_lookup.data[0]
 
+    # One check after every lookup (DID, email, wallet) and before any write.
+    _refuse_soft_deleted(user_row)
+
     if user_row is None and not email:
-        raise HTTPException(400, "Could not determine email from Privy or the request")
+        raise HTTPException(400, "Could not confirm your email address with Privy. Please try again.")
 
     if user_row is None:
         user_id = str(uuid.uuid4())
@@ -487,7 +522,7 @@ async def starknet_auth_email(
             "starknet_address": wallet.get("address"),
             "starknet_auth": True,
             "starknet_email": email,
-            "points": settings.WELCOME_BONUS,
+            "points": starting_points(),
             "streak": 1,
             "last_played": date.today().isoformat(),
             "current_level": 1,
@@ -525,6 +560,7 @@ async def starknet_auth_email(
                 )
                 if fallback.data:
                     fallback_row = fallback.data[0]
+                    ending = _ending_for_confirmed_address(fallback_row)
 
             if fallback_row is None and wallet.get("address"):
                 fallback = (
@@ -542,10 +578,14 @@ async def starknet_auth_email(
 
             user_row = fallback_row
             is_new_user = False
+            _refuse_soft_deleted(user_row)
+            if ending:
+                service.table("users").update(ending).eq("id", user_row["id"]).execute()
 
         _update_user_wallet_fields(service, user_row["id"], wallet, email, privy_did=privy_did)
     else:
         update_fields = {
+            **ending,
             "last_login": datetime.now().isoformat(),
         }
         current_provider = user_row.get("auth_provider")
@@ -568,6 +608,9 @@ async def starknet_auth_email(
 
         _update_user_wallet_fields(service, user_row["id"], wallet, email, privy_did=privy_did)
 
+    if ending:
+        forget_devices(service, user_row["id"], keep_device=x_device_id)
+
     fresh = (
         service.table("users")
         .select("*")
@@ -579,7 +622,7 @@ async def starknet_auth_email(
     user_id = updated_user["id"]
 
     background_tasks.add_task(_unlock_starknet_island, user_id)
-    sifter_jwt = Auth.create_jwt(user_id)
+    sifter_jwt = Auth.create_jwt(user_id, token_version=Auth.token_version_of(updated_user))
 
     log.info(
         "Starknet auth completed",
@@ -591,7 +634,7 @@ async def starknet_auth_email(
 
     return ResponseModel(data={
         "token": sifter_jwt,
-        "user": updated_user,
+        "user": sanitize_user_row(updated_user),
         "is_new_user": is_new_user,
     })
 

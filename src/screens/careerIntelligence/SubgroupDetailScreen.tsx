@@ -1,5 +1,6 @@
+import { openExternalUrl } from "@/lib/safeUrl";
 import React, { useCallback, useEffect, useState } from "react";
-import { Linking, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import {
@@ -16,15 +17,17 @@ import { careerData } from "@/lib/careerData";
 import { formatCareerLabel, studentSummary } from "@/lib/careerLabels";
 import { areaRoleOptions, type AreaRoleOption } from "@/lib/d078RoutePresentation";
 import { useExploreNav } from "@/lib/exploreNav";
+import { inGuidedSession } from "@/lib/guidedSession";
+import { parentPageAddress } from "@/lib/parentPageAddress";
+import { areaTarget } from "@/lib/planView";
 import type { GuidanceRouteContext } from "@/lib/guidanceRouteContext";
 import { pending, type DataState, type DomainV2 } from "@/types/career";
 import { CompassFonts, FontSize, Radius, Spacing, useTheme } from "@/theme";
 import { studentFacingCopy } from "@/lib/studentExplanation";
 import { isStudentResource } from "@/components/careerIntelligence/resourceLinks";
 import { ProgrammeOutcomeBridge } from "@/components/careerIntelligence/ProgrammeCurriculumCarryForward";
-import { D078AreaRoute, parseD078Selection } from "@/screens/careerIntelligence/D078MethodAwareJourney";
-import { resolveD078AreaId } from "@/lib/d078RouteProjection";
-import { parseD078RouteStacks } from "@/lib/d078RouteStacks";
+import { D078RuntimeBoundary } from "@/components/careerIntelligence/D078RuntimeBoundary";
+import { parseD078RouteStacks, parseD078Selection } from "@/lib/d078RouteStacks";
 
 export default function SubgroupDetailScreen() {
   const params = useLocalSearchParams<{ id?: string; subgroupId?: string; programme_id?: string | string[]; jamb_programme_id?: string | string[]; school_id?: string | string[]; user_type?: string | string[]; journey_mode?: string | string[]; guidance_student_id?: string | string[]; guidance_target?: string | string[]; guidance_entry?: string | string[]; focus?: string | string[]; d078_selection?: string | string[]; d078_route_stacks?: string | string[]; d078_from_field?: string | string[]; d078_domain_overview_seen?: string | string[] }>();
@@ -54,9 +57,9 @@ export default function SubgroupDetailScreen() {
     const canGoBack = typeof (router as typeof router & { canGoBack?: () => boolean }).canGoBack === "function"
       && (router as typeof router & { canGoBack: () => boolean }).canGoBack();
     if (canGoBack) router.back();
-    else if (domainId) router.replace(`${exploreNav.base}/domain/${encodeURIComponent(domainId)}` as never);
-    else router.replace(`${exploreNav.base}/domains` as never);
-  }, [domainId, exploreNav.base, router]);
+    else if (domainId) router.replace(inGuidedSession(parentPageAddress(exploreNav.base, domainId, params)) as never);
+    else router.replace(inGuidedSession(`${exploreNav.base}/domains`) as never);
+  }, [domainId, exploreNav.base, params, router]);
 
   const loadDomain = useCallback(() => {
     setState(pending("Loading area details..."));
@@ -81,7 +84,8 @@ export default function SubgroupDetailScreen() {
       title={formatCareerLabel(subgroup?.name ?? "Area")}
       backLabel={`Back to ${state.data?.name ?? "domain"}`}
       onBack={onBack}
-      save={focusedGuidance ? undefined : { entityType: "subgroup", entityId: subgroupId }}
+      save={focusedGuidance ? undefined : { entityType: "subgroup", entityId: subgroupId, label: subgroup ? formatCareerLabel(subgroup.name) : undefined }}
+      planTarget={!state.data || !subgroup ? undefined : areaTarget(state.data.id, subgroup.id, subgroup.name)}
       reportSelection={domainId === "D078" || state.data?.id === "D078" ? undefined : { kind: "subgroups", id: subgroupId, name: subgroup?.name ?? "Area", domainId: resolvedDomainId, domainName: state.data?.name }}
       targetStudentId={targetStudentId}
       state={state}
@@ -92,8 +96,9 @@ export default function SubgroupDetailScreen() {
       requiresAccountForDetails
       guestDescription={subgroup?.whatPeopleDo || subgroup?.description}
     >
-      {() => subgroup ? (state.data?.id === "D078" ? <D078AreaRoute
+      {() => subgroup ? (state.data?.id === "D078" ? <D078RuntimeBoundary>{({ D078AreaRoute, resolveD078AreaId }) => <D078AreaRoute
         domainKey={domainId || "D078"}
+        programmeName={programmeConnection?.programmeName}
         areaId={resolveD078AreaId(subgroup.id) ?? subgroup.id}
         initialSelection={parseD078Selection(params.d078_selection)}
         initialRouteStacks={parseD078RouteStacks(params.d078_route_stacks, parseD078Selection(params.d078_selection))}
@@ -103,7 +108,7 @@ export default function SubgroupDetailScreen() {
         guidanceContext={guidanceContext}
         areaResources={subgroup.resources}
         domainResources={state.data?.resources}
-      /> : <SubgroupBody subgroup={subgroup} domain={state.data} roles={roles} programmeConnection={programmeConnection} guidanceContext={guidanceContext} router={router} exploreNav={exploreNav} targetStudentId={targetStudentId} />) : (
+      />}</D078RuntimeBoundary> : <SubgroupBody subgroup={subgroup} domain={state.data} roles={roles} programmeConnection={programmeConnection} guidanceContext={guidanceContext} router={router} exploreNav={exploreNav} targetStudentId={targetStudentId} />) : (
         <EntityUnavailableCard
           entityLabel="focused area"
           parentLabel={state.data?.name ?? "the domain"}
@@ -226,7 +231,7 @@ function SubgroupBody({ subgroup, domain, roles, programmeConnection, guidanceCo
         />
         {subgroup.isCurrentAreaOfSpecialization && subgroup.areaSources?.length ? <View style={[styles.detail, { backgroundColor: colors.surface.subtle, borderColor: colors.borderRole.subtle }]}>
           <SectionLabel>Sources for this area description</SectionLabel>
-          {subgroup.areaSources.map((source, index) => <TouchableOpacity key={`${source.id ?? source.url}-${index}`} accessibilityRole="link" onPress={() => { void Linking.openURL(source.url).catch(() => undefined); }}>
+          {subgroup.areaSources.map((source, index) => <TouchableOpacity key={`${source.id ?? source.url}-${index}`} accessibilityRole="link" onPress={() => { void openExternalUrl(source.url); }}>
             <Text style={[styles.moreText, { color: colors.accentRole.action }]}>{source.title ?? "Open source"} ↗</Text>
           </TouchableOpacity>)}
         </View> : null}
@@ -242,7 +247,7 @@ function SubgroupBody({ subgroup, domain, roles, programmeConnection, guidanceCo
         {inheritedDomainCompulsory ? <ContextualItemList items={domainItems} itemTypes={["skill", "competency", "method", "knowledge", "tool", "certification"]} resources={domain?.resources} contextLevel="domain" itemScope="shared-foundation" title="Compulsory domain foundations carried forward" learningRoute={{ programmeId: guidanceContext.programmeId, domainId: domain?.id, areaId: subgroup.id }} domainName={domain?.name} areaName={subgroup.name} learningFocus targetStudentId={targetStudentId} /> : null}
         {inheritedDomainOptions ? <>
           <ContextualItemList items={domainItems} itemTypes={["skill", "competency", "method", "knowledge", "tool", "certification"]} resources={domain?.resources} contextLevel="domain" itemScope="learning-options" title="Optional domain edges relevant to this area or its roles" learningRoute={{ programmeId: guidanceContext.programmeId, domainId: domain?.id, areaId: subgroup.id }} domainName={domain?.name} areaName={subgroup.name} routeRoleIds={roles.map((role) => role.key)} learningFocus targetStudentId={targetStudentId} />
-          <Text style={[styles.copy, { color: colors.textRole.muted }]}>These field-level options may support this area or one of its roles. They remain optional and are added to your saved route only if you choose them; opening this area does not select them automatically.</Text>
+          <Text style={[styles.copy, { color: colors.textRole.muted }]}>These field-level options may support this area or one of its roles. They remain optional and are added to your route only if you choose them; opening this area does not select them automatically.</Text>
         </> : null}
         {selectedAreaDomainTools.length ? <ToolGroupsBlock tools={{ common: [], distinctive: [] }} resources={domain?.resources} contextItems={selectedAreaDomainTools} contextLevel="domain" title="Field tools connected to this area or its roles" explanation="Only tools with an explicit reviewed connection to this area or one of its roles appear here. Open a tool to understand the work it supports, what it does not replace and how it relates to the selected route." learningFocus targetStudentId={targetStudentId} learningRoute={{ programmeId: guidanceContext.programmeId, domainId: domain?.id, areaId: subgroup.id }} areaName={subgroup.name} /> : null}
       </View> : null}

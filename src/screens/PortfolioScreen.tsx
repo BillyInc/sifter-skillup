@@ -5,11 +5,12 @@
 // Connection modal  — Create new account OR Connect existing
 // Attribution       — every push tags "Sifter LevelUp" as source
 
+import { openExternalUrl } from "@/lib/safeUrl";
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import {
   View, Text, StyleSheet, ScrollView, TouchableOpacity,
   SafeAreaView, Modal, TextInput, ActivityIndicator,
-  Alert, Linking, RefreshControl, KeyboardAvoidingView,
+  Alert, RefreshControl, KeyboardAvoidingView,
   Platform,
 } from 'react-native';
 import { useAuth } from '@/hooks/useAuth';
@@ -29,6 +30,7 @@ import { startPortfolioOAuth, isOAuthLive } from '@/lib/portfolioOAuth';
 import { resolveTrackContext } from '@/lib/trackContext';
 import { xpEngine, type XPSnapshot } from '@/lib/XPEngine';
 import { streakEngine, type StreakStatus } from '@/lib/StreakEngine';
+import { streaksEnabled } from '@/lib/streaks';
 
 // ─────────────────────────────────────────────────────────────
 // Types
@@ -341,7 +343,7 @@ function PlatformConnectModal({
                   <Text style={mStyle.chevron}>›</Text>
                 </TouchableOpacity>
 
-                <TouchableOpacity style={mStyle.modeCard} onPress={() => Linking.openURL(platform.signupUrl)} activeOpacity={0.85}>
+                <TouchableOpacity style={mStyle.modeCard} onPress={() => openExternalUrl(platform.signupUrl)} activeOpacity={0.85}>
                   <Text style={{ fontSize: 18 }}>🌐</Text>
                   <View style={{ flex: 1 }}>
                     <Text style={mStyle.modeTitle}>Open {platform.name}</Text>
@@ -441,7 +443,7 @@ function PlatformConnectModal({
                 />
 
                 {existing && (
-                  <TouchableOpacity onPress={() => Linking.openURL(existing.profileUrl)} style={mStyle.openProfile}>
+                  <TouchableOpacity onPress={() => openExternalUrl(existing.profileUrl)} style={mStyle.openProfile}>
                     <Text style={mStyle.openProfileText}>Open profile ↗</Text>
                   </TouchableOpacity>
                 )}
@@ -593,7 +595,7 @@ function PushItemModal({
                       style={pushSt.platformRow}
                       onPress={async () => {
                         const pkg = await API.portfolioGeneratePackage({ itemId: item.id, platformId: acc.platformId });
-                        if (pkg?.downloadUrl) Linking.openURL(pkg.downloadUrl);
+                        if (pkg?.downloadUrl) void openExternalUrl(pkg.downloadUrl);
                       }}>
                       <Text style={{ fontSize: 18 }}>{pl.icon}</Text>
                       <View style={{ flex: 1 }}>
@@ -746,7 +748,7 @@ export default function PortfolioScreen() {
               <WebCard title="Workspace Snapshot" accentBar accentColor={trackContext.mode === 'track' ? trackContext.color : colors.gold} style={{ marginTop: 20 }}>
                 <Text style={{ color: colors.textSoft, fontSize: FontSize.sm, marginBottom: 6 }}>{portfolioSubtitle}</Text>
                 <WebListRow icon="XP" title="Total XP" sub={xp?.stage.name ?? 'Progress stage'} right={<Text style={{ color: colors.text, fontWeight: '800' }}>{xp?.totalXp ?? 0}</Text>} />
-                <WebListRow icon="ST" title="Current Streak" sub={streak?.completedToday ? 'Protected today' : 'Needs action today'} right={<Text style={{ color: colors.text, fontWeight: '800' }}>{streak?.streak ?? 0}d</Text>} />
+                {streaksEnabled() ? <WebListRow icon="ST" title="Current Streak" sub={streak?.completedToday ? 'Protected today' : 'Needs action today'} right={<Text style={{ color: colors.text, fontWeight: '800' }}>{streak?.streak ?? 0}d</Text>} /> : null}
                 <WebListRow icon="PL" title="Track Platforms" sub={trackContext.mode === 'track' ? trackContext.trackName : 'Current workspace'} right={<Text style={{ color: colors.text, fontWeight: '800' }}>{totalTrackPlatformCount}</Text>} />
                 <WebListRow icon="OK" title="Artifacts Pushed" sub="Items already shared" right={<Text style={{ color: colors.text, fontWeight: '800' }}>{pushedCount}</Text>} />
               </WebCard>
@@ -947,10 +949,12 @@ export default function PortfolioScreen() {
           <Text style={s.summaryLabel}>Artifacts</Text>
           <Text style={s.summaryValue}>{workspaceItems.length}</Text>
         </View>
-        <View style={s.summaryCard}>
-          <Text style={s.summaryLabel}>Streak</Text>
-          <Text style={s.summaryValue}>{streak?.streak ?? 0}d</Text>
-        </View>
+        {streaksEnabled() ? (
+          <View style={s.summaryCard}>
+            <Text style={s.summaryLabel}>Streak</Text>
+            <Text style={s.summaryValue}>{streak?.streak ?? 0}d</Text>
+          </View>
+        ) : null}
       </View>
 
       <View style={s.tabBar}>

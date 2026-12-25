@@ -46,6 +46,8 @@ import { AdminShell } from "./AdminShell";
 import { ComingSoonPanel } from "./ComingSoonPanel";
 import { AdminDataTable } from "@/components/admin/AdminDataTable";
 import type { ColumnDef } from "@/components/admin/AdminDataTable";
+import { ADMIN_NAV_LABELS } from "@/lib/adminNav";
+import { CURRICULUM_PROGRAMMES, CURRICULUM_PROGRAMMES_MEANING } from "@/lib/programmeCounts";
 
 /** Domains shown per cluster before the "show all" affordance. */
 const CLUSTER_PREVIEW = 4;
@@ -113,7 +115,7 @@ export function DomainReachAuditScreen() {
 
   return (
     <AdminShell
-      title="Domain Reach Audit"
+      title={ADMIN_NAV_LABELS.domainReachAudit}
       eyebrow={institutionName ?? "Internal use only"}
     >
       <ScrollView
@@ -308,9 +310,10 @@ function SummaryBlock({ audit }: { audit: DomainReachAudit }) {
       ]}
     >
       <SummaryRow
-        label="Total programmes offered"
+        label={CURRICULUM_PROGRAMMES.title}
         value={String(audit.programmeCount ?? 0)}
       />
+      <Text style={[styles.footerText, { color: colors.textMuted }]}>{CURRICULUM_PROGRAMMES_MEANING}</Text>
       <SummaryRow
         label="Total domains reachable"
         value={

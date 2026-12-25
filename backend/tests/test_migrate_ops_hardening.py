@@ -21,6 +21,7 @@ from tests.test_migrate_apply import (
     manifest_of,
     seeded,
 )
+from tests.migrate_env import clean_ci_env  # noqa: F401  (autouse: no CI variables)
 
 def run_apply(*args, **kwargs):
     """seeded() puts a placeholder id in the ledger; it is not a manifest entry."""
@@ -414,7 +415,8 @@ def test_no_dispatch_input_is_interpolated_into_a_shell_script():
 def test_approve_ids_are_validated_and_split_without_globbing_or_flags():
     text = WORKFLOW.read_text()
     assert "read -ra approve_list" in text
-    id_re = re.search(r"id_re='([^']+)'", text).group(1)
+    apply_job = text[text.index("  db-apply:") :]
+    id_re = re.search(r"id_re='([^']+)'", apply_job).group(1)
     ok = re.compile(id_re)
     for good in ("seed_a", "seed_a migration_b.c-1"):
         assert ok.fullmatch(good), good
@@ -437,8 +439,9 @@ def test_approve_ids_are_validated_and_split_without_globbing_or_flags():
 def test_database_secret_is_step_scoped_and_environment_is_dedicated():
     text = WORKFLOW.read_text()
     assert re.findall(r"^    env:\n", text, re.M) == [], "no job-level env block"
-    assert text.count("MIGRATE_DATABASE_URL: ${{ secrets.DATABASE_URL }}") == 2
-    assert text.count("secrets.DATABASE_URL") == 2
+    # status, preflight, baseline, apply: one runner step each
+    assert text.count("MIGRATE_DATABASE_URL: ${{ secrets.DATABASE_URL }}") == 4
+    assert text.count("secrets.DATABASE_URL") == 4
     for match in re.finditer(
         r"MIGRATE_DATABASE_URL: \$\{\{ secrets.DATABASE_URL \}\}", text
     ):
@@ -446,7 +449,7 @@ def test_database_secret_is_step_scoped_and_environment_is_dedicated():
         assert indent == 10, "the secret must sit under a step's env: (10 spaces)"
     # the pip install step is separate from (and earlier than) every step that has the secret
     assert text.index("psycopg[binary]==") < text.index("MIGRATE_DATABASE_URL: ${{")
-    assert text.count("environment: production-db") == 2
+    assert text.count("environment: production-db") == 4
     assert "environment: production\n" not in text
 
 
@@ -454,7 +457,7 @@ def test_concurrency_never_cancels_database_runs():
     text = WORKFLOW.read_text()
     assert "cancel-in-progress: ${{ github.event_name == 'pull_request' }}" in text
     assert "cancel-in-progress: true" not in text
-    assert text.count("cancel-in-progress: false") == 2  # both db jobs
+    assert text.count("cancel-in-progress: false") == 4  # every db job
 
 
 def test_third_party_actions_are_pinned_to_commit_shas():

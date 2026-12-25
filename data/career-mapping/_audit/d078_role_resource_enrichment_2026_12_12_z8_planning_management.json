@@ -1,0 +1,917 @@
+{
+  "schema_version": 1,
+  "batch_id": "D078_ROLE_RESOURCE_ENRICHMENT_2026_12_12_PLANNING_MANAGEMENT",
+  "content_scope": "resource_links_only",
+  "status": "locally_prepared_not_live",
+  "quality_review_status": "closed",
+  "target_count": 12,
+  "target_count_by_source_node_kind": {
+    "role_item_candidate": 12
+  },
+  "resource_standard": {
+    "minimum_links_per_target": 3,
+    "minimum_distinct_media_types": 3,
+    "minimum_distinct_learning_levels": 2,
+    "nigeria_specific_source_required": true,
+    "all_targets_have_source_locator": true
+  },
+  "sources_reused_from": [
+    "official NOUN management, business-policy, and project-management courseware",
+    "Nigerian federal performance-management and national M&E publications",
+    "PM4NGOs project/program guides and free video resources",
+    "OpenStax, Saylor Academy, OpenLearn and Harvard Business Review learning resources"
+  ],
+  "targets": [
+    {
+      "target_id": "role-item:10:project-management-optional",
+      "target_name": "project management",
+      "role_ids": [
+        "role:D078:16:economist",
+        "role:D078:5:media-scientist",
+        "role:D078:7:economic-policy-officer"
+      ],
+      "area_ids": [
+        "D078:economics-applied-analysis",
+        "D078:politics-governance-public-policy",
+        "D078:sociology-social-anthropology"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-12",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-role-plan-openstax-management-basics",
+          "locator": "Begin with management roles and basic coordination of people and resources."
+        },
+        {
+          "resource_id": "d078-role-plan-noun-crd407-project-pme",
+          "locator": "NOUN modules introduce project planning, implementation and M&E in Nigerian organizations."
+        },
+        {
+          "resource_id": "d078-role-plan-openlearn-project-management-course",
+          "locator": "Work through feasibility, risk, project life cycles and manager activities."
+        },
+        {
+          "resource_id": "d078-role-plan-pm4ngos-project-dpro-video",
+          "locator": "Watch the introductory Project DPro phases video before reading its guide."
+        },
+        {
+          "resource_id": "d078-role-plan-pm4ngos-project-dpro-guide",
+          "locator": "Use the free development-sector guide for project tools and lifecycle practice."
+        }
+      ]
+    },
+    {
+      "target_id": "role-item:18:business-management-principles-essential",
+      "target_name": "business management principles",
+      "role_ids": [
+        "role:D078:16:economist",
+        "role:D078:4:business-economics-researcher"
+      ],
+      "area_ids": [
+        "D078:economics-applied-analysis"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-12",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-role-plan-noun-fms105-management",
+          "locator": "NOUN courseware introduces management principles with Nigerian organization examples."
+        },
+        {
+          "resource_id": "d078-role-plan-openstax-management-basics",
+          "locator": "Read the beginner overview of management functions and resource allocation."
+        },
+        {
+          "resource_id": "d078-role-plan-saylor-bus208-management",
+          "locator": "Take the free structured course from management basics through applied practice."
+        },
+        {
+          "resource_id": "d078-role-plan-hbr-strategy-video",
+          "locator": "Use this short video to distinguish strategic choices from a routine management plan."
+        },
+        {
+          "resource_id": "d078-role-plan-saylor-bus501-strategy",
+          "locator": "Advance to strategy analysis, formulation, execution and monitoring."
+        }
+      ]
+    },
+    {
+      "target_id": "role-item:20:company-policies-essential",
+      "target_name": "company policies",
+      "role_ids": [
+        "role:D078:11:economic-adviser",
+        "role:D078:21:tax-policy-analyst"
+      ],
+      "area_ids": [
+        "D078:economics-applied-analysis",
+        "D078:politics-governance-public-policy"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-12",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-role-plan-noun-bus427-policy-strategy",
+          "locator": "NOUN units explicitly cover types, purposes and functions of organizational policies."
+        },
+        {
+          "resource_id": "d078-role-plan-openstax-organizing",
+          "locator": "Study how organizational structure, delegation and top-level policy responsibilities connect."
+        },
+        {
+          "resource_id": "d078-role-plan-saylor-bus208-management",
+          "locator": "Build the management foundation for creating workable organizational rules."
+        },
+        {
+          "resource_id": "d078-role-plan-ohcsf-pms-policy",
+          "locator": "Compare with a Nigerian federal employer policy; its scope is Federal Public Service only."
+        },
+        {
+          "resource_id": "d078-role-plan-hbr-strategy-video",
+          "locator": "Reflect on how strategic choices differ from writing plans and procedures."
+        }
+      ]
+    },
+    {
+      "target_id": "role-item:23:develop-organisational-policies-essential",
+      "target_name": "develop organisational policies",
+      "role_ids": [
+        "role:D078:11:economic-adviser",
+        "role:D078:21:tax-policy-analyst"
+      ],
+      "area_ids": [
+        "D078:economics-applied-analysis",
+        "D078:politics-governance-public-policy"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-12",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-role-plan-noun-bus427-policy-strategy",
+          "locator": "Use the policy units and self-assessment questions as the Nigeria-based foundation."
+        },
+        {
+          "resource_id": "d078-role-plan-openstax-planning",
+          "locator": "Connect organizational objectives to policies, procedures and resource plans."
+        },
+        {
+          "resource_id": "d078-role-plan-openstax-organizing",
+          "locator": "Relate policies to structure, delegation and managerial responsibility."
+        },
+        {
+          "resource_id": "d078-role-plan-saylor-bus208-management",
+          "locator": "Follow a free structured course on management decisions and organizational practice."
+        },
+        {
+          "resource_id": "d078-role-plan-hbr-strategy-video",
+          "locator": "Distinguish policy choices from the plans and budgets used to implement them."
+        }
+      ]
+    },
+    {
+      "target_id": "role-item:33:organisational-policies-essential",
+      "target_name": "organisational policies",
+      "role_ids": [
+        "role:D078:11:economic-adviser",
+        "role:D078:21:tax-policy-analyst"
+      ],
+      "area_ids": [
+        "D078:economics-applied-analysis",
+        "D078:politics-governance-public-policy"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-12",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-role-plan-noun-bus427-policy-strategy",
+          "locator": "NOUN courseware covers policy types, purposes and management functions."
+        },
+        {
+          "resource_id": "d078-role-plan-openstax-organizing",
+          "locator": "Review how structures and delegated authority shape organizational policies."
+        },
+        {
+          "resource_id": "d078-role-plan-saylor-bus208-management",
+          "locator": "Use the free course to connect policy rules with daily management functions."
+        },
+        {
+          "resource_id": "d078-role-plan-ohcsf-pms-policy",
+          "locator": "Inspect a current Nigerian federal-service example and keep its scope explicit."
+        },
+        {
+          "resource_id": "d078-role-plan-hbr-strategy-video",
+          "locator": "Use the video to separate strategic direction from implementation plans."
+        }
+      ]
+    },
+    {
+      "target_id": "role-item:46:strategic-planning-essential",
+      "target_name": "strategic planning",
+      "role_ids": [
+        "role:D078:11:economic-adviser",
+        "role:D078:21:tax-policy-analyst"
+      ],
+      "area_ids": [
+        "D078:economics-applied-analysis",
+        "D078:politics-governance-public-policy"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-12",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-role-plan-noun-bus427-policy-strategy",
+          "locator": "NOUN units cover corporate strategy, appraisal and strategy formulation."
+        },
+        {
+          "resource_id": "d078-role-plan-openstax-planning",
+          "locator": "Start with strategic, tactical, operational and contingency planning concepts."
+        },
+        {
+          "resource_id": "d078-role-plan-saylor-bus501-strategy",
+          "locator": "Advance through analysis, formulation, execution and performance monitoring."
+        },
+        {
+          "resource_id": "d078-role-plan-hbr-strategy-video",
+          "locator": "Use the strategy-versus-plan distinction to challenge a checklist-only approach."
+        },
+        {
+          "resource_id": "d078-role-plan-ohcsf-pms-policy",
+          "locator": "Trace how Nigerian Federal Service targets link to national and sector plans."
+        },
+        {
+          "resource_id": "d078-role-plan-national-me-policy",
+          "locator": "See how Nigerian policy evaluation is connected to public investment and results."
+        }
+      ]
+    },
+    {
+      "target_id": "role-item:77:carry-out-strategic-research-optional",
+      "target_name": "carry out strategic research",
+      "role_ids": [
+        "role:D078:17:economic-development-coordinator"
+      ],
+      "area_ids": [
+        "D078:economics-applied-analysis",
+        "D078:politics-governance-public-policy"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-12",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-role-plan-noun-crd407-project-pme",
+          "locator": "Use stakeholder analysis and logframe units to structure evidence for project choices."
+        },
+        {
+          "resource_id": "d078-role-plan-national-me-policy",
+          "locator": "Review Nigeria's framework for evidence-informed planning and programme evaluation."
+        },
+        {
+          "resource_id": "d078-role-plan-perl-nigeria-meal-video",
+          "locator": "Watch a Nigeria-focused explanation of M&E people, processes and tools in MDAs."
+        },
+        {
+          "resource_id": "d078-role-plan-ohcsf-pms-course",
+          "locator": "Practice public-sector planning, monitoring and appraisal through a free course."
+        },
+        {
+          "resource_id": "d078-role-plan-saylor-bus501-strategy",
+          "locator": "Extend analysis into strategy formulation, execution and monitoring."
+        }
+      ]
+    },
+    {
+      "target_id": "role-item:93:company-policies-essential",
+      "target_name": "company policies",
+      "role_ids": [
+        "role:D078:11:economic-adviser"
+      ],
+      "area_ids": [
+        "D078:economics-applied-analysis"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-12",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-role-plan-noun-bus427-policy-strategy",
+          "locator": "NOUN units explicitly cover organizational policy types and functions."
+        },
+        {
+          "resource_id": "d078-role-plan-openstax-organizing",
+          "locator": "Study policy responsibility alongside organizational structure and delegation."
+        },
+        {
+          "resource_id": "d078-role-plan-saylor-bus208-management",
+          "locator": "Build foundational management knowledge before drafting workplace policies."
+        },
+        {
+          "resource_id": "d078-role-plan-ohcsf-pms-policy",
+          "locator": "Compare against an official Nigerian Federal Service policy, not a universal company rule."
+        },
+        {
+          "resource_id": "d078-role-plan-hbr-strategy-video",
+          "locator": "Separate policy direction and strategic choices from plans and budgets."
+        }
+      ]
+    },
+    {
+      "target_id": "role-item:94:develop-organisational-policies-essential",
+      "target_name": "develop organisational policies",
+      "role_ids": [
+        "role:D078:11:economic-adviser"
+      ],
+      "area_ids": [
+        "D078:economics-applied-analysis"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-12",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-role-plan-noun-bus427-policy-strategy",
+          "locator": "Read the Nigeria-based policy units and strategy-formulation materials."
+        },
+        {
+          "resource_id": "d078-role-plan-openstax-planning",
+          "locator": "Connect objectives to policies, procedures and operational plans."
+        },
+        {
+          "resource_id": "d078-role-plan-openstax-organizing",
+          "locator": "Relate policy ownership to organizational structure and delegated authority."
+        },
+        {
+          "resource_id": "d078-role-plan-saylor-bus208-management",
+          "locator": "Use the free course to study management decisions and organizational practice."
+        },
+        {
+          "resource_id": "d078-role-plan-hbr-strategy-video",
+          "locator": "Reflect on the difference between strategic choices and implementation plans."
+        }
+      ]
+    },
+    {
+      "target_id": "role-item:96:government-policy-implementation-optional",
+      "target_name": "government policy implementation",
+      "role_ids": [
+        "role:D078:11:economic-adviser"
+      ],
+      "area_ids": [
+        "D078:economics-applied-analysis"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-12",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-role-plan-national-me-policy",
+          "locator": "Use Nigeria's national framework for monitoring and evaluating policy implementation."
+        },
+        {
+          "resource_id": "d078-role-plan-ohcsf-pms-policy",
+          "locator": "Study Federal MDA performance alignment and implementation responsibilities."
+        },
+        {
+          "resource_id": "d078-role-plan-ohcsf-pms-course",
+          "locator": "Practice planning, monitoring and appraisal in the Federal Civil Service framework."
+        },
+        {
+          "resource_id": "d078-role-plan-perl-nigeria-meal-video",
+          "locator": "Watch the M&E-department how-to for Nigerian government MDAs."
+        },
+        {
+          "resource_id": "d078-role-plan-noun-crd407-project-pme",
+          "locator": "Use project-cycle and M&E course units to connect plans with implementation."
+        }
+      ]
+    },
+    {
+      "target_id": "role-item:163:manage-government-funded-programmes-optional",
+      "target_name": "manage government-funded programmes",
+      "role_ids": [
+        "role:D078:17:economic-development-coordinator"
+      ],
+      "area_ids": [
+        "D078:economics-applied-analysis",
+        "D078:politics-governance-public-policy"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-12",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-role-plan-pm4ngos-program-dpro-guide",
+          "locator": "Use the program-management guide to coordinate strategy and component projects."
+        },
+        {
+          "resource_id": "d078-role-plan-pm4ngos-project-dpro-guide",
+          "locator": "Apply project-level tools within the wider programme framework."
+        },
+        {
+          "resource_id": "d078-role-plan-noun-crd407-project-pme",
+          "locator": "Study Nigerian project planning, logframes, implementation and evaluation units."
+        },
+        {
+          "resource_id": "d078-role-plan-national-me-policy",
+          "locator": "Ground monitoring and evaluation in Nigeria's public-investment framework."
+        },
+        {
+          "resource_id": "d078-role-plan-perl-nigeria-meal-video",
+          "locator": "See how M&E departments and tools operate in Nigerian government institutions."
+        },
+        {
+          "resource_id": "d078-role-plan-openlearn-project-management-course",
+          "locator": "Extend project appraisal, risk and life-cycle knowledge through the free course."
+        }
+      ]
+    },
+    {
+      "target_id": "role-item:164:management-consulting-optional",
+      "target_name": "management consulting",
+      "role_ids": [
+        "role:D078:4:business-economics-researcher"
+      ],
+      "area_ids": [
+        "D078:economics-applied-analysis"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-12",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-role-plan-noun-fms105-management",
+          "locator": "Review Nigerian management foundations across public and private organizations."
+        },
+        {
+          "resource_id": "d078-role-plan-noun-bus427-policy-strategy",
+          "locator": "Use strategy and case-analysis units to practice structured organizational diagnosis."
+        },
+        {
+          "resource_id": "d078-role-plan-openstax-planning",
+          "locator": "Strengthen planning analysis before recommending organizational action."
+        },
+        {
+          "resource_id": "d078-role-plan-saylor-bus501-strategy",
+          "locator": "Develop strategy-analysis, formulation and implementation knowledge."
+        },
+        {
+          "resource_id": "d078-role-plan-hbr-strategy-video",
+          "locator": "Challenge plan-only recommendations by distinguishing them from strategic choices."
+        },
+        {
+          "resource_id": "d078-role-plan-pm4ngos-project-dpro-guide",
+          "locator": "Use development-project tools when a consulting engagement concerns project delivery."
+        }
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "id": "d078-role-plan-noun-fms105-management",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "NOUN FMS 105: Elements of Management I courseware",
+      "provider": "National Open University of Nigeria",
+      "region": "nigeria",
+      "accessType": "free",
+      "mediaType": "book",
+      "learningLevel": "beginner",
+      "sequenceOrder": 910,
+      "url": "https://fms.nou.edu.ng/coursewarecontent/FMS%20105%20ELEMENTS%20OF%20MANAGEMENT%201.pdf#page=20",
+      "sourceUrl": "https://fms.nou.edu.ng/coursewarecontent/FMS%20105%20ELEMENTS%20OF%20MANAGEMENT%201.pdf#page=20",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-plan-noun-fms105-management",
+        "source_type": "official Nigerian university management courseware",
+        "locator": "Courseware units on management principles, organizational goals, Nigerian business and civil service examples, and planning.",
+        "access_terms": "Public NOUN courseware for educational use; courseware concepts may be dated and do not replace current law or institutional rules.",
+        "accessed_on": "2026-12-12",
+        "verification_status": "Official NOUN-hosted PDF opened; course code, learning units and management-principle scope checked."
+      }
+    },
+    {
+      "id": "d078-role-plan-noun-bus427-policy-strategy",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "NOUN BUS 427: Business Policy and Strategy courseware",
+      "provider": "National Open University of Nigeria",
+      "region": "nigeria",
+      "accessType": "free",
+      "mediaType": "book",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 911,
+      "url": "https://fms.nou.edu.ng/coursewarecontent/BUS%20427.pdf#page=4",
+      "sourceUrl": "https://fms.nou.edu.ng/coursewarecontent/BUS%20427.pdf#page=4",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-plan-noun-bus427-policy-strategy",
+        "source_type": "official Nigerian university policy-and-strategy courseware",
+        "locator": "Study units cover organizational policies, policy functions, strategy formulation, corporate strategy and case analysis.",
+        "access_terms": "Public NOUN courseware for educational use; older undergraduate material is conceptual support, not current legal or tax guidance.",
+        "accessed_on": "2026-12-12",
+        "verification_status": "Official NOUN-hosted PDF opened; course guide, organizational-policy units and strategy/case-analysis modules checked."
+      }
+    },
+    {
+      "id": "d078-role-plan-noun-crd407-project-pme",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "NOUN CRD 407: Project Planning, Management, Monitoring and Evaluation",
+      "provider": "National Open University of Nigeria",
+      "region": "nigeria",
+      "accessType": "free",
+      "mediaType": "book",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 912,
+      "url": "https://nou.edu.ng/coursewarecontent/CRD%20407%20%20PROJECT%20PLANNING%20MANAGEMENT%2C%20MONITORING_0.pdf#page=9",
+      "sourceUrl": "https://nou.edu.ng/coursewarecontent/CRD%20407%20%20PROJECT%20PLANNING%20MANAGEMENT%2C%20MONITORING_0.pdf#page=9",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-plan-noun-crd407-project-pme",
+        "source_type": "official Nigerian university project-management courseware",
+        "locator": "Course modules on planning, stakeholder analysis, logframes, implementation, monitoring and evaluation methods.",
+        "access_terms": "Public NOUN courseware for educational use; published in 2017, so use as a conceptual foundation and verify current procedures separately.",
+        "accessed_on": "2026-12-12",
+        "verification_status": "Official NOUN PDF opened; 2017 course title, module list and project-cycle topics checked."
+      }
+    },
+    {
+      "id": "d078-role-plan-pm4ngos-project-dpro-guide",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Project DPro: Project Management for Development Professionals Guide",
+      "provider": "PM4NGOs",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "book",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 913,
+      "url": "https://pm4ngos.org/download/128/english/19367127/project-dpro-guide-pmd-pro-2nd-edition.pdf",
+      "sourceUrl": "https://pm4ngos.org/download/128/english/19367127/project-dpro-guide-pmd-pro-2nd-edition.pdf",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-plan-pm4ngos-project-dpro-guide",
+        "source_type": "official free development-project-management guide",
+        "locator": "Free second-edition guide for project teams in development and humanitarian settings; use its tools as adaptable practice frameworks.",
+        "access_terms": "Guide is free under Creative Commons BY-NC; certification exams and some training options are paid separately.",
+        "accessed_on": "2026-12-12",
+        "verification_status": "Official PM4NGOs guide page and direct English PDF opened; edition, intended audience and license checked."
+      }
+    },
+    {
+      "id": "d078-role-plan-pm4ngos-program-dpro-guide",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Program DPro: Program Management for Development Professionals Guide",
+      "provider": "PM4NGOs",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "book",
+      "learningLevel": "advanced",
+      "sequenceOrder": 914,
+      "url": "https://pm4ngos.org/download/139/english/19367155/program-dpro-guide-english-v-1-6-grayscale.pdf",
+      "sourceUrl": "https://pm4ngos.org/download/139/english/19367155/program-dpro-guide-english-v-1-6-grayscale.pdf",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-plan-pm4ngos-program-dpro-guide",
+        "source_type": "official free development-program-management guide",
+        "locator": "Free guide on coordinating program strategy, outcomes and component projects across development-sector organizations.",
+        "access_terms": "Guide is free under Creative Commons BY-NC; certification exams and some training options are paid separately.",
+        "accessed_on": "2026-12-12",
+        "verification_status": "Official PM4NGOs Program DPro page and direct English PDF opened; role scope and version 1.6 checked."
+      }
+    },
+    {
+      "id": "d078-role-plan-pm4ngos-project-dpro-video",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Project DPro Foundation: project-management phases",
+      "provider": "PM4NGOs",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "video",
+      "learningLevel": "beginner",
+      "sequenceOrder": 915,
+      "url": "https://www.youtube.com/watch?v=T30m6t9WCXw",
+      "sourceUrl": "https://www.youtube.com/watch?v=T30m6t9WCXw",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-plan-pm4ngos-project-dpro-video",
+        "source_type": "official development-project-management training video",
+        "locator": "Introductory video explains the Project DPro life-cycle phases for development-sector project work.",
+        "access_terms": "Public YouTube video; free to watch, subject to YouTube availability and standard platform terms.",
+        "accessed_on": "2026-12-12",
+        "verification_status": "PM4NGOs channel attribution, title and indexed video description checked; playback was not independently verified."
+      }
+    },
+    {
+      "id": "d078-role-plan-perl-nigeria-meal-video",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "PERL Nigeria: setting up an M&E department in government MDAs",
+      "provider": "PERL Nigeria",
+      "region": "nigeria",
+      "accessType": "free",
+      "mediaType": "video",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 916,
+      "url": "https://www.youtube.com/watch?v=I-THWbL15y8",
+      "sourceUrl": "https://www.youtube.com/watch?v=I-THWbL15y8",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-plan-perl-nigeria-meal-video",
+        "source_type": "Nigeria public-sector monitoring-and-evaluation training video",
+        "locator": "Nigeria-focused how-to on people, processes, tools and institutional conditions for an M&E unit in government.",
+        "access_terms": "Public YouTube video; free to watch, subject to YouTube availability and standard platform terms.",
+        "accessed_on": "2026-12-12",
+        "verification_status": "PERL Nigeria channel attribution, 2022 publication date and indexed description checked; playback was not independently verified."
+      }
+    },
+    {
+      "id": "d078-role-plan-openlearn-project-management-course",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "OpenLearn: Project management—the start of the project journey",
+      "provider": "The Open University",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "course",
+      "learningLevel": "advanced",
+      "sequenceOrder": 917,
+      "url": "https://www.open.edu/openlearn/money-business/leadership-management/project-management-the-start-the-project-journey/content-section-0",
+      "sourceUrl": "https://www.open.edu/openlearn/money-business/leadership-management/project-management-the-start-the-project-journey/content-section-0",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-plan-openlearn-project-management-course",
+        "source_type": "open university project-management course",
+        "locator": "Free 35-hour course covers feasibility, risk, decision tools, project life cycles and project-manager activities.",
+        "access_terms": "Course content is free and starts without sign-in; a free account is needed for progress tracking, quizzes and a Statement of Participation.",
+        "accessed_on": "2026-12-12",
+        "verification_status": "Official OpenLearn course page opened; free access, level, duration, learning outcomes and course sections checked."
+      }
+    },
+    {
+      "id": "d078-role-plan-openstax-management-basics",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "OpenStax Introduction to Business 2e: the role of management",
+      "provider": "OpenStax, Rice University",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "book",
+      "learningLevel": "beginner",
+      "sequenceOrder": 918,
+      "url": "https://openstax.org/books/introduction-business-2e/pages/6-1-the-role-of-management",
+      "sourceUrl": "https://openstax.org/books/introduction-business-2e/pages/6-1-the-role-of-management",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-plan-openstax-management-basics",
+        "source_type": "open business-management textbook chapter",
+        "locator": "Chapter section introduces management functions, organizational goals and resource allocation with review questions.",
+        "access_terms": "Free online textbook under CC BY-NC-SA 4.0; examples are largely US-based and should be adapted to Nigerian organizations.",
+        "accessed_on": "2026-12-12",
+        "verification_status": "Official OpenStax chapter and book preface/license opened; management outcomes and license checked."
+      }
+    },
+    {
+      "id": "d078-role-plan-openstax-planning",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "OpenStax Introduction to Business 2e: planning and organizational goals",
+      "provider": "OpenStax, Rice University",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "book",
+      "learningLevel": "beginner",
+      "sequenceOrder": 919,
+      "url": "https://openstax.org/books/introduction-business-2e/pages/6-2-planning",
+      "sourceUrl": "https://openstax.org/books/introduction-business-2e/pages/6-2-planning",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-plan-openstax-planning",
+        "source_type": "open business-planning textbook chapter",
+        "locator": "Direct chapter on strategic, tactical, operational and contingency planning and how plans support organizational goals.",
+        "access_terms": "Free online textbook under CC BY-NC-SA 4.0; examples are largely US-based and should be adapted to Nigerian organizations.",
+        "accessed_on": "2026-12-12",
+        "verification_status": "Official OpenStax chapter opened; planning definitions, types and learning outcomes checked."
+      }
+    },
+    {
+      "id": "d078-role-plan-openstax-organizing",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "OpenStax Introduction to Business 2e: organizational structure and policies",
+      "provider": "OpenStax, Rice University",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "book",
+      "learningLevel": "beginner",
+      "sequenceOrder": 920,
+      "url": "https://openstax.org/books/introduction-business-2e/pages/6-3-organizing",
+      "sourceUrl": "https://openstax.org/books/introduction-business-2e/pages/6-3-organizing",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-plan-openstax-organizing",
+        "source_type": "open organizational-management textbook chapter",
+        "locator": "Direct chapter on organizational structures, delegation, managerial roles and top-level policy responsibilities.",
+        "access_terms": "Free online textbook under CC BY-NC-SA 4.0; examples are largely US-based and should be adapted to Nigerian organizations.",
+        "accessed_on": "2026-12-12",
+        "verification_status": "Official OpenStax chapter opened; organizing concepts, policy references and learning outcomes checked."
+      }
+    },
+    {
+      "id": "d078-role-plan-saylor-bus208-management",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Saylor BUS208: Principles of Management",
+      "provider": "Saylor Academy",
+      "region": "global",
+      "accessType": "mixed",
+      "mediaType": "course",
+      "learningLevel": "beginner",
+      "sequenceOrder": 921,
+      "url": "https://learn.saylor.org/course/bus208",
+      "sourceUrl": "https://learn.saylor.org/course/bus208",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-plan-saylor-bus208-management",
+        "source_type": "free self-paced management course",
+        "locator": "Free self-paced course on management fundamentals, coordinating work, organizational resources and managerial practice.",
+        "access_terms": "Course is free; an account and enrollment are needed for full course access, assessments and certificate features.",
+        "accessed_on": "2026-12-12",
+        "verification_status": "Official Saylor course page opened; course scope, free access and account/enrollment conditions checked."
+      }
+    },
+    {
+      "id": "d078-role-plan-saylor-bus501-strategy",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Saylor BUS501: Strategic Management",
+      "provider": "Saylor Academy",
+      "region": "global",
+      "accessType": "mixed",
+      "mediaType": "course",
+      "learningLevel": "advanced",
+      "sequenceOrder": 922,
+      "url": "https://learn.saylor.org/course/bus501",
+      "sourceUrl": "https://learn.saylor.org/course/bus501",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-plan-saylor-bus501-strategy",
+        "source_type": "free self-paced strategic-management course",
+        "locator": "Free capstone course on strategic analysis, goals, strategy formulation, execution, monitoring and adaptation.",
+        "access_terms": "Course content and certificate are free; an account and enrollment are needed for full course access and assessments.",
+        "accessed_on": "2026-12-12",
+        "verification_status": "Official Saylor course page and syllabus opened; capstone scope, free access and account/enrollment conditions checked."
+      }
+    },
+    {
+      "id": "d078-role-plan-hbr-strategy-video",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Roger Martin: A Plan Is Not a Strategy",
+      "provider": "Harvard Business Review",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "video",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 923,
+      "url": "https://www.youtube.com/watch?v=iuYlGRnC7J8",
+      "sourceUrl": "https://www.youtube.com/watch?v=iuYlGRnC7J8",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-plan-hbr-strategy-video",
+        "source_type": "free public strategy explainer video",
+        "locator": "Short video distinguishes strategic choices from plans, goals, initiatives and budgets.",
+        "access_terms": "Public YouTube video is free to watch; publisher rights remain with Harvard Business School Publishing and platform terms apply.",
+        "accessed_on": "2026-12-12",
+        "verification_status": "Verified HBR channel attribution, speaker credentials, title and indexed chapter description; playback was not independently verified."
+      }
+    },
+    {
+      "id": "d078-role-plan-ohcsf-pms-policy",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Nigeria Federal Public Service: Policy on Performance Management System",
+      "provider": "Office of the Head of the Civil Service of the Federation",
+      "region": "nigeria",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "advanced",
+      "sequenceOrder": 924,
+      "url": "https://ohcsf.gov.ng/wp-content/uploads/2025/09/PMS-Policy.pdf#page=10",
+      "sourceUrl": "https://ohcsf.gov.ng/wp-content/uploads/2025/09/PMS-Policy.pdf#page=10",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-plan-ohcsf-pms-policy",
+        "source_type": "official Nigerian federal public-service policy document",
+        "locator": "Federal policy links organizational and individual targets with national plans, MTEF, sector strategies and annual appropriation.",
+        "access_terms": "Public official PDF; version 1 has a 2022 effective date and applies to the Federal Public Service, not all employers or state services.",
+        "accessed_on": "2026-12-12",
+        "verification_status": "Official OHCSF PDF opened; approval, version/effective date, scope and planning linkages checked."
+      }
+    },
+    {
+      "id": "d078-role-plan-ohcsf-pms-course",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Federal Civil Service Online Academy: Performance Management in the Federal Civil Service",
+      "provider": "Office of the Head of the Civil Service of the Federation",
+      "region": "nigeria",
+      "accessType": "mixed",
+      "mediaType": "course",
+      "learningLevel": "beginner",
+      "sequenceOrder": 925,
+      "url": "https://academy.ohcsf.gov.ng/course/performance-management-in-the-federal-civil-service-6",
+      "sourceUrl": "https://academy.ohcsf.gov.ng/course/performance-management-in-the-federal-civil-service-6",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-plan-ohcsf-pms-course",
+        "source_type": "free Nigerian public-service online course",
+        "locator": "Free four-part course on planning, monitoring and appraisal within the Federal Civil Service PMS framework.",
+        "access_terms": "Course is listed as free and includes a certificate; account creation and enrollment are required to access lessons.",
+        "accessed_on": "2026-12-12",
+        "verification_status": "Official OHCSF academy course page opened; free status, beginner level, curriculum and enrollment requirement checked."
+      }
+    },
+    {
+      "id": "d078-role-plan-national-me-policy",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Nigeria National Monitoring and Evaluation Policy",
+      "provider": "Federal Ministry of Budget and Economic Planning, Federal Republic of Nigeria",
+      "region": "nigeria",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "advanced",
+      "sequenceOrder": 926,
+      "url": "https://nationalplanning.gov.ng/wp-content/uploads/2023/02/NPC-MNEP-LATEST.pdf#page=10",
+      "sourceUrl": "https://nationalplanning.gov.ng/wp-content/uploads/2023/02/NPC-MNEP-LATEST.pdf#page=10",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-plan-national-me-policy",
+        "source_type": "official Nigerian national monitoring-and-evaluation policy",
+        "locator": "National framework for government and partner-funded policies, strategies, programmes and projects; covers results, monitoring and evaluation.",
+        "access_terms": "Public policy dated August 2022; the Ministry reported in October 2026 that review work for the 2027–2032 period is being prepared.",
+        "accessed_on": "2026-12-12",
+        "verification_status": "Official Ministry-hosted PDF opened; policy date, federal/subnational scope and planned review announcement checked."
+      }
+    }
+  ]
+}

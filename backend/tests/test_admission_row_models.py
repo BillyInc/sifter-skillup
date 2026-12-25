@@ -114,7 +114,7 @@ class TestRoutesReturnRealData:
 
         def table(name):
             t = MagicMock()
-            for m in ("select", "eq", "order", "limit", "ilike"):
+            for m in ("select", "eq", "in_", "order", "limit", "ilike"):
                 getattr(t, m).return_value = t
             t.execute.return_value = MagicMock(data=rows.get(name, []))
             return t
@@ -185,7 +185,7 @@ class TestCompetitivenessMatching:
 
         def table(name):
             t = MagicMock()
-            for m in ("select", "eq", "order", "limit", "ilike"):
+            for m in ("select", "eq", "in_", "order", "limit", "ilike"):
                 getattr(t, m).return_value = t
             t.execute.return_value = MagicMock(
                 data=self.ROWS if name == "course_competitiveness"

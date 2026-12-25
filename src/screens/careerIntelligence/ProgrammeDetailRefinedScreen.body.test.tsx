@@ -1,5 +1,6 @@
 import React from "react";
-import { fireEvent, render, screen } from "@testing-library/react-native";
+import { StyleSheet } from "react-native";
+import { fireEvent, render, screen, within } from "@testing-library/react-native";
 import { LightColors, ThemeProvider } from "@/theme";
 
 const mockExploreNav = { domain: jest.fn() };
@@ -16,7 +17,11 @@ jest.mock("@/lib/startingPoint", () => ({ getStartingPoint: jest.fn() }));
 jest.mock("@/components/careerIntelligence", () => ({
   DataSourceBadge: () => null,
   ContextualItemList: () => null,
-  DegreeSkills: () => null,
+  DegreeSkills: ({ completed }: { completed?: boolean }) => {
+    const ReactActual = jest.requireActual("react");
+    const { Text } = jest.requireActual("react-native");
+    return ReactActual.createElement(Text, null, completed ? "What this programme covers" : "What you will study");
+  },
   ProgrammeBooksLink: () => {
     const ReactActual = jest.requireActual("react");
     const { Text } = jest.requireActual("react-native");
@@ -132,6 +137,35 @@ describe("programme preview and university downstream", () => {
     const renderedTree = JSON.stringify(rendered.toJSON());
     expect(renderedTree.indexOf("Programme overview")).toBeGreaterThanOrEqual(0);
     expect(renderedTree.indexOf("Programme overview")).toBeLessThan(renderedTree.indexOf("Books"));
+  });
+
+  it("treats the programme as completed background for a graduate, with no admission wording or promise", () => {
+    renderBody({
+      ...baseProps,
+      secondaryUniversityFlow: false,
+      undergraduateContext: true,
+      graduateContext: true,
+      universitySelectionAllowed: false,
+      selectedSchool: null,
+    });
+    expect(screen.getByText("What this programme covers")).toBeTruthy();
+    expect(screen.queryByText("What you will study")).toBeNull();
+    expect(screen.queryByText(/what you will learn/)).toBeNull();
+    expect(screen.queryByText(/Choose a university/i)).toBeNull();
+    expect(screen.queryByText(/requirements/i)).toBeNull();
+  });
+
+  it("keeps the forward-looking heading for an undergraduate", () => {
+    renderBody({
+      ...baseProps,
+      secondaryUniversityFlow: false,
+      undergraduateContext: true,
+      graduateContext: false,
+      universitySelectionAllowed: false,
+      selectedSchool: null,
+    });
+    expect(screen.getByText("What you will study")).toBeTruthy();
+    expect(screen.queryByText("What this programme covers")).toBeNull();
   });
 
   it("starts undergraduate tray with the programme and does not invent university context when none was selected", () => {
@@ -270,5 +304,44 @@ describe("programme preview and university downstream", () => {
     expect(screen.getByText("UNILAG: five credits including English and Mathematics.")).toBeTruthy();
     expect(screen.getByText("UI: English, Government, and Economics.")).toBeTruthy();
     expect(screen.getByText("UI: five credits including English and three Arts subjects.")).toBeTruthy();
+    // Several long cards are taller than a phone: they scroll below the header.
+    const scroll = screen.getByLabelText("Universities being compared");
+    expect(within(scroll).getAllByRole("radio")).toHaveLength(2);
+    expect(within(scroll).queryByLabelText("Close comparison")).toBeNull();
+    expect(StyleSheet.flatten(scroll.props.style)).toMatchObject({ flexShrink: 1 });
+  });
+
+  it("does not speak of a chosen university where none is asked for, when no field is recorded", () => {
+    renderBody({ ...baseProps, data: { ...baseProps.data, domains: [] }, undergraduateContext: true, universitySelectionAllowed: false });
+    expect(screen.getByText(/No reviewed field path is stored/)).toBeTruthy();
+    expect(screen.queryByText(/this university/)).toBeNull();
+  });
+
+  it("names the exam of a rule as people write it", () => {
+    const rules = [{ examType: "olevel", scope: "partial", text: "Five credits" }, { examType: "utme", scope: "full", text: "Three subjects" }];
+    const ruled = [["unilag", "University of Lagos"], ["ui", "University of Ibadan"]].map(([schoolId, schoolName]) => ({ schoolId, schoolName, universityStructuredSubjectRules: rules }));
+    renderBody({ ...baseProps, earlySecondary: true, tab: "schools", schools: ruled, universitySearchResults: ruled, comparisonSchools: ruled, comparisonSchoolIds: ["unilag", "ui"], comparisonOpen: true });
+    expect(screen.getAllByText("O-level subject group")).toHaveLength(2);
+    expect(screen.getAllByText("UTME rule")).toHaveLength(2);
+    expect(screen.queryByText(/OLEVEL/)).toBeNull();
+  });
+});
+
+describe("wording that fits every reader", () => {
+  const field = (domainId: string, matchType: string) => ({ domainId, domainName: `Field ${domainId}`, matchType, courseAnchors: [] });
+  const data = { ...baseProps.data, id: "jamb-archaeology", name: "Archaeology", studentName: "Archaeology", domains: [field("D001", "direct"), field("D002", "functional"), field("D003", "adjacent")] };
+  const undergraduate = { ...baseProps, data, programmeName: "Archaeology", undergraduateContext: true, secondaryUniversityFlow: false, universitySelectionAllowed: false };
+
+  it("describes a field by the programme, not by what the reader has studied", () => {
+    renderBody(undergraduate);
+    expect(screen.getByText("Closely connected to this programme")).toBeTruthy();
+    expect(screen.getByText("Uses things this programme teaches")).toBeTruthy();
+    expect(screen.queryByText(/you studied|You learned/i)).toBeNull();
+  });
+
+  it("points to themes only when there are some", () => {
+    renderBody(undergraduate);
+    expect(screen.queryByText(/The themes below/)).toBeNull();
+    expect(screen.getByText("Read about Archaeology and the fields it can lead to.")).toBeTruthy();
   });
 });

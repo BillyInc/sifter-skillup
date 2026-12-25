@@ -44,7 +44,13 @@ class Ledger(Protocol):
         ...
 
     def record_baseline(
-        self, entry_id: str, checksum: str, *, operator: str, preflight_sha256: str
+        self,
+        entry_id: str,
+        checksum: str,
+        *,
+        operator: str,
+        preflight_sha256: str,
+        approval_ref: str | None = None,
     ) -> None:
         """Record that ``entry_id`` was already present (explicit operator input)."""
         ...
@@ -74,7 +80,13 @@ class InMemoryLedger:
         self._applied[entry_id] = checksum
 
     def record_baseline(
-        self, entry_id: str, checksum: str, *, operator: str, preflight_sha256: str
+        self,
+        entry_id: str,
+        checksum: str,
+        *,
+        operator: str,
+        preflight_sha256: str,
+        approval_ref: str | None = None,
     ) -> None:
         self.record_applied(entry_id, checksum)
         self._baselines[entry_id] = {
@@ -133,19 +145,37 @@ def build_baseline(
     never makes the entry runnable, and the reason is kept in the ledger's operator
     text. Other entries ignore ``reason``.
     """
-    if not operator.strip():
-        raise BaselineError("an operator name is required")
-    if not entry_ids:
-        raise BaselineError("name the entries explicitly (--entries ID ...)")
     try:
         raw = preflight_file.read_bytes()
         json.loads(raw)
     except (OSError, ValueError) as exc:
         raise BaselineError(f"cannot read preflight result {preflight_file}: {exc}")
+    return baseline_rows(
+        manifest,
+        root,
+        entry_ids,
+        hashlib.sha256(raw).hexdigest(),
+        operator,
+        reason=reason,
+    )
+
+
+def baseline_rows(
+    manifest: mf.Manifest,
+    root: Path,
+    entry_ids: Sequence[str],
+    preflight_sha: str,
+    operator: str,
+    reason: str | None = None,
+) -> list[dict[str, Any]]:
+    """The validated rows for ``entry_ids``; ``preflight_sha`` is recorded as the evidence hash."""
+    if not operator.strip():
+        raise BaselineError("an operator name is required")
+    if not entry_ids:
+        raise BaselineError("name the entries explicitly (--entries ID ...)")
     by_id = {entry.id: entry for entry in manifest.entries}
     for item in manifest.unordered:
         by_id.setdefault(item.path, mf.Entry(id=item.path, kind="schema", path=item.path))
-    preflight_sha = hashlib.sha256(raw).hexdigest()
     rows: list[dict[str, Any]] = []
     for entry_id in dict.fromkeys(entry_ids):
         entry = by_id.get(entry_id)

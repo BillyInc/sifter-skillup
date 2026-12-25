@@ -1,0 +1,22 @@
+{
+  "as_of": "2026-12-12",
+  "status": "guarded_batch16_copy_projected",
+  "batch_report": "data\\career-mapping\\_audit\\D078_AREA_CONTEXT_COPY_REPAIR_2026_12_12_BATCH16.json",
+  "source_copy_nodes": 5,
+  "source_copy_fields": 54,
+  "task_item_explanations_and_conditions": 6,
+  "existing_sequence_explanations": 1,
+  "item_relationship_annotations": 3,
+  "canonical_edges_not_projected_by_current_export": [
+    "task_has_area_learning_item:area-task:soc-02->area_enrichment_item:soc-c2"
+  ],
+  "new_source_records": [
+    "src:d078-cran-survey-package-2026-12-12",
+    "src:d078-ukds-data-level-documentation-2026-12-12",
+    "src:d078-us-census-questionnaire-pretesting-2026-12-12"
+  ],
+  "protected_runtime_hash_before": "37215315b5b53f6b23873602e3a2bc24496323cc0188160f9de64d8df9e14967",
+  "protected_runtime_hash_after": "37215315b5b53f6b23873602e3a2bc24496323cc0188160f9de64d8df9e14967",
+  "protected_hash_match": true,
+  "rendered_review": "Not performed; runtime data parity does not prove browser rendering or learner comprehension."
+}

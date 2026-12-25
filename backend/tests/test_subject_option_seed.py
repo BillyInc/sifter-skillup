@@ -43,9 +43,9 @@ def test_olevel_named_head_and_science_group_are_not_replaced_by_category_fallba
         "CHEM",
         "MATH",
     }
-    assert next(part for part in parts if part[0] == "one_of")[2] == [
-        "AGR", "BIO", "FMATH", "GEO"
-    ]
+    assert set(next(part for part in parts if part[0] == "one_of")[2]) == (
+        set(parser.OLEVEL_SCIENCE) - {"PHY", "CHEM", "MATH", "ENG"}
+    )
 
 
 def test_olevel_trailing_brochure_note_does_not_drop_named_alternative():
@@ -60,14 +60,26 @@ def test_olevel_trailing_brochure_note_does_not_drop_named_alternative():
     assert "ECON" in next(part for part in parts if part[0] == "one_of" and "ECON" in part[2])[2]
 
 
-def test_olevel_lower_pass_condition_is_review_only():
-    parsed = parser.parse_olevel(
-        "Five (5) SSC credit passes to include English Language, Geography "
+def test_olevel_lower_pass_condition_is_separate_from_credit_slots():
+    text = (
+        "Five (5) SSC credit passes to include English Language, Government/History "
         "and any other three (3) subjects from Arts/Social Sciences with at "
         "least 'O' Level pass in Mathematics."
     )
+    parsed = parser.parse_olevel(text)
 
-    assert parsed is None
+    assert parsed is not None
+    assert parsed[0] == 5
+    assert parser.olevel_pass_conditions(text) == ["MATH"]
+    rule = rule_generator.source_rule(text, "olevel")
+    assert rule["rule_status"] == "matchable"
+    assert rule["rule_json"]["creditMinimum"] == 5
+    assert rule["rule_json"]["passRequiredCodes"] == ["MATH"]
+    groups = rule["rule_json"]["groups"]
+    assert len(groups) == 2
+    assert {group["distinctGroup"] for group in groups} == {
+        "olevel_distinct_credit_subjects"
+    }
 
 
 def test_unmatchable_exact_source_variant_is_not_mislabeled_source_missing():
@@ -162,17 +174,17 @@ def test_no_text_and_no_source_variants_remains_source_missing():
     assert result["rule_status"] == "source_missing"
 
 
-def test_nonapproved_brochure_subjects_stay_in_olevel_not_utme_catalogue():
+def test_nonapproved_brochure_subjects_stay_olevel_only_and_approved_utme_subjects_match():
     source_mentioned_but_not_currently_approved = {
-        "CIV", "AGR", "FMATH", "FSN", "GMT", "CLT", "DYEB", "HMG",
-        "CAT", "TD", "ENVS", "IT", "CSC", "PHE",
+        "CIV", "FMATH", "FSN", "GMT", "CLT", "DYEB", "HMG",
+        "CAT", "TD", "ENVS", "IT",
     }
     assert source_mentioned_but_not_currently_approved.isdisjoint(parser.UTME_CODES)
     assert source_mentioned_but_not_currently_approved <= parser.OLEVEL_CODES
     assert parser.parse_utme("Further Mathematics") is None
     assert parser.parse_utme("Catering Craft Practice") is None
-    assert parser.parse_utme("Computer Studies") is None
-    assert parser.parse_utme("Physical and Health Education") is None
+    assert parser.parse_utme("Computer Studies") == [("required", "CSC")]
+    assert parser.parse_utme("Physical and Health Education") == [("required", "PHE")]
     assert parser.parse_olevel(
         "Five credit passes including Further Mathematics."
     ) is not None
@@ -193,6 +205,8 @@ def test_nonapproved_brochure_subjects_stay_in_olevel_not_utme_catalogue():
 def test_currently_approved_utme_aliases_map_and_nonapproved_pool_stays_unmatchable():
     assert parser.parse_utme("Agriculture") == [("required", "AGRIC")]
     assert parser.parse_utme("Agricultural Science") == [("required", "AGRIC")]
+    assert parser.parse_utme("Computer Studies") == [("required", "CSC")]
+    assert parser.parse_utme("Physical and Health Education") == [("required", "PHE")]
 
     assert parser.parse_utme("Yoruba/Hausa/Igbo") == [
         ("one_of", 1, ["HAU", "IGB", "YOR"])
@@ -205,9 +219,8 @@ def test_currently_approved_utme_aliases_map_and_nonapproved_pool_stays_unmatcha
         "Home Management, Clothing & Textile, Garment Making, "
         "Dyeing & Bleaching, and Catering Craft Practice"
     )
-    # These brochure rows name subjects outside the current approved UTME
-    # catalogue, so retain them for source review instead of exposing them as
-    # selectable UTME options.
+    # These brochure rows name subjects outside the approved UTME catalogue,
+    # so retain them for source review instead of exposing them as choices.
     assert parser.parse_utme("Home Management") is None
     assert combined is None
 

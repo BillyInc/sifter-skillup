@@ -1,0 +1,21 @@
+{
+  "as_of": "2026-12-09",
+  "status": "batch4_copy_and_sources_projected_with_guard",
+  "reason": "The full exporter remains blocked by an area-resource-ledger media-type check outside this copy lane; this sync applies only the copy/source delta already present in the canonical graph and Batch 4 report.",
+  "source_copy_nodes": 7,
+  "source_copy_fields": 70,
+  "task_edge_explanations": 7,
+  "new_source_records": [
+    "src:d078-nilds-oversight-manual-2022",
+    "src:d078-nsib-rulemaking-handbook-2023",
+    "src:d078-oecd-citizen-participation-2022",
+    "src:d078-oecd-ria-2020"
+  ],
+  "protected_runtime_hash_before": "582f8bff9ffe765f8317804b7b84ad5ad13cd83001f711589b2703485d23d5c6",
+  "protected_runtime_hash_after": "582f8bff9ffe765f8317804b7b84ad5ad13cd83001f711589b2703485d23d5c6",
+  "protected_hash_match": true,
+  "artifacts": [
+    "src\\data\\d078MethodAwareUiData.json"
+  ],
+  "rendered_review": "Not performed. Runtime data parity does not prove what a browser renders or what a first-time learner understands."
+}

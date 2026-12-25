@@ -10,7 +10,11 @@ import {
   type CombinationCard,
 } from "@/lib/d078RouteProjection";
 import { RouteButton } from "./RouteButton";
+import { forReader, useIsSociologyReader } from "@/lib/sociologyReader";
 import { studentFacingCopy } from "@/lib/studentExplanation";
+import type { CareerLearningResource } from "@/types/career";
+import { LearningResourcesBlock } from "./LearningResourcesBlock";
+import { isStudentResource } from "./resourceLinks";
 
 const data = d078GraphDataForTests();
 const PARTICIPATORY_ID = "combo:participatory-method-choice";
@@ -43,6 +47,18 @@ function methodLine(id: string, previouslyExplained?: Set<string>): string {
   return learnerCopy(typeof meaning === "string" ? meaning : "", previouslyExplained);
 }
 
+type MethodLearningNode = {
+  why_it_matters?: string;
+  contextual_use?: string;
+  learner_output?: string;
+  limitations?: string[];
+  resources?: CareerLearningResource[];
+  programme_learning_context?: {
+    student_note?: string;
+    course_refs?: Array<{ course_code: string; course_title: string; evidence: string }>;
+  };
+};
+
 function methodSkipCopy(reason?: string): { chip?: string; line?: string } {
   if (reason?.startsWith("This is a useful recommended learning option")) return {
     chip: "Useful. You can skip it",
@@ -62,14 +78,25 @@ function MethodCard({ id, label, selected, onToggle }: {
   onToggle: () => void;
 }) {
   const { colors } = useTheme();
+  const sociology = useIsSociologyReader();
   const [expanded, setExpanded] = useState(false);
   const node = d078Node(id);
+  const methodNode = node as unknown as MethodLearningNode | undefined;
   const skip = methodSkipCopy(typeof node?.requirement_reason === "string" ? node.requirement_reason : undefined);
   const programmeContext = data.programme_method_context?.[id];
   const displayLabel = learnerLabel(label);
   const meaning = methodLine(id);
-  const programmeNote = programmeContext ? learnerCopy(programmeContext.student_note) : "";
-  const hasDetails = Boolean(programmeContext || skip.chip || skip.line);
+  const programmeNote = forReader(learnerCopy(methodNode?.programme_learning_context?.student_note ?? programmeContext?.student_note), sociology);
+  const programmeCourseRefs = methodNode?.programme_learning_context?.course_refs ?? [];
+  const itemResources = (methodNode?.resources ?? []).filter((resource) => isStudentResource(resource, "domain"));
+  const explanations = [
+    ["Why it matters", methodNode?.why_it_matters],
+    ["How you might use it", methodNode?.contextual_use],
+    ["What you might produce", methodNode?.learner_output],
+  ].filter(([, text]) => Boolean(text)) as Array<[string, string]>;
+  const limitations = (methodNode?.limitations ?? []).filter(Boolean);
+  const hasDetails = Boolean(programmeNote || programmeCourseRefs.length || skip.chip || skip.line
+    || explanations.length || limitations.length || itemResources.length);
   return (
     <View testID={`d078-method-card-${id}`} style={[styles.card, expanded && styles.cardExpanded, { borderColor: colors.borderRole.subtle, backgroundColor: colors.surface.raised }]}>
       <Text numberOfLines={3} ellipsizeMode="tail" style={[styles.cardTitle, { color: colors.textRole.primary }, CompassFonts.bodySemibold]}>{displayLabel}</Text>
@@ -91,12 +118,27 @@ function MethodCard({ id, label, selected, onToggle }: {
         />
       </View>
       {expanded ? <View style={styles.expandedDetails}>
-        {programmeContext ? <View style={[styles.programmeContext, { borderColor: colors.borderRole.subtle, backgroundColor: colors.surface.subtle }]}>
-          <Text style={[styles.subheading, { color: colors.textRole.primary }]}>How this fits your programme</Text>
+        {programmeNote ? <View style={[styles.programmeContext, { borderColor: colors.borderRole.subtle, backgroundColor: colors.surface.subtle }]}>
+          <Text style={[styles.subheading, { color: colors.textRole.primary }]}>{sociology ? "How this fits your programme" : "How this fits a Sociology programme"}</Text>
           <Text style={[styles.meta, { color: colors.textRole.secondary }]}>{programmeNote}</Text>
+          {programmeCourseRefs.map((course, index) => <View key={`${course.course_code}-${index}`} style={styles.detailSection}>
+            <Text style={[styles.meta, { color: colors.textRole.primary }, CompassFonts.bodySemibold]}>{course.course_code} · {course.course_title}</Text>
+            <Text style={[styles.meta, { color: colors.textRole.secondary }]}>{learnerCopy(course.evidence)}</Text>
+          </View>)}
         </View> : null}
         {skip.chip ? <Text style={[styles.chip, { color: colors.textRole.muted }]}>{skip.chip}</Text> : null}
         {skip.line ? <Text style={[styles.meta, { color: colors.textRole.secondary }]}>{skip.line}</Text> : null}
+        {explanations.map(([title, text]) => <View key={title} style={styles.detailSection}>
+          <Text style={[styles.subheading, { color: colors.textRole.primary }]}>{title}</Text>
+          <Text style={[styles.body, { color: colors.textRole.secondary }]}>{learnerCopy(text)}</Text>
+        </View>)}
+        {limitations.length ? <View style={styles.detailSection}>
+          <Text style={[styles.subheading, { color: colors.textRole.primary }]}>Keep in mind</Text>
+          {limitations.map((limitation, index) => <View key={`${id}-limitation-${index}`} style={styles.detailSection}>
+            <Text style={[styles.body, { color: colors.textRole.secondary }]}>{learnerCopy(limitation)}</Text>
+          </View>)}
+        </View> : null}
+        {itemResources.length ? <LearningResourcesBlock resources={itemResources} title="Ordered learning resources for this method" /> : null}
       </View> : null}
     </View>
   );
@@ -108,7 +150,7 @@ function CombinationDetails({ combo }: { combo: CombinationCard }) {
   const sections = [
     ["Why these belong together", combo.whyCombine],
     ["How the work proceeds", combo.howUsed],
-    ["Use it when", combo.condition],
+    ["When to use it", combo.condition],
     ["Keep in mind", combo.limits],
   ].filter(([, text]) => Boolean(text));
   return (

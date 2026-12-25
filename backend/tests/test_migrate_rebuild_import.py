@@ -12,6 +12,7 @@ from migrate import plan as pl
 from migrate.ledger import InMemoryLedger
 from tests.test_migrate_apply import FakeExecutor, ids, make_root
 from tests.test_migrate_engine_review import sqlite_bootstrap  # noqa: F401
+from tests.migrate_env import clean_ci_env  # noqa: F401  (autouse: no CI variables)
 
 MANIFEST = (
     '[[entry]]\nid = "migration_base"\nkind = "schema"\npath = "migration_base.sql"\n'

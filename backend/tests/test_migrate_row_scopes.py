@@ -10,6 +10,7 @@ from migrate import manifest as mf
 from migrate import sqlio
 from migrate.rowchecks import RowCheckError, run_row_checks
 from tests.test_migrate_apply import FakeExecutor, entry, manifest_of
+from tests.migrate_env import clean_ci_env  # noqa: F401  (autouse: no CI variables)
 
 
 def _items_table() -> FakeExecutor:

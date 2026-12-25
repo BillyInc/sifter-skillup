@@ -7,7 +7,7 @@
  *   - Hairline borders, one accent per screen (Brand.primary for CTA only)
  *   - 4px grid spacing
  */
-import React, { useEffect, useRef, useState, type ReactNode } from "react";
+import React, { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import {
   View,
   Text,
@@ -23,6 +23,7 @@ import {
   type KeyboardTypeOptions,
   type TextInputProps,
 } from "react-native";
+import { a11yState, SpacePressable } from "@/components/onboarding/a11y";
 import { LinearGradient } from "expo-linear-gradient";
 import {
   useTheme,
@@ -34,6 +35,7 @@ import {
   CompassFonts,
 } from "../../theme";
 import { LevelUpLogo } from "../../components/brand/LevelUpLogo";
+import { TOUCH_TARGET_MIN } from "../../components/ui";
 import TermsScreen from "../TermsScreen";
 import PrivacyScreen from "../PrivacyScreen";
 
@@ -162,6 +164,23 @@ export function AuthScaffold({
   );
 }
 
+/**
+ * Enter submits the form on the web, as in an ordinary web form, and focus stays
+ * in the field so a mistake can be corrected there. Native keyboards keep
+ * their own return key.
+ */
+export function submitOnEnter(onSubmit?: () => void) {
+  return Platform.OS === "web" && onSubmit
+    ? { onSubmitEditing: () => onSubmit(), blurOnSubmit: false }
+    : null;
+}
+
+/**
+ * For the Clear buttons: Tab goes from field to field. Clear is still there for
+ * the mouse, touch and screen readers; a keyboard clears the field itself.
+ */
+export const NOT_A_TAB_STOP = Platform.OS === "web" ? { focusable: false } : null;
+
 // ─── Labelled input (with optional password reveal) ───────────
 export function AuthField({
   label,
@@ -173,6 +192,7 @@ export function AuthField({
   autoFocus,
   hint,
   autoComplete,
+  onSubmit,
 }: {
   label: string;
   value: string;
@@ -184,14 +204,23 @@ export function AuthField({
   hint?: string;
   /** Explicit browser/native autofill policy for each auth form. */
   autoComplete?: TextInputProps["autoComplete"];
+  /** What Enter does on the web: the same as the form's main button. */
+  onSubmit?: () => void;
 }) {
   const { colors } = useTheme();
   const [hidden, setHidden] = useState(!!secure);
   const [focused, setFocused] = useState(false);
+  const hintId = `${useId()}-hint`;
 
   return (
     <View style={styles.fieldGroup}>
       <Text
+        // The input carries this text as its accessible name; reading the
+        // visible label too would announce "Password" twice.
+        // react-native-web ignores the native props, so aria-hidden is set too.
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+        aria-hidden
         style={[
           styles.label,
           { color: focused ? colors.accentRole.action : colors.textRole.secondary },
@@ -216,6 +245,12 @@ export function AuthField({
             { color: colors.textRole.primary },
             CompassFonts.body,
           ]}
+          accessibilityLabel={label}
+          // The visible hint is the input's description (screen readers read it
+          // after the name). react-native-web maps aria-describedby to the hint
+          // element's nativeID; native uses accessibilityHint.
+          accessibilityHint={hint}
+          aria-describedby={hint ? hintId : undefined}
           value={value}
           onChangeText={onChangeText}
           placeholder={placeholder}
@@ -228,12 +263,14 @@ export function AuthField({
            autoComplete={autoComplete}
            onFocus={() => setFocused(true)}
            onBlur={() => setFocused(false)}
+           {...submitOnEnter(onSubmit)}
          />
         {value ? (
           <TouchableOpacity
             accessibilityRole="button"
             accessibilityLabel={`Clear ${label.toLowerCase()}`}
             onPress={() => onChangeText("")}
+            {...NOT_A_TAB_STOP}
             hitSlop={8}
             style={styles.clearBtn}
           >
@@ -241,21 +278,26 @@ export function AuthField({
           </TouchableOpacity>
         ) : null}
         {secure ? (
-          <TouchableOpacity
+          <SpacePressable
+            // A switch whose name does not flip: the state ("on"/"off") says
+            // whether the value is shown. The name carries the field label so
+            // Password and Confirm password are told apart.
+            accessibilityRole="switch"
+            accessibilityLabel={`Show ${label.toLowerCase()}`}
+            {...a11yState({ checked: !hidden })}
             onPress={() => setHidden((h) => !h)}
             hitSlop={10}
             style={styles.eyeBtn}
           >
-            <Text style={styles.eye}>{hidden ? "👁️" : "🙈"}</Text>
-          </TouchableOpacity>
+            <Text style={styles.eye} accessibilityElementsHidden importantForAccessibility="no" aria-hidden>{hidden ? "👁️" : "🙈"}</Text>
+          </SpacePressable>
         ) : null}
       </View>
-      {focused ? (
-        <Text style={[styles.readyHint, { color: colors.accentRole.action }, CompassFonts.bodyMedium]}>
-          Ready to type
-        </Text>
-      ) : hint ? (
+      {hint ? (
+        // The hint stays visible while the field is focused: it is the
+        // description the input points at, so it is never swapped for filler.
         <Text
+          nativeID={hintId}
           style={[
             styles.hint,
             { color: colors.textRole.muted },
@@ -263,6 +305,10 @@ export function AuthField({
           ]}
         >
           {hint}
+        </Text>
+      ) : focused ? (
+        <Text style={[styles.readyHint, { color: colors.accentRole.action }, CompassFonts.bodyMedium]}>
+          Ready to type
         </Text>
       ) : null}
     </View>
@@ -316,11 +362,12 @@ export function LegalFooter({
 }
 
 // ─── Inline banners ──────────────────────────────────────────
-export function ErrorNote({ message }: { message?: string }) {
+export function ErrorNote({ message, alert }: { message?: string; alert?: boolean }) {
   const { colors } = useTheme();
   if (!message) return null;
   return (
     <View
+      accessibilityRole={alert ? "alert" : undefined}
       style={[styles.errorBox, { backgroundColor: colors.accentRole.danger + "14" }]}
     >
       <Text
@@ -394,10 +441,24 @@ const styles = StyleSheet.create({
     borderRadius: Radius.md,
     paddingHorizontal: Spacing.md,
   },
-  input: { flex: 1, paddingVertical: 13, fontSize: FontSize.md },
-  eyeBtn: { paddingLeft: Spacing.sm, paddingVertical: 8 },
+  input: { flex: 1, minWidth: 0, paddingVertical: 13, fontSize: FontSize.md },
+  eyeBtn: {
+    // Fixed 44px square, no extra padding, so the input keeps its width.
+    flexShrink: 0,
+    minWidth: TOUCH_TARGET_MIN,
+    minHeight: TOUCH_TARGET_MIN,
+    alignItems: "center",
+    justifyContent: "center",
+  },
   eye: { fontSize: 18 },
-  clearBtn: { paddingHorizontal: Spacing.xs, paddingVertical: 8 },
+  clearBtn: {
+    // A true 44px target (not a hitSlop that web ignores); never grows the row.
+    flexShrink: 0,
+    minWidth: TOUCH_TARGET_MIN,
+    minHeight: TOUCH_TARGET_MIN,
+    alignItems: "center",
+    justifyContent: "center",
+  },
   clearText: { fontSize: FontSize.xs, fontWeight: "700" },
   hint: { fontSize: FontSize.xs, marginTop: 2 },
   readyHint: { fontSize: FontSize.xs, marginTop: 2, fontWeight: "700" },

@@ -11,8 +11,10 @@
  * - Individual student reads return `locked` (consent-gated) by design — they
  *   do not become `coming_soon`; they stay locked until consent exists.
  */
-import { type DataState, comingSoon, locked, real } from "../types/career";
+import { type DataState, comingSoon, error as failed, locked, real } from "../types/career";
 import { request } from "./api";
+import { CANNOT_REACH, isNetworkFailure } from "./networkFailure";
+import { withPlainProgrammeNames } from "./programmeName";
 import type {
   InstitutionSummary,
   ProgrammeDemandRow,
@@ -27,6 +29,9 @@ import type {
   RoleDemandRow,
   PeerInstitutionRow,
   PeerProgrammeComparison,
+  ClaimedOrganization,
+  AcceptedInvitation,
+  ReceivedInvitations,
   Organization,
   EducatorProfile,
   AffiliationStats,
@@ -54,6 +59,13 @@ export interface VerificationProofMeta {
   reviewNote?: string | null;
 }
 
+/** Whether this account may set up another organisation; `reason` says why not. */
+export interface RegistrationAnswer {
+  allowed: boolean;
+  reason: string | null;
+  canSendDocument: boolean;
+}
+
 function toVerificationProof(raw: any): VerificationProofMeta | null {
   if (!raw) return null;
   return {
@@ -69,7 +81,8 @@ function toVerificationProof(raw: any): VerificationProofMeta | null {
   };
 }
 
-function fromApi<T>(value: T | DataState<T>): DataState<T> {
+function fromApi<T>(answer: T | DataState<T>): DataState<T> {
+  const value = withPlainProgrammeNames(answer);
   if (
     value &&
     typeof value === "object" &&
@@ -126,6 +139,32 @@ export const adminData = {
     }
   },
 
+  /**
+   * For an account without an active seat: is a claim waiting, and was proof
+   * sent for it? The server answers this read only for a seat or a claim
+   * (409 without either). "unknown" when it could not be read.
+   */
+  async getWaitingClaim(): Promise<"needs-proof" | "proof-sent" | "proof-rejected" | "none" | "unknown"> {
+    try {
+      const proof = toVerificationProof(await request<unknown>("/api/institutions/verification-proof"));
+      if (!proof) return "needs-proof";
+      return proof.status === "rejected" ? "proof-rejected" : "proof-sent";
+    } catch (error) {
+      return (error as { status?: number } | null)?.status === 409 ? "none" : "unknown";
+    }
+  },
+
+  /** Null when it could not be read: the server checks again on submit. */
+  async getMyRegistration(headers?: Record<string, string>): Promise<RegistrationAnswer | null> {
+    try {
+      const answer = await request<Partial<RegistrationAnswer> | null>("/api/institutions/me/registration", headers ? { headers } : {});
+      if (typeof answer?.allowed !== "boolean") return null;
+      return { allowed: answer.allowed, reason: answer.reason ?? null, canSendDocument: answer.canSendDocument === true };
+    } catch {
+      return null;
+    }
+  },
+
   /** Upload a proof file; the server changes status only after it is stored. */
   async uploadVerificationProof(input: {
     file: Blob;
@@ -145,9 +184,10 @@ export const adminData = {
   /** Submit / refresh a verification claim (email domain, document, CAC…). */
   async submitVerification(
     payload: Partial<EducatorProfile>,
-  ): Promise<DataState<Organization>> {
+    headers?: Record<string, string>,
+  ): Promise<DataState<ClaimedOrganization>> {
     try {
-      return fromApi(await request<Organization | DataState<Organization>>(`/api/institutions/verify`, {
+      return fromApi(await request<ClaimedOrganization | DataState<ClaimedOrganization>>(`/api/institutions/verify`, {
         method: "POST",
         body: JSON.stringify({
           ...payload,
@@ -156,14 +196,11 @@ export const adminData = {
           state: payload.organizationState,
           country: payload.organizationCountry,
         }),
+        ...(headers ? { headers } : {}),
       }));
     } catch (error) {
       const message = error instanceof Error ? error.message : "Could not create the admin workspace.";
-      return comingSoon<Organization>(
-        /failed to fetch|fetch failed|network request failed|network error|timed out|request took too long|abort/i.test(message)
-          ? "The admin service could not be reached. Check that the backend is running, then try again."
-          : message,
-      );
+      return comingSoon<ClaimedOrganization>(isNetworkFailure(error) ? CANNOT_REACH : message);
     }
   },
 
@@ -172,7 +209,7 @@ export const adminData = {
     code: string;
     organizationType?: string;
     organizationName?: string;
-  }): Promise<{ accepted: boolean; accessTier: "owner_code"; notice?: string }> {
+  }, headers?: Record<string, string>): Promise<{ accepted: boolean; accessTier: "owner_code"; notice?: string }> {
     try {
       return await request<{ accepted: boolean; accessTier: "owner_code"; notice?: string }>(
         `/api/institutions/access-code/validate`,
@@ -183,15 +220,38 @@ export const adminData = {
             organization_type: payload.organizationType,
             organization_name: payload.organizationName,
           }),
+          ...(headers ? { headers } : {}),
         },
       );
     } catch (error) {
-      const message = error instanceof Error ? error.message : "";
-      if (/failed to fetch|fetch failed|network request failed|network error|timed out|request took too long|abort/i.test(message)) {
-        throw new Error("The admin service could not be reached. Check that the backend is running, then try again.");
+      if (isNetworkFailure(error)) {
+        throw new Error(CANNOT_REACH);
       }
       throw error;
     }
+  },
+
+  /** Email a code to this account's own address. The answer never says whether it was invited. */
+  async sendInvitationCode(headers?: Record<string, string>): Promise<void> {
+    await request("/api/institutions/me/invitations/code", { method: "POST", ...(headers ? { headers } : {}) });
+  },
+
+  /** The open invitations for this account's address, once the emailed code proves it. */
+  async openMyInvitations(code: string, headers?: Record<string, string>): Promise<ReceivedInvitations> {
+    return request<ReceivedInvitations>("/api/institutions/me/invitations/open", {
+      method: "POST",
+      body: JSON.stringify({ code }),
+      ...(headers ? { headers } : {}),
+    });
+  },
+
+  /** Take the seat an invitation offers. The organisation and role come from the stored invitation. */
+  async acceptInvitation(id: string, emailProof: string, headers?: Record<string, string>): Promise<AcceptedInvitation> {
+    return request<AcceptedInvitation>(`/api/institutions/me/invitations/${encodeURIComponent(id)}/accept`, {
+      method: "POST",
+      body: JSON.stringify({ emailProof }),
+      ...(headers ? { headers } : {}),
+    });
   },
 
   /** Organisation profile + staff seats for the current admin context. */
@@ -215,9 +275,9 @@ export const adminData = {
         method: "POST",
         body: JSON.stringify(payload),
       }));
-    } catch {
+    } catch (error) {
       return comingSoon<OrganizationInvite>(
-        "Team invitations come online with the verification rollout.",
+        isNetworkFailure(error) ? CANNOT_REACH : (error as Error)?.message || "Could not create the invitation. Please try again.",
       );
     }
   },
@@ -315,8 +375,8 @@ export const adminData = {
     try {
       const query = jambProgrammeId ? `?jamb_programme_id=${encodeURIComponent(jambProgrammeId)}` : "";
       return fromApi(await request<ProgrammeSkillCoverage[] | DataState<ProgrammeSkillCoverage[]>>(`/api/institutions/me/programme-skill-coverage${query}`));
-    } catch {
-      return comingSoon<ProgrammeSkillCoverage[]>("Programme skill coverage is being populated.");
+    } catch (error) {
+      return failed<ProgrammeSkillCoverage[]>(isNetworkFailure(error) ? CANNOT_REACH : "We could not load programme skill coverage. Please try again.");
     }
   },
 
@@ -468,7 +528,7 @@ export const adminData = {
     } catch (e) {
       return {
         ok: false,
-        message: e instanceof Error ? e.message : "Could not send your feedback.",
+        message: isNetworkFailure(e) ? CANNOT_REACH : e instanceof Error ? e.message : "Could not send your feedback.",
       };
     }
   },
@@ -498,7 +558,7 @@ export const adminData = {
     } catch (e) {
       return {
         ok: false,
-        message: e instanceof Error ? e.message : "Could not send your report.",
+        message: isNetworkFailure(e) ? CANNOT_REACH : e instanceof Error ? e.message : "Could not send your report.",
       };
     }
   },

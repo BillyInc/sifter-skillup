@@ -72,7 +72,7 @@ export function ScholarshipsScreen() {
       <Text style={[styles.eyebrow, { color: colors.textRole.muted }, CompassFonts.bodyBold]}>
         OPPORTUNITIES
       </Text>
-      <Text style={[styles.title, { color: colors.textRole.primary }, CompassFonts.displayBold]}>
+      <Text accessibilityRole="header" style={[styles.title, { color: colors.textRole.primary }, CompassFonts.displayBold]}>
         Scholarships
       </Text>
       <Text style={[styles.subtitle, { color: colors.textRole.secondary }, CompassFonts.body]}>
@@ -82,6 +82,8 @@ export function ScholarshipsScreen() {
       <View style={{ marginTop: Spacing.md }}>
         <DataStateView
           state={state}
+          spinnerOnPending
+          onRetry={loadScholarships}
           empty={(d) => d.length === 0}
           emptyTitle="No scholarships yet"
         >

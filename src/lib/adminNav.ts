@@ -6,23 +6,171 @@ import type { Router } from "expo-router";
 import type { OrgRole, OrganizationType } from "../types/institution";
 import { adminAudienceForOrg } from "./adminAudience";
 import { ADMIN_EXPLORE_SEGMENT } from "./exploreNav";
+import { canSeeJsStageCounts } from "./jsStageIntelligence";
 
 export type Nav = Pick<Router, "push" | "replace" | "back">;
+
+/**
+ * The visible label of every nav row. The row labels, each page's h1 and the
+ * web document title all read from here, so a page cannot drift from the row
+ * that opens it. Keyed by the page, not the audience: one destination, one name.
+ */
+export const ADMIN_NAV_LABELS = {
+  home: "Home",
+  students: "Students",
+  jambAccounts: "JAMB accounts",
+  sessions: "Student sessions",
+  organisationReviews: "Organisation reviews",
+  referrals: "Referrals",
+  programmeSkillCoverage: "Programme skill coverage",
+  domainReachAudit: "Domain reach audit",
+  marketIntelligence: "Market intelligence",
+  peerBenchmarks: "Peer benchmarks",
+  learnerInterest: "Learner interest",
+  knowledgeLibrary: "Knowledge library",
+  profileTeam: "Profile + team",
+  classSubjects: "Class subjects",
+  verification: "Verification",
+  feedback: "Feedback",
+  accountSettings: "Account settings",
+} as const;
 
 export interface AdminNavItem {
   key: string;
   label: string;
   icon: string;
   go: (nav: Nav) => void;
-  /** Matches the trailing path segment to mark the row active. */
+  /** Matches a path segment to mark the row active. */
   match: string;
+  /**
+   * Query parameters that must be present for this row to be the current one.
+   * Two rows can share a path segment (JAMB accounts and Students are both
+   * /students); the parameters decide which one a location belongs to.
+   */
+  matchParams?: Readonly<Record<string, string>>;
+  /**
+   * Other path segments that belong to the same destination (a child route
+   * whose own segment is not `match`). Only used by activeAdminNavKey.
+   */
+  aliases?: readonly string[];
   /** Privacy-locked (consent-gated) — rendered with a lock glyph. */
   locked?: boolean;
 }
 
+/**
+ * The five groups of the admin navigation, in display order. The names follow
+ * the career-intelligence admin blueprint (Home / Manage / Intelligence /
+ * Explore / Settings). A group with no visible item for the audience is not
+ * returned at all, so no empty heading is ever rendered.
+ */
+export type AdminNavGroupKey =
+  | "home"
+  | "manage"
+  | "intelligence"
+  | "explore"
+  | "settings";
+
 export interface AdminNavGroup {
+  key: AdminNavGroupKey;
   title: string;
   items: AdminNavItem[];
+}
+
+export const ADMIN_NAV_GROUP_TITLES: Record<AdminNavGroupKey, string> = {
+  home: "Home",
+  manage: "Manage",
+  intelligence: "Intelligence",
+  explore: "Explore",
+  settings: "Settings",
+};
+
+/**
+ * Which group each nav item lives in, and its position inside that group.
+ * Group membership and order are decided here and nowhere else; WHETHER an item
+ * is visible to an audience is decided by getAdminNavGroups, unchanged.
+ */
+const ADMIN_NAV_PLACEMENT: Record<string, { group: AdminNavGroupKey; order: number }> = {
+  dashboard: { group: "home", order: 0 },
+  guidance: { group: "home", order: 0 },
+  // Manage: people and institutional operations.
+  students: { group: "manage", order: 0 },
+  session: { group: "manage", order: 1 },
+  "jamb-accounts": { group: "manage", order: 2 },
+  affiliation: { group: "manage", order: 3 },
+  "organisation-reviews": { group: "manage", order: 4 },
+  // Intelligence: programme, market, comparison, then institution analytics.
+  "skills-gap": { group: "intelligence", order: 0 },
+  "domain-reach": { group: "intelligence", order: 1 },
+  "market-intelligence": { group: "intelligence", order: 2 },
+  peers: { group: "intelligence", order: 3 },
+  "learning-interest": { group: "intelligence", order: 4 },
+  explore: { group: "explore", order: 0 },
+  // Settings: workspace profile and team, class subjects (set up about once a
+  // year), verification, feedback, own account.
+  profile: { group: "settings", order: 0 },
+  "class-subjects": { group: "settings", order: 1 },
+  verify: { group: "settings", order: 2 },
+  feedback: { group: "settings", order: 3 },
+  "account-settings": { group: "settings", order: 4 },
+};
+
+const GROUP_ORDER: AdminNavGroupKey[] = ["home", "manage", "intelligence", "explore", "settings"];
+
+/**
+ * Routes under app/(admin) that have no nav item of their own. They are
+ * reached from inside another page (a child step or a hand-off), never from
+ * the sidebar. Listed so a new route cannot silently be left unreachable: the
+ * nav model test fails for any route that is neither in the nav nor here.
+ */
+export const ADMIN_ROUTES_OUTSIDE_NAV: Readonly<Record<string, string>> = {
+  // students/[userId]/guidance is a child of the Students row (segment match),
+  // and workspace-explore/* are children of the Knowledge library row.
+  "guidance-start": "Opened from the guidance workspace to start a guidance session.",
+  "expert-dossier": "Opened from a mapping the adviser flags; a child of the page that raised it.",
+};
+
+/**
+ * The nav row to mark current for a path, or null when the page is not one of
+ * the rows (a child step such as expert-dossier). Earlier path segments win, so
+ * /students/<id>/guidance marks Students, not the guidance Home row. Bare
+ * /admin marks Home.
+ */
+export function activeAdminNavKey(
+  groups: readonly AdminNavGroup[],
+  pathname: string | null | undefined,
+  query?: Readonly<Record<string, string | undefined>> | null,
+): string | null {
+  const items = groups.flatMap((group) => group.items);
+  const segments = (pathname ?? "").split("/").filter(Boolean);
+  // Bare /admin renders the audience's home page (the web router serves the
+  // dashboard there), so it marks the Home row when the audience has one.
+  if (segments.length === 1 && segments[0] === "admin") {
+    const home = groups.find((group) => group.key === "home")?.items[0];
+    return home ? home.key : null;
+  }
+  for (const segment of segments) {
+    const hits = items.filter(
+      (item) => item.match === segment || item.aliases?.includes(segment),
+    );
+    if (hits.length === 0) continue;
+    // Exactly one row per location. Rows sharing a segment are told apart by
+    // their required query parameters: the row whose parameters all match wins
+    // (most specific first), then a row that requires none, then the first.
+    const satisfied = (item: AdminNavItem) =>
+      Object.entries(item.matchParams ?? {}).every(
+        ([key, value]) => query?.[key] === value,
+      );
+    const specific = hits
+      .filter((item) => item.matchParams && satisfied(item))
+      .sort(
+        (a, b) =>
+          Object.keys(b.matchParams ?? {}).length -
+          Object.keys(a.matchParams ?? {}).length,
+      )[0];
+    const plain = hits.find((item) => !item.matchParams);
+    return (specific ?? plain ?? hits[0]).key;
+  }
+  return null;
 }
 
 export interface AdminNavContext {
@@ -111,11 +259,21 @@ export const adminNav = {
   affiliation(router: Nav) {
     router.push("/(admin)/affiliation" as never);
   },
+  classSubjects(router: Nav) {
+    router.push("/(admin)/class-subjects" as never);
+  },
   verify(router: Nav) {
     router.push("/(admin)/verify" as never);
   },
+  organisationReviews(router: Nav) {
+    router.push("/(admin)/organisation-reviews" as never);
+  },
   feedback(router: Nav) {
     router.push("/(admin)/feedback" as never);
+  },
+  /** The person's own account: security, name, password, sign out. Shared with the student app. */
+  accountSettings(router: Nav) {
+    router.push("/(tabs)/settings" as never);
   },
   expertDossier(router: Nav) {
     router.push("/(admin)/expert-dossier" as never);
@@ -152,39 +310,45 @@ function audienceFor(ctx?: AdminNavContext | null): AdminAudience {
  * segment of /(admin)/dashboard — so the row could not highlight on its own
  * page. It matches the real leaf now.
  */
-function dashboardItem(
-  label: string,
-  audience: AdminAudience,
-): AdminNavItem {
+function dashboardItem(audience: AdminAudience): AdminNavItem {
   const university = audience === "university";
   return {
     key: university ? "dashboard" : "guidance",
-    label,
-    icon: "📊",
+    // The audience's landing page (adminHomeForProfile). Its h1 and document
+    // title use this same label (ADMIN_NAV_LABELS.home), so the row and the page
+    // cannot be named differently.
+    label: ADMIN_NAV_LABELS.home,
+    icon: "🏫",
     match: university ? "dashboard" : "guidance",
+    // Start guidance is the guidance workspace's own setup step.
+    aliases: university ? [] : ["guidance-start"],
     go: (n) =>
       university ? adminNav.dashboard(n) : adminNav.guidanceDashboard(n),
   };
 }
 
 /**
- * §5.4 Explore. First in the list for advisory audiences because it is their
- * landing page and their main working surface — see adminHomeForProfile.
+ * §5.4 Explore, shown as "Knowledge library" in the Explore group. It is the
+ * national catalogue advisory audiences open from Home; it is not their landing
+ * page (see adminHomeForProfile).
  */
 const EXPLORE_ITEM: AdminNavItem = {
   key: "explore",
-  label: "Explore",
+  label: ADMIN_NAV_LABELS.knowledgeLibrary,
   icon: "🔎",
-  // The URL segment, which is deliberately NOT "explore" — see
-  // ADMIN_EXPLORE_BASE. Matching on "explore" here would also light this row up
-  // on the student stack, whose segment really is "explore".
+  // The native URL segment, deliberately NOT "explore" — see
+  // ADMIN_EXPLORE_BASE.
   match: ADMIN_EXPLORE_SEGMENT,
+  // The web shell also serves the same catalogue at /admin/explore. Safe to
+  // alias here: activeAdminNavKey only runs inside the admin shell, so the
+  // student stack's own "explore" segment never reaches it.
+  aliases: ["explore"],
   go: (n) => adminNav.explore(n),
 };
 
 const PROFILE_ITEM: AdminNavItem = {
   key: "profile",
-  label: "Profile + team",
+  label: ADMIN_NAV_LABELS.profileTeam,
   icon: "◎",
   match: "workspace-profile",
   go: (n) => adminNav.profile(n),
@@ -196,99 +360,114 @@ const PROFILE_ITEM: AdminNavItem = {
 // server-side to the caller's own institution.
 const AFFILIATION_ITEM: AdminNavItem = {
   key: "affiliation",
-  label: "Referrals",
+  label: ADMIN_NAV_LABELS.referrals,
   icon: "🔗",
   match: "affiliation",
   go: (n) => adminNav.affiliation(n),
 };
 
+/** Secondary schools only, for a seat that manages students (the server's own rule). */
+const CLASS_SUBJECTS_ITEM: AdminNavItem = {
+  key: "class-subjects",
+  label: ADMIN_NAV_LABELS.classSubjects,
+  icon: "📚",
+  match: "class-subjects",
+  go: (n) => adminNav.classSubjects(n),
+};
+
 const VERIFICATION_ITEM: AdminNavItem = {
   key: "verify",
-  label: "Verification",
+  label: ADMIN_NAV_LABELS.verification,
   icon: "✅",
   match: "verify",
   go: (n) => adminNav.verify(n),
 };
 
+/** Sifter's own staff, whatever seat they hold. */
+const ORGANISATION_REVIEWS_ITEM: AdminNavItem = {
+  key: "organisation-reviews",
+  label: ADMIN_NAV_LABELS.organisationReviews,
+  icon: "📁",
+  match: "organisation-reviews",
+  go: (n) => adminNav.organisationReviews(n),
+};
+
+// Two-step security lives here, so every role needs a way in.
+const ACCOUNT_SETTINGS_ITEM: AdminNavItem = {
+  key: "account-settings",
+  label: ADMIN_NAV_LABELS.accountSettings,
+  icon: "⚙️",
+  match: "settings",
+  go: (n) => adminNav.accountSettings(n),
+};
+
+/** The seats that open Learner interest, as on the server. */
+export const LEARNER_INTEREST_ROLES: readonly string[] = ["owner", "admin", "institution_admin", "dean", "hod", "counsellor"];
+
+/**
+ * The admin navigation for an audience, grouped Home / Manage / Intelligence /
+ * Explore / Settings.
+ *
+ * Visibility: which rows an audience may see is derived from the organisation
+ * type and role exactly as before this regrouping, and it is a UI convenience
+ * only, not an access control: the route gate and the server
+ * decide who may open a page and read its data. Placement (group and order) is
+ * a separate, static table, ADMIN_NAV_PLACEMENT.
+ *
+ * Universities have no student rows (the Students route is not offered to
+ * them, as before). Advisory audiences have no university-only rows.
+ */
 export function getAdminNavGroups(
   ctx?: AdminNavContext | null,
 ): AdminNavGroup[] {
   const audience = audienceFor(ctx);
-  // "Cohort", not "Cohort dashboard": for an advisory organisation this row is
-  // not the home page and does not summarise the other views. It is one view —
-  // student aggregates — and naming it a dashboard is what made it read as a
-  // duplicate of Explore.
-  const dashboardLabel =
-    audience === "university" ? "Programme dashboard" : "Cohort";
-  const setupTitle =
-    ctx?.role === "data_viewer"
-      ? "Read-only workspace"
-      : ctx?.role && !["owner", "admin", "institution_admin"].includes(ctx.role)
-        ? `${ctx.role.replace(/_/g, " ")} workspace`
-        : audience === "university"
-      ? "Institution workspace"
-      : audience === "provider"
-        ? "Provider workspace"
-        : "School workspace";
-  const learnerItems: AdminNavItem[] | AdminNavItem | null =
+  const learnerItems: AdminNavItem[] =
     audience === "provider"
       ? [{
           key: "session",
-          label: "Student sessions",
+          label: ADMIN_NAV_LABELS.sessions,
           icon: "🎯",
           match: "session",
           go: (n) => adminNav.session(n),
         }, {
           key: "jamb-accounts",
-          label: "JAMB accounts",
+          label: ADMIN_NAV_LABELS.jambAccounts,
           icon: "USER",
           match: "students",
+          matchParams: { mode: "jamb" },
           go: (n) => adminNav.jambAccounts(n),
         }]
-      : audience === "school" ? {
-           key: "students",
-           label: "Students",
-          icon: "👥",
-          match: "students",
-          go: (n) => adminNav.students(n),
-        } : null;
+      : audience === "school"
+        ? [{
+            key: "students",
+            label: ADMIN_NAV_LABELS.students,
+            icon: "👥",
+            match: "students",
+            go: (n) => adminNav.students(n),
+          }]
+        : [];
 
-  // §5.0 sidebar, in the spec's order for universities:
-  //   General Dashboard · Domain Reach Audit · Market Intelligence ·
-  //   Skills Gap · Explore · Students · Feedback
-  //   —— Workspace: Profile + team · Affiliation · Verification
-  //
-  // Advisory audiences work from Guidance; Explore is an intentional catalogue
-  // tool opened from that workspace.
-  //
-  // Replaces the v1 grouping (Domain lens / Role value / Trends / Peer
-  // benchmarks). Three of those were separate screens rendering one column of
-  // the same two endpoints; §5.2 merges all five into Market Intelligence.
-  // Advisory audiences lead with Explore (their landing and their working
-  // surface); the cohort view follows. Universities lead with the dashboard.
-  const intelligenceItems: AdminNavItem[] =
-    audience === "university"
-      ? [dashboardItem(dashboardLabel, audience)]
-      : [dashboardItem("Guidance", audience), EXPLORE_ITEM];
+  const items: AdminNavItem[] = [dashboardItem(audience)];
+  if (audience !== "university") items.push(EXPLORE_ITEM);
 
   // Domain Reach Audit is UNIVERSITIES ONLY (§5.1: "University administrators
   // only, institution_type = 'university'"). It is CCMAS curriculum-portfolio
   // planning — meaningless for a secondary school or tutorial centre.
   if (audience === "university") {
-    intelligenceItems.push({
+    items.push({
       key: "domain-reach",
-      label: "Domain reach audit",
+      label: ADMIN_NAV_LABELS.domainReachAudit,
       icon: "🧭",
       match: "domain-reach",
       go: (n) => adminNav.domainReach(n),
     });
   }
 
-  intelligenceItems.push(
-    ...(ctx?.isInternalStaff || (ctx?.role && ["owner", "admin", "institution_admin", "dean", "hod", "counsellor"].includes(ctx.role))
+  items.push(
+    ...(ctx?.isInternalStaff || (ctx?.role && LEARNER_INTEREST_ROLES.includes(ctx.role))
       ? [{
           key: "learning-interest",
-          label: "Learner interest",
+          label: ADMIN_NAV_LABELS.learnerInterest,
           icon: "◉",
           match: "analytics",
           go: (n: Nav) => adminNav.learningInterest(n),
@@ -296,10 +475,8 @@ export function getAdminNavGroups(
       : []),
     {
       key: "market-intelligence",
-      label:
-        audience === "university"
-          ? "Market intelligence"
-          : "Guidance intelligence",
+      // The page is titled "Market Intelligence" for every audience.
+      label: ADMIN_NAV_LABELS.marketIntelligence,
       icon: "📊",
       match: "market-intelligence",
       go: (n) => adminNav.marketIntelligence(n),
@@ -307,21 +484,19 @@ export function getAdminNavGroups(
     ...(audience === "university"
       ? [{
           key: "skills-gap",
-          label: "Programme skill coverage",
+          label: ADMIN_NAV_LABELS.programmeSkillCoverage,
           icon: "🧩",
           match: "skills-gap",
           go: (n: Nav) => adminNav.skillsGap(n),
         }]
       : []),
-    // Universities meet Explore here, in the middle of the intelligence group;
-    // advisory audiences already have it pinned at the top.
     ...(audience === "university" ? [EXPLORE_ITEM] : []),
-    ...(learnerItems ? (Array.isArray(learnerItems) ? learnerItems : [learnerItems]) : []),
+    ...learnerItems,
     {
       // §5.6/§6A.1 — SUBMIT only. This is not an inbox: feedback is outbound to
       // the Sifter team and no admin can read anyone else's.
       key: "feedback",
-      label: "Feedback",
+      label: ADMIN_NAV_LABELS.feedback,
       icon: "✉️",
       match: "feedback",
       go: (n) => adminNav.feedback(n),
@@ -331,9 +506,9 @@ export function getAdminNavGroups(
   // Peer benchmarking stays university-only (§0.6): schools must not see other
   // institutions' comparative data.
   if (audience === "university") {
-    intelligenceItems.push({
+    items.push({
       key: "peers",
-      label: "Peer benchmarks",
+      label: ADMIN_NAV_LABELS.peerBenchmarks,
       icon: "🏛️",
       match: "peers",
       go: (n) => adminNav.peers(n),
@@ -342,23 +517,29 @@ export function getAdminNavGroups(
 
   const role = ctx?.role;
   const managementRole = !role || ["owner", "admin", "institution_admin", "dean"].includes(role);
-  const guidanceRole = !role || ["owner", "admin", "institution_admin", "dean", "hod", "counsellor", "course_advisor", "admissions_officer", "provisioning_manager"].includes(role);
-  const learnerRole = !role || ["owner", "admin", "institution_admin", "dean", "hod", "counsellor", "provisioning_manager"].includes(role);
+  const guidanceRole = !role || ["owner", "admin", "institution_admin", "dean", "hod", "counsellor", "course_advisor", "admissions_officer", "provisioning_manager", "educator"].includes(role);
+  const learnerRole = !role || ["owner", "admin", "institution_admin", "dean", "hod", "counsellor", "provisioning_manager", "educator"].includes(role);
   const scopedIntelligence = guidanceRole
-    ? intelligenceItems.filter((item) => learnerRole || !["students", "session", "jamb-accounts"].includes(item.key))
-    : intelligenceItems.filter((item) => ["dashboard", "market-intelligence", "domain-reach", "skills-gap", "explore", "peers"].includes(item.key));
+    ? items.filter((item) => learnerRole || !["students", "session", "jamb-accounts"].includes(item.key))
+    : items.filter((item) => ["guidance", "dashboard", "market-intelligence", "domain-reach", "skills-gap", "explore", "peers"].includes(item.key));
   const setupItems = managementRole
     ? [PROFILE_ITEM, AFFILIATION_ITEM, VERIFICATION_ITEM]
     : [PROFILE_ITEM, AFFILIATION_ITEM];
+  // Never guessed: an unknown type or role has no such row.
+  if (audience === "school" && canSeeJsStageCounts(ctx)) setupItems.push(CLASS_SUBJECTS_ITEM);
 
-  return [
-    {
-      title: audience === "university" ? "Intelligence" : "Guidance",
-      items: scopedIntelligence,
-    },
-    {
-      title: setupTitle,
-      items: setupItems,
-    },
-  ];
+  if (ctx?.isInternalStaff === true) setupItems.push(ORGANISATION_REVIEWS_ITEM);
+
+  const visible = [...scopedIntelligence, ...setupItems, ACCOUNT_SETTINGS_ITEM];
+  return GROUP_ORDER.flatMap((groupKey) => {
+    const groupItems = visible
+      .filter((item) => ADMIN_NAV_PLACEMENT[item.key]?.group === groupKey)
+      .sort(
+        (a, b) =>
+          ADMIN_NAV_PLACEMENT[a.key].order - ADMIN_NAV_PLACEMENT[b.key].order,
+      );
+    return groupItems.length
+      ? [{ key: groupKey, title: ADMIN_NAV_GROUP_TITLES[groupKey], items: groupItems }]
+      : [];
+  });
 }

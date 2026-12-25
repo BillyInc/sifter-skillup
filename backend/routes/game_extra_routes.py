@@ -17,6 +17,7 @@ from auth import Auth
 from database import db
 from logger import log
 from models import ResponseModel
+from services.points import payable, points_change
 
 # ── /api/game/last-position (matches what api.ts actually calls) ──
 game_extra_router = APIRouter(prefix="/api/game", tags=["game-extra"])
@@ -171,14 +172,15 @@ async def navigator_lab_complete(
 
     # XP scale: junior labs = 200, intermediate = 300, senior = 500, final boss = 1000
     xp_map = {1:200,2:200,3:200,4:200,5:200, 6:300,7:300,8:300,9:300, 10:500,11:1000}
-    xp = xp_map.get(lab_number, 200)
+    xp = payable(xp_map.get(lab_number, 200))
 
     fresh = db.get_service_client().table("users").select("points").eq("id", user_id).single().execute().data
-    new_pts = (fresh["points"] if fresh else current_user["points"]) + xp
+    balance = (fresh["points"] if fresh else current_user["points"])
+    new_pts = balance + xp
 
     db.get_service_client().table("users").update({
         "completed_levels": completed,
-        "points": new_pts,
+        **points_change(balance, xp),
     }).eq("id", user_id).execute()
 
     # Record XP event
@@ -233,14 +235,15 @@ async def cairo_lab_complete(
     xp_map = {1: 250, 2: 300, 3: 350, 4: 400, 5: 450,
                6: 500, 7: 550, 8: 600, 9: 650, 10: 700,
                11: 750, 12: 800}
-    xp = xp_map.get(lab_number, 300)
+    xp = payable(xp_map.get(lab_number, 300))
 
     fresh   = db.get_service_client().table("users").select("points").eq("id", user_id).single().execute().data
-    new_pts = (fresh["points"] if fresh else current_user["points"]) + xp
+    balance = (fresh["points"] if fresh else current_user["points"])
+    new_pts = balance + xp
 
     db.get_service_client().table("users").update({
         "completed_levels": completed,
-        "points": new_pts,
+        **points_change(balance, xp),
     }).eq("id", user_id).execute()
 
     try:
@@ -296,14 +299,15 @@ async def ecosystem_lab_complete(
 
     xp_map = {1: 200, 2: 250, 3: 280, 4: 300, 5: 320,
                6: 350, 7: 380, 8: 400, 9: 500}
-    xp = xp_map.get(lab_number, 250)
+    xp = payable(xp_map.get(lab_number, 250))
 
     fresh   = db.get_service_client().table("users").select("points").eq("id", user_id).single().execute().data
-    new_pts = (fresh["points"] if fresh else current_user["points"]) + xp
+    balance = (fresh["points"] if fresh else current_user["points"])
+    new_pts = balance + xp
 
     db.get_service_client().table("users").update({
         "completed_levels": completed,
-        "points": new_pts,
+        **points_change(balance, xp),
     }).eq("id", user_id).execute()
 
     try:

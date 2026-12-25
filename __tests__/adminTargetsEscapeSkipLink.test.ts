@@ -18,12 +18,12 @@ describe("admin keyboard and touch-target wiring", () => {
       expect(source).toMatch(/<a className="skip-link" href="#main-content"/);
       expect(source).toContain('id="main-content" tabIndex={-1}');
       // SPA routers must not navigate on the hash: the handler focuses the target itself.
-      expect(source).toMatch(/event\.preventDefault\(\); const target = document\.getElementById\("main-content"\)/);
+      expect(source).toMatch(file.includes("AdminShell") ? /event\.preventDefault\(\); mainRef\.current\?\.focus\(\)/ : /event\.preventDefault\(\); const target = document\.getElementById\("main-content"\)/);
     }
     const reference = read("src/components/shell/ReferenceShell.tsx");
     expect(reference).toContain("<SkipToContent />");
     expect(reference).toContain("nativeID={MAIN_CONTENT_ID}");
-    const css = read("web/src/styles.css");
+    const css = read("src/styles/shared-web.css");
     expect(css).toMatch(/\.skip-link \{[^}]*transform: translateY\(-200%\)/);
     expect(css).toMatch(/\.skip-link:focus[^{]*\{ transform: translateY\(0\)/);
   });
@@ -39,7 +39,8 @@ describe("admin keyboard and touch-target wiring", () => {
     expect(css).toMatch(/\.global-search input \{ min-height: 44px; \}/);
     expect(css).toMatch(/\.global-search-close \{ min-height: 36px;/);
     expect(css).toMatch(/\.platform-sidebar-account \.text-button \{ min-height: 36px;/);
-    expect(css).toMatch(/@media \(max-width: 900px\) \{\s*\.global-search-close[^}]*\.web-admin-account button[^}]*min-height: 44px/);
+    expect(css).toMatch(/@media \(max-width: 900px\) \{\s*\.global-search-close[^}]*min-height: 44px/);
+    expect(read("src/styles/shared-web.css")).toMatch(/@media \(max-width: 900px\) \{\s*\.web-admin-account button[^}]*\.web-admin-close[^}]*min-height: 44px/);
     for (const file of ["src/screens/admin/GeneralDashboardScreen.tsx", "src/screens/admin/SchoolGuidanceDashboardScreen.tsx"]) {
       expect(read(file)).toMatch(/link: \{ alignSelf: "flex-start", minHeight: 44, justifyContent: "center"/);
     }

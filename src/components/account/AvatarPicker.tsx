@@ -6,8 +6,11 @@
  */
 import React, { useEffect, useState } from 'react';
 import { Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { a11yState, SpacePressable } from '@/components/onboarding/a11y';
 import { CompassFonts, FontSize, Radius, Spacing, useTheme } from '@/theme';
+import { TEXT_MIN } from '@/theme/touchTarget';
 import { API } from '@/lib/api';
+import { whileChanging } from '@/lib/careerCache';
 import { AVATAR_PRESETS, avatarUrlForPreset, getAvatarPreset, isUploadedAvatar } from '@/lib/avatarPresets';
 import { AVATAR_GUIDANCE, AVATAR_PRIVACY_NOTE, pickAvatarPhoto, type PickedPhoto } from '@/lib/avatarUpload';
 import Avatar, { type AvatarUser } from './Avatar';
@@ -46,7 +49,7 @@ export default function AvatarPicker({
     setBusyId('photo');
     setError(null);
     try {
-      await API.uploadAvatar(pending.blob, pending.name);
+      await whileChanging("profile", () => API.uploadAvatar(pending.blob, pending.name));
       setPending(null);
       await onSaved();
     } catch (e) {
@@ -62,7 +65,7 @@ export default function AvatarPicker({
     setBusyId('remove');
     setError(null);
     try {
-      await API.removeAvatar();
+      await whileChanging("profile", () => API.removeAvatar());
       await onSaved();
     } catch {
       setError('Could not remove your photo. Try again.');
@@ -76,7 +79,7 @@ export default function AvatarPicker({
     setBusyId(id ?? 'default');
     setError(null);
     try {
-      await API.updateMe({ avatar_url: id ? avatarUrlForPreset(id) : null });
+      await whileChanging("profile", () => API.updateMe({ avatar_url: id ? avatarUrlForPreset(id) : null }));
       await onSaved();
     } catch {
       setError('Could not save your avatar. Check your connection and try again.');
@@ -88,18 +91,18 @@ export default function AvatarPicker({
   const cell = (id: string | null, label: string) => {
     const active = selected === id;
     return (
-      <TouchableOpacity
+      <SpacePressable
         key={id ?? 'default'}
         accessibilityRole="radio"
         accessibilityLabel={label}
-        accessibilityState={{ checked: active, selected: active, disabled: busyId !== null }}
+        {...a11yState({ checked: active, disabled: busyId !== null })}
         disabled={busyId !== null}
         onPress={() => { void choose(id); }}
         style={[styles.cell, { borderColor: active ? colors.accentRole.action : colors.borderRole.subtle, borderWidth: active ? 2 : 1, opacity: busyId !== null && busyId !== (id ?? 'default') ? 0.6 : 1 }]}
       >
         <Avatar user={user} presetId={id} size={40} />
         <Text style={[styles.cellLabel, { color: colors.textRole.secondary }]} numberOfLines={1}>{label}</Text>
-      </TouchableOpacity>
+      </SpacePressable>
     );
   };
 
@@ -148,18 +151,18 @@ export default function AvatarPicker({
 
 const styles = StyleSheet.create({
   wrap: { gap: Spacing.sm },
-  help: { fontSize: FontSize.xs, lineHeight: 17 },
+  help: { fontSize: TEXT_MIN, lineHeight: 17 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.sm },
   cell: { width: 88, minHeight: 44, borderRadius: Radius.md, alignItems: 'center', paddingVertical: Spacing.sm, paddingHorizontal: 4, gap: 4 },
-  cellLabel: { fontSize: FontSize.xs, ...CompassFonts.bodyMedium },
-  error: { fontSize: FontSize.xs },
+  cellLabel: { fontSize: TEXT_MIN, ...CompassFonts.bodyMedium },
+  error: { fontSize: TEXT_MIN },
   photoBox: { borderWidth: 1, borderRadius: Radius.md, padding: Spacing.sm, gap: Spacing.sm },
-  photoTitle: { fontSize: FontSize.sm, ...CompassFonts.bodyBold },
+  photoTitle: { fontSize: FontSize.md, ...CompassFonts.bodyBold },
   previewRow: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.sm, alignItems: 'center' },
   preview: { width: 120, height: 120, borderWidth: 1, borderRadius: Radius.md, overflow: 'hidden' },
   previewImg: { width: '100%', height: '100%' },
   photoActions: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.sm },
   btn: { minHeight: 44, borderRadius: Radius.md, paddingHorizontal: Spacing.md, alignItems: 'center', justifyContent: 'center' },
   btnGhost: { borderWidth: 1, backgroundColor: 'transparent' },
-  btnText: { fontSize: FontSize.sm, ...CompassFonts.bodyBold },
+  btnText: { fontSize: FontSize.md, ...CompassFonts.bodyBold },
 });

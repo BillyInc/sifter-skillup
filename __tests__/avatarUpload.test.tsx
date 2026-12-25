@@ -15,8 +15,11 @@ import * as ImagePicker from 'expo-image-picker';
 import { API } from '../src/lib/api';
 import { avatarFileProblem, AVATAR_MAX_BYTES } from '../src/lib/avatarUpload';
 import { isUploadedAvatar } from '../src/lib/avatarPresets';
+import { CANNOT_REACH } from '../src/lib/networkFailure';
 import Avatar from '../src/components/account/Avatar';
 import AvatarPicker from '../src/components/account/AvatarPicker';
+import NameToShowField from '../src/components/account/NameToShowField';
+import { setCareerCacheIdentity, unsentWork } from '../src/lib/careerCache';
 
 const picker = ImagePicker as unknown as Record<string, jest.Mock>;
 const api = API as unknown as Record<string, jest.Mock>;
@@ -133,4 +136,50 @@ describe('AvatarPicker photo flow', () => {
     fireEvent.press(screen.getByLabelText('Compass'));
     await waitFor(() => expect(api.updateMe).toHaveBeenCalledWith({ avatar_url: 'preset:icon-compass' }));
   });
+});
+
+describe('the question before a sign-out names it until the answer', () => {
+  beforeEach(async () => { await setCareerCacheIdentity('u1'); });
+  afterEach(async () => { await setCareerCacheIdentity(null); });
+  const user = { username: 'Ada', avatar_url: 'upload:u/x.webp', avatar_display_url: 'https://s' };
+
+  it.each<[string, string, () => void]>([
+    ['a new photo', 'uploadAvatar', () => fireEvent.press(screen.getByLabelText('Use this photo'))],
+    ['a removed photo', 'removeAvatar', () => fireEvent.press(screen.getByLabelText('Remove photo'))],
+    ['a preset', 'updateMe', () => fireEvent.press(screen.getByLabelText('Compass'))],
+    ['a name', 'updateMe', () => {
+      fireEvent.press(screen.getByLabelText(/Edit|Change/));
+      fireEvent.changeText(screen.getByLabelText('Name to show'), 'Ada Obi');
+      fireEvent.press(screen.getByLabelText('Save name'));
+    }],
+  ])('%s', async (name, call, press) => {
+    picker.requestMediaLibraryPermissionsAsync.mockResolvedValue({ granted: true });
+    picker.launchImageLibraryAsync.mockResolvedValue({ canceled: false, assets: [{ uri: 'file:///p.jpg', mimeType: 'image/jpeg', fileName: 'p.jpg', fileSize: 1000 }] });
+    global.fetch = jest.fn().mockResolvedValue({ blob: async () => ({ type: 'image/jpeg', size: 1000 }) }) as unknown as typeof fetch;
+    let answer!: (value: object) => void;
+    api[call].mockReset().mockReturnValue(new Promise((resolve) => { answer = resolve; }));
+    const onSaved = jest.fn();
+    wrap(name === 'a name' ? <NameToShowField user={user} onSaved={onSaved} /> : <AvatarPicker user={user} onSaved={onSaved} />);
+    if (name === 'a new photo') {
+      fireEvent.press(screen.getByLabelText('Choose a different photo'));
+      await screen.findByLabelText('Use this photo');
+    }
+    press();
+    expect((await unsentWork())?.others).toEqual(['profile']);
+    await act(async () => answer({}));
+    await waitFor(() => expect(onSaved).toHaveBeenCalled());
+    expect(await unsentWork()).toBeNull();
+  });
+});
+
+it.each([
+  ['its own words when the connection dropped', new TypeError(CANNOT_REACH), 'Could not save your name. Check your connection and try again.'],
+  ["the server's reason", new Error('Please choose a different name.'), 'Please choose a different name.'],
+])('a name that was not saved gives %s', async (_name, cause, words) => {
+  api.updateMe.mockReset().mockRejectedValue(cause);
+  wrap(<NameToShowField user={{ username: 'ada', display_name: 'Ada' }} onSaved={jest.fn()} />);
+  fireEvent.press(screen.getByLabelText('Change name to show'));
+  fireEvent.changeText(screen.getByLabelText('Name to show'), 'Ada Obi');
+  fireEvent.press(screen.getByLabelText('Save name'));
+  expect(await screen.findByText(words)).toBeTruthy();
 });

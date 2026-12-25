@@ -63,7 +63,7 @@ export function OrganisationProfileScreen({
     <DetailScaffold
       eyebrow="EMPLOYER"
       title={state.data?.name ?? "Organisation"}
-      save={{ entityType: "organisation", entityId: organisationId }}
+      save={{ entityType: "organisation", entityId: organisationId, label: state.data?.name }}
       pdf
       state={state}
       onRetry={loadOrganisation}
@@ -148,11 +148,11 @@ function OrganisationOpportunities({
   resp: ReturnType<typeof useResponsive>;
 }) {
   const [state, setState] = useState<DataState<Opportunity[]>>(() =>
-    pending<Opportunity[]>("Loading verified Opportunities..."),
+    pending<Opportunity[]>("Loading opportunities…"),
   );
 
   const loadOpportunities = useCallback(() => {
-    setState(pending<Opportunity[]>("Loading verified Opportunities..."));
+    setState(pending<Opportunity[]>("Loading opportunities…"));
     let active = true;
     void (async () => {
       const result = await careerData.getOpportunities({});

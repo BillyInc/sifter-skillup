@@ -5,6 +5,7 @@ import {
   d078CombinationLabel,
   d078GraphDataForTests,
   isD078SelectableAlternativeEdge,
+  orderD078ItemsByReviewedSequence,
   orderD078RequirementLanesBySequence,
   projectD078Route,
   selectableD078ItemIds,
@@ -35,11 +36,129 @@ const IPA = "domain-item:d078-interpretative-phenomenological-analysis";
 const NLP = "domain-item:d078-nlp-and-text-mining";
 const SUPERVISED_ML = "domain-item:d078-supervised-machine-learning";
 const EXPLORATORY = "combo:exploratory-sequential";
+const AREA_ITEM_EVIDENCE_ROLES: Record<string, string[]> = {
+  reviewed_area_task_item_synthesis: ["area_task_evidence", "area_item_evidence"],
+  reviewed_internal_task_learning_concept_to_existing_canonical_item: ["area_item_evidence"],
+  official_casevo_project_and_paper_plus_existing_abm_area_route: ["tool_capability_evidence", "area_task_route_context"],
+  reviewed_peer_method_paper_and_project_learning_material: ["area_item_evidence", "task_specific_learning_resource"],
+  reviewed_canonical_domain_tool_area_context: ["domain_item_evidence", "area_task_evidence"],
+};
+
+function hasReviewedTaskAreaItemEvidence(edge: ReturnType<typeof d078GraphDataForTests>["typed_relationship_edges"][number]) {
+  const roles = AREA_ITEM_EVIDENCE_ROLES[edge.evidenceBasis ?? ""];
+  return edge.relationship === "task_has_area_learning_item"
+    && edge.status === "resolved_ready_for_use"
+    && Boolean(roles?.length)
+    && Boolean(edge.sourceReferences?.some((ref) => roles.includes(String(ref.source_role ?? ""))
+      && Boolean(String(ref.url ?? "").trim() || String(ref.locator ?? "").trim())));
+}
 
 const sortedAreas = (ids: string[]) => [...ids].sort();
 const isToolNode = (node?: { item_type?: string; kind?: string }) =>
   ["tool", "programming_language", "python_library", "computational_environment"].includes(node?.item_type ?? "")
   || node?.kind === "area_tool_option" || node?.kind === "area_tool_application_reference";
+
+const isAreaStageNode = (id: string, node?: { display_stage?: string; kind?: string }) =>
+  node?.display_stage === "area"
+  || id.startsWith("area-item:")
+  || id.startsWith("area_enrichment_item:")
+  || id.startsWith("area_learning_item:")
+  || node?.kind === "area_tool_option"
+  || node?.kind === "area_tool_application_reference";
+
+function selectFamilyInArea(selection: typeof INITIAL_D078_SELECTION, areaId: string, familyId?: string) {
+  const area = projectD078Route(selection).visibleAreas.find((entry) => entry.areaId === areaId);
+  const targetFamilyId = familyId ?? area?.taskFamilyIds[0];
+  if (!targetFamilyId || !area?.taskFamilyIds.includes(targetFamilyId)) return selection;
+  return toggleD078TaskFamily(selectD078Area(selection, areaId), areaId, targetFamilyId);
+}
+
+function selectFamilyWithPrerequisites(
+  selection: typeof INITIAL_D078_SELECTION,
+  areaId: string,
+  familyId: string,
+  graph = d078GraphDataForTests(),
+) {
+  const requiredIds = graph.nodes_by_id[familyId]?.required_selected_domain_item_ids ?? [];
+  const prepared = {
+    ...selectD078Area(selection, areaId),
+    addedItemIds: [...new Set([...selection.addedItemIds, ...requiredIds])],
+  };
+  return toggleD078TaskFamily(prepared, areaId, familyId);
+}
+
+function reviewedFamilyAreaItemIds(graph: ReturnType<typeof d078GraphDataForTests>, areaId: string, familyIds: string[]) {
+  const families = new Set(familyIds);
+  return [...new Set(graph.typed_relationship_edges
+    .filter((edge) => hasReviewedTaskAreaItemEvidence(edge)
+      && families.has(edge.sourceId)
+      && graph.nodes_by_id[edge.targetId]?.area_id === areaId
+      && graph.nodes_by_id[edge.targetId]?.student_visible === true
+      && graph.nodes_by_id[edge.targetId]?.student_selectable !== false
+      && graph.nodes_by_id[edge.targetId]?.approval !== "unapproved")
+    .map((edge) => edge.targetId))];
+}
+
+function reviewedFamilyRoleIds(
+  graph: ReturnType<typeof d078GraphDataForTests>,
+  areaId: string,
+  familyIds: string[],
+  allowedRoleIds?: string[],
+) {
+  const families = new Set(familyIds);
+  const allowed = allowedRoleIds ? new Set(allowedRoleIds) : undefined;
+  return [...new Set(graph.typed_relationship_edges
+    .filter((edge) => edge.relationship === "area_task_family_supports_role_task"
+      && edge.status === "resolved_ready_for_use"
+      && families.has(edge.sourceId)
+      && graph.nodes_by_id[edge.sourceId]?.area_id === areaId)
+    .map((edge) => graph.nodes_by_id[edge.targetId]?.role_id)
+    .filter((roleId): roleId is string => typeof roleId === "string"
+      && (!allowed || allowed.has(roleId))) )].sort();
+}
+
+function familiesOwningAreaItem(
+  graph: ReturnType<typeof d078GraphDataForTests>,
+  areaId: string,
+  itemId: string,
+) {
+  return [...new Set(graph.typed_relationship_edges
+    .filter((edge) => hasReviewedTaskAreaItemEvidence(edge)
+      && edge.targetId === itemId
+      && graph.nodes_by_id[edge.sourceId]?.area_id === areaId)
+    .map((edge) => edge.sourceId))];
+}
+
+function familyForRole(
+  graph: ReturnType<typeof d078GraphDataForTests>,
+  areaId: string,
+  roleId: string,
+  methodId?: string,
+  roleTaskId?: string,
+) {
+  return graph.typed_relationship_edges
+    .filter((edge) => edge.relationship === "area_task_family_supports_role_task"
+      && edge.status === "resolved_ready_for_use"
+      && graph.nodes_by_id[edge.sourceId]?.area_id === areaId
+      && graph.nodes_by_id[edge.targetId]?.role_id === roleId
+      && (!roleTaskId || edge.targetId === roleTaskId))
+    .map((edge) => edge.sourceId)
+    .find((familyId) => !methodId || (
+      graph.method_area_routes.some((route) => route.method_id === methodId && route.area_id === areaId
+        && route.task_family_ids?.includes(familyId))
+      && graph.method_area_role_routes.some((route) => route.method_id === methodId && route.area_id === areaId && route.role_id === roleId)
+    ));
+}
+
+function selectAllAvailableFamilies(selection: typeof INITIAL_D078_SELECTION) {
+  let next = selection;
+  const areaIds = projectD078Route(next).visibleAreas.map((area) => area.areaId);
+  for (const areaId of areaIds) {
+    const familyIds = projectD078Route(next).visibleAreas.find((area) => area.areaId === areaId)?.taskFamilyIds ?? [];
+    for (const familyId of familyIds) next = toggleD078TaskFamily(next, areaId, familyId);
+  }
+  return next;
+}
 
 function expectRouteItemProjected(
   graph: ReturnType<typeof d078GraphDataForTests>,
@@ -51,20 +170,38 @@ function expectRouteItemProjected(
   const item = graph.nodes_by_id[itemId];
   expect(item).toBeTruthy();
   if (!item || item.student_visible !== true || item.student_selectable === false || item.approval === "unapproved") return false;
+  if (isAreaStageNode(itemId, item) && item.area_id && item.area_id !== areaId) {
+    expect(selectableD078ItemIds(projection, areaId, selection)).not.toContain(itemId);
+    return false;
+  }
   const required = item.required_selected_domain_item_ids;
   if (Array.isArray(required) && !required.every((id) => selection.addedItemIds.includes(String(id)))) return false;
 
   const selectable = selectableD078ItemIds(projection, areaId, selection);
   expect(selectable).toContain(itemId);
   if (isToolNode(item)) {
-    expect(projection.toolIdsByArea[areaId] ?? []).toContain(itemId);
-    if (item.display_stage !== "area") expect(projection.toolIds).toContain(itemId);
+    if (isAreaStageNode(itemId, item)) expect(projection.toolIdsByArea[areaId] ?? []).toContain(itemId);
+    else expect(projection.toolIds).toContain(itemId);
   } else if (itemId.startsWith("area-item:") || itemId.startsWith("area_enrichment_item:") || itemId.startsWith("area_learning_item:")) {
     expect(projection.areaItemIdsByArea[areaId] ?? []).toContain(itemId);
   } else {
     expect(projection.domainItemIds).toContain(itemId);
   }
   return true;
+}
+
+function expectAreaContributionsStayWithTheirOwningArea(
+  graph: ReturnType<typeof d078GraphDataForTests>,
+  area: ReturnType<typeof projectD078Route>["visibleAreas"][number],
+) {
+  for (const contribution of area.methodContributions) {
+    for (const itemId of [...contribution.itemIds, ...contribution.toolIds]) {
+      const item = graph.nodes_by_id[itemId];
+      if (item && isAreaStageNode(itemId, item) && item.area_id) {
+        expect(item.area_id).toBe(area.areaId);
+      }
+    }
+  }
 }
 const selectDesign = (comboId: string) => {
   const combo = d078GraphDataForTests().combination_designs.find((row) => row.id === comboId)!;
@@ -81,6 +218,22 @@ const selectDesignVariant = (comboId: string, componentMethodIds: string[]) => {
 };
 
 describe("D078 method-aware route projection", () => {
+  it("honours every reviewed prerequisite or workflow edge in the runtime item sorter", () => {
+    const graph = d078GraphDataForTests();
+    const sequenceEdges = graph.typed_relationship_edges.filter((edge) =>
+      edge.sequenceApproved === true
+      && ["conditional_prerequisite", "workflow"].includes(edge.sequencePolicy ?? ""),
+    );
+    expect(sequenceEdges.length).toBeGreaterThan(0);
+
+    for (const edge of sequenceEdges) {
+      expect(orderD078ItemsByReviewedSequence([edge.targetId, edge.sourceId])).toEqual([
+        edge.sourceId,
+        edge.targetId,
+      ]);
+    }
+  });
+
   it("orders requirement sections to preserve reviewed cross-lane area workflows", () => {
     const graph = d078GraphDataForTests();
     const examples = [
@@ -180,19 +333,21 @@ describe("D078 method-aware route projection", () => {
       && !isToolNode(graph.nodes_by_id[edge.sourceId])
       && !isToolNode(graph.nodes_by_id[edge.targetId]),
     );
-    expect(alternatives).toHaveLength(164);
-    expect(evidenceBacked).toHaveLength(164);
+    expect(alternatives).toHaveLength(graph.alternative_relationship_reconciliation?.typed_alternative_edge_count!);
+    expect(evidenceBacked).toHaveLength(graph.alternative_relationship_reconciliation?.approved_selectable_typed_edge_count!);
+    expect(graph.alternative_relationship_reconciliation?.unapproved_typed_edge_count).toBe(0);
     expect(nonToolAlternative).toBeTruthy();
     const nvivoTaguette = evidenceBacked.find((edge) =>
       edge.sourceId === "area_tool_option:d078-a04-tool-nvivo"
       && edge.targetId === "area_tool_option:d078-a04-tool-taguette",
     );
-    expect(nvivoTaguette?.explanation).toContain("Taguette focuses on highlighting and tagging text documents");
-    expect(nvivoTaguette?.explanation).toContain("NVivo provides a broader set of coding workflows");
+    expect(nvivoTaguette?.explanation).toContain("Taguette is a focused document-coding tool: it lets a learner highlight passages in text documents");
+    expect(nvivoTaguette?.explanation).toContain("NVivo is commercial qualitative-analysis software for organizing sources, coding selected passages");
     const areaScopedCanonicalTools = evidenceBacked.filter((edge) =>
       edge.relationship === "alternative_tool_option"
       && new Set([edge.sourceId, edge.targetId]).has("domain-item:d078-nvivo-tool")
-      && new Set([edge.sourceId, edge.targetId]).has("domain-item:d078-qualitative-coding-tool"),
+      && new Set([edge.sourceId, edge.targetId]).has("domain-item:d078-qualitative-coding-tool")
+      && typeof edge.areaId === "string",
     ).map((edge) => edge.areaId).sort();
     expect(areaScopedCanonicalTools).toEqual([
       "D078:social-research-evaluation",
@@ -208,11 +363,53 @@ describe("D078 method-aware route projection", () => {
     expect(roleScores).toEqual([...roleScores].sort((left, right) => right - left));
   });
 
+  it("offers Social Network Analysis as an optional extension to Network Analysis, not the reverse", () => {
+    const networkAnalysis = "domain-method:network-analysis";
+    const socialNetworkAnalysis = "domain-method:social-network-analysis";
+    const networkSelection = toggleD078Method(INITIAL_D078_SELECTION, networkAnalysis);
+    const networkProjection = projectD078Route(networkSelection);
+
+    expect(networkProjection.domainItemIds).toContain(socialNetworkAnalysis);
+    expect(selectableD078ItemIds(networkProjection).has(socialNetworkAnalysis)).toBe(true);
+    expect(toggleD078AddedItem(networkSelection, socialNetworkAnalysis).methodIds).toEqual([networkAnalysis]);
+
+    const socialNetworkSelection = toggleD078Method(INITIAL_D078_SELECTION, socialNetworkAnalysis);
+    const socialNetworkProjection = projectD078Route(socialNetworkSelection);
+    expect(socialNetworkProjection.domainItemIds).not.toContain(networkAnalysis);
+    expect(selectableD078ItemIds(socialNetworkProjection).has(networkAnalysis)).toBe(false);
+    expect(socialNetworkSelection.methodIds).toEqual([socialNetworkAnalysis]);
+  });
+
+  it("reveals economic inference learning only inside its reconciled area task family", () => {
+    const methodId = "domain-item:experiments-quasi-experiments-and-causal-inference";
+    const economicsAreaId = "D078:economics-applied-analysis";
+    const familyId = "area-task:d078-econ-construct-and-analyze-data";
+    const itemId = "area_enrichment_item:econ-c1";
+    const methodSelection = toggleD078Method(INITIAL_D078_SELECTION, methodId);
+    const methodProjection = projectD078Route(methodSelection);
+
+    expect(methodProjection.visibleAreas.find((area) => area.areaId === economicsAreaId)?.taskFamilyIds)
+      .toContain(familyId);
+    expect(selectableD078ItemIds(methodProjection, economicsAreaId, methodSelection).has(itemId)).toBe(false);
+
+    const familySelection = selectFamilyInArea(methodSelection, economicsAreaId, familyId);
+    const familyProjection = projectD078Route(familySelection);
+    expect(familyProjection.areaItemIdsByArea[economicsAreaId]).toContain(itemId);
+    expect(selectableD078ItemIds(familyProjection, economicsAreaId, familySelection).has(itemId)).toBe(true);
+    expect(familyProjection.visibleRoles.some((role) => role.areaId === economicsAreaId
+      && role.taskContexts.some((context) => context.familyId === familyId))).toBe(true);
+
+    const selectedItem = toggleD078AddedItem(familySelection, itemId);
+    expect(selectedItem.addedItemIds).toContain(itemId);
+    expect(projectD078Route(selectedItem).orphanedItemIds).not.toContain(itemId);
+  });
+
   it("offers Mesa and Casevo as area-stage choices without a duplicate domain-stage selection", () => {
     const methodSelection = toggleD078Method(INITIAL_D078_SELECTION, "domain-item:d078-agent-based-modeling");
-    const projection = projectD078Route(methodSelection);
-    const area = projection.visibleAreas.find((entry) => entry.areaId === "D078:computational-digital-social-science");
     const familyId = "area-task:d078-computational-digital-social-science-core-task-family";
+    const areaSelection = selectFamilyInArea(methodSelection, "D078:computational-digital-social-science", familyId);
+    const projection = projectD078Route(areaSelection);
+    const area = projection.visibleAreas.find((entry) => entry.areaId === "D078:computational-digital-social-science");
     const areaToolIds = new Set(projection.toolIdsByArea["D078:computational-digital-social-science"] ?? []);
 
     expect(area?.taskFamilyIds).toContain(familyId);
@@ -227,7 +424,6 @@ describe("D078 method-aware route projection", () => {
     expect(selectableD078ItemIds(projection).has("domain-item:d078-mesa-tool")).toBe(false);
     expect(selectableD078ItemIds(projection).has("domain-item:d078-casevo-tool")).toBe(false);
 
-    const areaSelection = selectD078Area(methodSelection, "D078:computational-digital-social-science");
     const selectable = selectableD078ItemIds(projectD078Route(areaSelection), areaSelection.areaId, areaSelection);
     expect(selectable.has("domain-item:d078-mesa-tool")).toBe(true);
     expect(selectable.has("domain-item:d078-casevo-tool")).toBe(true);
@@ -376,12 +572,18 @@ describe("D078 method-aware route projection", () => {
 
   it("shows economics time-series as an area-owned optional extension on economic routes", () => {
     const selection = toggleD078Method(INITIAL_D078_SELECTION, QUANTITATIVE);
-    const projection = projectD078Route(selection);
     const economics = "D078:economics-applied-analysis";
+    const baselineArea = projectD078Route(selection).visibleAreas.find((area) => area.areaId === economics);
+    const familyId = baselineArea?.taskFamilyIds.find((id) => baselineArea.areaItemIdsByTaskFamily[id]?.includes(
+      "area_enrichment_item:d078-econ-time-series-analysis-and-forecasting",
+    ));
+    expect(familyId).toBeTruthy();
+    const focusedSelection = selectFamilyInArea(selection, economics, familyId);
+    const projection = projectD078Route(focusedSelection);
     expect(projection.domainItemIds).not.toContain("area_enrichment_item:d078-econ-time-series-analysis-and-forecasting");
     expect(projection.areaItemIdsByArea[economics]).toContain("area_enrichment_item:d078-econ-time-series-analysis-and-forecasting");
     expect(projection.toolIds).toContain("domain-item:d078-eviews-tool");
-    expect(projectD078Route(selectD078Area(selection, economics)).areaItemIdsByArea[economics])
+    expect(projectD078Route(focusedSelection).areaItemIdsByArea[economics])
       .toContain("area_enrichment_item:d078-econ-time-series-analysis-and-forecasting");
   });
 
@@ -416,7 +618,9 @@ describe("D078 method-aware route projection", () => {
 
   it("offers policy foresight only through Scenario Analysis and its same-area roles", () => {
     const scenarioAnalysis = "domain-item:d078-scenario-analysis";
-    const projection = projectD078Route(toggleD078Method(INITIAL_D078_SELECTION, scenarioAnalysis));
+    const methodSelection = toggleD078Method(INITIAL_D078_SELECTION, scenarioAnalysis);
+    const familyId = "area-task:d078-politics-governance-public-policy-strategic-foresight-and-policy-scenarios";
+    const projection = projectD078Route(selectFamilyInArea(methodSelection, "D078:politics-governance-public-policy", familyId));
     const politics = projection.visibleAreas.find((area) => area.areaId === "D078:politics-governance-public-policy");
     expect(politics?.taskFamilyIds).toContain("area-task:d078-politics-governance-public-policy-strategic-foresight-and-policy-scenarios");
     expect(projection.visibleRoles.map((role) => role.roleId)).toEqual(expect.arrayContaining([
@@ -462,8 +666,40 @@ describe("D078 method-aware route projection", () => {
       for (const route of routeRows) {
         const projectedArea = projection.visibleAreas.find((area) => area.areaId === route.area_id);
         expect(projectedArea).toBeTruthy();
-        const declaredItemIds = [
+        const areaEntrySelection = selectD078Area(selection, route.area_id);
+        const areaEntryProjection = projectD078Route(areaEntrySelection);
+        const areaEntryItems = [...new Set([
           ...(route.area_item_ids ?? []),
+          ...(route.method_contributions ?? []).flatMap((contribution) => contribution.area_item_ids ?? []),
+        ])];
+        for (const itemId of areaEntryItems) {
+          const item = graph.nodes_by_id[itemId];
+          if (!item || item.student_visible !== true || item.student_selectable === false || item.approval === "unapproved") continue;
+          // An area foundation is part of the area overview (area_foundation_contract),
+          // so it is available on entering the area even when a work-focus family
+          // also links to it; family ownership gates only the other area items.
+          if ((graph.area_foundation_contract?.foundation_ids_by_area?.[route.area_id] ?? []).includes(itemId)) {
+            expect(areaEntryProjection.visibleAreas.find((area) => area.areaId === route.area_id)?.areaFoundationIds)
+              .toContain(itemId);
+            expect(selectableD078ItemIds(areaEntryProjection, route.area_id, areaEntrySelection)).toContain(itemId);
+            continue;
+          }
+          const owners = familiesOwningAreaItem(graph, route.area_id, itemId)
+            .filter((familyId) => (route.task_family_ids ?? []).includes(familyId)
+              || (route.method_contributions ?? []).some((contribution) => contribution.task_family_ids?.includes(familyId)));
+          const inheritedFamilies = new Set([
+            ...(projectedArea?.selectedDomainContextFamilyIds ?? []),
+            ...(projectedArea?.selectedAreaContextFamilyIds ?? []),
+          ]);
+          const inheritedFromUpstream = owners.some((familyId) => inheritedFamilies.has(familyId));
+          if (owners.length && !inheritedFromUpstream) {
+            expect(selectableD078ItemIds(areaEntryProjection, route.area_id, areaEntrySelection)).not.toContain(itemId);
+            continue;
+          }
+          if (isToolNode(item)) expect(areaEntryProjection.toolIdsByArea[route.area_id] ?? []).toContain(itemId);
+          else expect(areaEntryProjection.areaItemIdsByArea[route.area_id] ?? []).toContain(itemId);
+        }
+        const declaredItemIds = [
           ...(route.task_linked_domain_item_ids ?? []),
           ...(route.available_item_ids ?? []),
         ];
@@ -475,20 +711,22 @@ describe("D078 method-aware route projection", () => {
         // every survey-containing combined design.
         for (const itemId of declaredItemIds) {
           const itemNode = graph.nodes_by_id[itemId];
+          // Area-owned records belong after the learner opens the area and
+          // selects a supported work context, not in the domain method lane.
+          if (isAreaStageNode(itemId, itemNode)) continue;
           if (isToolNode(itemNode)) {
             expect(projection.toolIds).toContain(itemId);
-          } else if (itemId.startsWith("area-item:") || itemId.startsWith("area_enrichment_item:") || itemId.startsWith("area_learning_item:")) {
-            expect(projection.areaItemIdsByArea[route.area_id]).toContain(itemId);
           } else {
             expect(projection.domainItemIds).toContain(itemId);
           }
         }
-        for (const itemId of [...(route.tool_ids ?? []), ...(route.domain_tool_ids ?? [])]) expect(projection.toolIds).toContain(itemId);
-        for (const itemId of route.area_item_ids ?? []) expect(projection.areaItemIdsByArea[route.area_id]).toContain(itemId);
+        for (const itemId of [...(route.tool_ids ?? []), ...(route.domain_tool_ids ?? [])]) {
+          if (!isAreaStageNode(itemId, graph.nodes_by_id[itemId])) expect(projection.toolIds).toContain(itemId);
+        }
         const routedFamilyIds = new Set([
           ...(route.task_family_ids ?? []),
           ...(route.method_contributions ?? []).flatMap((contribution) => contribution.task_family_ids ?? []),
-        ].filter((familyId) => projectedArea?.taskFamilyIds.includes(familyId)));
+        ]);
         const acceptedAreaEvidence: Record<string, string[]> = {
           reviewed_area_task_item_synthesis: ["area_task_evidence", "area_item_evidence"],
           official_casevo_project_and_paper_plus_existing_abm_area_route: ["tool_capability_evidence", "area_task_route_context"],
@@ -511,22 +749,36 @@ describe("D078 method-aware route projection", () => {
               && Boolean(String(reference.url ?? "").trim() || String(reference.locator ?? "").trim()));
         })) {
           const target = graph.nodes_by_id[edge.targetId];
-          const required = (target.required_selected_domain_item_ids ?? []) as string[];
-          if (required.every((id: string) => selection.addedItemIds.includes(id))) {
-            expect(projection.areaItemIdsByArea[route.area_id] ?? []).toContain(edge.targetId);
+          const required = target.required_selected_domain_item_ids ?? [];
+          const familySelection = selectFamilyWithPrerequisites(
+            selectD078Area(selection, route.area_id), route.area_id, edge.sourceId, graph,
+          );
+          if (!required.every((id: string) => familySelection.addedItemIds.includes(id))) continue;
+          const familyProjection = projectD078Route(familySelection);
+          expect(familyProjection.taskFamilyIdsByArea[route.area_id] ?? []).toContain(edge.sourceId);
+          if (isToolNode(target)) {
+            expect(familyProjection.toolIdsByArea[route.area_id] ?? []).toContain(edge.targetId);
+          } else {
+            expect(familyProjection.areaItemIdsByArea[route.area_id] ?? []).toContain(edge.targetId);
           }
         }
         for (const contribution of route.method_contributions ?? []) {
           const projected = projectedArea?.methodContributions.find((item) => item.methodId === contribution.method_id);
           expect(projected).toBeTruthy();
-          expect(projected?.taskFamilyIds).toEqual(contribution.task_family_ids ?? []);
+          expect(projected?.taskFamilyIds).toEqual((contribution.task_family_ids ?? []).filter((familyId) => {
+            const family = graph.nodes_by_id[familyId];
+            return family?.student_visible === true
+              && family?.student_selectable !== false
+              && family?.approval !== "unapproved"
+              && (family.required_selected_domain_item_ids ?? []).every((id: string) => selection.addedItemIds.includes(id));
+          }));
           expect(projected?.itemIds).toEqual(expect.arrayContaining([
             ...(contribution.area_item_ids ?? []),
             ...(contribution.task_linked_domain_item_ids ?? []),
             ...(activeMethodIds.has(contribution.method_id)
               ? [...(contribution.available_item_ids ?? []), ...(contribution.domain_downstream_item_ids ?? [])]
               : []),
-          ]));
+          ].filter((itemId) => !isAreaStageNode(itemId, graph.nodes_by_id[itemId]))));
         }
         const explicitlyRoutedDomainIds = new Set([
           ...(route.task_linked_domain_item_ids ?? []),
@@ -557,15 +809,18 @@ describe("D078 method-aware route projection", () => {
     for (const methodId of graph.method_node_ids) {
       const methodSelection = toggleD078Method(INITIAL_D078_SELECTION, methodId);
       const projection = projectD078Route(methodSelection);
+      for (const area of projection.visibleAreas) expectAreaContributionsStayWithTheirOwningArea(graph, area);
       const areaRows = graph.method_area_routes.filter((row) => row.method_id === methodId);
       const roleRows = graph.method_area_role_routes.filter((row) => row.method_id === methodId);
       const expectedAreas = new Set(areaRows.map((row) => row.area_id));
       const actualAreas = new Set(projection.visibleAreas.map((area) => area.areaId));
       expect(actualAreas).toEqual(expectedAreas);
 
-      const expectedRoles = new Set(roleRows.map((row) => `${row.area_id}::${row.role_id}`));
       const actualRoles = new Set(projection.visibleRoles.map((role) => `${role.areaId}::${role.roleId}`));
-      expect(actualRoles).toEqual(expectedRoles);
+      // Method fit alone opens area choice, not every role card. Role cards
+      // appear only after an exact work-family context is selected or
+      // inherited from a selected domain item.
+      expect(actualRoles).toEqual(new Set());
       expect(projection.visibleAreas.every((area) => area.supportingMethodIds.includes(methodId))).toBe(true);
 
       for (const route of areaRows) {
@@ -584,8 +839,9 @@ describe("D078 method-aware route projection", () => {
             expect(projection.taskFamilyIdsByArea[route.area_id] ?? []).not.toContain(familyId);
           }
         }
-        const expectedAreaItems = (route.area_item_ids ?? []).filter(isAvailableForSelection);
-        expect(projection.areaItemIdsByArea[route.area_id] ?? []).toEqual(expect.arrayContaining(expectedAreaItems));
+        const expectedUnownedAreaItems = (route.area_item_ids ?? []).filter(isAvailableForSelection)
+          .filter((id) => familiesOwningAreaItem(graph, route.area_id, id).length === 0);
+        expect(projection.areaItemIdsByArea[route.area_id] ?? []).toEqual(expect.arrayContaining(expectedUnownedAreaItems));
         expect(projection.explanatoryItemIdsByArea[route.area_id] ?? []).toEqual(expect.arrayContaining(
           (route.explanatory_item_ids ?? []).filter(isAvailableForSelection),
         ));
@@ -596,6 +852,7 @@ describe("D078 method-aware route projection", () => {
         ];
         for (const id of declared) {
           if (!isAvailableForSelection(id)) continue;
+          if (familiesOwningAreaItem(graph, route.area_id, id).length) continue;
           const node = graph.nodes_by_id[id];
           if (isToolNode(node)) {
             expect(projection.toolIds).toContain(id);
@@ -607,19 +864,50 @@ describe("D078 method-aware route projection", () => {
         }
         for (const id of [...(route.tool_ids ?? []), ...(route.domain_tool_ids ?? [])]) {
           if (!isAvailableForSelection(id)) continue;
-          if (graph.nodes_by_id[id]?.display_stage === "area") {
-            expect(projection.toolIdsByArea[route.area_id] ?? []).toContain(id);
+          if (familiesOwningAreaItem(graph, route.area_id, id).length) {
+            expect(projection.toolIdsByArea[route.area_id] ?? []).not.toContain(id);
             expect(projection.toolIds).not.toContain(id);
           } else {
-            expect(projection.toolIds).toContain(id);
+            expectRouteItemProjected(graph, projection, methodSelection, route.area_id, id);
           }
         }
       }
 
-      for (const route of roleRows) {
-        const visibleRole = projection.visibleRoles.find((role) => role.areaId === route.area_id && role.roleId === route.role_id);
-        expect(visibleRole).toBeTruthy();
-        expect(visibleRole?.fitClaim).toBe("not_inferred_from_area_membership");
+      for (const route of areaRows) {
+        const matchingRoleRoutes = roleRows.filter((row) => row.area_id === route.area_id);
+        for (const familyId of route.task_family_ids ?? []) {
+          const familySelection = selectFamilyWithPrerequisites(methodSelection, route.area_id, familyId, graph);
+          const familyProjection = projectD078Route(familySelection);
+          const focusedArea = familyProjection.visibleAreas.find((area) => area.areaId === route.area_id);
+          const selectedFamilies = [
+            ...(focusedArea?.selectedDomainContextFamilyIds ?? []),
+            ...(familySelection.taskFamilyIdsByArea?.[route.area_id] ?? []),
+          ];
+          const expectedFamilyRoles = reviewedFamilyRoleIds(
+            graph,
+            route.area_id,
+            selectedFamilies,
+            matchingRoleRoutes.map((row) => row.role_id),
+          );
+          const actualFamilyRoles = familyProjection.visibleRoles
+            .filter((role) => role.areaId === route.area_id)
+            .map((role) => role.roleId)
+            .sort();
+          expect(actualFamilyRoles).toEqual(expectedFamilyRoles);
+          if (selectedFamilies.includes(familyId)) {
+            const familyItemIds = reviewedFamilyAreaItemIds(graph, route.area_id, selectedFamilies);
+            const familyLearningIds = familyItemIds.filter((itemId) => !isToolNode(graph.nodes_by_id[itemId]));
+            const familyToolIds = familyItemIds.filter((itemId) => isToolNode(graph.nodes_by_id[itemId]));
+            expect(familyProjection.areaItemIdsByArea[route.area_id] ?? []).toEqual(expect.arrayContaining(familyLearningIds));
+            for (const id of familyToolIds) {
+              expect(familyProjection.toolIdsByArea[route.area_id] ?? []).toContain(id);
+            }
+            for (const id of familyItemIds) expect(selectableD078ItemIds(familyProjection, route.area_id, familySelection)).toContain(id);
+          }
+          for (const role of familyProjection.visibleRoles.filter((entry) => entry.areaId === route.area_id)) {
+            expect(role.fitClaim).toBe("not_inferred_from_area_membership");
+          }
+        }
       }
     }
   });
@@ -628,26 +916,28 @@ describe("D078 method-aware route projection", () => {
     const graph = d078GraphDataForTests();
     let exercised = 0;
     for (const methodId of graph.method_node_ids) {
-      const route = graph.method_area_routes.find((row) => row.method_id === methodId && [
-        ...(row.task_linked_domain_item_ids ?? []),
-        ...(row.available_item_ids ?? []),
-        ...(row.domain_downstream_item_ids ?? []),
-      ].some((id) => id.startsWith("area_enrichment_item:") || id.startsWith("area_learning_item:")));
-      if (!route) continue;
-      const candidate = [
-        ...(route.task_linked_domain_item_ids ?? []),
-        ...(route.available_item_ids ?? []),
-        ...(route.domain_downstream_item_ids ?? []),
-      ].find((id) => (id.startsWith("area_enrichment_item:") || id.startsWith("area_learning_item:"))
-        && (projectD078Route(toggleD078Method(INITIAL_D078_SELECTION, methodId)).areaItemIdsByArea[route.area_id] ?? []).includes(id));
-      if (!candidate) continue;
-
-      const selection = selectD078Area(toggleD078Method(INITIAL_D078_SELECTION, methodId), route.area_id);
-      const added = toggleD078AddedItem(selection, candidate);
-      expect(added.addedItemIds).toContain(candidate);
-      expect(projectD078Route(added).orphanedItemIds).not.toContain(candidate);
-      expect(toggleD078AddedItem(added, candidate).addedItemIds).not.toContain(candidate);
-      exercised += 1;
+      for (const route of graph.method_area_routes.filter((row) => row.method_id === methodId)) {
+        const selectedMethod = selectD078Area(toggleD078Method(INITIAL_D078_SELECTION, methodId), route.area_id);
+        for (const familyId of route.task_family_ids ?? []) {
+          const familySelection = selectFamilyWithPrerequisites(selectedMethod, route.area_id, familyId, graph);
+          const familyProjection = projectD078Route(familySelection);
+          const candidates = reviewedFamilyAreaItemIds(graph, route.area_id, [familyId])
+            .filter((id) => id.startsWith("area_enrichment_item:") || id.startsWith("area_learning_item:"));
+          const selectableIds = new Set(selectableD078ItemIds(familyProjection, route.area_id, familySelection));
+          for (const candidate of candidates) {
+            expect(familyProjection.taskFamilyIdsByArea[route.area_id] ?? []).toContain(familyId);
+            expect(selectableIds).toContain(candidate);
+            const added = toggleD078AddedItem(familySelection, candidate);
+            expect(added.addedItemIds).toContain(candidate);
+            expect(toggleD078AddedItem(added, candidate).addedItemIds).not.toContain(candidate);
+            exercised += 1;
+          }
+          if (candidates.length) {
+            const sampleAdded = toggleD078AddedItem(familySelection, candidates[0]);
+            expect(projectD078Route(sampleAdded).orphanedItemIds).not.toContain(candidates[0]);
+          }
+        }
+      }
     }
     expect(exercised).toBeGreaterThan(0);
   });
@@ -657,6 +947,7 @@ describe("D078 method-aware route projection", () => {
     expect(graph.combination_designs).toHaveLength(9);
     for (const combo of graph.combination_designs) {
       const projection = projectD078Route(selectDesign(combo.id));
+      for (const area of projection.visibleAreas) expectAreaContributionsStayWithTheirOwningArea(graph, area);
       const explicitAreaRows = graph.combination_area_routes.filter((row) => row.combination_id === combo.id);
       const expectedAreaIds = new Set(explicitAreaRows.length
         ? explicitAreaRows.map((row) => row.area_id)
@@ -667,30 +958,71 @@ describe("D078 method-aware route projection", () => {
             graph.method_area_routes.some((row) => row.method_id === methodId && row.area_id === areaId))));
       expect(new Set(projection.visibleAreas.map((area) => area.areaId))).toEqual(expectedAreaIds);
 
-      const explicitRoleRows = graph.combination_area_role_routes.filter((row) => row.combination_id === combo.id);
-      const expectedRoleKeys = new Set(explicitAreaRows.length
-        ? [
-          ...explicitRoleRows.map((row) => `${row.area_id}::${row.role_id}`),
-          ...explicitAreaRows.flatMap((row) => (row.role_ids ?? []).map((roleId) => `${row.area_id}::${roleId}`)),
-        ]
-        : graph.method_area_role_routes
-          .filter((row) => [combo.required_method_ids[0], combo.selectable_component_method_ids[0]].includes(row.method_id) && expectedAreaIds.has(row.area_id))
-          .map((row) => `${row.area_id}::${row.role_id}`));
       const actualRoleKeys = new Set(projection.visibleRoles.map((role) => `${role.areaId}::${role.roleId}`));
-      expect(actualRoleKeys).toEqual(expectedRoleKeys);
+      expect(actualRoleKeys).toEqual(new Set());
 
       for (const route of explicitAreaRows) {
         expect(projection.taskFamilyIdsByArea[route.area_id] ?? []).toEqual(expect.arrayContaining(route.task_family_ids ?? []));
-        expect(projection.areaItemIdsByArea[route.area_id] ?? []).toEqual(expect.arrayContaining(route.area_item_ids ?? []));
-        expect(projection.explanatoryItemIdsByArea[route.area_id] ?? []).toEqual(expect.arrayContaining(route.explanatory_item_ids ?? []));
-        for (const id of [...(route.tool_ids ?? []), ...(route.domain_tool_ids ?? [])]) expect(projection.toolIds).toContain(id);
+        expect(projection.visibleAreas.find((area) => area.areaId === route.area_id)?.taskFamilyIds)
+          .toEqual(expect.arrayContaining(route.task_family_ids ?? []));
+        expect(projection.visibleRoles.filter((role) => role.areaId === route.area_id)).toEqual([]);
+        const allowedRoleIds = graph.combination_area_role_routes
+          .filter((roleRoute) => roleRoute.combination_id === combo.id && roleRoute.area_id === route.area_id)
+          .map((roleRoute) => roleRoute.role_id);
+        for (const familyId of route.task_family_ids ?? []) {
+          const familySelection = selectFamilyWithPrerequisites(selectDesign(combo.id), route.area_id, familyId, graph);
+          const familyProjection = projectD078Route(familySelection);
+          const actualFamilyRoles = familyProjection.visibleRoles
+            .filter((role) => role.areaId === route.area_id)
+            .map((role) => role.roleId)
+            .sort();
+          const focusedArea = familyProjection.visibleAreas.find((area) => area.areaId === route.area_id);
+          const selectedFamilies = [
+            ...(focusedArea?.selectedDomainContextFamilyIds ?? []),
+            ...(familySelection.taskFamilyIdsByArea?.[route.area_id] ?? []),
+          ];
+          expect(actualFamilyRoles).toEqual(reviewedFamilyRoleIds(graph, route.area_id, selectedFamilies, allowedRoleIds));
+          const expectedAreaItems = reviewedFamilyAreaItemIds(graph, route.area_id, selectedFamilies);
+          expect(familyProjection.areaItemIdsByArea[route.area_id] ?? []).toEqual(expect.arrayContaining(
+            expectedAreaItems.filter((id) => !isToolNode(graph.nodes_by_id[id])),
+          ));
+          for (const id of expectedAreaItems) {
+            expect(selectableD078ItemIds(familyProjection, route.area_id, familySelection)).toContain(id);
+            if (isToolNode(graph.nodes_by_id[id])) {
+              expect(familyProjection.toolIdsByArea[route.area_id] ?? []).toContain(id);
+              expect(focusedArea?.areaToolIdsByTaskFamily[familyId] ?? []).toContain(id);
+            }
+          }
+        }
         for (const contribution of route.method_contributions ?? []) {
           for (const field of ["area_item_ids", "task_linked_domain_item_ids", "available_item_ids", "domain_downstream_item_ids"] as const) {
             for (const id of contribution[field] ?? []) {
-              expectRouteItemProjected(graph, projection, selectDesign(combo.id), route.area_id, id);
+              if (!familiesOwningAreaItem(graph, route.area_id, id).length) {
+                expectRouteItemProjected(graph, projection, selectDesign(combo.id), route.area_id, id);
+              }
             }
           }
-          for (const id of [...(contribution.tool_ids ?? []), ...(contribution.domain_tool_ids ?? [])]) {
+          for (const id of contribution.tool_ids ?? []) {
+            if (!isAreaStageNode(id, graph.nodes_by_id[id]) || !(contribution.task_family_ids ?? []).length) {
+              expectRouteItemProjected(graph, projection, selectDesign(combo.id), route.area_id, id);
+              continue;
+            }
+            // A tool carried by a method contribution with task-family owners
+            // is an area-stage choice: it appears after one of those work
+            // families is selected, not before the family choice.
+            expect(selectableD078ItemIds(projection, route.area_id, selectDesign(combo.id))).not.toContain(id);
+            for (const familyId of contribution.task_family_ids ?? []) {
+              const familySelection = selectFamilyWithPrerequisites(selectDesign(combo.id), route.area_id, familyId, graph);
+              const familyProjection = projectD078Route(familySelection);
+              if (graph.nodes_by_id[id]?.area_id && graph.nodes_by_id[id].area_id !== route.area_id) {
+                expectRouteItemProjected(graph, familyProjection, familySelection, route.area_id, id);
+                continue;
+              }
+              expect(selectableD078ItemIds(familyProjection, route.area_id, familySelection)).toContain(id);
+              expect(familyProjection.toolIdsByArea[route.area_id] ?? []).toContain(id);
+            }
+          }
+          for (const id of contribution.domain_tool_ids ?? []) {
             expectRouteItemProjected(graph, projection, selectDesign(combo.id), route.area_id, id);
           }
           const contributionCard = projection.visibleAreas.find((area) => area.areaId === route.area_id)
@@ -703,7 +1035,8 @@ describe("D078 method-aware route projection", () => {
             ...(contribution.domain_downstream_item_ids ?? []),
           ].filter((id) => {
             const item = graph.nodes_by_id[id];
-            return item?.student_visible === true && item.student_selectable !== false && item.approval !== "unapproved"
+            return !isAreaStageNode(id, item)
+              && item?.student_visible === true && item.student_selectable !== false && item.approval !== "unapproved"
               && (!Array.isArray(item.required_selected_domain_item_ids)
                 || item.required_selected_domain_item_ids.every((requiredId) => selectDesign(combo.id).addedItemIds.includes(String(requiredId))));
           })));
@@ -717,14 +1050,50 @@ describe("D078 method-aware route projection", () => {
     for (const methodId of graph.method_node_ids) {
       const selection = toggleD078Method(INITIAL_D078_SELECTION, methodId);
       const projection = projectD078Route(selection);
+      for (const area of projection.visibleAreas) expectAreaContributionsStayWithTheirOwningArea(graph, area);
       const methodRoutes = graph.method_area_routes.filter((route) => route.method_id === methodId);
       expect(projection.visibleAreas.map((area) => area.areaId)).toEqual(expect.arrayContaining(methodRoutes.map((route) => route.area_id)));
       for (const route of methodRoutes) {
-        for (const field of ["area_item_ids", "task_linked_domain_item_ids", "available_item_ids", "domain_downstream_item_ids"] as const) {
-          for (const id of route[field] ?? []) expectRouteItemProjected(graph, projection, selection, route.area_id, id);
+        const routeItems = [
+          ...(route.area_item_ids ?? []),
+          ...(route.task_linked_domain_item_ids ?? []),
+          ...(route.available_item_ids ?? []),
+          ...(route.domain_downstream_item_ids ?? []),
+        ];
+        for (const id of routeItems) {
+          const owners = familiesOwningAreaItem(graph, route.area_id, id);
+          if (!owners.length) expectRouteItemProjected(graph, projection, selection, route.area_id, id);
         }
-        for (const id of [...(route.tool_ids ?? []), ...(route.domain_tool_ids ?? [])]) {
+        for (const id of route.tool_ids ?? []) {
+          if (!isAreaStageNode(id, graph.nodes_by_id[id]) || !(route.task_family_ids ?? []).length) {
+            expectRouteItemProjected(graph, projection, selection, route.area_id, id);
+            continue;
+          }
+          expect(selectableD078ItemIds(projection, route.area_id, selection)).not.toContain(id);
+        }
+        for (const id of route.domain_tool_ids ?? []) {
           expectRouteItemProjected(graph, projection, selection, route.area_id, id);
+        }
+        for (const familyId of route.task_family_ids ?? []) {
+          const familySelection = selectFamilyWithPrerequisites(selection, route.area_id, familyId, graph);
+          const familyProjection = projectD078Route(familySelection);
+          const expectedItems = reviewedFamilyAreaItemIds(graph, route.area_id, [familyId]);
+          expect(familyProjection.areaItemIdsByArea[route.area_id] ?? [])
+            .toEqual(expect.arrayContaining(expectedItems.filter((id) => !isToolNode(graph.nodes_by_id[id]))));
+          for (const id of expectedItems) {
+            expect(selectableD078ItemIds(familyProjection, route.area_id, familySelection)).toContain(id);
+            if (isToolNode(graph.nodes_by_id[id])) expect(familyProjection.toolIdsByArea[route.area_id] ?? []).toContain(id);
+          }
+          if (route.task_family_ids?.length) {
+            for (const id of route.tool_ids ?? []) {
+              if (isAreaStageNode(id, graph.nodes_by_id[id]) && graph.nodes_by_id[id]?.area_id && graph.nodes_by_id[id].area_id !== route.area_id) {
+                expectRouteItemProjected(graph, familyProjection, familySelection, route.area_id, id);
+                continue;
+              }
+              expect(selectableD078ItemIds(familyProjection, route.area_id, familySelection)).toContain(id);
+              if (isAreaStageNode(id, graph.nodes_by_id[id])) expect(familyProjection.toolIdsByArea[route.area_id] ?? []).toContain(id);
+            }
+          }
         }
       }
     }
@@ -741,15 +1110,53 @@ describe("D078 method-aware route projection", () => {
       const projection = projectD078Route(selection);
       expect(new Set(projection.visibleAreas.map((area) => area.areaId)))
         .toEqual(new Set(variant.area_routes.map((route) => route.area_id)));
+      expect(projection.visibleRoles).toEqual([]);
       for (const route of variant.area_routes) {
+        const familyIds = [...new Set([
+          ...(route.task_family_ids ?? []),
+          ...route.method_contributions.flatMap((contribution) => contribution.task_family_ids ?? []),
+        ])];
         for (const contribution of route.method_contributions) {
           for (const field of ["area_item_ids", "task_linked_domain_item_ids", "available_item_ids", "domain_downstream_item_ids"] as const) {
             for (const id of contribution[field] ?? []) {
-              expectRouteItemProjected(graph, projection, selection, route.area_id, id);
+              if (!familiesOwningAreaItem(graph, route.area_id, id).length) {
+                expectRouteItemProjected(graph, projection, selection, route.area_id, id);
+              }
             }
           }
-          for (const id of [...(contribution.tool_ids ?? []), ...(contribution.domain_tool_ids ?? [])]) {
+          for (const id of contribution.tool_ids ?? []) {
+            if (!isAreaStageNode(id, graph.nodes_by_id[id]) || !(contribution.task_family_ids ?? []).length) {
+              expectRouteItemProjected(graph, projection, selection, route.area_id, id);
+              continue;
+            }
+            expect(selectableD078ItemIds(projection, route.area_id, selection)).not.toContain(id);
+          }
+          for (const id of contribution.domain_tool_ids ?? []) {
             expectRouteItemProjected(graph, projection, selection, route.area_id, id);
+          }
+        }
+        for (const familyId of familyIds) {
+          const familySelection = selectFamilyWithPrerequisites(selection, route.area_id, familyId, graph);
+          const familyProjection = projectD078Route(familySelection);
+          const familyItems = reviewedFamilyAreaItemIds(graph, route.area_id, [familyId]);
+          expect(familyProjection.areaItemIdsByArea[route.area_id] ?? [])
+            .toEqual(expect.arrayContaining(familyItems.filter((id) => !isToolNode(graph.nodes_by_id[id]))));
+          for (const id of familyItems) {
+            expectRouteItemProjected(graph, familyProjection, familySelection, route.area_id, id);
+          }
+          const contribution = route.method_contributions.find((entry) => entry.task_family_ids?.includes(familyId));
+          for (const id of contribution?.tool_ids ?? []) {
+            if (isAreaStageNode(id, graph.nodes_by_id[id]) && graph.nodes_by_id[id]?.area_id && graph.nodes_by_id[id].area_id !== route.area_id) {
+              expectRouteItemProjected(graph, familyProjection, familySelection, route.area_id, id);
+              continue;
+            }
+            expect(selectableD078ItemIds(familyProjection, route.area_id, familySelection)).toContain(id);
+            if (isAreaStageNode(id, graph.nodes_by_id[id])) expect(familyProjection.toolIdsByArea[route.area_id] ?? []).toContain(id);
+          }
+          const roleIds = reviewedFamilyRoleIds(graph, route.area_id, [familyId]);
+          for (const roleId of roleIds) {
+            expect(familyProjection.visibleRoles.find((role) => role.areaId === route.area_id && role.roleId === roleId)?.taskContexts)
+              .toEqual(expect.arrayContaining([expect.objectContaining({ familyId })]));
           }
         }
       }
@@ -765,10 +1172,14 @@ describe("D078 method-aware route projection", () => {
 
   it("exposes the approved thematic/codebook area item on relevant Sociology method routes", () => {
     const selection = toggleD078Method(INITIAL_D078_SELECTION, INTERVIEWS);
-    const sociology = selectD078Area(selection, "D078:sociology-social-anthropology");
-    const projection = projectD078Route(sociology);
-    expect(projection.areaItemIdsByArea[sociology.areaId!]).toContain(THEMATIC_CODEBOOK);
-    expect(projectD078Route(toggleD078AddedItem(sociology, THEMATIC_CODEBOOK)).orphanedItemIds).toEqual([]);
+    const areaId = "D078:sociology-social-anthropology";
+    const graph = d078GraphDataForTests();
+    const familyId = familiesOwningAreaItem(graph, areaId, THEMATIC_CODEBOOK)[0];
+    expect(familyId).toBeTruthy();
+    const focused = selectFamilyWithPrerequisites(selection, areaId, familyId!, graph);
+    const projection = projectD078Route(focused);
+    expect(projection.areaItemIdsByArea[areaId]).toContain(THEMATIC_CODEBOOK);
+    expect(projectD078Route(toggleD078AddedItem(focused, THEMATIC_CODEBOOK)).orphanedItemIds).toEqual([]);
   });
 
   it("keeps method learning before area-owned items on an explicit combination route", () => {
@@ -782,7 +1193,6 @@ describe("D078 method-aware route projection", () => {
       .find((area) => area.areaId === selection.areaId)?.methodContributions
       .find((item) => item.methodId === INTERVIEWS);
     expect(interviewContribution?.itemIds).not.toContain(THEMATIC_CODEBOOK);
-    expect(combinationOnly.areaItemIdsByArea[selection.areaId!]).toContain(THEMATIC_CODEBOOK);
     const graph = d078GraphDataForTests();
     const sociologyRoute = graph.combination_designs
       .find((design) => design.id === "combo:document-and-interview-elicitation")?.area_routes
@@ -794,9 +1204,15 @@ describe("D078 method-aware route projection", () => {
         && edge.targetId === THEMATIC_CODEBOOK,
       ),
     )).toBe(true);
+    const sociologyFamilyId = familiesOwningAreaItem(graph, selection.areaId!, THEMATIC_CODEBOOK)
+      .find((familyId) => sociologyRoute?.task_family_ids.includes(familyId));
+    expect(sociologyFamilyId).toBeTruthy();
+    const familyFocusedCombination = selectFamilyWithPrerequisites(combination, selection.areaId!, sociologyFamilyId!, graph);
+    expect(projectD078Route(familyFocusedCombination).areaItemIdsByArea[selection.areaId!]).toContain(THEMATIC_CODEBOOK);
 
     const explicitlySelectedMethod = toggleD078Method(combination, INTERVIEWS);
-    const withMethodRoute = projectD078Route(selectD078Area(explicitlySelectedMethod, "D078:sociology-social-anthropology"));
+    const withMethodRouteSelection = selectFamilyWithPrerequisites(explicitlySelectedMethod, "D078:sociology-social-anthropology", sociologyFamilyId!, graph);
+    const withMethodRoute = projectD078Route(withMethodRouteSelection);
     expect(withMethodRoute.methods.find((method) => method.id === INTERVIEWS)?.selected).toBe(true);
     expect(withMethodRoute.areaItemIdsByArea[selection.areaId!]).toContain(THEMATIC_CODEBOOK);
   });
@@ -817,18 +1233,15 @@ describe("D078 method-aware route projection", () => {
     const generalSelection = toggleD078Method(INITIAL_D078_SELECTION, INTERVIEWS);
     const generalProjection = projectD078Route(generalSelection);
     const generalAreaItems = generalProjection.areaItemIdsByArea[areaId];
-    expect(generalAreaItems.length).toBeGreaterThan(0);
+    expect(generalAreaItems).toEqual([]);
+    expect(generalProjection.visibleRoles).toEqual([]);
 
     const focusedSelection = toggleD078TaskFamily(generalSelection, areaId, familyId);
     expect(focusedSelection.taskFamilyIdsByArea?.[areaId]).toEqual([familyId]);
     const focusedProjection = projectD078Route(focusedSelection);
     const graph = d078GraphDataForTests();
-    const linkedAreaItems = graph.typed_relationship_edges
-      .filter((edge) => edge.relationship === "task_has_area_learning_item"
-        && edge.status === "resolved_ready_for_use"
-        && edge.sourceId === familyId)
-      .map((edge) => edge.targetId)
-      .filter((id) => generalAreaItems.includes(id));
+    const linkedAreaItems = reviewedFamilyAreaItemIds(graph, areaId, [familyId])
+      .filter((id) => !isToolNode(graph.nodes_by_id[id]));
     expect(focusedProjection.areaItemIdsByArea[areaId]).toEqual([...new Set(linkedAreaItems)]);
     expect(focusedProjection.areaItemIdsByArea[areaId].length).toBeGreaterThan(0);
 
@@ -840,9 +1253,8 @@ describe("D078 method-aware route projection", () => {
 
     const restoredSelection = toggleD078TaskFamily(focusedSelection, areaId, familyId);
     const restoredProjection = projectD078Route(restoredSelection);
-    expect(restoredProjection.areaItemIdsByArea[areaId]).toEqual(generalAreaItems);
-    expect(restoredProjection.visibleRoles.find((role) => role.roleId === anthropologistId && role.areaId === areaId)?.taskContexts)
-      .toEqual(expect.arrayContaining([expect.objectContaining({ selectionBasis: "method_route" })]));
+    expect(restoredProjection.areaItemIdsByArea[areaId]).toEqual([]);
+    expect(restoredProjection.visibleRoles).toEqual([]);
   });
 
   it("combines multiple selected task families into one deduplicated area path while preserving each role context", () => {
@@ -861,6 +1273,7 @@ describe("D078 method-aware route projection", () => {
     const generalItems = projectD078Route(areaSelection).areaItemIdsByArea[areaId];
     const acceptedEvidence: Record<string, string[]> = {
       reviewed_area_task_item_synthesis: ["area_task_evidence", "area_item_evidence"],
+      reviewed_internal_task_learning_concept_to_existing_canonical_item: ["area_item_evidence"],
       official_casevo_project_and_paper_plus_existing_abm_area_route: ["tool_capability_evidence", "area_task_route_context"],
       reviewed_peer_method_paper_and_project_learning_material: ["area_item_evidence", "task_specific_learning_resource"],
       reviewed_canonical_domain_tool_area_context: ["domain_item_evidence", "area_task_evidence"],
@@ -884,7 +1297,10 @@ describe("D078 method-aware route projection", () => {
       .filter((id) => generalItems.includes(id));
     const allRouteLinkedIds = new Set(reviewedAreaEdges.map((edge) => edge.targetId));
     const generalUnlinkedIds = generalItems.filter((id) => !allRouteLinkedIds.has(id));
-    expect(sortedAreas(projection.areaItemIdsByArea[areaId])).toEqual(sortedAreas([...new Set([...linkedItemIds, ...generalUnlinkedIds])]));
+    const selectedFamilyItems = reviewedFamilyAreaItemIds(graph, areaId, familyIds)
+      .filter((id) => !isToolNode(graph.nodes_by_id[id]));
+    expect(sortedAreas(projection.areaItemIdsByArea[areaId]))
+      .toEqual(sortedAreas([...new Set([...selectedFamilyItems, ...generalUnlinkedIds])]));
 
     const anthropologist = projection.visibleRoles.find((role) => role.roleId === "role:D078:19:anthropologist" && role.areaId === areaId);
     expect(anthropologist?.taskContexts.map((context) => context.familyId)).toEqual(expect.arrayContaining(familyIds));
@@ -924,22 +1340,22 @@ describe("D078 method-aware route projection", () => {
 
     const methodSelection = toggleD078Method(INITIAL_D078_SELECTION, route!.method_id);
     const baseline = projectD078Route(selectD078Area(methodSelection, areaId));
-    const baselineRole = baseline.visibleRoles.find((role) => role.roleId === roleId && role.areaId === areaId);
-    expect(baselineRole?.taskContexts).toEqual(expect.arrayContaining([
-      expect.objectContaining({ familyId, selectionBasis: "method_route" }),
-    ]));
+    expect(baseline.visibleRoles).toEqual([]);
 
     const domainSelected = projectD078Route(selectD078Area({
       ...methodSelection,
       addedItemIds: [domainEdge.sourceId],
     }, areaId));
     expect(domainSelected.visibleAreas.map((area) => area.areaId).sort()).toEqual(baseline.visibleAreas.map((area) => area.areaId).sort());
-    expect(domainSelected.visibleRoles.map((role) => role.roleId).sort()).toEqual(baseline.visibleRoles.map((role) => role.roleId).sort());
+    expect(domainSelected.visibleRoles.map((role) => role.roleId)).toContain(roleId);
     expect(domainSelected.visibleAreas.find((area) => area.areaId === areaId)?.selectedDomainContextFamilyIds).toContain(familyId);
     const selectedArea = domainSelected.visibleAreas.find((area) => area.areaId === areaId)!;
-    const areaItemsForSelectedContext = selectedArea.areaItemIdsByTaskFamily[familyId] ?? [];
+    const areaItemsForSelectedContext = (selectedArea.areaItemIdsByTaskFamily[familyId] ?? [])
+      .filter((id) => !isToolNode(graph.nodes_by_id[id]));
     expect(areaItemsForSelectedContext.length).toBeGreaterThan(0);
     expect(areaItemsForSelectedContext.every((id) => domainSelected.areaItemIdsByArea[areaId].includes(id))).toBe(true);
+    const areaToolsForSelectedContext = selectedArea.areaToolIdsByTaskFamily[familyId] ?? [];
+    expect(areaToolsForSelectedContext.every((id) => domainSelected.toolIdsByArea[areaId].includes(id))).toBe(true);
     expect(domainSelected.visibleRoles.find((role) => role.roleId === roleId && role.areaId === areaId)?.taskContexts)
       .toEqual(expect.arrayContaining([expect.objectContaining({ familyId, selectionBasis: "selected_domain_learning" })]));
 
@@ -947,33 +1363,35 @@ describe("D078 method-aware route projection", () => {
       && edge.sourceId === familyId
       && (route!.area_item_ids ?? []).includes(edge.targetId));
     expect(areaItemEdge).toBeTruthy();
-    const areaSelected = projectD078Route(selectD078Area({
-      ...methodSelection,
-      addedItemIds: [areaItemEdge!.targetId],
-    }, areaId));
-    expect(areaSelected.visibleRoles.map((role) => role.roleId).sort()).toEqual(baseline.visibleRoles.map((role) => role.roleId).sort());
+    const areaFocusedSelection = toggleD078TaskFamily(selectD078Area(methodSelection, areaId), areaId, familyId);
+    const areaSelected = projectD078Route(toggleD078AddedItem(areaFocusedSelection, areaItemEdge!.targetId));
+    expect(areaSelected.visibleRoles.map((role) => role.roleId)).toContain(roleId);
     expect(areaSelected.visibleRoles.find((role) => role.roleId === roleId && role.areaId === areaId)?.taskContexts)
-      .toEqual(expect.arrayContaining([expect.objectContaining({ familyId, selectionBasis: "selected_area_learning" })]));
+      .toEqual(expect.arrayContaining([expect.objectContaining({ familyId, selectionBasis: "selected_work_focus" })]));
   });
 
-  it("carries the reviewed Geographical Random Forest area-item link into matching role-task context", () => {
+  it("reveals Geographical Random Forest and matching role contexts only after selecting its area work family", () => {
     const areaId = "D078:human-geography-population";
     const familyId = "area-task:d078-human-geography-population-spatial-patterns";
     const itemId = "area_enrichment_item:d078-human-geography-geographical-random-forest";
     const areaSelection = selectD078Area(toggleD078Method(INITIAL_D078_SELECTION, SPATIAL), areaId);
     const baseline = projectD078Route(areaSelection);
-    expect(baseline.areaItemIdsByArea[areaId]).toContain(itemId);
+    expect(baseline.areaItemIdsByArea[areaId]).not.toContain(itemId);
+    expect(baseline.visibleRoles).toEqual([]);
 
-    const selected = projectD078Route(toggleD078AddedItem(areaSelection, itemId));
+    const withFamily = toggleD078TaskFamily(areaSelection, areaId, familyId);
+    const familyProjection = projectD078Route(withFamily);
+    expect(familyProjection.areaItemIdsByArea[areaId]).toContain(itemId);
+    const selected = projectD078Route(toggleD078AddedItem(withFamily, itemId));
     for (const roleId of ["role:D078:22:geographer", "role:D078:24:demographer"]) {
       const role = selected.visibleRoles.find((candidate) => candidate.roleId === roleId && candidate.areaId === areaId);
       expect(role?.taskContexts).toEqual(expect.arrayContaining([
-        expect.objectContaining({ familyId, selectionBasis: "selected_area_learning" }),
+        expect.objectContaining({ familyId, selectionBasis: "selected_work_focus" }),
       ]));
     }
   });
 
-  it("keeps route-backed role work visible when the learner selects no optional area focus", () => {
+  it("keeps role work hidden until the learner selects a reviewed area work context", () => {
     const graph = d078GraphDataForTests();
     const relation = graph.typed_relationship_edges;
     const route = graph.method_area_routes.find((candidate) =>
@@ -1001,9 +1419,12 @@ describe("D078 method-aware route projection", () => {
     const roleId = graph.nodes_by_id[roleTaskEdge!.targetId].role_id;
     const selection = selectD078Area(toggleD078Method(INITIAL_D078_SELECTION, route!.method_id), route!.area_id);
     const projection = projectD078Route(selection);
-    const role = projection.visibleRoles.find((entry) => entry.roleId === roleId && entry.areaId === route!.area_id);
+    expect(projection.visibleRoles).toEqual([]);
+    const focusedSelection = toggleD078TaskFamily(selection, route!.area_id, familyId);
+    const focusedProjection = projectD078Route(focusedSelection);
+    const role = focusedProjection.visibleRoles.find((entry) => entry.roleId === roleId && entry.areaId === route!.area_id);
     expect(role?.taskContexts).toEqual(expect.arrayContaining([
-      expect.objectContaining({ familyId, selectionBasis: "method_route" }),
+      expect.objectContaining({ familyId, selectionBasis: "selected_work_focus" }),
     ]));
   });
 
@@ -1017,24 +1438,28 @@ describe("D078 method-aware route projection", () => {
       && (edge.sourceReferences ?? []).some((reference) => reference.source_role === "authoritative_work_sources" && Boolean(reference.url))
       && (edge.sourceReferences ?? []).some((reference) => ["evidence", "explanatory_sources", "authoritative_work_source_ids", "explanatory_source_ids"].includes(String(reference.source_role ?? "")));
     const verifyRouteContext = (selection: typeof INITIAL_D078_SELECTION, areaId: string, familyIds: string[], roleIds: string[]) => {
-      const projection = projectD078Route(selectD078Area(selection, areaId));
       const eligibleFamilyIds = familyIds.filter((familyId) =>
         ((graph.nodes_by_id[familyId]?.required_selected_domain_item_ids ?? []) as string[])
           .every((requiredId: string) => selection.addedItemIds.includes(requiredId)),
       );
       for (const familyId of eligibleFamilyIds) {
+        const familySelection = toggleD078TaskFamily(selectD078Area(selection, areaId), areaId, familyId);
+        const projection = projectD078Route(familySelection);
         for (const edge of relation.filter((candidate) => isRoleTaskEvidenceBacked(candidate) && candidate.sourceId === familyId)) {
           const roleTask = graph.nodes_by_id[edge.targetId];
           if (!roleTask?.role_id || !roleIds.includes(roleTask.role_id)) continue;
           expect(projection.visibleRoles.find((role) => role.roleId === roleTask.role_id && role.areaId === areaId)?.taskContexts)
-            .toEqual(expect.arrayContaining([expect.objectContaining({ familyId, selectionBasis: "method_route" })]));
+            .toEqual(expect.arrayContaining([expect.objectContaining({ familyId, selectionBasis: "selected_work_focus" })]));
         }
       }
     };
 
     for (const methodId of graph.method_node_ids) {
-      const selection = toggleD078Method(INITIAL_D078_SELECTION, methodId);
       for (const route of graph.method_area_routes.filter((candidate) => candidate.method_id === methodId)) {
+        const familyDomainItems = (route.task_family_ids ?? []).flatMap((familyId) =>
+          graph.nodes_by_id[familyId]?.required_selected_domain_item_ids ?? [],
+        );
+        const selection = { ...toggleD078Method(INITIAL_D078_SELECTION, methodId), addedItemIds: [...new Set(familyDomainItems)] };
         const roleIds = graph.method_area_role_routes.filter((candidate) => candidate.method_id === methodId && candidate.area_id === route.area_id).map((candidate) => candidate.role_id);
         verifyRouteContext(selection, route.area_id, route.task_family_ids, roleIds);
       }
@@ -1043,7 +1468,10 @@ describe("D078 method-aware route projection", () => {
       const selection = selectDesign(design.id);
       for (const route of graph.combination_area_routes.filter((candidate) => candidate.combination_id === design.id)) {
         const familyIds = (route.method_contributions ?? []).flatMap((contribution) => contribution.task_family_ids ?? []);
-        verifyRouteContext(selection, route.area_id, familyIds, route.role_ids ?? []);
+        const familyDomainItems = familyIds.flatMap((familyId) =>
+          graph.nodes_by_id[familyId]?.required_selected_domain_item_ids ?? [],
+        );
+        verifyRouteContext({ ...selection, addedItemIds: [...new Set(familyDomainItems)] }, route.area_id, familyIds, route.role_ids ?? []);
       }
     }
   });
@@ -1127,21 +1555,42 @@ describe("D078 method-aware route projection", () => {
         [...entry.selected_component_method_ids].sort().join("|") === [...selectedComponents].sort().join("|"));
       expect(variant).toBeTruthy();
       const expectedAreaIds = new Set(variant!.area_routes.map((route) => route.area_id));
-      const expectedRoleKeys = new Set(variant!.area_routes.flatMap((route) =>
-        route.role_ids.map((roleId) => `${route.area_id}::${roleId}`)));
       expect(new Set(projection.visibleAreas.map((area) => area.areaId))).toEqual(expectedAreaIds);
-      expect(new Set(projection.visibleRoles.map((role) => `${role.areaId}::${role.roleId}`))).toEqual(expectedRoleKeys);
+      expect(projection.visibleRoles).toEqual([]);
       for (const route of variant!.area_routes) {
         const projected = projection.visibleAreas.find((area) => area.areaId === route.area_id)!;
         expect(new Set(projected.supportingMethodIds)).toEqual(activeMethods);
+        const familyIds = [...new Set([
+          ...(route.task_family_ids ?? []),
+          ...route.method_contributions.flatMap((contribution) => contribution.task_family_ids ?? []),
+        ])];
+        for (const familyId of familyIds) {
+          const familySelection = selectFamilyWithPrerequisites(selection, route.area_id, familyId, graph);
+          const familyProjection = projectD078Route(familySelection);
+          const focusedArea = familyProjection.visibleAreas.find((area) => area.areaId === route.area_id);
+          const selectedFamilies = [
+            ...(focusedArea?.selectedDomainContextFamilyIds ?? []),
+            ...(familySelection.taskFamilyIdsByArea?.[route.area_id] ?? []),
+          ];
+          const expectedRoles = reviewedFamilyRoleIds(graph, route.area_id, selectedFamilies, route.role_ids);
+          expect(familyProjection.visibleRoles.filter((role) => role.areaId === route.area_id).map((role) => role.roleId).sort())
+            .toEqual(expectedRoles);
+        }
         for (const contribution of route.method_contributions) {
           const shown = projected.methodContributions.find((entry) => entry.methodId === contribution.method_id);
           expect(shown).toBeTruthy();
-          expect(shown?.itemIds).toEqual(expect.arrayContaining([
+          // Area-stage items (area enrichment/learning items, area tools and area
+          // foundations) are owned by the area and appear in the area's own
+          // sections, not in a method contribution's domain item list.
+          const isAreaStageItem = (id: string) => graph.nodes_by_id[id]?.display_stage === "area"
+            || /^(area-item|area_enrichment_item|area_learning_item|area_foundation|area_tool_option|area_tool_application_reference):/.test(id);
+          const contributedIds = [
             ...(contribution.area_item_ids ?? []),
             ...(contribution.task_linked_domain_item_ids ?? []),
             ...(contribution.available_item_ids ?? []),
-          ]));
+          ];
+          expect(shown?.itemIds).toEqual(expect.arrayContaining(contributedIds.filter((id) => !isAreaStageItem(id))));
+          expect(shown?.itemIds.filter(isAreaStageItem)).toEqual([]);
           expect(shown?.toolIds).toEqual(expect.arrayContaining([
             ...(contribution.tool_ids ?? []), ...(contribution.domain_tool_ids ?? []),
           ]));
@@ -1155,7 +1604,8 @@ describe("D078 method-aware route projection", () => {
 
   it("clears an area or role when its last supporting selection is removed", () => {
     let selection = toggleD078Method(INITIAL_D078_SELECTION, INTERVIEWS);
-    selection = selectD078Area(selection, "D078:sociology-social-anthropology");
+    const areaId = "D078:sociology-social-anthropology";
+    selection = selectFamilyWithPrerequisites(selection, areaId, "area-task:d078-social-anthro-qualitative-and-mixed-analysis");
     const role = projectD078Route(selection).visibleRoles.find((item) => item.areaId === selection.areaId);
     expect(role).toBeTruthy();
     selection = selectD078Role(selection, role!.roleId);
@@ -1170,7 +1620,8 @@ describe("D078 method-aware route projection", () => {
 
   it("keeps roles outside a hidden area out of the projected path", () => {
     let selection = toggleD078Method(INITIAL_D078_SELECTION, INTERVIEWS);
-    selection = selectD078Area(selection, "D078:sociology-social-anthropology");
+    const areaId = "D078:sociology-social-anthropology";
+    selection = selectFamilyWithPrerequisites(selection, areaId, "area-task:d078-social-anthro-qualitative-and-mixed-analysis");
     const role = projectD078Route(selection).visibleRoles.find((item) => item.areaId === selection.areaId);
     expect(role).toBeTruthy();
     selection = selectD078Role(selection, role!.roleId);
@@ -1217,11 +1668,16 @@ describe("D078 method-aware route projection", () => {
     const tested = new Set<string>();
     for (const toolRoute of graph.role_tool_routes) {
       const roleRoute = graph.method_area_role_routes.find((route) =>
-        route.role_id === toolRoute.role_id && toolRoute.area_ids.includes(route.area_id),
+        route.role_id === toolRoute.role_id
+        && toolRoute.area_ids.includes(route.area_id)
+        && Boolean(familyForRole(graph, route.area_id, toolRoute.role_id, route.method_id, toolRoute.task_node_id)),
       );
       expect(roleRoute).toBeTruthy();
       let selection = toggleD078Method(INITIAL_D078_SELECTION, roleRoute!.method_id);
       selection = selectD078Area(selection, roleRoute!.area_id);
+      const familyId = familyForRole(graph, roleRoute!.area_id, toolRoute.role_id, roleRoute!.method_id, toolRoute.task_node_id);
+      expect(familyId).toBeTruthy();
+      selection = selectFamilyWithPrerequisites(selection, roleRoute!.area_id, familyId!, graph);
       const visibleRole = projectD078Route(selection).visibleRoles.find((role) => role.roleId === toolRoute.role_id);
       expect(visibleRole).toBeTruthy();
       selection = selectD078Role(selection, toolRoute.role_id);
@@ -1247,7 +1703,7 @@ describe("D078 method-aware route projection", () => {
     expect(selectableD078ItemIds(withMethodItem, "D078:sociology-social-anthropology")).not.toContain(methodSpecificItem);
   });
 
-  it("proves every route item's selection subset is reachable through independent add/remove choices", () => {
+  it("proves every route item is independently selectable/removable and route choices remain visible together", () => {
     const graph = d078GraphDataForTests();
     const startingSelections = graph.method_node_ids.map((methodId) => toggleD078Method(INITIAL_D078_SELECTION, methodId));
     for (const design of graph.combination_designs) {
@@ -1267,28 +1723,56 @@ describe("D078 method-aware route projection", () => {
     let routeContextsChecked = 0;
     let candidateOccurrencesChecked = 0;
     const verifyChoiceSet = (routeSelection: typeof INITIAL_D078_SELECTION, areaId: string) => {
-      const signature = JSON.stringify({ methods: routeSelection.methodIds, combos: routeSelection.combinationIds, components: routeSelection.componentMethodIds, areaId, roleId: routeSelection.roleId });
+      const signature = JSON.stringify({
+        methods: routeSelection.methodIds,
+        combos: routeSelection.combinationIds,
+        components: routeSelection.componentMethodIds,
+        addedItemIds: [...routeSelection.addedItemIds].sort(),
+        taskFamilies: Object.fromEntries(Object.entries(routeSelection.taskFamilyIdsByArea ?? {})
+          .map(([key, values]) => [key, [...values].sort()])),
+        areaId,
+        roleId: routeSelection.roleId,
+      });
       if (visited.has(signature)) return;
       visited.add(signature);
       routeContextsChecked += 1;
       const routeProjection = projectD078Route(routeSelection);
       const eligible = selectableD078ItemIds(routeProjection, areaId, routeSelection);
       const originalEligible = [...eligible].sort();
-      let state = routeSelection;
+      const initialItemIds = [...routeSelection.addedItemIds];
+      const initialItemSet = new Set(initialItemIds);
       for (const id of originalEligible) {
-        state = toggleD078AddedItemWithinRoute(state, id, eligible);
-        expect(state.addedItemIds).toContain(id);
-        expect([...selectableD078ItemIds(routeProjection, areaId, state)].sort()).toEqual(originalEligible);
-        expect(selectedD078ItemsForTray(routeProjection, state).map((item) => item.id)).toContain(id);
+        const withItem = {
+          ...routeSelection,
+          addedItemIds: initialItemSet.has(id) ? initialItemIds : [...initialItemIds, id],
+        };
+        const withoutItem = {
+          ...routeSelection,
+          addedItemIds: initialItemIds.filter((selectedId) => selectedId !== id),
+        };
+        const removed = toggleD078AddedItemWithinRoute(withItem, id, eligible);
+        expect(removed.addedItemIds).not.toContain(id);
+        const added = toggleD078AddedItemWithinRoute(withoutItem, id, eligible);
+        expect(added.addedItemIds).toContain(id);
+        expect(toggleD078AddedItemWithinRoute(added, id, eligible).addedItemIds)
+          .toEqual(withoutItem.addedItemIds);
         candidateOccurrencesChecked += 1;
       }
-      expect(new Set(state.addedItemIds)).toEqual(new Set([...routeSelection.addedItemIds, ...originalEligible]));
-      for (const id of [...originalEligible].reverse()) {
-        state = toggleD078AddedItemWithinRoute(state, id, eligible);
-        expect(state.addedItemIds).not.toContain(id);
-        expect(selectedD078ItemsForTray(routeProjection, state).map((item) => item.id)).not.toContain(id);
-        expect([...selectableD078ItemIds(routeProjection, areaId, state)].sort()).toEqual(originalEligible);
-      }
+      const allSelected = {
+        ...routeSelection,
+        addedItemIds: [...new Set([...initialItemIds, ...originalEligible])],
+      };
+      const allSelectedTrayIds = selectedD078ItemsForTray(routeProjection, allSelected).map((item) => item.id);
+      expect(allSelectedTrayIds).toEqual(expect.arrayContaining(originalEligible));
+      expect([...selectableD078ItemIds(routeProjection, areaId, allSelected)].sort()).toEqual(originalEligible);
+
+      const allSkipped = {
+        ...routeSelection,
+        addedItemIds: initialItemIds.filter((id) => !eligible.has(id)),
+      };
+      expect(selectedD078ItemsForTray(routeProjection, allSkipped).map((item) => item.id)
+        .filter((id) => eligible.has(id))).toEqual([]);
+      expect([...selectableD078ItemIds(routeProjection, areaId, allSkipped)].sort()).toEqual(originalEligible);
     };
 
     for (const start of startingSelections) {
@@ -1297,6 +1781,26 @@ describe("D078 method-aware route projection", () => {
         const areaSelection = selectD078Area(start, area.areaId);
         verifyChoiceSet(areaSelection, area.areaId);
         const areaProjection = projectD078Route(areaSelection);
+        const familyIds = areaProjection.taskFamilyIdsByArea[area.areaId] ?? [];
+        for (const familyId of familyIds) {
+          const familySelection = selectFamilyWithPrerequisites(start, area.areaId, familyId, graph);
+          verifyChoiceSet(familySelection, area.areaId);
+          const familyProjection = projectD078Route(familySelection);
+          for (const role of familyProjection.visibleRoles.filter((candidate) => candidate.areaId === area.areaId)) {
+            verifyChoiceSet(selectD078Role(familySelection, role.roleId), area.areaId);
+          }
+        }
+        if (familyIds.length > 1) {
+          const combinedFamilySelection = familyIds.reduce(
+            (state, familyId) => selectFamilyWithPrerequisites(state, area.areaId, familyId, graph),
+            start,
+          );
+          verifyChoiceSet(combinedFamilySelection, area.areaId);
+          const combinedProjection = projectD078Route(combinedFamilySelection);
+          for (const role of combinedProjection.visibleRoles.filter((candidate) => candidate.areaId === area.areaId)) {
+            verifyChoiceSet(selectD078Role(combinedFamilySelection, role.roleId), area.areaId);
+          }
+        }
         for (const role of areaProjection.visibleRoles) {
           verifyChoiceSet(selectD078Role(areaSelection, role.roleId), area.areaId);
         }

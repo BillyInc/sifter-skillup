@@ -1,0 +1,1024 @@
+{
+  "schema_version": "d078-domain-learning-resource-links.v2",
+  "audit_date": "2026-11-23",
+  "status": "locally_prepared_not_live",
+  "context_level": "domain",
+  "context_key": "D078",
+  "scope_note": "Six canonical D078 domain learning items with ordered resource links and exact locators.",
+  "batch_closure_rule": "Review the six fixed item bundles for direct access, exact locators, ordered learning levels, useful resource-type variety, source provenance, and Nigerian context where relevant. A missing core resource remains open; optional-format no-hits are recorded after bounded search. This batch does not close the full domain or later area and role stages.",
+  "targets": [
+    {
+      "item_key": "archival-and-historical-research",
+      "node_id": "domain-item:archival-and-historical-research",
+      "item_name": "Archival and historical research",
+      "nigeria_context_required": true,
+      "resource_ids": [
+        "d078-method2-open-qualitative-textbook",
+        "d078-method2-basel-source-analysis",
+        "d078-method2-nigeria-archives",
+        "d078-method2-nigeria-archives-video"
+      ]
+    },
+    {
+      "item_key": "case-study-and-comparative-case-design",
+      "node_id": "domain-item:case-study-and-comparative-case-design",
+      "item_name": "Case-study and comparative-case design",
+      "nigeria_context_required": false,
+      "resource_ids": [
+        "d078-method2-openstax-case-study",
+        "d078-method2-rutgers-case-chapter",
+        "d078-method2-bmj-case-guide",
+        "d078-method2-gibbs-case-video"
+      ]
+    },
+    {
+      "item_key": "d078-document-analysis",
+      "node_id": "domain-item:d078-document-analysis",
+      "item_name": "Document and content analysis",
+      "nigeria_context_required": true,
+      "resource_ids": [
+        "d078-method2-open-content-analysis",
+        "d078-method2-bowen-document-analysis",
+        "d078-method2-nigeria-archives",
+        "d078-method2-ethnographic-document-analysis"
+      ]
+    },
+    {
+      "item_key": "d078-observation-ethnography",
+      "node_id": "domain-item:d078-observation-ethnography",
+      "item_name": "Observation and ethnographic approaches",
+      "nigeria_context_required": false,
+      "resource_ids": [
+        "d078-method2-open-qualitative-textbook",
+        "d078-method2-openlearn-participation",
+        "d078-method2-sage-qualitative-video",
+        "d078-method2-sage-participant-observation",
+        "d078-method2-uttyler-fieldwork-practice",
+        "d078-method2-olcreate-ethnography"
+      ]
+    },
+    {
+      "item_key": "d078-secondary-data",
+      "node_id": "domain-item:d078-secondary-data",
+      "item_name": "Find and assess existing social data",
+      "nigeria_context_required": true,
+      "resource_ids": [
+        "d078-method2-ukds-students",
+        "d078-method2-ukds-secondary-guide",
+        "d078-method2-ukds-secondary-video",
+        "d078-method2-nbs-ghs-panel"
+      ]
+    },
+    {
+      "item_key": "focus-groups-and-workshops",
+      "node_id": "domain-item:focus-groups-and-workshops",
+      "item_name": "Focus groups and workshops",
+      "nigeria_context_required": false,
+      "resource_ids": [
+        "d078-method2-open-qualitative-textbook",
+        "d078-method2-nsw-focus-guide",
+        "d078-method2-cornell-focus-video",
+        "d078-method2-sage-qualitative-video",
+        "d078-method2-focus-ethics-article"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "id": "d078-method2-open-qualitative-textbook",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Introduction to Qualitative Research Methods: open textbook",
+      "provider": "Oregon State University Open Textbook",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Free online open textbook; Creative Commons Attribution-ShareAlike license.",
+      "mediaType": "book",
+      "learningLevel": "beginner",
+      "sequenceOrder": 10,
+      "url": "https://open.oregonstate.edu/qualresearchmethods/",
+      "sourceUrl": "https://open.oregonstate.edu/qualresearchmethods/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "oregon-state-open-qualitative-methods",
+        "source_type": "open university textbook",
+        "locator": "Contents, chapters 12 (Focus Groups), 13 (Participant Observation), 14 (Deep Ethnography), 16 (Archival and Historical Research), and 17 (Content Analysis).",
+        "access_terms": "Free online; the book identifies a Creative Commons Attribution-ShareAlike license. Check the displayed license before adapting or redistributing material.",
+        "scope_note": "Introductory cross-social-science text with U.S. examples; it is methods instruction, not a Nigerian ethics or curriculum rule.",
+        "accessed_on": "2026-11-23",
+        "verification_status": "publisher_book_contents_and_relevant_chapters_checked"
+      }
+    },
+    {
+      "id": "d078-method2-basel-source-analysis",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "University of Basel History Toolkit: source analysis",
+      "provider": "University of Basel",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Free online tutorial page.",
+      "mediaType": "tutorial",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 20,
+      "url": "https://dg.philhist.unibas.ch/en/studium/history-a-toolkit-for-students/academic-skills/literature-analysis/",
+      "sourceUrl": "https://dg.philhist.unibas.ch/en/studium/history-a-toolkit-for-students/academic-skills/literature-analysis/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "basel-history-toolkit-source-analysis",
+        "source_type": "university research-skills tutorial",
+        "locator": "Sections Source Criticism and Source Interpretation; questions on source creation, intention, transmission, omissions and comparison with other sources.",
+        "access_terms": "Free to read online. Follow the University of Basel's attribution and reuse terms.",
+        "scope_note": "History-focused source criticism; apply the questions to Sociology with attention to the research question and local context.",
+        "accessed_on": "2026-11-23",
+        "verification_status": "university_page_and_method_sections_checked"
+      }
+    },
+    {
+      "id": "d078-method2-nigeria-archives-video",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "The Place of Archives in Modern African Studies: Nigeria-focused lecture",
+      "provider": "African Studies Centre Leiden",
+      "region": "nigeria",
+      "accessType": "free",
+      "delivery": "Free public lecture recording on YouTube.",
+      "mediaType": "video",
+      "learningLevel": "advanced",
+      "sequenceOrder": 40,
+      "url": "https://www.youtube.com/watch?v=-bZaTzL_npA",
+      "sourceUrl": "https://www.youtube.com/watch?v=-bZaTzL_npA",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "asc-leiden-place-of-archives-modern-african-studies",
+        "source_type": "recorded public university lecture",
+        "locator": "Lecture description identifies National Archives of Nigeria at Ibadan, archival access and representation, preservation, and the need for critical reliable research using African collections.",
+        "access_terms": "Free to stream on YouTube; platform account is optional for viewing subject to current regional availability.",
+        "scope_note": "Nigeria/Africa-specific archival perspective; it is a lecture, not an archive access guarantee or substitute for source evaluation.",
+        "accessed_on": "2026-11-23",
+        "verification_status": "publisher_video_page_and_description_checked"
+      }
+    },
+    {
+      "id": "d078-method2-nigeria-archives",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "National Archives of Nigeria: collections and digitised records",
+      "provider": "National Archives of Nigeria",
+      "region": "nigeria",
+      "accessType": "dynamic",
+      "delivery": "Official digitised-record access requires account registration including a National Identification Number; any fees or collection-level access limits are not stated on the login page.",
+      "mediaType": "webpage",
+      "learningLevel": "all_levels",
+      "sequenceOrder": 30,
+      "url": "https://nationalarchives.gov.ng/login",
+      "sourceUrl": "https://nationalarchives.gov.ng/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "national-archives-of-nigeria-official-site",
+        "source_type": "official national archival portal",
+        "locator": "Official login page for access to digitised records and repository collections; linked registration page requires a National Identification Number.",
+        "access_terms": "Login/register gate; registration asks for a National Identification Number. Fees and collection-level conditions are not stated; do not present this as unrestricted or confirmed-free access.",
+        "scope_note": "Nigerian collections provide local research context but are selective, not a complete record of society; verify each item and its catalogue context.",
+        "accessed_on": "2026-12-01",
+        "verification_status": "official_login_and_registration_pages_checked_nin_required_fees_unclear"
+      }
+    },
+    {
+      "id": "d078-method2-openstax-case-study",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "OpenStax Introduction to Sociology 2e: case study research method",
+      "provider": "OpenStax",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Free online open textbook section.",
+      "mediaType": "book",
+      "learningLevel": "beginner",
+      "sequenceOrder": 10,
+      "url": "https://openstax.org/books/introduction-sociology-2e/pages/2-2-research-methods",
+      "sourceUrl": "https://openstax.org/books/introduction-sociology-2e/pages/2-2-research-methods",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "openstax-introduction-sociology-2e-case-study",
+        "source_type": "publisher-hosted open textbook",
+        "locator": "Section 2.2, Case Study subsection; discussion of case-study sources, depth and limits of broad generalisation.",
+        "access_terms": "Free to read online. Follow the displayed OpenStax license and attribution requirements before reusing text.",
+        "scope_note": "Introductory text with an illustrative U.S.-oriented framing; its caution about inference is general, not a Nigerian curriculum rule.",
+        "accessed_on": "2026-11-23",
+        "verification_status": "publisher_page_and_case_study_section_checked"
+      }
+    },
+    {
+      "id": "d078-method2-bmj-case-guide",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Case studies: a guide for researchers, educators, and implementers",
+      "provider": "BMJ Medicine",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Open-access research methods article.",
+      "mediaType": "document",
+      "learningLevel": "advanced",
+      "sequenceOrder": 30,
+      "url": "https://bmjmedicine.bmj.com/content/4/1/e001623",
+      "sourceUrl": "https://bmjmedicine.bmj.com/content/4/1/e001623",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "bmjmedicine-case-study-guide-2025",
+        "source_type": "open-access peer-reviewed methods article",
+        "locator": "Sections How to conduct a social science case study, Prepare and explore, Formulate a research question, Define your case, Collect data, and Analyse and synthesise data.",
+        "access_terms": "Free online under the article's displayed open-access terms; check the article's license before reuse.",
+        "scope_note": "Cross-disciplinary methods guidance; the detailed worked case concerns health-service research and should not be presented as a Sociology curriculum requirement.",
+        "accessed_on": "2026-11-23",
+        "verification_status": "journal_article_and_social_science_method_sections_checked"
+      }
+    },
+    {
+      "id": "d078-method2-rutgers-case-chapter",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Qualitative Research: a practical guide, Chapter 8 Case Study",
+      "provider": "Rutgers University Libraries Open Textbook",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Free online open textbook chapter.",
+      "mediaType": "course",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 20,
+      "url": "https://openpub.libraries.rutgers.edu/qualgo2/chapter/__unknown__-8/",
+      "sourceUrl": "https://openpub.libraries.rutgers.edu/qualgo2/chapter/__unknown__-8/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "rutgers-qualitative-research-practical-guide-case-study",
+        "source_type": "university open textbook chapter",
+        "locator": "Chapter 8, Case Study; learning outcomes and sections What is a case study, choosing a case, collecting evidence and advantages/disadvantages.",
+        "access_terms": "Free to read online; follow the open textbook's displayed license and attribution requirements.",
+        "scope_note": "Health and social-care practice guide with transferable design concepts; adapt examples to Sociology and local research ethics.",
+        "accessed_on": "2026-11-23",
+        "verification_status": "open_textbook_chapter_and_learning_outcomes_checked"
+      }
+    },
+    {
+      "id": "d078-method2-gibbs-case-video",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Types of Case Study: research-methods lecture",
+      "provider": "Graham R. Gibbs / University of Huddersfield",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Free recorded research-methods lecture on YouTube.",
+      "mediaType": "video",
+      "learningLevel": "advanced",
+      "sequenceOrder": 40,
+      "url": "https://www.youtube.com/watch?v=gQfoq7c4UE4",
+      "sourceUrl": "https://www.youtube.com/watch?v=gQfoq7c4UE4",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "gibbs-types-of-case-study-lecture",
+        "source_type": "university research-methods video lecture",
+        "locator": "Part 1 of the University of Huddersfield research methods and design lecture series on case studies.",
+        "access_terms": "Free to stream on YouTube, subject to current platform availability; no course credit implied.",
+        "scope_note": "Graduate-level lecture; learners may need prior research-design knowledge and should use the open textbook first.",
+        "accessed_on": "2026-11-23",
+        "verification_status": "video_page_and_series_description_checked"
+      }
+    },
+    {
+      "id": "d078-method2-open-content-analysis",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Introduction to Qualitative Research Methods: Chapter 17 Content Analysis",
+      "provider": "Oregon State University Open Textbook",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Free online open textbook chapter.",
+      "mediaType": "book",
+      "learningLevel": "beginner",
+      "sequenceOrder": 10,
+      "url": "https://open.oregonstate.edu/qualresearchmethods/chapter/chapter-17-content-analysis/",
+      "sourceUrl": "https://open.oregonstate.edu/qualresearchmethods/chapter/chapter-17-content-analysis/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "oregon-state-qualitative-methods-content-analysis",
+        "source_type": "open university textbook chapter",
+        "locator": "Chapter 17, Introduction and Overview of the Content Analysis Process; sections on selecting content, coding and presenting findings.",
+        "access_terms": "Free online; the book identifies a Creative Commons Attribution-ShareAlike license. Check the displayed license before adapting or redistributing material.",
+        "scope_note": "Introductory qualitative content analysis; document analysis may also include other systematic evaluative approaches, so do not collapse every document study into content analysis.",
+        "accessed_on": "2026-11-23",
+        "verification_status": "publisher_page_and_content_analysis_sections_checked"
+      }
+    },
+    {
+      "id": "d078-method2-bowen-document-analysis",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Document Analysis as a Qualitative Research Method",
+      "provider": "Glenn A. Bowen / Qualitative Research Journal",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Openly accessible peer-reviewed methods article PDF.",
+      "mediaType": "document",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 20,
+      "url": "https://www.ufsm.br/app/uploads/sites/479/2023/06/Bowen-2009.pdf",
+      "sourceUrl": "https://www.ufsm.br/app/uploads/sites/479/2023/06/Bowen-2009.pdf",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "bowen-document-analysis-qualitative-method-2009",
+        "source_type": "peer-reviewed methods article PDF",
+        "locator": "Definition of Document Analysis, document types, procedure, advantages and limitations, and worked grounded-theory example.",
+        "access_terms": "The PDF is publicly accessible from a university host. Copyright and reuse conditions remain with the publisher/author; use for personal study and cite the article.",
+        "scope_note": "General qualitative-methods article; document provenance and context still need attention for the specific institution, period and language being studied.",
+        "accessed_on": "2026-11-23",
+        "verification_status": "article_pdf_and_definition_procedure_sections_checked"
+      }
+    },
+    {
+      "id": "d078-method2-ethnographic-document-analysis",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Ethnographic document analysis: a guide to dwelling with documents",
+      "provider": "Catherine Trundle and Tarryn Phillips / Qualitative Research",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Open-access journal article.",
+      "mediaType": "document",
+      "learningLevel": "advanced",
+      "sequenceOrder": 40,
+      "url": "https://journals.sagepub.com/doi/full/10.1177/14687941251359069",
+      "sourceUrl": "https://journals.sagepub.com/doi/full/10.1177/14687941251359069",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "trundle-phillips-ethnographic-document-analysis-2025",
+        "source_type": "open-access peer-reviewed methods article",
+        "locator": "Article abstract and summary guide: eight analytic attentions including complexity, narratives, silence and absence, aesthetics, tone, language genealogies and documents' social lives.",
+        "access_terms": "Open-access article page; check the article's displayed license before reusing or reproducing material.",
+        "scope_note": "Advanced ethnographic approach to documents; it supplements, rather than replaces, a basic document-sampling and coding plan.",
+        "accessed_on": "2026-11-23",
+        "verification_status": "journal_page_and_open_access_method_summary_checked"
+      }
+    },
+    {
+      "id": "d078-method2-openlearn-participation",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "OpenLearn: Social science and participation",
+      "provider": "The Open University OpenLearn",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Free online course section; account is optional for study, with separate terms for progress features.",
+      "mediaType": "course",
+      "learningLevel": "beginner",
+      "sequenceOrder": 20,
+      "url": "https://www.open.edu/openlearn/society-politics-law/social-science-and-participation/content-section-3",
+      "sourceUrl": "https://www.open.edu/openlearn/society-politics-law/social-science-and-participation/content-section-3",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "openlearn-social-science-and-participation-section-3",
+        "source_type": "official free open course section",
+        "locator": "Content section 3, social scientists entering everyday settings and participant observation; includes examples and explanatory material.",
+        "access_terms": "Free to study online. Signing in is optional for profile/progress features; interactive activities may have account conditions.",
+        "scope_note": "Introductory general social-science section; not a complete fieldwork course or permission to conduct observation.",
+        "accessed_on": "2026-11-23",
+        "verification_status": "official_course_section_and_participant_observation_content_checked"
+      }
+    },
+    {
+      "id": "d078-method2-olcreate-ethnography",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Empowering Methodologies: ethnography, self and intersubjectivity",
+      "provider": "The Open University OLCreate",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Free online course material.",
+      "mediaType": "course",
+      "learningLevel": "advanced",
+      "sequenceOrder": 60,
+      "url": "https://www.open.edu/openlearncreate/mod/oucontent/view.php?id=149002&section=2",
+      "sourceUrl": "https://www.open.edu/openlearncreate/mod/oucontent/view.php?id=149002&section=2",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "olcreate-empowering-methodologies-ethnography",
+        "source_type": "open university learning resource",
+        "locator": "Course section 5 on ethnography, self and intersubjectivity; discussion of the researcher becoming part of the social setting and observer-participant positioning.",
+        "access_terms": "Free to access online; follow the course's displayed reuse terms.",
+        "scope_note": "Advanced, situated methodological discussion; it is not a beginner fieldwork manual or a universal Sociology requirement.",
+        "accessed_on": "2026-11-23",
+        "verification_status": "official_course_section_and_ethnography_content_checked"
+      }
+    },
+    {
+      "id": "d078-method2-sage-qualitative-video",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Doing Qualitative Research: focus-group and participant-observation video resources",
+      "provider": "SAGE Publishing",
+      "region": "global",
+      "accessType": "mixed",
+      "delivery": "Companion page links short instructional video clips; availability may depend on publisher or institutional access.",
+      "mediaType": "video",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 30,
+      "url": "https://study.sagepub.com/dqr6/student-resources/chapter-13/watch",
+      "sourceUrl": "https://study.sagepub.com/dqr6/student-resources/chapter-13/watch",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "sage-doing-qualitative-research-video-companion",
+        "source_type": "publisher companion video resource page",
+        "locator": "Sections 13.2 Focus group in action, 13.3 How to be a good facilitator, and 13.4 Doing participant observation.",
+        "access_terms": "The publisher page is publicly viewable; linked clips may have separate access terms or institutional restrictions. Check each clip before assigning it.",
+        "scope_note": "Supplemental demonstrations, not a substitute for design, ethics or analytic instruction; video availability may change.",
+        "accessed_on": "2026-11-23",
+        "verification_status": "publisher_companion_page_and_video_descriptions_checked"
+      }
+    },
+    {
+      "id": "d078-method2-sage-participant-observation",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Participant Observation: SAGE Research Methods video",
+      "provider": "SAGE Research Methods",
+      "region": "global",
+      "accessType": "mixed",
+      "delivery": "Video page with access subject to SAGE subscription or institutional availability.",
+      "mediaType": "video",
+      "learningLevel": "advanced",
+      "sequenceOrder": 55,
+      "url": "https://methods.sagepub.com/video/participant-observation",
+      "sourceUrl": "https://methods.sagepub.com/video/participant-observation",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "sage-methods-participant-observation-video",
+        "source_type": "research-methods instructional video",
+        "locator": "Video description identifies participant observation as an ethnographic tool and discusses its importance and common issues.",
+        "access_terms": "Page is publicly viewable; full video may require a SAGE Research Methods subscription or institutional access.",
+        "scope_note": "Optional advanced resource with access caveat; the free open textbook and OpenLearn materials provide alternatives.",
+        "accessed_on": "2026-11-23",
+        "verification_status": "publisher_video_page_and_access_caveat_checked"
+      }
+    },
+    {
+      "id": "d078-method2-uttyler-fieldwork-practice",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "UT Tyler qualitative research worksheets: field notes and observation practice",
+      "provider": "University of Texas at Tyler Research Design & Data Analysis Lab",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Free resource page with downloadable worksheets and webinar recordings.",
+      "mediaType": "practice",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 40,
+      "url": "https://www.uttyler.edu/research/office/ors-research-design-data-analysis-lab/resources/qualitative/",
+      "sourceUrl": "https://www.uttyler.edu/research/office/ors-research-design-data-analysis-lab/resources/qualitative/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "uttyler-qualitative-fieldnotes-observation-worksheets",
+        "source_type": "university research-skills worksheet collection",
+        "locator": "Resources for Qualitative Research list: Field notes and participant observation worksheet; Field observation and notes practice worksheet.",
+        "access_terms": "The resource page and linked worksheets are publicly accessible for learning; confirm individual item terms before redistribution.",
+        "scope_note": "Practice scaffolds from a U.S. university; they do not authorize real-world observation or replace local ethics review.",
+        "accessed_on": "2026-11-23",
+        "verification_status": "university_resource_page_and_worksheet_titles_checked"
+      }
+    },
+    {
+      "id": "d078-method2-ukds-students",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "UK Data Service: student guide to finding and reusing data",
+      "provider": "UK Data Service",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Free online student learning hub.",
+      "mediaType": "webpage",
+      "learningLevel": "beginner",
+      "sequenceOrder": 10,
+      "url": "https://ukdataservice.ac.uk/learning-hub/students/",
+      "sourceUrl": "https://ukdataservice.ac.uk/learning-hub/students/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "ukds-students-secondary-analysis",
+        "source_type": "official data-service student learning hub",
+        "locator": "Student resources on secondary analysis, the video Secondary analysis: What and why?, dissertation case studies and quick-start data guides.",
+        "access_terms": "Free to browse. Access to some UK Data Service data files may require institutional login, registration or a separate licence.",
+        "scope_note": "UK-focused service and examples; use the method checks with Nigerian sources and respect each data provider's access conditions.",
+        "accessed_on": "2026-11-23",
+        "verification_status": "official_student_hub_and_secondary_analysis_links_checked"
+      }
+    },
+    {
+      "id": "d078-method2-ukds-secondary-guide",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "UK Data Service: Getting started with secondary analysis",
+      "provider": "UK Data Service",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Free methods workshop slides in PDF format.",
+      "mediaType": "document",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 20,
+      "url": "https://ukdataservice.ac.uk/app/uploads/gettingstartedwithsecondaryanalysis2025-05-16.pdf",
+      "sourceUrl": "https://ukdataservice.ac.uk/app/uploads/gettingstartedwithsecondaryanalysis2025-05-16.pdf",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "ukds-getting-started-secondary-analysis-2025",
+        "source_type": "official data-service methods workshop slides",
+        "locator": "Agenda and sections What is secondary data, Methodology of reusing data, Finding your data and making sense of it, Documentation, and quantitative/qualitative examples.",
+        "access_terms": "Free to download from the UK Data Service; cite the source and check its reuse terms before redistribution.",
+        "scope_note": "Examples and datasets may be UK-specific; adapt the appraisal questions to the Nigerian dataset and its documentation.",
+        "accessed_on": "2026-11-23",
+        "verification_status": "official_pdf_and_workshop_outline_checked"
+      }
+    },
+    {
+      "id": "d078-method2-ukds-secondary-video",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Getting started with secondary analysis: UK Data Service workshop",
+      "provider": "UK Data Service",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Free recorded workshop on YouTube.",
+      "mediaType": "video",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 30,
+      "url": "https://www.youtube.com/watch?v=T5VGla2kwbc",
+      "sourceUrl": "https://www.youtube.com/watch?v=T5VGla2kwbc",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "ukds-getting-started-secondary-analysis-video-2025",
+        "source_type": "official data-service recorded workshop",
+        "locator": "Workshop description: pros and cons of reuse, data origins, quantitative and qualitative secondary analysis, context, sampling, ethics and a practical data-finding demonstration.",
+        "access_terms": "Free to stream on YouTube, subject to current platform availability; recording is approximately 90 minutes.",
+        "scope_note": "General appraisal principles with UK Data Service examples; use Nigerian datasets for local practice.",
+        "accessed_on": "2026-11-23",
+        "verification_status": "official_event_page_and_video_description_checked"
+      }
+    },
+    {
+      "id": "d078-method2-nbs-ghs-panel",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "NBS Nigeria General Household Survey-Panel, Wave 5 (2023–2024)",
+      "provider": "National Bureau of Statistics, Nigeria",
+      "region": "nigeria",
+      "accessType": "mixed",
+      "delivery": "Study description and catalogue are public; microdata access requires agreement to the depositor's conditions.",
+      "mediaType": "dataset",
+      "learningLevel": "advanced",
+      "sequenceOrder": 40,
+      "url": "https://microdata.nigerianstat.gov.ng/index.php/catalog/82",
+      "sourceUrl": "https://microdata.nigerianstat.gov.ng/index.php/catalog/82",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "nbs-general-household-survey-panel-wave5-2023-2024",
+        "source_type": "official Nigerian microdata catalogue and dataset record",
+        "locator": "Study identification and Data Access sections; Wave 5 panel description, topics and data-use agreement requirements.",
+        "access_terms": "The catalogue is public. Dataset access requires users to agree to the depositor's conditions, including confidentiality and citation requirements; access is not guaranteed by this link.",
+        "scope_note": "Nigerian example for secondary-data appraisal; the panel's variables and population define what can be answered, and it is not a universal Sociology dataset.",
+        "accessed_on": "2026-11-23",
+        "verification_status": "official_nbs_catalogue_and_data_access_conditions_checked"
+      }
+    },
+    {
+      "id": "d078-method2-nsw-focus-guide",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Guide for the Use of Focus Groups in Health Research",
+      "provider": "NSW Government Transcultural Mental Health Centre",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Free downloadable guide with sections on planning, recruitment, facilitation, data management and reporting.",
+      "mediaType": "document",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 20,
+      "url": "https://www.nsw.gov.au/departments-and-agencies/transcultural-mental-health-centre/research-planning-evidence/publications-reports/guide-for-use-of-focus-groups-health-research",
+      "sourceUrl": "https://www.nsw.gov.au/departments-and-agencies/transcultural-mental-health-centre/research-planning-evidence/publications-reports/guide-for-use-of-focus-groups-health-research",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "nsw-government-focus-group-guide",
+        "source_type": "government research guide and downloadable documents",
+        "locator": "Focus Group Research Process sections: define the process, identify information needed, choose approach, develop protocol, recruit, conduct, manage data, report, evaluate; Focus Group Topic Guide download.",
+        "access_terms": "Free government-hosted downloads; verify current terms and cite the source. Do not assume the health-research protocols replace local review.",
+        "scope_note": "Health-research context and older underlying guide; useful for process scaffolding, not a current Nigerian ethics code or required protocol.",
+        "accessed_on": "2026-11-23",
+        "verification_status": "government_page_and_current_download_list_checked"
+      }
+    },
+    {
+      "id": "d078-method2-cornell-focus-video",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "How to Collect and Analyze Focus Group Data",
+      "provider": "Cornell University Bronfenbrenner Center for Translational Research",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Free recorded university workshop on YouTube.",
+      "mediaType": "video",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 30,
+      "url": "https://www.youtube.com/watch?v=w1H8Lg9kbrM",
+      "sourceUrl": "https://www.youtube.com/watch?v=w1H8Lg9kbrM",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "cornell-how-to-collect-analyze-focus-group-data",
+        "source_type": "university workshop video",
+        "locator": "Workshop description and learning topics: developing a focus-group protocol, constructing questions, preparing and conducting groups, transcription, data management and analysis.",
+        "access_terms": "Free to stream on YouTube, subject to current platform availability; no course credit implied.",
+        "scope_note": "Community-research training from a U.S. university; examples should be adapted to the study context and local participant-safety requirements.",
+        "accessed_on": "2026-11-23",
+        "verification_status": "university_video_page_and_workshop_description_checked"
+      }
+    },
+    {
+      "id": "d078-method2-focus-ethics-article",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Focus group methodology: some ethical challenges",
+      "provider": "Julius Sim and Jackie Waterfield / Quality & Quantity",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Open-access peer-reviewed methods article.",
+      "mediaType": "document",
+      "learningLevel": "advanced",
+      "sequenceOrder": 40,
+      "url": "https://link.springer.com/article/10.1007/s11135-019-00914-5",
+      "sourceUrl": "https://link.springer.com/article/10.1007/s11135-019-00914-5",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "sim-waterfield-focus-group-methodology-ethical-challenges-2019",
+        "source_type": "open-access peer-reviewed methods article",
+        "locator": "Sections Definition of a focus group, Consent, Confidentiality and anonymity, Risk of harm, and Conclusion on domination and unpredictable interaction.",
+        "access_terms": "Open-access article page and full text; check the displayed license before reuse or redistribution.",
+        "scope_note": "Advanced research-ethics discussion; it cannot guarantee confidentiality among participants or replace institutional and local ethics review.",
+        "accessed_on": "2026-11-23",
+        "verification_status": "journal_open_access_page_and_ethics_sections_checked"
+      }
+    }
+  ],
+  "item_resource_mappings": [
+    {
+      "node_id": "domain-item:archival-and-historical-research",
+      "resources": [
+        {
+          "resource_id": "d078-method2-open-qualitative-textbook",
+          "locator": "Chapter 16, When to Use Archival Materials and How to Find Archival and Historical Sources."
+        },
+        {
+          "resource_id": "d078-method2-basel-source-analysis",
+          "locator": "Source Criticism questions about creator, purpose, circumstances, omissions and likely bias."
+        },
+        {
+          "resource_id": "d078-method2-basel-source-analysis",
+          "locator": "Source Interpretation section: relate the source to the question and compare it with other sources and scholarship."
+        },
+        {
+          "resource_id": "d078-method2-nigeria-archives",
+          "locator": "Search Digitised Archives and Archival Holdings sections."
+        },
+        {
+          "resource_id": "d078-method2-open-qualitative-textbook",
+          "locator": "Chapter 16, What to Do with All That Content."
+        },
+        {
+          "resource_id": "d078-method2-nigeria-archives",
+          "locator": "Archival Holdings and Search Digitised Archives entry points."
+        },
+        {
+          "resource_id": "d078-method2-nigeria-archives-video",
+          "locator": "Lecture description on archival access, preservation and representation at the National Archives of Nigeria at Ibadan."
+        },
+        {
+          "resource_id": "d078-method2-nigeria-archives",
+          "locator": "Site description of holdings and ongoing digitisation across collections."
+        },
+        {
+          "resource_id": "d078-method2-basel-source-analysis",
+          "locator": "Source Criticism and Source Interpretation sections on purpose, omissions and comparison."
+        },
+        {
+          "resource_id": "d078-method2-nigeria-archives-video",
+          "locator": "Lecture framing archives as requiring critical, reliable research and discussing representation."
+        }
+      ]
+    },
+    {
+      "node_id": "domain-item:case-study-and-comparative-case-design",
+      "resources": [
+        {
+          "resource_id": "d078-method2-openstax-case-study",
+          "locator": "Section 2.2, Case Study subsection."
+        },
+        {
+          "resource_id": "d078-method2-rutgers-case-chapter",
+          "locator": "Chapter 8, What is a case study? and discussion of the case's context."
+        },
+        {
+          "resource_id": "d078-method2-bmj-case-guide",
+          "locator": "How to conduct a social science case study; rationale, case selection and the use of evidence sources."
+        },
+        {
+          "resource_id": "d078-method2-rutgers-case-chapter",
+          "locator": "Chapter 8, identifying the case and phenomenon of interest."
+        },
+        {
+          "resource_id": "d078-method2-bmj-case-guide",
+          "locator": "Steps 1–3: prepare and explore, formulate a research question, define your case."
+        },
+        {
+          "resource_id": "d078-method2-bmj-case-guide",
+          "locator": "Steps on defining the case, collecting data, and analysing and synthesising sources."
+        },
+        {
+          "resource_id": "d078-method2-rutgers-case-chapter",
+          "locator": "Chapter learning outcomes on advantages, disadvantages and case-study concepts."
+        },
+        {
+          "resource_id": "d078-method2-rutgers-case-chapter",
+          "locator": "Chapter 8 overview of qualitative case study as a research approach."
+        },
+        {
+          "resource_id": "d078-method2-openstax-case-study",
+          "locator": "Section 2.2, Case Study subsection on depth and limits of generalisation."
+        },
+        {
+          "resource_id": "d078-method2-bmj-case-guide",
+          "locator": "Social-science case-study discussion of case types and case selection."
+        },
+        {
+          "resource_id": "d078-method2-bmj-case-guide",
+          "locator": "Sections on research question, case design, data collection and analysis; the article treats case study as a design requiring explicit reasoning."
+        },
+        {
+          "resource_id": "d078-method2-gibbs-case-video",
+          "locator": "Part 1 lecture on case-study types as a research strategy."
+        }
+      ]
+    },
+    {
+      "node_id": "domain-item:d078-document-analysis",
+      "resources": [
+        {
+          "resource_id": "d078-method2-open-content-analysis",
+          "locator": "Chapter 17, Introduction and Overview of the Content Analysis Process."
+        },
+        {
+          "resource_id": "d078-method2-bowen-document-analysis",
+          "locator": "Definition of Document Analysis."
+        },
+        {
+          "resource_id": "d078-method2-bowen-document-analysis",
+          "locator": "Abstract and discussion of document functions, strengths, limitations and research procedures."
+        },
+        {
+          "resource_id": "d078-method2-open-content-analysis",
+          "locator": "Chapter 17 sections on selecting content, connecting material to the question and developing codes."
+        },
+        {
+          "resource_id": "d078-method2-ethnographic-document-analysis",
+          "locator": "Summary guide on contextualising documents, researcher reflexivity, silences and the social life of documents."
+        },
+        {
+          "resource_id": "d078-method2-open-content-analysis",
+          "locator": "Chapter 17 process from selecting content through codes and presentation."
+        },
+        {
+          "resource_id": "d078-method2-nigeria-archives",
+          "locator": "Search Digitised Archives and collection descriptions."
+        },
+        {
+          "resource_id": "d078-method2-ethnographic-document-analysis",
+          "locator": "Discussion of reflexive interpretation, silences and the social life of documents."
+        },
+        {
+          "resource_id": "d078-method2-bowen-document-analysis",
+          "locator": "Sections on document analysis procedure and limitations."
+        }
+      ]
+    },
+    {
+      "node_id": "domain-item:d078-observation-ethnography",
+      "resources": [
+        {
+          "resource_id": "d078-method2-open-qualitative-textbook",
+          "locator": "Chapter 13, What is Participant Observation? and Chapter 14, Deep Ethnography."
+        },
+        {
+          "resource_id": "d078-method2-openlearn-participation",
+          "locator": "Content section 3 on observing ordinary routines in context."
+        },
+        {
+          "resource_id": "d078-method2-open-qualitative-textbook",
+          "locator": "Chapter 13, What is Participant Observation? and The Data of Observational Work: Fieldnotes."
+        },
+        {
+          "resource_id": "d078-method2-openlearn-participation",
+          "locator": "Section 3's explanation and examples of researchers observing everyday settings."
+        },
+        {
+          "resource_id": "d078-method2-sage-qualitative-video",
+          "locator": "Section 13.4 Doing participant observation."
+        },
+        {
+          "resource_id": "d078-method2-sage-participant-observation",
+          "locator": "Video description on participant observation as an ethnographic tool and common research issues."
+        },
+        {
+          "resource_id": "d078-method2-open-qualitative-textbook",
+          "locator": "Chapter 13, The Data of Observational Work: Fieldnotes and Summary Checklist for Successful Participant Observation."
+        },
+        {
+          "resource_id": "d078-method2-uttyler-fieldwork-practice",
+          "locator": "Field notes and participant observation worksheet; field observation and notes practice worksheet."
+        },
+        {
+          "resource_id": "d078-method2-openlearn-participation",
+          "locator": "Course section 3, participant observation in everyday social settings."
+        },
+        {
+          "resource_id": "d078-method2-open-qualitative-textbook",
+          "locator": "Chapter 13 sections on appropriate use, access and fieldwork design."
+        },
+        {
+          "resource_id": "d078-method2-olcreate-ethnography",
+          "locator": "Course section 5 on ethnography, self and intersubjectivity."
+        },
+        {
+          "resource_id": "d078-method2-openlearn-participation",
+          "locator": "Content section 3, introductory explanation of participant observation."
+        },
+        {
+          "resource_id": "d078-method2-open-qualitative-textbook",
+          "locator": "Chapter 13, Ethics of Fieldwork and Entry Access and Issues."
+        },
+        {
+          "resource_id": "d078-method2-uttyler-fieldwork-practice",
+          "locator": "Observation worksheets and practice materials."
+        }
+      ]
+    },
+    {
+      "node_id": "domain-item:d078-secondary-data",
+      "resources": [
+        {
+          "resource_id": "d078-method2-ukds-students",
+          "locator": "Secondary analysis section and linked student video on what secondary analysis means."
+        },
+        {
+          "resource_id": "d078-method2-ukds-secondary-video",
+          "locator": "Workshop discussion of data origins, reuse trade-offs, context, sampling and ethics."
+        },
+        {
+          "resource_id": "d078-method2-ukds-secondary-guide",
+          "locator": "Sections Finding your data and making sense of it, Documentation, and methodology of reusing data."
+        },
+        {
+          "resource_id": "d078-method2-nbs-ghs-panel",
+          "locator": "Study description and Data Access section for Nigeria GHS-Panel Wave 5."
+        },
+        {
+          "resource_id": "d078-method2-nbs-ghs-panel",
+          "locator": "Catalogue study description, survey identification, topics and Data Access conditions."
+        },
+        {
+          "resource_id": "d078-method2-ukds-secondary-guide",
+          "locator": "Documentation and quantitative/qualitative example sections."
+        },
+        {
+          "resource_id": "d078-method2-ukds-students",
+          "locator": "Student hub guidance on UK Data Service data and access arrangements."
+        },
+        {
+          "resource_id": "d078-method2-nbs-ghs-panel",
+          "locator": "Data Access agreement and catalogue's Wave 5 study details."
+        }
+      ]
+    },
+    {
+      "node_id": "domain-item:focus-groups-and-workshops",
+      "resources": [
+        {
+          "resource_id": "d078-method2-open-qualitative-textbook",
+          "locator": "Chapter 12, Focus Groups: What Are They and When to Use Them."
+        },
+        {
+          "resource_id": "d078-method2-cornell-focus-video",
+          "locator": "Workshop coverage of focus-group purpose, protocol, question construction and group facilitation."
+        },
+        {
+          "resource_id": "d078-method2-nsw-focus-guide",
+          "locator": "Sections on choosing the focus-group approach and identifying the information needed."
+        },
+        {
+          "resource_id": "d078-method2-nsw-focus-guide",
+          "locator": "Protocol, recruiting, conducting the focus group, data management and reporting sections."
+        },
+        {
+          "resource_id": "d078-method2-sage-qualitative-video",
+          "locator": "Sections 13.2 Focus group in action and 13.3 How to be a good facilitator."
+        },
+        {
+          "resource_id": "d078-method2-nsw-focus-guide",
+          "locator": "Focus Group Topic Guide download and focus-group reporting section."
+        },
+        {
+          "resource_id": "d078-method2-open-qualitative-textbook",
+          "locator": "Chapter 12, How to Conduct a Focus Group Interview/Discussion."
+        },
+        {
+          "resource_id": "d078-method2-open-qualitative-textbook",
+          "locator": "Chapter 12 on focus-group purpose and conduct."
+        },
+        {
+          "resource_id": "d078-method2-sage-qualitative-video",
+          "locator": "Section 13.3 on facilitating a group and the companion questions about effective facilitation."
+        },
+        {
+          "resource_id": "d078-method2-nsw-focus-guide",
+          "locator": "Recruitment, conducting and data-management sections."
+        },
+        {
+          "resource_id": "d078-method2-focus-ethics-article",
+          "locator": "Sections on consent, confidentiality and anonymity, risk of harm, and group dynamics."
+        },
+        {
+          "resource_id": "d078-method2-cornell-focus-video",
+          "locator": "Workshop scope on protocol, facilitation and qualitative analysis."
+        }
+      ]
+    }
+  ]
+}

@@ -4,7 +4,8 @@
  * Selectors that depend on CCMAS/NCE/IBASS data accept a `comingSoon` flag so
  * they render an honest "Live soon" state instead of an empty dropdown.
  */
-import React, { useState } from "react";
+import React, { useId, useState } from "react";
+import { Feather } from "@expo/vector-icons";
 import {
   View,
   Text,
@@ -15,10 +16,13 @@ import {
   ScrollView,
   Switch,
   Platform,
+  type TextInputProps,
   type ViewStyle,
 } from "react-native";
 import { useTheme, Spacing, Radius, FontSize, CompassFonts } from "../../theme";
 import { LockedPill } from "../careerIntelligence/ComingSoon";
+import { listboxRole, LiveStatus, SpacePressable, a11yState, a11yToggle, focusFieldBox, onboardingFocusScope, webNoTabStop } from "./a11y";
+import { TOUCH_TARGET_MIN } from "../../theme/touchTarget";
 
 export interface ChoiceOption {
   label: string;
@@ -39,7 +43,7 @@ export function Stepper({
   return (
     <View style={styles.stepper}>
       {onBack ? (
-        <TouchableOpacity onPress={onBack} hitSlop={10} style={styles.stepBack}>
+        <TouchableOpacity accessibilityRole="button" onPress={onBack} hitSlop={10} style={styles.stepBack}>
           <Text
             style={[
               styles.stepBackText,
@@ -87,22 +91,34 @@ export function OptionCard({
   selected,
   accessibilityLabel,
   onPress,
+  tabStop,
 }: {
-  icon: string;
+  icon?: React.ComponentProps<typeof Feather>["name"];
   title: string;
   subtitle?: string;
   selected?: boolean;
   accessibilityLabel?: string;
   onPress: () => void;
+  /**
+   * Roving tabindex for a radiogroup that handles arrow keys (web only): pass
+   * `false` for every card except the checked one, so the group is one Tab stop.
+   * Left undefined, the card keeps its normal tab stop.
+   */
+  tabStop?: boolean;
 }) {
   const { colors } = useTheme();
+  const subtitleId = useId();
 
   return (
-    <TouchableOpacity
+    <SpacePressable
       accessibilityRole="radio"
-      accessibilityState={{ checked: Boolean(selected) }}
+      {...a11yState({ checked: Boolean(selected) })}
       accessibilityLabel={accessibilityLabel ?? title}
-      activeOpacity={0.85}
+      // The label is the title; the subtitle is its description (web), so it is
+      // read once, after the name and state, rather than as part of the name.
+      {...(subtitle && Platform.OS === "web" ? { "aria-describedby": subtitleId } : null)}
+      {...(tabStop === false ? webNoTabStop() : null)}
+      pressedOpacity={0.85}
       onPress={onPress}
       style={[
         styles.optionCard,
@@ -112,12 +128,17 @@ export function OptionCard({
             ? colors.accentRole.action
             : colors.borderRole.subtle,
           borderWidth: selected ? 2 : 1,
+          // The thicker selected border takes its extra pixel from the padding,
+          // so choosing a card never changes its box (or moves Continue).
+          padding: Spacing.lg - (selected ? 1 : 0),
         },
       ]}
     >
-      <Text style={[styles.optionIcon, { color: colors.textRole.primary }]}>
-        {icon}
-      </Text>
+      {icon ? (
+        <View style={styles.optionIcon}>
+          <Feather name={icon} size={20} color={colors.textRole.primary} />
+        </View>
+      ) : null}
       <View style={{ flex: 1 }}>
         <Text
           style={[
@@ -130,6 +151,7 @@ export function OptionCard({
         </Text>
         {subtitle ? (
           <Text
+            nativeID={subtitleId}
             style={[
               styles.optionSub,
               { color: colors.textRole.muted },
@@ -140,18 +162,23 @@ export function OptionCard({
           </Text>
         ) : null}
       </View>
-      {selected ? (
-        <Text
-          style={[
-            styles.optionCheck,
-            { color: colors.accentRole.action },
-            CompassFonts.bodyBold,
-          ]}
-        >
-          Selected
-        </Text>
-      ) : null}
-    </TouchableOpacity>
+      {/* Always laid out, only shown when chosen: if it appeared on selection it
+          would narrow the text column and could wrap the subtitle onto another
+          line, moving everything below the card. The state itself reaches
+          assistive tech through the radio's checked state, not this text. */}
+      <Text
+        aria-hidden
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+        style={[
+          styles.optionCheck,
+          { color: colors.accentRole.action, opacity: selected ? 1 : 0 },
+          CompassFonts.bodyBold,
+        ]}
+      >
+        Selected
+      </Text>
+    </SpacePressable>
   );
 }
 
@@ -222,7 +249,7 @@ export function ChoiceChips({
               onPress={() => toggle(o.value)}
               accessibilityRole="button"
               accessibilityLabel={label ? `${label}: ${o.label}` : o.label}
-              accessibilityState={{ selected: on }}
+              {...a11yToggle(on)}
               style={[
                 styles.chip,
                 {
@@ -306,6 +333,13 @@ export function SelectField({
       <TouchableOpacity
         activeOpacity={comingSoon ? 1 : 0.85}
         onPress={() => !comingSoon && setOpen(true)}
+        accessibilityRole="button"
+        accessibilityLabel={`${label ? `${label}: ` : ""}${
+          comingSoon
+            ? "available once your institution data is added"
+            : selectedLabel ?? placeholder
+        }`}
+        {...a11yState({ expanded: open, disabled: Boolean(comingSoon) })}
         style={[
           styles.select,
           {
@@ -333,7 +367,13 @@ export function SelectField({
         {comingSoon ? (
           <LockedPill label="Live soon" />
         ) : (
-          <Text style={[styles.chevron, { color: colors.textRole.muted }]}>v</Text>
+          <View
+            aria-hidden
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+          >
+            <Feather name="chevron-down" size={18} color={colors.textRole.muted} />
+          </View>
         )}
       </TouchableOpacity>
       {hint ? (
@@ -348,10 +388,27 @@ export function SelectField({
         </Text>
       ) : null}
 
-      <Modal visible={open} transparent animationType="fade" onRequestClose={close}>
-        <TouchableOpacity style={styles.modalOverlay} activeOpacity={1} onPress={close}>
+      <Modal
+        visible={open}
+        transparent
+        animationType="fade"
+        onRequestClose={close}
+        // react-native-web renders the modal as role="dialog"; name it. Native
+        // ignores the extra prop.
+        {...({ "aria-label": label ?? "Select" } as object)}
+      >
+        <TouchableOpacity
+          accessible={false}
+          focusable={false}
+          style={styles.modalOverlay}
+          activeOpacity={1}
+          onPress={close}
+        >
           <TouchableOpacity
+            accessible={false}
+            focusable={false}
             activeOpacity={1}
+            {...onboardingFocusScope()}
             style={[
               styles.modalSheet,
               {
@@ -374,6 +431,7 @@ export function SelectField({
                 value={query}
                 onChangeText={setQuery}
                 placeholder="Search options"
+                accessibilityLabel={`Search ${label ?? "options"}`}
                 placeholderTextColor={colors.textRole.placeholder}
                 style={[
                   styles.modalSearch,
@@ -387,10 +445,26 @@ export function SelectField({
                 autoCorrect={false}
               />
             ) : null}
-            <ScrollView style={{ maxHeight: 360 }}>
+            <LiveStatus
+              message={
+                !normalizedQuery
+                  ? ""
+                  : filteredOptions.length === 0
+                    ? "No matching options"
+                    : `${filteredOptions.length} ${filteredOptions.length === 1 ? "option matches" : "options match"}`
+              }
+            />
+            <ScrollView
+              style={{ maxHeight: 360 }}
+              role={listboxRole()}
+              accessibilityLabel={label ?? "Options"}
+            >
               {filteredOptions.map((o) => (
-                <TouchableOpacity
+                <SpacePressable
                   key={o.value}
+                  role="option"
+                  accessibilityLabel={o.label}
+                  {...a11yState({ selected: value === o.value })}
                   style={[
                     styles.modalRow,
                     { borderBottomColor: colors.borderRole.subtle },
@@ -420,7 +494,7 @@ export function SelectField({
                       Selected
                     </Text>
                   ) : null}
-                </TouchableOpacity>
+                </SpacePressable>
               ))}
               {filteredOptions.length === 0 ? (
                 <Text
@@ -447,14 +521,37 @@ export function SearchField({
   onChangeText,
   placeholder = "Search...",
   comingSoon,
+  accessibilityLabel,
+  onKeyPress,
+  onBlur,
+  combobox,
 }: {
   label?: string;
   value: string;
   onChangeText: (v: string) => void;
+  onBlur?: () => void;
   placeholder?: string;
   comingSoon?: boolean;
+  /** Overrides the accessible name. Defaults to the visible label, then the placeholder. */
+  accessibilityLabel?: string;
+  onKeyPress?: TextInputProps["onKeyPress"];
+  /**
+   * Exposes the field as a combobox that controls a listbox (web only). The
+   * parent owns the listbox and the ids.
+   */
+  combobox?: { expanded: boolean; listId?: string; activeId?: string };
 }) {
   const { colors } = useTheme();
+  const comboProps =
+    combobox && Platform.OS === "web"
+      ? ({
+          role: "combobox",
+          "aria-expanded": combobox.expanded,
+          "aria-controls": combobox.expanded ? combobox.listId : undefined,
+          "aria-activedescendant": combobox.activeId,
+          "aria-autocomplete": "list",
+        } as object)
+      : null;
 
   return (
     <View style={{ gap: 6 }}>
@@ -470,6 +567,7 @@ export function SearchField({
         </Text>
       ) : null}
       <View
+        {...focusFieldBox()}
         style={[
           styles.search,
           {
@@ -478,15 +576,13 @@ export function SearchField({
           },
         ]}
       >
-        <Text
-          style={[
-            styles.searchIcon,
-            { color: colors.textRole.muted },
-            CompassFonts.bodyBold,
-          ]}
+        <View
+          aria-hidden
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
         >
-          Search
-        </Text>
+          <Feather name="search" size={16} color={colors.textRole.muted} />
+        </View>
         <TextInput
           style={[
             styles.searchInput,
@@ -495,9 +591,13 @@ export function SearchField({
           ]}
           value={value}
           onChangeText={onChangeText}
+          onKeyPress={onKeyPress}
+          onBlur={onBlur}
           placeholder={placeholder}
           placeholderTextColor={colors.textRole.placeholder}
           editable={!comingSoon}
+          accessibilityLabel={accessibilityLabel ?? label ?? placeholder}
+          {...comboProps}
            autoCorrect={false}
          />
          {value ? (
@@ -566,9 +666,9 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     marginBottom: Spacing.md,
   },
-  stepBack: { minWidth: 64 },
+  stepBack: { minWidth: 64, minHeight: TOUCH_TARGET_MIN, justifyContent: "center" },
   stepBackText: { fontSize: FontSize.md },
-  stepLabel: { fontSize: FontSize.sm },
+  stepLabel: { fontSize: FontSize.md },
   stepDots: {
     flexDirection: "row",
     gap: 5,
@@ -583,15 +683,15 @@ const styles = StyleSheet.create({
     borderRadius: Radius.lg,
     padding: Spacing.lg,
   },
-  optionIcon: { fontSize: FontSize.md, fontWeight: "900", minWidth: 36 },
+  optionIcon: { minWidth: 36 },
   optionTitle: { fontSize: FontSize.lg },
   optionSub: {
-    fontSize: FontSize.sm,
-    lineHeight: FontSize.sm * 1.4,
+    fontSize: FontSize.md,
+    lineHeight: FontSize.md * 1.4,
     marginTop: 2,
   },
-  optionCheck: { fontSize: FontSize.xs },
-  fieldLabel: { fontSize: FontSize.sm },
+  optionCheck: { fontSize: FontSize.md },
+  fieldLabel: { fontSize: FontSize.md },
   chipWrap: { flexDirection: "row", flexWrap: "wrap", gap: Spacing.sm },
   chip: {
     borderWidth: 1.5,
@@ -601,7 +701,7 @@ const styles = StyleSheet.create({
     minHeight: 44,
     justifyContent: "center",
   },
-  chipText: { fontSize: FontSize.sm },
+  chipText: { fontSize: FontSize.md },
   select: {
     flexDirection: "row",
     alignItems: "center",
@@ -614,8 +714,7 @@ const styles = StyleSheet.create({
     minHeight: 48,
   },
   selectText: { flex: 1, fontSize: FontSize.md },
-  chevron: { fontSize: FontSize.md, fontWeight: "900" },
-  hint: { fontSize: FontSize.xs },
+  hint: { fontSize: FontSize.md },
   modalOverlay: {
     flex: 1,
     backgroundColor: "rgba(0,0,0,0.4)",
@@ -646,14 +745,15 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     gap: Spacing.md,
     paddingVertical: 13,
+    minHeight: TOUCH_TARGET_MIN,
     borderBottomWidth: 1,
   },
   modalRowText: { flex: 1, fontSize: FontSize.md },
-  selectedText: { fontSize: FontSize.xs },
+  selectedText: { fontSize: FontSize.md },
   empty: {
     paddingVertical: Spacing.lg,
     textAlign: "center",
-    fontSize: FontSize.sm,
+    fontSize: FontSize.md,
   },
   search: {
     flexDirection: "row",
@@ -662,13 +762,14 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
     borderRadius: Radius.md,
     paddingHorizontal: Spacing.md,
-    paddingVertical: 11,
+    paddingVertical: 0,
     minHeight: 48,
   },
-  searchIcon: { fontSize: FontSize.xs },
-  searchInput: { flex: 1, fontSize: FontSize.md },
-  clearInputButton: { paddingHorizontal: Spacing.xs, paddingVertical: 8 },
-  clearInputText: { fontSize: FontSize.xs, fontWeight: "700" },
+  // The input itself is the tap target for the whole row, so it fills the
+  // 44px minimum rather than collapsing to its text line.
+  searchInput: { flex: 1, fontSize: FontSize.md, minHeight: TOUCH_TARGET_MIN },
+  clearInputButton: { minHeight: TOUCH_TARGET_MIN, minWidth: TOUCH_TARGET_MIN, alignItems: "center", justifyContent: "center", paddingHorizontal: Spacing.xs },
+  clearInputText: { fontSize: FontSize.md, fontWeight: "700" },
   toggleRow: {
     flexDirection: "row",
     alignItems: "center",

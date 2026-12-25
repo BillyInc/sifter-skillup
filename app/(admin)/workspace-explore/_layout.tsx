@@ -1,6 +1,7 @@
 import { Stack } from "expo-router";
 import { ADMIN_EXPLORE_BASE, ExploreBaseProvider } from "@/lib/exploreNav";
 import { AdminShell } from "@/screens/admin/AdminShell";
+import { ADMIN_NAV_LABELS } from "@/lib/adminNav";
 
 /**
  * The admin Explore stack (§5.4).
@@ -19,7 +20,7 @@ import { AdminShell } from "@/screens/admin/AdminShell";
 export default function AdminExploreStack() {
   return (
     <ExploreBaseProvider base={ADMIN_EXPLORE_BASE}>
-      <AdminShell title="Explore" eyebrow="Programmes · domains · roles">
+      <AdminShell title={ADMIN_NAV_LABELS.knowledgeLibrary} eyebrow="Programmes · domains · roles" nestedStack>
         <Stack screenOptions={{ headerShown: false }} />
       </AdminShell>
     </ExploreBaseProvider>

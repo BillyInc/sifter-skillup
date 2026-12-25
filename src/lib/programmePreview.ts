@@ -74,12 +74,14 @@ export function programmePreviewExplanation(
   return programmePreviewSections(data, displayContract)?.map((section) => section.body).join("\n\n") ?? null;
 }
 
-export function programmePreviewUnavailableMessage(status?: string | null): string {
+/** `offersUniversities`: the page this is shown on has a university to choose. */
+export function programmePreviewUnavailableMessage(status?: string | null, offersUniversities = true): string {
+  const next = offersUniversities ? " You can still choose a university to review its admission requirements." : "";
   if (status === "not_seeded") {
-    return "Programme learning details are not available here yet. You can still choose a university to review its admission requirements.";
+    return `Programme learning details are not available here yet.${next}`;
   }
   if (status === "available") {
     return "The curriculum record is available, but it does not include course outcomes or programme abilities that can be shown here yet.";
   }
-  return "Verified curriculum details are not available for this programme yet. You can still choose a university to review its admission requirements.";
+  return `Verified curriculum details are not available for this programme yet.${next}`;
 }

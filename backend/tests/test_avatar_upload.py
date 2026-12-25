@@ -202,8 +202,8 @@ class TestRemoveEndpoint:
 class TestUpdateMeOwnership:
     def _setup(self, mock_db, **kw):
         _login_as(mock_db, **kw)
-        c = mock_db.get_client.return_value
-        c.table.return_value.update.return_value.eq.return_value.execute.return_value = MagicMock(data=[])
+        c = mock_db.get_service_client.return_value
+        c.table.return_value.update.return_value.eq.return_value.execute.return_value = MagicMock(data=[{"id": USER_ID}])
         c.table.return_value.select.return_value.eq.return_value.limit.return_value.execute.return_value = MagicMock(
             data=[{"id": USER_ID, "avatar_url": "preset:icon-star"}])
         return c

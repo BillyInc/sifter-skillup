@@ -1,0 +1,48 @@
+{
+  "as_of": "2026-12-12",
+  "status": "guarded_batch17_copy_projected",
+  "batch_report": "data\\career-mapping\\_audit\\D078_AREA_CONTEXT_COPY_REPAIR_2026_12_12_BATCH17.json",
+  "source_copy_nodes": 4,
+  "source_copy_fields": 43,
+  "task_item_explanations_and_conditions": 4,
+  "item_relationship_annotations": 4,
+  "canonical_edges_not_projected_by_current_export": [],
+  "new_source_records": [
+    "src:d078-aea-generated-covariates-2026",
+    "src:d078-aea-text-as-data-economic-analysis-2025",
+    "src:d078-jasss-agent-based-validation-2024",
+    "src:d078-jasss-themp-social-simulation-2026",
+    "src:d078-nber-qualitative-measure-validation-2015"
+  ],
+  "runtime_stale_fields_reconciled": {
+    "area_enrichment_item:soc-m3": {
+      "contextual_use": {
+        "canonical_before": null,
+        "runtime_before": "Choose this conditional item when the task asks whether a stated interaction process could produce a social pattern. Describe what each simulated person or group can do, the setting and the rules, and why those rules are plausible. Change assumptions to see whether the result changes; this is a sensitivity check. For claims about real behaviour, compare the model with relevant evidence. Skip simulation when the question needs direct accounts, a count of how common something is, or a forecast that the model has not been tested to make.",
+        "canonical_after": "Choose this conditional item when exploring whether stated interactions could produce a social pattern. Define simulated people or groups, setting and rules, and explain why the rules fit the question. Change key assumptions to see whether results hold. Compare with evidence before making claims about real behaviour. Use interviews or observed records for direct accounts or counts; do not use an untested model as a forecast.",
+        "resolution": "Replace runtime-only stale text with the reviewed canonical graph copy; the canonical field was empty before Batch 17."
+      }
+    }
+  },
+  "runtime_stale_reconciliation_note": "One exact runtime-only ABM contextual-use value was preserved in the audit and is allowed for replacement. All other runtime copy must match the canonical pre-edit value or the reviewed after value.",
+  "post_census_copy_refinements": [
+    {
+      "node_id": "area_enrichment_item:econ-c1",
+      "field": "label",
+      "before": "Match economic conclusions to the strength of the evidence",
+      "after": "Judge what an economic study can conclude",
+      "reason": "The refreshed census flagged a specialist term in the standalone heading; the professional term remains defined in the adjacent meaning text."
+    },
+    {
+      "node_id": "area_enrichment_item:soc-m3",
+      "field": "label",
+      "before": "Agent-based modelling: simulate social interactions",
+      "after": "Model how social interactions create patterns",
+      "reason": "The refreshed census flagged a specialist term in the standalone heading; the professional term remains defined in the adjacent meaning text."
+    }
+  ],
+  "protected_runtime_hash_before": "13d42ab40181d829d9839f30add0295c0760d06505cdbb05b73f3cb6477fe588",
+  "protected_runtime_hash_after": "13d42ab40181d829d9839f30add0295c0760d06505cdbb05b73f3cb6477fe588",
+  "protected_hash_match": true,
+  "rendered_review": "Not performed; data parity does not prove browser rendering or learner comprehension."
+}

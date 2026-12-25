@@ -1,0 +1,547 @@
+{
+  "schema_version": "2026-12-02.d078-domain-method-resource-enrichment.v1",
+  "batch_id": "D078-DOMAIN-LINKS-16",
+  "content_scope": "resource_links_only",
+  "target_count": 6,
+  "status": "locally_prepared_not_live",
+  "quality_review_status": "closed",
+  "merge_existing_resources": true,
+  "targets": [
+    {
+      "item_key": "d078-anova-and-repeated-measures",
+      "node_id": "domain-item:d078-anova-and-repeated-measures",
+      "item_name": "ANOVA: group, factorial and repeated-measures comparisons",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-02",
+      "nigeria_context_required": false,
+      "resource_ids": ["d078-b16-anova-research-methods-text", "d078-b16-anova-r-video", "d078-b16-anova-social-sciences-text"]
+    },
+    {
+      "item_key": "d078-atlasti-tool",
+      "node_id": "domain-item:d078-atlasti-tool",
+      "item_name": "ATLAS.ti for qualitative data coding and retrieval",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-02",
+      "nigeria_context_required": false,
+      "resource_ids": ["d078-b16-atlasti-course", "d078-b16-atlasti-video-index", "d078-b16-atlasti-manuals"]
+    },
+    {
+      "item_key": "d078-chi-square-tests",
+      "node_id": "domain-item:d078-chi-square-tests",
+      "item_name": "Chi-square tests for categorical counts and association",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-02",
+      "nigeria_context_required": false,
+      "resource_ids": ["d078-b16-chi-square-usf-tutorial", "d078-b16-chi-square-video"]
+    },
+    {
+      "item_key": "d078-confirmatory-factor-analysis",
+      "node_id": "domain-item:d078-confirmatory-factor-analysis",
+      "item_name": "Confirmatory factor analysis (CFA)",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-02",
+      "nigeria_context_required": false,
+      "resource_ids": ["d078-b16-cfa-cornell-workshop", "d078-b16-cfa-applied-manuscript"]
+    },
+    {
+      "item_key": "d078-exploratory-factor-analysis",
+      "node_id": "domain-item:d078-exploratory-factor-analysis",
+      "item_name": "Exploratory factor analysis (EFA)",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-02",
+      "nigeria_context_required": false,
+      "resource_ids": ["d078-b16-efa-psu-r-tutorial", "d078-b16-efa-video", "d078-b16-efa-applied-chapter"]
+    },
+    {
+      "item_key": "d078-count-regression",
+      "node_id": "domain-item:d078-count-regression",
+      "item_name": "Count regression: Poisson and negative binomial models",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-02",
+      "nigeria_context_required": false,
+      "resource_ids": ["d078-b16-count-model-workshop", "d078-b16-count-model-video", "d078-b16-count-model-tutorial-paper"]
+    }
+  ],
+  "resources": [
+    {
+      "id": "d078-b16-anova-research-methods-text",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Some Basic Null Hypothesis Tests: Analysis of Variance",
+      "provider": "BCcampus Open Textbook, Research Methods in Psychology",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Open research-methods textbook chapter.",
+      "mediaType": "book",
+      "learningLevel": "beginner",
+      "sequenceOrder": 10,
+      "url": "https://opentextbc.ca/researchmethods/chapter/some-basic-null-hypothesis-tests/",
+      "sourceUrl": "https://opentextbc.ca/researchmethods/chapter/some-basic-null-hypothesis-tests/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "bccampus-research-methods-psychology-anova-chapter",
+        "source_type": "open psychology research-methods textbook chapter",
+        "locator": "Analysis of Variance section and summary: one-way ANOVA, with within-subjects/repeated-measures and factorial variants noted.",
+        "access_terms": "Publicly readable chapter. Reuse terms depend on the source textbook license; this ledger does not authorize republication.",
+        "accessed_on": "2026-12-02",
+        "verification_status": "open_textbook_chapter_opened_anova_scope_and_variants_checked"
+      }
+    },
+    {
+      "id": "d078-b16-anova-r-video",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "One-Way ANOVA in R: calculation and interpretation",
+      "provider": "Statorials",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Public R walkthrough video.",
+      "mediaType": "video",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 20,
+      "url": "https://www.youtube.com/watch?v=md8nEQ0rids",
+      "sourceUrl": "https://www.youtube.com/watch?v=md8nEQ0rids",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "statorials-one-way-anova-r-calculation-interpretation-video",
+        "source_type": "public statistics tutorial video",
+        "locator": "Direct video listing: one-way ANOVA in R, requirements, calculation, interpretation and post-hoc test follow-up.",
+        "access_terms": "Free to watch on YouTube. Reuse rights are not stated in the listing.",
+        "accessed_on": "2026-12-02",
+        "verification_status": "video_listing_and_description_checked_player_playback_not_verified"
+      }
+    },
+    {
+      "id": "d078-b16-anova-social-sciences-text",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Statistical Analysis with the General Linear Model",
+      "provider": "Jeff Miller and Richard Haden, University of Otago",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Free social-science statistics textbook and PDF.",
+      "mediaType": "book",
+      "learningLevel": "advanced",
+      "sequenceOrder": 30,
+      "url": "https://milleratotago.github.io/StatsBook.htm",
+      "sourceUrl": "https://milleratotago.github.io/StatsBook.htm",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "otago-general-linear-model-statistics-book",
+        "source_type": "free introductory textbook for social-science statistics",
+        "locator": "Book description identifies ANOVA, repeated-measures and mixed designs; the linked PDF is the full textbook.",
+        "access_terms": "Free to read and download. The page states a Creative Commons Attribution-NonCommercial-NoDerivs 2.5 license.",
+        "accessed_on": "2026-12-02",
+        "verification_status": "author_page_opened_book_scope_free_pdf_link_and_license_checked"
+      }
+    },
+    {
+      "id": "d078-b16-atlasti-course",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Getting Started with ATLAS.ti",
+      "provider": "ATLAS.ti Academy",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Free on-demand platform-specific video training.",
+      "mediaType": "course",
+      "learningLevel": "beginner",
+      "sequenceOrder": 10,
+      "url": "https://atlasti.com/trainings/getting-started-with-atlas-ti",
+      "sourceUrl": "https://atlasti.com/trainings/getting-started-with-atlas-ti",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "atlas-ti-academy-getting-started-training",
+        "source_type": "official ATLAS.ti Academy training page with video chapters",
+        "locator": "Windows, Mac and Web session links cover project setup, coding, analysis, visualizations and networks; the page labels the training free.",
+        "access_terms": "Training page is labeled free; registration may be required to book/enrol. ATLAS.ti software is commercial; a license or trial may be needed to reproduce workflows.",
+        "accessed_on": "2026-12-02",
+        "verification_status": "official_atlasti_training_page_opened_chapter_links_platforms_and_free_label_checked"
+      }
+    },
+    {
+      "id": "d078-b16-atlasti-video-index",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "ATLAS.ti Video Tutorials",
+      "provider": "ATLAS.ti",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Official version-specific tutorial video index.",
+      "mediaType": "video",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 20,
+      "url": "https://atlasti.com/video-tutorials",
+      "sourceUrl": "https://atlasti.com/video-tutorials",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "atlas-ti-official-version-specific-video-tutorial-index",
+        "source_type": "official ATLAS.ti software tutorial index",
+        "locator": "Index sections route to ATLAS.ti Web, Windows, Mac and FAQ video playlists.",
+        "access_terms": "Tutorial index is public. Some embedded videos may require marketing cookies; ATLAS.ti software may require a paid license or trial.",
+        "accessed_on": "2026-12-02",
+        "verification_status": "official_video_index_opened_platform_sections_checked_embedded_playback_not_verified"
+      }
+    },
+    {
+      "id": "d078-b16-atlasti-manuals",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "ATLAS.ti Manuals and Documents",
+      "provider": "ATLAS.ti",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Online searchable manuals and downloadable PDFs.",
+      "mediaType": "document",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 30,
+      "url": "https://atlasti.com/manuals-and-documents",
+      "sourceUrl": "https://atlasti.com/manuals-and-documents",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "atlas-ti-current-platform-user-manuals",
+        "source_type": "official ATLAS.ti platform user-manual index",
+        "locator": "Current Windows and Mac manuals are listed as online and PDF download; the page also lists earlier versions.",
+        "access_terms": "Manuals can be viewed or downloaded for personal study; ATLAS.ti states that republication or distribution requires written permission. Software access may require a license.",
+        "accessed_on": "2026-12-02",
+        "verification_status": "official_manuals_page_opened_current_platform_manuals_and_access_terms_checked"
+      }
+    },
+    {
+      "id": "d078-b16-chi-square-usf-tutorial",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Tutorial 27: Chi Square Tests — Test of Association",
+      "provider": "Aline Hitti and Saera R. Khan, University of San Francisco",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Open journal tutorial page with downloadable video attachment.",
+      "mediaType": "tutorial",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 10,
+      "url": "https://repository.usfca.edu/jips/vol8/iss1/27/",
+      "sourceUrl": "https://repository.usfca.edu/jips/vol8/iss1/27/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "usfca-journal-chi-square-test-of-association-tutorial",
+        "source_type": "university-hosted research-methods tutorial with MP4 attachment",
+        "locator": "Journal of Interdisciplinary Perspectives and Scholarship, volume 8, article 27; abstract identifies tests of association between two categorical variables; page lists an MP4 tutorial attachment.",
+        "access_terms": "Repository record and tutorial attachment are publicly listed; the direct MP4 could not be fetched by this verifier. Reuse rights were not checked.",
+        "accessed_on": "2026-12-02",
+        "verification_status": "university_repository_record_and_mp4_attachment_checked_direct_attachment_fetch_unavailable"
+      }
+    },
+    {
+      "id": "d078-b16-chi-square-video",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Chi-squared Test of Independence",
+      "provider": "Biostats4You, University of Minnesota; video by ZStatistics",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Public 20-minute worked-example video.",
+      "mediaType": "video",
+      "learningLevel": "beginner",
+      "sequenceOrder": 20,
+      "url": "https://www.youtube.com/watch?v=NTHA9Qa81R8",
+      "sourceUrl": "https://biostats4you.umn.edu/chi-squared-test-independence",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "umn-biostats4you-chi-squared-test-video",
+        "source_type": "University of Minnesota-hosted video learning resource",
+        "locator": "Page links the direct video and identifies a practical example covering expected counts, test statistic, hypotheses and p-value interpretation.",
+        "access_terms": "Free to watch on YouTube. The UMN page credits the video's creator; reuse rights are not stated.",
+        "accessed_on": "2026-12-02",
+        "verification_status": "umn_learning_page_and_direct_youtube_embed_id_checked_player_playback_not_verified"
+      }
+    },
+    {
+      "id": "d078-b16-cfa-cornell-workshop",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Confirmatory Factor Analysis workshop",
+      "provider": "Cornell Statistical Consulting Unit",
+      "region": "global",
+      "accessType": "dynamic",
+      "delivery": "Workshop page with R/lavaan materials and video link.",
+      "mediaType": "course",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 10,
+      "url": "https://cscu.cornell.edu/workshop/confirmatory-factor-analysis/",
+      "sourceUrl": "https://cscu.cornell.edu/workshop/confirmatory-factor-analysis/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "cornell-statistical-consulting-cfa-workshop",
+        "source_type": "university statistical consulting workshop resource page",
+        "locator": "Workshop page covers CFA, fit and modification indices, R/lavaan examples, files and a Cornell Video on Demand recording.",
+        "access_terms": "The workshop page is public; file and video links leave the page and their playback/download requirements were not verified.",
+        "accessed_on": "2026-12-02",
+        "verification_status": "official_cornell_workshop_page_opened_scope_software_and_video_link_checked_external_playback_not_verified"
+      }
+    },
+    {
+      "id": "d078-b16-cfa-applied-manuscript",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Smart Choices for Measurement Models: Executable CFA Manuscript Tutorial in R",
+      "provider": "Pablo Rogers",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Public applied tutorial PDF with code and linked data.",
+      "mediaType": "document",
+      "learningLevel": "advanced",
+      "sequenceOrder": 20,
+      "url": "https://phdpablo.github.io/smart-cfa/Smart-Choices-for-Measurement-Models.pdf",
+      "sourceUrl": "https://phdpablo.github.io/smart-cfa/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "smart-choices-measurement-models-cfa-r-manuscript",
+        "source_type": "open executable manuscript tutorial for applied social-science CFA",
+        "locator": "Manuscript describes a reproducible confirmatory factor analysis in R, with source code and data linked from the project page.",
+        "access_terms": "Public PDF and project page. No separate reuse license was verified.",
+        "accessed_on": "2026-12-02",
+        "verification_status": "public_pdf_listing_and_applied_cfa_r_scope_and_code_data_links_checked"
+      }
+    },
+    {
+      "id": "d078-b16-efa-psu-r-tutorial",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Exploratory Factor Analysis: Basic",
+      "provider": "QuantDev, Social Science Research Institute, Pennsylvania State University",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "R walkthrough with code and public practice data.",
+      "mediaType": "tutorial",
+      "learningLevel": "beginner",
+      "sequenceOrder": 10,
+      "url": "https://quantdev.ssri.psu.edu/sites/qdev/files/IntroBasicEFA_2018_0815.html",
+      "sourceUrl": "https://quantdev.ssri.psu.edu/sites/qdev/files/IntroBasicEFA_2018_0815.html",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "penn-state-quantdev-basic-efa-r-tutorial",
+        "source_type": "university social-science quantitative methods tutorial",
+        "locator": "Tutorial sections cover the factor model, basic orientation and interpretation, factor retention and comparing solutions; includes R code and Big Five item data.",
+        "access_terms": "Public tutorial and code. The source data page has its own access and reuse terms.",
+        "accessed_on": "2026-12-02",
+        "verification_status": "penn_state_tutorial_opened_scope_code_and_dataset_locator_checked"
+      }
+    },
+    {
+      "id": "d078-b16-efa-video",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "R Tutorial: Exploratory Factor Analysis",
+      "provider": "Statistics Guides with Prof Paul Christiansen",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Public R methods tutorial video.",
+      "mediaType": "video",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 20,
+      "url": "https://www.youtube.com/watch?v=VCpVcXf_wOk",
+      "sourceUrl": "https://www.youtube.com/watch?v=VCpVcXf_wOk",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "statistics-guides-prof-christiansen-efa-r-video",
+        "source_type": "public applied-statistics tutorial video",
+        "locator": "Video listing: EFA workflow in R and reporting results; the description points to example data and code.",
+        "access_terms": "Free to watch on YouTube. Reuse rights are not stated in the listing.",
+        "accessed_on": "2026-12-02",
+        "verification_status": "video_listing_and_description_checked_player_playback_not_verified"
+      }
+    },
+    {
+      "id": "d078-b16-efa-applied-chapter",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Introduction to Exploratory Factor Analysis: An Applied Approach",
+      "provider": "Martin Sellbom and David Goretzko; University of Utrecht repository",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Public academic chapter PDF with an R example.",
+      "mediaType": "document",
+      "learningLevel": "advanced",
+      "sequenceOrder": 30,
+      "url": "https://dspace.library.uu.nl/bitstream/1874/436406/1/introduction-to-exploratory-factor-analysis-an-applied-approach.pdf#page=1",
+      "sourceUrl": "https://dspace.library.uu.nl/bitstream/1874/436406/1/introduction-to-exploratory-factor-analysis-an-applied-approach.pdf",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "utrecht-repository-applied-efa-chapter",
+        "source_type": "academic social-and-behavioural-science methods chapter in a university repository",
+        "locator": "Chapter covers indicator selection, variance-covariance matrices, extraction, factor retention, rotation and interpretation, with an R data-analysis example.",
+        "access_terms": "Publicly accessible repository PDF. The chapter's reuse license was not verified.",
+        "accessed_on": "2026-12-02",
+        "verification_status": "university_repository_pdf_opened_chapter_scope_social_science_and_r_example_checked"
+      }
+    },
+    {
+      "id": "d078-b16-count-model-workshop",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Regression Models for Count Data",
+      "provider": "UCLA Statistical Methods and Data Analytics, OARC Stats",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Public workshop page with slides, code and practice data.",
+      "mediaType": "course",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 10,
+      "url": "https://stats.oarc.ucla.edu/r/seminars/regression-models-for-count-data/",
+      "sourceUrl": "https://stats.oarc.ucla.edu/r/seminars/regression-models-for-count-data/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "ucla-oarc-regression-models-for-count-data-workshop",
+        "source_type": "university statistical-methods workshop resource",
+        "locator": "Workshop includes Poisson, negative-binomial, zero-inflated Poisson and zero-inflated negative-binomial models; page links data, slides and implementation code.",
+        "access_terms": "Public workshop page; linked slides and data are downloadable. External file access and reuse terms should be checked before redistribution.",
+        "accessed_on": "2026-12-02",
+        "verification_status": "ucla_oarc_workshop_page_opened_model_scope_code_data_and_slide_links_checked"
+      }
+    },
+    {
+      "id": "d078-b16-count-model-video",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Regression with Count Data: Poisson and Negative Binomial",
+      "provider": "Matthew E. Clapham",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Public methods video with chapter markers.",
+      "mediaType": "video",
+      "learningLevel": "beginner",
+      "sequenceOrder": 20,
+      "url": "https://www.youtube.com/watch?v=uGKnoAw-PFQ",
+      "sourceUrl": "https://www.youtube.com/watch?v=uGKnoAw-PFQ",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "matthew-clapham-poisson-negative-binomial-count-regression-video",
+        "source_type": "public statistics methods tutorial video",
+        "locator": "Video description and chapters cover Poisson regression, overdispersion, quasi-Poisson versus negative binomial, zero-inflation and zero-truncation.",
+        "access_terms": "Free to watch on YouTube. Reuse rights are not stated in the listing.",
+        "accessed_on": "2026-12-02",
+        "verification_status": "video_listing_description_and_chapter_markers_checked_player_playback_not_verified"
+      }
+    },
+    {
+      "id": "d078-b16-count-model-tutorial-paper",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Tutorial on Using Regression Models with Count Outcomes using R",
+      "provider": "Practical Assessment, Research & Evaluation; ERIC full-text archive",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Open applied methods article PDF.",
+      "mediaType": "document",
+      "learningLevel": "advanced",
+      "sequenceOrder": 30,
+      "url": "https://files.eric.ed.gov/fulltext/EJ1090064.pdf#page=1",
+      "sourceUrl": "https://files.eric.ed.gov/fulltext/EJ1090064.pdf",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "eric-applied-tutorial-count-outcome-regression-r",
+        "source_type": "peer-reviewed applied statistics tutorial in an education research journal",
+        "locator": "Paper demonstrates analysis and interpretation of count outcomes using Poisson, negative-binomial, zero-inflated Poisson and zero-inflated negative-binomial regression in R.",
+        "access_terms": "Full text is publicly accessible through ERIC. Reuse and redistribution terms were not verified.",
+        "accessed_on": "2026-12-02",
+        "verification_status": "eric_full_text_pdf_opened_title_abstract_and_model_scope_checked"
+      }
+    }
+  ],
+  "item_resource_mappings": [
+    {
+      "node_id": "domain-item:d078-anova-and-repeated-measures",
+      "resources": [
+        {"resource_id": "d078-b16-anova-research-methods-text", "locator": "Open psychology research-methods chapter on one-way, repeated-measures and factorial ANOVA."},
+        {"resource_id": "d078-b16-anova-r-video", "locator": "Direct video walkthrough of one-way ANOVA calculation and interpretation in R."},
+        {"resource_id": "d078-b16-anova-social-sciences-text", "locator": "Free social-science statistics textbook covering ANOVA, repeated-measures and mixed designs."}
+      ]
+    },
+    {
+      "node_id": "domain-item:d078-atlasti-tool",
+      "resources": [
+        {"resource_id": "d078-b16-atlasti-course", "locator": "ATLAS.ti Academy free getting-started training with separate Windows, Mac and Web video chapters."},
+        {"resource_id": "d078-b16-atlasti-video-index", "locator": "Official platform-specific ATLAS.ti video tutorial index."},
+        {"resource_id": "d078-b16-atlasti-manuals", "locator": "Official current-platform online manuals and PDF download index."}
+      ]
+    },
+    {
+      "node_id": "domain-item:d078-chi-square-tests",
+      "resources": [
+        {"resource_id": "d078-b16-chi-square-usf-tutorial", "locator": "USF journal tutorial record and attached video on the chi-square test of association."},
+        {"resource_id": "d078-b16-chi-square-video", "locator": "Direct video linked by UMN Biostats4You on expected counts, the test statistic and interpretation."}
+      ]
+    },
+    {
+      "node_id": "domain-item:d078-confirmatory-factor-analysis",
+      "resources": [
+        {"resource_id": "d078-b16-cfa-cornell-workshop", "locator": "Cornell CFA workshop page, R/lavaan examples, files and linked video."},
+        {"resource_id": "d078-b16-cfa-applied-manuscript", "locator": "Applied R manuscript PDF with source code and linked data for a confirmatory factor analysis."}
+      ]
+    },
+    {
+      "node_id": "domain-item:d078-exploratory-factor-analysis",
+      "resources": [
+        {"resource_id": "d078-b16-efa-psu-r-tutorial", "locator": "Penn State QuantDev R tutorial with example code and Big Five questionnaire data."},
+        {"resource_id": "d078-b16-efa-video", "locator": "Direct R tutorial video on exploratory factor analysis and reporting."},
+        {"resource_id": "d078-b16-efa-applied-chapter", "locator": "University-repository methods chapter with an applied social-science example and R code."}
+      ]
+    },
+    {
+      "node_id": "domain-item:d078-count-regression",
+      "resources": [
+        {"resource_id": "d078-b16-count-model-workshop", "locator": "UCLA OARC workshop with count-model slides, sample data and multi-package code."},
+        {"resource_id": "d078-b16-count-model-video", "locator": "Direct video on Poisson and negative-binomial choices and zero-adjusted count models."},
+        {"resource_id": "d078-b16-count-model-tutorial-paper", "locator": "Open tutorial paper with R examples for Poisson, negative-binomial and zero-adjusted models."}
+      ]
+    }
+  ]
+}

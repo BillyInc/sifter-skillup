@@ -1,0 +1,341 @@
+{
+  "as_of": "2026-12-12",
+  "status": "applied_copy_and_explanation_only_batch",
+  "scope": "Four existing selectable Sociology and Social Anthropology computational-research items, their four existing task links and four embedded contexts. No graph membership, ownership, requirement lane, alternatives topology, route or sequence changed.",
+  "source_search": {
+    "queries": [
+      "AAPOR 2026 generative AI survey question writing, review, cognitive testing, documentation, and simulated respondent limits",
+      "Association of Internet Researchers Internet Research Ethics 3.0 public online content expectations, privacy, consent and contextual ethics",
+      "UK Data Service computational social science online data access, APIs, synthetic data and computational methods",
+      "EPJ Data Science 2025 researcher-led LLM-assisted qualitative coding workflow and limits",
+      "Ashwin, Chhabra and Rao LLM qualitative coding measurement error and differential bias by participant characteristics",
+      "PNAS 2026 statistical realism of LLM-generated social science survey data under sparse conditioning",
+      "Frontiers 2026 scoping review of synthetic respondents and review-level evidence limits"
+    ],
+    "source_ids": [
+      "src:d078-aapor-responsible-ai-survey-research-2026",
+      "src:d078-aoir-internet-research-ethics-3-2020",
+      "src:d078-ukds-computational-social-science",
+      "src:d078-epjds-llm-qual-coding-2025",
+      "src:d078-ashwin-llm-qual-analysis-bias-2025",
+      "src:d078-pnas-llm-social-data-realism-2026",
+      "src:d078-frontiers-synthetic-respondents-review-2026"
+    ],
+    "limits": "The sources support bounded explanations, not a universal protocol. AI question drafting still needs topic, language and respondent checks. Online-data ethics depends on setting, expectations, access terms and local rules. LLM coding error varies by task and may differ across groups. Synthetic outputs may help with clearly labelled technical dry-runs, but neither realistic prose nor a successful workflow test makes them human or population evidence. The scoping review maps an emerging field and did not formally appraise study quality."
+  },
+  "counts": {
+    "item_nodes_rewritten": 4,
+    "task_edge_explanations_rewritten": 4,
+    "embedded_task_contexts_rewritten": 4,
+    "source_records_added": 7
+  },
+  "items": [
+    {
+      "node_id": "area_enrichment_item:d078-soc-ai-survey-question-drafting",
+      "area_id": "D078:sociology-social-anthropology",
+      "fields_before": {
+        "label": "Human-reviewed AI assistance for survey question drafting",
+        "meaning": "A bounded workflow in which a generative AI system suggests or edits survey wording, while researchers retain responsibility for the construct, language, measurement quality and final instrument.",
+        "plain_language_meaning": "A bounded workflow in which a generative AI system suggests or edits survey wording, while researchers retain responsibility for the construct, language, measurement quality and final instrument.",
+        "why_it_matters": "Compare a documented AI suggestion with the intended concept, have subject and language-competent reviewers check it, then cognitively pretest it with people from the intended respondent group; output includes prompt/model/version notes, revisions and pretest findings.",
+        "field_context": "May speed early drafting for a sociology survey, but it does not show that the wording measures social experience accurately or works across Nigerian languages and communities.",
+        "contextual_use": null,
+        "learner_output": "Compare a documented AI suggestion with the intended concept, have subject and language-competent reviewers check it, then cognitively pretest it with people from the intended respondent group; output includes prompt/model/version notes, revisions and pretest findings.",
+        "limitations": [
+          "AAPOR guidance is professional survey guidance, not proof that a particular AI model or translation is valid.",
+          "Do not input confidential participant data into an unapproved system.",
+          "This is not established as a universal survey workflow; validate per task and language."
+        ],
+        "prerequisites": [
+          "survey question and construct design",
+          "cognitive pretesting",
+          "responsible AI and confidentiality awareness"
+        ],
+        "valid_alternatives": [
+          "expert-authored wording",
+          "iterative cognitive interviews without generative AI"
+        ],
+        "complements": []
+      },
+      "fields_after": {
+        "label": "Draft survey questions with a text-generating AI",
+        "meaning": "Text-generating AI is software that creates or edits words from instructions. For a survey, it can suggest question drafts. A researcher checks each draft against the idea to be measured, asks subject and language reviewers to assess it, and tests how intended respondents understand it. Fluent wording does not prove that a question is clear, fair, or measures the intended idea.",
+        "plain_language_meaning": "Text-generating AI is software that creates or edits words from instructions. For a survey, it can suggest question drafts. A researcher checks each draft against the idea to be measured, asks subject and language reviewers to assess it, and tests how intended respondents understand it. Fluent wording does not prove that a question is clear, fair, or measures the intended idea.",
+        "why_it_matters": "For example, it may suggest ways to ask about access to a service. Drafts can help a researcher spot unclear or leading wording before the survey is run. The tool cannot tell whether people in a community use the words as intended, so people with relevant knowledge must review and test them.",
+        "field_context": "In Sociology and Social Anthropology, survey wording affects which experiences people can report and how answers can be compared. Check the idea being measured and the wording with relevant subject and language reviewers, then ask intended respondents to explain how they understood the question. Do not assume a draft works across Nigerian languages or communities because it reads smoothly.",
+        "contextual_use": "Use this optional method when preparing a survey and you want draft wording to compare. Record the tool and version, check each suggestion against the idea being measured, have subject and language reviewers assess it, and test the selected wording with intended respondents. Keep the final choice and changes under researcher control.",
+        "learner_output": "A record of the tool and version, draft suggestions, questions kept or rejected and why, reviewer comments, a short test of how intended respondents understood the selected wording, and the final revisions.",
+        "limitations": [
+          "A model can suggest biased, confusing or culturally mismatched wording, especially for groups or languages poorly represented in the material used to build it.",
+          "Good-sounding wording does not show that a question measures the intended idea or works across groups; testing is still needed.",
+          "Do not enter private participant information into an AI service unless its use is authorized and protected."
+        ],
+        "prerequisites": [
+          "Know what idea the survey question is meant to measure and who will answer it.",
+          "Know how to review question wording, answer choices and how respondents understand them.",
+          "Check privacy and confidentiality before using an AI service."
+        ],
+        "valid_alternatives": [
+          "Write questions with subject experts and review them with people who know the intended language and community. This avoids AI-generated wording but still needs testing with respondents.",
+          "Use cognitive interviews: ask people from the intended group what a question means to them and how they chose an answer. This directly checks understanding, but takes time to plan and conduct."
+        ],
+        "complements": [
+          "Test the final draft with intended respondents even when AI was not used; this checks understanding that a text-generating tool cannot observe.",
+          "Use a qualified language reviewer for each translated version, then test it with speakers from the intended community; a fluent translation alone does not establish equal meaning."
+        ]
+      },
+      "added_source_ids": [
+        "src:d078-aapor-responsible-ai-survey-research-2026"
+      ]
+    },
+    {
+      "node_id": "area_enrichment_item:d078-soc-digital-trace-ethics",
+      "area_id": "D078:sociology-social-anthropology",
+      "fields_before": {
+        "label": "Digital trace data provenance, access, and ethics",
+        "meaning": "The ability to explain how online traces were created, whose activity they represent, what platform/API conditions filtered them, and whether their research use is ethical and permitted.",
+        "plain_language_meaning": "The ability to explain how online traces were created, whose activity they represent, what platform/API conditions filtered them, and whether their research use is ethical and permitted.",
+        "why_it_matters": "Write a data-source and access log covering platform, collection time, inclusion/exclusion, API or terms, personal-data risk, consent/expectation, and known coverage gaps.",
+        "field_context": "Digital interaction is social activity, but trace availability is shaped by platform design, unequal access, moderation, and researcher collection choices.",
+        "contextual_use": null,
+        "learner_output": "Write a data-source and access log covering platform, collection time, inclusion/exclusion, API or terms, personal-data risk, consent/expectation, and known coverage gaps.",
+        "limitations": [
+          "Publicly visible data are not automatically ethically free to republish or expose.",
+          "Representativeness and platform access may be unknown."
+        ],
+        "prerequisites": [
+          "research question",
+          "understanding of data origin and terms",
+          "privacy/data security basics"
+        ],
+        "valid_alternatives": [
+          "use a documented public archive or survey dataset",
+          "collect new consented data",
+          "choose non-digital evidence"
+        ],
+        "complements": []
+      },
+      "fields_after": {
+        "label": "Check where online activity records came from and how they can be used",
+        "meaning": "Digital traces are records left by online activity, such as posts, comments, clicks or links between accounts. A researcher checks where the records came from, how they were collected, who is included or missing, and whether the intended use fits platform rules, privacy expectations and research ethics. An API is a platform-provided data connection; its rules can limit which records are visible.",
+        "plain_language_meaning": "Digital traces are records left by online activity, such as posts, comments, clicks or links between accounts. A researcher checks where the records came from, how they were collected, who is included or missing, and whether the intended use fits platform rules, privacy expectations and research ethics. An API is a platform-provided data connection; its rules can limit which records are visible.",
+        "why_it_matters": "A dataset from one social platform describes activity visible there; it does not automatically represent everyone or all social life. Platform design, moderation, account access, search choices and removed material shape what appears. A source-and-access log helps readers understand what the records can and cannot show.",
+        "field_context": "Social scientists may study online activity or how it changes over time. Public visibility does not mean people expect their posts to be reused, that quoting them is safe, or that collection is permitted. Check research-ethics requirements, applicable rules about personal information and platform terms; protect details that could identify a person.",
+        "contextual_use": "Use this optional item when analyzing online posts, comments, clicks or account links. Record the platform and dates; how records were accessed (including an API, the platform's data connection, if used); search filters; permissions and terms; privacy risks; and content or groups likely to be missing. State what the records can support; they do not represent everyone unless the study design supports that conclusion.",
+        "learner_output": "A data-source and access log naming the platform and dates, how records were obtained, the rules used to include or exclude them, relevant permissions and platform terms, privacy risks and protections, and likely coverage gaps or missing groups.",
+        "limitations": [
+          "People who do not use a platform, cannot access it, or keep activity private may be missing; records may also be removed or hidden.",
+          "A platform record captures activity on that service, not everything a person thinks, says, or does offline.",
+          "Access rules and platform features can change, so another researcher may not be able to collect the same records later."
+        ],
+        "prerequisites": [
+          "A focused question that can be answered with the online activity records being considered.",
+          "A permitted, secure way to access and store the records, with privacy and ethics checks appropriate to the people and setting.",
+          "A plan to record dates, collection choices, filters, and what the available records leave out."
+        ],
+        "valid_alternatives": [
+          "Use a documented archive or survey when it better fits the question. Check how its records were created and who is missing; a different source does not automatically remove coverage limits.",
+          "Collect new information with participants' knowledge and appropriate consent when the study needs people to explain their experiences or reasons. This requires suitable ethics and privacy safeguards.",
+          "Use non-digital records or observation when online activity is not the evidence the question needs."
+        ],
+        "complements": [
+          "Interviews or surveys can help explain motivations or experiences that platform records do not show. Keep those accounts separate from observed online activity before comparing them.",
+          "A documented record of access choices makes later text, network, or time-based analysis easier to interpret and reproduce."
+        ]
+      },
+      "added_source_ids": [
+        "src:d078-aoir-internet-research-ethics-3-2020",
+        "src:d078-ukds-computational-social-science"
+      ]
+    },
+    {
+      "node_id": "area_enrichment_item:d078-soc-llm-assisted-coding",
+      "area_id": "D078:sociology-social-anthropology",
+      "fields_before": {
+        "label": "Human-validated LLM-assisted qualitative coding and retrieval",
+        "meaning": "A researcher-supervised workflow in which a language model may propose summaries, candidate codes, or passage retrieval, while a human checks each output against original material and records prompts/model/version and corrections.",
+        "plain_language_meaning": "A researcher-supervised workflow in which a language model may propose summaries, candidate codes, or passage retrieval, while a human checks each output against original material and records prompts/model/version and corrections.",
+        "why_it_matters": "A reproducible pilot comparison of model suggestions against human-coded passages, including error/bias notes and final researcher-authored interpretation.",
+        "field_context": "Potentially useful to explore large text collections or assist retrieval, but it is not an established replacement for interpretive work and is not appropriate for every theoretical tradition or sensitive dataset.",
+        "contextual_use": null,
+        "learner_output": "A reproducible pilot comparison of model suggestions against human-coded passages, including error/bias notes and final researcher-authored interpretation.",
+        "limitations": [
+          "Published results are mixed and task-dependent; LLMs can flatten nuance, add unsupported categories, or introduce measurement bias.",
+          "Do not upload identifiable or restricted transcripts to a public model without explicit authorization and safeguards.",
+          "Not suitable as an unreviewed final coding or participant-replacement method."
+        ],
+        "prerequisites": [
+          "qualitative analytic competence",
+          "human coding baseline or explicit validation protocol",
+          "privacy/security and consent review",
+          "documented model and prompts"
+        ],
+        "valid_alternatives": [
+          "manual coding",
+          "CAQDAS-assisted human coding",
+          "small supervised text classifier trained/evaluated on human labels when appropriate"
+        ],
+        "complements": []
+      },
+      "fields_after": {
+        "label": "Test AI help for labeling interview text",
+        "meaning": "Large language models (LLMs) are text-generating AI systems. In qualitative research—study of detailed accounts, such as interview answers—they can suggest short labels for passages or find passages matching a request. A code is a label for an idea in a passage. Researchers define the labels, compare suggestions with researcher-labeled examples, investigate errors and group differences, and make the final interpretation.",
+        "plain_language_meaning": "Large language models (LLMs) are text-generating AI systems. In qualitative research—study of detailed accounts, such as interview answers—they can suggest short labels for passages or find passages matching a request. A code is a label for an idea in a passage. Researchers define the labels, compare suggestions with researcher-labeled examples, investigate errors and group differences, and make the final interpretation.",
+        "why_it_matters": "For a large set of interview text, AI may help find passages or suggest labels for review. But its mistakes can differ across people or groups and change the apparent result. Comparing suggestions with the original text and examples labeled by a researcher helps reveal missed context or unsupported ideas.",
+        "field_context": "In Sociology and Social Anthropology, words can carry meaning from a person's setting, relationships, language and experience. A computer-generated label may miss that context or flatten differences between groups. Choose the analysis approach first; automatic labeling may not fit an approach where the researcher's interpretation throughout the reading is central.",
+        "contextual_use": "Consider this optional method when a large collection makes computer-assisted finding or labeling worth testing. Start with a small test: define the researcher's labels, compare AI suggestions with researcher-labeled passages, examine errors for relevant groups, and record the tool, version and instructions. Keep original passages available; researchers remain responsible for the interpretation.",
+        "learner_output": "A short pilot report with the research question and label definitions; the passages reviewed by a researcher; the AI tool, version and instructions; comparison results and errors, including relevant group differences; corrections; and a final interpretation supported by original passages.",
+        "limitations": [
+          "A model may miss irony, local expressions, context, or meanings that do not match its learned patterns.",
+          "Errors may affect groups differently and can create misleading comparisons; a high overall match rate does not rule this out.",
+          "Some approaches depend on researchers interpreting the material throughout. Automated labeling may conflict with those aims and must not replace the chosen method's analytic work.",
+          "Do not upload identifiable or restricted interview text to a tool unless its use is authorized and the data are protected."
+        ],
+        "prerequisites": [
+          "Be able to read the original accounts and explain how a label connects to the research question.",
+          "A human-reviewed set of labeled passages to use as a comparison for the pilot.",
+          "A privacy-safe, authorized way to handle interview text and record the model and instructions used."
+        ],
+        "valid_alternatives": [
+          "Manual coding: a researcher reads and labels each relevant passage. This fits a smaller collection or work that needs close interpretation, but takes more time as the collection grows.",
+          "Software for organizing interview text can store passages, labels and notes while people do the analysis. It supports the work; it does not decide what a passage means.",
+          "Another option is software trained on examples that researchers have already labeled, to sort new text into those categories. It may fit repeated tasks when enough reliable examples exist, but still needs checks for errors and group differences."
+        ],
+        "complements": [
+          "Keep excerpts, labels and researcher notes linked in qualitative-data software if that helps the team review the work; the software is an organizer, not an independent interpretation.",
+          "Discuss how the chosen analysis approach treats interpretation before adding automated labeling; methods should not be combined just because a tool offers both."
+        ]
+      },
+      "added_source_ids": [
+        "src:d078-epjds-llm-qual-coding-2025",
+        "src:d078-ashwin-llm-qual-analysis-bias-2025"
+      ]
+    },
+    {
+      "node_id": "area_enrichment_item:d078-soc-llm-synthetic-pilot",
+      "area_id": "D078:sociology-social-anthropology",
+      "fields_before": {
+        "label": "LLM-generated synthetic respondents for pilot testing (not human evidence)",
+        "meaning": "An experimental use of language models to generate simulated responses or probe whether a questionnaire/intervention prompt is understandable before a real study.",
+        "plain_language_meaning": "An experimental use of language models to generate simulated responses or probe whether a questionnaire/intervention prompt is understandable before a real study.",
+        "why_it_matters": "A clearly labelled pilot artifact listing prompts, model/version, generated variation, failure cases, and revisions to test with actual people or established pretesting methods.",
+        "field_context": "May help generate hypotheses or surface wording issues; synthetic outputs do not represent Nigerian or any real population and cannot stand in for sampled participants or validate estimates.",
+        "contextual_use": null,
+        "learner_output": "A clearly labelled pilot artifact listing prompts, model/version, generated variation, failure cases, and revisions to test with actual people or established pretesting methods.",
+        "limitations": [
+          "LLM outputs can compress real-world diversity and reflect training data stereotypes.",
+          "Synthetic responses are not sample data and must not be used to claim prevalence or treatment effects.",
+          "This use remains experimental."
+        ],
+        "prerequisites": [
+          "questionnaire and survey-method understanding",
+          "AI evaluation and disclosure",
+          "human-participant research ethics"
+        ],
+        "valid_alternatives": [
+          "cognitive interviewing",
+          "expert review",
+          "small ethical pilot with target participants"
+        ],
+        "complements": []
+      },
+      "fields_after": {
+        "label": "Test a survey with generated answers, not people's responses",
+        "meaning": "A large language model can create fictional survey answers from instructions. A researcher may use them to check survey mechanics, such as whether a path through questions works or analysis code handles expected examples. The answers are made by software, not collected from people. Realistic-sounding text does not show how people think, how they would answer, or how common an answer is.",
+        "plain_language_meaning": "A large language model can create fictional survey answers from instructions. A researcher may use them to check survey mechanics, such as whether a path through questions works or analysis code handles expected examples. The answers are made by software, not collected from people. Realistic-sounding text does not show how people think, how they would answer, or how common an answer is.",
+        "why_it_matters": "Generated answers can expose a broken question path or a software error before a real study. But they can sound convincing while missing real people's range of views and experiences. A 2026 comparison of language models with social surveys found that, with little information, generated answers often compressed variation and missed wider-group patterns.",
+        "field_context": "For computer-based social research, generated answers can be test inputs for a survey-processing or analysis workflow. Keep them separate from participant responses and online activity records. They are not evidence about actual people or communities and cannot replace a real respondent test or sample.",
+        "contextual_use": "Use this optional method only for a labelled early check, such as sending generated examples through survey logic or analysis code to catch technical errors. Record the tool, version and instructions, label every output as simulated, and list what was checked. Do not use these answers to estimate how common a view is, describe group differences, or claim an intervention worked; use suitable real-world evidence for those questions.",
+        "learner_output": "A test log naming the model, version and instructions; generated inputs clearly labelled as simulated; the question paths or analysis steps checked; errors and changes made; and a visible note that the outputs are not human evidence.",
+        "limitations": [
+          "Generated answers are not collected from people and do not establish what any person or group thinks or does.",
+          "Models can produce narrow or stereotyped patterns and miss variation across people, communities, languages, or settings.",
+          "A successful software-flow check does not validate survey wording, measure population patterns, or prove that a research conclusion is correct.",
+          "This is an emerging use; results depend on the model, instructions, and information supplied."
+        ],
+        "prerequisites": [
+          "Know which technical behavior you want to test, such as question routing or whether code handles a type of input.",
+          "Understand the difference between simulated examples and information collected from real participants.",
+          "A plan to label, store, and report generated outputs separately from real study data."
+        ],
+        "valid_alternatives": [
+          "Cognitive interviews: ask intended respondents what a question means to them and how they choose an answer. This checks real people's understanding, which generated answers cannot do.",
+          "Expert review: ask survey and subject specialists to inspect wording and question flow. It can find obvious problems without collecting responses, but is not a substitute for testing with intended respondents.",
+          "A small, ethics-reviewed test with intended respondents checks the survey in real use. It takes time and privacy safeguards, but provides evidence from people rather than a model."
+        ],
+        "complements": [
+          "Use generated examples only for technical checks, then use expert review and real respondent testing for claims about wording, understanding, or response patterns.",
+          "If generated inputs are also used to test an analysis script, keep a separate test file and label its simulated origin so it cannot be mistaken for study data."
+        ]
+      },
+      "added_source_ids": [
+        "src:d078-aapor-responsible-ai-survey-research-2026",
+        "src:d078-pnas-llm-social-data-realism-2026",
+        "src:d078-frontiers-synthetic-respondents-review-2026"
+      ]
+    }
+  ],
+  "task_edges": [
+    {
+      "edge_id": "task_has_area_learning_item:area-task:d078-social-anthro-computational-social-inquiry->area_enrichment_item:d078-soc-digital-trace-ethics",
+      "pair": "area-task:d078-social-anthro-computational-social-inquiry|area_enrichment_item:d078-soc-digital-trace-ethics",
+      "relationship": "task_has_area_learning_item",
+      "old_explanation": "The source contract places this area learning option under Study digitally mediated social patterns with computational methods. Whether it is useful depends on your question and output.",
+      "new_explanation": "When computational analysis uses online posts, comments, clicks, or account links, document where the records came from, how access and filters shaped them, and who may be missing. Check platform terms, privacy expectations, and research ethics before collection or reuse; public visibility alone does not settle those questions."
+    },
+    {
+      "edge_id": "task_has_area_learning_item:area-task:d078-social-anthro-computational-social-inquiry->area_enrichment_item:d078-soc-llm-synthetic-pilot",
+      "pair": "area-task:d078-social-anthro-computational-social-inquiry|area_enrichment_item:d078-soc-llm-synthetic-pilot",
+      "relationship": "task_has_area_learning_item",
+      "old_explanation": "The source contract places this area learning option under Study digitally mediated social patterns with computational methods. Whether it is useful depends on your question and output.",
+      "new_explanation": "In a computational workflow, generated answers can be labelled test inputs for checking survey paths or whether analysis code handles expected cases. Keep them separate from real participant or platform data; they are not evidence about online activity, people's views, or population patterns."
+    },
+    {
+      "edge_id": "task_has_area_learning_item:area-task:d078-social-anthro-qualitative-and-mixed-analysis->area_enrichment_item:d078-soc-llm-assisted-coding",
+      "pair": "area-task:d078-social-anthro-qualitative-and-mixed-analysis|area_enrichment_item:d078-soc-llm-assisted-coding",
+      "relationship": "task_has_area_learning_item",
+      "old_explanation": "The source contract places this area learning option under Interpret qualitative and mixed-method evidence. Whether it is useful depends on your question and output.",
+      "new_explanation": "For this task, first choose an analysis approach that fits the question and material. If a large text collection makes AI-assisted finding or labeling worth testing, compare suggestions with researcher-labeled passages, inspect errors and group differences, and keep interpretation linked to the original accounts. Do not treat the model's labels as findings."
+    },
+    {
+      "edge_id": "task_has_area_learning_item:area-task:d078-social-anthro-survey-design-and-analysis->area_enrichment_item:d078-soc-ai-survey-question-drafting",
+      "pair": "area-task:d078-social-anthro-survey-design-and-analysis|area_enrichment_item:d078-soc-ai-survey-question-drafting",
+      "relationship": "task_has_area_learning_item",
+      "old_explanation": "The source contract places this area learning option under Design and analyze social survey evidence. Whether it is useful depends on your question and output.",
+      "new_explanation": "For this survey-design task, use text-generating AI only to create draft options. Compare each option with the idea being measured, have subject and language reviewers check it, then ask intended respondents how they understand the chosen wording. The AI does not establish that the question works."
+    }
+  ],
+  "embedded_task_contexts": [
+    {
+      "node_id": "area_enrichment_item:d078-soc-ai-survey-question-drafting",
+      "task_family_id": "area-task:d078-social-anthro-survey-design-and-analysis",
+      "old_explanation": "The source contract places this area learning option under Design and analyze social survey evidence. Whether it is useful depends on your question and output.",
+      "new_explanation": "For this survey-design task, use text-generating AI only to create draft options. Compare each option with the idea being measured, have subject and language reviewers check it, then ask intended respondents how they understand the chosen wording. The AI does not establish that the question works."
+    },
+    {
+      "node_id": "area_enrichment_item:d078-soc-digital-trace-ethics",
+      "task_family_id": "area-task:d078-social-anthro-computational-social-inquiry",
+      "old_explanation": "The source contract places this area learning option under Study digitally mediated social patterns with computational methods. Whether it is useful depends on your question and output.",
+      "new_explanation": "When computational analysis uses online posts, comments, clicks, or account links, document where the records came from, how access and filters shaped them, and who may be missing. Check platform terms, privacy expectations, and research ethics before collection or reuse; public visibility alone does not settle those questions."
+    },
+    {
+      "node_id": "area_enrichment_item:d078-soc-llm-assisted-coding",
+      "task_family_id": "area-task:d078-social-anthro-qualitative-and-mixed-analysis",
+      "old_explanation": "The source contract places this area learning option under Interpret qualitative and mixed-method evidence. Whether it is useful depends on your question and output.",
+      "new_explanation": "For this task, first choose an analysis approach that fits the question and material. If a large text collection makes AI-assisted finding or labeling worth testing, compare suggestions with researcher-labeled passages, inspect errors and group differences, and keep interpretation linked to the original accounts. Do not treat the model's labels as findings."
+    },
+    {
+      "node_id": "area_enrichment_item:d078-soc-llm-synthetic-pilot",
+      "task_family_id": "area-task:d078-social-anthro-computational-social-inquiry",
+      "old_explanation": "The source contract places this area learning option under Study digitally mediated social patterns with computational methods. Whether it is useful depends on your question and output.",
+      "new_explanation": "In a computational workflow, generated answers can be labelled test inputs for checking survey paths or whether analysis code handles expected cases. Keep them separate from real participant or platform data; they are not evidence about online activity, people's views, or population patterns."
+    }
+  ],
+  "protected_graph_hash_before": "7e234bd6f4b7adbb139316e6e5d0ddd5883f6a52b23664dd5d96666a933c0c47",
+  "protected_graph_hash_after": "7e234bd6f4b7adbb139316e6e5d0ddd5883f6a52b23664dd5d96666a933c0c47",
+  "artifacts": [
+    "data\\career-mapping\\_audit\\D078_METHOD_AREA_ROLE_ROUTE_GRAPH_2026_10_19.json",
+    "data\\career-mapping\\_audit\\D078_METHOD_AREA_ROLE_ROUTE_GRAPH_2026_10_19.json.gz"
+  ],
+  "rendered_review": "Not performed; runtime projection is a data-parity check and does not prove rendered acceptance or learner comprehension."
+}

@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   Animated,
   Modal,
@@ -28,6 +28,7 @@ import type {
   LearningPlanStack,
   LearningPlanStackSet,
 } from "../../lib/guidedLearningPlan";
+import type { CareerLearningResource } from "../../types/career";
 import { learningPlanRelationshipScopeMatches, learningPlanRouteKey } from "../../lib/guidedLearningPlan";
 import { studentContextSections, studentFacingCopy, studentItemLimitations, studentOutputCopy, studentReasonCopy } from "../../lib/studentExplanation";
 import { studentSafeUrl } from "../../lib/studentCareerBoundary";
@@ -35,8 +36,12 @@ import { AlternativeComparisonSheet } from "./AlternativeComparisonSheet";
 import { sequenceGuidanceText, type StudentRelationship } from "./ContextRelationshipSheet";
 import { RouteButton } from "./RouteButton";
 import { ExternalLinkGuard } from "./ExternalLinkGuard";
+import { FINISH_ERROR_SESSION_CHANGED } from "@/lib/onboardingDraft";
+import { placeInResource } from "@/lib/resourceTitle";
 import { SaveButton } from "./SaveButton";
+import { DockRoomContext } from "./floatingClearance";
 import { LearningResourceBadge } from "./LearningResourceBadge";
+import { LearningResourcesBlock } from "./LearningResourcesBlock";
 import { sortLearningResources } from "./learningResourcePresentation";
 
 export type GuidedLearningTrayMode = "icon" | "compact" | "mid" | "full";
@@ -78,6 +83,7 @@ export interface D078TrayContext {
   choices: D078TrayChoice[];
   foundations: string[];
   selectedItems: D078TrayItem[];
+  learningResources?: CareerLearningResource[];
   areaLabel?: string;
   areaId?: string;
   roleLabel?: string;
@@ -87,6 +93,15 @@ export interface D078TrayContext {
   onRemoveProgramme?: () => void;
   onActivate?: () => void;
   onRemoveStack?: () => void;
+}
+
+/** A Social Sciences route carries methods and foundations. Other routes have neither. */
+const hasMethodRoute = (route: D078TrayContext) => route.domainId === "D078" || Boolean(route.choices.length || route.foundations.length);
+const plural = (count: number, noun: string) => `${count} ${noun}${count === 1 ? "" : "s"}`;
+function chosenCounts(route: D078TrayContext): string {
+  const items = plural(route.selectedItems.length, "added item");
+  if (hasMethodRoute(route)) return `${plural(route.choices.length, "selected method/design")} · ${items}`;
+  return route.selectedItems.length ? items : "";
 }
 
 export interface GuidedLearningTrayProps {
@@ -99,6 +114,8 @@ export interface GuidedLearningTrayProps {
   forceIcon?: boolean;
   /** A stable item id or selection count. Change it whenever an item is added. */
   dropKey?: string | number;
+  /** Replaces "Learning plan" on the closed plan, for a state the learner must see without opening it. */
+  closedLabel?: string;
   pendingDropLabel?: string | null;
   routeLabels?: Record<string, GuidedLearningTrayRouteLabels>;
   /** Area names may be shown as advisory options before an area is selected. */
@@ -284,7 +301,7 @@ function LearningItemDetails({ item, route }: { item: LearningPlanCandidate; rou
       <Text style={[styles.detailText, styles.detailLabel, { color: colors.textRole.secondary }]}>Evidence for this item</Text>
       {evidenceReferences.map((reference, index) => {
         const locator = item.sourceLocators?.find((candidate) => candidate.sourceId === reference.id);
-        const locatorLabel = locator ? sourceLocatorLabel(locator) : undefined;
+        const locatorLabel = locator ? placeInResource(sourceLocatorLabel(locator)) : undefined;
         const title = reference.title || "Supporting source";
         return <View key={`${reference.url}-${index}`}>
           <ExternalLinkGuard url={reference.url} label={title} accessibilityLabel={`Open evidence source ${title}`} description={`This is a source used to explain or verify ${item.name}.`} hideUnavailable icon={<Feather name="external-link" size={14} color={colors.accentRole.action} />} style={styles.resourceLink} textStyle={styles.resourceLinkText} />
@@ -303,7 +320,7 @@ function LearningItemDetails({ item, route }: { item: LearningPlanCandidate; rou
         return <View key={`${link.url}:${index}`} style={[styles.resourceEntry, { borderColor: colors.borderRole.subtle, backgroundColor: colors.surface.raised }]}>
           <LearningResourceBadge resource={link} />
           {link.access ? <Text style={[styles.resourceAccess, { color: colors.textRole.muted }]}>{link.access}</Text> : null}
-          {link.locator ? <Text style={[styles.resourceLocator, { color: colors.textRole.secondary }]}>Where to start: {link.locator}</Text> : null}
+          {placeInResource(link.locator) ? <Text style={[styles.resourceLocator, { color: colors.textRole.secondary }]}>Where to start: {placeInResource(link.locator)}</Text> : null}
           {link.rationale ? <Text style={[styles.resourceLocator, { color: colors.textRole.secondary }]}>{link.rationale}</Text> : null}
           <View style={styles.resourceActions}>
             <ExternalLinkGuard url={link.url} label={label} accessibilityLabel={label} description={link.rationale || `This resource helps you learn ${item.name} in the context of the selected route.`} hideUnavailable icon={<Feather name={isVideo ? "play-circle" : isGuide ? "download" : "external-link"} size={14} color={colors.accentRole.action} />} style={[styles.resourceLink, styles.resourceButton]} textStyle={[styles.resourceLinkText, { color: colors.accentRole.action }]} />
@@ -513,6 +530,19 @@ function RouteLayers({
   );
 }
 
+/** Everything below the tray's header: one scroll area on a short screen, fixed rows around the plan otherwise. */
+function TrayBody({ scroll, children }: { scroll: boolean; children: React.ReactNode }) {
+  return scroll ? <ScrollView testID="guided-learning-tray-body" style={styles.shortBody} nestedScrollEnabled>{children}</ScrollView> : <>{children}</>;
+}
+
+/** Under this height the tray scrolls as one below its header, or its fixed rows would leave no room for the plan. */
+const SHORT_TRAY_HEIGHT = 600;
+
+function toPx(value: unknown, windowHeight: number): number {
+  if (typeof value === "number") return value;
+  return typeof value === "string" && value.endsWith("vh") ? (parseFloat(value) * windowHeight) / 100 : Infinity;
+}
+
 export function GuidedLearningTray({
   stackSet,
   d078Route,
@@ -522,6 +552,7 @@ export function GuidedLearningTray({
   forceIcon = false,
   dropKey,
   pendingDropLabel,
+  closedLabel,
   routeLabels,
   advisoryAreaLabels,
   onModeChange,
@@ -537,7 +568,8 @@ export function GuidedLearningTray({
   style,
 }: GuidedLearningTrayProps) {
   const { colors } = useTheme();
-  const { width: viewportWidth } = useWindowDimensions();
+  const { width: viewportWidth, height: viewportHeight } = useWindowDimensions();
+  const dockRoom = useContext(DockRoomContext);
   const reducedMotion = useReducedMotion();
   const [mode, setMode] = useState<GuidedLearningTrayMode>(initialMode);
   const [programmeRemovalRoute, setProgrammeRemovalRoute] = useState<D078TrayContext | null>(null);
@@ -581,12 +613,6 @@ export function GuidedLearningTray({
   }, [initialMode]);
 
   useEffect(() => {
-    if (previousStatusMessage.current === statusMessage) return;
-    previousStatusMessage.current = statusMessage;
-    if (statusMessage) setActionNotice(null);
-  }, [statusMessage]);
-
-  useEffect(() => {
     if (dropKey === undefined || dropKey === previousDropKey.current) return;
     previousDropKey.current = dropKey;
     if (totalSelected > previousTotalSelected.current) {
@@ -607,23 +633,48 @@ export function GuidedLearningTray({
     ]).start();
   }, [dropKey, dropOpacity, dropProgress, pendingDropLabel, reducedMotion, totalSelected]);
 
+  // After the one above: what the page says about this very change is more exact.
+  useEffect(() => {
+    if (previousStatusMessage.current === statusMessage) return;
+    previousStatusMessage.current = statusMessage;
+    if (statusMessage) setActionNotice(null);
+  }, [statusMessage]);
+
+  const open = displayMode !== "icon" && routeCount > 0;
+  const setDockOpen = dockRoom?.setOpen;
+  // Before paint, so the dock does not visibly jump after the tray opens.
+  useLayoutEffect(() => {
+    if (!open || !setDockOpen) return undefined;
+    setDockOpen(true);
+    return () => setDockOpen(false);
+  }, [open, setDockOpen]);
+
   const changeMode = (next: GuidedLearningTrayMode) => {
     if (!forceIcon) setMode(next);
     onModeChange?.(next);
   };
 
+  // On a phone an open tray would cover the part of the app the learner went to.
+  const section = dockRoom?.section;
+  const previousSection = useRef(section);
+  useLayoutEffect(() => {
+    if (previousSection.current === section) return;
+    previousSection.current = section;
+    if (viewportWidth < 768 && displayMode !== "icon") changeMode("icon");
+  });
+
   if (!routeCount && displayMode !== "icon") {
     return (
-      <View style={[styles.emptyTrayWrap, style]}>
+      <View pointerEvents="box-none" style={[styles.emptyTrayWrap, style]}>
         <View style={[styles.emptyTrayShell, { backgroundColor: colors.surface.raised, borderColor: colors.borderRole.strong }]}>
           <RouteButton
-            accessibilityLabel="Open learning plan tray"
+            accessibilityLabel={`${closedLabel ? `${closedLabel}. ` : ""}Open learning plan tray`}
             onPress={() => changeMode("mid")}
             variant="quiet"
             icon={<Feather name="folder" size={18} color={colors.accentRole.action} />}
             style={styles.emptyTray}
           >
-            <Text style={[styles.emptyTrayText, { color: colors.textRole.primary }]}>Your learning plan is empty</Text>
+            <Text style={[styles.emptyTrayText, { color: colors.textRole.primary }]}>{closedLabel ? `${closedLabel}. ` : ""}Your learning plan is empty</Text>
           </RouteButton>
           {onDismiss ? <RouteButton accessibilityLabel="Close learning plan tray" onPress={onDismiss} variant="quiet" icon={<Feather name="x" size={17} color={colors.textRole.muted} />} style={styles.headerIconButton} /> : null}
         </View>
@@ -646,16 +697,16 @@ export function GuidedLearningTray({
 
   if (displayMode === "icon") {
     return (
-      <View style={[styles.iconWrap, style]}>
+      <View pointerEvents="box-none" style={[styles.iconWrap, style]}>
         <View style={[styles.iconTray, { width: Math.max(160, Math.min(292, viewportWidth * 0.58)), backgroundColor: colors.surface.raised, borderColor: colors.borderRole.strong }]}>
           <RouteButton
-            accessibilityLabel={`Open learning plan tray for ${dockLabel}${totalSelected > 0 ? `, with ${totalSelected} selected route detail${totalSelected === 1 ? "" : "s"} or learning choice${totalSelected === 1 ? "" : "s"}` : ""}`}
+            accessibilityLabel={`${closedLabel ? `${closedLabel}. ` : ""}Open learning plan tray for ${dockLabel}${totalSelected > 0 ? `, with ${totalSelected} selected route detail${totalSelected === 1 ? "" : "s"} or learning choice${totalSelected === 1 ? "" : "s"}` : ""}`}
             onPress={() => changeMode("mid")}
             variant="quiet"
             style={styles.iconTrayOpenButton}
           >
             <Feather name="folder" size={21} color={colors.accentRole.action} />
-            <Text style={[styles.iconTrayLabel, { color: colors.textRole.primary }]} numberOfLines={1}>Learning plan</Text>
+            <Text style={[styles.iconTrayLabel, { color: colors.textRole.primary }]} numberOfLines={1} accessibilityLiveRegion="polite">{closedLabel ?? "Learning plan"}</Text>
             {totalSelected > 0 ? <View style={[styles.countBadge, { backgroundColor: colors.accentRole.fill }]}><Text style={[styles.countBadgeText, { color: colors.accentRole.onFill }]}>{totalSelected}</Text></View> : null}
           </RouteButton>
           {onDismiss ? <RouteButton accessibilityLabel="Close learning plan tray" onPress={onDismiss} variant="quiet" icon={<Feather name="x" size={17} color={colors.textRole.muted} />} style={styles.headerIconButton} /> : null}
@@ -668,10 +719,15 @@ export function GuidedLearningTray({
   }
 
   const compact = displayMode === "compact";
-  const mid = displayMode === "mid";
+  const trayStyle = [styles.tray, styles.trayOpen, displayMode === "full" && styles.trayFull, { backgroundColor: colors.surface.raised, borderColor: colors.borderRole.strong }, style];
+  // In the dock the tray grows up from the bottom, so any height the screen does
+  // not have would push its header off the top. maxHeight also limits a height.
+  const wantedMaxHeight = toPx(StyleSheet.flatten<ViewStyle>(trayStyle).maxHeight, viewportHeight);
+  const fit = dockRoom ? { minHeight: 0, maxHeight: Math.min(dockRoom.maxHeight, wantedMaxHeight) } : null;
+  const short = !!dockRoom && dockRoom.maxHeight < SHORT_TRAY_HEIGHT;
   return (
-    <View testID="guided-learning-tray" style={[styles.tray, styles.trayOpen, displayMode === "full" && styles.trayFull, { backgroundColor: colors.surface.raised, borderColor: colors.borderRole.strong }, style]}>
-      <Animated.View pointerEvents="none" style={[styles.dropPill, { opacity: dropOpacity, transform: [{ translateY: dropProgress.interpolate({ inputRange: [0, 1], outputRange: [-18, 0] }) }, { scale: dropProgress.interpolate({ inputRange: [0, 1], outputRange: [0.72, 1] }) }], backgroundColor: colors.accentRole.fill }]}>
+    <View testID="guided-learning-tray" style={[trayStyle, fit]}>
+      <Animated.View pointerEvents="none" style={[styles.dropPill, styles.dropPillInside, { opacity: dropOpacity, transform: [{ translateY: dropProgress.interpolate({ inputRange: [0, 1], outputRange: [-18, 0] }) }, { scale: dropProgress.interpolate({ inputRange: [0, 1], outputRange: [0.72, 1] }) }], backgroundColor: colors.accentRole.fill }]}>
         <Text style={[styles.dropPillText, { color: colors.accentRole.onFill }]}>{pendingDropLabel || "Added to your plan"}</Text>
       </Animated.View>
       <View style={styles.trayHeader}>
@@ -686,20 +742,21 @@ export function GuidedLearningTray({
           {onDismiss ? <RouteButton accessibilityLabel="Close learning plan tray" onPress={onDismiss} variant="quiet" icon={<Feather name="x" size={18} color={colors.textRole.muted} />} style={styles.headerIconButton} /> : null}
         </View>
       </View>
+      <TrayBody scroll={short}>
       {stackSet.warnings.length || d078RouteList.length > 1 ? <View style={[styles.warningBox, { backgroundColor: colors.warningSoft, borderColor: colors.accentRole.warning }]}>
         <Feather name="info" size={16} color={colors.accentRole.warning} />
-        <Text style={[styles.warningText, { color: colors.textRole.secondary }]}>You are adding multiple routes. They will stay separate in your saved report; items are not treated as one combined qualification path.</Text>
+        <Text style={[styles.warningText, { color: colors.textRole.secondary }]}>You are adding multiple routes. They will stay separate in your report; items are not treated as one combined qualification path.</Text>
       </View> : null}
       {stackSet.stacks.some((stack) => stack.guardIssues.length) ? <View style={[styles.warningBox, { backgroundColor: colors.warningSoft, borderColor: colors.accentRole.warning }]}>
         <Feather name="alert-circle" size={16} color={colors.accentRole.warning} />
         <View style={styles.warningCopy}>
-          <Text style={[styles.warningText, { color: colors.textRole.secondary }]}>Some saved choices need attention before they can remain in this route.</Text>
+          <Text style={[styles.warningText, { color: colors.textRole.secondary }]}>Some of your choices need attention before they can remain in this route.</Text>
           {stackSet.stacks.flatMap((stack) => stack.guardIssues).slice(0, 3).map((issue) => (
             <Text key={`${issue.candidateId}:${issue.code}`} style={[styles.warningText, { color: colors.textRole.muted }]}>{issue.message}</Text>
           ))}
         </View>
       </View> : null}
-      {compact ? <ScrollView style={styles.routeScrollCompact} contentContainerStyle={styles.routeScrollContent} nestedScrollEnabled>{d078RouteList.map((route, routeIndex) => <View key={`compact-d078-${route.stackId ?? routeIndex}`} style={styles.compactD078Summary}>
+      {compact ? <ScrollView style={short ? styles.routeScrollShort : styles.routeScrollCompact} contentContainerStyle={styles.routeScrollContent} nestedScrollEnabled>{d078RouteList.map((route, routeIndex) => <View key={`compact-d078-${route.stackId ?? routeIndex}`} style={styles.compactD078Summary}>
         {(route.programmeSelected ?? Boolean(route.programmeLabel)) ? <View style={styles.d078Row}>
           <Feather name="check" size={20} color={colors.accentRole.action} />
           <Feather name="book-open" size={18} color={colors.accentRole.action} />
@@ -723,9 +780,9 @@ export function GuidedLearningTray({
             {items.map((item) => <View key={item.id} style={styles.d078Row}><Feather name="check-square" size={18} color={colors.accentRole.action} /><Text style={[styles.d078Copy, { color: colors.textRole.secondary }]}>{item.label} · {item.lane}</Text></View>)}
           </View>;
         })}
-        <Text style={[styles.d078Meta, { color: colors.textRole.muted }]}>{route.choices.length} selected method/design{route.choices.length === 1 ? "" : "s"} · {route.selectedItems.length} added item{route.selectedItems.length === 1 ? "" : "s"}</Text>
+        {chosenCounts(route) ? <Text style={[styles.d078Meta, { color: colors.textRole.muted }]}>{chosenCounts(route)}</Text> : null}
       </View>)}</ScrollView> : null}
-      {!compact ? <ScrollView style={[styles.routeScroll, displayMode === "full" && styles.routeScrollFull]} contentContainerStyle={styles.routeScrollContent} nestedScrollEnabled>
+      {!compact ? <ScrollView style={short ? styles.routeScrollShort : [styles.routeScroll, displayMode === "full" && styles.routeScrollFull]} contentContainerStyle={styles.routeScrollContent} nestedScrollEnabled>
         {d078RouteList.map((route, routeIndex) => {
           // A legacy/single-route caller has no active flag. Keep its route
           // editable; in a multi-route tray only the explicitly active route
@@ -741,7 +798,7 @@ export function GuidedLearningTray({
           <View style={styles.d078RouteHeader}>
             <View style={styles.d078RouteHeading}>
               <Text style={[styles.routeTitle, { color: colors.textRole.primary }]}>{route.routeLabel}{route.stackId ? ` · Route ${routeIndex + 1}` : ""}</Text>
-              <Text style={[styles.d078Meta, { color: colors.textRole.secondary }]}>{route.choices.length} selected method/design{route.choices.length === 1 ? "" : "s"} {"\u00b7"} {route.selectedItems.length} added item{route.selectedItems.length === 1 ? "" : "s"}</Text>
+              {chosenCounts(route) ? <Text style={[styles.d078Meta, { color: colors.textRole.secondary }]}>{chosenCounts(route)}</Text> : null}
             </View>
             {route.onActivate && !routeIsActive ? <RouteButton label="Use this route" onPress={route.onActivate} variant="secondary" style={styles.d078RouteButton} /> : null}
             {route.onRemoveStack ? <RouteButton accessibilityLabel={`Delete route ${routeIndex + 1}`} onPress={() => setPendingRemoval({ label: `Route ${routeIndex + 1}`, remove: route.onRemoveStack! })} variant="quiet" icon={<Feather name="trash-2" size={16} color={colors.textRole.muted} />} style={styles.d078RouteButton} /> : null}
@@ -777,8 +834,12 @@ export function GuidedLearningTray({
                 <View style={styles.d078ItemCopy}><Text style={[styles.d078Copy, { color: colors.textRole.primary }]}>{item.label}</Text><Text style={[styles.d078Meta, { color: colors.textRole.muted }]}>{item.lane}</Text></View>
                 {routeIsActive ? <RouteButton accessibilityLabel={`Delete ${item.label} from your learning`} onPress={() => setPendingRemoval({ label: item.label, remove: () => route.onRemoveItem(item.id) })} variant="quiet" icon={<Feather name="trash-2" size={16} color={colors.textRole.muted} />} style={styles.d078Remove} /> : null}
               </View>)}
-            </View>) : <Text style={[styles.d078Meta, { color: colors.textRole.muted }]}>No additional items selected. The foundations and selected methods remain part of this route.</Text>}
+            </View>) : <Text style={[styles.d078Meta, { color: colors.textRole.muted }]}>{hasMethodRoute(route) ? "No additional items selected. The foundations and selected methods remain part of this route." : "No learning items added yet."}</Text>}
           </View>
+          {route.learningResources?.length ? <View style={styles.d078Section}>
+            <Text style={[styles.d078Heading, { color: colors.textRole.primary }]}>Field resources carried on this route</Text>
+            <LearningResourcesBlock resources={route.learningResources} title="Open or save these learning resources" />
+          </View> : null}
         </View>;
         })}
         {stackSet.stacks.map((stack) => {
@@ -790,12 +851,13 @@ export function GuidedLearningTray({
         })}
       </ScrollView> : null}
       {(displayMode as string) !== "icon" ? <View style={styles.actionRow}>
-        {actionNotice || statusMessage ? <Text accessibilityLiveRegion="polite" style={[styles.actionStatus, { color: colors.textRole.secondary }]}>{actionNotice ?? statusMessage}</Text> : null}
+        {actionNotice || statusMessage ? <Text accessibilityRole={(actionNotice ?? statusMessage) === FINISH_ERROR_SESSION_CHANGED ? "alert" : undefined} accessibilityLiveRegion={(actionNotice ?? statusMessage) === FINISH_ERROR_SESSION_CHANGED ? "assertive" : "polite"} style={[styles.actionStatus, { color: colors.textRole.secondary }]}>{actionNotice ?? statusMessage}</Text> : null}
         {onCreateD078Route ? <RouteButton label="Build a separate route" onPress={onCreateD078Route} variant="secondary" style={styles.actionButton} /> : null}
         {onSave ? <RouteButton label="Save" onPress={() => { setActionNotice(null); onSave(); }} variant="quiet" style={styles.actionButton} /> : null}
         {onPrint ? <RouteButton label="Print / download" onPress={() => { setActionNotice(null); onPrint(); }} variant="quiet" style={styles.actionButton} /> : null}
         {onShare ? <RouteButton label="Share summary" onPress={() => { setActionNotice(null); onShare(); }} variant="quiet" style={styles.actionButton} /> : null}
       </View> : null}
+      </TrayBody>
       <Modal transparent visible={Boolean(programmeRemovalRoute)} animationType="fade" onRequestClose={() => setProgrammeRemovalRoute(null)}>
         <View style={styles.confirmationBackdrop}>
           <View accessibilityRole="alert" style={[styles.confirmationCard, { backgroundColor: colors.surface.raised, borderColor: colors.borderRole.strong }]}>
@@ -831,7 +893,8 @@ const styles = StyleSheet.create({
   iconTrayLabel: { fontSize: 15, lineHeight: 20, fontWeight: FontWeight.semibold, flex: 1 },
   countBadge: { position: "absolute", right: -3, top: -3, minWidth: 20, height: 20, paddingHorizontal: 4, borderRadius: Radius.full, alignItems: "center", justifyContent: "center" },
   countBadgeText: { fontSize: FontSize.md, lineHeight: 16, fontWeight: FontWeight.heavy },
-  tray: { borderWidth: 1, borderRadius: Radius.xl, padding: Spacing.lg, ...Shadow.md, overflow: "visible" },
+  // Docks align the tray to the right, so without a limit its text can push it off a phone's left edge.
+  tray: { maxWidth: "100%", borderWidth: 1, borderRadius: Radius.xl, padding: Spacing.lg, ...Shadow.md, overflow: "visible" },
   trayOpen: { flexDirection: "column", overflow: "hidden", maxHeight: "70vh" as any },
   trayFull: { alignSelf: "flex-end", width: "100%" as any, maxWidth: 560, height: "78vh" as any, maxHeight: "78vh" as any, minHeight: 320, flexGrow: 0 },
   trayHeader: { flexDirection: "row", alignItems: "flex-start", gap: Spacing.md },
@@ -847,6 +910,9 @@ const styles = StyleSheet.create({
   routeScroll: { maxHeight: 360, marginTop: Spacing.md, flexShrink: 1, minHeight: 0 },
   routeScrollCompact: { maxHeight: 220, marginTop: Spacing.sm, flexShrink: 1, minHeight: 0 },
   routeScrollFull: { flex: 1, minHeight: 0, maxHeight: undefined as any },
+  // The tray scrolls as one: the plan takes its full height inside it.
+  routeScrollShort: { marginTop: Spacing.sm, flexGrow: 0, flexShrink: 0 },
+  shortBody: { flexShrink: 1, minHeight: 0 },
   routeScrollContent: { gap: Spacing.md, paddingBottom: Spacing.xs },
   d078Section: { gap: Spacing.xs, marginTop: Spacing.md },
   compactD078Summary: { paddingHorizontal: Spacing.sm, paddingBottom: Spacing.xs },
@@ -915,9 +981,11 @@ const styles = StyleSheet.create({
   actionStatus: { width: "100%", fontSize: 14, lineHeight: 20 },
   actionButton: { minHeight: 44, borderWidth: 1, borderRadius: Radius.md, paddingHorizontal: Spacing.md, flexDirection: "row", alignItems: "center", gap: Spacing.xs },
   dropPill: { position: "absolute", right: Spacing.lg, top: -18, zIndex: 5, borderRadius: Radius.full, paddingHorizontal: Spacing.md, paddingVertical: Spacing.xs, ...Shadow.sm },
+  // An open tray clips what is outside it, so its message sits over the header.
+  dropPillInside: { top: Spacing.sm, right: undefined, left: Spacing.lg },
   dropPillText: { fontSize: 14, lineHeight: 20, fontWeight: FontWeight.bold },
-  emptyTray: { minHeight: 56, borderWidth: 1, borderRadius: Radius.xl, paddingHorizontal: Spacing.lg, flexDirection: "row", alignItems: "center", gap: Spacing.sm, ...Shadow.sm },
-  emptyTrayShell: { minHeight: 56, flexDirection: "row", alignItems: "center", borderWidth: 1, borderRadius: Radius.md, paddingLeft: Spacing.md, paddingRight: 4, ...Shadow.md },
-  emptyTrayWrap: { flexDirection: "row", alignItems: "center", justifyContent: "flex-end", gap: Spacing.xs },
-  emptyTrayText: { fontSize: 16, lineHeight: 24, fontWeight: FontWeight.semibold },
+  emptyTray: { flexShrink: 1, minHeight: 56, borderWidth: 1, borderRadius: Radius.xl, paddingHorizontal: Spacing.lg, flexDirection: "row", alignItems: "center", gap: Spacing.sm, ...Shadow.sm },
+  emptyTrayShell: { flexShrink: 1, minHeight: 56, flexDirection: "row", alignItems: "center", borderWidth: 1, borderRadius: Radius.md, paddingLeft: Spacing.md, paddingRight: 4, ...Shadow.md },
+  emptyTrayWrap: { maxWidth: "100%", flexDirection: "row", alignItems: "center", justifyContent: "flex-end", gap: Spacing.xs },
+  emptyTrayText: { flexShrink: 1, fontSize: 16, lineHeight: 24, fontWeight: FontWeight.semibold },
 });

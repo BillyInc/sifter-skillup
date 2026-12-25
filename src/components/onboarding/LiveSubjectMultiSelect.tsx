@@ -1,24 +1,76 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
+  Platform,
   StyleSheet,
   Text,
   TouchableOpacity,
   View,
 } from "react-native";
 
+import { Feather } from "@expo/vector-icons";
+
 import { careerData, type SubjectCatalogItem } from "@/lib/careerData";
 import {
   normalizeSubjectStream,
   orderSubjectCatalogItems,
-  subjectCategoryLabel,
-  subjectStreamLabels,
 } from "@/lib/subjectCatalogOrdering";
 import { Brand, FontSize, Radius, Spacing, useTheme } from "@/theme";
+import { TOUCH_TARGET_MIN } from "@/theme/touchTarget";
+import { LiveStatus, SpacePressable, a11yState, webNoTabStop } from "./a11y";
 import { SearchField } from "./primitives";
+
+/** Quiet period before a changed search-result count is announced. */
+export const RESULTS_ANNOUNCE_DELAY_MS = 600;
 
 /** Maximum O-level subjects accepted by the early programme matcher. */
 export const MAX_OLEVEL_SUBJECTS = 6;
+
+/** Decorative glyph: the chip's own accessible name and state carry the meaning. */
+function ChipGlyph({ name, color }: { name: "check" | "x"; color: string }) {
+  return (
+    <View
+      aria-hidden
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      style={styles.glyph}
+    >
+      <Feather name={name} size={16} color={color} />
+    </View>
+  );
+}
+
+/** Names the subjects a stream change took off the list. */
+function removedByStream(before: string[], after: string[]): string {
+  const gone = before.filter((subject) => !after.includes(subject));
+  return `Removed because ${gone.length === 1 ? "it is" : "they are"} not in this stream: ${gone.join(", ")}. You can add ${gone.length === 1 ? "it" : "them"} again from the full subject list.`;
+}
+
+/**
+ * Chip surface. A chosen chip is a light tint with a thicker accent border and a
+ * check mark rather than a solid orange block, so a full grid stays calm and the
+ * state survives forced-colors mode, where fills are dropped but borders and
+ * glyphs are kept. The padding gives back the extra border pixel so choosing a
+ * chip never moves its neighbours.
+ */
+function chipSurface(
+  colors: ReturnType<typeof useTheme>["colors"],
+  state: "idle" | "chosen" | "core",
+) {
+  const chosen = state === "chosen";
+  return {
+    backgroundColor:
+      state === "core"
+        ? colors.surface.subtle
+        : chosen
+          ? `${colors.accentRole.action}1F`
+          : colors.surface.raised,
+    borderColor: chosen ? colors.accentRole.action : colors.borderRole.control,
+    borderWidth: chosen ? 2 : 1,
+    paddingHorizontal: Spacing.md - (chosen ? 1 : 0),
+    paddingVertical: 9 - (chosen ? 1 : 0),
+  };
+}
 
 export function LiveSubjectMultiSelect({
   label,
@@ -32,6 +84,8 @@ export function LiveSubjectMultiSelect({
   showSearch = true,
   fixedSubjects = [],
   streamScoped = false,
+  catalogue,
+  countOnly = false,
 }: {
   label: string;
   value: string[] | undefined;
@@ -45,6 +99,10 @@ export function LiveSubjectMultiSelect({
   fixedSubjects?: string[];
   /** Show only stream-tagged subjects until the learner opts into the full catalogue. */
   streamScoped?: boolean;
+  /** Subjects already read by the caller. Given these, nothing is fetched here. */
+  catalogue?: SubjectCatalogItem[];
+  /** Say how many are picked, for a list that has no target number. */
+  countOnly?: boolean;
 }) {
   const { colors } = useTheme();
   const selected = useMemo(() => {
@@ -59,10 +117,16 @@ export function LiveSubjectMultiSelect({
   const [query, setQuery] = useState("");
   const [subjects, setSubjects] = useState<SubjectCatalogItem[]>([]);
   const [catalogueLoaded, setCatalogueLoaded] = useState(false);
+  // An answer of any kind has arrived, so a subject missing from the list really is not in it.
+  const [answered, setAnswered] = useState(false);
   const [loading, setLoading] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [selectionNotice, setSelectionNotice] = useState<string | null>(null);
   const [showOutsideStream, setShowOutsideStream] = useState(false);
+  const chipRefs = useRef<Record<string, any>>({});
+  const chipGroupRef = useRef<any>(null);
+  const optionsGroupRef = useRef<any>(null);
+  const pendingFocus = useRef<{ order: string[]; removed: string; at: number } | null>(null);
   const streamTagsByName = React.useRef<Record<string, string[]>>({});
   const previousStream = React.useRef(stream);
   const pendingStreamValidation = React.useRef<string | undefined>(undefined);
@@ -101,12 +165,46 @@ export function LiveSubjectMultiSelect({
       : orderSubjectCatalogItems(filteredSubjects, stream, fixedSubjects);
   const requestQuery = streamScoped ? "" : showSearch ? query.trim() : "";
   const requestStream = streamScoped ? undefined : stream;
-  const countLabel =
-    maxSelected <= 4
-      ? `${selected.length}/${maxSelected}`
-      : `${selected.length}/${maxSelected}`;
+  const countLabel = countOnly ? `${selected.length} picked` : `${selected.length}/${maxSelected}`;
 
   const overLimit = selected.length > maxSelected;
+  const shownSubjects = streamScoped && stream ? inStreamSubjects : visibleSubjects;
+  // The option grid already shows which subjects are chosen. The full removable
+  // row is kept only where it adds information: search can hide a chosen subject
+  // from the grid, and core / outside-stream subjects carry labels. Without it,
+  // a chosen subject the list does not offer (one from another stream) still
+  // counts towards the limit, so it is shown here to be seen and removed.
+  const allChips = showSearch || fixedSet.size > 0 || Boolean(streamScoped && stream);
+  const chipSubjects = allChips
+    ? selected
+    : answered
+      ? selected.filter((name) => !shownSubjects.some((subject) => subject.name.toLowerCase() === name.toLowerCase()))
+      : [];
+  const trimmedQuery = query.trim();
+  // Polite announcements. A limit notice replaces the running count so the
+  // learner hears why the last choice did not register.
+  const selectionStatus =
+    selectionNotice ??
+    (countOnly
+      ? `${selected.length} ${selected.length === 1 ? "subject" : "subjects"} picked`
+      : `${selected.length} of ${maxSelected} subjects selected`);
+  // The query text is deliberately not part of the message: the field already
+  // holds it, and echoing it made every keystroke a new announcement. With only
+  // the count in the text, an unchanged count leaves the region untouched.
+  const resultsStatus =
+    showSearch && trimmedQuery.length > 0
+      ? shownSubjects.length === 0
+        ? "No subjects match"
+        : `${shownSubjects.length} ${shownSubjects.length === 1 ? "subject matches" : "subjects match"}`
+      : "";
+  // Debounced, and held (not blanked) while a search is in flight, so typing
+  // quickly neither clears and re-fills the region nor announces each step.
+  const [announcedResults, setAnnouncedResults] = useState("");
+  useEffect(() => {
+    if (loading) return;
+    const timer = setTimeout(() => setAnnouncedResults(resultsStatus), RESULTS_ANNOUNCE_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [loading, resultsStatus]);
 
   useEffect(() => {
     if (!fixedSubjects.length) return;
@@ -131,7 +229,10 @@ export function LiveSubjectMultiSelect({
           ? tags.some((tag) => normalizeSubjectStream(tag) === nextTag)
           : !catalogueLoaded;
       });
-      if (nextSelection.length !== selected.length) onChange(nextSelection);
+      if (nextSelection.length !== selected.length) {
+        setSelectionNotice(removedByStream(selected, nextSelection));
+        onChange(nextSelection);
+      }
       pendingStreamValidation.current = !catalogueLoaded && selected.some((subject) =>
         !fixedSet.has(subject.toLocaleLowerCase())
         && streamTagsByName.current[subject.toLocaleLowerCase()] === undefined,
@@ -149,10 +250,19 @@ export function LiveSubjectMultiSelect({
       return Boolean(nextTag && tags.some((tag) => normalizeSubjectStream(tag) === nextTag));
     });
     pendingStreamValidation.current = undefined;
-    if (nextSelection.length !== selected.length) onChange(nextSelection);
+    if (nextSelection.length !== selected.length) {
+      setSelectionNotice(removedByStream(selected, nextSelection));
+      onChange(nextSelection);
+    }
   }, [catalogueLoaded, fixedSet, onChange, selected, stream, streamScoped, subjects]);
 
   useEffect(() => {
+    if (catalogue) {
+      setSubjects(catalogue);
+      setCatalogueLoaded(true);
+      setAnswered(true);
+      return undefined;
+    }
     let active = true;
     setLoading(true);
     const timer = setTimeout(async () => {
@@ -163,6 +273,7 @@ export function LiveSubjectMultiSelect({
       );
       if (!active) return;
       setLoading(false);
+      setAnswered(true);
       const nextSubjects = state.data ?? [];
       if (state.status === "real" || state.status === "fallback") setCatalogueLoaded(true);
       nextSubjects.forEach((subject) => {
@@ -175,7 +286,30 @@ export function LiveSubjectMultiSelect({
       active = false;
       clearTimeout(timer);
     };
-  }, [examType, requestQuery, requestStream]);
+  }, [catalogue, examType, requestQuery, requestStream]);
+
+  // After a chip is removed it unmounts and keyboard focus would fall to the
+  // page. Move it to the next removable chip, else the previous one, else the
+  // chips group, else the options group.
+  useEffect(() => {
+    const pending = pendingFocus.current;
+    if (!pending) return;
+    pendingFocus.current = null;
+    // Ignore a request the parent never acted on (stale after a second).
+    if (Platform.OS !== "web" || Date.now() - pending.at > 1000) return;
+    const at = pending.order.indexOf(pending.removed);
+    const candidates = [...pending.order.slice(at + 1), ...pending.order.slice(0, at).reverse()].filter(
+      (name) => chipRefs.current[name] && !fixedSet.has(name.toLowerCase()),
+    );
+    const target =
+      (candidates[0] && chipRefs.current[candidates[0]]) || chipGroupRef.current || optionsGroupRef.current;
+    target?.focus?.();
+  }, [selected, fixedSet]);
+
+  const removeChip = (subjectName: string) => {
+    pendingFocus.current = { order: selected, removed: subjectName, at: Date.now() };
+    toggle(subjectName);
+  };
 
   const toggle = (subjectName: string) => {
     if (fixedSet.has(subjectName.toLowerCase())) return;
@@ -183,6 +317,9 @@ export function LiveSubjectMultiSelect({
       (s) => s.toLowerCase() === subjectName.toLowerCase(),
     );
     if (exists) {
+      // Drop the limit notice so the live region goes back to the running count
+      // (announcing the removal) and the visible warning no longer applies.
+      setSelectionNotice(null);
       onChange(selected.filter((s) => s.toLowerCase() !== subjectName.toLowerCase()));
       return;
     }
@@ -203,6 +340,8 @@ export function LiveSubjectMultiSelect({
 
   return (
     <View style={{ gap: Spacing.sm }}>
+      <LiveStatus message={selectionStatus} />
+      <LiveStatus message={announcedResults} />
       {showSearch ? (
         <SearchField
           label={`${label} (${countLabel})`}
@@ -232,7 +371,7 @@ export function LiveSubjectMultiSelect({
       {streamScoped && stream ? (
         <TouchableOpacity
           accessibilityRole="button"
-          accessibilityState={{ expanded: showOutsideStream }}
+          {...a11yState({ expanded: showOutsideStream })}
           onPress={() => setShowOutsideStream((current) => !current)}
           style={[styles.outsideToggle, { borderColor: colors.borderRole.subtle }]}
         >
@@ -242,46 +381,51 @@ export function LiveSubjectMultiSelect({
         </TouchableOpacity>
       ) : null}
 
-      {/* The option grid already shows which subjects are chosen. The removable
-          tag row is kept only where it adds information: search can hide a chosen
-          subject from the grid, and core / outside-stream subjects carry labels. */}
-      {selected.length && (showSearch || fixedSet.size > 0 || (streamScoped && stream)) ? (
-        <View style={styles.wrap}>
-          {selected.map((subject) => (
-            <TouchableOpacity
+      {chipSubjects.length && !allChips ? (
+        <Text style={[styles.listHeading, { color: colors.textRole.secondary }]}>Also chosen, but not in the list below</Text>
+      ) : null}
+      {chipSubjects.length ? (
+        <View
+          ref={chipGroupRef}
+          role="group"
+          accessibilityLabel={allChips ? "Selected subjects" : "Also chosen, but not in the list below"}
+          {...webNoTabStop()}
+          style={styles.wrap}
+        >
+          {chipSubjects.map((subject) => (
+            <SpacePressable
               key={subject}
-              activeOpacity={0.75}
-              onPress={() => toggle(subject)}
+              ref={(node: any) => {
+                if (node) chipRefs.current[subject] = node;
+                else delete chipRefs.current[subject];
+              }}
+              pressedOpacity={0.75}
+              onPress={() => removeChip(subject)}
               disabled={fixedSet.has(subject.toLowerCase())}
+              accessibilityRole="button"
+              accessibilityLabel={
+                fixedSet.has(subject.toLowerCase())
+                  ? `${subject}, core subject`
+                  : `Remove ${subject}`
+              }
               style={[
-                styles.selectedChip,
-                {
-                  backgroundColor: fixedSet.has(subject.toLowerCase())
-                    ? colors.surface.subtle
-                    : colors.accentRole.action,
-                  borderColor: fixedSet.has(subject.toLowerCase())
-                    ? colors.borderRole.subtle
-                    : colors.accentRole.action,
-                },
+                styles.chip,
+                chipSurface(colors, fixedSet.has(subject.toLowerCase()) ? "core" : "chosen"),
               ]}
             >
-              <Text
-                style={[
-                  styles.selectedText,
-                  {
-                    color: fixedSet.has(subject.toLowerCase())
-                      ? colors.textRole.primary
-                      : colors.textRole.inverse,
-                  },
-                ]}
-              >
-                {subject}
-                {fixedSet.has(subject.toLowerCase()) ? " (core)" : " x"}
-              </Text>
-              {streamScoped && stream && !fixedSet.has(subject.toLowerCase()) && isOutsideCurrentStream(subject) ? (
-                  <Text style={[styles.outsideLabel, { color: colors.textRole.inverse }]}>Outside your stream</Text>
-              ) : null}
-            </TouchableOpacity>
+              <View style={styles.chipText}>
+                <Text style={[styles.selectedText, { color: colors.textRole.primary }]}>
+                  {subject}
+                  {fixedSet.has(subject.toLowerCase()) ? " (core)" : ""}
+                </Text>
+                {streamScoped && stream && !fixedSet.has(subject.toLowerCase()) && isOutsideCurrentStream(subject) ? (
+                  <Text style={[styles.outsideLabel, { color: colors.textRole.secondary }]}>Outside your stream</Text>
+                ) : null}
+              </View>
+              {fixedSet.has(subject.toLowerCase()) ? null : (
+                <ChipGlyph name="x" color={colors.accentRole.action} />
+              )}
+            </SpacePressable>
           ))}
         </View>
       ) : null}
@@ -289,47 +433,41 @@ export function LiveSubjectMultiSelect({
       {loading ? <ActivityIndicator size="small" color={Brand.primary} /> : null}
 
       {streamScoped && stream ? <Text style={[styles.listHeading, { color: colors.textRole.secondary }]}>Subjects in {streamLabel(stream)}</Text> : null}
-      <View style={styles.wrap}>
-        {(streamScoped && stream ? inStreamSubjects : visibleSubjects).map((subject) => {
+      <View
+        ref={optionsGroupRef}
+        role="group"
+        accessibilityLabel={streamScoped && stream ? `Subjects in ${streamLabel(stream)}` : `${label} options`}
+        {...webNoTabStop()}
+        style={styles.wrap}
+      >
+        {shownSubjects.map((subject) => {
           const active = selected.some(
             (s) => s.toLowerCase() === subject.name.toLowerCase(),
           );
-          const categoryLabel = subjectCategoryLabel(subject.category);
-          const streamLabels = subjectStreamLabels(subject.streamTags);
           return (
-            <TouchableOpacity
+            <SpacePressable
               key={subject.id}
-              activeOpacity={0.8}
               onPress={() => toggle(subject.name)}
-              style={[
-                styles.option,
-                {
-                  backgroundColor: active ? colors.accentRole.action : colors.surface.raised,
-                  borderColor: active ? colors.accentRole.action : colors.borderRole.subtle,
-                },
-              ]}
+              // `disabled` goes to the Pressable itself: react-native-web derives
+              // aria-disabled from it and would overwrite one passed alongside.
+              disabled={fixedSet.has(subject.name.toLowerCase())}
+              accessibilityRole="checkbox"
+              accessibilityLabel={
+                fixedSet.has(subject.name.toLowerCase())
+                  ? `${subject.name}, core subject`
+                  : subject.name
+              }
+              {...a11yState({
+                checked: active,
+                disabled: fixedSet.has(subject.name.toLowerCase()) || undefined,
+              })}
+              style={[styles.chip, chipSurface(colors, fixedSet.has(subject.name.toLowerCase()) ? "core" : active ? "chosen" : "idle")]}
             >
-              <Text
-                style={[
-                  styles.optionText,
-                  { color: active ? colors.textRole.inverse : colors.textRole.primary },
-                ]}
-              >
-                {subject.name}
-              </Text>
-              {categoryLabel || streamLabels.length ? (
-                <Text
-                  style={[
-                    styles.optionMeta,
-                    { color: active ? colors.textRole.inverse : colors.textMuted },
-                  ]}
-                >
-                  {categoryLabel ? `Subject group: ${categoryLabel}` : ""}
-                  {categoryLabel && streamLabels.length ? " · " : ""}
-                  {streamLabels.length ? `Stream tags: ${streamLabels.join(", ")}` : ""}
-                </Text>
-              ) : null}
-            </TouchableOpacity>
+              {active ? <ChipGlyph name="check" color={colors.accentRole.action} /> : null}
+              <View style={styles.chipText}>
+                <Text style={[styles.optionText, { color: colors.textRole.primary }]}>{subject.name}</Text>
+              </View>
+            </SpacePressable>
           );
         })}
         {!loading && showSearch && query.trim().length >= 2 && filteredSubjects.length === 0 ? (
@@ -342,18 +480,22 @@ export function LiveSubjectMultiSelect({
       {streamScoped && stream && showOutsideStream ? (
         <>
           <Text style={[styles.listHeading, { color: colors.textRole.secondary }]}>Outside your stream</Text>
-          <View style={styles.wrap}>
+          <View role="group" accessibilityLabel="Subjects outside your stream" style={styles.wrap}>
             {outsideStreamSubjects.map((subject) => {
               const active = selected.some((s) => s.toLowerCase() === subject.name.toLowerCase());
-              return <TouchableOpacity
+              return <SpacePressable
                 key={subject.id}
-                activeOpacity={0.8}
                 onPress={() => toggle(subject.name)}
-                style={[styles.option, { backgroundColor: active ? colors.accentRole.action : colors.surface.raised, borderColor: active ? colors.accentRole.action : colors.borderRole.subtle }]}
+                accessibilityRole="checkbox"
+                accessibilityLabel={`${subject.name}, outside your stream`}
+                {...a11yState({ checked: active })}
+                style={[styles.chip, chipSurface(colors, active ? "chosen" : "idle")]}
               >
-                <Text style={[styles.optionText, { color: active ? colors.textRole.inverse : colors.textRole.primary }]}>{subject.name}</Text>
-                <Text style={[styles.optionMeta, { color: active ? colors.textRole.inverse : colors.textMuted }]}>Outside your stream</Text>
-              </TouchableOpacity>;
+                {active ? <ChipGlyph name="check" color={colors.accentRole.action} /> : null}
+                <View style={styles.chipText}>
+                  <Text style={[styles.optionText, { color: colors.textRole.primary }]}>{subject.name}</Text>
+                </View>
+              </SpacePressable>;
             })}
           </View>
         </>
@@ -370,37 +512,33 @@ export function LiveSubjectMultiSelect({
 }
 
 const styles = StyleSheet.create({
-  label: { fontSize: FontSize.sm, fontWeight: "800" },
-  helper: { fontSize: FontSize.xs, lineHeight: FontSize.xs * 1.45 },
-  warning: { fontSize: FontSize.xs, fontWeight: "700" },
-  listHeading: { fontSize: FontSize.xs, fontWeight: "800", marginTop: Spacing.xs },
-  outsideToggle: { minHeight: 44, alignSelf: "flex-start", justifyContent: "center", borderWidth: 1, borderRadius: Radius.sm, paddingHorizontal: Spacing.md },
-  outsideToggleText: { fontSize: FontSize.sm, fontWeight: "800" },
-  outsideLabel: { fontSize: 10, fontWeight: "700", marginTop: 2 },
+  label: { fontSize: FontSize.md, fontWeight: "800" },
+  helper: { fontSize: FontSize.md, lineHeight: FontSize.md * 1.45 },
+  warning: { fontSize: FontSize.md, fontWeight: "700" },
+  listHeading: { fontSize: FontSize.md, fontWeight: "800", marginTop: Spacing.xs },
+  outsideToggle: { minHeight: TOUCH_TARGET_MIN, alignSelf: "flex-start", justifyContent: "center", borderWidth: 1, borderRadius: Radius.sm, paddingHorizontal: Spacing.md },
+  outsideToggleText: { fontSize: FontSize.md, fontWeight: "800" },
+  outsideLabel: { fontSize: FontSize.md, fontWeight: "600", marginTop: 2 },
   wrap: {
     flexDirection: "row",
     flexWrap: "wrap",
     gap: Spacing.sm,
   },
-  option: {
-    borderWidth: 1,
+  // One chip shape for every subject chip. It never grows past its container
+  // (maxWidth) and its label wraps instead of clipping; the surface colour and
+  // border width come from `chipSurface`.
+  chip: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: Spacing.xs,
+    maxWidth: "100%",
+    minHeight: TOUCH_TARGET_MIN,
     borderRadius: Radius.full,
-    paddingHorizontal: Spacing.md,
-    paddingVertical: 9,
-    minHeight: 44,
-    justifyContent: "center",
   },
-  optionText: { fontSize: FontSize.sm, fontWeight: "700" },
-  optionMeta: { fontSize: 10, fontWeight: "600", marginTop: 2 },
-  selectedChip: {
-    borderWidth: 1,
-    borderRadius: Radius.full,
-    paddingHorizontal: Spacing.md,
-    paddingVertical: 9,
-    minHeight: 44,
-    justifyContent: "center",
-  },
-  selectedText: { fontSize: FontSize.sm, fontWeight: "800" },
+  chipText: { flexShrink: 1, minWidth: 0 },
+  glyph: { alignItems: "center", justifyContent: "center" },
+  optionText: { fontSize: FontSize.md, fontWeight: "700" },
+  selectedText: { fontSize: FontSize.md, fontWeight: "800" },
 });
 
 export default LiveSubjectMultiSelect;

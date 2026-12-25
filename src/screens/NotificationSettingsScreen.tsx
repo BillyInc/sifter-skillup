@@ -12,6 +12,7 @@ import { Radius, Shadow, Spacing, FontSize, FontWeight, useTheme, CompassFonts, 
 import { requestPushPermission, scheduleDailyReminder } from '@/lib/notificationEngine';
 import { enqueueWrite } from '@/lib/offlineStorage';
 import { useAuth } from '@/hooks/useAuth';
+import { streaksEnabled } from '@/lib/streaks';
 import { getGreetingName } from '@/lib/displayName';
 import DisclaimerFooter from '@/components/DisclaimerFooter';
 import { resolveTrackContext } from '@/lib/trackContext';
@@ -48,6 +49,9 @@ export default function NotificationSettingsScreen() {
   const [hourLocal, setHourLocal] = useState(19);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
+  // True when there was no account to sync under: the choices stay on screen
+  // and on this device, but nothing was queued for the server.
+  const [deviceOnly, setDeviceOnly] = useState(false);
 
   const workspaceLabel = trackContext.mode === 'track' ? trackContext.trackName : 'your active workspace';
   const reminderPreview = push
@@ -65,17 +69,19 @@ export default function NotificationSettingsScreen() {
           trackId: user.current_track_id ?? 'default',
           userName: getGreetingName(user) ?? 'there',
           progress: 0,
-          streak: user.streak ?? 0,
+          streak: streaksEnabled() ? user.streak ?? 0 : 0,
           hourLocal,
         });
-        await enqueueWrite('/api/notifications/token', 'POST', { token }, 'normal');
+        await enqueueWrite('/api/notifications/token', 'POST', { token }, 'normal', user.id);
       }
     }
 
-    await enqueueWrite('/api/notifications/prefs', 'PUT', { push, sms, email, hourLocal }, 'normal');
+    const outcome = await enqueueWrite('/api/notifications/prefs', 'PUT', { push, sms, email, hourLocal }, 'normal', user?.id);
     setSaving(false);
+    const local = outcome !== 'queued';
+    setDeviceOnly(local);
     setSaved(true);
-    setTimeout(() => setSaved(false), 2000);
+    setTimeout(() => setSaved(false), local ? 6000 : 2000);
   };
 
   const channels = [
@@ -87,14 +93,15 @@ export default function NotificationSettingsScreen() {
       set: setPush,
       recommended: true,
     },
-    {
+    // SMS exists only for streak recovery, so it is not offered while streaks are paused.
+    ...(streaksEnabled() ? [{
       key: 'sms',
       label: 'SMS alerts',
       sub: 'Reserved for high-risk streak recovery moments.',
       value: sms,
       set: setSms,
       recommended: false,
-    },
+    }] : []),
     {
       key: 'email',
       label: 'Email digests',
@@ -112,7 +119,7 @@ export default function NotificationSettingsScreen() {
           <Text style={[styles.heroEyebrow, { color: colors.textRole.muted }, CompassFonts.bodySemibold]}>Notifications</Text>
           <Text style={[styles.heroTitle, { color: colors.textRole.primary }, CompassFonts.displayBold]}>Keep the reminders useful, not noisy.</Text>
           <Text style={[styles.heroBody, { color: colors.textRole.secondary }, CompassFonts.body]}>
-            Delivery is tuned around {workspaceLabel}, your streak timing, and the channels you actually want to hear from.
+            Delivery is tuned around {workspaceLabel}{streaksEnabled() ? ', your streak timing,' : ''} and the channels you actually want to hear from.
           </Text>
         </View>
 
@@ -150,7 +157,7 @@ export default function NotificationSettingsScreen() {
         <SettingsCard title="REMINDER TIMING">
           <Text style={[styles.cardHeadline, { color: colors.textRole.primary }, CompassFonts.bodyBold]}>Daily rhythm</Text>
           <Text style={[styles.cardBody, { color: colors.textRole.secondary }, CompassFonts.body]}>
-            {reminderPreview}. Choose the time you are most likely to protect your streak and continue your workspace.
+            {reminderPreview}. Choose the time you are most likely to {streaksEnabled() ? 'protect your streak and ' : ''}continue your workspace.
           </Text>
 
           {push ? (
@@ -194,15 +201,17 @@ export default function NotificationSettingsScreen() {
           <View style={[styles.previewCard, { backgroundColor: colors.surface.subtle, borderColor: colors.borderRole.subtle }]}>
             <Text style={[styles.previewTitle, { color: colors.textRole.primary }, CompassFonts.bodyBold]}>Daily reminder</Text>
             <Text style={[styles.previewBody, { color: colors.textRole.secondary }, CompassFonts.bodyMedium]}>
-              You still have time to make progress in {workspaceLabel}. A quick session today keeps your streak moving.
+              You still have time to make progress in {workspaceLabel}. {streaksEnabled() ? 'A quick session today keeps your streak moving.' : 'Pick up where you left off.'}
             </Text>
           </View>
-          <View style={[styles.previewCard, { backgroundColor: colors.surface.subtle, borderColor: colors.borderRole.subtle }]}>
-            <Text style={[styles.previewTitle, { color: colors.textRole.primary }, CompassFonts.bodyBold]}>Recovery alert</Text>
-            <Text style={[styles.previewBody, { color: colors.textRole.secondary }, CompassFonts.bodyMedium]}>
-              Your streak needs attention. Re-open your workspace today to avoid losing momentum.
-            </Text>
-          </View>
+          {streaksEnabled() ? (
+            <View style={[styles.previewCard, { backgroundColor: colors.surface.subtle, borderColor: colors.borderRole.subtle }]}>
+              <Text style={[styles.previewTitle, { color: colors.textRole.primary }, CompassFonts.bodyBold]}>Recovery alert</Text>
+              <Text style={[styles.previewBody, { color: colors.textRole.secondary }, CompassFonts.bodyMedium]}>
+                Your streak needs attention. Re-open your workspace today to avoid losing momentum.
+              </Text>
+            </View>
+          ) : null}
         </SettingsCard>
 
         <TouchableOpacity
@@ -212,7 +221,7 @@ export default function NotificationSettingsScreen() {
           disabled={saving}
         >
           <Text style={[styles.saveBtnText, CompassFonts.bodyBold]}>
-            {saving ? 'Saving...' : saved ? 'Saved' : 'Save Preferences'}
+            {saving ? 'Saving...' : saved ? (deviceOnly ? 'Kept on this device only - sign in to sync' : 'Saved') : 'Save Preferences'}
           </Text>
         </TouchableOpacity>
 

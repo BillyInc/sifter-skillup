@@ -37,6 +37,8 @@ export function MetricTooltip({ value, label, tooltip }: MetricTooltipProps) {
       <Text style={[styles.value, { color: colors.textRole.primary }]}>{value}</Text>
       <Text style={[styles.label, { color: colors.textRole.muted }]}>{label}</Text>
       <TouchableOpacity
+        accessibilityRole="button"
+        accessibilityLabel={`What ${label} means`}
         onPress={() => setVisible(true)}
         activeOpacity={0.7}
         hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}

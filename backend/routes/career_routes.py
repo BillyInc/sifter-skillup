@@ -20,6 +20,7 @@
 #   GET/POST        /api/career/notes
 #   GET/POST/DELETE /api/career/subscriptions
 # ============================================================
+from functools import lru_cache
 from typing import Any, Optional
 import re
 from datetime import datetime, timezone
@@ -27,14 +28,23 @@ from datetime import datetime, timezone
 from fastapi import APIRouter, Body, Depends, HTTPException, Query
 
 from auth import Auth
+from career_plans import is_plan_type
 from database import db
 from logger import log
 from models import ResponseModel
+from programme_names import plain_programme_name
+from skill_matching import LISTED, SkillMatcher, search_texts, share_of
 from d078_guided_areas import (
     d078_guided_area_data,
+    d078_guided_area_names,
+    d078_role_label_matches,
     d078_role_routes_for_key,
     d078_routed_role_keys,
     is_d078_area_id,
+)
+from routes.admission_routes import _university_registry
+from routes.student_pipeline_routes import (
+    _is_js, _known_jamb_programme_labels, _looks_like_programme_label, _same_university,
 )
 from d078_guided_content import (
     d078_area_context_items,
@@ -44,6 +54,8 @@ from d078_guided_content import (
     d078_role_context_items,
     merge_d078_context_items,
 )
+from university_names import is_known
+from university_search import university_options
 
 router = APIRouter(prefix="/api/career", tags=["career"])
 
@@ -51,6 +63,12 @@ _SCHEMA = "skillup_dev"
 _MIN_PUBLIC_QUERY_LEN = 2
 _PUBLIC_SEARCH_LIMIT = 20
 _PROGRAMME_SEARCH_LIMIT = 25
+_SEARCH_GROUP_READ_LIMIT = 200
+_SEARCH_CARD_COLUMNS = (
+    "id, context_level, context_key, domain_key, item_type, name, theme_label, "
+    "priority, expected_output, guidance_owner, data_state, claim_review_state, "
+    "claim_evidence, link_state, link_url, link_source_reference, link_accessed_at, link_evidence"
+)
 _STUDENT_CONTEXT_LEVELS = {"programme", "domain", "subgroup", "role"}
 _STUDENT_HIDDEN_DATA_STATES = {
     "review_only",
@@ -106,16 +124,6 @@ def _search_intent_copy(intent_key: Optional[str], user_type: Optional[str]) -> 
         }
     label, guidance = _SEARCH_INTENT_COPY[intent_key]
     return {"label": label, "guidance": guidance}
-_UNIVERSITY_ALIASES = {
-    "unilag": "university of lagos",
-    "lasu": "lagos state university",
-    "ui": "university of ibadan",
-    "unn": "university of nigeria",
-    "oau": "obafemi awolowo university",
-    "uniben": "university of benin",
-    "abu": "ahmadu bello university",
-}
-
 _CERT_LIFECYCLE_OVERRIDES = {
     "tensorflow developer certificate": {
         "credential_type": "certification_or_qualification",
@@ -271,9 +279,11 @@ def _clean_public_query(q: Optional[str]) -> str:
     """Normalize public search text and remove wildcard characters.
 
     Public career endpoints are intentionally sliced search endpoints, not bulk
-    export endpoints. Removing `%` and `_` prevents wildcard-only scraping.
+    export endpoints. Removing `%` and `_` prevents wildcard-only scraping; the
+    database API reads `*` as `%`, and a backslash would change the character
+    after it.
     """
-    return (q or "").replace("%", "").replace("_", "").strip()
+    return re.sub(r"[%_*\\]", "", q or "").strip()
 
 
 def _search_terms(term: str) -> tuple[str, str]:
@@ -296,6 +306,213 @@ def _search_terms(term: str) -> tuple[str, str]:
     if not subject:
         subject = institution if len(parts) > 1 else term
     return subject, institution
+
+
+@lru_cache(maxsize=2048)
+def _is_programme_label(name: str, labels: tuple[str, ...]) -> bool:
+    """The check of the programme pages, kept for each name because it is slow."""
+    return _looks_like_programme_label(name, None, list(labels))
+
+
+def _search_universities(svc: Any, term: str, read) -> list[dict]:
+    """The universities the admission search offers for this term, best first, with full names.
+
+    They follow the approved list in university_names.py. Another stored name that is only
+    part of a programme title is left out, as in the university lists of the programme pages.
+    A typing mistake is not guessed at here, because the term can be about anything.
+    """
+    rows = read(
+        "universities",
+        lambda: svc.table("schools").select("id, name, institution_type")
+        .eq("institution_type", "university").ilike("name", f"%{term}%").order("name")
+        .limit(_SEARCH_GROUP_READ_LIMIT),
+    )
+    try:
+        rows += _university_registry(svc)
+    except Exception as exc:  # noqa: BLE001
+        log.warning("optional career search group unavailable", group="universities", error_type=type(exc).__name__)
+    options = university_options(
+        list({str(row["id"]): row for row in rows if row.get("id") and row.get("name")}.values()),
+        term, mistakes=False,
+    )
+    labels = tuple(_known_jamb_programme_labels(svc)) if options else ()
+    found = [row for row in options if is_known(row["name"]) or not _is_programme_label(row["name"], labels)]
+    return [
+        {"id": row["id"], "name": row["name"], "institutionType": row.get("institution_type") or "university"}
+        for row in found[:_PUBLIC_SEARCH_LIMIT]
+    ]
+
+
+def _own_programme_name(value: Any) -> str:
+    return plain_programme_name(str(value or "").strip()) or ""
+
+
+def _plain_name(value: Any) -> str:
+    """A name without its capitals, spacing and punctuation (exactMatchFirst.ts)."""
+    return re.sub(r"[\W_]+", " ", str(value or "").casefold()).strip()
+
+
+def _offered_jamb_ids(svc: Any, school_id: str) -> set[str]:
+    """The JAMB programmes of one university; none when they cannot be read."""
+    try:
+        rows = (
+            svc.table("school_programmes")
+            .select("jamb_programme_id")
+            .in_("school_id", _same_university(svc).row_ids(school_id))
+            .execute()
+        ).data or []
+        return {str(row["jamb_programme_id"]) for row in rows if row.get("jamb_programme_id")}
+    except Exception as exc:  # noqa: BLE001
+        log.debug("undergraduate programme scope unavailable", error=str(exc))
+        return set()
+
+
+def _curriculum_ids(svc: Any, jamb_ids: set[str]) -> dict[str, set[str]]:
+    """The curriculum programmes recorded for each of these JAMB programmes."""
+    found: dict[str, set[str]] = {}
+    if jamb_ids:
+        for row in (
+            svc.table("programme_mapping").select("jamb_programme_id, programme_id")
+            .in_("jamb_programme_id", sorted(jamb_ids)).execute()
+        ).data or []:
+            if row.get("jamb_programme_id") and row.get("programme_id"):
+                found.setdefault(str(row["jamb_programme_id"]), set()).add(str(row["programme_id"]))
+    return found
+
+
+def _same_name_distinction(row: dict) -> Optional[str]:
+    """What tells JAMB programmes of one name apart, in the words of the programme page."""
+    faculty, award = (str(row.get(key) or "").strip() for key in ("jamb_faculty", "degree_type"))
+    parts = [part for part in (faculty and f"under {faculty}", award and f"as {award}") if part]
+    return f"JAMB lists this one {', '.join(parts)}." if parts else None
+
+
+def _search_programmes(svc: Any, terms: tuple[str, ...], school_id: Optional[str]) -> list[dict]:
+    """Curriculum programmes and JAMB programmes whose name has the term, best first.
+
+    They are two registers. A JAMB programme is left out only when the page of a
+    listed curriculum programme with its very name shows it (or asks which of
+    several is meant, see findJambProgramme in src/lib/programmeIdentity.ts);
+    otherwise it is listed under its own id, which opens its own page.
+
+    An undergraduate's search is anchored to the university recorded in their
+    starting point (``school_id``): a national hit could open a course that
+    their university does not offer. Nothing is listed when its offerings
+    cannot be read.
+    """
+    # "Literature in English" is a name, not a subject at a place, so the whole
+    # text is looked for as well as its first part. Spaces and hyphens may differ.
+    typed = [_plain_name(term) for term in terms if _plain_name(term)]
+    words = [[word for word in re.split(r"[\s\u2010-\u2014-]+", term) if word] for term in terms]
+    likes = list(dict.fromkeys(f"%{'%'.join(parts)}%" for parts in words if parts))
+    offered = _offered_jamb_ids(svc, school_id) if school_id else None
+    if offered is not None and not offered:
+        return []
+
+    def named(table: str, columns: str, column: str, ids: Optional[set[str]]) -> list[dict]:
+        rows: dict[str, dict] = {}
+        for like in likes:
+            query = svc.table(table).select(columns).ilike(column, like)
+            if ids is not None:
+                query = query.in_("id", sorted(ids))
+            for row in query.order(column).limit(_SEARCH_GROUP_READ_LIMIT).execute().data or []:
+                rows.setdefault(str(row.get("id")), row)
+        # The words were looked for in their order; only names with nothing between them count.
+        return [
+            row for row in rows.values()
+            if row.get("id") and row.get(column) and any(term in _plain_name(row[column]) for term in typed)
+        ]
+
+    curriculum_ids: Optional[set[str]] = None
+    if offered is not None:
+        try:
+            curriculum_ids = set().union(*_curriculum_ids(svc, offered).values())
+        except Exception as exc:  # noqa: BLE001
+            log.debug("undergraduate programme scope unavailable", error=str(exc))
+            curriculum_ids = set()
+    catalogue = [] if curriculum_ids == set() else named(
+        "programmes", "id, name, institution_type, discipline", "name", curriculum_ids,
+    )
+    jamb: list[dict] = []
+    try:
+        jamb = named("jamb_programmes", "id, jamb_name, jamb_faculty, degree_type", "jamb_name", offered)
+    except Exception as exc:  # noqa: BLE001
+        # The message of a database error can repeat what was typed.
+        log.warning("optional career search group unavailable", group="jamb programmes", error_type=type(exc).__name__)
+    recorded: Optional[dict[str, set[str]]] = None
+    try:
+        names = {_own_programme_name(row["name"]).casefold() for row in catalogue}
+        recorded = _curriculum_ids(
+            svc, {str(row["id"]) for row in jamb if str(row["jamb_name"]).strip().casefold() in names},
+        )
+    except Exception as exc:  # noqa: BLE001
+        log.warning("optional career search group unavailable", group="programme links", error_type=type(exc).__name__)
+
+    by_name: dict[str, list[dict]] = {}
+    for row in jamb:
+        by_name.setdefault(str(row["jamb_name"]).strip().casefold(), []).append(row)
+    shown: set[str] = set()
+    linked: set[str] = set()
+    found: list[dict] = []
+    for row in catalogue:
+        name = _own_programme_name(row["name"])
+        same = by_name.get(name.casefold(), [])
+        own = [item for item in same if str(row["id"]) in (recorded or {}).get(str(item["id"]), set())]
+        # Without the links it is not known which of several this is, so all of them are listed.
+        shown.update(str(item["id"]) for item in own or (same if recorded is not None or len(same) == 1 else []))
+        if own:
+            linked.add(str(row["id"]))
+        # JAMB's spelling of the very same name, when it is not in capitals.
+        spelling = next((str(item["jamb_name"]).strip() for item in same if not str(item["jamb_name"]).isupper()), name)
+        found.append({
+            "id": row["id"],
+            "name": spelling,
+            "institutionType": row.get("institution_type") or "university",
+            "discipline": row.get("discipline"),
+        })
+    for row in jamb:
+        if str(row["id"]) in shown:
+            continue
+        name = str(row["jamb_name"]).strip()
+        found.append({
+            "id": row["id"],
+            "name": name,
+            "institutionType": "university",
+            "discipline": _same_name_distinction(row) if len(by_name[name.casefold()]) > 1 else None,
+        })
+
+    def order(row: dict) -> tuple:
+        name = _plain_name(row["name"])
+        # Of two curriculum programmes with one name, the one recorded for the JAMB programme is first.
+        return (
+            name not in typed, not name.startswith(tuple(typed)), name, str(row["id"]) not in linked,
+            str(row["discipline"] or ""), str(row["id"]),
+        )
+
+    # Each register has its own places, so that names only JAMB lists push out no curriculum programme.
+    found.sort(key=order)
+    in_catalogue = {str(row["id"]) for row in catalogue}
+    places = [
+        [row for row in found if (str(row["id"]) in in_catalogue) is own][:_PUBLIC_SEARCH_LIMIT]
+        for own in (True, False)
+    ]
+    return sorted([*places[0], *places[1]], key=order)
+
+
+def _hidden_subgroup_ids(svc: Any, tool_rows: list[dict], read) -> set:
+    """Areas of these tools that the domain page does not show."""
+    ids = {row.get("subgroup_id") for row in tool_rows if row.get("subgroup_id")}
+    if not ids:
+        return set()
+    shown = {
+        row.get("id")
+        for row in read(
+            "tool areas",
+            lambda: svc.table("domain_subgroups").select("id, data_state").in_("id", sorted(ids)),
+        )
+        if str(row.get("data_state") or "").strip().lower() not in {"review_only", "excluded", "audit_only"}
+    }
+    return ids - shown
 
 
 def _student_programme_name(value: Any) -> Optional[str]:
@@ -461,11 +678,6 @@ def _student_role_skill_lists(role: dict) -> tuple[list[str], list[str]]:
         if item.casefold() not in essential_keys
     ][:5]
     return essential, optional
-
-
-def _contains_skill(values: list[str], term: str) -> bool:
-    needle = term.casefold()
-    return any(needle in value.casefold() or value.casefold() in needle for value in values)
 
 
 def _guidance_evidence(context: Any) -> dict:
@@ -1718,6 +1930,29 @@ def _career_context_items(
         # existing domain/role view rather than failing the whole endpoint.
         log.debug("career contextual item layer unavailable", error=str(exc))
         return []
+
+
+def student_role_context_items(svc: Any, role_key: str, role_id: str) -> list[dict]:
+    """The reviewed items of a role: all that a learner is shown for it.
+
+    The role page and the printed report both list from here.
+    """
+    items = _career_context_items(svc, context_level="role", context_key=role_key or role_id)
+    if not role_key.startswith("D078|"):
+        return items
+    # Older D078 seeds used the role UUID as context_key. Read those rows
+    # during migration, while new role-owned rows use the stable D078|name
+    # key consumed by the domain route and guidance tray.
+    if not items:
+        items = _career_context_items(svc, context_level="role", context_key=role_id)
+    # The reviewed master reconciliation is the current source for
+    # D078 role-owned tasks. The separate contract SQL ledger is not a
+    # student read surface; materialize its approved, linked records
+    # through the same item-level API contract used by domain/area
+    # cards. Per-item approval, ownership and learning-link checks
+    # happen in d078_role_context_items; role-route availability stays
+    # independently sourced from the current route graph.
+    return merge_d078_context_items(items, d078_role_context_items(role_key))
 
 
 def _student_role_guidance_keys(svc: Any, domain_key: str) -> set[str]:
@@ -3312,11 +3547,7 @@ async def get_role(
         if str(role.get("role_key") or "").startswith("D078|"):
             d078_data = d078_guided_area_data()
             d078_area_routes = d078_role_routes_for_key(str(role.get("role_key") or ""))
-            if d078_area_routes and any(
-                re.sub(r"[^a-z0-9]+", " ", str(route.get("roleName") or "").casefold()).strip()
-                != re.sub(r"[^a-z0-9]+", " ", str(role.get("role_name") or "").casefold()).strip()
-                for route in d078_area_routes
-            ):
+            if d078_area_routes and not d078_role_label_matches(role_id, role.get("role_name")):
                 return ResponseModel(data=_coming_soon("This D078 role key does not match its canonical graph identity."))
             if not d078_area_routes:
                 return ResponseModel(data=_coming_soon("This role has no currently supported area route."))
@@ -3346,27 +3577,7 @@ async def get_role(
             resource_rows = _reviewed_guidance_resources(resource_rows)
         resource_rows = _student_guidance_resources(resource_rows, expected_scope="role")
         role_key = str(role.get("role_key") or "").strip()
-        role_context_items = _career_context_items(
-            svc, context_level="role", context_key=role_key or role_id
-        )
-        # Older D078 seeds used the role UUID as context_key. Read those rows
-        # during migration, while new role-owned rows use the stable D078|name
-        # key consumed by the domain route and guidance tray.
-        if role_key.startswith("D078|") and not role_context_items:
-            role_context_items = _career_context_items(
-                svc, context_level="role", context_key=role_id
-            )
-        if role_key.startswith("D078|"):
-            # The reviewed master reconciliation is the current source for
-            # D078 role-owned tasks. The separate contract SQL ledger is not a
-            # student read surface; materialize its approved, linked records
-            # through the same item-level API contract used by domain/area
-            # cards. Per-item approval, ownership and learning-link checks
-            # happen in d078_role_context_items; role-route availability stays
-            # independently sourced from the current route graph.
-            role_context_items = merge_d078_context_items(
-                role_context_items, d078_role_context_items(role_key)
-            )
+        role_context_items = student_role_context_items(svc, role_key, role_id)
         role_context_item_keys = {
             (str(item.get("itemType") or "").casefold(), str(item.get("name") or "").casefold())
             for item in role_context_items
@@ -4162,16 +4373,17 @@ async def discover_by_skills(
             "domain_id, subgroup_id, name, body, level, guidance_owner, review_status, "
             "retain_in_catalogue, current_recommendation, data_state"
         )
+        matcher = SkillMatcher(terms)
+        catalogue_texts = list(dict.fromkeys(text for term in terms for text in search_texts(term)))
         # Search the full tool/certification catalogue by the entered terms.
         # Loading an arbitrary first 10,000 rows made valid later-page items
         # unsearchable.  Category browsing still receives a paged full read.
         if terms:
             tools = []
             certs = []
-            for term in terms:
-                safe_term = term.replace("%", "").replace("_", " ").strip()
-                if not safe_term:
-                    continue
+            # A wider "contains" search only narrows the catalogue; the
+            # whole-word rule below decides what is shown.
+            for safe_term in catalogue_texts:
                 tools.extend(_paged_rows(
                     lambda start, end, safe_term=safe_term: svc.table("domain_tools")
                     .select(tool_select)
@@ -4278,10 +4490,7 @@ async def discover_by_skills(
             # so a typed competency, tool, or certification can open its graph
             # even when it is not copied into a legacy skill array.
             try:
-                for term in terms:
-                    safe_term = term.replace("%", "").replace("_", " ").strip()
-                    if not safe_term:
-                        continue
+                for safe_term in catalogue_texts:
                     context_candidates.extend(_paged_rows(
                         lambda start, end, safe_term=safe_term: svc.table("career_context_items")
                         .select(context_select)
@@ -4330,10 +4539,6 @@ async def discover_by_skills(
             )
             return values
 
-        def matches(domain: dict) -> list[str]:
-            values = domain_terms(domain)
-            return [term for term in terms if _contains_skill(values, term)]
-
         def unique(values: list[str]) -> list[str]:
             seen: set[str] = set()
             result: list[str] = []
@@ -4345,8 +4550,9 @@ async def discover_by_skills(
                     result.append(clean)
             return result
 
-        def match_label(score: float, direct: bool = False) -> str:
-            if score >= 0.999 and direct:
+        def match_label(score: float) -> str:
+            # 1.0 is only reached when every typed skill is listed by name.
+            if score >= LISTED:
                 return "Direct match"
             if score >= 0.75:
                 return "Strong match"
@@ -4354,22 +4560,61 @@ async def discover_by_skills(
                 return "Partial match"
             return "Related addition"
 
-        def score_for(found: list[str]) -> float:
-            return round(len(found) / len(terms), 3) if terms else 0.0
+        def explain(found: dict[str, float], values: list[str], here: str = "") -> str:
+            return explain_strength(found, here) + matcher.product_notes(found, values)
+
+        def explain_strength(found: dict[str, float], here: str) -> str:
+            if not terms:
+                return "Shown while browsing the graph."
+            listed = sum(strength >= LISTED for strength in found.values())
+            if listed == len(terms):
+                return f"Matches every selected skill{here}."
+            if listed == len(found):
+                return f"Matches {listed} of {len(terms)} selected skills; review the gaps below."
+            if not listed:
+                return "Lists related skills, not your exact ones; review the gaps below."
+            return f"Lists {listed} of {len(terms)} selected skills, and others related to them; review the gaps below."
+
+        def best_first(row: dict) -> tuple:
+            return (
+                -(row.get("matchScore") or 0),
+                -(row.get("domainMatchScore") or 0),
+                str(row.get("roleName") or row.get("name") or "").casefold(),
+                str(row.get("domainName") or "").casefold(),
+                str(row.get("roleKey") or row.get("key") or row.get("id") or row.get("contextKey") or ""),
+            )
 
         matched_domains = []
         for domain in domains:
-            matched = matches(domain)
+            matched = matcher.best(domain_terms(domain))
             if terms and ((match_mode == "both" and len(matched) != len(terms)) or (match_mode == "either" and not matched)):
                 continue
-            matched_domains.append((domain, matched))
+            own_layers = _student_layer_skills(
+                domain.get("foundation_skills"),
+                domain.get("foundation_skill_sources"),
+                domain_key=domain.get("domain_key"),
+                scope="domain",
+            )
+            for group in groups_by_domain.get(domain.get("id"), []):
+                own_layers.extend(_student_layer_skills(
+                    group.get("cluster_skills"),
+                    group.get("skill_sources"),
+                    domain_key=domain.get("domain_key"),
+                    scope="subgroup",
+                ))
+            score = share_of(0.7 * matcher.score(matched) + 0.3 * matcher.score(matcher.best(own_layers)))
+            matched_domains.append((domain, matched, score))
+        # Best field first, so every list built from the fields starts there too.
+        matched_domains.sort(key=lambda item: (
+            -item[2], str(item[0].get("name") or "").casefold(), str(item[0].get("domain_key") or ""),
+        ))
 
         contextual_rows: list[dict] = []
         if matched_domains and (terms or category):
             try:
                 domain_keys = [
                     str(domain.get("domain_key"))
-                    for domain, _ in matched_domains
+                    for domain, _matched, _score in matched_domains
                     if domain.get("domain_key")
                 ]
                 contextual_rows = _paged_rows(
@@ -4394,7 +4639,7 @@ async def discover_by_skills(
             try:
                 matched_domain_ids = [
                     str(domain.get("id"))
-                    for domain, _ in matched_domains
+                    for domain, _matched, _score in matched_domains
                     if domain.get("id")
                 ]
                 resource_rows = _paged_rows(
@@ -4407,7 +4652,7 @@ async def discover_by_skills(
                 )
                 domain_key_by_id = {
                     str(domain.get("id")): str(domain.get("domain_key") or "")
-                    for domain, _ in matched_domains
+                    for domain, _matched, _score in matched_domains
                 }
                 resource_rows = [
                     resource
@@ -4426,7 +4671,7 @@ async def discover_by_skills(
         resource_out = []
         subgroup_out = []
         domain_out = []
-        for domain, matched in matched_domains:
+        for domain, matched, domain_score in matched_domains:
             domain_id = domain.get("id")
             domain_key = domain.get("domain_key")
             foundation = _student_layer_skills(
@@ -4450,23 +4695,23 @@ async def discover_by_skills(
                 for role in roles_by_domain.get(domain_id, [])
                 for skill in _student_role_skill_lists(role)[0]
             ])
-            domain_direct = [term for term in terms if _contains_skill(foundation + subgroup_skills, term)]
-            domain_gaps = [skill for skill in required_domain_skills if not any(_contains_skill([term], skill) for term in terms)]
-            domain_score = round((0.7 * score_for(matched)) + (0.3 * score_for(domain_direct)), 3) if terms else 0.0
+            domain_gaps = [skill for skill in required_domain_skills if not matcher.already_has(skill)]
             domain_out.append({
                 "id": domain.get("domain_key"),
                 "name": domain.get("name"),
                 "cluster": domain.get("cluster"),
                 "description": domain.get("description"),
-                "matchedSkills": matched,
+                "matchedSkills": list(matched),
                 "unmatchedSkills": [term for term in terms if term not in matched],
                 "gaps": domain_gaps,
                 "matchScore": domain_score,
-                "matchLabel": match_label(domain_score, len(matched) == len(terms) and bool(domain_direct)),
+                "matchLabel": match_label(domain_score),
                 "matchExplanation": (
-                    "Matches every selected skill." if len(matched) == len(terms) and terms
-                    else f"Matches {len(matched)} of {len(terms)} selected skills; review the gaps below."
-                ) if terms else "Shown while browsing the graph.",
+                    "Listed for roles, tools or topics in this field, not for the field as a whole."
+                    if terms and domain_score < LISTED and all(strength >= LISTED for strength in matched.values())
+                    and len(matched) == len(terms)
+                    else explain(matched, domain_terms(domain))
+                ),
             })
             for group in groups_by_domain.get(domain_id, []):
                 group_values = _student_layer_skills(
@@ -4475,61 +4720,55 @@ async def discover_by_skills(
                     domain_key=domain_key,
                     scope="subgroup",
                 )
-                group_matches = [term for term in terms if _contains_skill(group_values, term)]
+                group_matches = matcher.best(group_values)
                 if not terms or group_matches:
                     subgroup_out.append({
                         "id": group.get("id"),
                         "name": group.get("label"),
                         "domainId": domain_key,
                         "domainName": domain.get("name"),
-                        "matchedSkills": group_matches,
+                        "matchedSkills": list(group_matches),
                         "unmatchedSkills": [term for term in terms if term not in group_matches],
-                        "gaps": [skill for skill in group_values if not any(_contains_skill([term], skill) for term in terms)],
-                        "matchScore": score_for(group_matches),
-                        "matchLabel": match_label(score_for(group_matches), len(group_matches) == len(terms) and bool(group_matches)),
-                        "matchExplanation": (
-                            "Matches every selected skill." if match_mode == "both"
-                            else f"Matches {len(group_matches)} of {len(terms)} selected skills."
-                        ) if terms else "Shown while browsing the graph.",
+                        "gaps": [skill for skill in group_values if not matcher.already_has(skill)],
+                        "matchScore": matcher.score(group_matches),
+                        "matchLabel": match_label(matcher.score(group_matches)),
+                        "matchExplanation": explain(group_matches, group_values),
                     })
             for role in roles_by_domain.get(domain_id, []):
                 role_essential, role_optional = _student_role_skill_lists(role)
                 role_values = role_essential + role_optional
-                role_matches = [term for term in terms if _contains_skill(role_values, term)]
+                role_matches = matcher.best(role_values)
                 if not terms or (match_mode == "both" and len(role_matches) == len(terms)) or (match_mode == "either" and bool(role_matches)):
                     role_required = _student_role_skill_lists(role)[0]
-                    role_gaps = [skill for skill in role_required if not any(_contains_skill([term], skill) for term in terms)]
+                    role_gaps = [skill for skill in role_required if not matcher.already_has(skill)]
                     role_out.append({
                         "key": role.get("role_key"),
                         "name": role.get("role_name"),
                         "domainId": domain_key,
                         "domainName": domain.get("name"),
                         "tier": role.get("tier"),
-                        "matchedSkills": role_matches,
+                        "matchedSkills": list(role_matches),
                         "unmatchedSkills": [term for term in terms if term not in role_matches],
                         "gaps": role_gaps,
-                        "matchScore": score_for(role_matches),
-                        "matchLabel": match_label(score_for(role_matches), len(role_matches) == len(terms) and bool(role_matches)),
-                        "matchExplanation": (
-                            "Matches every selected skill in this role." if len(role_matches) == len(terms) and terms
-                            else f"Matches {len(role_matches)} of {len(terms)} selected skills; review the gaps below."
-                        ) if terms else "Shown while browsing the graph.",
+                        "matchScore": matcher.score(role_matches),
+                        "matchLabel": match_label(matcher.score(role_matches)),
+                        "matchExplanation": explain(role_matches, role_values, " in this role"),
                     })
             for tool in tools_by_domain.get(domain_id, []):
-                tool_matches = [term for term in terms if _contains_skill([str(tool.get("tool_name") or "")], term)]
+                tool_matches = matcher.best([str(tool.get("tool_name") or "")])
                 if not terms or tool_matches:
-                    tool_out.append({"name": tool.get("tool_name"), "group": tool.get("tool_group"), "domainId": domain_key, "domainName": domain.get("name"), "matchedSkills": tool_matches, "matchScore": score_for(tool_matches), "matchLabel": match_label(score_for(tool_matches), bool(tool_matches))})
+                    tool_out.append({"name": tool.get("tool_name"), "group": tool.get("tool_group"), "domainId": domain_key, "domainName": domain.get("name"), "matchedSkills": list(tool_matches), "matchScore": matcher.score(tool_matches), "matchLabel": match_label(matcher.score(tool_matches))})
             for cert in certs_by_domain.get(domain_id, []):
-                cert_matches = [term for term in terms if _contains_skill([str(cert.get("name") or "")], term)]
+                cert_matches = matcher.best([str(cert.get("name") or "")])
                 if not terms or cert_matches:
-                    cert_out.append({"name": cert.get("name"), "body": cert.get("body"), "level": cert.get("level"), "domainId": domain_key, "domainName": domain.get("name"), "matchedSkills": cert_matches, "matchScore": score_for(cert_matches), "matchLabel": match_label(score_for(cert_matches), bool(cert_matches))})
+                    cert_out.append({"name": cert.get("name"), "body": cert.get("body"), "level": cert.get("level"), "domainId": domain_key, "domainName": domain.get("name"), "matchedSkills": list(cert_matches), "matchScore": matcher.score(cert_matches), "matchLabel": match_label(matcher.score(cert_matches))})
 
         # Competencies are a first-class result, not an ambiguous skill or
         # role aggregate.  They come from the owned, source-backed context
         # rows and retain the plain-language explanation needed by students.
         domain_name_by_key = {
             str(domain.get("domain_key")): domain.get("name")
-            for domain, _matched in matched_domains
+            for domain, _matched, _score in matched_domains
             if domain.get("domain_key")
         }
         subgroup_name_by_id = {
@@ -4545,7 +4784,7 @@ async def discover_by_skills(
         for resource in resource_rows:
             domain_id = str(resource.get("domainId") or "")
             domain_key = next(
-                (str(domain.get("domain_key")) for domain, _ in matched_domains if str(domain.get("id")) == domain_id),
+                (str(domain.get("domain_key")) for domain, _matched, _score in matched_domains if str(domain.get("id")) == domain_id),
                 None,
             )
             resource_out.append({
@@ -4561,7 +4800,7 @@ async def discover_by_skills(
             name = str(row.get("name") or "").strip()
             if not name:
                 continue
-            item_matches = [term for term in terms if _contains_skill([name], term)]
+            item_matches = matcher.best([name])
             if terms and not item_matches:
                 continue
             competency_out.append({
@@ -4573,19 +4812,15 @@ async def discover_by_skills(
                 "plainMeaning": row.get("plain_meaning"),
                 "contextualUse": row.get("contextual_use"),
                 "expectedOutput": row.get("expected_output"),
-                "matchedSkills": item_matches,
-                "matchScore": score_for(item_matches),
-                "matchLabel": match_label(score_for(item_matches), bool(item_matches)),
+                "matchedSkills": list(item_matches),
+                "matchScore": matcher.score(item_matches),
+                "matchLabel": match_label(matcher.score(item_matches)),
                 "sourceReferences": row.get("source_references") or [],
                 "geographicScope": row.get("geographic_scope"),
             })
 
-        domain_out.sort(key=lambda row: row.get("matchScore", 0), reverse=True)
-        subgroup_out.sort(key=lambda row: row.get("matchScore", 0), reverse=True)
-        role_out.sort(key=lambda row: row.get("matchScore", 0), reverse=True)
-        competency_out.sort(key=lambda row: (-(row.get("matchScore") or 0), str(row.get("name") or "").casefold()))
-        tool_out.sort(key=lambda row: row.get("matchScore", 0), reverse=True)
-        cert_out.sort(key=lambda row: row.get("matchScore", 0), reverse=True)
+        for rows in (domain_out, subgroup_out, role_out, competency_out, tool_out, cert_out):
+            rows.sort(key=best_first)
 
         # A skill match is more useful when it explains the route it opens.
         # These routes are composed only from the stored domain, subgroup, and
@@ -4595,41 +4830,29 @@ async def discover_by_skills(
             for row in subgroups
             if row.get("id")
         }
-        tier_order = {"entry": 0, "junior": 0, "mid": 1, "senior": 2}
         paths: list[dict] = []
-        for domain, matched in matched_domains:
+        for domain, _matched, domain_score in matched_domains:
             domain_id = domain.get("id")
             domain_key = domain.get("domain_key")
-            domain_score = next(
-                (row.get("matchScore", 0) for row in domain_out if row.get("id") == domain_key),
-                0,
-            )
-            candidate_roles = []
             for role in roles_by_domain.get(domain_id, []):
                 role_essential, role_optional = _student_role_skill_lists(role)
                 role_values = role_essential + role_optional
-                role_matches = [term for term in terms if _contains_skill(role_values, term)]
+                role_matches = matcher.best(role_values)
                 role_required = _student_role_skill_lists(role)[0]
                 role_gaps = [
                     skill for skill in role_required
-                    if not any(_contains_skill([term], skill) for term in terms)
+                    if not matcher.already_has(skill)
                 ]
-                candidate_roles.append((role, role_matches, role_gaps))
-            candidate_roles.sort(
-                key=lambda item: (
-                    -score_for(item[1]),
-                    tier_order.get(str(item[0].get("tier") or "").casefold(), 3),
-                    str(item[0].get("role_name") or ""),
-                )
-            )
-            # Do not cap the actual mapping.  The UI may collapse the first
-            # few cards, but the API must retain every connected role.
-            for role, role_matches, role_gaps in candidate_roles:
                 group = subgroup_by_id.get(role.get("subgroup_id"))
                 role_name = role.get("role_name")
                 group_name = group.get("label") if group else None
-                if role_matches:
+                listed = sum(strength >= LISTED for strength in role_matches.values())
+                if listed and listed == len(role_matches):
                     explanation = "Your selected skills are used in this route; build the listed gaps next."
+                elif listed:
+                    explanation = "This route lists some of your selected skills, and others related to them; build the listed gaps next."
+                elif role_matches:
+                    explanation = "This route lists skills related to yours, but not the exact ones; build the listed gaps next."
                 else:
                     explanation = "Your skills connect to this domain; this is a possible specialization, but its foundation still needs to be built."
                 paths.append({
@@ -4641,12 +4864,16 @@ async def discover_by_skills(
                     "roleKey": role.get("role_key"),
                     "roleName": role_name,
                     "tier": role.get("tier"),
-                    "matchedSkills": role_matches,
+                    "matchedSkills": list(role_matches),
                     "gaps": role_gaps,
-                    "matchScore": score_for(role_matches),
-                    "matchLabel": match_label(score_for(role_matches), len(role_matches) == len(terms) and bool(role_matches)),
-                    "explanation": explanation,
+                    "matchScore": matcher.score(role_matches),
+                    "matchLabel": match_label(matcher.score(role_matches)),
+                    "explanation": explanation + matcher.product_notes(role_matches, role_values),
                 })
+
+        # Do not cap the actual mapping.  The UI may collapse the first few
+        # cards, so the closest ones lead; the API retains every connected role.
+        paths.sort(key=best_first)
 
         # Turn a match into a small, actionable next-step route. Suggestions
         # come only from skills already attached to a matched domain/role; they
@@ -4664,7 +4891,7 @@ async def discover_by_skills(
             ),
         ):
             name = str(row.get("name") or "").strip()
-            if not name or any(_contains_skill([name], term) for term in terms):
+            if not name or matcher.already_has(name):
                 continue
             identity = (str(row.get("context_key") or ""), str(row.get("item_type") or ""), name.casefold())
             if identity in seen_suggestions:
@@ -4678,7 +4905,7 @@ async def discover_by_skills(
                 "contextKey": row.get("context_key") or row.get("domain_key"),
                 "domainId": row.get("domain_key"),
                 "domainName": next(
-                    (domain.get("name") for domain, _ in matched_domains if domain.get("domain_key") == row.get("domain_key")),
+                    (domain.get("name") for domain, _matched, _score in matched_domains if domain.get("domain_key") == row.get("domain_key")),
                     None,
                 ),
                 "priority": row.get("priority") or "useful_later",
@@ -4690,7 +4917,7 @@ async def discover_by_skills(
                 "sourceReferences": references,
                 "geographicScope": row.get("geographic_scope"),
             })
-        for domain, matched in matched_domains:
+        for domain, _matched, _score in matched_domains:
             domain_id = domain.get("id")
             domain_key = domain.get("domain_key")
             foundation = unique(_student_layer_skills(
@@ -4700,7 +4927,7 @@ async def discover_by_skills(
                 scope="domain",
             ))
             for skill in foundation:
-                if any(_contains_skill([skill], term) for term in terms):
+                if matcher.already_has(skill):
                     continue
                 identity = ("domain", skill.casefold())
                 if identity in seen_suggestions:
@@ -4717,19 +4944,19 @@ async def discover_by_skills(
                     "why": f"It is part of the foundation for {domain.get('name')}; build it before narrowing into a role.",
                     "sourceBacked": True,
                 })
-        for domain, _matched in matched_domains:
+        for domain, _matched, _score in matched_domains:
             domain_id = domain.get("id")
             domain_key = domain.get("domain_key")
             ranked_roles = sorted(
                 roles_by_domain.get(domain_id, []),
                 key=lambda row: (
-                    {"entry": 0, "mid": 1, "senior": 2}.get(row.get("tier"), 3),
+                    -matcher.score(matcher.best([part for parts in _student_role_skill_lists(row) for part in parts])),
                     row.get("role_name") or "",
                 ),
             )
             for role in ranked_roles:
                 for skill in _student_role_skill_lists(role)[0]:
-                    if any(_contains_skill([skill], term) for term in terms):
+                    if matcher.already_has(skill):
                         continue
                     identity = ("role", skill.casefold())
                     if identity in seen_suggestions:
@@ -4744,7 +4971,7 @@ async def discover_by_skills(
                         "domainName": domain.get("name"),
                         "roleName": role.get("role_name"),
                         "priority": "build_next",
-                        "why": f"It is essential preparation for the entry-first role route {role.get('role_name')}.",
+                        "why": f"It is essential preparation for the role {role.get('role_name')}.",
                         "sourceBacked": True,
                     })
 
@@ -4790,6 +5017,7 @@ async def discover_by_skills_post(payload: dict = Body(...)):
         match=str(payload.get("match") or "both"),
         intent=str(payload.get("intent") or "learned"),
         category=payload.get("category"),
+        item_type=payload.get("itemType") or payload.get("item_type"),
         user_type=payload.get("userType") or payload.get("user_type"),
         admin_type=payload.get("adminType") or payload.get("admin_type"),
     )
@@ -4831,7 +5059,6 @@ async def search_career(
         svc = _svc()
         subject_term, institution_term = _search_terms(term)
         like = f"%{subject_term}%"
-        institution_like = f"%{institution_term}%"
 
         dres = (
             svc.table("domains")
@@ -4953,141 +5180,78 @@ async def search_career(
         except Exception as family_exc:  # noqa: BLE001
             log.debug("career role-family search unavailable", error=str(family_exc))
 
-        programme_query = (
-            svc.table("programmes")
-            .select("id, name, institution_type, discipline")
-            .ilike("name", like)
+        programmes = _search_programmes(
+            svc, (term, subject_term), school_id if user_type == "student" and school_id else None,
         )
-        if user_type == "student" and school_id:
-            # An undergraduate's programme search is anchored to the
-            # university already recorded in their starting point. The
-            # school_programmes -> programme_mapping hop turns the JAMB
-            # offering identity into the canonical programme id used by the
-            # career detail route. This prevents a national programme hit
-            # from silently opening a course that their university does not
-            # offer.
-            try:
-                offering_rows = (
-                    svc.table("school_programmes")
-                    .select("jamb_programme_id")
-                    .eq("school_id", school_id)
-                    .execute()
-                ).data or []
-                jamb_ids = [
-                    row.get("jamb_programme_id")
-                    for row in offering_rows
-                    if row.get("jamb_programme_id")
-                ]
-                canonical_ids: list[str] = []
-                if jamb_ids:
-                    mapping_rows = (
-                        svc.table("programme_mapping")
-                        .select("programme_id")
-                        .in_("jamb_programme_id", jamb_ids)
-                        .execute()
-                    ).data or []
-                    canonical_ids = list(dict.fromkeys(
-                        row.get("programme_id")
-                        for row in mapping_rows
-                        if row.get("programme_id")
-                    ))
-                # Fail closed for an enrolled student when the selected
-                # university has no mapped offering for the query. A national
-                # result would misrepresent their actual university context.
-                programme_query = programme_query.in_(
-                    "id",
-                    canonical_ids or ["00000000-0000-0000-0000-000000000000"],
-                )
-            except Exception as programme_scope_exc:  # noqa: BLE001
-                log.debug("undergraduate programme scope unavailable", error=str(programme_scope_exc))
-                programme_query = programme_query.in_("id", ["00000000-0000-0000-0000-000000000000"])
-        pres = programme_query.order("name").limit(_PUBLIC_SEARCH_LIMIT).execute()
-        programmes = [
-            {
-                "id": p.get("id"),
-                "name": p.get("name"),
-                "institutionType": p.get("institution_type") or "university",
-                "discipline": p.get("discipline"),
-            }
-            for p in (pres.data or [])
-        ]
 
-        def safe_query(label: str, builder):
+        def safe_query(label: str, builder) -> list[dict]:
+            """Run one optional group; its failure leaves only that group empty."""
             try:
-                return builder().data or []
+                return builder().execute().data or []
             except Exception as query_exc:  # noqa: BLE001
-                log.debug("optional career search group unavailable", group=label, error=str(query_exc))
+                # The message of a database error can repeat what was typed.
+                log.warning(
+                    "optional career search group unavailable",
+                    group=label,
+                    error_type=type(query_exc).__name__,
+                    error_code=str(getattr(query_exc, "code", None) or ""),
+                )
                 return []
 
+        # Each group reads a bounded page wider than it returns, because the
+        # rules of its own page are applied to the rows afterwards.
         subgroup_rows = safe_query(
             "subgroups",
             lambda: svc.table("domain_subgroups")
-            .select("id, domain_id, label, description")
+            .select("id, domain_id, label, data_state")
             .ilike("label", like)
             .order("label")
-            .limit(_PUBLIC_SEARCH_LIMIT),
+            .limit(_SEARCH_GROUP_READ_LIMIT),
         )
         tool_rows = safe_query(
             "tools",
             lambda: svc.table("domain_tools")
             .select("id, domain_id, subgroup_id, scope, tool_name, tool_group, element_name, guidance_owner, source_provenance, data_state")
+            .eq("data_state", "source_backed")
+            .in_("guidance_owner", ["domain", "subgroup"])
             .ilike("tool_name", like)
             .order("tool_name")
-            .limit(_PUBLIC_SEARCH_LIMIT),
+            .limit(_SEARCH_GROUP_READ_LIMIT),
         )
-        certification_rows = safe_query(
-            "certifications",
-            lambda: svc.table("domain_certifications")
-            .select("id, domain_id, name, level, region, guidance_owner, review_status, retain_in_catalogue, current_recommendation, data_state")
-            .ilike("name", like)
-            .order("name")
-            .limit(_PUBLIC_SEARCH_LIMIT),
-        )
-        bridge_skill_rows = safe_query(
-            "skills",
-            lambda: svc.table("domain_bridge_skills")
-            .select("id, domain_id, skill_name, category")
-            .ilike("skill_name", like)
-            .order("skill_name")
-            .limit(_PUBLIC_SEARCH_LIMIT),
-        )
-        role_bridge_skill_rows = safe_query(
-            "role skills",
-            lambda: svc.table("role_bridge_skills")
-            .select("id, domain_id, skill_name, category")
-            .ilike("skill_name", like)
-            .order("skill_name")
-            .limit(_PUBLIC_SEARCH_LIMIT),
-        )
-        adjacent_skill_rows = safe_query(
-            "adjacent skills",
-            lambda: svc.table("adjacent_prerequisites")
-            .select("id, domain_id, skill_name, category")
-            .ilike("skill_name", like)
-            .order("skill_name")
-            .limit(_PUBLIC_SEARCH_LIMIT),
-        )
-        university_rows = safe_query(
-            "universities",
-            lambda: svc.table("schools")
-            .select("id, name, institution_type")
-            .eq("institution_type", "university")
-            .ilike("name", institution_like)
-            .order("name")
-            .limit(_PUBLIC_SEARCH_LIMIT),
-        )
-        if not university_rows:
-            alias_target = _UNIVERSITY_ALIASES.get(institution_term.lower().replace(" ", ""))
-            if alias_target:
-                university_rows = safe_query(
-                    "university alias",
-                    lambda: svc.table("schools")
-                    .select("id, name, institution_type")
-                    .eq("institution_type", "university")
-                    .ilike("name", f"%{alias_target}%")
-                    .order("name")
-                    .limit(_PUBLIC_SEARCH_LIMIT),
-                )
+        # Every column, because the review columns are not in every database;
+        # a row without them is not shown.
+        certification_rows = [
+            row
+            for row in safe_query(
+                "certifications",
+                lambda: svc.table("domain_certifications")
+                .select("*")
+                .ilike("name", like)
+                .order("name")
+                .limit(_SEARCH_GROUP_READ_LIMIT),
+            )
+            if _student_visible_cert_row(row)
+        ]
+        # The reviewed learning cards that the domain, area and role pages show.
+        # They are the only source of skills: the older bridge-skill tables carry
+        # no review state. Reviewed tools are cards too.
+        card_rows = [
+            row
+            for row in safe_query(
+                "learning cards",
+                lambda: svc.table("career_context_items")
+                .select(_SEARCH_CARD_COLUMNS)
+                .in_("item_type", ["skill", "tool"])
+                .eq("claim_review_state", "approved")
+                .in_("context_level", ["domain", "subgroup", "role"])
+                .ilike("name", like)
+                .order("name")
+                .limit(_SEARCH_GROUP_READ_LIMIT),
+            )
+            if _student_context_item_visible(row, str(row.get("context_level") or ""))
+        ]
+        # Universities are not part of a JS learner's search.
+        universities = [] if _is_js(user_type) else _search_universities(svc, institution_term, safe_query)
         opportunity_rows = safe_query(
             "opportunities",
             lambda: svc.table("opportunities")
@@ -5098,97 +5262,129 @@ async def search_career(
             .limit(_PUBLIC_SEARCH_LIMIT),
         )
 
+        # The seven reviewed D078 areas stand in for that domain's older stored
+        # areas, as they do on its own page.
+        try:
+            guided_areas = [
+                {"id": area_id, "name": name} for area_id, name in d078_guided_area_names()
+                if subject_term.casefold() in name.casefold()
+            ]
+        except Exception as area_exc:  # noqa: BLE001
+            log.warning("optional career search group unavailable", group="guided areas", error_type=type(area_exc).__name__)
+            guided_areas = []
+
         # Resolve the domain context for secondary search groups. The context
         # is what makes a result such as ``risk analysis`` actionable rather
-        # than just another unlabelled keyword hit.
+        # than just another unlabelled keyword hit, and some rules depend on the
+        # domain, so a row whose domain cannot be read is left out.
         context_ids = {
             row.get("domain_id")
-            for row in [*subgroup_rows, *tool_rows, *certification_rows,
-                        *bridge_skill_rows, *role_bridge_skill_rows,
-                        *adjacent_skill_rows]
+            for row in [*subgroup_rows, *tool_rows, *certification_rows]
             if row.get("domain_id")
         }
+        context_keys = {row.get("domain_key") for row in card_rows if row.get("domain_key")}
+        if guided_areas:
+            context_keys.add("D078")
+        context_rows: list[dict] = []
         if context_ids:
-            context_rows = safe_query(
+            context_rows += safe_query(
                 "domain context",
-                lambda: svc.table("domains")
-                .select("id, domain_key, name")
-                .in_("id", list(context_ids)),
+                lambda: svc.table("domains").select("id, domain_key, name, excluded").in_("id", sorted(context_ids)),
             )
-            dmap.update({row.get("id"): row for row in context_rows if row.get("id")})
-
-        tool_rows = [
-            row
-            for row in tool_rows
-            if str(row.get("scope") or "").strip().lower() in {"domain", "subgroup"}
-            and _student_visible_tool_row(
-                row,
-                domain_key=(dmap.get(row.get("domain_id")) or {}).get("domain_key"),
-                scope=str(row.get("scope") or "").strip().lower(),
+        if context_keys:
+            context_rows += safe_query(
+                "domain context",
+                lambda: svc.table("domains").select("id, domain_key, name, excluded").in_("domain_key", sorted(context_keys)),
             )
-        ]
-        certification_rows = [row for row in certification_rows if _student_visible_cert_row(row)]
+        context_rows = [row for row in context_rows if row.get("domain_key") and not row.get("excluded")]
+        domain_by_id = {row.get("id"): row for row in context_rows}
+        domain_by_key = {row.get("domain_key"): row for row in context_rows}
 
-        subgroups = [
-            {
-                "id": row.get("id"),
-                "name": row.get("label"),
-                "domainId": (dmap.get(row.get("domain_id")) or {}).get("domain_key"),
-                "domainName": (dmap.get(row.get("domain_id")) or {}).get("name"),
-            }
-            for row in subgroup_rows
+        visible_subgroup_rows = [
+            row for row in subgroup_rows
             if row.get("id") and row.get("label")
+            and str(row.get("data_state") or "").strip().lower() not in {"review_only", "excluded", "audit_only"}
+            and (domain_by_id.get(row.get("domain_id")) or {}).get("domain_key") not in {None, "D078"}
         ]
+        subgroups = sorted([
+            *(
+                {
+                    "id": row.get("id"),
+                    "name": row.get("label"),
+                    "domainId": domain_by_id[row["domain_id"]].get("domain_key"),
+                    "domainName": domain_by_id[row["domain_id"]].get("name"),
+                }
+                for row in visible_subgroup_rows
+            ),
+            *(
+                {
+                    **area,
+                    "domainId": "D078",
+                    "domainName": domain_by_key["D078"].get("name"),
+                }
+                for area in guided_areas if "D078" in domain_by_key
+            ),
+        ], key=lambda item: str(item["name"]).casefold())[:_PUBLIC_SEARCH_LIMIT]
+
+        def in_domain(rows: list[dict], name_field: str) -> list[tuple[dict, dict]]:
+            """Rows with their domain, one per name and domain, up to the limit."""
+            found: dict[tuple[str, str], tuple[dict, dict]] = {}
+            for row in rows:
+                domain = domain_by_id.get(row.get("domain_id")) or domain_by_key.get(row.get("domain_key"))
+                name = str(row.get(name_field) or "").strip()
+                if domain and name and row.get("id"):
+                    found.setdefault((name.casefold(), domain["domain_key"]), (row, domain))
+            return list(found.values())[:_PUBLIC_SEARCH_LIMIT]
+
+        def tool_scope(row: dict) -> str:
+            return str(row.get("scope") or "").strip().lower()
+
+        hidden_subgroup_ids = _hidden_subgroup_ids(svc, tool_rows, safe_query)
         tools = [
             {
                 "id": row.get("id"),
                 "name": row.get("tool_name"),
-                "domainId": (dmap.get(row.get("domain_id")) or {}).get("domain_key"),
-                "domainName": (dmap.get(row.get("domain_id")) or {}).get("name"),
+                "domainId": domain.get("domain_key"),
+                "domainName": domain.get("name"),
                 "group": row.get("tool_group"),
             }
-            for row in tool_rows
-            if row.get("id") and row.get("tool_name")
+            for row, domain in in_domain(sorted([
+                *(
+                    row for row in tool_rows
+                    if tool_scope(row) in {"domain", "subgroup"}
+                    and row.get("subgroup_id") not in hidden_subgroup_ids
+                    and _student_visible_tool_row(
+                        row,
+                        domain_key=(domain_by_id.get(row.get("domain_id")) or {}).get("domain_key"),
+                        scope=tool_scope(row),
+                    )
+                ),
+                *(
+                    {**row, "tool_name": row.get("name"), "tool_group": row.get("theme_label")}
+                    for row in card_rows if row.get("item_type") == "tool"
+                ),
+            ], key=lambda row: str(row.get("tool_name") or "").casefold()), "tool_name")
         ]
         certifications = [
             {
                 "id": row.get("id"),
                 "name": row.get("name"),
-                "domainId": (dmap.get(row.get("domain_id")) or {}).get("domain_key"),
-                "domainName": (dmap.get(row.get("domain_id")) or {}).get("name"),
+                "domainId": domain.get("domain_key"),
+                "domainName": domain.get("name"),
                 "level": row.get("level"),
                 "region": row.get("region"),
             }
-            for row in certification_rows
-            if row.get("id") and row.get("name")
+            for row, domain in in_domain(certification_rows, "name")
         ]
-
-        skill_source_rows = [*bridge_skill_rows, *role_bridge_skill_rows, *adjacent_skill_rows]
-        seen_skills: set[tuple[str, str]] = set()
-        skills = []
-        for row in skill_source_rows:
-            name = row.get("skill_name")
-            domain = dmap.get(row.get("domain_id")) or {}
-            key = (str(name or "").strip().lower(), str(domain.get("domain_key") or ""))
-            if not name or key in seen_skills:
-                continue
-            seen_skills.add(key)
-            skills.append({
-                "id": row.get("id"),
-                "name": name,
-                "domainId": domain.get("domain_key"),
-                "domainName": domain.get("name"),
-                "context": row.get("category"),
-            })
-
-        universities = [
+        skills = [
             {
                 "id": row.get("id"),
                 "name": row.get("name"),
-                "institutionType": row.get("institution_type") or "university",
+                "domainId": domain.get("domain_key"),
+                "domainName": domain.get("name"),
+                "context": row.get("theme_label"),
             }
-            for row in university_rows
-            if row.get("id") and row.get("name")
+            for row, domain in in_domain([row for row in card_rows if row.get("item_type") == "skill"], "name")
         ]
         opportunities = [
             {
@@ -5586,6 +5782,21 @@ async def delete_saved(
         return ResponseModel(success=False, message="Could not remove that item.", data=None)
 
 
+def _refuse_plan_row(user_id: str, note_id: Any) -> None:
+    """404 when the id is one of the caller's saved plans.
+
+    Plans share ``user_notes`` but belong to /api/career/plans only: a note
+    write would replace the plan's JSON, and a note delete would remove it.
+    """
+    rows = (
+        _svc().table("user_notes").select("entity_type")
+        .eq("id", note_id).eq("user_id", user_id).limit(1).execute().data
+        or []
+    )
+    if rows and is_plan_type(rows[0].get("entity_type")):
+        raise HTTPException(status_code=404, detail="Note not found.")
+
+
 def _note_out(r: dict) -> dict:
     """Serialise a user_notes row to the Note contract (camelCase)."""
     return {
@@ -5618,7 +5829,10 @@ async def list_notes(
         if entity_type and entity_id:
             query = query.eq("entity_type", entity_type).eq("entity_id", entity_id)
         res = query.order("updated_at", desc=True).execute()
-        return ResponseModel(data=_real([_note_out(r) for r in (res.data or [])]))
+        # Saved plans share this table and are never notes. Filtered here, not in
+        # the query: a database "not equal" would also drop notes with no type.
+        notes = [r for r in (res.data or []) if not is_plan_type(r.get("entity_type"))]
+        return ResponseModel(data=_real([_note_out(r) for r in notes]))
     except Exception as exc:  # noqa: BLE001
         log.error("career list_notes failed", error=str(exc))
         return ResponseModel(data=_coming_soon("Notes are temporarily unavailable."))
@@ -5634,6 +5848,8 @@ async def upsert_note(
     note_body = body.get("body")
     if not note_body:
         return ResponseModel(success=False, message="Note body is required.", data=None)
+    if is_plan_type(body.get("entityType")) or is_plan_type(body.get("entity_type")):
+        raise HTTPException(status_code=422, detail="That entity type cannot be used for a note.")
     try:
         svc = _svc()
         note_id = body.get("id")
@@ -5641,11 +5857,22 @@ async def upsert_note(
             "entity_type": body.get("entityType") or body.get("entity_type"),
             "entity_id": body.get("entityId") or body.get("entity_id"),
             "body": note_body,
-            "category": body.get("category"),
+            "category": body.get("category") or None,
             "entity_label": body.get("entityLabel") or body.get("entity_label"),
             "updated_at": _now_iso(),
         }
         if note_id:
+            # An edit sends only what changed. What it leaves out stays, so the
+            # note does not lose the page it was written on.
+            for column, names in (
+                ("entity_type", ("entityType", "entity_type")),
+                ("entity_id", ("entityId", "entity_id")),
+                ("entity_label", ("entityLabel", "entity_label")),
+                ("category", ("category",)),
+            ):
+                if not any(name in body for name in names):
+                    del payload[column]
+            _refuse_plan_row(current_user["id"], note_id)
             res = (
                 svc.table("user_notes")
                 .update(payload)
@@ -5657,6 +5884,8 @@ async def upsert_note(
             payload["user_id"] = current_user["id"]
             res = svc.table("user_notes").insert(payload).execute()
         return ResponseModel(data=_real(_note_out((res.data or [{}])[0])))
+    except HTTPException:
+        raise
     except Exception as exc:  # noqa: BLE001
         log.error("career upsert_note failed", error=str(exc))
         return ResponseModel(success=False, message="Could not save that note.", data=None)
@@ -5669,6 +5898,7 @@ async def delete_note(
 ):
     """Delete one of the current user's notes."""
     try:
+        _refuse_plan_row(current_user["id"], note_id)
         (
             _svc()
             .table("user_notes")
@@ -5678,6 +5908,8 @@ async def delete_note(
             .execute()
         )
         return ResponseModel(data=_real(None))
+    except HTTPException:
+        raise
     except Exception as exc:  # noqa: BLE001
         log.error("career delete_note failed", error=str(exc))
         return ResponseModel(success=False, message="Could not delete that note.", data=None)

@@ -22,6 +22,8 @@ import { adminData } from "@/lib/adminData";
 import type { DataState } from "../../types/career";
 import { AdminShell } from "./AdminShell";
 import { GlyphIcon } from "../../components/icons/GlyphIcon";
+import { ADMIN_NAV_LABELS } from "@/lib/adminNav";
+import { SMALL_NUMBERS_NOTE } from "@/lib/kpiDenominators";
 
 const REQUIREMENTS = [
   {
@@ -37,7 +39,7 @@ const REQUIREMENTS = [
   {
     icon: "📊",
     title: "Aggregate by default",
-    body: "Everything the dashboard shows is k-anonymised aggregate intelligence. No names, no individual progress, ever, without consent.",
+    body: `The dashboard shows totals only. ${SMALL_NUMBERS_NOTE} No names and no individual progress without consent.`,
   },
 ];
 
@@ -64,7 +66,7 @@ export function StudentManagementScreen() {
     "Individual student data stays private. Aggregate insights only — individual access requires verified consent.";
 
   return (
-    <AdminShell title="Student management" eyebrow="Privacy-gated">
+    <AdminShell title={ADMIN_NAV_LABELS.students} eyebrow="Privacy-gated">
       <ScrollView
         style={{ flex: 1, backgroundColor: colors.bg }}
         contentContainerStyle={[styles.scroll, webContainer as object]}

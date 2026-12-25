@@ -47,6 +47,9 @@ class _FakeQuery:
     def limit(self, *args, **kwargs):
         return self
 
+    def range(self, *args, **kwargs):
+        return self
+
     def execute(self):
         return _FakeResult(self._data)
 
@@ -222,7 +225,7 @@ def test_sociology_olevel_rule_keeps_math_as_pass_condition_and_never_claims_gra
             "subject_catalog": {"name": name, "code": code},
         })
     for name, code in [
-        ("Mathematics", "MATH"), ("Economics", "ECON"), ("Literature in English", "LIT"),
+        ("Economics", "ECON"), ("Literature in English", "LIT"),
         ("Geography", "GEO"), ("Biology", "BIO"),
     ]:
         option_items.append({
@@ -261,7 +264,10 @@ def test_sociology_olevel_rule_keeps_math_as_pass_condition_and_never_claims_gra
     ) == []
 
     result = spr._match_structured_subject_options(
-        {"english language", "government", "mathematics", "economics", "literature in english"},
+        {
+            "english language", "government", "mathematics", "economics",
+            "literature in english", "geography",
+        },
         limit=10, exam_type="olevel",
     )
     assert len(result) == 1
@@ -536,6 +542,85 @@ def test_subject_list_includes_exam_layers_stream_groups_and_alias_search(monkey
     assert result.data["data"][0]["streams"] == ["science", "commercial", "arts"]
 
 
+def test_efik_is_selectable_for_olevel_but_not_utme(monkeypatch):
+    monkeypatch.setattr(spr, "get_json", lambda _key: None)
+    monkeypatch.setattr(spr, "set_json", lambda *args: None)
+    monkeypatch.setattr(
+        spr,
+        "_svc",
+        lambda: _FakeSvc({
+            "subject_catalog": [{
+                "id": "subject-efik",
+                "code": "EFIK",
+                "name": "Efik",
+                "aliases": [],
+                "exam_types": ["olevel"],
+                "category": "language",
+                "stream_tags": ["art"],
+            }]
+        }),
+    )
+
+    olevel = asyncio.run(spr.list_subjects(q="Efik", stream="arts", exam_type="olevel"))
+    utme = asyncio.run(spr.list_subjects(q="Efik", stream="arts", exam_type="utme"))
+
+    assert [row["code"] for row in olevel.data["data"]] == ["EFIK"]
+    assert olevel.data["data"][0]["examTypes"] == ["olevel"]
+    assert utme.data["data"] == []
+
+
+def test_efik_olevel_rule_requires_efik_and_matches_only_its_jamb_programme(monkeypatch):
+    source_text = "Five (5) SSC credit passes or equivalent including English Language and Efik."
+    option_id = "opt-efik-olevel"
+    table = {
+        "subject_catalog": [
+            {"id": _subject_id(name), "name": name, "code": code}
+            for code, name in (
+                ("ENG", "English Language"),
+                ("EFIK", "Efik"),
+                ("MATH", "Mathematics"),
+                ("PHY", "Physics"),
+                ("GOV", "Government"),
+                ("ARA", "Arabic"),
+            )
+        ],
+        "programme_subject_options": [{
+            "id": option_id,
+            "jamb_programme_id": "jp-efik-ibibio",
+            "requirement_id": "req-efik-ibibio",
+            "exam_type": "olevel",
+            "min_required": 5,
+            "source_text": source_text,
+        }],
+        "programme_subject_option_items": [
+            _item(option_id, "required", "English Language"),
+            _item(option_id, "required", "Efik"),
+            _item(option_id, "one_of", "Mathematics", "other-three", 3, "olevel_distinct_credit_subjects"),
+            _item(option_id, "one_of", "Physics", "other-three", 3, "olevel_distinct_credit_subjects"),
+            _item(option_id, "one_of", "Government", "other-three", 3, "olevel_distinct_credit_subjects"),
+        ],
+        "v_jamb_programme_details": [{
+            "jamb_programme_id": "jp-efik-ibibio",
+            "jamb_name": "Efik-Ibibio",
+        }],
+    }
+    monkeypatch.setattr(spr, "_svc", lambda: _FakeSvc(table))
+
+    passing = spr._match_structured_subject_options(
+        {"english language", "efik", "mathematics", "physics", "government"},
+        limit=10,
+        exam_type="olevel",
+    )
+    missing_efik = spr._match_structured_subject_options(
+        {"english language", "arabic", "mathematics", "physics", "government"},
+        limit=10,
+        exam_type="olevel",
+    )
+
+    assert [row["jambProgrammeId"] for row in passing] == ["jp-efik-ibibio"]
+    assert missing_efik == []
+
+
 def test_programme_search_shape_keeps_requirements_for_detail_view():
     result = spr._jamb_detail_out(
         {
@@ -671,10 +756,10 @@ def test_generic_olevel_scope_cannot_match_catalogue_as_exact_requirement(monkey
     ) == []
 
 
-def test_olevel_english_mathematics_only_scope_cannot_match_catalogue_as_exact_requirement(monkeypatch):
-    # "Including English Language and Mathematics" does not identify the
-    # remaining three credits. A generated whole-catalogue group must not turn
-    # that incomplete evidence into an exact programme match.
+def test_exact_olevel_credit_total_assigns_remaining_open_slots(monkeypatch):
+    # A fixed total of five credits, with English and Mathematics named,
+    # determines the three remaining credit slots. The adjacent regression
+    # keeps the separately vague "relevant subjects" wording review-only.
     names = ["English Language", "Mathematics"] + [f"Subject {i}" for i in range(25)]
     tables = {
         "programme_subject_options": [{
@@ -695,11 +780,13 @@ def test_olevel_english_mathematics_only_scope_cannot_match_catalogue_as_exact_r
     }
     monkeypatch.setattr(spr, "_svc", lambda: _FakeSvc(tables))
 
-    assert spr._match_structured_subject_options(
+    result = spr._match_structured_subject_options(
         {"english language", "mathematics", "subject 1", "subject 2", "subject 3"},
         limit=10,
         exam_type="olevel",
-    ) == []
+    )
+    assert len(result) == 1
+    assert result[0]["matchedSubjectCount"] == 5
 
 
 def test_relevant_olevel_scope_cannot_turn_arabic_and_trade_subjects_into_a_match(monkeypatch):
@@ -742,6 +829,11 @@ def test_relevant_olevel_scope_cannot_turn_arabic_and_trade_subjects_into_a_matc
 def test_use_of_english_alias_is_canonicalized_for_utme():
     assert spr._canonical_subject_name("Use of English") == "English Language"
     assert spr._canonical_subject_name("use of english language") == "English Language"
+
+
+def test_computer_studies_and_computer_science_keep_distinct_canonical_names():
+    assert spr._canonical_subject_name("Computer Studies") == "Computer Studies"
+    assert spr._canonical_subject_name("Computer Science") == "Computer Science"
 
 
 def test_arabic_can_match_a_real_utme_rule_without_broad_olevel_inference(monkeypatch):
@@ -969,7 +1061,9 @@ def test_subject_match_preserves_authoritative_school_identity(monkeypatch):
 
 def test_verified_university_rule_can_add_a_discovery_match(monkeypatch):
     tables = {
-        "school_programme_requirement_exceptions": [{"id": "ex1", "parse_status": "parsed"}],
+        "school_programme_requirement_exceptions": [
+            {"id": "ex1", "school_id": "s1", "jamb_programme_id": "jp1", "parse_status": "parsed"}
+        ],
         "school_programme_subject_options": [{
             "id": "local1",
             "exception_id": "ex1",
@@ -1168,7 +1262,9 @@ def test_selected_university_full_rule_overrides_national_match(monkeypatch):
             "institution_type": "university",
             "jamb_programme_id": "jp1",
         }],
-        "school_programme_requirement_exceptions": [{"id": "ex1", "parse_status": "parsed"}],
+        "school_programme_requirement_exceptions": [
+            {"id": "ex1", "school_id": "s1", "jamb_programme_id": "jp1", "parse_status": "parsed"}
+        ],
         "school_programme_subject_options": [{
             "id": "local1",
             "exception_id": "ex1",

@@ -1,6 +1,7 @@
-import React, { useCallback, useMemo } from "react";
+import React, { useCallback, useEffect, useMemo, useRef } from "react";
 import {
   ActivityIndicator,
+  Keyboard,
   Platform,
   Pressable,
   ScrollView,
@@ -10,7 +11,10 @@ import {
   TouchableOpacity,
   View,
   type DimensionValue,
+  type LayoutRectangle,
+  type NativeSyntheticEvent,
   type StyleProp,
+  type TextInputKeyPressEventData,
   type TextStyle,
   type ViewStyle,
 } from "react-native";
@@ -24,6 +28,11 @@ import {
   useTheme,
   hScroll,
 } from "../../theme";
+import { TEXT_MIN, controlMinHeight } from "../../theme/touchTarget";
+import { useEscapeToClose } from "../../hooks/useEscapeToClose";
+import { useResponsive } from "../../hooks/useResponsive";
+import { useVisibleWindow } from "../../hooks/useVisibleWindow";
+import { a11yToggle } from "../onboarding/a11y";
 import { SearchBar } from "./RedesignPrimitives";
 import { SaveButton } from "./SaveButton";
 import { savedEntityTypeForResult } from "../../lib/searchResultSave";
@@ -44,14 +53,19 @@ export function ScopeChip({
   style?: StyleProp<ViewStyle>;
 }) {
   const { colors } = useTheme();
+  const target = controlMinHeight(30, useResponsive());
   return (
     <TouchableOpacity
       activeOpacity={0.75}
       onPress={onPress}
       disabled={!onPress}
+      accessibilityRole="button"
+      {...a11yToggle(!!active)}
       style={[
         styles.scopeChip,
         {
+          minHeight: target,
+          minWidth: target,
           backgroundColor: active ? colors.accentRole.action : "transparent",
           borderColor: active ? colors.accentRole.action : colors.borderRole.subtle,
         },
@@ -142,10 +156,7 @@ export function SearchResultRow({
   const iconName = (result.icon ?? defaultIcon(result.type)) as keyof typeof Feather.glyphMap;
 
   return (
-    <TouchableOpacity
-      activeOpacity={0.75}
-      onPress={() => onPress?.(result)}
-      disabled={disabled}
+    <View
       style={[
         styles.resultRow,
         {
@@ -153,9 +164,18 @@ export function SearchResultRow({
           borderColor: colors.borderRole.subtle,
           opacity: result.locked ? 0.62 : 1,
         },
+        saveType ? styles.resultRowSave : null,
         style,
       ]}
     >
+      {/* Save stands beside the button, never inside it; the arrow is part of the button. */}
+      <TouchableOpacity
+        activeOpacity={0.75}
+        accessibilityRole="button"
+        onPress={() => onPress?.(result)}
+        disabled={disabled}
+        style={[styles.resultPress, saveType ? null : styles.resultPressWide]}
+      >
       <View
         style={[
           styles.resultIcon,
@@ -218,15 +238,16 @@ export function SearchResultRow({
           ) : null}
         </View>
       </View>
-      {saveType ? (
-        <SaveButton entityType={saveType} entityId={result.id} label={result.title} compact />
-      ) : null}
       {result.locked ? (
         <Feather name="lock" size={14} color={colors.state.locked} />
       ) : onPress ? (
         <Feather name="chevron-right" size={16} color={colors.textRole.muted} />
       ) : null}
-    </TouchableOpacity>
+      </TouchableOpacity>
+      {saveType ? (
+        <SaveButton entityType={saveType} entityId={result.id} label={result.title} compact />
+      ) : null}
+    </View>
   );
 }
 
@@ -270,6 +291,7 @@ export function SearchResultsGroup({
   style?: StyleProp<ViewStyle>;
 }) {
   const { colors } = useTheme();
+  const moreHeight = controlMinHeight(40, useResponsive());
   const visible = maxRows ? results.slice(0, maxRows) : results;
   const remaining = maxRows ? results.length - maxRows : 0;
 
@@ -300,7 +322,7 @@ export function SearchResultsGroup({
             activeOpacity={0.78}
             onPress={onMorePress}
             accessibilityRole="button"
-            style={styles.groupMoreButton}
+            style={[styles.groupMoreButton, { minHeight: moreHeight }]}
           >
             <Text style={[styles.groupMore, { color: colors.accentRole.action }]}>See all {results.length} {label.toLowerCase()}</Text>
           </TouchableOpacity>
@@ -357,22 +379,28 @@ export function SearchEmptyState({
   scope,
   isGuest,
   onSignIn,
+  universitiesHidden = false,
+  studyHidden = false,
   style,
 }: {
   query?: string;
   scope?: SearchScope;
   isGuest?: boolean;
   onSignIn?: () => void;
+  universitiesHidden?: boolean;
+  /** The reader is not offered programmes or universities (a professional). */
+  studyHidden?: boolean;
   style?: StyleProp<ViewStyle>;
 }) {
   const { colors } = useTheme();
+  const responsive = useResponsive();
   const icon = query ? "search" : "compass";
   const title = query
     ? `No results for "${query}"`
     : "Search Sifter LevelUp";
   const message = query
     ? "Try a different search term or broaden your scope."
-    : "Explore programmes, universities, domains, roles, skills, and opportunities.";
+    : `Explore ${studyHidden ? "" : `programmes, ${universitiesHidden ? "" : "universities, "}`}domains, roles, skills, and opportunities.`;
 
   return (
     <View style={[styles.emptyState, style]}>
@@ -384,8 +412,9 @@ export function SearchEmptyState({
       {isGuest && onSignIn ? (
         <TouchableOpacity
           activeOpacity={0.78}
+          accessibilityRole="button"
           onPress={onSignIn}
-          style={[styles.emptyCta, { backgroundColor: colors.accentRole.action }]}
+          style={[styles.emptyCta, { minHeight: controlMinHeight(30, responsive), backgroundColor: colors.accentRole.action }]}
         >
           <Text style={[styles.emptyCtaText, { color: colors.textRole.inverse }]}>
             Create an account for the full catalogue
@@ -412,10 +441,14 @@ interface SearchOverlayProps {
   onIntentChange?: (intent: SearchIntent | null) => void;
   /** Starting-point persona used to explain what a result will do. */
   userType?: string | null;
+  /** The reader does not search by university (JS1 to JS3), so nothing here offers it. */
+  universitiesHidden?: boolean;
   /** Server-provided explanation for the selected task, when available. */
   searchContext?: { label: string; guidance: string };
   loading?: boolean;
+  /** The last search got no answer, which is not the same as no results. */
   error?: boolean;
+  onRetry?: () => void;
   results?: { label: string; items: SearchResult[] }[];
   onResultPress?: (result: SearchResult) => void;
   recentSearches?: string[];
@@ -448,6 +481,58 @@ const INTENT_OPTIONS: { value: SearchIntent; label: string; description: string 
   { value: "opportunities", label: "Find opportunities", description: "See relevant opportunities and eligibility." },
 ];
 
+/** A professional starts from current work, so search does not offer study entries as a choice. */
+const STUDY_CHOICES: readonly string[] = ["programmes", "universities", "programme_guidance", "university_requirements"];
+
+/**
+ * Swiped sideways on phones; wrapped with a mouse, where a cut-off chip cannot be
+ * reached. When swiped, the chosen chip (`active`, its place in the row) is kept in view.
+ */
+function ChipRow({ wrap, active = -1, children }: { wrap: boolean; active?: number; children: React.ReactNode }) {
+  const row = useRef<ScrollView>(null);
+  const at = useRef<Record<number, LayoutRectangle>>({});
+  const seen = useRef({ x: 0, width: 0 });
+  const showActive = useCallback(() => {
+    const chip = at.current[active];
+    const { x, width } = seen.current;
+    if (!chip || !width) return;
+    const hiddenRight = chip.x + chip.width - (x + width);
+    if (chip.x < x) row.current?.scrollTo({ x: Math.max(0, chip.x - Spacing.lg), animated: false });
+    else if (hiddenRight > 0) row.current?.scrollTo({ x: Math.min(chip.x, x + hiddenRight + Spacing.lg), animated: false });
+  }, [active]);
+  useEffect(() => showActive(), [showActive]);
+  if (wrap) return <View style={[styles.overlayScopes, styles.overlayScopesWrap]}>{children}</View>;
+  return (
+    <ScrollView
+      ref={row}
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      style={hScroll}
+      contentContainerStyle={styles.overlayScopes}
+      scrollEventThrottle={16}
+      onScroll={(event) => { seen.current.x = event.nativeEvent.contentOffset.x; }}
+      onLayout={(event) => { seen.current.width = event.nativeEvent.layout.width; showActive(); }}
+    >
+      {React.Children.map(children, (child, index) => (
+        <View onLayout={(event) => { at.current[index] = event.nativeEvent.layout; if (index === active) showActive(); }}>{child}</View>
+      ))}
+    </ScrollView>
+  );
+}
+
+/**
+ * react-native-web stops key events inside a text field from leaving it, so
+ * Escape and Tab in the search field would never reach useEscapeToClose, which
+ * listens on the document. Hand it a copy.
+ */
+function passKeyToDocument(event: NativeSyntheticEvent<TextInputKeyPressEventData>) {
+  const { key, shiftKey, isComposing } = event.nativeEvent as unknown as KeyboardEvent;
+  if (isComposing || (key !== "Escape" && key !== "Tab")) return;
+  const copy = new KeyboardEvent("keydown", { key, shiftKey, cancelable: true });
+  document.dispatchEvent(copy);
+  if (copy.defaultPrevented) event.preventDefault();
+}
+
 export function SearchOverlay({
   visible,
   onClose,
@@ -458,9 +543,11 @@ export function SearchOverlay({
   intent = null,
   onIntentChange,
   userType,
+  universitiesHidden = false,
   searchContext,
   loading,
   error,
+  onRetry,
   results = [],
   onResultPress,
   onOpenExplore,
@@ -472,16 +559,46 @@ export function SearchOverlay({
   onSignIn,
 }: SearchOverlayProps) {
   const { colors } = useTheme();
-  const inputRef = React.useRef<TextInput>(null);
+  const responsive = useResponsive();
+  // Desktop web keeps its dense controls; phones, tablets and native get 44px.
+  const target = (dense: number) => controlMinHeight(dense, responsive);
+  const isDesktopWeb = responsive.isWeb && responsive.isDesktop;
+  // Any browser below the desktop width, tablets too. A keyboard leaves little
+  // of the page there, so the choices scroll with the results.
+  const isSmallWeb = responsive.isWeb && !responsive.isDesktop;
+  // "Esc" names a key a phone does not have.
+  const closeLabel = isDesktopWeb ? "Esc" : responsive.isWeb ? "Close" : "Cancel";
+  const inputRef = useRef<TextInput>(null);
+  const panelRef = useRef<View>(null);
+  const returnFocus = useRef(false);
 
   const hasQuery = value.length >= 2;
   const hasResults = results.some((g) => g.items.length > 0);
   const showSkeleton = loading && hasQuery;
-  const showEmpty = hasQuery && !loading && !hasResults;
+  const showFailed = Boolean(error) && hasQuery && !loading;
+  const showEmpty = hasQuery && !loading && !hasResults && !showFailed;
   const showIdle = !hasQuery && !loading;
   const isUndergraduate = userType === "student";
+  const isGraduate = userType === "graduate";
+  const studyHidden = userType === "professional";
+  const offered = (value: SearchScope | SearchIntent) =>
+    !(universitiesHidden && (value === "universities" || value === "university_requirements")) &&
+    !(studyHidden && STUDY_CHOICES.includes(value));
+  const scopes = SCOPE_OPTIONS.filter((opt) => offered(opt.value));
   const selectedIntent = INTENT_OPTIONS.find((item) => item.value === intent);
-  const selectedIntentDescription = searchContext?.guidance ?? (
+  // A graduate's programme is background, not an admission step, so the
+  // generic "choose a university" / "admission requirements" lines are replaced
+  // (the backend search context is not changed).
+  const graduateIntentDescription = isGraduate && intent === "programme_guidance"
+    ? "Open the programme you completed to see the domains, roles and skills it connects to."
+    : isGraduate && intent === "university_requirements"
+      ? "See the programmes a university lists. Your completed programme is background, not an admission step."
+      : undefined;
+  // A JS student does not need a university.
+  const jsIntentDescription = universitiesHidden && intent === "programme_guidance"
+    ? "See what a programme covers, the fields it can lead to and the subjects it asks for."
+    : undefined;
+  const selectedIntentDescription = graduateIntentDescription ?? jsIntentDescription ?? searchContext?.guidance ?? (
     isUndergraduate && intent === "programme_guidance"
       ? "Open your programme to see what it teaches, then follow it into domains, subgroups, roles, and what to learn next."
       : isUndergraduate && intent === "university_requirements"
@@ -490,11 +607,94 @@ export function SearchOverlay({
   );
 
   const handleClose = useCallback(() => {
+    returnFocus.current = true;
     onChangeText("");
     onClose();
   }, [onClose, onChangeText]);
 
+  // Web: focus moves into the overlay, and back to what opened it when the
+  // learner closes it. Opening a result does not send it back: the new page
+  // takes focus then (WebRouteFocus). The field takes focus at every width, so
+  // the learner can type at once; the choices sit above a phone's keyboard.
+  const openOnWeb = visible && Platform.OS === "web";
+  useEffect(() => {
+    if (!openOnWeb) return undefined;
+    const opener = document.activeElement as HTMLElement | null;
+    returnFocus.current = false;
+    inputRef.current?.focus();
+    return () => { if (returnFocus.current) opener?.focus?.(); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only on opening, not when the window is resized
+  }, [openOnWeb]);
+  useEscapeToClose(openOnWeb, handleClose, () => panelRef.current as unknown as HTMLElement | null);
+
+  // An on-screen keyboard covers the lower part of the page: stay above it.
+  const aboveKeyboard = useVisibleWindow(openOnWeb && isSmallWeb);
+
+  // A browser also reports a scroll when the results get shorter under the
+  // reader, as they do while a search is typed. Only a scroll the reader made
+  // since last using the field may close the keyboard; native does this itself.
+  const readerScrolls = useRef(false);
+  const fieldInUse = () => { readerScrolls.current = false; };
+  const resultsInUse = () => { readerScrolls.current = true; };
+  const closeKeyboardOnScroll = Platform.OS === "web"
+    ? {
+        onPointerDown: resultsInUse,
+        onWheel: resultsInUse,
+        onScroll: () => { if (readerScrolls.current) Keyboard.dismiss(); },
+        scrollEventThrottle: 16,
+      }
+    : { keyboardDismissMode: "on-drag" as const };
+
   if (!visible) return null;
+
+  const choices = (
+    <>
+      {hasQuery && onOpenExplore ? (
+        <TouchableOpacity
+          accessibilityRole="button"
+          onPress={() => onOpenExplore(value, scope)}
+          style={[styles.openExploreAction, { minHeight: target(36) }]}
+        >
+          <Feather name="arrow-up-right" size={15} color={colors.accentRole.action} />
+          <Text style={[styles.openExploreText, CompassFonts.bodySemibold, { color: colors.accentRole.action }]}>See all results in Explore</Text>
+        </TouchableOpacity>
+      ) : null}
+      {/* Choose the task first. Result groups then follow that task instead of
+          making the user interpret unrelated programme/domain/role hits. */}
+      <View style={styles.intentHeader}>
+        <Text style={[styles.intentPrompt, { color: colors.textRole.secondary }]}>What are you trying to do?</Text>
+        {intent ? (
+          <View style={styles.selectedIntentRow}>
+            <ScopeChip
+              label={isUndergraduate && intent === "university_requirements"
+                ? "Explore my university"
+                : isGraduate && intent === "university_requirements"
+                  ? "View university programmes"
+                  : selectedIntent?.label ?? "Search task"}
+              active
+              onPress={() => onIntentChange?.(null)}
+            />
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Change search task" onPress={() => onIntentChange?.(null)} hitSlop={8} style={[styles.changeIntentButton, { minHeight: target(24), minWidth: target(24) }]}>
+              <Text style={[styles.changeIntent, { color: colors.accentRole.action }]}>Change</Text>
+            </TouchableOpacity>
+          </View>
+        ) : (
+          <ChipRow wrap={isDesktopWeb}>
+            {INTENT_OPTIONS.filter((opt) => offered(opt.value)).map((opt) => (
+              <ScopeChip key={opt.value} label={opt.label} onPress={() => onIntentChange?.(opt.value)} />
+            ))}
+          </ChipRow>
+        )}
+      </View>
+      {!intent ? (
+        <ChipRow wrap={isDesktopWeb} active={scopes.findIndex((opt) => opt.value === scope)}>
+          {scopes.map((opt) => (
+            <ScopeChip key={opt.value} label={opt.label} active={scope === opt.value} onPress={() => onScopeChange?.(opt.value)} />
+          ))}
+        </ChipRow>
+      ) : null}
+    </>
+  );
 
   // Mobile: full-screen sheet
   const content = (
@@ -505,73 +705,39 @@ export function SearchOverlay({
           <SearchBar
             ref={inputRef}
             value={value}
-            onChangeText={onChangeText}
-            placeholder="Search programmes, universities, domains, roles or skills…"
+            onChangeText={(text) => { fieldInUse(); onChangeText(text); }}
+            onFocus={fieldInUse}
+            onKeyPress={openOnWeb ? passKeyToDocument : undefined}
+            placeholder={`Search ${studyHidden ? "" : `programmes, ${universitiesHidden ? "" : "universities, "}`}domains, roles or skills…`}
             loading={loading}
-            error={error}
+            error={showFailed}
             style={styles.overlaySearchBar}
+            inputStyle={isSmallWeb ? styles.overlayPhoneField : undefined}
           />
           <TouchableOpacity
             activeOpacity={0.75}
             onPress={handleClose}
-            style={[styles.overlayClose, { backgroundColor: colors.surface.subtle }]}
+            accessibilityRole="button"
+            accessibilityLabel={`${closeLabel}, close search`}
+            style={[styles.overlayClose, { minHeight: target(30), minWidth: target(30), backgroundColor: colors.surface.subtle }]}
           >
             <Text style={[styles.overlayCloseText, { color: colors.textRole.secondary }]}>
-              {Platform.OS === "web" ? "Esc" : "Cancel"}
+              {closeLabel}
             </Text>
           </TouchableOpacity>
         </View>
-        {hasQuery && onOpenExplore ? (
-          <TouchableOpacity
-            accessibilityRole="button"
-            onPress={() => onOpenExplore(value, scope)}
-            style={styles.openExploreAction}
-          >
-            <Feather name="arrow-up-right" size={15} color={colors.accentRole.action} />
-            <Text style={[styles.openExploreText, CompassFonts.bodySemibold, { color: colors.accentRole.action }]}>See all results in Explore</Text>
-          </TouchableOpacity>
-        ) : null}
-        {/* Choose the task first. Result groups then follow that task instead of
-            making the user interpret unrelated programme/domain/role hits. */}
-        <View style={styles.intentHeader}>
-          <Text style={[styles.intentPrompt, { color: colors.textRole.secondary }]}>What are you trying to do?</Text>
-          {intent ? (
-            <View style={styles.selectedIntentRow}>
-              <ScopeChip
-                label={isUndergraduate && intent === "university_requirements"
-                  ? "Explore my university"
-                  : selectedIntent?.label ?? "Search task"}
-                active
-                onPress={() => onIntentChange?.(null)}
-              />
-              <TouchableOpacity onPress={() => onIntentChange?.(null)} hitSlop={8}>
-                <Text style={[styles.changeIntent, { color: colors.accentRole.action }]}>Change</Text>
-              </TouchableOpacity>
-            </View>
-          ) : (
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={hScroll} contentContainerStyle={styles.overlayScopes}>
-              {INTENT_OPTIONS.map((opt) => (
-                <ScopeChip key={opt.value} label={opt.label} onPress={() => onIntentChange?.(opt.value)} />
-              ))}
-            </ScrollView>
-          )}
-        </View>
-        {!intent ? (
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={hScroll} contentContainerStyle={styles.overlayScopes}>
-            {SCOPE_OPTIONS.map((opt) => (
-              <ScopeChip key={opt.value} label={opt.label} active={scope === opt.value} onPress={() => onScopeChange?.(opt.value)} />
-            ))}
-          </ScrollView>
-        ) : null}
+        {isSmallWeb ? null : choices}
       </View>
 
       {/* Results area */}
       <ScrollView
         style={styles.overlayBody}
-        contentContainerStyle={styles.overlayBodyContent}
         keyboardShouldPersistTaps="handled"
-        keyboardDismissMode="on-drag"
+        {...closeKeyboardOnScroll}
       >
+        {/* Above an on-screen keyboard there is no room for both. */}
+        {isSmallWeb ? choices : null}
+        <View style={styles.overlayBodyContent}>
         {showIdle && (
           <>
             {intent ? (
@@ -591,8 +757,10 @@ export function SearchOverlay({
                   <TouchableOpacity
                     key={i}
                     activeOpacity={0.75}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Search again for ${term}`}
                     onPress={() => onRecentPress?.(term)}
-                    style={styles.idleRow}
+                    style={[styles.idleRow, { minHeight: target(28) }]}
                   >
                     <Feather name="clock" size={14} color={colors.textRole.placeholder} />
                     <Text style={[styles.idleTerm, { color: colors.textRole.secondary }]}>
@@ -611,8 +779,10 @@ export function SearchOverlay({
                   <TouchableOpacity
                     key={i}
                     activeOpacity={0.75}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Search for ${term}`}
                     onPress={() => onSuggestionPress?.(term)}
-                    style={styles.idleRow}
+                    style={[styles.idleRow, { minHeight: target(28) }]}
                   >
                     <Feather name="arrow-up-left" size={14} color={colors.textRole.placeholder} />
                     <Text style={[styles.idleTerm, { color: colors.textRole.secondary }]}>
@@ -623,16 +793,39 @@ export function SearchOverlay({
               </View>
             )}
             {recentSearches.length === 0 && suggestions.length === 0 && (
-              <SearchEmptyState />
+              <SearchEmptyState universitiesHidden={universitiesHidden} studyHidden={studyHidden} />
             )}
           </>
         )}
 
         {showSkeleton && <SearchLoadingSkeleton />}
 
+        {showFailed && (
+          <View style={styles.emptyState}>
+            <View style={[styles.emptyIcon, { backgroundColor: colors.surface.subtle }]}>
+              <Feather name="alert-triangle" size={24} color={colors.textRole.muted} />
+            </View>
+            <View accessibilityRole="alert" style={styles.failedCopy}>
+              <Text style={[styles.emptyTitle, { color: colors.textRole.primary }]}>Search did not work</Text>
+              <Text style={[styles.emptyMessage, { color: colors.textRole.secondary }]}>We could not get the results. Check your connection, then try again.</Text>
+            </View>
+            {onRetry ? (
+              <TouchableOpacity
+                activeOpacity={0.78}
+                accessibilityRole="button"
+                // The button goes while the search runs, so the field takes the focus.
+                onPress={() => { inputRef.current?.focus(); onRetry(); }}
+                style={[styles.emptyCta, styles.retry, { minHeight: target(36), borderColor: colors.accentRole.action }]}
+              >
+                <Text style={[styles.emptyCtaText, { color: colors.accentRole.action }]}>Try again</Text>
+              </TouchableOpacity>
+            ) : null}
+          </View>
+        )}
+
         {showEmpty && <SearchEmptyState query={value} scope={scope} isGuest={isGuest} onSignIn={onSignIn} />}
 
-        {!showIdle && !showSkeleton && !showEmpty && (
+        {!showIdle && !showSkeleton && !showFailed && !showEmpty && (
           <>
             {results.map((group) =>
               group.items.length > 0 ? (
@@ -662,8 +855,9 @@ export function SearchOverlay({
                 {onSignIn ? (
                   <TouchableOpacity
                     activeOpacity={0.78}
+                    accessibilityRole="button"
                     onPress={onSignIn}
-                    style={[styles.guestCtaButton, { backgroundColor: colors.accentRole.action }]}
+                    style={[styles.guestCtaButton, { minHeight: target(26), backgroundColor: colors.accentRole.action }]}
                   >
                     <Text style={[styles.guestCtaButtonText, { color: colors.textRole.inverse }]}>
                       Sign in
@@ -674,6 +868,7 @@ export function SearchOverlay({
             )}
           </>
         )}
+        </View>
       </ScrollView>
     </View>
   );
@@ -681,11 +876,17 @@ export function SearchOverlay({
   // On web, wrap in a centered modal-like container
   if (Platform.OS === "web") {
     return (
-      <View style={[styles.webOverlay, { backgroundColor: colors.overlay }]}>
+      <View style={[styles.webOverlay, !isDesktopWeb && styles.webOverlayPhone, { backgroundColor: colors.overlay }, aboveKeyboard]}>
         <Pressable style={styles.webBackdrop} onPress={handleClose} />
         <View
+          ref={panelRef}
+          role="dialog"
+          aria-modal
+          aria-label="Search"
+          tabIndex={-1}
           style={[
             styles.webPanel,
+            !isDesktopWeb && styles.webPanelPhone,
             {
               backgroundColor: colors.surface.base,
               borderColor: colors.borderRole.subtle,
@@ -706,7 +907,6 @@ export function SearchOverlay({
 const styles = StyleSheet.create({
   // ScopeChip
   scopeChip: {
-    minHeight: 30,
     borderRadius: Radius.full,
     borderWidth: 1,
     paddingHorizontal: Spacing.md,
@@ -714,7 +914,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   scopeChipText: {
-    fontSize: FontSize.xs,
+    fontSize: TEXT_MIN,
     fontWeight: FontWeight.semibold,
   },
   // SearchResultRow
@@ -722,7 +922,18 @@ const styles = StyleSheet.create({
     minHeight: 56,
     borderWidth: StyleSheet.hairlineWidth,
     borderRadius: Radius.md,
-    paddingHorizontal: Spacing.md,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: Spacing.sm,
+  },
+  resultRowSave: { paddingRight: Spacing.md },
+  /** Without Save the button reaches the row's edge. */
+  resultPressWide: { paddingRight: Spacing.md },
+  resultPress: {
+    flex: 1,
+    minWidth: 0,
+    minHeight: 56,
+    paddingLeft: Spacing.md,
     paddingVertical: Spacing.sm,
     flexDirection: "row",
     alignItems: "center",
@@ -743,16 +954,16 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   resultTitle: {
-    fontSize: FontSize.sm,
+    fontSize: FontSize.md,
     fontWeight: FontWeight.semibold,
   },
   resultSubtitle: {
-    fontSize: FontSize.xs,
-    lineHeight: FontSize.xs * 1.4,
+    fontSize: TEXT_MIN,
+    lineHeight: TEXT_MIN * 1.4,
   },
   resultContext: {
-    fontSize: 11,
-    lineHeight: 15,
+    fontSize: TEXT_MIN,
+    lineHeight: 16,
   },
   resultMetaRow: {
     flexDirection: "row",
@@ -761,15 +972,15 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   resultMeta: {
-    fontSize: 10,
+    fontSize: TEXT_MIN,
     letterSpacing: 0,
   },
   resultSource: {
-    fontSize: 10,
+    fontSize: TEXT_MIN,
     letterSpacing: 0,
   },
   resultAction: {
-    fontSize: 10,
+    fontSize: TEXT_MIN,
     fontWeight: FontWeight.semibold,
     marginLeft: "auto",
   },
@@ -786,22 +997,21 @@ const styles = StyleSheet.create({
     marginBottom: Spacing.sm,
   },
   groupLabel: {
-    fontSize: 10,
+    fontSize: TEXT_MIN,
     fontWeight: FontWeight.semibold,
     letterSpacing: 0.9,
     textTransform: "uppercase",
   },
   groupCount: {
-    fontSize: 10,
+    fontSize: TEXT_MIN,
   },
   groupMore: {
-    fontSize: FontSize.xs,
+    fontSize: TEXT_MIN,
     fontWeight: FontWeight.medium,
     textAlign: "center",
     marginTop: Spacing.sm,
   },
   groupMoreButton: {
-    minHeight: 40,
     alignItems: "center",
     justifyContent: "center",
     marginTop: Spacing.xs,
@@ -848,6 +1058,8 @@ const styles = StyleSheet.create({
     height: 8,
     borderRadius: Radius.sm,
   },
+  failedCopy: { gap: Spacing.md },
+  retry: { borderWidth: 1, justifyContent: "center" },
   // SearchEmptyState
   emptyState: {
     alignItems: "center",
@@ -868,9 +1080,9 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
   emptyMessage: {
-    fontSize: FontSize.sm,
+    fontSize: FontSize.md,
     textAlign: "center",
-    lineHeight: FontSize.sm * 1.5,
+    lineHeight: FontSize.md * 1.5,
     maxWidth: 280,
   },
   emptyCta: {
@@ -878,9 +1090,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.lg,
     paddingVertical: Spacing.sm,
     borderRadius: Radius.full,
+    justifyContent: "center",
   },
   emptyCtaText: {
-    fontSize: FontSize.sm,
+    fontSize: FontSize.md,
     fontWeight: FontWeight.bold,
   },
   // SearchOverlay
@@ -899,15 +1112,19 @@ const styles = StyleSheet.create({
   overlaySearchBar: {
     flex: 1,
   },
-  openExploreAction: { alignSelf: "flex-start", minHeight: 36, flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 8 },
-  openExploreText: { fontSize: FontSize.sm },
+  /** Safari on iPhone zooms in on a field with smaller text, and Close leaves the screen. */
+  overlayPhoneField: { fontSize: 16 },
+  openExploreAction: { alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 8 },
+  openExploreText: { fontSize: FontSize.md },
   overlayClose: {
     paddingHorizontal: Spacing.md,
     paddingVertical: Spacing.sm,
     borderRadius: Radius.md,
+    alignItems: "center",
+    justifyContent: "center",
   },
   overlayCloseText: {
-    fontSize: FontSize.sm,
+    fontSize: FontSize.md,
     fontWeight: FontWeight.medium,
   },
   overlayScopes: {
@@ -916,13 +1133,14 @@ const styles = StyleSheet.create({
     paddingBottom: Spacing.sm,
     gap: Spacing.sm,
   },
+  overlayScopesWrap: { flexDirection: "row", flexWrap: "wrap" },
   intentHeader: {
     paddingHorizontal: Spacing.md,
     paddingTop: Spacing.sm,
     gap: Spacing.xs,
   },
   intentPrompt: {
-    fontSize: FontSize.xs,
+    fontSize: TEXT_MIN,
     fontWeight: FontWeight.semibold,
   },
   selectedIntentRow: {
@@ -930,8 +1148,12 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: Spacing.sm,
   },
+  changeIntentButton: {
+    justifyContent: "center",
+    paddingHorizontal: Spacing.sm,
+  },
   changeIntent: {
-    fontSize: FontSize.xs,
+    fontSize: TEXT_MIN,
     fontWeight: FontWeight.semibold,
   },
   intentExplanation: {
@@ -939,8 +1161,8 @@ const styles = StyleSheet.create({
     gap: Spacing.xs,
   },
   intentExplanationText: {
-    fontSize: FontSize.sm,
-    lineHeight: FontSize.sm * 1.5,
+    fontSize: FontSize.md,
+    lineHeight: FontSize.md * 1.5,
   },
   overlayBody: {
     flex: 1,
@@ -953,7 +1175,7 @@ const styles = StyleSheet.create({
     marginBottom: Spacing.lg,
   },
   idleLabel: {
-    fontSize: 10,
+    fontSize: TEXT_MIN,
     fontWeight: FontWeight.semibold,
     letterSpacing: 0.9,
     textTransform: "uppercase",
@@ -966,7 +1188,7 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing.sm,
   },
   idleTerm: {
-    fontSize: FontSize.sm,
+    fontSize: FontSize.md,
   },
   // Guest CTA
   guestCta: {
@@ -983,19 +1205,20 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   guestCtaTitle: {
-    fontSize: FontSize.sm,
+    fontSize: FontSize.md,
     fontWeight: FontWeight.semibold,
   },
   guestCtaMessage: {
-    fontSize: FontSize.xs,
+    fontSize: TEXT_MIN,
   },
   guestCtaButton: {
     paddingHorizontal: Spacing.md,
     paddingVertical: Spacing.xs,
     borderRadius: Radius.full,
+    justifyContent: "center",
   },
   guestCtaButtonText: {
-    fontSize: FontSize.xs,
+    fontSize: TEXT_MIN,
     fontWeight: FontWeight.bold,
   },
   // Web overlay
@@ -1006,6 +1229,9 @@ const styles = StyleSheet.create({
     justifyContent: "flex-start",
     paddingTop: 80,
   },
+  // On a phone the taller controls need the height the desktop offset leaves empty.
+  webOverlayPhone: { paddingTop: Spacing.md },
+  webPanelPhone: { maxHeight: "calc(100% - 20px)" as DimensionValue },
   webBackdrop: {
     ...StyleSheet.absoluteFillObject,
   },

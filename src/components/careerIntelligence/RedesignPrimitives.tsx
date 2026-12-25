@@ -1,6 +1,7 @@
 import React, { forwardRef, type ReactNode } from "react";
 import {
   ActivityIndicator,
+  Platform,
   StyleSheet,
   Text,
   TextInput,
@@ -20,6 +21,9 @@ import {
   Spacing,
   useTheme,
 } from "../../theme";
+import { TOUCH_TARGET_MIN, controlMinHeight } from "../../theme/touchTarget";
+import { useResponsive } from "../../hooks/useResponsive";
+import { SpacePressable, a11yState, a11yToggle } from "../onboarding/a11y";
 
 export function SectionLabel({
   children,
@@ -41,6 +45,7 @@ export function SectionLabel({
       {action ? (
         <TouchableOpacity
           activeOpacity={0.75}
+          accessibilityRole="button"
           onPress={onAction}
           disabled={!onAction}
           style={styles.sectionAction}
@@ -67,7 +72,7 @@ export function TextTabs<T extends string>({
 }) {
   const { colors } = useTheme();
   return (
-    <View style={[styles.tabs, { borderBottomColor: colors.borderRole.subtle }, style]}>
+    <View accessibilityRole="tablist" style={[styles.tabs, { borderBottomColor: colors.borderRole.subtle }, style]}>
       {tabs.map((tab) => {
         const active = tab.value === value;
         const disabled = tab.disabled || tab.locked;
@@ -75,6 +80,8 @@ export function TextTabs<T extends string>({
           <TouchableOpacity
             key={tab.value}
             activeOpacity={0.78}
+            accessibilityRole="tab"
+            {...a11yState({ selected: active, disabled })}
             onPress={() => !disabled && onChange(tab.value)}
             disabled={disabled}
             style={[
@@ -117,14 +124,19 @@ export function FilterChip({
   onPress?: () => void;
 }) {
   const { colors } = useTheme();
+  const responsive = useResponsive();
   return (
     <TouchableOpacity
       activeOpacity={0.78}
+      accessibilityRole="button"
+      {...(active === undefined ? null : a11yToggle(active))}
       onPress={onPress}
       disabled={!onPress || locked}
       style={[
         styles.filterChip,
         {
+          minHeight: controlMinHeight(32, responsive),
+          minWidth: controlMinHeight(32, responsive),
           backgroundColor: active ? colors.accentRole.action : colors.surface.raised,
           borderColor: active ? colors.accentRole.action : colors.borderRole.subtle,
           opacity: locked ? 0.62 : 1,
@@ -143,6 +155,18 @@ export function FilterChip({
     </TouchableOpacity>
   );
 }
+
+/**
+ * The app's focus ring (web/src/styles.css draws the same one for onboarding):
+ * 3px solid in the focus colour, 2px off the bordered box, so a focused field
+ * shows one ring and not the browser's own box inside the border. The ring
+ * lives in the component because the Expo export does not load that stylesheet.
+ * Plain objects, not StyleSheet entries: react-native-web then writes them
+ * inline, which also beats the Vite shell's `input:focus-visible` rule.
+ */
+const webFocusRing = (color: string): object | null =>
+  Platform.OS === "web" ? { outlineWidth: 3, outlineStyle: "solid", outlineColor: color, outlineOffset: 2 } : null;
+const webNoOutline = (): object | null => (Platform.OS === "web" ? { outlineStyle: "none", outlineWidth: 0 } : null);
 
 export const SearchBar = forwardRef<TextInput, Omit<TextInputProps, "style" | "value" | "onChangeText" | "onFocus" | "onBlur"> & {
   value: string;
@@ -190,6 +214,7 @@ export const SearchBar = forwardRef<TextInput, Omit<TextInputProps, "style" | "v
           borderColor,
         },
         focused && { borderWidth: 1.5 },
+        focused && webFocusRing(colors.borderRole.focus),
         style,
       ]}
     >
@@ -221,6 +246,7 @@ export const SearchBar = forwardRef<TextInput, Omit<TextInputProps, "style" | "v
           styles.searchInput,
           { color: colors.textRole.primary },
           disabled && { opacity: 0.5 },
+          webNoOutline(),
           inputStyle,
         ]}
         {...inputProps}
@@ -231,8 +257,11 @@ export const SearchBar = forwardRef<TextInput, Omit<TextInputProps, "style" | "v
       {showClear ? (
         <TouchableOpacity
           activeOpacity={0.75}
+          accessibilityRole="button"
+          accessibilityLabel="Clear search"
           onPress={onClear ?? (() => onChangeText(""))}
           hitSlop={8}
+          style={styles.searchClear}
         >
           <Feather name="x" size={17} color={colors.textRole.muted} />
         </TouchableOpacity>
@@ -268,22 +297,24 @@ export function ListRow({
 }) {
   const { colors } = useTheme();
   const disabled = loading || locked || empty || !onPress;
-  return (
-    <TouchableOpacity
-      activeOpacity={0.78}
+  const frame = [
+    styles.listRow,
+    {
+      backgroundColor: selected ? colors.surface.subtle : colors.surface.raised,
+      borderColor: selected ? colors.borderRole.strong : colors.borderRole.subtle,
+      opacity: locked ? 0.68 : 1,
+    },
+  ];
+  // A row that opens something is a button; one that can be ticked is a
+  // checkbox, which must also answer to Space.
+  const row = (
+    <SpacePressable
+      pressedOpacity={0.78}
       onPress={onPress}
       disabled={disabled}
-      accessibilityRole={selected ? "checkbox" : "button"}
-      accessibilityState={selected ? { selected: true, disabled } : { disabled }}
-      style={[
-        styles.listRow,
-        {
-          backgroundColor: selected ? colors.surface.subtle : colors.surface.raised,
-          borderColor: selected ? colors.borderRole.strong : colors.borderRole.subtle,
-          opacity: locked ? 0.68 : 1,
-        },
-        style,
-      ]}
+      accessibilityRole={selected === undefined ? "button" : "checkbox"}
+      {...a11yState({ checked: selected, disabled })}
+      style={right ? [styles.listRow, styles.listRowInner] : [frame, style]}
     >
       {icon ? (
         <View
@@ -328,17 +359,18 @@ export function ListRow({
           </>
         )}
       </View>
-      {right ?? (
-        locked ? (
-          <Feather name="lock" size={15} color={colors.state.locked} />
-        ) : selected ? (
-          <Feather name="check-circle" size={17} color={colors.accentRole.action} />
-        ) : onPress ? (
-          <Feather name="chevron-right" size={17} color={colors.textRole.muted} />
-        ) : null
-      )}
-    </TouchableOpacity>
+      {locked ? (
+        <Feather name="lock" size={15} color={colors.state.locked} />
+      ) : selected ? (
+        <Feather name="check-circle" size={17} color={colors.accentRole.action} />
+      ) : onPress ? (
+        <Feather name="chevron-right" size={17} color={colors.textRole.muted} />
+      ) : null}
+    </SpacePressable>
   );
+  // The row's own action (Save) stands beside the button, never inside it. The
+  // arrow is part of the button: it is what tells the learner the row opens.
+  return right ? <View style={[frame, styles.listRowSplit, style]}>{row}{right}</View> : row;
 }
 
 export function LockedTile({
@@ -394,6 +426,7 @@ export function LockedTile({
         {action ? (
           <TouchableOpacity
             activeOpacity={0.76}
+            accessibilityRole="button"
             onPress={onAction}
             disabled={!onAction}
             style={styles.lockedAction}
@@ -418,29 +451,30 @@ const styles = StyleSheet.create({
     gap: Spacing.md,
   },
   sectionLabel: {
-    fontSize: FontSize.sm,
+    fontSize: FontSize.md,
     fontWeight: FontWeight.semibold,
     letterSpacing: 0.9,
     textTransform: "uppercase",
   },
-  sectionAction: { minHeight: 28, justifyContent: "center" },
-  sectionActionText: { fontSize: FontSize.sm, fontWeight: FontWeight.semibold },
+  sectionAction: { minHeight: TOUCH_TARGET_MIN, justifyContent: "center" },
+  sectionActionText: { fontSize: FontSize.md, fontWeight: FontWeight.semibold },
   tabs: {
-    minHeight: 38,
+    minHeight: TOUCH_TARGET_MIN,
     flexDirection: "row",
     alignItems: "flex-end",
     gap: Spacing.lg,
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
   tab: {
-    minHeight: 38,
+    minHeight: TOUCH_TARGET_MIN,
+    minWidth: TOUCH_TARGET_MIN,
+    alignItems: "center",
     justifyContent: "center",
     borderBottomWidth: 2,
     paddingHorizontal: 1,
   },
-  tabText: { fontSize: FontSize.sm, fontWeight: FontWeight.semibold },
+  tabText: { fontSize: FontSize.md, fontWeight: FontWeight.semibold },
   filterChip: {
-    minHeight: 32,
     maxWidth: "100%",
     borderRadius: Radius.full,
     borderWidth: StyleSheet.hairlineWidth,
@@ -448,7 +482,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  filterChipText: { fontSize: FontSize.sm, fontWeight: FontWeight.semibold },
+  filterChipText: { fontSize: FontSize.md, fontWeight: FontWeight.semibold },
   searchBar: {
     minHeight: 44,
     borderRadius: Radius.md,
@@ -463,6 +497,14 @@ const styles = StyleSheet.create({
     minWidth: 80,
     fontSize: FontSize.md,
     paddingVertical: 0,
+    // The input itself is the tap target, so it fills the bar.
+    minHeight: TOUCH_TARGET_MIN,
+  },
+  searchClear: {
+    minWidth: TOUCH_TARGET_MIN,
+    minHeight: TOUCH_TARGET_MIN,
+    alignItems: "center",
+    justifyContent: "center",
   },
   scopeChip: {
     minHeight: 24,
@@ -472,7 +514,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  scopeChipText: { fontSize: 10, fontWeight: FontWeight.semibold },
+  scopeChipText: { fontSize: FontSize.md, fontWeight: FontWeight.semibold },
   listRow: {
     minHeight: 52,
     borderWidth: StyleSheet.hairlineWidth,
@@ -483,6 +525,8 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: Spacing.sm,
   },
+  listRowInner: { flex: 1, minWidth: 0, borderWidth: 0 },
+  listRowSplit: { paddingHorizontal: 0, paddingVertical: 0, paddingRight: Spacing.md },
   listIcon: {
     width: 30,
     height: 30,
@@ -492,9 +536,9 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   listMain: { flex: 1, minWidth: 0 },
-  listTitle: { fontSize: FontSize.sm, fontWeight: FontWeight.semibold },
-  listSubtitle: { fontSize: FontSize.xs, marginTop: 2 },
-  listMeta: { fontSize: 10, marginTop: 3, letterSpacing: 0 },
+  listTitle: { fontSize: FontSize.md, fontWeight: FontWeight.semibold },
+  listSubtitle: { fontSize: FontSize.md, marginTop: 2 },
+  listMeta: { fontSize: FontSize.md, marginTop: 3, letterSpacing: 0 },
   skeletonTitle: {
     width: "54%",
     height: 12,
@@ -529,7 +573,7 @@ const styles = StyleSheet.create({
     gap: Spacing.sm,
   },
   lockedTitle: { flex: 1, fontSize: FontSize.md, fontWeight: FontWeight.semibold },
-  lockedLine: { fontSize: FontSize.sm, lineHeight: FontSize.sm * 1.45 },
+  lockedLine: { fontSize: FontSize.md, lineHeight: FontSize.md * 1.45 },
   lockedBadge: {
     minHeight: 22,
     borderRadius: Radius.full,
@@ -539,13 +583,13 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 4,
   },
-  lockedBadgeText: { fontSize: 10, fontWeight: FontWeight.semibold },
+  lockedBadgeText: { fontSize: FontSize.md, fontWeight: FontWeight.semibold },
   lockedAction: {
-    minHeight: 28,
+    minHeight: TOUCH_TARGET_MIN,
     flexDirection: "row",
     alignItems: "center",
     alignSelf: "flex-start",
     gap: 4,
   },
-  lockedActionText: { fontSize: FontSize.xs, fontWeight: FontWeight.semibold },
+  lockedActionText: { fontSize: FontSize.md, fontWeight: FontWeight.semibold },
 });

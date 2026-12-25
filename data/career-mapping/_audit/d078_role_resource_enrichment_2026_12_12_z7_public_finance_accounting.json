@@ -1,0 +1,724 @@
+{
+  "schema_version": 1,
+  "batch_id": "D078_ROLE_RESOURCE_ENRICHMENT_2026_12_12_PUBLIC_FINANCE_ACCOUNTING",
+  "content_scope": "resource_links_only",
+  "status": "locally_prepared_not_live",
+  "quality_review_status": "closed",
+  "target_count": 7,
+  "target_count_by_source_node_kind": {
+    "role_item_candidate": 7
+  },
+  "resource_standard": {
+    "minimum_links_per_target": 3,
+    "minimum_distinct_media_types": 3,
+    "minimum_distinct_learning_levels": 2,
+    "nigeria_specific_source_required": true,
+    "all_targets_have_source_locator": true
+  },
+  "sources_reused_from": [
+    "closed D078 economics and politics/governance area resource inventories",
+    "official Nigerian revenue, university, budget and financial-reporting sources",
+    "OpenStax and IAASB learning and standards references"
+  ],
+  "targets": [
+    {
+      "target_id": "role-item:39:public-finance-essential",
+      "target_name": "public finance",
+      "role_ids": [
+        "role:D078:17:economic-development-coordinator",
+        "role:D078:21:tax-policy-analyst"
+      ],
+      "area_ids": [
+        "D078:economics-applied-analysis",
+        "D078:politics-governance-public-policy"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-12",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-role-pf-noun-pad407-public-finance",
+          "locator": "PAD 407 modules on public finance, public revenue, taxation and Nigerian budgeting."
+        },
+        {
+          "resource_id": "d078-role-pf-noun-bfn411-video-course",
+          "locator": "Video lessons: fiscal policy, taxation, government revenue and public-sector budgeting; login may be required."
+        },
+        {
+          "resource_id": "d078-area-econ-imf-gfsm-manual",
+          "locator": "Government Finance Statistics Manual chapters on public revenue, expense and fiscal analysis."
+        },
+        {
+          "resource_id": "d078-area-econ-imf-fiscal-video",
+          "locator": "IMF introductory video on the purpose and use of Government Finance Statistics."
+        },
+        {
+          "resource_id": "d078-area-econ-cbn-statistics",
+          "locator": "CBN indicator portal, including Nigerian public-finance and macroeconomic series."
+        },
+        {
+          "resource_id": "d078-area-pol-budget-office-faq-budget-monitoring",
+          "locator": "Budget FAQ on revenue, spending, preparation and citizen monitoring; verify current legal details."
+        },
+        {
+          "resource_id": "d078-role-pf-budget-office-expenditure-economics",
+          "locator": "Budget Office functions: prepare, release, monitor and report Federal expenditure."
+        }
+      ]
+    },
+    {
+      "target_id": "role-item:48:tax-legislation-essential",
+      "target_name": "tax legislation",
+      "role_ids": [
+        "role:D078:16:economist",
+        "role:D078:21:tax-policy-analyst"
+      ],
+      "area_ids": [
+        "D078:economics-applied-analysis",
+        "D078:politics-governance-public-policy"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-12",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-role-pf-nigeria-tax-act-2025-gazette",
+          "locator": "Official Gazette, Act No. 7: locate the specific tax chapter and section."
+        },
+        {
+          "resource_id": "d078-role-pf-nrs-tax-administration-act-2025",
+          "locator": "Official NRS text: jurisdiction, returns, books of account and enforcement provisions."
+        },
+        {
+          "resource_id": "d078-role-pf-nrs-tax-laws-index",
+          "locator": "NRS primary-law index for the 2025 tax Acts and compliance references."
+        },
+        {
+          "resource_id": "d078-role-pf-achievers-tax-reform-lecture-2026",
+          "locator": "University public lecture on the 2025 Nigerian Tax Acts and fiscal reform."
+        },
+        {
+          "resource_id": "d078-role-pf-noun-bfn411-video-course",
+          "locator": "NOUN lesson on taxation and Nigerian fiscal policy; login may be required."
+        },
+        {
+          "resource_id": "d078-role-pf-noun-eco440-tax-fiscal-policy",
+          "locator": "NOUN courseware for taxation and fiscal-policy concepts; not current-law guidance."
+        }
+      ]
+    },
+    {
+      "target_id": "role-item:53:accounting-techniques-optional",
+      "target_name": "accounting techniques",
+      "role_ids": [
+        "role:D078:21:tax-policy-analyst"
+      ],
+      "area_ids": [
+        "D078:economics-applied-analysis",
+        "D078:politics-governance-public-policy"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-12",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-role-pf-noun-acc101-bookkeeping-courseware",
+          "locator": "NOUN study units on source documents, journal entries, ledgers and trial balances."
+        },
+        {
+          "resource_id": "d078-role-pf-openstax-financial-accounting",
+          "locator": "OpenStax worked examples on transaction recording and trial-balance preparation."
+        },
+        {
+          "resource_id": "d078-role-pf-noun-acc101-video-course",
+          "locator": "NOUN videos on bookkeeping, source records, double entry and reconciliation; login may be required."
+        },
+        {
+          "resource_id": "d078-role-pf-nrs-tax-administration-act-2025",
+          "locator": "Act provisions on books of account and tax records; check current NRS regulations."
+        },
+        {
+          "resource_id": "d078-role-pf-frc-publications-audit-guidance",
+          "locator": "FRC publication index for Nigerian reporting and assurance requirements."
+        }
+      ]
+    },
+    {
+      "target_id": "role-item:69:audit-techniques-optional",
+      "target_name": "audit techniques",
+      "role_ids": [
+        "role:D078:21:tax-policy-analyst"
+      ],
+      "area_ids": [
+        "D078:economics-applied-analysis",
+        "D078:politics-governance-public-policy"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-12",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-role-pf-noun-acc210-auditing-video-course",
+          "locator": "NOUN lessons on audit planning, ethics, reporting and audit programmes; login may be required."
+        },
+        {
+          "resource_id": "d078-role-pf-frc-audit-regulations-2020",
+          "locator": "Official Gazette regulations on audit execution, responsibilities, planning, reporting and quality assurance."
+        },
+        {
+          "resource_id": "d078-role-pf-frc-internal-control-assurance-guidance",
+          "locator": "FRC guidance on assurance engagements over internal controls in financial reporting."
+        },
+        {
+          "resource_id": "d078-role-pf-frc-publications-audit-guidance",
+          "locator": "FRC index of Nigerian audit regulations, assurance guidance and registration material."
+        },
+        {
+          "resource_id": "d078-role-pf-iaasb-current-standards-index",
+          "locator": "IAASB index of current international audit and quality-management standards; confirm Nigerian adoption."
+        }
+      ]
+    },
+    {
+      "target_id": "role-item:73:bookkeeping-regulations-optional",
+      "target_name": "bookkeeping regulations",
+      "role_ids": [
+        "role:D078:21:tax-policy-analyst"
+      ],
+      "area_ids": [
+        "D078:economics-applied-analysis",
+        "D078:politics-governance-public-policy"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-12",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-role-pf-noun-acc101-bookkeeping-courseware",
+          "locator": "NOUN foundational treatment of source records, accounting books and transaction entries."
+        },
+        {
+          "resource_id": "d078-role-pf-openstax-financial-accounting",
+          "locator": "OpenStax accounting-cycle text and worked trial-balance example; standards are US-oriented."
+        },
+        {
+          "resource_id": "d078-role-pf-noun-acc101-video-course",
+          "locator": "NOUN video lessons on source documents, books of entry and bank reconciliation; login may be required."
+        },
+        {
+          "resource_id": "d078-role-pf-nrs-tax-administration-act-2025",
+          "locator": "Act sections on books of account, records and tax-administration obligations."
+        },
+        {
+          "resource_id": "d078-role-pf-nrs-tax-laws-index",
+          "locator": "Current NRS index for primary tax laws and compliance resources."
+        },
+        {
+          "resource_id": "d078-role-pf-frc-publications-audit-guidance",
+          "locator": "FRC publication index for financial-reporting and assurance instruments."
+        }
+      ]
+    },
+    {
+      "target_id": "role-item:74:budgetary-principles-optional",
+      "target_name": "budgetary principles",
+      "role_ids": [
+        "role:D078:21:tax-policy-analyst"
+      ],
+      "area_ids": [
+        "D078:economics-applied-analysis",
+        "D078:politics-governance-public-policy"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-12",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-role-pf-noun-pad407-public-finance",
+          "locator": "PAD 407 units on budget meaning, public revenue and public financial management."
+        },
+        {
+          "resource_id": "d078-role-pf-noun-bfn411-video-course",
+          "locator": "Video lessons on public-sector budgeting and budgetary control; login may be required."
+        },
+        {
+          "resource_id": "d078-area-pol-budget-office-faq-budget-monitoring",
+          "locator": "Budget FAQ on preparation, revenues, spending and monitoring; verify current legal thresholds."
+        },
+        {
+          "resource_id": "d078-role-pf-budget-office-expenditure-economics",
+          "locator": "Budget Office explanation of call circulars, allocations, releases and expenditure reports."
+        },
+        {
+          "resource_id": "d078-area-econ-cbn-statistics",
+          "locator": "CBN data portal for Nigerian economic and public-finance series used in fiscal analysis."
+        },
+        {
+          "resource_id": "d078-area-econ-imf-gfsm-manual",
+          "locator": "GFSM chapters on fiscal statistics, expenditure classification and fiscal analysis."
+        },
+        {
+          "resource_id": "d078-area-econ-imf-fiscal-video",
+          "locator": "IMF video introducing government-finance statistics and fiscal data."
+        }
+      ]
+    },
+    {
+      "target_id": "role-item:97:public-finance-optional",
+      "target_name": "public finance",
+      "role_ids": [
+        "role:D078:11:economic-adviser"
+      ],
+      "area_ids": [
+        "D078:economics-applied-analysis"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-12",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-role-pf-noun-eco440-tax-fiscal-policy",
+          "locator": "NOUN courseware on taxation and fiscal policy; use as an older conceptual foundation."
+        },
+        {
+          "resource_id": "d078-role-pf-noun-pad407-public-finance",
+          "locator": "PAD 407 on public finance, public revenue, fiscal federalism and budgets."
+        },
+        {
+          "resource_id": "d078-role-pf-noun-bfn411-video-course",
+          "locator": "Video lessons on fiscal policy, taxation, revenue and public financial management; login may be required."
+        },
+        {
+          "resource_id": "d078-area-econ-cbn-statistics",
+          "locator": "CBN indicator portal for Nigerian macroeconomic and public-finance series."
+        },
+        {
+          "resource_id": "d078-area-econ-imf-gfsm-manual",
+          "locator": "GFSM manual for government-finance concepts, classification and analysis."
+        },
+        {
+          "resource_id": "d078-area-econ-imf-fiscal-video",
+          "locator": "IMF introductory video on government-finance statistics."
+        }
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "id": "d078-role-pf-noun-pad407-public-finance",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "NOUN PAD 407: Public Financial Management courseware",
+      "provider": "National Open University of Nigeria",
+      "region": "nigeria",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "beginner",
+      "sequenceOrder": 890,
+      "url": "https://fms.nou.edu.ng/coursewarecontent/PAD%20407.pdf?_t=1732864587#page=7",
+      "sourceUrl": "https://fms.nou.edu.ng/coursewarecontent/PAD%20407.pdf?_t=1732864587#page=7",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-pf-noun-pad407-public-finance",
+        "source_type": "official Nigerian university public-finance courseware",
+        "locator": "Course modules on public finance, fiscal policy, public revenue, taxation, Nigerian fiscal federalism, resource allocation and budgets.",
+        "access_terms": "Public PDF for educational use; NOUN e-courseware prohibits commercial or other financial use. Use as course material, not legal advice.",
+        "accessed_on": "2026-12-12",
+        "verification_status": "Official NOUN-hosted PDF opened; course title, modules and learning outline checked."
+      }
+    },
+    {
+      "id": "d078-role-pf-noun-eco440-tax-fiscal-policy",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "NOUN ECO 440: Taxation and Fiscal Policy courseware",
+      "provider": "National Open University of Nigeria",
+      "region": "nigeria",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 891,
+      "url": "https://nou.edu.ng/coursewarecontent/ECO%20440%20Taxation%20and%20Fiscal%20Policy-CORRECTED.pdf#page=3",
+      "sourceUrl": "https://nou.edu.ng/coursewarecontent/ECO%20440%20Taxation%20and%20Fiscal%20Policy-CORRECTED.pdf#page=3",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-pf-noun-eco440-tax-fiscal-policy",
+        "source_type": "official Nigerian university taxation and fiscal-policy courseware",
+        "locator": "Course guide and contents on taxation, public expenditure, fiscal policy and Nigerian fiscal institutions.",
+        "access_terms": "Public NOUN PDF for educational use; older courseware is conceptual support only, not current tax-law guidance or tax advice.",
+        "accessed_on": "2026-12-12",
+        "verification_status": "Official NOUN courseware opened; course title and tax/fiscal-policy scope checked; publication vintage is older."
+      }
+    },
+    {
+      "id": "d078-role-pf-noun-bfn411-video-course",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "NOUN BFN 411: Public Financial Management lesson videos",
+      "provider": "National Open University of Nigeria",
+      "region": "nigeria",
+      "accessType": "mixed",
+      "mediaType": "video",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 892,
+      "url": "https://videos.nou.edu.ng/product/3",
+      "sourceUrl": "https://videos.nou.edu.ng/product/3",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-pf-noun-bfn411-video-course",
+        "source_type": "official Nigerian university video-course page",
+        "locator": "Lessons include public financial management, fiscal policy, taxation, government accounting and revenue, budgeting and budgetary control.",
+        "access_terms": "Course and lesson list are public; NOUN lesson pages require login to view, so actual video access may require an account.",
+        "accessed_on": "2026-12-12",
+        "verification_status": "Official NOUN video-course page opened; lesson titles and durations checked; an individual lesson page showed a login gate."
+      }
+    },
+    {
+      "id": "d078-role-pf-noun-acc101-bookkeeping-courseware",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "NOUN ACC 101: Book-keeping I courseware",
+      "provider": "National Open University of Nigeria",
+      "region": "nigeria",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "beginner",
+      "sequenceOrder": 893,
+      "url": "https://nou.edu.ng/coursewarecontent/ACC101%20.pdf#page=6",
+      "sourceUrl": "https://nou.edu.ng/coursewarecontent/ACC101%20.pdf#page=6",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-pf-noun-acc101-bookkeeping-courseware",
+        "source_type": "official Nigerian university bookkeeping courseware",
+        "locator": "Modules cover source documents, books of prime entry, cash books, double entry, trial balance and bank reconciliation.",
+        "access_terms": "Public NOUN PDF for educational use; use its foundational bookkeeping concepts alongside current Nigerian accounting and tax requirements.",
+        "accessed_on": "2026-12-12",
+        "verification_status": "Official NOUN PDF opened; course title, module list and applied bookkeeping topics checked."
+      }
+    },
+    {
+      "id": "d078-role-pf-noun-acc101-video-course",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "NOUN ACC 101: Elements of Book-keeping I lesson videos",
+      "provider": "National Open University of Nigeria",
+      "region": "nigeria",
+      "accessType": "mixed",
+      "mediaType": "video",
+      "learningLevel": "beginner",
+      "sequenceOrder": 894,
+      "url": "https://videos.nou.edu.ng/product/43",
+      "sourceUrl": "https://videos.nou.edu.ng/product/43",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-pf-noun-acc101-video-course",
+        "source_type": "official Nigerian university video-course page",
+        "locator": "Lessons cover bookkeeping, accounting equation, source documents, books of prime entry, cash and petty-cash books, trial balance and reconciliation.",
+        "access_terms": "Course and lesson list are public; individual lesson pages may require NOUN login to view.",
+        "accessed_on": "2026-12-12",
+        "verification_status": "Official NOUN video-course page opened; lesson titles and durations checked; individual lesson playback was not independently verified."
+      }
+    },
+    {
+      "id": "d078-role-pf-noun-acc210-auditing-video-course",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "NOUN ACC 210: Auditing I lesson videos",
+      "provider": "National Open University of Nigeria",
+      "region": "nigeria",
+      "accessType": "mixed",
+      "mediaType": "video",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 895,
+      "url": "https://videos.nou.edu.ng/product/374",
+      "sourceUrl": "https://videos.nou.edu.ng/product/374",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-pf-noun-acc210-auditing-video-course",
+        "source_type": "official Nigerian university audit video-course page",
+        "locator": "Lessons include audit planning and strategy, professional ethics, corporate governance, reporting and audit programmes.",
+        "access_terms": "Course and lesson list are public; individual lesson pages may require NOUN login to view.",
+        "accessed_on": "2026-12-12",
+        "verification_status": "Official NOUN video-course page opened; audit lesson titles and durations checked; individual lesson playback was not independently verified."
+      }
+    },
+    {
+      "id": "d078-role-pf-nrs-tax-administration-act-2025",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Nigeria Tax Administration Act, 2025: official NRS text",
+      "provider": "Nigeria Revenue Service",
+      "region": "nigeria",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "advanced",
+      "sequenceOrder": 896,
+      "url": "https://www.nrs.gov.ng/uploads/NIGERIA_TAX_ADMINISTRATION_ACT_2025_8c945071a7.pdf#page=7",
+      "sourceUrl": "https://www.nrs.gov.ng/tax-laws/page",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-pf-nrs-tax-administration-act-2025",
+        "source_type": "official Nigerian tax-administration statute",
+        "locator": "Official Act covering tax-authority jurisdiction, taxpayer registration, returns, books of account, assessment, compliance and enforcement; commenced 1 January 2026.",
+        "access_terms": "Public official NRS-hosted Act. Tax statutes and subsidiary regulations can change; verify current text and seek qualified advice for decisions.",
+        "accessed_on": "2026-12-12",
+        "verification_status": "Official NRS PDF opened; title, commencement date and relevant provisions checked."
+      }
+    },
+    {
+      "id": "d078-role-pf-nigeria-tax-act-2025-gazette",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Nigeria Tax Act, 2025: Federal Republic of Nigeria Official Gazette",
+      "provider": "Taraba State Internal Revenue Service, hosting the Federal Republic of Nigeria Official Gazette",
+      "region": "nigeria",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "advanced",
+      "sequenceOrder": 897,
+      "url": "https://irs.tr.gov.ng/wp-content/uploads/2026/09/Gazette-NIGERIA-TAX-ACT-2025_compressed.pdf",
+      "sourceUrl": "https://irs.tr.gov.ng/wp-content/uploads/2026/09/Gazette-NIGERIA-TAX-ACT-2025_compressed.pdf",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-pf-nigeria-tax-act-2025-gazette",
+        "source_type": "official Federal Republic of Nigeria Gazette mirrored by a state revenue service",
+        "locator": "Official Gazette No. 117, 26 June 2025, Act No. 7, Nigeria Tax Act, 2025; inspect the relevant chapter and section for the tax topic being studied.",
+        "access_terms": "Public Gazette PDF hosted by Taraba State IRS. Verify later amendments, regulations and commencement guidance before applying a provision.",
+        "accessed_on": "2026-12-12",
+        "verification_status": "Gazette PDF opened; official-gazette cover, Act number, publication date and contents checked."
+      }
+    },
+    {
+      "id": "d078-role-pf-nrs-tax-laws-index",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Nigeria Revenue Service tax laws and compliance resource index",
+      "provider": "Nigeria Revenue Service",
+      "region": "nigeria",
+      "accessType": "free",
+      "mediaType": "webpage",
+      "learningLevel": "beginner",
+      "sequenceOrder": 898,
+      "url": "https://www.nrs.gov.ng/tax-laws/page",
+      "sourceUrl": "https://www.nrs.gov.ng/tax-laws/page",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-pf-nrs-tax-laws-index",
+        "source_type": "official Nigerian tax authority resource index",
+        "locator": "NRS index links the Nigeria Tax Act, 2025, Nigeria Tax Administration Act, 2025, and related tax statutes and compliance resources.",
+        "access_terms": "Public official webpage; use the linked primary law and current NRS notices rather than relying on summaries alone.",
+        "accessed_on": "2026-12-12",
+        "verification_status": "Official NRS tax-law index opened; listed 2025 tax statutes and compliance links checked."
+      }
+    },
+    {
+      "id": "d078-role-pf-achievers-tax-reform-lecture-2026",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Nigerian Tax Acts and Fiscal Reform: Achievers University public lecture",
+      "provider": "Achievers University, Owo",
+      "region": "nigeria",
+      "accessType": "free",
+      "mediaType": "video",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 899,
+      "url": "https://www.youtube.com/watch?v=t0Dd_9Qeamc",
+      "sourceUrl": "https://www.youtube.com/watch?v=t0Dd_9Qeamc",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-pf-achievers-tax-reform-lecture-2026",
+        "source_type": "Nigerian university public-lecture video",
+        "locator": "Public lecture dated 1 June 2026 on the 2025 Nigerian Tax Acts, fiscal reform, governance, public trust and sustainable development.",
+        "access_terms": "Public YouTube link. Use as an academic discussion alongside the gazetted Acts; it is not legal advice and playback was not independently verified.",
+        "accessed_on": "2026-12-12",
+        "verification_status": "University-channel listing and lecture metadata checked; playback was not independently verified."
+      }
+    },
+    {
+      "id": "d078-role-pf-frc-audit-regulations-2020",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Nigeria Financial Reporting Council Audit Regulations, 2020",
+      "provider": "Financial Reporting Council of Nigeria",
+      "region": "nigeria",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "advanced",
+      "sequenceOrder": 900,
+      "url": "https://frcnigeria.gov.ng/wp-content/uploads/2024/12/FIN.-REPORTING-COUNCIL-OF-NIG-3.pdf#page=5",
+      "sourceUrl": "https://frcnigeria.gov.ng/publications/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-pf-frc-audit-regulations-2020",
+        "source_type": "official Nigerian audit regulations in the Federal Republic of Nigeria Gazette",
+        "locator": "Official Gazette: regulations on audit execution, standards, auditor responsibilities, planning, reporting, document retention and quality assurance.",
+        "access_terms": "Public official Gazette. Verify current amendments, FRC notices and applicable professional standards before relying on a regulatory provision.",
+        "accessed_on": "2026-12-12",
+        "verification_status": "FRC-hosted Gazette PDF opened; regulation contents and audit-execution provisions checked."
+      }
+    },
+    {
+      "id": "d078-role-pf-frc-publications-audit-guidance",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Financial Reporting Council of Nigeria publications and audit guidance",
+      "provider": "Financial Reporting Council of Nigeria",
+      "region": "nigeria",
+      "accessType": "free",
+      "mediaType": "webpage",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 901,
+      "url": "https://frcnigeria.gov.ng/publications/",
+      "sourceUrl": "https://frcnigeria.gov.ng/publications/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-pf-frc-publications-audit-guidance",
+        "source_type": "official Nigerian financial-reporting and audit-regulator publication index",
+        "locator": "Publication index includes Audit Regulations, internal-control assurance guidance, registration guidance and current reporting notices.",
+        "access_terms": "Public official index; linked instruments have their own dates, scope and status, which should be checked individually.",
+        "accessed_on": "2026-12-12",
+        "verification_status": "Official FRC publications page opened; Audit Regulations and internal-control assurance guidance links checked."
+      }
+    },
+    {
+      "id": "d078-role-pf-frc-internal-control-assurance-guidance",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "FRC Nigeria guidance on assurance engagements over internal financial controls",
+      "provider": "Financial Reporting Council of Nigeria",
+      "region": "nigeria",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "advanced",
+      "sequenceOrder": 902,
+      "url": "https://frcnigeria.gov.ng/wp-content/uploads/2025/05/FRC-GUIDANCE-ASSURANCE-ENGAGEMENT-ON-ICFR.pdf",
+      "sourceUrl": "https://frcnigeria.gov.ng/wp-content/uploads/2025/05/FRC-GUIDANCE-ASSURANCE-ENGAGEMENT-ON-ICFR.pdf",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-pf-frc-internal-control-assurance-guidance",
+        "source_type": "official Nigerian audit and assurance guidance",
+        "locator": "FRC guidance PDF on assurance engagements reporting on internal control over financial reporting; use with current Nigerian regulations and standards.",
+        "access_terms": "Public FRC-hosted guidance PDF. It supplements rather than replaces statutory requirements, current standards or engagement-specific professional judgment.",
+        "accessed_on": "2026-12-12",
+        "verification_status": "Official FRC guidance PDF opened; title, publication source and internal-control assurance scope checked."
+      }
+    },
+    {
+      "id": "d078-role-pf-iaasb-current-standards-index",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "IAASB current auditing, assurance and quality-management standards index",
+      "provider": "International Auditing and Assurance Standards Board",
+      "region": "global",
+      "accessType": "mixed",
+      "mediaType": "webpage",
+      "learningLevel": "advanced",
+      "sequenceOrder": 903,
+      "url": "https://www.iaasb.org/standards-pronouncements",
+      "sourceUrl": "https://www.iaasb.org/standards-pronouncements",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-pf-iaasb-current-standards-index",
+        "source_type": "official international audit-standard publisher index",
+        "locator": "Official index lists the current 2026 Handbook and current final standards; follow the edition and effective date relevant to an audit engagement.",
+        "access_terms": "Index is public; access and reuse terms for individual handbook publications may differ. Nigerian applicability is determined by local adoption and regulation.",
+        "accessed_on": "2026-12-12",
+        "verification_status": "Official IAASB standards page opened; 2026 Handbook and current-standard status checked."
+      }
+    },
+    {
+      "id": "d078-role-pf-openstax-financial-accounting",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "OpenStax Principles of Accounting: financial-accounting chapters and exercises",
+      "provider": "OpenStax, Rice University",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "book",
+      "learningLevel": "beginner",
+      "sequenceOrder": 904,
+      "url": "https://openstax.org/books/principles-financial-accounting/pages/3-6-prepare-a-trial-balance",
+      "sourceUrl": "https://openstax.org/books/principles-financial-accounting/pages/3-6-prepare-a-trial-balance",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-pf-openstax-financial-accounting",
+        "source_type": "open financial-accounting textbook",
+        "locator": "Free text and worked examples on transaction recording, journals, ledgers, the accounting cycle and trial balance; see the chapter index for related exercises.",
+        "access_terms": "Free online text under CC BY-NC-SA 4.0; non-commercial sharing requires attribution and the same license. US-specific standards examples are not Nigerian accounting requirements.",
+        "accessed_on": "2026-12-12",
+        "verification_status": "Official OpenStax page and chapter index opened; trial-balance content and book license checked."
+      }
+    },
+    {
+      "id": "d078-role-pf-budget-office-expenditure-economics",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Budget Office of the Federation: expenditure economics and budget-cycle functions",
+      "provider": "Budget Office of the Federation, Federal Republic of Nigeria",
+      "region": "nigeria",
+      "accessType": "free",
+      "mediaType": "webpage",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 905,
+      "url": "https://budgetoffice.gov.ng/index.php/about/departments/expenditure-economics",
+      "sourceUrl": "https://budgetoffice.gov.ng/index.php/about/departments/expenditure-economics",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-pf-budget-office-expenditure-economics",
+        "source_type": "official Nigerian budget-institution functions page",
+        "locator": "Official department description covers call circulars, recurrent and capital budget preparation, expenditure requests, fund releases, progress reports and annual expenditure reporting.",
+        "access_terms": "Public official webpage. It describes the department's functions; check the current budget-year circulars and laws for operational rules.",
+        "accessed_on": "2026-12-12",
+        "verification_status": "Budget Office page opened; listed budget-preparation, release, monitoring and reporting functions checked."
+      }
+    }
+  ]
+}

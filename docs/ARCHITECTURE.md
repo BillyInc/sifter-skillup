@@ -552,8 +552,19 @@ CLAUDE.md.
 
 PII (email, name, school, phone) never in URLs, query strings, or logs.
 `DELETE /api/users/me` triggers a cooldown; hard delete after via
-`cleanup_expired_sessions`. Content cache expires weekly on Sunday via
+`cleanup_expired_sessions`. The hard-delete job is a dry run unless
+`ACCOUNT_HARD_DELETE_ENABLED` is true, but even a dry run deletes expired
+`account_deletion_cooldowns` rows (they hold only a hashed device id and have no
+effect). Content cache expires weekly on Sunday via
 `expire_old_sync_log`.
+
+Soft delete keeps `privy_did` so the Privy sign-in can recognise the deleted
+row: the login matches it by DID and refuses it with 401 before any write (no
+wallet, email or `last_login` is written back, and no new account is created
+for that DID). That means an identifier remains on the row for the whole
+retention window and is removed only at hard delete. A Privy user who deletes the account is therefore refused (401 "User not found") until hard delete, which is longer than the 24h device cooldown that applies to the email/password path; whether that difference is acceptable is a product decision. When an account fails its purge repeatedly it is abandoned
+with its data intact and an ERROR log line that carries the user id, so log
+retention should be no longer than the deletion promise made to users.
 
 ## 10. API design & response envelope
 
@@ -566,6 +577,8 @@ PII (email, name, school, phone) never in URLs, query strings, or logs.
 - **Idempotency**: `Idempotency-Key` on retryable mutations.
 - **Versioning**: URL-based when breaking (`community_v2` is
   precedent).
+- **Concurrent saves**: the guidance path has its own save contract, see
+  [GUIDANCE_PATH_SAVING.md](GUIDANCE_PATH_SAVING.md).
 - **OpenAPI**: auto-generated at `/docs` (dev). Phase 8 (§25) codifies
   response models so the client consumes generated wrappers.
 
@@ -1355,6 +1368,26 @@ BASE_RPC_URL / BASE_CHAIN_ID=8453
 GITHUB / LINKEDIN / TWITTER / INSTAGRAM / FACEBOOK / MEDIUM /
 REDDIT / BEHANCE / DRIBBBLE / GOOGLE / VIMEO — _CLIENT_ID + _SECRET
 ```
+
+#### Required in production (the process refuses to start without it)
+
+With `DEBUG=false`, `config.py` raises at import unless `JWT_SECRET` is set to a
+random value of at least 32 characters with at least 10 distinct characters. The
+default, and anything containing a placeholder marker (`generate-a-strong`,
+`change-me`, `ci-test-secret`, `min_32`, `your-`, `example`, `placeholder`, ...),
+is refused even when long enough; generate one with
+`python -c "import secrets;print(secrets.token_urlsafe(48))"`. `config` is
+imported by the API, the Celery worker and beat (`celery_worker.py`,
+`workers/celery_worker.py`), the database and auth helpers, scheduled jobs and
+scripts, so every one of those processes needs the same secret. Check the
+production value before deploying a build that includes this guard.
+
+Also relevant to authentication: `TRUST_PROXY_HEADERS` and `TRUSTED_PROXY_HOPS`
+(client address behind a reverse proxy), `AUTH_RATE_LIMIT_ENABLED`,
+and `ALLOW_INSECURE_DEV_CODES` (never on a reachable server). A password reset revokes older tokens through
+`users.token_version` (`backend/migration_token_version_2026-11-21.sql`, apply it
+manually; the code works without it but revocation only takes effect once it is
+applied).
 
 ### Frontend (Expo, build-time)
 

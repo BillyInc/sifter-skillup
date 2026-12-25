@@ -1,7 +1,8 @@
 /**
  * OpportunitiesScreen — the live Opportunities hub.
  *
- * Verified opportunities (local · global · remote) the user's domains/roles map to.
+ * Opportunities (local · global · remote). Only an item whose own record is
+ * verified says so, on its card.
  *
  * Phase 10 redesign: editorial header, FilterChip rail, responsive card grid,
  * all legacy tokens migrated.
@@ -26,6 +27,7 @@ import {
 } from "@/theme";
 import { careerData } from "@/lib/careerData";
 import { opportunitiesNav } from "@/lib/opportunitiesNav";
+import { TOUCH_TARGET_MIN } from "@/theme/touchTarget";
 import { useResponsive } from "@/hooks/useResponsive";
 import {
   pending,
@@ -44,6 +46,7 @@ import {
   SearchBar,
   FilterChip,
 } from "@/components/careerIntelligence";
+import { TypeSurfacePrompt } from "@/components/careerIntelligence/TypeSurfacePrompt";
 
 const SCOPE_OPTIONS: { label: string; value?: OpportunityScope }[] = [
   { label: "All" },
@@ -76,11 +79,11 @@ export function OpportunitiesScreen() {
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<OpportunityFilter>({});
   const [state, setState] = useState<DataState<Opportunity[]>>(() =>
-    pending<Opportunity[]>("Loading verified Opportunities..."),
+    pending<Opportunity[]>("Loading opportunities…"),
   );
 
   const loadOpportunities = useCallback(() => {
-    setState(pending<Opportunity[]>("Loading verified Opportunities..."));
+    setState(pending<Opportunity[]>("Loading opportunities…"));
     if (isGuest) return () => undefined;
     let active = true;
     void (async () => {
@@ -103,9 +106,9 @@ export function OpportunitiesScreen() {
             <Feather name="briefcase" size={22} color={colors.accentRole.action} />
           </View>
           <Text style={[styles.eyebrow, { color: colors.accentRole.action }, CompassFonts.bodySemibold]}>OPPORTUNITIES</Text>
-          <Text style={[styles.guestTitle, { color: colors.textRole.primary }, CompassFonts.displayBold]}>Opportunities are for your saved direction</Text>
+          <Text accessibilityRole="header" style={[styles.guestTitle, { color: colors.textRole.primary }, CompassFonts.displayBold]}>Opportunities are for your saved direction</Text>
           <Text style={[styles.guestBody, { color: colors.textRole.secondary }]}>Create an account to see opportunities connected to your programmes, domains and roles, and to save the ones you want to revisit.</Text>
-          <TouchableOpacity onPress={() => router.push("/(auth)/signup" as never)} style={styles.guestAction}>
+          <TouchableOpacity accessibilityRole="button" onPress={() => router.push("/(auth)/signup" as never)} style={styles.guestAction}>
             <Text style={[styles.guestActionText, { color: colors.accentRole.action }]}>Create account to start →</Text>
           </TouchableOpacity>
         </View>
@@ -124,17 +127,20 @@ export function OpportunitiesScreen() {
         <Text style={[styles.eyebrow, { color: colors.textRole.muted }, CompassFonts.bodySemibold]}>
           OPPORTUNITIES
         </Text>
-        <Text style={[styles.heading, CompassFonts.displayBold, { color: colors.textRole.primary }]}>
+        <Text accessibilityRole="header" style={[styles.heading, CompassFonts.displayBold, { color: colors.textRole.primary }]}>
           Opportunities
         </Text>
         <Text style={[styles.subtitle, { color: colors.textRole.secondary }]}>
-          Verified opportunities — local, global, remote
+          Local, global and remote opportunities
         </Text>
       </View>
+
+      <TypeSurfacePrompt surface="opportunities" />
 
       {/* ── Quick links ────────────────────────────────────── */}
       <View style={styles.quickLinks}>
         <TouchableOpacity
+          accessibilityRole="button"
           onPress={() => opportunitiesNav.scholarships(router)}
           activeOpacity={0.85}
           style={[styles.quickLink, { backgroundColor: colors.surface.raised, borderColor: colors.borderRole.subtle }]}
@@ -145,6 +151,7 @@ export function OpportunitiesScreen() {
           </Text>
         </TouchableOpacity>
         <TouchableOpacity
+          accessibilityRole="button"
           onPress={() => opportunitiesNav.windows(router)}
           activeOpacity={0.85}
           style={[styles.quickLink, { backgroundColor: colors.surface.raised, borderColor: colors.borderRole.subtle }]}
@@ -245,9 +252,9 @@ const styles = StyleSheet.create({
   guestCard: { width: "100%", maxWidth: 680, alignSelf: "center", borderWidth: 1, borderRadius: Radius.xl, padding: Spacing.xl, gap: Spacing.sm },
   guestIcon: { width: 52, height: 52, borderRadius: Radius.md, alignItems: "center", justifyContent: "center", marginBottom: Spacing.xs },
   guestTitle: { fontSize: FontSize.xl, lineHeight: FontSize.xl * 1.18 },
-  guestBody: { fontSize: FontSize.sm, lineHeight: FontSize.sm * 1.5, marginBottom: Spacing.sm },
-  guestAction: { alignSelf: "flex-start", paddingVertical: Spacing.xs },
-  guestActionText: { fontSize: FontSize.sm, ...CompassFonts.bodySemibold },
+  guestBody: { fontSize: FontSize.md, lineHeight: FontSize.md * 1.5, marginBottom: Spacing.sm },
+  guestAction: { minHeight: TOUCH_TARGET_MIN, justifyContent: "center", alignSelf: "flex-start", paddingVertical: Spacing.xs },
+  guestActionText: { fontSize: FontSize.md, ...CompassFonts.bodySemibold },
   scroll: {
     paddingVertical: Spacing.lg,
     paddingHorizontal: Spacing.lg,
@@ -256,7 +263,7 @@ const styles = StyleSheet.create({
   },
   hero: { gap: 4, marginBottom: Spacing.xs },
   eyebrow: {
-    fontSize: FontSize.sm,
+    fontSize: FontSize.md,
     letterSpacing: 0.9,
     textTransform: "uppercase",
   },
@@ -282,9 +289,9 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
     borderRadius: Radius.full,
     paddingHorizontal: Spacing.md,
-    minHeight: 36,
+    minHeight: TOUCH_TARGET_MIN,
   },
-  quickLinkText: { fontSize: FontSize.sm },
+  quickLinkText: { fontSize: FontSize.md },
 
   // ── Filter rail ──────────────────────────────────────────
   filterRail: {
@@ -294,7 +301,7 @@ const styles = StyleSheet.create({
     gap: Spacing.xs,
   },
   filterLabel: {
-    fontSize: FontSize.sm,
+    fontSize: FontSize.md,
     letterSpacing: 0.7,
     textTransform: "uppercase",
   },

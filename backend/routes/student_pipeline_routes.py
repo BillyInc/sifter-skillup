@@ -9,6 +9,9 @@
 # ============================================================
 from __future__ import annotations
 
+import asyncio
+import hashlib
+import json
 import re
 import uuid
 from datetime import datetime, timezone
@@ -16,6 +19,7 @@ from difflib import SequenceMatcher
 from typing import Any, Optional
 
 from fastapi import APIRouter, Body, Depends, HTTPException, Query, Response
+from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field
 
 from auth import Auth
@@ -24,8 +28,12 @@ from logger import log
 from models import ResponseModel
 from reference_cache import REFERENCE_TTL_SECONDS, SEARCH_TTL_SECONDS, clear_prefix, get_json, set_json
 from services.guidance_report import resolve_guidance_report_context
+from services import class_comparison, guidance_path, professional_stack
 from services.olevel_grades import MAX_GRADE_ENTRIES, grade_check as _olevel_grade_check, normalize_grade
 from services.report_gen import ReportContext, _d078_saved_route, build_report_docx, build_report_html
+from university_names import (
+    SPELLING_NAMES, SchoolRows, full_name, is_hidden, is_known, school_named, shown_name, typed_row, unlisted_message,
+)
 
 router = APIRouter(prefix="/api/student", tags=["student-pipeline"])
 
@@ -61,6 +69,22 @@ def _users():
 
 def _now() -> str:
     return datetime.now(timezone.utc).isoformat()
+
+
+def _starting_point(data: Any, school_record: Optional[dict] = None, kept: Optional[dict] = None) -> dict:
+    """A starting-point answer that also says which optional fields this server stores.
+
+    A client only offers "saved to your account" when it sees them listed; an
+    older server does not send the list, so the client keeps its device-only note.
+    ``schoolRecord`` is sent only while a claimed account has not finished setup.
+    ``keptSubjects`` are saved lists the current starting point does not use.
+    """
+    meta: dict[str, Any] = {"accountFields": list(professional_stack.FIELDS)}
+    if school_record:
+        meta["schoolRecord"] = school_record
+    if kept:
+        meta["keptSubjects"] = kept
+    return {**_real(data), "meta": meta}
 
 
 def _real(data: Any, notice: Optional[str] = None) -> dict:
@@ -195,6 +219,7 @@ def _filter_user_facing_school_rows(rows: list[dict], svc) -> list[dict]:
     """
     labels = _known_jamb_programme_labels(svc)
     filtered: list[dict] = []
+    refused: list[Any] = []
     for row in rows:
         institution_type = str(
             row.get("institution_type") or row.get("institutionType") or ""
@@ -207,15 +232,70 @@ def _filter_user_facing_school_rows(rows: list[dict], svc) -> list[dict]:
             or row.get("jambName")
             or row.get("programmeName")
         )
-        if _looks_like_programme_label(school_name, programme_name, labels):
-            log.warning(
-                "suppressing malformed institution label from student response",
-                school_name=school_name,
-                programme_name=programme_name,
-            )
+        if not is_known(school_name) and _looks_like_programme_label(school_name, programme_name, labels):
+            refused.append(school_name)
             continue
         filtered.append(row)
+    if refused:
+        log.warning("suppressing malformed institution labels from student response", school_names=refused[:20])
     return filtered
+
+
+def _same_university(svc) -> SchoolRows:
+    """The rows that are a second spelling of a listed university (university_names.py)."""
+    cache_key = "student:university-spellings:v1"
+    rows = get_json(cache_key)
+    if not isinstance(rows, list):
+        rows = (
+            svc.table("schools").select("id, name, institution_type")
+            .in_("name", sorted(SPELLING_NAMES)).eq("institution_type", "university").limit(1000).execute()
+        ).data or []
+        if rows:
+            set_json(cache_key, rows, REFERENCE_TTL_SECONDS)
+    return SchoolRows(rows)
+
+
+def _both_as_recorded(values: list[Any]) -> Optional[str]:
+    """One recorded text, or every different one, each marked, when the rows of a university differ."""
+    texts = list(dict.fromkeys(text for value in values if (text := _clean_text(value))))
+    if len(texts) < 2:
+        return texts[0] if texts else None
+    return f"{len(texts)} different rules are recorded. " + " ".join(
+        f"({number}) {text}" for number, text in enumerate(texts, 1)
+    )
+
+
+def _listed_offerings(rows: list[dict], svc, own_id: Optional[str] = None) -> list[dict]:
+    """Offering rows as a learner sees them: each university once a course, by its full name.
+
+    Rows that are not a school are left out. The courses of a second spelling are shown
+    under its main school. ``own_id`` is a row the reader asked for by id, for example the
+    one their account is linked to: it still answers when lists leave it out.
+    """
+    same = _same_university(svc)
+    shown: list[dict] = []
+    by_offering: dict[tuple[str, str], list[dict]] = {}
+    for row in _filter_user_facing_school_rows(rows, svc):
+        named = {"name": row.get("school_name"), "institution_type": row.get("institution_type") or "university"}
+        if is_hidden(named) and str(row.get("school_id")) != own_id:
+            continue
+        main_id = same.main_id(row.get("school_id")) if row.get("school_id") else row.get("school_id")
+        offering = {**row, "school_id": main_id, "school_name": full_name(named) or row.get("school_name")}
+        if not main_id or not row.get("jamb_programme_id"):
+            shown.append(offering)
+            continue
+        members = by_offering.setdefault((str(main_id), str(row["jamb_programme_id"])), [])
+        if not members:
+            shown.append(offering)
+        members.append(row)
+    for offering in shown:
+        key = (str(offering.get("school_id")), str(offering.get("jamb_programme_id")))
+        members = sorted(by_offering.get(key, []), key=lambda row: str(row.get("school_id")) != key[0])
+        if len(members) > 1:
+            for column in ("utme_subjects", "olevel_requirement"):
+                if column in offering:
+                    offering[column] = _both_as_recorded([row.get(column) for row in members])
+    return shown
 
 
 def _filter_user_facing_programme_search_items(items: list[dict], svc) -> list[dict]:
@@ -269,21 +349,202 @@ def _requirement_status(parse_status: Any, *texts: Any) -> str:
     return "source_missing"
 
 
-def _source_evidence_out(rows: list[dict]) -> list[dict]:
-    """Return source locations as evidence, never as eligibility rules."""
+# A labelled part of an admission note: "DE:", "DIRECT ENTRY (iv)", "O'level:",
+# "UTME subjects:" or "UTME (vi)".
+_NOTE_LABEL = re.compile(
+    r"(?<![\w(/])(?:"
+    r"(?P<later>(?:[A-Z][A-Z-]{2,}\s+)?(?i:DIRECT\s*ENTRY|DE)(?:\s*\([^)]*\))?\s*:|DIRECT\s*ENTRY\s*\()"
+    # The university that the part is about, when the label names one.
+    r"|(?:(?<=[.;|] )[A-Z][A-Z-]{2,}\s+)?(?i:O['\u2018\u2019]?[ -]?Level|UTME(?: subjects?)?)(?:\s*\([^)]*\))?\s*:"
+    r"|UTME\s*\((?=[ivxl]+\)))"
+)
+_DIRECT_ENTRY = re.compile(r"\b(?:(?i:direct\s*entry)|DE)\b")
+_BOTH_ROUTES = re.compile(r"\b(?:(?i:direct\s*entry)|DE)\s+and\s+UTME\b|\bUTME\s+and\s+(?:(?i:direct\s*entry)|DE)\b")
+_NO_DIRECT_ENTRY = re.compile(r"\b(?:no|not accept)\s+direct\s*entry\b", re.I)
+# Qualifications a Direct Entry applicant holds.
+_LATER_QUALIFICATION = re.compile(
+    r"['`\u2018\u2019]?\bA['`\u2018\u2019]?[ /-]*(?:/?L\b|levels?\b)|\badvanced? level|"
+    r"\b(?:ND|OND|HND|NCE|IJMB|JUPEB|HSC|B\.? ?Sc|MBBS)\b|diploma|degree|\b[2-5]00[ -]?level", re.I)
+_NOTE_SENTENCE = re.compile(r"(?<=\.)\s+(?=[A-Z(])|(?<=\(DE\);)\s+")
+
+
+# What a clause names when its rule is not only for Direct Entry: both routes, all
+# applicants, UTME applicants, or a rule at UTME.
+_OTHER_ROUTE = (
+    r"\bboth\s+(?:(?:the|these)\s+)?(?:UTME|routes?|modes?)\b"
+    r"|\b(?:UTME\s*(?:and|or|&|/)\s*(?:direct\s*entry|DE)|(?:direct\s*entry|DE)\s*(?:and|or|&|/)\s*UTME)\b"
+    r"|\b(?:all|every|each|any)\s+(?:candidates?|applicants?)\b"
+    r"|\bUTME\s+(?:candidates?|applicants?|requires?|accepts?)\b|\b(?:for|at|post)[ -]UTME\b|\(UTME\)"
+)
+_NAMES_OTHER_ROUTE = re.compile(_OTHER_ROUTE, re.I)
+_NOTE_CLAUSE = re.compile(
+    r"(?<=;)\s*|(?<=\.)\s+(?=[A-Z(])"
+    # Any other separator, when such a rule starts after it.
+    rf"|(?<=[,:.|\u2013\u2014-])\s+(?=(?:(?:and|but)\s+)?(?:{_OTHER_ROUTE}))|\s+(?=(?:(?:and|but)\s+|\()(?:{_OTHER_ROUTE}))", re.I)
+_SELECTION_STEP = re.compile(r"\b(?:audition|interview|screen|aptitude)", re.I)
+_SCHOOL_LEVEL = r"(?:\bO['`\u2018\u2019]?[ /-]*L(?:evels?)?\b|\b(?:SSCE?|WASC|NECO|UTME)\b)"
+_SCHOOL_RULE = re.compile(_SCHOOL_LEVEL, re.I)
+# "They must also satisfy the UTME requirements": it names no rule of its own.
+_POINTS_TO_SCHOOL_RULE = re.compile(
+    rf"\b(?:in addition to|plus|satisfy|meet|possess|fulfil)\s+(?:(?:the|minimum|basic|relevant)\s+)*{_SCHOOL_LEVEL}"
+    r"(?:\s+\w+)?\s+requirements?(?:\s+(?:for admission|stated above|stipulated above))?\s*[;:.]?$", re.I)
+_REFUSED_SUBJECT = re.compile(r"\bnot accept\b(?P<subject>.*?)\bbut\b", re.I)
+
+
+def _rules_beyond_direct_entry(text: str, *, labelled: bool) -> list[str]:
+    """The clauses of a Direct Entry passage that a UTME applicant must still see.
+
+    A clause stays when it names both routes, all applicants or UTME, or an
+    audition or interview. Without a Direct Entry label the scope of a school
+    subject rule is not certain either, so it stays too.
+    """
+    kept = []
+    for clause in filter(None, map(str.strip, _NOTE_CLAUSE.split(text))):
+        school_leaver = not _LATER_QUALIFICATION.search(clause)
+        refused = _REFUSED_SUBJECT.search(clause)
+        if (
+            _NAMES_OTHER_ROUTE.search(clause)
+            or (_SELECTION_STEP.search(clause) and school_leaver)
+            or (
+                not labelled and school_leaver and _SCHOOL_RULE.search(clause)
+                and not _POINTS_TO_SCHOOL_RULE.search(clause) and not _DIRECT_ENTRY.search(clause)
+            )
+            or (not labelled and refused and not _LATER_QUALIFICATION.search(refused["subject"]))
+        ):
+            kept.append(clause)
+    return kept
+
+
+def _without_direct_entry(text: Any) -> Optional[str]:
+    """An admission note without what it says only about Direct Entry, or None.
+
+    Direct Entry stays stored but is left out of student responses. Source
+    layers typed ``direct_entry`` are dropped whole; this is for a note that
+    covers more than one route. A labelled part runs to the next label. In
+    other text a sentence about Direct Entry goes with what follows it, unless it
+    only says that Direct Entry is not taken, and so does a sentence about an
+    A-level, a diploma or a degree: alone it would read as a rule for a school
+    leaver. ``_rules_beyond_direct_entry`` names the clauses that stay.
+    """
+    whole = _clean_text(text)
+    if not whole or not _DIRECT_ENTRY.search(whole):
+        return whole
+    starts = list(_NOTE_LABEL.finditer(whole))
+    kept: list[str] = []
+    parts = [(None, whole[:starts[0].start()] if starts else whole)]
+    for label, following in zip(starts, [*starts[1:], None]):
+        parts.append((label, whole[label.start():following.start() if following else None]))
+    for label, part in parts:
+        if label and label.group("later"):
+            kept += _rules_beyond_direct_entry(part[label.end() - label.start():], labelled=True)
+            continue
+        if not _DIRECT_ENTRY.search(_BOTH_ROUTES.sub("", part)):
+            kept.append(part.strip())
+            continue
+        sentences = _NOTE_SENTENCE.split(part.strip())
+        for index, sentence in enumerate(sentences):
+            if not _DIRECT_ENTRY.search(sentence):
+                if not _LATER_QUALIFICATION.search(sentence):
+                    kept.append(sentence)
+                else:
+                    kept += _rules_beyond_direct_entry(sentence, labelled=False)
+            elif _NO_DIRECT_ENTRY.search(sentence):
+                # What else it says cannot be for a route the university does not take.
+                kept += [
+                    clause for clause in map(str.strip, _NOTE_CLAUSE.split(sentence))
+                    if clause and not _DIRECT_ENTRY.search(clause) and not _LATER_QUALIFICATION.search(clause)
+                ]
+            elif sentence.rstrip(" ;.").endswith("(DE)"):
+                kept += _rules_beyond_direct_entry(sentence, labelled=False)
+            else:
+                kept += _rules_beyond_direct_entry(" ".join(sentences[index:]), labelled=False)
+                break
+    return " ".join(kept).strip(" |;") or None
+
+
+def _university_note_out(remarks: Any, notes: list[dict]) -> Optional[str]:
+    """The university's remark without its Direct Entry notes.
+
+    A remark is the offering's own notes joined with " | ", so a note recorded
+    as Direct Entry is found by its text even when it carries no label.
+    """
+    note = _clean_text(remarks)
+    if not note:
+        return None
+    other = {row.get("text") for row in notes if row.get("examType") != "direct_entry"}
+    typed = {row.get("text") for row in notes if row.get("examType") == "direct_entry"} - other
+    parts = [
+        " ".join(_rules_beyond_direct_entry(part, labelled=False))
+        if part in typed and not _DIRECT_ENTRY.search(part) else _without_direct_entry(part)
+        for part in note.split(" | ")
+    ]
+    return " | ".join(filter(None, parts)) or None
+
+
+def _exception_source_out(row: dict) -> dict:
+    """Where a university note was read: its web page, or the file in words.
+
+    The rest of a stored label is this project's own file names and row numbers.
+    """
+    file = _clean_text(row.get("source_file"))
+    if file and re.search(r"[\\/]|\.(?:json|txt|csv)\b", file, re.I):
+        file = None
+    links = dict.fromkeys(re.findall(r"https://[^\s|]+", str(row.get("source_label") or "")))
+    label = " | ".join(links) or (
+        _brochure_page({"sourceFile": file}) if file and file.lower().endswith(".pdf") else file
+    )
+    return {"sourceFile": file, "sourceLabel": label}
+
+
+def _same_wording(text: Any) -> str:
+    """A rule's words without spacing, punctuation, "and" or a repeated "(5)".
+
+    The brochure's table text often has lost spaces ("Physicsand Chemistry").
+    """
+    return re.sub(r"[\W_]+|and", "", re.sub(r"\(\s*\d+\s*\)", "", str(text or "").lower()))
+
+
+def _wording_place(row: dict) -> dict:
+    """The volume of the brochure where a row's wording stands, and the page if it is one page.
+
+    The programme can be listed on a later page than the wording it shares
+    (``inherited_from``), and the wording can be joined from more than one page
+    (``continuation_sources``).
+    """
+    origin = row.get("inherited_from") or {}
+    inherited = str(row.get("source_status") or "").lower() == "inherited_shared"
+    place = origin if inherited and origin else row
+    page = None if inherited and not origin else place.get("pdf_page")
+    here = (place.get("source_file"), page)
+    if any((part.get("source_file"), part.get("pdf_page")) != here for part in row.get("continuation_sources") or []):
+        page = None
+    return {
+        "sourceFile": place.get("source_file") or row.get("source_file"),
+        "page": page,
+        "tableRow": place.get("table_row") if page else None,
+    }
+
+
+def _source_evidence_out(rows: list[dict], shown: dict[str, Any]) -> list[dict]:
+    """Return source locations as evidence, never as eligibility rules.
+
+    ``shown`` is the text on display for each layer. Only a row with that wording
+    gets a label, and such rows come first, so a label never names another rule.
+    """
     out = []
     for row in rows:
+        place = _wording_place(row)
+        wording = _same_wording(row.get("requirement_text"))
+        supplies = bool(wording) and wording == _same_wording(shown.get(row.get("layer")))
         out.append({
             "layer": row.get("layer"),
-            "sourceFile": row.get("source_file"),
-            "page": row.get("pdf_page"),
-            "tableRow": row.get("table_row"),
+            **place,
             "sourceStatus": row.get("source_status"),
             "resolution": row.get("resolution"),
-            "text": row.get("requirement_text") or row.get("course_cell") or row.get("waiver_cell"),
-            "sourceLabel": row.get("source_label"),
+            "text": row.get("requirement_text") or row.get("course_cell") or _without_direct_entry(row.get("waiver_cell")),
+            "sourceLabel": _brochure_page(place) if supplies else None,
         })
-    return out
+    return sorted(out, key=lambda item: (not item["sourceLabel"], bool(item["sourceLabel"]) and not item["page"]))
 
 
 def _offering_requirement_status(
@@ -350,7 +611,6 @@ def _canonical_subject_name(value: str) -> str:
         "literature": "Literature in English",
         "lit in english": "Literature in English",
         "computer": "Computer Studies",
-        "computer science": "Computer Studies",
         "crs": "Christian Religious Studies",
         "crk": "Christian Religious Studies",
         "irs": "Islamic Religious Studies",
@@ -400,8 +660,29 @@ def _resolve_subject_catalog(subjects: list[str]) -> dict[str, dict]:
         return {}
 
 
+def _split_subjects(user_type: Optional[str], rows: Optional[list[dict]]) -> tuple[dict, dict]:
+    """The saved subject lists as (used by this starting point, kept from another one)."""
+    used, kept = {"jambSubjects": [], "olevelSubjects": []}, {}
+    exam_year = user_type in ("ss3_secondary", "jamb")
+    for field, types, applies in (
+        ("jambSubjects", ("strongest", "utme", "preferred"), exam_year),
+        ("olevelSubjects", ("olevel",), exam_year or user_type == "senior_secondary"),
+    ):
+        names = [r.get("subject_name_snapshot") for r in (rows or []) if r.get("choice_type") in types]
+        if applies:
+            used[field] = names
+        elif names:
+            kept[field] = names
+    return used, kept
+
+
 def _profile_out(row: dict, subject_rows: Optional[list[dict]] = None) -> dict:
+    """The signed-in user's OWN starting point. Never use it for another reader:
+    it carries a professional's private stack and goal."""
     raw = row.get("raw_profile") or {}
+    school_name = row.get("preferred_school_name")
+    if row.get("preferred_institution_type") == "university":
+        school_name = shown_name(school_name)
     return {
         "id": row.get("id"),
         "userId": row.get("user_id"),
@@ -412,8 +693,8 @@ def _profile_out(row: dict, subject_rows: Optional[list[dict]] = None) -> dict:
         "exploreIntent": row.get("explore_intent") or [],
         "preferredInstitutionType": row.get("preferred_institution_type"),
         "preferredSchoolId": row.get("preferred_school_id"),
-        "preferredSchool": row.get("preferred_school_name"),
-        "schoolName": row.get("preferred_school_name"),
+        "preferredSchool": school_name,
+        "schoolName": school_name,
         "secondarySchoolId": raw.get("secondarySchoolId"),
         "secondarySchoolName": raw.get("secondarySchoolName"),
         "jambPrepMode": raw.get("jambPrepMode"),
@@ -427,18 +708,15 @@ def _profile_out(row: dict, subject_rows: Optional[list[dict]] = None) -> dict:
         "regions": row.get("work_regions") or [],
         "workTypes": row.get("work_types") or [],
         "notifications": row.get("notification_prefs") or {},
-        "jambSubjects": [
-            s.get("subject_name_snapshot")
-            for s in (subject_rows or [])
-            if s.get("choice_type") in ("strongest", "utme", "preferred")
-        ],
-        "olevelSubjects": [
-            s.get("subject_name_snapshot")
-            for s in (subject_rows or [])
-            if s.get("choice_type") == "olevel"
-        ],
+        **_split_subjects(row.get("user_type"), subject_rows)[0],
         "completedAt": row.get("completed_at"),
+        **professional_stack.stored_fields(row),
     }
+
+
+class ProfessionalStackIn(BaseModel):
+    role: Optional[str] = None
+    items: list[str] = Field(default_factory=list)
 
 
 class StartingPointIn(BaseModel):
@@ -469,6 +747,13 @@ class StartingPointIn(BaseModel):
     regions: list[str] = Field(default_factory=list)
     workTypes: list[str] = Field(default_factory=list)
     notifications: dict[str, Any] = Field(default_factory=dict)
+    # Professional only, in the person's own words; private to the account.
+    # Omitted = keep what is stored (older clients); null = clear it.
+    professionalStack: Optional[ProfessionalStackIn] = None
+    professionalGoal: Optional[str] = None
+    # True when the form was filled from the saved answers, so a short subject
+    # list is the person's own choice. See ``_keeps_saved_subjects``. Not stored.
+    subjectsReviewed: bool = False
 
 
 class GuidanceReportPathIn(BaseModel):
@@ -481,6 +766,9 @@ class GuidanceReportPathIn(BaseModel):
 
     source: str = "explore"
     path: dict[str, Any] = Field(default_factory=dict)
+    # Optional, checked in services/guidance_path.py. See docs/GUIDANCE_PATH_SAVING.md.
+    continuesSnapshotIds: Any = None
+    expectedUpdatedAt: Any = None
 
 
 class InstitutionRegisterIn(BaseModel):
@@ -489,7 +777,20 @@ class InstitutionRegisterIn(BaseModel):
     address: Optional[str] = None
 
 
+# JS1-JS3 are first-class user types (ss_class stays null). They explore without
+# choosing a programme or university: the server never records an admission
+# pathway choice or a preferred institution type for them, whatever the payload
+# carries (see ``_record_admission_pathway_choice`` and ``save_starting_point``).
+JS_USER_TYPES = frozenset({"js1", "js2", "js3"})
+
+
+def _is_js(user_type: Any) -> bool:
+    return str(user_type or "").strip().lower() in JS_USER_TYPES
+
+
 def _admission_resolution_complete(payload: StartingPointIn) -> bool:
+    if _is_js(payload.userType):
+        return True  # nothing to resolve for JS; no pathway choice is ever recorded
     if payload.userType not in ("jamb", "ss3_secondary", "senior_secondary"):
         return True
     programme = (
@@ -505,9 +806,34 @@ def _admission_resolution_complete(payload: StartingPointIn) -> bool:
     return bool(programme and school)
 
 
+def _school_is_secondary(school_id: str) -> bool:
+    """True only for a school whose recorded type is explicitly secondary_school.
+
+    Fails closed (False) when the school does not exist, has a NULL/blank/unknown
+    type, or the lookup errors."""
+    try:
+        from routes import provisioning_routes as prov
+
+        org_type = prov._school_org_type(school_id)
+        return prov._org_allows_js_stages(org_type, org_type is not None)
+    except Exception as exc:  # noqa: BLE001
+        log.warning("student school type lookup failed", error=str(exc))
+        return False
+
+
 def _upsert_secondary_school_affiliation(svc, user_id: str, payload: StartingPointIn) -> None:
     school_id = _clean_text(payload.secondarySchoolId)
-    if not school_id or payload.userType not in ("ss3_secondary", "senior_secondary"):
+    if not school_id or payload.userType not in (
+        "ss3_secondary",
+        "senior_secondary",
+        *sorted(JS_USER_TYPES),
+    ):
+        return
+    # A JS learner is a minor: only ever link them to an explicit secondary
+    # school, never to a client-supplied university or tutorial-centre id.
+    # Skip (do not fail the save) otherwise.
+    if _is_js(payload.userType) and not _school_is_secondary(school_id):
+        log.warning("js student secondary school affiliation skipped: not a secondary school")
         return
     try:
         svc.table("student_affiliations").upsert({
@@ -522,6 +848,8 @@ def _upsert_secondary_school_affiliation(svc, user_id: str, payload: StartingPoi
 
 
 def _record_admission_pathway_choice(svc, user_id: str, starting_id: str, payload: StartingPointIn) -> None:
+    if _is_js(payload.userType):
+        return
     school_id = _clean_text(payload.preferredSchoolId)
     jamb_programme_id = _clean_text(payload.intendedJambProgrammeId)
     if not school_id or not jamb_programme_id:
@@ -550,6 +878,125 @@ def _record_admission_pathway_choice(svc, user_id: str, starting_id: str, payloa
         log.warning("student admission pathway choice skipped", error=str(exc))
 
 
+# The subject pickers add these for everyone, so on their own they are not an answer.
+_FIXED_SUBJECTS = frozenset({"english language", "mathematics"})
+
+
+def _keeps_saved_subjects(payload: StartingPointIn, field: str) -> bool:
+    """True when this save did not mean to change the saved list in ``field``.
+
+    A form that does not ask for these subjects leaves the field out. A form that
+    opened empty sends nothing, or only the subjects added for everyone ("I'll add
+    my subjects later"). Neither may remove what is saved. ``subjectsReviewed``
+    says the saved list was on screen, so a short list is a removal on purpose.
+    """
+    if field not in payload.model_fields_set:
+        return True
+    if payload.subjectsReviewed:
+        return False
+    names = {_normalise_subject(_canonical_subject_name(s)) for s in _clean_list(getattr(payload, field))}
+    return names <= _FIXED_SUBJECTS
+
+
+def _subject_rows(user_id: str, starting_id: str, subjects: list[str], choice_type: str, catalog: dict) -> list[dict]:
+    rows: list[dict] = []
+    for idx, subject in enumerate(_clean_list(subjects)):
+        canonical = _canonical_subject_name(subject)
+        if any(row["subject_name_snapshot"] == canonical for row in rows):
+            continue  # "Maths" and "Mathematics" are one subject
+        match = catalog.get(_normalise_subject(canonical))
+        rows.append({
+            "starting_point_id": starting_id,
+            "user_id": user_id,
+            "subject_id": match.get("id") if match else None,
+            "subject_name_snapshot": canonical,
+            "choice_type": choice_type,
+            "rank": idx + 1,
+            "self_reported": True,
+        })
+    return rows
+
+
+def _save_subjects(svc, user_id: str, starting_id: str, payload: StartingPointIn, *, existed: bool) -> list[dict]:
+    """Replace only the subject lists this save means to change; return all rows."""
+    stored = (
+        svc.table("student_subject_choices")
+        .select("subject_name_snapshot, choice_type, rank")
+        .eq("starting_point_id", starting_id)
+        .order("rank")
+        .execute()
+    ).data or [] if existed else []
+    catalog = _resolve_subject_catalog(payload.jambSubjects + payload.olevelSubjects)
+    result: list[dict] = []
+    for field, choice_type, types in (
+        ("jambSubjects", "utme", ("utme", "strongest", "preferred")),
+        ("olevelSubjects", "olevel", ("olevel",)),
+    ):
+        old = [row for row in stored if row.get("choice_type") in types]
+        if old and _keeps_saved_subjects(payload, field):
+            result += old
+            continue
+        new = _subject_rows(user_id, starting_id, getattr(payload, field), choice_type, catalog)
+        # Write first, then remove what was taken off: a failed write loses nothing.
+        if new:
+            svc.table("student_subject_choices").upsert(
+                new, on_conflict="starting_point_id,subject_name_snapshot,choice_type"
+            ).execute()
+        written = {(choice_type, row["subject_name_snapshot"]) for row in new}
+        for kind in types:
+            removed = [
+                row["subject_name_snapshot"] for row in old
+                if row["choice_type"] == kind and (kind, row["subject_name_snapshot"]) not in written
+            ]
+            if removed:
+                svc.table("student_subject_choices").delete().eq(
+                    "starting_point_id", starting_id
+                ).eq("choice_type", kind).in_("subject_name_snapshot", removed).execute()
+        result += new
+    return result
+
+
+def _claimed_school_record(user_id: str) -> Optional[dict]:
+    """What a school already recorded for a student who claimed its card.
+
+    Read only before setup is finished, so the student can check it instead of
+    typing it again. None when there is no such school, or it cannot be read.
+    """
+    try:
+        from routes import provisioning_routes as prov
+
+        link = (
+            _svc().table("student_affiliations").select("school_id")
+            .eq("student_id", user_id).eq("source", "provisioned").limit(1).execute()
+        ).data
+        if not link:
+            return None
+        user = ((_users().select("student_class, stream, claim_state").eq("id", user_id).limit(1).execute()).data or [{}])[0]
+        if user.get("claim_state") == "unclaimed":
+            return None
+        school = ((
+            _svc().table("schools").select("id, name, institution_type")
+            .eq("id", link[0]["school_id"]).limit(1).execute()
+        ).data or [None])[0]
+        if not school:
+            return None
+        stage = prov._class_stage_label(user.get("student_class"))
+        if stage not in {"js1", "js2", "js3", "ss1", "ss2", "ss3"} or (
+            _is_js(stage) and not _school_is_secondary(school["id"])
+        ):
+            stage = None
+        return {
+            "schoolId": school["id"],
+            "schoolName": full_name(school) or None,
+            "institutionType": school.get("institution_type"),
+            "stage": stage,
+            "stream": None if _is_js(stage) else _normalise_stream(user.get("stream")),
+        }
+    except Exception as exc:  # noqa: BLE001
+        log.warning("student school record lookup failed", error=type(exc).__name__)
+        return None
+
+
 @router.get("/starting-point", response_model=ResponseModel)
 async def get_starting_point(current_user: dict = Depends(Auth.get_current_user)):
     try:
@@ -562,7 +1009,7 @@ async def get_starting_point(current_user: dict = Depends(Auth.get_current_user)
             .execute()
         )
         if not res.data:
-            return ResponseModel(data=_real(None))
+            return ResponseModel(data=_starting_point(None, _claimed_school_record(current_user["id"])))
         row = res.data[0]
         subjects = (
             _svc()
@@ -572,7 +1019,8 @@ async def get_starting_point(current_user: dict = Depends(Auth.get_current_user)
             .order("rank")
             .execute()
         )
-        return ResponseModel(data=_real(_profile_out(row, subjects.data or [])))
+        kept = _split_subjects(row.get("user_type"), subjects.data)[1]
+        return ResponseModel(data=_starting_point(_profile_out(row, subjects.data or []), kept=kept))
     except Exception as exc:  # noqa: BLE001
         log.error("student starting-point get failed", error=str(exc))
         return ResponseModel(data=_coming_soon("Starting point is temporarily unavailable."))
@@ -588,11 +1036,19 @@ async def save_starting_point(
     This stores selected subjects but not grades, documents, or DOB.
     """
     user_id = current_user["id"]
+    # Outside the try: a refusal must reach the client as a refusal. The message
+    # never repeats what was typed.
+    try:
+        professional = professional_stack.clean_payload(payload)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from None
     try:
         svc = _svc()
         now = _now()
         preferred_type = _clean_text(payload.preferredInstitutionType or payload.institutionType)
-        if payload.userType in {"jamb", "ss3_secondary"}:
+        if _is_js(payload.userType):
+            preferred_type = None
+        elif payload.userType in {"jamb", "ss3_secondary"}:
             preferred_type = "university" if (
                 _clean_text(payload.preferredSchoolId) or _clean_text(payload.preferredSchool)
             ) else None
@@ -600,7 +1056,8 @@ async def save_starting_point(
             "user_id": user_id,
             "user_type": payload.userType,
             "ss_door": _clean_text(payload.ssDoor),
-            "ss_class": _clean_text(payload.ssClass),
+            # JS is a user type, not an SS class: ss_class is always NULL for it.
+            "ss_class": None if _is_js(payload.userType) else _clean_text(payload.ssClass),
             "stream": _clean_text(payload.stream),
             "explore_intent": _clean_list(payload.exploreIntent),
             # Score bands are not school-specific admission requirements. Keep
@@ -617,7 +1074,10 @@ async def save_starting_point(
             "work_regions": _clean_list(payload.regions),
             "work_types": _clean_list(payload.workTypes),
             "notification_prefs": payload.notifications or {},
-            "raw_profile": payload.model_dump(),
+            "raw_profile": {
+                **payload.model_dump(exclude={*professional_stack.FIELDS, "subjectsReviewed"}),
+                **({"ssClass": None} if _is_js(payload.userType) else {}),
+            },
             # Starting-point setup is onboarding. Programme/university
             # resolution continues in Discovery and must not keep the account
             # behind the auth/onboarding route guard.
@@ -626,11 +1086,22 @@ async def save_starting_point(
         }
         existing = (
             svc.table("student_starting_points")
-            .select("id")
+            .select("id, user_type, raw_profile")
             .eq("user_id", user_id)
             .limit(1)
             .execute()
         )
+        if payload.userType == professional_stack.USER_TYPE:
+            # Any other type simply drops them: switching type clears the stack.
+            kept = professional_stack.stored_fields(existing.data[0]) if existing.data else {}
+            profile_payload["raw_profile"].update({**kept, **professional})
+        if existing.data and _is_js(payload.userType) and not (
+            {"secondarySchoolId", "secondarySchoolName"} & payload.model_fields_set
+        ):
+            # The school is optional for JS: a form that never showed it keeps it.
+            old_raw = existing.data[0].get("raw_profile") or {}
+            for field in ("secondarySchoolId", "secondarySchoolName"):
+                profile_payload["raw_profile"][field] = old_raw.get(field)
         if existing.data:
             starting_id = existing.data[0]["id"]
             res = (
@@ -639,9 +1110,6 @@ async def save_starting_point(
                 .eq("id", starting_id)
                 .execute()
             )
-            svc.table("student_subject_choices").delete().eq(
-                "starting_point_id", starting_id
-            ).execute()
         else:
             starting_id = str(uuid.uuid4())
             res = (
@@ -650,34 +1118,7 @@ async def save_starting_point(
                 .execute()
             )
 
-        catalog = _resolve_subject_catalog(payload.jambSubjects + payload.olevelSubjects)
-        subject_rows = []
-        for idx, subject in enumerate(_clean_list(payload.jambSubjects)):
-            canonical = _canonical_subject_name(subject)
-            match = catalog.get(_normalise_subject(canonical))
-            subject_rows.append({
-                "starting_point_id": starting_id,
-                "user_id": user_id,
-                "subject_id": match.get("id") if match else None,
-                "subject_name_snapshot": canonical,
-                "choice_type": "utme",
-                "rank": idx + 1,
-                "self_reported": True,
-            })
-        for idx, subject in enumerate(_clean_list(payload.olevelSubjects)):
-            canonical = _canonical_subject_name(subject)
-            match = catalog.get(_normalise_subject(canonical))
-            subject_rows.append({
-                "starting_point_id": starting_id,
-                "user_id": user_id,
-                "subject_id": match.get("id") if match else None,
-                "subject_name_snapshot": canonical,
-                "choice_type": "olevel",
-                "rank": idx + 1,
-                "self_reported": True,
-            })
-        if subject_rows:
-            svc.table("student_subject_choices").insert(subject_rows).execute()
+        subject_rows = _save_subjects(svc, user_id, starting_id, payload, existed=bool(existing.data))
 
         _upsert_secondary_school_affiliation(svc, user_id, payload)
         admission_complete = _admission_resolution_complete(payload)
@@ -685,169 +1126,61 @@ async def save_starting_point(
             _record_admission_pathway_choice(svc, user_id, starting_id, payload)
         _users().update({"onboarding_completed": True}).eq("id", user_id).execute()
         row = (res.data or [{}])[0]
-        return ResponseModel(data=_real(_profile_out(row, subject_rows)))
+        return ResponseModel(data=_starting_point(_profile_out(row, subject_rows)))
     except Exception as exc:  # noqa: BLE001
-        log.error("student starting-point save failed", error=str(exc))
+        # Type and code only: a database error can quote the row, which may hold
+        # a professional's own words.
+        log.error(
+            "student starting-point save failed",
+            error=type(exc).__name__,
+            code=str(getattr(exc, "code", None) or ""),
+        )
         return ResponseModel(success=False, message="Could not save starting point.", data=None)
 
 
+def clear_professional_stack(user_id: str) -> None:
+    """Remove the stack and goal when the account becomes an educator's.
+
+    Raises ``NotRemovedError`` only when there is something that could not be
+    removed. If the row cannot be read there may be nothing to remove (most
+    educators never had one), so that is logged and does not block them.
+    """
+    try:
+        professional_stack.erase(lambda: _svc().table("student_starting_points"), user_id)
+    except professional_stack.NotRemovedError:
+        raise
+    except Exception as exc:  # noqa: BLE001
+        log.error("Professional stack could not be checked for an educator account", error=type(exc).__name__)
+
+
+def purge_professional_stack(user_id: str) -> None:
+    """Best-effort removal at account deletion; never fails the deletion."""
+    try:
+        professional_stack.erase(lambda: _svc().table("student_starting_points"), user_id)
+    except Exception as exc:  # noqa: BLE001
+        log.warning("Professional stack purge skipped during deletion", error=type(exc).__name__)
+
+
 def _path_snapshot(path: dict[str, Any]) -> dict[str, Any]:
-    """Keep report context plus the safe account-scoped resume checkpoint.
-
-    The guided selector writes its current stage beside the selected path so a
-    student can leave and return without losing their place. Only the small
-    checkpoint vocabulary is retained; arbitrary client payloads are dropped.
-    """
-    allowed_single = {
-        "academicContext", "subjects", "programme", "university", "requirements", "universityRequirements",
-        "discoveryDoor", "notes", "learningPlanSnapshot",
-    }
-    allowed_lists = {"domains", "subgroups", "roles", "learningFocus"}
-    out: dict[str, Any] = {}
-    for key in allowed_single:
-        value = path.get(key)
-        if value is not None:
-            out[key] = value
-    for key in allowed_lists:
-        value = path.get(key)
-        if isinstance(value, list):
-            out[key] = [item for item in value if isinstance(item, dict)]
-    history = path.get("learningPlanSnapshots")
-    if isinstance(history, list):
-        # Keep a bounded, newest-first history in the account-owned JSON path;
-        # ordinary saves preserve existing IDs, while drafts live separately
-        # in learningPlanSnapshot and do not create history.
-        valid = [
-            item for item in history[-100:]
-            if isinstance(item, dict)
-            and isinstance(item.get("snapshotId"), str)
-            and item.get("snapshotId", "").strip()
-            and isinstance(item.get("stacks"), list)
-        ]
-        seen: set[str] = set()
-        normalized: list[dict[str, Any]] = []
-        for item in reversed(valid):
-            snapshot_id = item["snapshotId"].strip()
-            if snapshot_id in seen:
-                continue
-            seen.add(snapshot_id)
-            normalized.append(item)
-        out["learningPlanSnapshots"] = list(reversed(normalized))[-20:]
-    deleted_ids = path.get("deletedLearningPlanSnapshotIds")
-    if isinstance(deleted_ids, list):
-        out["deletedLearningPlanSnapshotIds"] = list(dict.fromkeys(
-            value.strip() for value in deleted_ids
-            if isinstance(value, str) and value.strip()
-        ))[-500:]
-        deleted = set(out["deletedLearningPlanSnapshotIds"])
-        if isinstance(out.get("learningPlanSnapshots"), list):
-            out["learningPlanSnapshots"] = [
-                item for item in out["learningPlanSnapshots"]
-                if item.get("snapshotId") not in deleted
-            ]
-        current_snapshot = out.get("learningPlanSnapshot")
-        if isinstance(current_snapshot, dict) and current_snapshot.get("snapshotId") in deleted:
-            out.pop("learningPlanSnapshot", None)
-    removed_ids = path.get("learningPlanRemovedIds")
-    if isinstance(removed_ids, list):
-        out["learningPlanRemovedIds"] = [str(item) for item in removed_ids if isinstance(item, str) and item.strip()]
-    removed_by_route = path.get("learningPlanRemovedIdsByRoute")
-    if isinstance(removed_by_route, dict):
-        out["learningPlanRemovedIdsByRoute"] = {
-            str(route_key): [str(item) for item in values if isinstance(item, str) and item.strip()]
-            for route_key, values in removed_by_route.items()
-            if isinstance(route_key, str) and route_key.strip() and isinstance(values, list)
-        }
-    order_by_route = path.get("learningPlanOrderByRoute")
-    if isinstance(order_by_route, dict):
-        out["learningPlanOrderByRoute"] = {
-            str(route_key): [str(item) for item in values if isinstance(item, str) and item.strip()]
-            for route_key, values in order_by_route.items()
-            if isinstance(route_key, str) and route_key.strip() and isinstance(values, list)
-        }
-    resume = path.get("resume")
-    if isinstance(resume, dict):
-        checkpoint = {
-            key: resume[key]
-            for key in ("stage", "status", "mode")
-            if isinstance(resume.get(key), str) and resume[key].strip()
-        }
-        if checkpoint:
-            out["resume"] = checkpoint
-    return out
-
-
-def _merge_guidance_snapshot_history(existing_path: dict[str, Any], incoming_path: dict[str, Any]) -> dict[str, Any]:
-    """Preserve completed snapshots across ordinary client path saves.
-
-    Existing snapshot IDs win over client-supplied copies, so a client cannot
-    rewrite or silently delete a completed report through the general path
-    upsert. Explicit archive-management actions need their own owner-scoped API.
-    """
-    existing = _path_snapshot(existing_path)
-    incoming = _path_snapshot(incoming_path)
-    tombstones = list(dict.fromkeys([
-        *(existing.get("deletedLearningPlanSnapshotIds") or []),
-        *(incoming.get("deletedLearningPlanSnapshotIds") or []),
-    ]))[-500:]
-    incoming["deletedLearningPlanSnapshotIds"] = tombstones
-    deleted = set(tombstones)
-    merged: list[dict[str, Any]] = []
-    seen: set[str] = set()
-    for source in (existing.get("learningPlanSnapshots", []), incoming.get("learningPlanSnapshots", [])):
-        for snapshot in source:
-            snapshot_id = str(snapshot.get("snapshotId") or "").strip()
-            if snapshot_id and snapshot_id not in seen and snapshot_id not in deleted:
-                seen.add(snapshot_id)
-                merged.append(snapshot)
-    if merged:
-        incoming["learningPlanSnapshots"] = merged[-20:]
-    elif "learningPlanSnapshots" in existing:
-        incoming["learningPlanSnapshots"] = existing["learningPlanSnapshots"]
-    return incoming
-
-
-def _delete_learning_plan_snapshot(path: dict[str, Any], snapshot_id: str) -> dict[str, Any]:
-    normalized = _path_snapshot(path)
-    history = normalized.get("learningPlanSnapshots", [])
-    if not any(item.get("snapshotId") == snapshot_id for item in history):
-        raise HTTPException(status_code=404, detail="That saved learning plan was not found.")
-    normalized["learningPlanSnapshots"] = [
-        item for item in history if item.get("snapshotId") != snapshot_id
-    ]
-    current = normalized.get("learningPlanSnapshot")
-    if isinstance(current, dict) and current.get("snapshotId") == snapshot_id:
-        if normalized["learningPlanSnapshots"]:
-            normalized["learningPlanSnapshot"] = normalized["learningPlanSnapshots"][-1]
-        else:
-            normalized.pop("learningPlanSnapshot", None)
-    tombstones = list(normalized.get("deletedLearningPlanSnapshotIds") or [])
-    normalized["deletedLearningPlanSnapshotIds"] = list(dict.fromkeys([*tombstones, snapshot_id]))[-500:]
-    return normalized
+    """Keep report context plus the safe account-scoped resume checkpoint."""
+    return guidance_path.clean_path(path)
 
 
 def _path_with_selected_learning_snapshot(path: dict[str, Any], snapshot_id: str) -> dict[str, Any]:
-    """Select only a completed snapshot from the path already scoped to its owner."""
+    """One saved route of this owner's path as a path of its own, for a report of it alone.
+
+    The current route has an entry of its own only when the student saved it as a
+    version, so it is looked up too: after an older app changed the programme
+    around it, its id is the only way to print it as itself.
+    """
     history = path.get("learningPlanSnapshots")
     selected = next((
-        item for item in history
+        item for item in [*(history if isinstance(history, list) else []), path.get("learningPlanSnapshot")]
         if isinstance(item, dict) and item.get("snapshotId") == snapshot_id
-    ), None) if isinstance(history, list) else None
+    ), None)
     if selected is None:
         raise HTTPException(status_code=404, detail="That saved report was not found.")
-    result = dict(path)
-    result["learningPlanSnapshot"] = selected
-    context = selected.get("reportPathContext")
-    if isinstance(context, dict):
-        for key in (
-            "academicContext", "subjects", "programme", "programmes", "university",
-            "requirements", "universityRequirements", "subjectMatch", "domains", "subgroups", "roles", "notes",
-            "learningFocus", "learningPlanRemovedIds", "learningPlanRemovedIdsByRoute",
-            "learningPlanOrderByRoute",
-        ):
-            if key in context:
-                result[key] = context[key]
-    return result
+    return {**path, **guidance_path.own_context(selected, path), "learningPlanSnapshot": selected}
 
 
 @router.get("/guidance-path", response_model=ResponseModel)
@@ -865,7 +1198,7 @@ async def get_guidance_path(current_user: dict = Depends(Auth.get_current_user))
             "id": row.get("id"),
             "studentId": row.get("student_id"),
             "source": row.get("source"),
-            "path": row.get("path") or {},
+            "path": guidance_path.path_for_client(row.get("path")),
             "updatedAt": row.get("updated_at"),
         }))
     except Exception as exc:  # noqa: BLE001
@@ -880,34 +1213,32 @@ async def save_guidance_path(
 ):
     """Persist the selected branches used by the Student's eventual report."""
     source = payload.source if payload.source in {"self", "onboarding", "explore"} else "explore"
-    snapshot = _path_snapshot(payload.path)
-    if not snapshot:
+    if not _path_snapshot(payload.path):
         return ResponseModel(success=False, message="Choose a guidance path before saving.", data=None)
+    continues = guidance_path.read_continues(payload.continuesSnapshotIds)
+    expected = guidance_path.read_expected(payload.expectedUpdatedAt)
     try:
-        existing_rows = (_svc().table("guidance_report_paths").select("path")
-                         .eq("student_id", current_user["id"]).limit(1).execute().data or [])
-        existing_path = existing_rows[0].get("path") if existing_rows and isinstance(existing_rows[0], dict) else {}
-        if isinstance(existing_path, dict):
-            snapshot = _merge_guidance_snapshot_history(existing_path, snapshot)
-        now = _now()
-        res = _svc().table("guidance_report_paths").upsert({
-            "student_id": current_user["id"],
-            "created_by": current_user["id"],
-            "source": source,
-            "path": snapshot,
-            "updated_at": now,
-        }, on_conflict="student_id").execute()
-        row = (res.data or [{}])[0]
-        return ResponseModel(data=_real({
-            "id": row.get("id"),
-            "studentId": current_user["id"],
-            "source": source,
-            "path": snapshot,
-            "updatedAt": now,
-        }))
+        row = guidance_path.write_path(
+            _svc(), current_user["id"], current_user["id"],
+            lambda stored: guidance_path.merge_paths(stored, payload.path, continues=continues),
+            source=source, expected=expected,
+        )
+        return ResponseModel(data=_real(_saved_path_out(current_user["id"], row)))
+    except HTTPException:
+        raise
     except Exception as exc:  # noqa: BLE001
         log.error("student guidance path save failed", error=str(exc))
         return ResponseModel(success=False, message="Could not save this guidance path yet.", data=None)
+
+
+def _saved_path_out(student_id: str, row: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "id": row.get("id"),
+        "studentId": student_id,
+        "source": row["source"],
+        "path": guidance_path.path_for_client(row["path"]),
+        "updatedAt": row["updated_at"],
+    }
 
 
 @router.delete("/guidance-path/snapshots/{snapshot_id}", response_model=ResponseModel)
@@ -915,26 +1246,13 @@ async def delete_guidance_snapshot(
     snapshot_id: str,
     current_user: dict = Depends(Auth.get_current_user),
 ):
-    """Delete one completed snapshot from the authenticated student's archive."""
+    """Delete one saved version, or the current route, of the authenticated student."""
     try:
-        rows = (_svc().table("guidance_report_paths").select("path, source")
-                .eq("student_id", current_user["id"]).limit(1).execute().data or [])
-        if not rows or not isinstance(rows[0].get("path"), dict):
-            raise HTTPException(status_code=404, detail="That saved learning plan was not found.")
-        path = _delete_learning_plan_snapshot(rows[0]["path"], snapshot_id)
-        now = _now()
-        saved = _svc().table("guidance_report_paths").upsert({
-            "student_id": current_user["id"],
-            "created_by": current_user["id"],
-            "source": rows[0].get("source") or "explore",
-            "path": path,
-            "updated_at": now,
-        }, on_conflict="student_id").execute()
-        row = (saved.data or [{}])[0]
-        return ResponseModel(data=_real({
-            "id": row.get("id"), "studentId": current_user["id"],
-            "source": rows[0].get("source") or "explore", "path": path, "updatedAt": now,
-        }))
+        row = guidance_path.write_path(
+            _svc(), current_user["id"], current_user["id"],
+            lambda stored: guidance_path.delete_version(stored, snapshot_id),
+        )
+        return ResponseModel(data=_real(_saved_path_out(current_user["id"], row)))
     except HTTPException:
         raise
     except Exception as exc:  # noqa: BLE001
@@ -944,7 +1262,7 @@ async def delete_guidance_snapshot(
 
 def _current_guidance_report_context(current_user: dict, snapshot_id: Optional[str] = None) -> ReportContext:
     user_row = (_users().select(
-        "id, username, student_class, stream, provisioning_school_id"
+        "id, username, student_class, stream, provisioning_school_id, settings"
     ).eq("id", current_user["id"]).limit(1).execute().data or [None])[0]
     user = user_row or current_user
     path_row = (_svc().table("guidance_report_paths").select("path, source, updated_at")
@@ -973,7 +1291,8 @@ def _current_guidance_report_context(current_user: dict, snapshot_id: Optional[s
             status_code=409,
             detail="Attach a named institution to your student profile before printing your D078 report.",
         )
-    if not d078_route and not university.get("name"):
+    # A university that is only in the set-up is named as such in the report.
+    if not d078_route and not (university.get("name") or (full_path.get("setUpUniversity") or {}).get("name")):
         raise HTTPException(
             status_code=409,
             detail="Choose a programme and university before printing your report.",
@@ -987,9 +1306,11 @@ def _current_guidance_report_context(current_user: dict, snapshot_id: Optional[s
             detail="Add a student name or username before printing your report.",
         )
     academic = full_path.get("academicContext") or {}
+    # Sign-up stores the person's own name here until they pick a username.
+    own_name = " ".join(str(current_user.get(key) or "").strip() for key in ("first_name", "middle_name", "last_name"))
     return ReportContext(
         student_name=student_name,
-        student_identity_label="Username",
+        student_identity_label=None if student_name.split() == own_name.split() else "Username",
         student_class=academic.get("class"),
         stream=academic.get("stream"),
         school_name=academic.get("schoolName"),
@@ -997,6 +1318,32 @@ def _current_guidance_report_context(current_user: dict, snapshot_id: Optional[s
         full_path=full_path,
         generated_on=_now()[:10],
     )
+
+
+@router.get("/report-status", response_model=ResponseModel)
+async def get_my_guidance_report_status(
+    snapshot_id: Optional[str] = Query(None, min_length=1, max_length=180),
+    current_user: dict = Depends(Auth.get_current_user),
+):
+    """Whether the Student's report can be printed, by the rule the report itself uses."""
+    try:
+        _require_career_report_exports_enabled()
+        ctx = _current_guidance_report_context(current_user, snapshot_id)
+    except HTTPException as exc:
+        return ResponseModel(data=_real({"ready": False, "reason": exc.detail}))
+    except Exception as exc:  # noqa: BLE001
+        log.error("student guidance report status failed", error=str(exc))
+        return ResponseModel(data=_coming_soon("Your report is temporarily unavailable."))
+    path = ctx.full_path or {}
+    institution = path.get("attachedInstitution") or {}
+    university = path.get("university") or {}
+    return ResponseModel(data=_real({
+        "ready": True,
+        "reason": None,
+        "programmeName": ctx.programme_name,
+        "institutionName": institution.get("name") or university.get("name"),
+        "institutionTypeLabel": institution.get("institutionTypeLabel") or "University",
+    }))
 
 
 @router.get("/report.html")
@@ -1113,7 +1460,7 @@ async def search_jamb_programmes(q: Optional[str] = Query(None), limit: int = Qu
     try:
         svc = _svc()
         cache_key = (q or "").strip().lower()
-        cache_key = f"student:jamb-programmes:v2:{cache_key}:{min(limit, 80)}"
+        cache_key = f"student:jamb-programmes:v3:{cache_key}:{min(limit, 80)}"
         cached = get_json(cache_key)
         if isinstance(cached, list):
             # Cached rows are already frontend-shaped, so apply the same
@@ -1169,14 +1516,14 @@ async def search_jamb_programmes(q: Optional[str] = Query(None), limit: int = Qu
                 offering_rows.extend(
                     (
                         svc.table("v_school_jamb_programmes")
-                        .select("school_id, jamb_programme_id, school_name, jamb_name")
+                        .select("school_id, jamb_programme_id, school_name, institution_type, jamb_name")
                         .in_("jamb_programme_id", jamb_ids[start : start + 5])
                         .limit(2000)
                         .execute()
                     ).data
                     or []
                 )
-            offering_rows = _filter_user_facing_school_rows(offering_rows, svc)
+            offering_rows = _listed_offerings(offering_rows, svc)
             schools_by_jamb: dict[str, list[str]] = {}
             offerings_by_jamb: dict[str, list[dict[str, str]]] = {}
             for row in offering_rows:
@@ -1279,6 +1626,74 @@ def _resolve_canonical_programme_id_for_jamb(svc: Any, jamb_programme_id: str) -
     return next(iter(exact_candidates)) if len(exact_candidates) == 1 else None
 
 
+def _jamb_requirements_out(svc: Any, jamb_programme_id: str, *, strict: bool = False) -> dict:
+    """The national requirement record of one JAMB programme, with its status
+    and source rows. Raises when the record itself cannot be read, and with
+    ``strict`` also when its sources cannot (they can lower the status)."""
+    req = (
+        svc.table("programme_subject_requirements")
+        .select("utme_subjects, olevel_requirement, parse_status, parsed_at")
+        .eq("jamb_programme_id", jamb_programme_id)
+        .limit(1)
+        .execute()
+    )
+    if req.data:
+        r = req.data[0]
+        source_rows = []
+        try:
+            source_rows = (
+                svc.table("jamb_programme_requirement_sources")
+                .select(
+                    "layer, source_file, pdf_page, table_row, source_status, "
+                    "resolution, requirement_text, course_cell, waiver_cell, "
+                    "inherited_from, continuation_sources"
+                )
+                .eq("jamb_programme_id", jamb_programme_id)
+                .order("layer")
+                .order("pdf_page")
+                .order("table_row")
+                .execute()
+            ).data or []
+            source_rows = [
+                row for row in source_rows
+                if row.get("layer") != "direct_entry"
+            ]
+        except Exception as source_exc:  # noqa: BLE001
+            if strict:
+                raise
+            log.debug("jamb requirement source evidence unavailable", error=str(source_exc))
+        source_statuses = {str(row.get("source_status") or "").lower() for row in source_rows}
+        requirement_status = _requirement_status(
+            r.get("parse_status"),
+            r.get("utme_subjects"),
+            r.get("olevel_requirement"),
+        )
+        if {"source_blank", "source_row_not_found"} & source_statuses:
+            requirement_status = "source_missing"
+        elif "inherited_shared" in source_statuses and requirement_status == "complete":
+            requirement_status = "review_only"
+        return {
+            "utmeSubjects": r.get("utme_subjects"),
+            "olevelRequirement": r.get("olevel_requirement"),
+            "parseStatus": r.get("parse_status"),
+            "variesByInstitution": r.get("parse_status") == "needs_review",
+            "requirementStatus": requirement_status,
+            "parsedAt": r.get("parsed_at"),
+            "sourceEvidence": _source_evidence_out(source_rows, {
+                "utme": r.get("utme_subjects"), "olevel": r.get("olevel_requirement"),
+            }),
+        }
+    return {
+        "utmeSubjects": None,
+        "olevelRequirement": None,
+        "parseStatus": None,
+        "variesByInstitution": False,
+        "requirementStatus": "source_missing",
+        "parsedAt": None,
+        "sourceEvidence": [],
+    }
+
+
 @router.get("/jamb-programmes/{jamb_programme_id}", response_model=ResponseModel)
 def get_jamb_programme(jamb_programme_id: str):
     try:
@@ -1374,64 +1789,7 @@ def get_jamb_programme(jamb_programme_id: str):
         # requirement is institution-variant prose (parse_status = needs_review)
         # surface it as "requirements vary by institution" info, not a gap.
         try:
-            req = (
-                svc.table("programme_subject_requirements")
-                .select("utme_subjects, olevel_requirement, parse_status, parsed_at")
-                .eq("jamb_programme_id", jamb_programme_id)
-                .limit(1)
-                .execute()
-            )
-            if req.data:
-                r = req.data[0]
-                source_rows = []
-                try:
-                    source_rows = (
-                        svc.table("jamb_programme_requirement_sources")
-                        .select(
-                            "layer, source_file, pdf_page, table_row, source_status, "
-                            "resolution, requirement_text, course_cell, waiver_cell, source_label"
-                        )
-                        .eq("jamb_programme_id", jamb_programme_id)
-                        .order("layer")
-                        .order("pdf_page")
-                        .order("table_row")
-                        .execute()
-                    ).data or []
-                    source_rows = [
-                        row for row in source_rows
-                        if row.get("layer") != "direct_entry"
-                    ]
-                except Exception as source_exc:  # noqa: BLE001
-                    log.debug("jamb requirement source evidence unavailable", error=str(source_exc))
-                source_statuses = {str(row.get("source_status") or "").lower() for row in source_rows}
-                requirement_status = _requirement_status(
-                    r.get("parse_status"),
-                    r.get("utme_subjects"),
-                    r.get("olevel_requirement"),
-                )
-                if {"source_blank", "source_row_not_found"} & source_statuses:
-                    requirement_status = "source_missing"
-                elif "inherited_shared" in source_statuses and requirement_status == "complete":
-                    requirement_status = "review_only"
-                out["requirements"] = {
-                    "utmeSubjects": r.get("utme_subjects"),
-                    "olevelRequirement": r.get("olevel_requirement"),
-                    "parseStatus": r.get("parse_status"),
-                    "variesByInstitution": r.get("parse_status") == "needs_review",
-                    "requirementStatus": requirement_status,
-                    "parsedAt": r.get("parsed_at"),
-                    "sourceEvidence": _source_evidence_out(source_rows),
-                }
-            else:
-                out["requirements"] = {
-                    "utmeSubjects": None,
-                    "olevelRequirement": None,
-                    "parseStatus": None,
-                    "variesByInstitution": False,
-                    "requirementStatus": "source_missing",
-                    "parsedAt": None,
-                    "sourceEvidence": [],
-                }
+            out["requirements"] = _jamb_requirements_out(svc, jamb_programme_id)
         except Exception as exc:  # noqa: BLE001
             log.warning("jamb requirements lookup skipped", error=str(exc))
         return ResponseModel(data=_real(out))
@@ -1905,6 +2263,12 @@ async def register_school(
             message="Enter a valid institution name and type.",
             data=None,
         )
+    message = unlisted_message(typed_row(name, institution_type))
+    if message:
+        raise HTTPException(status_code=409, detail=message)
+    # A listed university typed in full is that school, not a new one.
+    listed = school_named(name) if institution_type == "university" else None
+    name = listed or name
     try:
         svc = _svc()
         existing = (
@@ -1930,7 +2294,7 @@ async def register_school(
                 .execute()
             ).data[0]
             created = True
-        elif address and not _clean_text(row.get("address")):
+        elif address and not listed and not _clean_text(row.get("address")):
             svc.table("schools").update({"address": address}).eq("id", row.get("id")).execute()
             row["address"] = address
             clear_prefix("admission:")
@@ -1938,7 +2302,7 @@ async def register_school(
         return ResponseModel(
             data=_real({
                 "id": row.get("id"),
-                "name": row.get("name") or name,
+                "name": full_name(row) or name,
                 "institutionType": row.get("institution_type") or institution_type,
                 "address": row.get("address"),
                 "created": created,
@@ -1958,7 +2322,7 @@ async def register_school(
 async def get_school_faculties(school_id: str):
     """Return faculty names present in the university's JAMB offerings."""
     try:
-        cache_key = f"student:school-faculties:{school_id}"
+        cache_key = f"student:school-faculties:v2:{school_id}"
         cached = get_json(cache_key)
         if isinstance(cached, list):
             return ResponseModel(data=_real(cached))
@@ -1966,7 +2330,7 @@ async def get_school_faculties(school_id: str):
         school_rows = (
             svc.table("school_programmes")
             .select("jamb_programme_id")
-            .eq("school_id", school_id)
+            .in_("school_id", _same_university(svc).row_ids(school_id))
             .limit(1000)
             .execute()
         ).data or []
@@ -2009,7 +2373,7 @@ async def get_school_programmes(
     try:
         query_text = (q or "").strip().lower()
         faculty_text = (faculty or "").strip()
-        cache_key = f"student:school-programmes:{school_id}:{faculty_text.lower()}:{query_text}"
+        cache_key = f"student:school-programmes:v3:{school_id}:{faculty_text.lower()}:{query_text}"
         cached = get_json(cache_key)
         if isinstance(cached, list):
             return ResponseModel(data=_real(cached))
@@ -2037,7 +2401,7 @@ async def get_school_programmes(
         query = (
             svc.table("v_school_jamb_programmes")
             .select("*")
-            .eq("school_id", school_id)
+            .in_("school_id", _same_university(svc).row_ids(school_id))
         )
         if q and q.strip():
             query = query.ilike("jamb_name", f"%{q.strip()}%")
@@ -2048,7 +2412,7 @@ async def get_school_programmes(
         # small arbitrary cap; the q/faculty filters remain available for large
         # catalogues.
         res = query.order("jamb_name").limit(2000).execute()
-        rows = _filter_user_facing_school_rows(res.data or [], svc)
+        rows = _listed_offerings(res.data or [], svc, own_id=school_id)
         if not rows:
             return ResponseModel(
                 data=_real([], "No course list recorded for this institution yet.")
@@ -2118,7 +2482,7 @@ def get_jamb_programme_schools(jamb_programme_id: str, year: Optional[int] = Que
             .limit(2000)
             .execute()
         )
-        offering_rows = _filter_user_facing_school_rows(offerings.data or [], svc)
+        offering_rows = _listed_offerings(offerings.data or [], svc)
         offering_items = [
             {
                 "schoolId": r.get("school_id"),
@@ -2141,6 +2505,61 @@ def get_jamb_programme_schools(jamb_programme_id: str, year: Optional[int] = Que
     except Exception as exc:  # noqa: BLE001
         log.error("student jamb university offerings failed", error=str(exc))
         return ResponseModel(data=_coming_soon("The university list for this programme is temporarily unavailable."))
+
+
+def _all_rows(build_query: Any) -> list[dict]:
+    """Read every page of a query.
+
+    One request returns at most 1,000 rows. A missing page would hide a
+    university's held note or part of its rule, so an error reaches the caller.
+    """
+    rows: list[dict] = []
+    while True:
+        page = build_query().order("id").range(len(rows), len(rows) + 999).execute().data or []
+        rows.extend(page)
+        if len(page) < 1000:
+            return rows
+
+
+def _rows_for_ids(svc: Any, table: str, columns: str, column: str, values: list[Any]) -> list[dict]:
+    """Every row for a list of ids, a few ids at a time to keep the address short."""
+    ids = sorted({str(value) for value in values if value})
+    return [
+        row for start in range(0, len(ids), 100)
+        for row in _all_rows(lambda start=start: svc.table(table).select(columns).in_(column, ids[start : start + 100]))
+    ]
+
+
+def _note_is_held(note: dict) -> bool:
+    """True for a UTME or O-level note that waits for a person to confirm it."""
+    return note.get("exam_type") != "direct_entry" and (note.get("parse_status") or "needs_review") == "needs_review"
+
+
+def _settled_school_options(svc: Any, options: list[dict], same: SchoolRows) -> list[dict]:
+    """Keep the rules of offerings where every note was read.
+
+    The notes of every row of a university count (``same``).
+
+    The exam label of a held note is not certain, so one held note stops the
+    university's own rules for both exams, as it does in the offering's status.
+    """
+    notes = _rows_for_ids(
+        svc, "school_programme_requirement_exceptions",
+        "id, school_id, jamb_programme_id, exam_type, parse_status",
+        "school_id", [
+            row_id for option in options if option.get("school_id") for row_id in same.row_ids(option["school_id"])
+        ],
+    )
+    parsed = {str(note.get("id")) for note in notes if note.get("parse_status") == "parsed"}
+    held = {
+        (same.main_id(note.get("school_id")), str(note.get("jamb_programme_id")))
+        for note in notes if _note_is_held(note)
+    }
+    return [
+        option for option in options
+        if str(option.get("exception_id")) in parsed
+        and (same.main_id(option.get("school_id")), str(option.get("jamb_programme_id"))) not in held
+    ]
 
 
 def _evaluate_school_subject_option(
@@ -2175,7 +2594,7 @@ def _evaluate_school_subject_option(
         name = catalog.get("name") or ""
         norm = _normalise_subject(name)
         code = str(catalog.get("code") or "").strip().upper()
-        if code in pass_codes:
+        if code in pass_codes and row.get("requirement_role") == "required":
             pass_required.append({"name": name, "norm": norm})
             continue
         if row.get("requirement_role") == "required":
@@ -2218,7 +2637,11 @@ def _evaluate_school_subject_option(
 
     minimum_required = int(option.get("min_required") or 0)
     exam_type = str(option.get("exam_type") or "")
-    pass_norms = {row["norm"] for row in pass_required if row["norm"]}
+    # A pass-only subject is not one of the credits, unless the rule also lists
+    # it among the subjects a credit can come from.
+    creditable = {row["norm"] for names in grouped.values() for row in names}
+    pass_norms = {row["norm"] for row in pass_required if row["norm"]} - creditable
+    pass_names = " and ".join(row["name"] for row in pass_required)
     credit_subject_count = len(selected_norm - pass_norms)
     minimum_gap = max(0, minimum_required - credit_subject_count) if exam_type == "olevel" else 0
     if minimum_gap:
@@ -2232,7 +2655,7 @@ def _evaluate_school_subject_option(
         "missingSubjects": list(dict.fromkeys(missing)),
         "gradeVerificationRequired": bool(pass_required and all(row["norm"] in selected_norm for row in pass_required)),
         "verificationNotes": (
-            ["The university requires a pass in Mathematics. This matcher checks selected subjects, not grades, so confirm the grade with the university."]
+            [f"The university asks for at least a pass in {pass_names}. This matcher checks selected subjects, not grades, so confirm the grade with the university."]
             if pass_required and all(row["norm"] in selected_norm for row in pass_required)
             else []
         ),
@@ -2255,6 +2678,58 @@ def _evaluate_school_subject_option(
     return result
 
 
+def _local_rule_status(
+    options: list[dict],
+    items_by_option: dict[str, list[dict]],
+    selected_by_exam: dict[str, set[str] | None],
+) -> str:
+    """Combine the rules of one university offering into one honest answer.
+
+    Every exam layer has to agree before the offering reads as met, and a
+    condition without subjects can only be confirmed by the university.
+    """
+    outcomes: dict[str, list[tuple[bool, bool]]] = {}
+    needs_confirmation = False
+    for option in options:
+        exam_type = str(option.get("exam_type") or "")
+        selected = selected_by_exam.get(exam_type)
+        if not selected:
+            continue
+        item_rows = items_by_option.get(str(option.get("id")), [])
+        if not item_rows:
+            needs_confirmation = True
+            continue
+        result = _evaluate_school_subject_option(option, item_rows, selected)
+        if result.get("gradeVerificationRequired"):
+            # The subject is selected; only the university can check the pass.
+            needs_confirmation = True
+        outcomes.setdefault(exam_type, []).append(
+            (option.get("rule_scope") == "full", bool(result["passes"]))
+        )
+    condition_gap = False
+    full_rule_met = False
+    for layer in outcomes.values():
+        full = [passes for is_full, passes in layer if is_full]
+        if full and not any(full):
+            return "local_rule_gap"
+        full_rule_met = full_rule_met or bool(full)
+        if full and not all(full):
+            # Two recorded rules for one exam disagree about this selection.
+            needs_confirmation = True
+        if any(not passes for is_full, passes in layer if not is_full):
+            if full:
+                needs_confirmation = True
+            else:
+                condition_gap = True
+    if condition_gap:
+        return "local_condition_gap"
+    if needs_confirmation:
+        return "needs_confirmation"
+    if not outcomes:
+        return "structured"
+    return "eligible_local_rule" if full_rule_met else "local_condition_met"
+
+
 def _match_verified_school_subject_options(
     selected_norm: set[str],
     exam_type: str,
@@ -2266,24 +2741,29 @@ def _match_verified_school_subject_options(
 
     These rules supplement the national JAMB rule for discovery and are used
     directly when a university is already selected. Partial, conditional, or
-    still-reviewed exception rows never create an eligibility match.
+    still-reviewed exception rows never create an eligibility match, and neither
+    does any rule of an offering that also has a held note.
     """
     if exam_type not in {"utme", "olevel"}:
         return []
     svc = _svc()
     try:
-        query = (
-            svc.table("school_programme_subject_options")
-            .select(
-                "id, exception_id, school_id, jamb_programme_id, exam_type, rule_scope, "
-                "option_label, min_required, source_text, condition_text, pass_required_codes"
+        same = _same_university(svc)
+        school_rows = same.row_ids(school_id) if school_id else []
+
+        def full_rules() -> Any:
+            query = (
+                svc.table("school_programme_subject_options")
+                .select(
+                    "id, exception_id, school_id, jamb_programme_id, exam_type, rule_scope, "
+                    "option_label, min_required, source_text, condition_text, pass_required_codes"
+                )
+                .eq("exam_type", exam_type)
+                .eq("rule_scope", "full")
             )
-            .eq("exam_type", exam_type)
-            .eq("rule_scope", "full")
-        )
-        if school_id:
-            query = query.eq("school_id", school_id)
-        options = query.limit(5000).execute().data or []
+            return query.in_("school_id", school_rows) if school_id else query
+
+        options = _all_rows(full_rules)
         # Keep the predicate in Python as well as in the database query. This
         # protects tests and older adapters whose fluent query mock does not
         # apply every filter.
@@ -2291,57 +2771,43 @@ def _match_verified_school_subject_options(
             row for row in options
             if row.get("exam_type") == exam_type
             and row.get("rule_scope") == "full"
-            and (not school_id or str(row.get("school_id")) == str(school_id))
+            and (not school_id or str(row.get("school_id")) in school_rows)
         ]
-        if not options:
-            return []
-
-        exception_ids = [str(row.get("exception_id")) for row in options if row.get("exception_id")]
-        if not exception_ids:
-            return []
-        exceptions = (
-            svc.table("school_programme_requirement_exceptions")
-            .select("id, parse_status")
-            .in_("id", exception_ids)
-            .eq("parse_status", "parsed")
-            .limit(5000)
-            .execute()
-        ).data or []
-        exceptions = [row for row in exceptions if row.get("parse_status") == "parsed"]
-        parsed_exception_ids = {str(row.get("id")) for row in exceptions if row.get("id")}
-        options = [
-            row for row in options
-            if str(row.get("exception_id")) in parsed_exception_ids
-        ]
-        if not options:
-            return []
-
-        option_ids = [row.get("id") for row in options if row.get("id")]
-        item_rows = (
-            svc.table("school_programme_subject_option_items")
-            .select(
-                "option_id, requirement_role, group_key, min_from_group, distinct_group_key, "
-                "subject_catalog(name, code)"
+        if options and not school_id:
+            # A row that is not a school makes no match of its own.
+            schools = _rows_for_ids(
+                svc, "schools", "id, name, institution_type", "id", [row.get("school_id") for row in options],
             )
-            .in_("option_id", option_ids)
-            .limit(20000)
-            .execute()
-        ).data or []
+            not_schools = {str(row.get("id")) for row in schools if is_hidden(row)}
+            options = [row for row in options if str(row.get("school_id")) not in not_schools]
+        if not options:
+            return []
+
+        options = _settled_school_options(svc, options, same)
+        item_rows = _rows_for_ids(
+            svc, "school_programme_subject_option_items",
+            "option_id, requirement_role, group_key, min_from_group, distinct_group_key, "
+            "subject_catalog(name, code)",
+            "option_id", [row.get("id") for row in options],
+        )
         items_by_option: dict[str, list[dict]] = {}
         for row in item_rows:
             items_by_option.setdefault(str(row.get("option_id")), []).append(row)
 
         best_by_pair: dict[tuple[str, str], dict] = {}
         for option in options:
+            option_items = items_by_option.get(str(option.get("id")), [])
+            if not option_items:
+                continue
             result = _evaluate_school_subject_option(
                 option,
-                items_by_option.get(str(option.get("id")), []),
+                option_items,
                 selected_norm,
                 *([grades_by_norm] if grades_by_norm else []),
             )
             if not result.get("passes"):
                 continue
-            school_key = str(option.get("school_id") or "")
+            school_key = same.main_id(option["school_id"]) if option.get("school_id") else ""
             programme_key = str(option.get("jamb_programme_id") or "")
             if not school_key or not programme_key:
                 continue
@@ -2352,7 +2818,7 @@ def _match_verified_school_subject_options(
                 "matchedSubjects": result.get("matchedSubjects") or [],
                 "missingSubjects": [],
                 "minimumRequired": int(option.get("min_required") or 0),
-                "requirementText": option.get("source_text"),
+                "requirementText": _without_direct_entry(option.get("source_text")),
                 "matchBasis": "university_specific",
                 "universityMatchSchoolId": school_key,
                 "universityRequirementScope": option.get("rule_scope"),
@@ -2378,49 +2844,34 @@ def _verified_school_programme_rule_keys(school_id: str | None) -> dict[str, set
 
     A national match may be used as a discovery fallback, but it must not be
     presented as eligible for a selected university when that university has a
-    parsed full rule that the selected subjects do not satisfy.
+    parsed full rule that the selected subjects do not satisfy. An offering with
+    a held note keeps the national match, and its row asks to confirm.
     """
     if not school_id:
         return {}
     try:
+        same = _same_university(_svc())
+        school_rows = same.row_ids(school_id)
         options = (
             _svc()
             .table("school_programme_subject_options")
             .select("exception_id, school_id, jamb_programme_id, exam_type, rule_scope")
-            .eq("school_id", school_id)
+            .in_("school_id", school_rows)
             .eq("rule_scope", "full")
             .limit(5000)
             .execute()
         ).data or []
         options = [
             row for row in options
-            if str(row.get("school_id")) == str(school_id)
+            if str(row.get("school_id")) in school_rows
             and row.get("rule_scope") == "full"
             and row.get("exam_type") in {"utme", "olevel"}
             and row.get("jamb_programme_id")
             and row.get("exception_id")
         ]
-        if not options:
-            return {}
-        exception_ids = [str(row["exception_id"]) for row in options]
-        parsed = (
-            _svc()
-            .table("school_programme_requirement_exceptions")
-            .select("id, parse_status")
-            .in_("id", exception_ids)
-            .eq("parse_status", "parsed")
-            .limit(5000)
-            .execute()
-        ).data or []
-        parsed_ids = {
-            str(row.get("id"))
-            for row in parsed
-            if row.get("id") and row.get("parse_status") == "parsed"
-        }
         result: dict[str, set[str]] = {"utme": set(), "olevel": set()}
-        for row in options:
-            if str(row.get("exception_id")) in parsed_ids:
-                result[str(row["exam_type"])].add(str(row["jamb_programme_id"]))
+        for row in _settled_school_options(_svc(), options, same):
+            result[str(row["exam_type"])].add(str(row["jamb_programme_id"]))
         return result
     except Exception as exc:  # noqa: BLE001
         log.debug("verified selected-university rule coverage unavailable", error=str(exc))
@@ -2434,7 +2885,7 @@ def _school_offered_programme_ids(school_id: str | None) -> set[str] | None:
         rows = (
             _svc().table("v_school_jamb_programmes")
             .select("jamb_programme_id")
-            .eq("school_id", school_id)
+            .in_("school_id", _same_university(_svc()).row_ids(school_id))
             .eq("institution_type", "university")
             .limit(5000)
             .execute()
@@ -2458,19 +2909,29 @@ def _attach_school_details(
     National JAMB requirements identify the programme first. The
     ``school_programmes`` row is then used for the selected university's own
     note or exception; it does not rewrite the national rule or downstream
-    CCMAS/domain/role mapping.
+    CCMAS/domain/role mapping. A university with a second spelling gets the
+    notes and rules of all its rows, each as recorded; items carry its main id.
     """
     items = _filter_user_facing_school_rows(items, _svc())
     school_ids = list(dict.fromkeys(str(i.get("schoolId")) for i in items if i.get("schoolId")))
     if not school_ids:
         return items
     svc = _svc()
+    same = _same_university(svc)
+    row_ids = [row_id for school_id in school_ids for row_id in same.row_ids(school_id)]
+
+    def pair(row: dict) -> tuple[str, str]:
+        return same.main_id(row.get("school_id")), str(row.get("jamb_programme_id"))
+
+    def main_first(rows: list[dict]) -> list[dict]:
+        return sorted(rows, key=lambda row: str(row.get("school_id")) != same.main_id(row.get("school_id")))
+
     locations: dict[str, dict] = {}
     try:
         rows = (
             svc.table("schools")
             .select("*")
-            .in_("id", school_ids)
+            .in_("id", [same.main_id(school_id) for school_id in school_ids])
             .execute()
         ).data or []
         locations = {str(r.get("id")): r for r in rows}
@@ -2479,16 +2940,23 @@ def _attach_school_details(
 
     overrides: dict[tuple[str, str], dict] = {}
     try:
-        rows = (
-            svc.table("school_programmes")
-            .select("id, school_id, jamb_programme_id, utme_subjects, olevel_requirement, remarks")
-            .in_("school_id", school_ids)
-            .execute()
-        ).data or []
+        rows = _rows_for_ids(
+            svc, "school_programmes",
+            "id, school_id, jamb_programme_id, utme_subjects, olevel_requirement, remarks",
+            "school_id", row_ids,
+        )
+        by_pair: dict[tuple[str, str], list[dict]] = {}
+        for r in main_first(rows):
+            if r.get("school_id") and r.get("jamb_programme_id"):
+                by_pair.setdefault(pair(r), []).append(r)
         overrides = {
-            (str(r.get("school_id")), str(r.get("jamb_programme_id"))): r
-            for r in rows
-            if r.get("school_id") and r.get("jamb_programme_id")
+            key: members[0] if len(members) == 1 else {
+                "utme_subjects": _both_as_recorded([r.get("utme_subjects") for r in members]),
+                "olevel_requirement": _both_as_recorded([r.get("olevel_requirement") for r in members]),
+                # A remark is already several notes with this mark between them.
+                "remarks": " | ".join(dict.fromkeys(r["remarks"] for r in members if r.get("remarks"))) or None,
+            }
+            for key, members in by_pair.items()
         }
     except Exception as exc:  # noqa: BLE001
         log.debug("school-specific requirement enrichment unavailable", error=str(exc))
@@ -2496,29 +2964,23 @@ def _attach_school_details(
     local_options_by_pair: dict[tuple[str, str], list[dict]] = {}
     local_items_by_option: dict[str, list[dict]] = {}
     try:
-        local_options = (
-            svc.table("school_programme_subject_options")
-            .select(
-                "id, exception_id, school_programme_id, school_id, jamb_programme_id, "
-                "exam_type, rule_scope, option_label, min_required, source_text, condition_text"
-            )
-            .in_("school_id", school_ids)
-            .execute()
-        ).data or []
-        for option in local_options:
-            key = (str(option.get("school_id")), str(option.get("jamb_programme_id")))
-            local_options_by_pair.setdefault(key, []).append(option)
+        local_options = _rows_for_ids(
+            svc, "school_programme_subject_options",
+            "id, exception_id, school_programme_id, school_id, jamb_programme_id, "
+            "exam_type, rule_scope, option_label, min_required, source_text, condition_text, "
+            "pass_required_codes",
+            "school_id", row_ids,
+        )
+        for option in main_first(local_options):
+            local_options_by_pair.setdefault(pair(option), []).append(option)
         option_ids = [row.get("id") for row in local_options if row.get("id")]
         if option_ids:
-            local_items = (
-                svc.table("school_programme_subject_option_items")
-                .select(
-                    "option_id, requirement_role, group_key, min_from_group, distinct_group_key, "
-                    "subject_catalog(name, code)"
-                )
-                .in_("option_id", option_ids)
-                .execute()
-            ).data or []
+            local_items = _rows_for_ids(
+                svc, "school_programme_subject_option_items",
+                "option_id, requirement_role, group_key, min_from_group, distinct_group_key, "
+                "subject_catalog(name, code)",
+                "option_id", option_ids,
+            )
             for row in local_items:
                 local_items_by_option.setdefault(str(row.get("option_id")), []).append(row)
     except Exception as exc:  # noqa: BLE001
@@ -2527,24 +2989,20 @@ def _attach_school_details(
         log.debug("structured university subject rules unavailable", error=str(exc))
 
     exceptions_by_pair: dict[tuple[str, str], list[dict]] = {}
+    notes_were_read = True
     try:
-        exception_rows = (
-            svc.table("school_programme_requirement_exceptions")
-            .select(
-                "school_id, jamb_programme_id, exam_type, requirement_text, "
-                "source_file, source_label, parse_status"
-            )
-            .in_("school_id", school_ids)
-            .execute()
-        ).data or []
-        for row in exception_rows:
-            key = (str(row.get("school_id")), str(row.get("jamb_programme_id")))
-            exceptions_by_pair.setdefault(key, []).append(
+        exception_rows = _rows_for_ids(
+            svc, "school_programme_requirement_exceptions",
+            "school_id, jamb_programme_id, exam_type, requirement_text, "
+            "source_file, source_label, parse_status",
+            "school_id", row_ids,
+        )
+        for row in main_first(exception_rows):
+            exceptions_by_pair.setdefault(pair(row), []).append(
                 {
                     "examType": row.get("exam_type"),
                     "text": row.get("requirement_text"),
-                    "sourceFile": row.get("source_file"),
-                    "sourceLabel": row.get("source_label"),
+                    **_exception_source_out(row),
                     "parseStatus": row.get("parse_status") or "needs_review",
                 }
             )
@@ -2552,9 +3010,12 @@ def _attach_school_details(
         # Older databases may not have the evidence table yet. Keep the
         # offering usable, but do not pretend that exception evidence was read.
         log.debug("school-specific requirement evidence unavailable", error=str(exc))
+        notes_were_read = False
 
     for item in items:
-        sid = str(item.get("schoolId")) if item.get("schoolId") else ""
+        sid = same.main_id(item["schoolId"]) if item.get("schoolId") else ""
+        if sid:
+            item["schoolId"] = sid
         location = locations.get(sid) or {}
         for key in ("address", "city", "state", "country"):
             if location.get(key) is not None:
@@ -2578,7 +3039,9 @@ def _attach_school_details(
         override = overrides.get((sid, jid)) or {}
         item["universityUtmeSubjects"] = override.get("utme_subjects")
         item["universityOlevelRequirement"] = override.get("olevel_requirement")
-        item["universityNote"] = override.get("remarks")
+        item["universityNote"] = _university_note_out(
+            override.get("remarks"), exceptions_by_pair.get((sid, jid), []),
+        )
         # Direct Entry evidence remains stored for a future polytechnic route,
         # but is not exposed through current university/student responses.
         exception_rows = [
@@ -2589,29 +3052,23 @@ def _attach_school_details(
             option for option in local_options_by_pair.get((sid, jid), [])
             if option.get("exam_type") != "direct_entry"
         ]
-        item["universityRequirementExceptions"] = exception_rows
+        # The status below still counts every note; only the wording is left out.
+        item["universityRequirementExceptions"] = [
+            {**row, "text": text} for row in exception_rows
+            if (text := _without_direct_entry(row.get("text")))
+        ]
         local_status = "none"
         if any(row.get("parseStatus") == "needs_review" for row in exception_rows):
             local_status = "needs_confirmation"
+        elif local_options and not notes_were_read:
+            # A held note may exist, so the stored rule cannot answer alone.
+            local_status = "needs_confirmation"
         elif local_options:
-            selected_by_exam = {"utme": utme_selected, "olevel": olevel_selected}
-            evaluated = []
-            for option in local_options:
-                selected = selected_by_exam.get(str(option.get("exam_type") or ""))
-                if selected is not None:
-                    evaluated.append((option, _evaluate_school_subject_option(
-                        option, local_items_by_option.get(str(option.get("id")), []), selected
-                    )))
-            if not evaluated:
-                local_status = "structured"
-            elif any(result[1]["passes"] and result[0].get("rule_scope") == "full" for result in evaluated):
-                local_status = "eligible_local_rule"
-            elif any(result[1]["passes"] for result in evaluated):
-                local_status = "local_condition_met"
-            elif any(option.get("rule_scope") == "full" for option, _result in evaluated):
-                local_status = "local_rule_gap"
-            else:
-                local_status = "local_condition_gap"
+            local_status = _local_rule_status(
+                local_options,
+                local_items_by_option,
+                {"utme": utme_selected, "olevel": olevel_selected},
+            )
         elif exception_rows:
             local_status = "structured" if any(
                 row.get("parseStatus") == "parsed" for row in exception_rows
@@ -2622,9 +3079,9 @@ def _attach_school_details(
             {
                 "examType": option.get("exam_type"),
                 "scope": option.get("rule_scope"),
-                "text": option.get("source_text"),
+                "text": _without_direct_entry(option.get("source_text")),
                 "minimumRequired": option.get("min_required"),
-                "conditionText": option.get("condition_text"),
+                "conditionText": _without_direct_entry(option.get("condition_text")),
                 "subjectPool": list(dict.fromkeys(
                     str((row.get("subject_catalog") or {}).get("name"))
                     for row in local_items_by_option.get(str(option.get("id")), [])
@@ -2648,7 +3105,7 @@ def _attach_school_details(
             utme=item.get("universityUtmeSubjects"),
             olevel=item.get("universityOlevelRequirement"),
             exceptions=exception_rows,
-            local_options=local_options,
+            local_options=local_options if notes_were_read else [],
         )
         item["universityRequirementStatus"] = requirement_status
         item["universityRequirementNotice"] = requirement_notice
@@ -2659,6 +3116,33 @@ def _attach_school_details(
             or exception_rows
         )
     return items
+
+
+def _matches_its_row_supports(
+    matches: list[dict], utme_selected: set[str], olevel_selected: set[str]
+) -> list[dict]:
+    """Drop a university match that the same offering's own row contradicts.
+
+    A match is found one exam at a time. The row looks at every rule and note of
+    the offering, so it can still say "not met" or "confirm".
+    """
+    if not matches:
+        return matches
+    pairs = {(row["universityMatchSchoolId"], row["jambProgrammeId"]) for row in matches}
+    status = {
+        (row["schoolId"], row["jambProgrammeId"]): row["universityEligibilityStatus"]
+        for row in _attach_school_details(
+            [{"schoolId": school, "jambProgrammeId": programme} for school, programme in sorted(pairs)],
+            utme_selected, olevel_selected,
+        )
+    }
+    return [
+        row for row in matches
+        if (found := status.get((row["universityMatchSchoolId"], row["jambProgrammeId"])))
+        not in _UNCONFIRMED_LOCAL_STATUSES
+        # A pass to confirm is said on the match itself.
+        or (found == "needs_confirmation" and row.get("gradeVerificationRequired"))
+    ]
 
 
 @router.get("/programmes/by-subjects", response_model=ResponseModel)
@@ -2843,6 +3327,8 @@ async def _programmes_by_subjects_core(
     grade_kwargs = {"grades_by_norm": grades_by_norm} if grades_by_norm else {}
     try:
         selected_school_id = (school_id.strip() if isinstance(school_id, str) else "") or None
+        if selected_school_id:
+            selected_school_id = _same_university(_svc()).main_id(selected_school_id)
         offered_programme_ids = _school_offered_programme_ids(selected_school_id)
         verified_school_rules = _verified_school_programme_rule_keys(selected_school_id)
 
@@ -2952,6 +3438,13 @@ async def _programmes_by_subjects_core(
             if exam in {"olevel", "combined"} and olevel_norm
             else []
         )
+
+        if not selected_school_id:
+            supported = _matches_its_row_supports(
+                [*local_utme_matches, *local_olevel_matches], utme_norm, olevel_norm
+            )
+            local_utme_matches = [row for row in local_utme_matches if row in supported]
+            local_olevel_matches = [row for row in local_olevel_matches if row in supported]
 
         # Merge verified university alternatives without collapsing the
         # national result. A local rule may supply either layer; for combined
@@ -3086,9 +3579,14 @@ def _match_structured_subject_options(
     exam_type: str = "utme",
     require_full: bool = True,
     grades_by_norm: dict[str, str] | None = None,
+    programme_ids: list[str] | None = None,
 ) -> list[dict]:
+    """``programme_ids`` only narrows which programmes are read. No rule for
+    those few is an answer, not a sign that the rule tables are missing, so the
+    state then stays "ready"."""
     global _SUBJECT_MATCH_AUTHORITY_STATE
     svc = _svc()
+    no_rules_state = "unavailable" if programme_ids is None else "ready"
 
     # Resolve the selected canonical subjects first. The subject-item table is
     # indexed by subject_id, so this narrows the remote work to options that
@@ -3129,20 +3627,21 @@ def _match_structured_subject_options(
     # bounded authority: load every option for the requested exam type, fail
     # closed if that bounded set grows too large, then evaluate each option
     # from its complete item set below.
-    options = (
+    options_query = (
         svc.table("programme_subject_options")
         .select("id, jamb_programme_id, requirement_id, exam_type, option_label, min_required, source_text")
         .eq("exam_type", exam_type)
-        .limit(MAX_SUBJECT_MATCH_OPTIONS + 1)
-        .execute()
     )
+    if programme_ids is not None:
+        options_query = options_query.in_("jamb_programme_id", programme_ids)
+    options = options_query.limit(MAX_SUBJECT_MATCH_OPTIONS + 1).execute()
     option_rows = options.data or []
     if len(option_rows) > MAX_SUBJECT_MATCH_OPTIONS:
         log.warning("subject option result set exceeded safety bound")
         _SUBJECT_MATCH_AUTHORITY_STATE = "unavailable"
         return []
     if not option_rows:
-        _SUBJECT_MATCH_AUTHORITY_STATE = "unavailable"
+        _SUBJECT_MATCH_AUTHORITY_STATE = no_rules_state
         return []
     # The typed rule layer is the deployment authority for the national
     # matcher. An older database may still contain option rows from a previous
@@ -3171,7 +3670,7 @@ def _match_structured_subject_options(
         for row in typed_rule_rows
     }
     if not typed_by_programme:
-        _SUBJECT_MATCH_AUTHORITY_STATE = "unavailable"
+        _SUBJECT_MATCH_AUTHORITY_STATE = no_rules_state
         return []
 
     def source_fingerprint(value: Any) -> str:
@@ -3193,7 +3692,7 @@ def _match_structured_subject_options(
         trusted_options.append(option)
     option_rows = trusted_options
     if not option_rows:
-        _SUBJECT_MATCH_AUTHORITY_STATE = "unavailable"
+        _SUBJECT_MATCH_AUTHORITY_STATE = no_rules_state
         return []
     _SUBJECT_MATCH_AUTHORITY_STATE = "ready"
     option_ids = [r["id"] for r in option_rows]
@@ -3243,8 +3742,8 @@ def _match_structured_subject_options(
             for i in items
         }
         source_for_subjects = re.split(
-            r"\s+(?:for|in)\s+(?:nbc|ntc|nabteb|tc\s*ii|technic(?:al)?\s+certificate)\s+"
-            r"(?:holders?|candidates?)?\b",
+            r"\s+(?:for|in)\s+(?:nbc|ntc|nabteb|tc\s*ii|technic(?:al)?\s+certificate)"
+            r"(?:\s*,|\b)(?:\s*(?:holders?|candidates?))?",
             str(opt.get("source_text") or ""),
             maxsplit=1,
             flags=re.I,
@@ -3279,10 +3778,16 @@ def _match_structured_subject_options(
                 for other in source_subjects
             )
         ]
+        # A subject cited only in a separate pass condition is typed in
+        # ``passRequiredCodes`` and intentionally has no credit-slot item.
+        # Keep it out of the credit-item completeness check; it is still
+        # enforced below as a required selected subject.
+        pass_required_norms = {subject["norm"] for subject in pass_required}
         unrepresented_source_subjects = [
             subject["name"]
             for subject in source_subjects
             if subject["norm"] not in item_subject_norms
+            and subject["norm"] not in pass_required_norms
         ]
         if unrepresented_source_subjects:
             continue
@@ -3326,8 +3831,8 @@ def _match_structured_subject_options(
         # condition. Scope the review check to the ordinary applicant rule,
         # matching the parser.
         source_scope_text = re.split(
-            r"\s+(?:for|in)\s+(?:nbc|ntc|nabteb|tc\s*ii|technic(?:al)?\s+certificate)\s+"
-            r"(?:holders?|candidates?)?\b",
+            r"\s+(?:for|in)\s+(?:nbc|ntc|nabteb|tc\s*ii|technic(?:al)?\s+certificate)"
+            r"(?:\s*,|\b)(?:\s*(?:holders?|candidates?))?",
             source_lower,
             maxsplit=1,
             flags=re.I,
@@ -3363,10 +3868,27 @@ def _match_structured_subject_options(
         generic_olevel_scope = (
             exam_type == "olevel"
             and broad_group
-            and (bool(unresolved_scope) or (
-                not explicit_open_scope
-                and len(required) < max(1, min_required - 1)
-            ))
+            and (
+                bool(unresolved_scope)
+                or (
+                    not explicit_open_scope
+                    and not (
+                        min_required > 0
+                        and sum(
+                            group_min.get(key, 1)
+                            for key, names in grouped.items()
+                            if len(names) < 20
+                        )
+                        + len(required)
+                        + sum(
+                            group_min.get(key, 1)
+                            for key, names in grouped.items()
+                            if len(names) >= 20
+                        )
+                        == min_required
+                    )
+                )
+            )
         )
         if generic_olevel_scope:
             continue
@@ -3586,6 +4108,10 @@ def _jamb_details_for_ids(ids: list[str]) -> dict[str, dict]:
     return {r["jamb_programme_id"]: _jamb_detail_out(r) for r in rows}
 
 
+_UNCONFIRMED_LOCAL_STATUSES = {"needs_confirmation", "local_condition_gap", "local_rule_gap"}
+_CONFIRM_WITH_UNIVERSITY = "This university records its own requirement. Confirm it with the university before you decide."
+
+
 def _attach_school_context(
     items: list[dict],
     utme_selected: set[str] | None = None,
@@ -3622,7 +4148,7 @@ def _attach_school_context(
                 ).data
                 or []
             )
-        rows = _filter_user_facing_school_rows(rows, svc)
+        rows = _listed_offerings(rows, svc, own_id=selected_school_id)
         if selected_school_id:
             rows = [
                 row for row in rows
@@ -3701,6 +4227,14 @@ def _attach_school_context(
             item["schoolOfferings"] = offerings
             item["schoolNames"] = list(dict.fromkeys(row["schoolName"] for row in offerings))[:3]
             item["schoolCount"] = len(offerings)
+            if (
+                selected_school_id
+                and item.get("eligibilityStatus") == "eligible"
+                and any(row["universityEligibilityStatus"] in _UNCONFIRMED_LOCAL_STATUSES for row in offerings)
+            ):
+                # The national rule fits, but this university records more.
+                item["eligibilityStatus"] = "olevel_grade_check_required"
+                item["verificationNotes"] = [*(item.get("verificationNotes") or []), _CONFIRM_WITH_UNIVERSITY]
         return items
     except Exception as exc:  # noqa: BLE001
         log.debug("subject match university context unavailable", error=str(exc))
@@ -3709,6 +4243,143 @@ def _attach_school_context(
 
 class SchoolCodeIn(BaseModel):
     code: str
+
+
+# ── JS students: their school's classes against programmes ───────────────────
+
+MAX_COMPARED_PROGRAMMES = 5
+CLASS_COMPARISON_TTL_SECONDS = 10 * 60
+_COMPARISON_FAILED = "Could not check these programmes. Try again."
+
+
+def _uuid_or_none(value: str) -> Optional[str]:
+    try:
+        return str(uuid.UUID(value))
+    except ValueError:
+        return None
+
+
+def _brochure_page(place: dict) -> Optional[str]:
+    """Where a rule was read, in words: "JAMB brochure, Sciences, page 228 of the file".
+
+    A recorded page counts the pages of the volume's file. The printed number differs.
+    """
+    file = re.sub(r"\.pdf$", "", str(place.get("sourceFile") or ""), flags=re.I).replace(" _ ", " and ").strip()
+    if not file:
+        return None
+    return f"JAMB brochure, {file}" + (f", page {place['page']} of the file" if place.get("page") else "")
+
+
+async def _olevel_matches(
+    names: list[str], programme_ids: list[str], *, require_full: bool,
+) -> dict[str, dict]:
+    """The existing national O-level matcher, for a few programmes only."""
+    # The matcher reads synchronously and keeps its state in a module variable,
+    # so it stays on the event loop. Let other requests in between runs.
+    await asyncio.sleep(0)
+    rows = _match_structured_subject_options(
+        {_normalise_subject(name) for name in names},
+        limit=len(programme_ids),
+        exam_type="olevel",
+        require_full=require_full,
+        programme_ids=programme_ids,
+    )
+    if _SUBJECT_MATCH_AUTHORITY_STATE != "ready":
+        raise RuntimeError("the subject rules could not be read")
+    return {str(row["jambProgrammeId"]): row for row in rows}
+
+
+async def _compare_programmes(ids: list[str], classes: list[dict]) -> list[dict]:
+    from routes.class_subjects_routes import _catalogue  # it imports this module
+
+    svc = _svc()
+    # An id that is not a JAMB programme id (an older save holds a curriculum
+    # id) has no record here. Asking the database for it would be an error.
+    known = [i for i in ids if _uuid_or_none(i)]
+    names: dict[str, str] = {}
+    if known:
+        rows = (
+            svc.table("jamb_programmes").select("id, jamb_name").in_("id", known).execute()
+        ).data or []
+        names = {str(row["id"]): row["jamb_name"] for row in rows}
+
+    out: dict[str, dict] = {}
+    for pid in ids:
+        entry: dict[str, Any] = {
+            "jambProgrammeId": pid, "name": names.get(pid), "requirementStatus": None,
+            "sourceLabel": None, "recordedOn": None, "reason": None, "classes": [],
+        }
+        out[pid] = entry
+        if pid not in names:
+            entry["reason"] = "no_record"
+            continue
+        record = await run_in_threadpool(_jamb_requirements_out, svc, pid, strict=True)
+        evidence = [e for e in record["sourceEvidence"] if e.get("layer") == "olevel"]
+        entry["requirementStatus"] = record["requirementStatus"]
+        entry["sourceLabel"] = next((e["sourceLabel"] for e in evidence if e["sourceLabel"]), None)
+        entry["recordedOn"] = str(record["parsedAt"])[:10] if record["parsedAt"] else None
+        if record["requirementStatus"] != "complete" or record["variesByInstitution"]:
+            entry["reason"] = "not_verified"
+
+    checkable = [pid for pid in ids if not out[pid]["reason"]]
+    if checkable:
+        catalogue = [row["name"] for row in _catalogue()]
+        # A programme that every O-level subject together does not satisfy has
+        # no usable rule. That is not the same as a class missing its subjects.
+        usable = await _olevel_matches(catalogue, checkable, require_full=True)
+        for pid in checkable:
+            if pid not in usable:
+                out[pid]["reason"] = "no_usable_rule"
+        checkable = [pid for pid in checkable if pid in usable]
+    for row in classes if checkable else []:
+        subjects = [subject["name"] for subject in row["subjects"]]
+        full = await _olevel_matches(subjects, checkable, require_full=True)
+        partial: dict[str, dict] = {}
+        if row["listComplete"] and any(pid not in full for pid in checkable):
+            partial = await _olevel_matches(subjects, checkable, require_full=False)
+        for pid in checkable:
+            out[pid]["classes"].append({"classKey": row["classKey"], **class_comparison.class_result(
+                subjects=subjects,
+                list_complete=row["listComplete"],
+                meets_rule=pid in full,
+                partial=partial.get(pid),
+                known_names=catalogue,
+            )})
+    return [out[pid] for pid in ids]
+
+
+@router.get("/class-subjects/compare", response_model=ResponseModel)
+async def compare_my_school_classes(
+    programmeIds: str = Query(..., max_length=400),
+    current_user: dict = Depends(Auth.get_current_user),
+):
+    """The caller's own school's class lists against up to five programmes.
+
+    The lists are read here, under the same rules as GET /class-subjects. The
+    caller cannot send subjects or name a school. National O-level rules only,
+    and never an admission answer."""
+    from routes.class_subjects_routes import get_my_school_class_subjects
+
+    ids = list(dict.fromkeys(part.strip() for part in programmeIds.split(",")))
+    if not 1 <= len(ids) <= MAX_COMPARED_PROGRAMMES or not all(re.fullmatch(r"[A-Za-z0-9_-]{1,64}", i) for i in ids):
+        raise HTTPException(status_code=422, detail=f"Choose 1 to {MAX_COMPARED_PROGRAMMES} programmes.")
+    mine = (await get_my_school_class_subjects(current_user)).data["data"]
+    listed = [row for row in mine["classes"] if row["state"] == "listed"]
+    if not listed:
+        return ResponseModel(data=_real({"state": mine["state"], "programmes": []}))
+    # Keyed on the lists themselves, so a school's change shows at once.
+    lists = [[c["classKey"], c["listComplete"], [s["code"] for s in c["subjects"]]] for c in listed]
+    digest = hashlib.sha256(json.dumps([ids, lists]).encode()).hexdigest()
+    cache_key = f"class-comparison:v1:{digest}"
+    programmes = get_json(cache_key)
+    if programmes is None:
+        try:
+            programmes = await _compare_programmes(ids, listed)
+        except Exception as exc:  # noqa: BLE001
+            log.warning("class comparison failed", error=str(exc))
+            raise HTTPException(status_code=503, detail=_COMPARISON_FAILED)
+        set_json(cache_key, programmes, CLASS_COMPARISON_TTL_SECONDS)
+    return ResponseModel(data=_real({"state": "ready", "programmes": programmes}))
 
 
 @router.post("/affiliations/school-code", response_model=ResponseModel)
@@ -3755,7 +4426,7 @@ async def affiliate_with_school_code(
         return ResponseModel(data=_real({
             "id": row.get("id"),
             "schoolId": s["id"],
-            "schoolName": s.get("name"),
+            "schoolName": full_name(s) or None,
             "institutionType": s.get("institution_type"),
             "providerSessionOnly": bool(s.get("provider_session_only")),
             "verificationLevel": "code_verified",
@@ -3781,7 +4452,7 @@ async def my_affiliations(current_user: dict = Depends(Auth.get_current_user)):
             out.append({
                 "id": row.get("id"),
                 "schoolId": school.get("id"),
-                "schoolName": school.get("name"),
+                "schoolName": full_name(school) or None,
                 "institutionType": school.get("institution_type"),
                 "providerSessionOnly": bool(school.get("provider_session_only")),
                 "source": row.get("source"),
