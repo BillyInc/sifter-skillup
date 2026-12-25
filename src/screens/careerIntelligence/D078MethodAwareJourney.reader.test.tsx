@@ -293,7 +293,7 @@ describe("titles of saved routes", () => {
     mockStored = { learningPlanSnapshot: { ...snapshot(title), stacks: [] } };
     mockStart = start as StartingPointProfile;
     // Once as the page finds it, and once from an address that has the choices and only the id of the route.
-    for (const params of [{}, { snapshot_id: "s1" }]) {
+    for (const params of [{}, { snapshot_id: "s1" }] as Record<string, string>[]) {
       mockParams = params;
       mockShare.mockClear(); mockOpenDocument.mockClear();
       const selection = toggleD078Method(INITIAL_D078_SELECTION, "domain-item:d078-interviews");
