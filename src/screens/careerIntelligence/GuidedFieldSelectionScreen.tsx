@@ -23,7 +23,7 @@ import { careerRoleTierLabel, compareCareerRoles } from "@/lib/careerRoleOrderin
 import { rolesForArea, type AreaRoleOption } from "@/lib/areaRoleOptions";
 import { currentAreaRoleSelections, studentDomainAreas } from "@/lib/studentDomainAreas";
 import { studentSummary } from "@/lib/careerLabels";
-import { isD078Snapshot } from "@/lib/d078SnapshotShape";
+import { isD078Snapshot, splitD078Part } from "@/lib/d078SnapshotShape";
 import { loadD078Runtime, peekD078Runtime, type D078Runtime } from "@/lib/d078RuntimeAccess";
 import { useD078Runtime } from "@/hooks/useD078Runtime";
 import { useSetAsidePath } from "./useSetAsidePath";
@@ -805,10 +805,7 @@ export default function GuidedFieldSelectionScreen() {
     const now = new Date().toISOString();
     const snapshotId = newSnapshotId(`guided-${programmeId ?? "route"}`);
     // The Social Sciences pages keep their part of the route here.
-    const { d078SelectionsByRoute, d078RouteStackIds, d078ActiveStackId, d078RouteKey, ...others } = previous ?? {};
-    const d078 = isD078Snapshot(previous) && !droppedD078(nextPath)
-      ? Object.fromEntries(Object.entries({ d078SelectionsByRoute, d078RouteStackIds, d078ActiveStackId, d078RouteKey }).filter(([, value]) => value !== undefined))
-      : {};
+    const { d078, others } = splitD078Part(previous);
     return markKept({
       ...(!selections.length && !emptied ? { ...others, snapshotId, createdAt: now, updatedAt: now, stacks: left.map((stack) => ({ ...stack, routeWarnings: warnings })), routeWarnings: warnings } : createLearningPlanReportSnapshot({
         snapshotId,
@@ -817,7 +814,7 @@ export default function GuidedFieldSelectionScreen() {
         items: plan.candidates,
         dataVersion: "guided-experience-d078-v1",
       })),
-      ...d078,
+      ...(isD078Snapshot(previous) && !droppedD078(nextPath) ? d078 : {}),
       reportPathContext: {
         academicContext: nextPath.academicContext,
         subjects: nextPath.subjects,

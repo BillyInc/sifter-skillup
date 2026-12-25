@@ -957,6 +957,14 @@ def _d078_route_data() -> dict:
         return {}
 
 
+def _d078_route_title(path: dict) -> str:
+    """The title a version was saved with. One saved before titles were kept has the old title."""
+    snapshot = path.get("learningPlanSnapshot") if isinstance(path.get("learningPlanSnapshot"), dict) else {}
+    if snapshot.get("d078RouteTitle") == "social_sciences":
+        return "Social Sciences & Behavioural Research"
+    return "Sociology to Social Sciences & Behavioural Research"
+
+
 def _d078_route_html(path: dict) -> str:
     routes = _d078_saved_routes(path)
     if not routes:
@@ -982,7 +990,7 @@ def _d078_route_html(path: dict) -> str:
         sections.append(
             "<section class='entity'><div class='entity-kicker'>"
             f"Saved route {index}</div>"
-            "<h3>Sociology to Social Sciences &amp; Behavioural Research</h3>"
+            f"<h3>{e(_d078_route_title(path))}</h3>"
             "<p>This records your choices. Selection does not show mastery or make a method a job requirement.</p>"
             f"{route_context}{content}</section>"
         )
@@ -1473,7 +1481,7 @@ def build_full_guidance_report_docx(ctx: ReportContext) -> bytes:
     parts.append(_p("Selected intelligence path", bold=True, size=26, heading=True))
     if d078_route:
         for index, (_stack_id, route) in enumerate(_d078_saved_routes(path), start=1):
-            parts.append(_p(f"Saved route {index}: Sociology to Social Sciences & Behavioural Research", bold=True, size=24, heading=True))
+            parts.append(_p(f"Saved route {index}: {_d078_route_title(path)}", bold=True, size=24, heading=True))
             parts.append(_p("This records your choices. Selection does not show mastery or make a method a job requirement."))
             for title, values in _d078_route_rows(route):
                 parts.append(_p(title, bold=True, size=20))

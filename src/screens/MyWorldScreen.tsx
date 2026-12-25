@@ -21,6 +21,7 @@
  * — never mock rows. Data refreshes on focus and after every mutation.
  */
 import { openExternalUrl } from "@/lib/safeUrl";
+import { savedRouteTitle } from "@/lib/sociologyReader";
 import { guidanceReportCopy } from "@/lib/guidanceReportCopy";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
@@ -986,7 +987,7 @@ function GuidanceReportCard({ pathVersion }: { pathVersion: number }) {
       {hasSavedPlan ? <View style={[styles.reportPlanSummary, { backgroundColor: colors.surface.subtle, borderColor: colors.borderRole.subtle }]}>
         <Text style={[styles.reportPlanTitle, CompassFonts.bodyBold, { color: colors.textRole.primary }]}>{words.planTitle}</Text>
         {d078Missing || currentWithoutPlanShown || nothingCurrentShown ? null : <Text style={[styles.reportPlanBody, CompassFonts.body, { color: colors.textRole.secondary }]}>
-          {hasD078Snapshot ? `${d078RouteSummaries.length} separate Sociology · Social Sciences route${d078RouteSummaries.length === 1 ? "" : "s"}. Each route keeps its own methods, area, role and added learning choices in the report.` : `${learningPlanStacks.length} route${learningPlanStacks.length === 1 ? "" : "s"} · ${learningPlanItemCount} selected learning item${learningPlanItemCount === 1 ? "" : "s"}. Routes remain separate in the report.`}
+          {hasD078Snapshot ? `${d078RouteSummaries.length} separate ${savedRouteTitle(learningPlanSnapshot)} route${d078RouteSummaries.length === 1 ? "" : "s"}. Each route keeps its own methods, area, role and added learning choices in the report.` : `${learningPlanStacks.length} route${learningPlanStacks.length === 1 ? "" : "s"} · ${learningPlanItemCount} selected learning item${learningPlanItemCount === 1 ? "" : "s"}. Routes remain separate in the report.`}
         </Text>}
         {hasD078Snapshot ? d078RouteSummaries.map((route) => <View key={route.key} style={[styles.reportRouteRow, { borderColor: colors.borderRole.subtle }]}>
           <Text style={[styles.reportRouteLabel, CompassFonts.bodyBold, { color: colors.textRole.primary }]}>Route {route.number}{route.area ? ` · ${route.area}` : " · Field only"}{route.role ? ` · ${route.role}` : ""}</Text>

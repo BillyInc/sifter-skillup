@@ -210,6 +210,18 @@ it("a choice is named while the account's path is still being read", async () =>
   expect(await unsentWork()).toBeNull();
 });
 
+it("the title a route is saved with is not named as a choice", async () => {
+  const route = { snapshotId: "v-1", dataVersion: "v1", chosen: ["a"] };
+  harness.responses = [["/api/student/guidance-path", { status: "real", data: { path: { learningPlanSnapshot: route }, updatedAt: "2026-12-01T10:00:00Z" } }]];
+  await careerData.getGuidancePath();
+  const save = (changes: object) => offline(() => changeGuidancePath({ userId: "u1", edit: (stored) => ({ path: { ...stored, learningPlanSnapshot: { ...route, ...changes } } }) }));
+  await save({ d078RouteTitle: "social_sciences" });
+  expect(await pendingWrites()).toBe(1);
+  expect(await unsentWork()).toBeNull();
+  await save({ d078RouteTitle: "social_sciences", chosen: ["b"] });
+  expect(await unsentWork()).toEqual({ ...NONE, guidance: true });
+});
+
 it("a change that is no choice, and one to a student's path, are not named", async () => {
   const release = hold(["GET"]);
   const results = [

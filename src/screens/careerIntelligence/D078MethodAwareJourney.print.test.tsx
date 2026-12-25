@@ -87,7 +87,7 @@ it("prints the student's report, not the admin's, while guiding a student", asyn
   await press(PRINT);
   expect(mockSaves).toHaveLength(0);
   expect(mockOpenDocument.mock.calls.map(([path]) => path)).toEqual(["/api/provisioning/students/stu%2F1/report.docx"]);
-  expect(screen.getByText("The student's Sociology learning-route report was downloaded.")).toBeTruthy();
+  expect(screen.getByText("The student's Social Sciences learning-route report was downloaded.")).toBeTruthy();
 });
 
 it("takes the button away from a seat that may not change the student's guidance", async () => {

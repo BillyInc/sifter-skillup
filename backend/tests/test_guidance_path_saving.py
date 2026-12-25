@@ -458,6 +458,19 @@ def test_the_same_choices_or_a_version_are_not_copied(client):
     assert ids(path) == ["b"] and AUTOMATIC not in path
 
 
+def test_the_title_of_a_route_is_not_a_choice(client):
+    put(client, {"learningPlanSnapshot": route("a", "interviews")})
+    titled = {**route("b", "interviews"), "d078RouteTitle": "social_sciences"}
+    path = put(client, {"learningPlanSnapshot": titled})
+    assert AUTOMATIC not in path
+    assert path["learningPlanSnapshot"]["d078RouteTitle"] == "social_sciences"
+    # The copy that is kept of a replaced route has the title too.
+    path = put(client, {"learningPlanSnapshot": route("c", "surveys")})
+    assert [
+        (item["snapshotId"], item["d078RouteTitle"]) for item in path[AUTOMATIC]
+    ] == [("b", "social_sciences")]
+
+
 def test_a_route_whose_version_is_pushed_out_by_the_same_save_is_kept(client, fake):
     versions = [route(f"v{number}") for number in range(20)]
     fake.store({"learningPlanSnapshots": versions, "learningPlanSnapshot": versions[0]})

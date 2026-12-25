@@ -58,11 +58,17 @@ jest.mock("@/lib/provisioningData", () => {
   };
 });
 
+import { readFileSync } from "fs";
 import React from "react";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { ThemeProvider } from "@/theme";
 import { PersistentLearningPlanDockProvider } from "@/components/careerIntelligence/PersistentLearningPlanDock";
 import GuidedFieldSelectionScreen from "./GuidedFieldSelectionScreen";
+import { buildD078SnapshotForSave } from "./D078MethodAwareJourney";
+import { INITIAL_D078_SELECTION, toggleD078Method } from "@/lib/d078RouteProjection";
+import { d078ShareInputForAllRoutesFromSnapshot } from "@/lib/d078Snapshot";
+import { D078_MARK_KEYS, D078_PART_KEYS } from "@/lib/d078SnapshotShape";
+import { savedRouteTitle } from "@/lib/sociologyReader";
 import { cancelPendingOnboardingDraft } from "@/lib/onboardingDraft";
 import { jwt, resetHarness } from "@/lib/testing/staleTabHarness";
 
@@ -225,6 +231,72 @@ it("keeps a Social Sciences route that belongs to the same path", async () => {
   await add();
   expect(stored().learningPlanSnapshot).toMatchObject(d078);
   expect(automatic()).toEqual([]);
+});
+
+describe("the title of a Social Sciences route", () => {
+  const withInterviews = toggleD078Method(INITIAL_D078_SELECTION, "domain-item:d078-interviews");
+  const social = { id: "D078", name: "Social Sciences", intent: "primary", sequence: 1 };
+  /** As the Social Sciences page saves it. Without `title`: as it was saved before titles were kept. */
+  const saved = (title?: string) => {
+    const { d078RouteTitle, ...rest } = buildD078SnapshotForSave({ ...lawPath, domains: [social] }, withInterviews, "law", "Law", undefined, "soc-route", "2026-12-01T10:00:00Z", false);
+    expect(d078RouteTitle).toBe("social_sciences");
+    return title ? { ...rest, d078RouteTitle: title } : rest;
+  };
+  it.each([
+    [undefined, "social_sciences"], ["stu-1", "social_sciences"], [undefined, "sociology"], [undefined, undefined],
+  ])("stays the one it was saved with (student: %s, title: %s)", async (id, title) => {
+    mockRow = guidanceRow({ ...lawPath, domains: [social], learningPlanSnapshot: saved(title) });
+    await show(id ? { guidance_student_id: id } : {});
+    await add();
+    const name = title === "social_sciences" ? "Social Sciences" : "Sociology · Social Sciences";
+    const check = (snapshot: any) => {
+      expect(snapshot.snapshotId).not.toBe("soc-route");
+      expect(snapshot.d078RouteTitle).toBe(title);
+      expect("d078RouteTitle" in snapshot).toBe(Boolean(title));
+      expect(savedRouteTitle(snapshot)).toBe(name);
+      expect(d078ShareInputForAllRoutesFromSnapshot(snapshot, "law")?.routeLabel).toBe(`${name} & Behavioural Research`);
+    };
+    check(stored().learningPlanSnapshot);
+    await review();
+    expect(versions()).toHaveLength(1);
+    check(versions()[0]);
+    check(stored().learningPlanSnapshot);
+  });
+
+  it("goes with the route when the field is taken away", async () => {
+    mockRow = guidanceRow({ ...lawPath, domains: [social, { ...lawPath.domains[0], intent: "secondary", sequence: 2 }], learningPlanSnapshot: saved("social_sciences") });
+    await show();
+    await press(screen.getAllByText("Remove").at(-1)!);
+    expect(domains()).toEqual(["D001"]);
+    expect(Object.keys(stored().learningPlanSnapshot).filter((key) => key.startsWith("d078"))).toEqual([]);
+  });
+
+  it("goes with the field also when what is left was chosen elsewhere", async () => {
+    const elsewhere = { id: "D900", name: "Another field", intent: "secondary", sequence: 2 };
+    const stacks = [social, elsewhere].map((entry) => ({ route: { domainId: entry.id }, items: [] }));
+    mockRow = guidanceRow({ ...lawPath, domains: [social, elsewhere], learningPlanSnapshot: { ...saved("social_sciences"), stacks } });
+    await show();
+    await press(screen.getAllByText("Remove")[0]);
+    expect(domains()).toEqual(["D900"]);
+    expect(stored().learningPlanSnapshot.stacks.map((stack: any) => stack.route.domainId)).toEqual(["D900"]);
+    expect(Object.keys(stored().learningPlanSnapshot).filter((key) => key.startsWith("d078"))).toEqual([]);
+  });
+
+  it("carries every key that the Social Sciences page saves", async () => {
+    const page = saved("social_sciences");
+    const keys = Object.keys(page).filter((key) => key.startsWith("d078")).sort();
+    expect(keys).toEqual([...D078_PART_KEYS].sort());
+    mockRow = guidanceRow({ ...lawPath, domains: [social], learningPlanSnapshot: page });
+    await show();
+    await add();
+    for (const key of keys) expect(stored().learningPlanSnapshot[key]).toEqual((page as Record<string, unknown>)[key]);
+  });
+});
+
+it("the server knows the same marks as the app", () => {
+  const source = readFileSync("backend/services/guidance_path.py", "utf8");
+  const marks = [.../^_NOT_CHOICES = frozenset\(([^)]*)\)/m.exec(source)![1].matchAll(/"(d078\w*)"/g)].map((match) => match[1]);
+  expect(marks.sort()).toEqual([...D078_MARK_KEYS].sort());
 });
 
 it.each([undefined, "stu-1"])("does not open on an empty path when the saved one cannot be read (student: %s)", async (id) => {

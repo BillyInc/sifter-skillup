@@ -18,6 +18,7 @@ import {
 } from "expo-crypto";
 import { Buffer } from "@craftzdog/react-native-buffer";
 import { API_BASE, API } from "./api";
+import { D078_MARK_KEYS } from "./d078SnapshotShape";
 import { getOrCreateDeviceId } from "./deviceId";
 import { SessionChangedError, checkedWriteHeaders } from "./onboardingDraft";
 import { localSavedId } from "./personalRows";
@@ -464,7 +465,7 @@ export interface UnsentWork {
 
 export type OtherChange = "profile" | "grade" | "collection" | "plan" | "subscription";
 
-const SAVE_MARKS = ["resume", "snapshotId", "createdAt", "updatedAt", "keptAs", "reportPathContext"];
+const SAVE_MARKS = ["resume", "snapshotId", "createdAt", "updatedAt", "keptAs", "reportPathContext", ...D078_MARK_KEYS] as string[];
 
 /** What the learner chose in a path, without the step they are on and the marks of each save. */
 function guidanceChoices(path: PathRecord | undefined): string {
