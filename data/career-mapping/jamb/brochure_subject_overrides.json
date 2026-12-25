@@ -372,6 +372,9 @@
     ]
   },
   "Technology Education": {
+    "clear_fields": [
+      "utme_subjects"
+    ],
     "source_file": "Education.pdf",
     "source_page": 105,
     "source_locator": "PDF p. 105, Technology Education—ILORIN special-consideration cell; printed p. 303",
@@ -477,5 +480,40 @@
         "source_label": "Covenant 2026 Undergraduate Prospectus, Sociology Admission Requirements; exact O'Level accepted subject list, kept separate from UTME eligibility."
       }
     ]
+  },
+  "Library and Information Science": {
+    "clear_fields": [
+      "utme_subjects"
+    ],
+    "source_file": "Education.pdf",
+    "source_locator": "The extracted UTME text came from the brochure's contents page (enrich extraction p0), not from a requirements row. No UTME rule is recorded until the programme's own row is checked."
+  },
+  "Biotechnology": {
+    "clear_fields": [
+      "utme_subjects"
+    ],
+    "source_file": "Agriculture.pdf",
+    "source_locator": "The extracted UTME text came from the brochure's contents page (enrich extraction p0), not from a requirements row. No UTME rule is recorded until the programme's own row is checked."
+  },
+  "Crop Science": {
+    "clear_fields": [
+      "utme_subjects"
+    ],
+    "source_file": "Agriculture.pdf",
+    "source_locator": "The extracted UTME text came from the brochure's contents page (enrich extraction p0), not from a requirements row. No UTME rule is recorded until the programme's own row is checked."
+  },
+  "Building": {
+    "clear_fields": [
+      "utme_subjects"
+    ],
+    "source_file": "Engineering _ Enviromental _ Technology.pdf",
+    "source_locator": "The extracted UTME text came from the brochure's contents page (enrich extraction p0), not from a requirements row. No UTME rule is recorded until the programme's own row is checked."
+  },
+  "Computer and Information Science": {
+    "clear_fields": [
+      "utme_subjects"
+    ],
+    "source_file": "Engineering _ Enviromental _ Technology.pdf",
+    "source_locator": "The extracted UTME text came from the brochure's contents page (enrich extraction p0), not from a requirements row. No UTME rule is recorded until the programme's own row is checked."
   }
 }

@@ -34,12 +34,15 @@ function stored(): { names: Map<string, string>; texts: Stored[] } {
 const { names, texts } = stored();
 const hidden = texts.filter(({ text }) => isNotARule(text));
 const DAMAGED: [name: string, id: string][] = [
+  ["Christian Studies", "827725e6-f5aa-5689-9903-55f3fedbc137"],
+  ["Government and Public Administration", "0a362341-64db-55d8-8d0d-9a94358708ef"],
+];
+/** Programmes whose general UTME subjects are blank until their own brochure row is checked. */
+const BLANK: [name: string, id: string][] = [
   ["Biotechnology", "55f56132-bba6-5a31-b47f-9f5c3ad3e46b"],
   ["Building", "ee6c4763-c0ae-5a38-90c8-a80b33b7da83"],
-  ["Christian Studies", "827725e6-f5aa-5689-9903-55f3fedbc137"],
   ["Computer and Information Science", "241389e6-6bb7-5d4e-aefa-62d2e7f87cc7"],
   ["Crop Science", "126ff232-edab-52dc-a7d4-288d5139e186"],
-  ["Government and Public Administration", "0a362341-64db-55d8-8d0d-9a94358708ef"],
   ["Library and Information Science", "c5b9b282-1e38-5454-ba42-2fe58f8caf04"],
   ["Technology Education", "23fb7c85-4481-5d70-92ca-3009cd261124"],
 ];
@@ -54,14 +57,19 @@ it("reads the whole seed", () => {
   expect(count("jamb_programme_requirement_sources", "requirement_text")).toBeGreaterThan(2000);
 });
 
-it("hides the UTME text of eight programmes, one of them also at 13 universities, and no other text", () => {
+it("hides the UTME text of two programmes, one of them also at 13 universities, and no other text", () => {
   const national = hidden.filter((row) => row.table === "programme_subject_requirements");
   expect(national.map((row) => [names.get(row.id), row.id]).sort()).toEqual(DAMAGED);
   const university = hidden.filter((row) => row.table === "school_programmes");
   expect(university).toHaveLength(13);
   expect(new Set(university.map((row) => `${names.get(row.id)}: ${row.text}`))).toEqual(new Set(["Government and Public Administration: UTME SUBJECTS"]));
-  expect(hidden).toHaveLength(21);
+  expect(hidden).toHaveLength(15);
   expect(new Set(hidden.map((row) => row.field))).toEqual(new Set(["utme_subjects"]));
+});
+
+it.each(BLANK)("records no general UTME text for %s", (name, id) => {
+  expect(names.get(id)).toBe(name);
+  expect(texts.filter((row) => row.table === "programme_subject_requirements" && row.id === id)).toEqual([]);
 });
 
 it("says the subjects are not clearly recorded and names no source or status for them", () => {
