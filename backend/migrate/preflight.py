@@ -1039,6 +1039,11 @@ def analyse_manifest(
         """A reset-scoped op names this object, or its table, in an unknown schema."""
         if (key[0], key[2], key[3]) in unknown_schema:
             return True
+        if (
+            effect.type == "constraint"
+            and ("constraint", effect.table, WILDCARD) in unknown_schema
+        ):
+            return True  # an unnamed constraint there may be this one under any name
         return bool(effect.table) and ("relation", "", effect.table) in unknown_schema
 
     schema_dropped = {

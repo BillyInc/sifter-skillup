@@ -957,3 +957,23 @@ def test_a_pinned_pair_is_analysed_from_the_pinned_copy(tmp_path):
     )
     report = pf.build_report(manifest, tmp_path, FakeCatalog(**_A_CAT))
     assert report.verdicts()["a"] == pf.PRESENT
+
+
+# ------------------------------------------------------------ review of f65f17e5
+
+
+def test_an_unnamed_constraint_after_a_reset_weakens_named_ones_in_every_schema(
+    tmp_path,
+):
+    """CodeRabbit's case: b's unnamed CHECK may be the one found under a's name."""
+    (tmp_path / "a.sql").write_bytes(
+        b"ALTER TABLE public.t ADD CONSTRAINT t_x_check CHECK (x > 10);\n"
+    )
+    (tmp_path / "b.sql").write_bytes(
+        b"SET search_path TO public; RESET ALL; ALTER TABLE t ADD CHECK (x > 0);\n"
+    )
+    analyses = {
+        r.id: r for r in pf.analyse_manifest(_two_entry_manifest("b.sql"), tmp_path)
+    }
+    constraints = [e for e in analyses["a"].effects if e.type == "constraint"]
+    assert [(e.name, e.strength) for e in constraints] == [("t_x_check", "weak")]

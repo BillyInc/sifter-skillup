@@ -1467,7 +1467,8 @@ Running it: Actions > Migrations > Run workflow (on `main`).
   (explicit, comma separated, no `all`), `operator`, `approval_ref`, `confirm_baseline` =
   `BASELINE LEDGER ONLY` and the `preflight_sha` of the preflight you reviewed. It re-runs the
   preflight and refuses on a hash mismatch (the sha covers each entry's file checksum, so a migration
-  edited after the review is a mismatch) or any id that is not `present`. In CI the refusal
+  edited after the review is a mismatch; the checksum is of the normalised, decompressed
+  content, so a CRLF-only or UTF-8 BOM change is not) or any id that is not `present`. In CI the refusal
   prints counts only (the log is public); run the preflight locally for per-entry detail. An
   entry the parser never read (a part group such as `seed_career_pilot`, or a file over 8 MiB)
   or that has data statements cannot be baselined from the workflow, and neither can an entry

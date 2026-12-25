@@ -401,7 +401,8 @@ exact row counts, no connection details and no timestamp, so two preflights of a
 database on the same commit hash identically. `preflight-sha` is the SHA-256 of that file.
 Each entry also carries `checksum`: the ledger checksum of its file(s) (the value `baseline` and
 `baseline-record` write), so `preflight-sha` is bound to the file contents: editing a migration after
-the review (even a comment) changes the sha. `baseline-record` also recomputes each checksum just
+the review (even a comment) changes the sha. The checksum covers the normalised, decompressed
+content, so a CRLF-only or UTF-8 BOM change (or recompressing the same SQL) leaves it unchanged. `baseline-record` also recomputes each checksum just
 before the ledger write and refuses on any difference from the reviewed report; offline `baseline`
 refuses when a structured preflight's `checksum` differs from the file now.
 
