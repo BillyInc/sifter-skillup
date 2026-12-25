@@ -37,10 +37,12 @@ def _holds(row: dict, column: str, rule: str) -> bool:
         return str(value) > wanted
     if operator == "in":
         return str(value) in [w.strip('"') for w in wanted.strip("()").split(",")]
-    assert operator == "ilike", rule
+    assert operator in ("ilike", "like"), rule
     pattern = wanted.strip('"')
     assert not set(pattern) & set("[]*?"), pattern
-    return fnmatch.fnmatch(str(value).lower(), pattern.lower().replace("%", "*").replace("_", "?"))
+    if operator == "ilike":
+        value, pattern = str(value).lower(), pattern.lower()
+    return fnmatch.fnmatchcase(str(value), pattern.replace("%", "*").replace("_", "?"))
 
 
 def _matches(row: dict, params: list) -> bool:

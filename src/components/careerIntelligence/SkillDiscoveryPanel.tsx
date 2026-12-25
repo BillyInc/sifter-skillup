@@ -11,7 +11,7 @@ import {
 import { Feather } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { useTheme, CompassFonts, FontSize, Radius, Spacing } from "@/theme";
-import { careerData } from "@/lib/careerData";
+import { careerData, couldNotBeRead } from "@/lib/careerData";
 import { getStartingPoint } from "@/lib/startingPoint";
 import { useAuth } from "@/hooks/useAuth";
 import { adminLearnerAudienceForOrg, learnerStageLabel } from "@/lib/adminLearnerAudience";
@@ -343,7 +343,7 @@ export function SkillDiscoveryPanel({ adminType }: SkillDiscoveryPanelProps) {
           {state && state.status !== "real" && state.status !== "pending" && state.meta?.notice ? (
             <View style={styles.unavailableState}>
               <Text style={[styles.notice, { color: colors.textRole.muted }]}>{state.meta.notice}</Text>
-              {selected.length ? <TouchableOpacity onPress={() => setRetryCount((count) => count + 1)} accessibilityRole="button" style={[styles.retryButton, { borderColor: colors.borderRole.subtle }]}><Text style={[styles.link, { color: colors.accentRole.action }]}>Try again</Text></TouchableOpacity> : null}
+              {selected.length || couldNotBeRead(state) ? <TouchableOpacity onPress={() => setRetryCount((count) => count + 1)} accessibilityRole="button" style={[styles.retryButton, { borderColor: colors.borderRole.subtle }]}><Text style={[styles.link, { color: colors.accentRole.action }]}>Try again</Text></TouchableOpacity> : null}
             </View>
           ) : null}
       </View>

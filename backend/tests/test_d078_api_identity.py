@@ -200,7 +200,7 @@ def test_domain_api_resolves_sociology_programme_context_only_from_approved_evid
     monkeypatch.setattr(cr, "_career_context_items", lambda *_args, **_kwargs: [])
     monkeypatch.setattr(cr, "d078_domain_context_items", reviewed_domain_context_items)
     monkeypatch.setattr(cr, "d078_area_context_items", reviewed_area_context_items)
-    monkeypatch.setattr(cr, "_programme_curriculum_contract", lambda *_args: {
+    monkeypatch.setattr(cr, "_programme_curriculum_contract", lambda *_args, **_kwargs: {
         "status": "available", "outcomes": [], "programmeThemes": []
     })
 
