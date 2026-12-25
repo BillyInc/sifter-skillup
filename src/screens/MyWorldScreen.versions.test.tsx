@@ -42,7 +42,7 @@ const path = {
 };
 const at = (day: number) => new Date(`2026-12-0${day}T10:00:00Z`).toLocaleString();
 const press = async (target: Parameters<typeof fireEvent.press>[0]) => { fireEvent.press(target); for (let i = 0; i < 4; i += 1) await act(async () => { await new Promise((r) => setTimeout(r, 0)); }); };
-const download = async () => { await press(screen.getByText("Download editable copy")); return mockOpenDocument.mock.lastCall![0]; };
+const download = async () => { await press(screen.getByRole("button", { name: "Download editable copy" })); return mockOpenDocument.mock.lastCall![0]; };
 
 beforeEach(() => {
   jest.clearAllMocks();

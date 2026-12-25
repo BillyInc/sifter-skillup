@@ -7,9 +7,7 @@
  *    surfaces the things they've personally collected off the discipline →
  *    domain/role mapping: SAVED domains/roles/programmes (grouped by type, each
  *    tappable into Explore and removable), and PERSONAL NOTES filed into folders
- *    by category (each editable + re-fileable via a bottom-sheet). The
- *    interactive upskilling tracks + Portfolio stay behind a single LOCKED
- *    locked preview card — never the whole tab, only a card inside the page.
+ *    by category (each editable + re-fileable via a bottom-sheet).
  *
  *  • ON (live): the LEARNING-WORLD GATEWAY. My World becomes the doorway into the
  *    interactive upskilling world. It shows a compact character/XP/streak
@@ -45,7 +43,7 @@ import {
   CompassFonts,
 } from "@/theme";
 import { Feather } from "@expo/vector-icons";
-import { DataStateView, LockedPill } from "@/components/careerIntelligence";
+import { DataStateView } from "@/components/careerIntelligence";
 import { careerData, type GuidanceReportPath, type ReportStatus } from "@/lib/careerData";
 import { readConsideringId } from "@/lib/jsUniversityStep";
 import { REMOVED_ON_DEVICE } from "@/lib/heldOnDevice";
@@ -79,6 +77,7 @@ import { PdfExportButton } from "@/components/careerIntelligence";
 import { useD078Runtime } from "@/hooks/useD078Runtime";
 import { D078RuntimeStatus } from "@/components/careerIntelligence/D078RuntimeBoundary";
 import { isSavedEntityType, noteMeta, savedItemMeta } from "@/screens/myworld/entityMeta";
+import { webNoTabStop } from "@/components/onboarding/a11y";
 import { RowBoundary } from "@/components/RowBoundary";
 import { GlyphIcon } from "@/components/icons/GlyphIcon";
 import { CollectionsSection } from "@/screens/myworld/CollectionsSection";
@@ -284,12 +283,18 @@ function GuestMyWorldGate() {
       <Text style={[styles.bannerText, { color: colors.textRole.secondary }, CompassFonts.body]}>
         Create an account to save programmes, universities, fields and roles, and to write private notes. They are kept here.
       </Text>
-      <TouchableOpacity onPress={() => router.push("/(auth)/signup" as any)} style={[styles.guestCta, { backgroundColor: colors.accentRole.action }]}>
+      <TouchableOpacity accessibilityRole="button" onPress={() => router.push("/(auth)/signup" as any)} style={[styles.guestCta, { backgroundColor: colors.accentRole.action }]}>
         <Text style={[styles.guestCtaText, CompassFonts.bodyBold]}>Create account</Text>
       </TouchableOpacity>
     </View>
   );
 }
+
+/**
+ * An area around a dialog that only answers a tap. The dialog has its own
+ * buttons, so this is no control for a keyboard or a screen reader.
+ */
+const tapOnly = () => ({ accessible: false, ...webNoTabStop() });
 
 /* ─────────────────────────────────────────────────────────────────────────────
  * OFF branch — the pre-launch personal page.
@@ -331,77 +336,7 @@ function PersonalPage() {
       <HeldPathNotice key={user?.id} onChanged={() => setPathVersion((version) => version + 1)} />
       <PersonalCareerBlocks {...personal} />
       <RowBoundary message={SECTION_UNAVAILABLE}><GuidanceReportCard pathVersion={pathVersion} /></RowBoundary>
-
-      {/* ── LOCKED: Learning Tracks & Portfolio (single card) ─────── */}
     </ScrollView>
-  );
-}
-
-/** The single locked preview card — interactive upskilling tracks +
- *  Portfolio live behind this and stay locked in this phase. */
-function LockedTracksCard({ router }: { router: ReturnType<typeof useRouter> }) {
-  const { colors } = useTheme();
-  return (
-    <View
-      style={[
-        styles.lockedCard,
-        { backgroundColor: colors.surface.raised, borderColor: colors.borderRole.subtle },
-      ]}
-    >
-      <View style={styles.lockedHead}>
-        <GlyphIcon glyph="🧭" size={28} color={colors.textRole.primary} />
-        <View style={{ flex: 1 }}>
-          <View style={styles.lockedHeadRow}>
-            <Text style={[styles.lockedTitle, CompassFonts.bodyBold, { color: colors.textRole.primary }]}>
-              Skill Tracks & Portfolio
-            </Text>
-            <LockedPill />
-          </View>
-          <Text style={[styles.lockedBody, { color: colors.textRole.secondary }]}>
-            Interactive upskilling for your domain — guided levels and a
-            verifiable Portfolio of what you{"\u2019"}ve built — stays locked until the
-            learning layer opens. Master
-            your field, learn alongside your guild, and show employers your work.
-          </Text>
-        </View>
-      </View>
-
-      <View style={styles.lockedBullets}>
-        {LOCKED_BULLETS.map((b) => (
-          <View key={b.title} style={styles.lockedBullet}>
-            <GlyphIcon glyph={b.icon} size={16} color={colors.textRole.secondary} fallbackStyle={styles.lockedBulletIcon} />
-            <Text style={[styles.lockedBulletText, { color: colors.textRole.secondary }]}>
-              <Text style={[CompassFonts.bodyBold, { color: colors.textRole.primary }]}>
-                {b.title}.{" "}
-              </Text>
-              {b.body}
-            </Text>
-          </View>
-        ))}
-      </View>
-
-      {/* Secondary links to the live career-mapping areas. */}
-      <View style={styles.lockedLinks}>
-        <TouchableOpacity
-          activeOpacity={0.7}
-          onPress={() => router.push("/(tabs)/explore")}
-          style={styles.linkBtn}
-        >
-          <Text style={[styles.linkText, CompassFonts.bodyBold, { color: colors.accentRole.action }]}>
-            Explore programmes & roles →
-          </Text>
-        </TouchableOpacity>
-        <TouchableOpacity
-          activeOpacity={0.7}
-          onPress={() => router.push("/(tabs)/explore")}
-          style={styles.linkBtn}
-        >
-          <Text style={[styles.linkText, CompassFonts.bodyBold, { color: colors.accentRole.action }]}>
-            Compare demand signals →
-          </Text>
-        </TouchableOpacity>
-      </View>
-    </View>
   );
 }
 
@@ -450,6 +385,7 @@ function PrimaryCard({
         {links.map((l) => (
           <TouchableOpacity
             key={l.label}
+            accessibilityRole="button"
             activeOpacity={0.7}
             onPress={() => router.push(withMyWorldLearningGate(String(l.href)) as Href)}
             style={[styles.chip, { borderColor: `${accent}55` }]}
@@ -523,6 +459,7 @@ function LiveWorldHub() {
 
       {/* ── Character / XP / streak snapshot → full profile ───────── */}
       <TouchableOpacity
+        accessibilityRole="button"
         activeOpacity={0.8}
         onPress={() => router.push("/(tabs)/myworld/game-profile")}
         style={[
@@ -574,6 +511,7 @@ function LiveWorldHub() {
         {MORE_LINKS.map((m) => (
           <TouchableOpacity
             key={m.label}
+            accessibilityRole="button"
             activeOpacity={0.7}
             onPress={() => router.push(withMyWorldLearningGate(String(m.href)) as Href)}
             style={[
@@ -1039,7 +977,7 @@ function GuidanceReportCard({ pathVersion }: { pathVersion: number }) {
           {d078Missing ? null : <TouchableOpacity onPress={openLearningPlanShare} style={[styles.reportLink, { borderColor: colors.borderRole.subtle }]} accessibilityRole="button" accessibilityLabel="Share learning plan summary">
             <Text style={[styles.reportLinkText, CompassFonts.bodyBold, { color: colors.accentRole.action }]}>Share summary</Text>
           </TouchableOpacity>}
-          <TouchableOpacity onPress={() => { void downloadEditableCopy(); }} style={[styles.reportLink, { borderColor: colors.borderRole.subtle }]}>
+          <TouchableOpacity accessibilityRole="button" onPress={() => { void downloadEditableCopy(); }} style={[styles.reportLink, { borderColor: colors.borderRole.subtle }]}>
             <Text style={[styles.reportLinkText, CompassFonts.bodyBold, { color: colors.accentRole.action }]}>Download editable copy</Text>
           </TouchableOpacity>
         </View>
@@ -1048,7 +986,7 @@ function GuidanceReportCard({ pathVersion }: { pathVersion: number }) {
           <Text style={[styles.reportLinkText, CompassFonts.bodyBold, { color: colors.accentRole.action }]}>{routeOpener ? openRouteLabel : "Explore fields and roles"}</Text>
         </TouchableOpacity>
       ) : (
-        <TouchableOpacity onPress={() => router.push("/(tabs)/explore/admission" as never)} style={[styles.reportLink, { borderColor: colors.borderRole.subtle }]}>
+        <TouchableOpacity accessibilityRole="button" onPress={() => router.push("/(tabs)/explore/admission" as never)} style={[styles.reportLink, { borderColor: colors.borderRole.subtle }]}>
           <Text style={[styles.reportLinkText, CompassFonts.bodyBold, { color: colors.accentRole.action }]}>Continue</Text>
         </TouchableOpacity>
       )}
@@ -1064,8 +1002,8 @@ function GuidanceReportCard({ pathVersion }: { pathVersion: number }) {
         onCopy={copySelectedShareCopy}
       />
       <Modal transparent visible={Boolean(pendingDeleteSnapshotId)} animationType="fade" onRequestClose={() => setPendingDeleteSnapshotId(null)}>
-        <Pressable style={[styles.deleteSnapshotBackdrop, { backgroundColor: colors.overlay }]} onPress={() => setPendingDeleteSnapshotId(null)}>
-          <Pressable style={[styles.deleteSnapshotCard, { backgroundColor: colors.surface.raised, borderColor: colors.borderRole.strong }]} onPress={() => {}}>
+        <Pressable {...tapOnly()} style={[styles.deleteSnapshotBackdrop, { backgroundColor: colors.overlay }]} onPress={() => setPendingDeleteSnapshotId(null)}>
+          <Pressable {...tapOnly()} style={[styles.deleteSnapshotCard, { backgroundColor: colors.surface.raised, borderColor: colors.borderRole.strong }]} onPress={() => {}}>
             <Text style={[styles.sheetTitle, CompassFonts.displaySemi, { color: colors.textRole.primary }]}>{words.deleteTitle}</Text>
             <Text style={[styles.reportBody, CompassFonts.body, { color: colors.textRole.secondary }]}>{words.deleteBody}</Text>
             <View style={styles.sheetActions}>
@@ -1146,24 +1084,6 @@ const MORE_LINKS: { icon: string; label: string; href: Href }[] = [
   { icon: "🔥", label: "Streaks", href: "/(tabs)/streaks" },
   { icon: "🐙", label: "GitHub sync", href: "/(tabs)/profile/github" },
   { icon: "⬇️", label: "Downloads", href: "/(tabs)/portfolio" },
-];
-
-const LOCKED_BULLETS: { icon: string; title: string; body: string }[] = [
-  {
-    icon: "🎯",
-    title: "Domain Knowledge Track",
-    body: "Master your field from the ground up.",
-  },
-  {
-    icon: "🕹️",
-    title: "Guided levels",
-    body: "Interactive, step-by-step progress through real career skills.",
-  },
-  {
-    icon: "📁",
-    title: "Portfolio",
-    body: "Verifiable completion records to show employers.",
-  },
 ];
 
 /** Group saved items by entity type, in a stable display order. Empty groups
@@ -1473,12 +1393,14 @@ function NoteEditorSheet({
       onRequestClose={close}
     >
       <Pressable
+        {...tapOnly()}
+        testID="note-editor-backdrop"
         style={[styles.sheetBackdrop, { backgroundColor: colors.overlay }]}
         onPress={close}
-        accessibilityLabel="Close editor"
       >
         {/* Stop taps inside the sheet from closing it. */}
         <Pressable
+          {...tapOnly()}
           style={[
             styles.sheet,
             { backgroundColor: colors.surface.raised, borderColor: colors.borderRole.subtle },
@@ -1976,45 +1898,4 @@ const styles = StyleSheet.create({
     fontSize: FontSize.md,
     textAlign: "center",
   },
-
-  // ── OFF branch: locked card ─────────────────────────────────
-  lockedCard: {
-    marginTop: Spacing.lg,
-    padding: Spacing.lg,
-    borderRadius: Radius.lg,
-    borderWidth: 1,
-    gap: Spacing.lg,
-  },
-  lockedHead: {
-    flexDirection: "row",
-    gap: Spacing.md,
-    alignItems: "flex-start",
-  },
-  lockedIcon: { fontSize: 28 },
-  lockedHeadRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: Spacing.sm,
-    flexWrap: "wrap",
-  },
-  lockedTitle: { fontSize: FontSize.lg },
-  lockedBody: {
-    fontSize: FontSize.md,
-    lineHeight: FontSize.md * 1.5,
-    marginTop: 4,
-  },
-  lockedBullets: { gap: Spacing.sm },
-  lockedBullet: { flexDirection: "row", gap: Spacing.sm, alignItems: "flex-start" },
-  lockedBulletIcon: { fontSize: 16 },
-  lockedBulletText: {
-    flex: 1,
-    fontSize: FontSize.md,
-    lineHeight: FontSize.md * 1.5,
-  },
-  lockedLinks: { gap: Spacing.xs },
-  linkBtn: {
-    minHeight: 44,
-    justifyContent: "center",
-  },
-  linkText: { fontSize: FontSize.md },
 });

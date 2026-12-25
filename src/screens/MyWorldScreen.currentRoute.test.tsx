@@ -131,7 +131,7 @@ it("asks a student without a programme to choose one", async () => {
   await show();
   expect(screen.getByText(PROMPT)).toBeTruthy();
   expect(screen.queryByText("Open your role")).toBeNull();
-  fireEvent.press(screen.getByText("Continue"));
+  fireEvent.press(screen.getByRole("button", { name: "Continue" }));
   expect(mockPush).toHaveBeenCalledWith("/(tabs)/explore/admission");
 });
 
