@@ -6,10 +6,10 @@ the Student's chosen path.
 """
 from __future__ import annotations
 
-import re
 from typing import Any, Optional
 
 from logger import log
+from programme_names import plain_programme_name, with_plain_programme_names
 from services.guidance_path import _same_entry, of_another_programme
 from university_names import shown_name
 
@@ -132,7 +132,6 @@ def _rows(query: Any) -> list[dict]:
 
 
 _COMPLETED_STUDY = {"graduate", "professional"}
-_PAGE_CODES = re.compile(r"\s+[\u2014\u2013-]\s+P\d+(?:\s*,\s*P\d+)*\s*$")
 
 
 def _jamb_programme_id(svc: Any, programme: dict) -> Optional[str]:
@@ -146,7 +145,7 @@ def _jamb_programme_id(svc: Any, programme: dict) -> Optional[str]:
     known = {str(row.get("id")) for row in rows}
     if found := next((value for value in ids if value in known), None):
         return found
-    name = _PAGE_CODES.sub("", str(programme.get("name") or "")).strip()
+    name = plain_programme_name(str(programme.get("name") or "").strip())
     if not name:
         return None
     same = [
@@ -217,7 +216,8 @@ def resolve_guidance_report_context(
     school_name: Optional[str] = None,
 ) -> dict:
     """Build report data from the user's starting point and selected path."""
-    path = (path_row or {}).get("path") or {}
+    # Older choices were saved with the page codes of their source in the name.
+    path = with_plain_programme_names((path_row or {}).get("path") or {})
     # An older app could change the programme and leave the other one's route in
     # place. A report never puts the two together.
     plan = path.get("learningPlanSnapshot")
@@ -293,7 +293,7 @@ def resolve_guidance_report_context(
         set_up_programme = {
             "id": start_row.get("intended_programme_id"),
             "jambProgrammeId": start_row.get("intended_jamb_programme_id"),
-            "name": start_row.get("intended_programme_name"),
+            "name": plain_programme_name(start_row.get("intended_programme_name")),
         }
         if preferred_institution_type == "university" and start_row.get("preferred_school_name"):
             set_up_university = {

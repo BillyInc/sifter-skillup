@@ -32,6 +32,7 @@ from career_plans import is_plan_type
 from database import db
 from logger import log
 from models import ResponseModel
+from programme_names import plain_programme_name
 from skill_matching import LISTED, SkillMatcher, search_texts, share_of
 from d078_guided_areas import (
     d078_guided_area_data,
@@ -342,13 +343,8 @@ def _search_universities(svc: Any, term: str, read) -> list[dict]:
     ]
 
 
-# Some curriculum names end in the source's page codes ("... - P12, P13"), which are
-# not part of the name. src/lib/programmeIdentity.ts leaves the same codes out.
-_PAGE_CODES = re.compile(r"\s+[\u2014\u2013-]\s+P\d+(?:\s*,\s*P\d+)*\s*$")
-
-
 def _own_programme_name(value: Any) -> str:
-    return _PAGE_CODES.sub("", str(value or "")).strip()
+    return plain_programme_name(str(value or "").strip()) or ""
 
 
 def _plain_name(value: Any) -> str:
@@ -405,8 +401,10 @@ def _search_programmes(svc: Any, terms: tuple[str, ...], school_id: Optional[str
     cannot be read.
     """
     # "Literature in English" is a name, not a subject at a place, so the whole
-    # text is looked for as well as its first part.
-    likes = [f"%{term}%" for term in dict.fromkeys(terms) if term]
+    # text is looked for as well as its first part. Spaces and hyphens may differ.
+    typed = [_plain_name(term) for term in terms if _plain_name(term)]
+    words = [[word for word in re.split(r"[\s\u2010-\u2014-]+", term) if word] for term in terms]
+    likes = list(dict.fromkeys(f"%{'%'.join(parts)}%" for parts in words if parts))
     offered = _offered_jamb_ids(svc, school_id) if school_id else None
     if offered is not None and not offered:
         return []
@@ -419,7 +417,11 @@ def _search_programmes(svc: Any, terms: tuple[str, ...], school_id: Optional[str
                 query = query.in_("id", sorted(ids))
             for row in query.order(column).limit(_SEARCH_GROUP_READ_LIMIT).execute().data or []:
                 rows.setdefault(str(row.get("id")), row)
-        return [row for row in rows.values() if row.get("id") and row.get(column)]
+        # The words were looked for in their order; only names with nothing between them count.
+        return [
+            row for row in rows.values()
+            if row.get("id") and row.get(column) and any(term in _plain_name(row[column]) for term in typed)
+        ]
 
     curriculum_ids: Optional[set[str]] = None
     if offered is not None:
@@ -478,7 +480,6 @@ def _search_programmes(svc: Any, terms: tuple[str, ...], school_id: Optional[str
             "institutionType": "university",
             "discipline": _same_name_distinction(row) if len(by_name[name.casefold()]) > 1 else None,
         })
-    typed = [_plain_name(term) for term in terms if _plain_name(term)]
 
     def order(row: dict) -> tuple:
         name = _plain_name(row["name"])
@@ -488,7 +489,14 @@ def _search_programmes(svc: Any, terms: tuple[str, ...], school_id: Optional[str
             str(row["discipline"] or ""), str(row["id"]),
         )
 
-    return sorted(found, key=order)[:_PUBLIC_SEARCH_LIMIT]
+    # Each register has its own places, so that names only JAMB lists push out no curriculum programme.
+    found.sort(key=order)
+    in_catalogue = {str(row["id"]) for row in catalogue}
+    places = [
+        [row for row in found if (str(row["id"]) in in_catalogue) is own][:_PUBLIC_SEARCH_LIMIT]
+        for own in (True, False)
+    ]
+    return sorted([*places[0], *places[1]], key=order)
 
 
 def _hidden_subgroup_ids(svc: Any, tool_rows: list[dict], read) -> set:

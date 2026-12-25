@@ -42,6 +42,7 @@ import {
   webContainer,
 } from "@/theme";
 import { adminData } from "@/lib/adminData";
+import { adminAudienceForProfile } from "@/lib/adminAudience";
 import { ADMIN_NAV_LABELS, adminNav, type Nav } from "@/lib/adminNav";
 import { getEducatorProfile } from "@/lib/educatorProfile";
 import { useAuth } from "@/hooks/useAuth";
@@ -234,6 +235,10 @@ export function GeneralDashboardScreen() {
         ? "Job-market data is not available yet."
         : null;
 
+  // These two count the courses a university offers. A school or centre, which
+  // opens this page only by its address, offers none.
+  const hasOwnProgrammes = !profile || adminAudienceForProfile(profile) === "university";
+
   return (
     <AdminShell
       title={ADMIN_NAV_LABELS.home}
@@ -279,6 +284,7 @@ export function GeneralDashboardScreen() {
         />
 
         {/* ── Stat row (§5.0) ── */}
+        {hasOwnProgrammes ? <>
         <View style={styles.stats}>
           <StatCard
             icon="🎓"
@@ -303,6 +309,7 @@ export function GeneralDashboardScreen() {
         <Text style={[styles.dataNote, CompassFonts.bodySemibold, { color: colors.textMuted }]}>
           {CURRICULUM_PROGRAMMES.title}: {CURRICULUM_PROGRAMMES_MEANING}
         </Text>
+        </> : null}
 
         {summary.status === "real" && summary.data?.dataAsOf ? (
           <Text

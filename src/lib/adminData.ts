@@ -11,7 +11,7 @@
  * - Individual student reads return `locked` (consent-gated) by design — they
  *   do not become `coming_soon`; they stay locked until consent exists.
  */
-import { type DataState, comingSoon, locked, real } from "../types/career";
+import { type DataState, comingSoon, error as failed, locked, real } from "../types/career";
 import { request } from "./api";
 import { CANNOT_REACH, isNetworkFailure } from "./networkFailure";
 import { withPlainProgrammeNames } from "./programmeName";
@@ -375,8 +375,8 @@ export const adminData = {
     try {
       const query = jambProgrammeId ? `?jamb_programme_id=${encodeURIComponent(jambProgrammeId)}` : "";
       return fromApi(await request<ProgrammeSkillCoverage[] | DataState<ProgrammeSkillCoverage[]>>(`/api/institutions/me/programme-skill-coverage${query}`));
-    } catch {
-      return comingSoon<ProgrammeSkillCoverage[]>("Programme skill coverage is being populated.");
+    } catch (error) {
+      return failed<ProgrammeSkillCoverage[]>(isNetworkFailure(error) ? CANNOT_REACH : "We could not load programme skill coverage. Please try again.");
     }
   },
 

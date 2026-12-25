@@ -22,6 +22,7 @@ import re
 import uuid
 from dataclasses import dataclass, replace
 from datetime import datetime, timedelta, timezone
+from functools import lru_cache
 from typing import Callable, Iterator, Literal, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
@@ -147,12 +148,24 @@ def _shown_name(school: dict) -> str:
     return f"{full} ({known})" if known else full
 
 
+@lru_cache(maxsize=1)
+def _names_as_shown() -> dict[str, str]:
+    """The name in this list, without its capitals and punctuation -> the stored name of the university."""
+    return {
+        search_key(_shown_name({"name": name, "institution_type": "university"})): SECOND_SPELLINGS.get(name, name)
+        for name in (*SECOND_SPELLINGS, *FULL_NAMES)
+    }
+
+
 def _university_names(search: str) -> list[str]:
-    """The stored names of the universities that this search finds by their full or well-known name."""
-    if not search_key(search):
+    """The stored names of the universities that this search finds by their full, well-known or shown name."""
+    typed = search_key(search)
+    if not typed:
         return []
     rows = [{"id": name, "name": name, "institution_type": "university"} for name in (*FULL_NAMES, *SECOND_SPELLINGS)]
     found = {row["id"] for row in university_options(rows, search, mistakes=False)}
+    # A shown name pasted back. The search takes 100 characters, so the longest names arrive without their end.
+    found |= {main for shown, main in _names_as_shown().items() if shown.startswith(typed)}
     return sorted(name for name in (*FULL_NAMES, *SECOND_SPELLINGS) if SECOND_SPELLINGS.get(name, name) in found)
 
 

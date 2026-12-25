@@ -8,7 +8,7 @@
  * in the institution's programme teaching record. Employment-posting metrics
  * are a separate signal and are not required for this comparison.
  */
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocalSearchParams } from "expo-router";
 import { Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
 import {
@@ -36,9 +36,9 @@ import { ComingSoonPanel } from "./ComingSoonPanel";
 import { AdminGuidanceEvidencePanel } from "@/components/admin/AdminGuidanceEvidencePanel";
 import { StepList } from "@/components/admin/StepList";
 import { ExternalLinkGuard } from "@/components/careerIntelligence/ExternalLinkGuard";
-import { canExposeToStudents, normaliseAdminGuidanceEvidence, type AdminGuidanceEvidenceRecord } from "./adminGuidanceEvidence";
+import { normaliseAdminGuidanceEvidence, type AdminGuidanceEvidenceRecord } from "./adminGuidanceEvidence";
 import { isSourceReview, programmeCoverageCsv } from "@/lib/programmeIntelligenceExport";
-import { hasItemSpecificExpectationEvidence, isConfirmedExpectationGap } from "./programmeEvidence";
+import { hasItemSpecificExpectationEvidence, isConfirmedExpectationGap, programmeRecords, type ProgrammeRecord } from "./programmeEvidence";
 import { ADMIN_NAV_LABELS } from "@/lib/adminNav";
 import { JAMB_COURSES_MEANING } from "@/lib/programmeCounts";
 
@@ -97,20 +97,6 @@ function relationshipLabel(matchType: MatchType): string {
 const REPORTS_AT_ONCE = 20;
 const ITEMS_AT_ONCE = 10;
 const GROUPS_AT_ONCE = 5;
-
-/** What a university, school or centre can use: programme records approved with their source. */
-function approvedProgrammeRecords(report: ProgrammeSkillCoverage): ProgrammeResourceEvidence[] {
-  const byName = new Map<string, ProgrammeResourceEvidence>();
-  for (const resource of [...(report.programmeEvidence ?? []), ...(report.programmeAbilities ?? [])]) {
-    const record = normaliseAdminGuidanceEvidence(resource as ProgrammeResourceEvidence & Record<string, unknown>, {
-      id: resource.name, name: resource.name, level: "programme", itemType: resource.kind,
-      programmeName: report.programmeName, contextName: report.programmeName,
-      sourceUrl: resource.url ?? null, sourceAccessedAt: resource.sourceAccessedAt ?? resource.observedAt ?? null,
-    });
-    if (!isSourceReview(resource) && canExposeToStudents(record).allowed) byName.set(`${resource.kind}|${resource.name}`, resource);
-  }
-  return [...byName.values()];
-}
 
 function evidenceRecordsForReport(report: ProgrammeSkillCoverage): AdminGuidanceEvidenceRecord[] {
   const records: AdminGuidanceEvidenceRecord[] = [];
@@ -358,6 +344,66 @@ function CurriculumColumn({ title, items }: { title: string; items: string[] }) 
   );
 }
 
+const RECORD_KIND: Partial<Record<ProgrammeResourceEvidence["kind"], string>> = {
+  skill: "Skill", competency: "Skill", ability: "Skill", tool: "Tool", certification: "Certification", resource: "Resource",
+};
+const PLACES_NAMED = 3;
+
+function recordPlaces(places: string[]): string {
+  const more = places.length - PLACES_NAMED;
+  return places.slice(0, PLACES_NAMED).join(", ") + (more > 0 ? ` and ${more} more` : "");
+}
+
+function RecordRow({ record: { resource, places } }: { record: ProgrammeRecord }) {
+  const { colors } = useTheme();
+  const about = resource.kind === "ability" ? resource.description : [RECORD_KIND[resource.kind], recordPlaces(places)].filter(Boolean).join(" · ");
+  return (
+    <View style={[styles.resourceRow, { borderTopColor: colors.border }]}>
+      <View style={styles.resourceCopy}>
+        <Text style={[styles.resourceName, CompassFonts.bodySemibold, { color: colors.text }]}>{resource.name}</Text>
+        {about ? <Text style={[styles.meta, { color: colors.textSoft }]}>{about}</Text> : null}
+      </View>
+      {resource.url ? (
+        <ExternalLinkGuard
+          audience="admin"
+          url={resource.url}
+          label="Open link"
+          description={`This opens the page recorded for ${resource.name}.`}
+          textStyle={[styles.openLink, { color: colors.accent }]}
+        />
+      ) : null}
+    </View>
+  );
+}
+
+/** For everyone but Sifter's own staff, who read every record in the review panel. */
+function ProgrammeRecordsSection({ report }: { report: ProgrammeSkillCoverage }) {
+  const { colors } = useTheme();
+  const { abilities, domain, subgroup, role, pending } = useMemo(() => programmeRecords(report), [report]);
+  const group = (title: string, records: ProgrammeRecord[]) => records.length ? (
+    <View style={styles.resourceGroup}>
+      <Text style={[styles.groupLabel, CompassFonts.bodySemibold, { color: colors.textMuted }]}>{title}</Text>
+      <View><StepList items={records} step={ITEMS_AT_ONCE} noun="items" render={(record) => <RecordRow key={`${record.resource.kind}-${record.resource.name}`} record={record} />} /></View>
+    </View>
+  ) : null;
+  return (
+    <>
+      {abilities.length ? <View style={styles.priorityGroup}>
+        <Text style={[styles.priorityTitle, CompassFonts.bodyBold, { color: colors.text }]}>What the programme prepares students to do</Text>
+        <View><StepList items={abilities} step={ITEMS_AT_ONCE} noun="items" render={(record) => <RecordRow key={`${record.resource.name}-${record.resource.description}`} record={record} />} /></View>
+      </View> : null}
+      {domain.length || subgroup.length || role.length ? <View style={styles.priorityGroup}>
+        <Text style={[styles.priorityTitle, CompassFonts.bodyBold, { color: colors.text }]}>Skills, tools and certifications of the connected fields</Text>
+        <Text style={[styles.explanation, { color: colors.textMuted }]}>Each one has a recorded source. That does not mean that this programme teaches it, or that every student needs it.</Text>
+        {group("Across a field", domain)}
+        {group("In an area of a field", subgroup)}
+        {group("In a role", role)}
+      </View> : null}
+      {pending ? <Text style={[styles.meta, { color: colors.textSoft }]}>{pending.toLocaleString("en")} more programme {pending === 1 ? "record is" : "records are"} still being checked and not listed yet.</Text> : null}
+    </>
+  );
+}
+
 function ProgrammeCoverageCard({ report, reviewer }: { report: ProgrammeSkillCoverage; reviewer: boolean }) {
   const { colors } = useTheme();
   const orderedDomains = [...report.domains].sort((a, b) => {
@@ -396,7 +442,7 @@ function ProgrammeCoverageCard({ report, reviewer }: { report: ProgrammeSkillCov
       {!orderedDomains.length ? <Text style={[styles.meta, { color: colors.textMuted }]}>No mapped domain is recorded for this programme.</Text> : null}
       {reviewer
         ? <AdminGuidanceEvidencePanel records={evidenceRecordsForReport(report)} />
-        : <ResourceGroup title="Approved programme records" resources={approvedProgrammeRecords(report)} />}
+        : <ProgrammeRecordsSection report={report} />}
     </View>
   );
 }
@@ -445,6 +491,14 @@ export function SkillsGapScreen() {
     return () => { active = false; };
   }, [user?.id]);
 
+  /** Only the last request's answer is shown. */
+  const asked = useRef(0);
+  const loadCoverage = useCallback((jambProgrammeId?: string | null) => {
+    const mine = ++asked.current;
+    setCoverage({ status: "pending", data: null });
+    adminData.getProgrammeSkillCoverage(jambProgrammeId ?? undefined).then((result) => { if (mine === asked.current) setCoverage(result); });
+  }, []);
+
   useEffect(() => {
     let active = true;
     setSelectedJambProgrammeId(null);
@@ -454,24 +508,19 @@ export function SkillsGapScreen() {
       if (requestedJambProgrammeId) {
         setSelectedJambProgrammeId(requestedJambProgrammeId);
         setUniversityJambChooserOpen(true);
-        setCoverage({ status: "pending", data: null });
-        adminData.getProgrammeSkillCoverage(requestedJambProgrammeId).then((result) => { if (active) setCoverage(result); });
-      } else {
-        setCoverage({ status: "pending", data: null });
-        adminData.getProgrammeSkillCoverage().then((result) => { if (active) setCoverage(result); });
       }
+      loadCoverage(requestedJambProgrammeId);
     } else {
       setCoverage({ status: "pending", data: null });
       adminData.getJambProgrammeOptions().then((result) => { if (active) setJambOptions(result); });
     }
-    return () => { active = false; };
-  }, [audience, requestedJambProgrammeId]);
+    return () => { active = false; asked.current += 1; };
+  }, [audience, requestedJambProgrammeId, loadCoverage]);
 
   const selectJambProgramme = (option: JambProgrammeOption) => {
     setSelectedJambProgrammeId(option.id);
     setJambQuery(option.name);
-    setCoverage({ status: "pending", data: null });
-    adminData.getProgrammeSkillCoverage(option.id).then(setCoverage);
+    loadCoverage(option.id);
   };
 
   return (
@@ -489,8 +538,7 @@ export function SkillsGapScreen() {
               if (!next) {
                 setSelectedJambProgrammeId(null);
                 setJambQuery("");
-                setCoverage({ status: "pending", data: null });
-                adminData.getProgrammeSkillCoverage().then(setCoverage);
+                loadCoverage();
               }
             }} style={[styles.exportButton, { borderColor: colors.border }]}>
               <Text style={[styles.meta, { color: colors.text }]}>{universityJambChooserOpen ? "Return to this university's programmes" : "Compare a JAMB programme from another university"}</Text>
@@ -532,7 +580,7 @@ export function SkillsGapScreen() {
             <Text style={[styles.meta, { color: colors.textMuted }]}>{selectedReport ? "Exports the report that is open." : "Exports only the programme records returned for this organisation; it does not imply the full 420-JAMB catalogue."}</Text>
           </View> : null}
           {advisoryAudience && !selectedJambProgrammeId ? <Text style={[styles.meta, { color: colors.textMuted }]}>Search and choose a JAMB programme to open its available curriculum and downstream comparison.</Text> : null}
-          {!advisoryAudience || selectedJambProgrammeId ? <ComingSoonPanel state={coverage} empty={(rows) => rows.length === 0} emptyTitle="No programme intelligence yet" emptyBody="Programme intelligence appears when the programme teaching record and sourced downstream evidence are available.">
+          {!advisoryAudience || selectedJambProgrammeId ? <ComingSoonPanel state={coverage} onRetry={() => loadCoverage(selectedJambProgrammeId)} empty={(rows) => rows.length === 0} emptyTitle="No programme intelligence yet" emptyBody="Programme intelligence appears when the programme teaching record and sourced downstream evidence are available.">
             {(rows) => audience === "university" && !selectedJambProgrammeId ? <View style={styles.programmeList}>
               {selectedReport ? <>
                 <TouchableOpacity accessibilityRole="button" onPress={() => setSelectedReportKey(null)} style={styles.actionLink}><Text style={[styles.openLink, { color: colors.accent }]}>← Back to offering reports</Text></TouchableOpacity>

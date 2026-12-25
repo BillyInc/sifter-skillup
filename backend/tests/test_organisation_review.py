@@ -220,6 +220,9 @@ def test_a_university_is_shown_by_its_full_name_with_the_short_one(base):
     ("status=all&q=unilag", ["University of Lagos (UNILAG)"]),
     ("status=all&q=Lagos State", ["Lagos State University, Ojo (LASU)"]),
     ("status=all&q=lasu", ["Lagos State University, Ojo (LASU)", "LASU"]),
+    ("status=all&q=University of Lagos (UNILAG)", ["University of Lagos (UNILAG)"]),
+    ("status=waiting&q=university of lagos (unilag)", ["University of Lagos (UNILAG)"]),
+    ("status=all&q=Lagos State University, Ojo (LASU)", ["Lagos State University, Ojo (LASU)"]),
     ("status=verified&q=unilag", []),
     ("status=waiting&q=unilag", ["University of Lagos (UNILAG)"]),
     ("status=waiting&q=Lagos State", []),
@@ -227,6 +230,25 @@ def test_a_university_is_shown_by_its_full_name_with_the_short_one(base):
 def test_a_university_is_found_by_every_name_people_know(base, query, found):
     _universities(base)
     assert _names(f"?{query}") == found
+
+
+def test_every_university_is_found_by_its_name_as_shown_here():
+    """Pasted back whole, or without its end where the search takes no more than 100 characters."""
+    from university_names import FULL_NAMES, SECOND_SPELLINGS
+
+    names = [*FULL_NAMES, *SECOND_SPELLINGS]
+    assert len(names) > 390
+    for name in names:
+        shown = reviews._shown_name({"name": name, "institution_type": "university"})
+        for typed in (shown, shown.upper(), shown[:100].strip()):
+            found = reviews._university_names(typed)
+            assert name in found, typed
+            if typed != shown[:100].strip():
+                assert len({SECOND_SPELLINGS.get(value, value) for value in found}) == 1, typed
+
+
+def test_a_name_that_ends_in_another_schools_short_name_finds_nothing():
+    assert reviews._university_names("University of Lagos (LASU)") == []
 
 
 def test_a_search_by_full_name_has_pages_too(base):

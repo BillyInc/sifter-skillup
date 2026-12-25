@@ -726,5 +726,20 @@
     "file": "src/lib/guidanceReportCopy.ts",
     "contains": "const SET_UP_UNIVERSITY = \"University in your set-up: \";",
     "why": "My World names the set-up university only as such"
+  },
+  {
+    "file": "src/lib/careerCache.ts",
+    "contains": "sifter-career-queue-flush-notes",
+    "why": "#502: notes and other queued changes are sent in two lines, so neither holds up the other"
+  },
+  {
+    "file": "src/lib/startingPoint.ts",
+    "contains": "await markSetupUnsaved(userId, !serverSaved && !js);",
+    "why": "#502: sign-out names set-up details until the account has them"
+  },
+  {
+    "file": "src/lib/programmeIntelligenceExport.ts",
+    "contains": "if (!withReviewRows && isSourceReview(resource)) continue;",
+    "why": "#504: records that are still being checked are exported for Sifter staff only"
   }
 ]
