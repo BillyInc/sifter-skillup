@@ -10,6 +10,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import type { StartingPointProfile } from "../types/onboarding";
 import { careerData } from "./careerData";
 import { checkedWriteHeaders } from "./onboardingDraft";
+import { markSetupUnsaved } from "./setupUnsaved";
 import {
   encodePendingJsMarker,
   isJsUserType,
@@ -72,6 +73,7 @@ export async function readStartingPoint(
       // The stack has its own on-device copy; it is not kept in this cache.
       const data = withoutDeviceOnlyFields(server.data);
       await AsyncStorage.setItem(keyFor(userId), JSON.stringify(data));
+      await markSetupUnsaved(userId, false); // what this device kept is replaced
       return { profile: data, answered, keptSubjects };
     }
   } catch {
@@ -269,6 +271,7 @@ export async function saveStartingPoint(
   } catch {
     // Non-fatal: onboarding still completes even if local persistence fails.
   }
+  await markSetupUnsaved(userId, !serverSaved && !js); // a JS choice has its own mark
   if (userId) {
     try {
       if (js) await writeInterests(userId, profile.interestAreas);
@@ -295,6 +298,7 @@ export async function saveStartingPoint(
  */
 export async function cacheStartingPoint(profile: StartingPointProfile, userId?: string | null): Promise<void> {
   try {
+    await markSetupUnsaved(userId, false);
     await AsyncStorage.setItem(keyFor(userId), JSON.stringify(profile));
   } catch {
     // The server copy is authoritative; the cache refills on the next read.
@@ -307,6 +311,7 @@ export async function clearStartingPoint(userId?: string | null): Promise<void> 
     if (userId) {
       await AsyncStorage.removeItem(KEY);
       await clearProfessional(userId);
+      await markSetupUnsaved(userId, false);
       await AsyncStorage.removeItem(pendingKey(userId));
       lastRetryAt.delete(userId);
       notifyPendingJsChange(userId);

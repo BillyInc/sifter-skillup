@@ -46,6 +46,7 @@ import { signOutWarning } from "@/hooks/useSignOutWarning";
 import * as careerCache from "@/lib/careerCache";
 import { queueNote, queueWrite, setCareerCacheIdentity } from "@/lib/careerCache";
 import { careerData } from "@/lib/careerData";
+import { cacheStartingPoint, clearStartingPoint, readStartingPoint, saveStartingPoint } from "@/lib/startingPoint";
 import { jwt, resetHarness } from "@/lib/testing/staleTabHarness";
 import { ThemeProvider } from "@/theme";
 import CareerProfileScreen from "./CareerProfileScreen";
@@ -238,4 +239,54 @@ it.each(["GET", "PUT"])("names two guidance choices until the second one is on t
   expect(said()).toBe(choices);
   await answer();
   expect(said()).toBeNull();
+});
+
+describe("set-up details", () => {
+  const LINE = ONE.replace("1 saved item", "your set-up details").replace("it may", "they may");
+  const ss2 = { userType: "senior_secondary", ssClass: "ss2" } as never;
+  /** The account answers with this row. */
+  const accountHas = (row: unknown) => {
+    status = 200;
+    const body = { success: true, data: { status: "real", data: row } };
+    global.fetch = (async () => ({ ok: true, status: 200, headers: { get: () => null }, text: async () => JSON.stringify(body), json: async () => body })) as unknown as typeof fetch;
+  };
+  const asked = async () => { const view = await show(<CareerProfileScreen />); await press("Sign out"); const line = said(); view.unmount(); return line; };
+
+  it.each(["senior_secondary", "jamb", "graduate", "js2"])("that the account did not take are named, for %s, until it has them", async (userType) => {
+    expect(await saveStartingPoint({ userType } as never, "u1")).toBe(false);
+    expect(await asked()).toBe(LINE);
+    accountHas({ userType });
+    expect(await saveStartingPoint({ userType } as never, "u1")).toBe(true);
+    expect(await asked()).toBeNull();
+  });
+
+  it("are named with what else waits", async () => {
+    await saveOffline("p-1");
+    await saveStartingPoint(ss2, "u1");
+    expect(await asked()).toBe("Not confirmed on your account yet: 1 saved item and your set-up details. If you sign out now, they may be lost.");
+  });
+
+  it("stay named while the account has none, and no longer once its own details are on this device", async () => {
+    await saveStartingPoint(ss2, "u1");
+    accountHas(null);
+    expect((await readStartingPoint("u1")).profile).toEqual(ss2);
+    expect(await asked()).toBe(LINE);
+    accountHas({ userType: "jamb" });
+    await readStartingPoint("u1");
+    expect(await asked()).toBeNull();
+  });
+
+  it("of another account, or that were cleared, are not named", async () => {
+    await saveStartingPoint(ss2, "u2");
+    expect(await asked()).toBeNull();
+    await saveStartingPoint(ss2, "u1");
+    await clearStartingPoint("u1");
+    expect(await asked()).toBeNull();
+  });
+
+  it("are not named after an edit that the account confirmed", async () => {
+    await saveStartingPoint(ss2, "u1");
+    await cacheStartingPoint(ss2, "u1");
+    expect(await asked()).toBeNull();
+  });
 });

@@ -156,11 +156,11 @@ describe("reading with a pending JS choice", () => {
 });
 
 describe("non-JS users are unchanged", () => {
-  it("a failed SS save writes no marker and no interest key; the request body is the profile as before", async () => {
+  it("a failed SS save writes no JS marker and no interest key, but remembers that the account lacks it; the request body is the profile as before", async () => {
     mockSave.mockResolvedValue(fail);
     await saveStartingPoint(ss1, "u1");
     expect(mockSave.mock.calls[0][0]).toBe(ss1);
-    expect([...mockStore.keys()]).toEqual(["@levelup_starting_point_v1:u1"]);
+    expect([...mockStore.keys()]).toEqual(["@levelup_starting_point_v1:u1", "@levelup_setup_unsaved_v1:u1"]);
   });
 });
 
