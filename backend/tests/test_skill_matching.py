@@ -4,8 +4,7 @@ import pytest
 
 import routes.career_routes as cr
 from skill_matching import (
-    _AFTER_A_FIELD, _EVERYDAY_NAMES, _EVERYDAY_SAME, _NOT_A_MECHANICS_TRADE, INSIDE, LISTED, PART, SkillMatcher,
-    match_strength, search_texts, share_of,
+    _EVERYDAY_NAMES, _EVERYDAY_SAME, INSIDE, LISTED, PART, SkillMatcher, match_strength, search_texts, share_of,
 )
 from tests.test_skill_discovery_matcher import (
     DOMAIN_ID, _discover, _FakeQuery, _python_competency, _role, _service_mock,
@@ -357,6 +356,8 @@ def test_every_everyday_name_in_the_written_list_is_covered():
     ("Lab", "labour legislation"),
     ("Physio", "physiology of animals"),
     ("Photo frames", "photography"),
+    ("Medicine cabinet", "dispense medicines"),
+    ("Chef", "chef (tools for software configuration management)"),
 ])
 def test_an_everyday_name_never_meets_a_word_that_only_starts_the_same(term, listed):
     assert match_strength(term, listed) == 0.0
@@ -395,6 +396,15 @@ def test_the_answer_says_that_the_listed_skill_is_about_spreadsheets_or_word_pro
     assert data["paths"][0]["gaps"] == ["use spreadsheets software", "use word processing software"]
 
 
+def test_a_field_that_also_lists_excel_does_not_speak_of_spreadsheets():
+    roles = [_with(_role("a", "Clerk"), ["use spreadsheets software"]), _with(_role("b", "Analyst"), ["Excel for charts"])]
+    data = _discover(service=_service_mock(roles=roles, context_rows=[]), skills="Excel").data["data"]
+    assert "spreadsheets" not in data["domains"][0]["matchExplanation"]
+    assert {path["roleName"]: "about spreadsheets" in path["explanation"] for path in data["paths"]} == {
+        "Clerk": True, "Analyst": False,
+    }
+
+
 def test_the_answer_does_not_speak_of_spreadsheets_when_excel_itself_is_listed():
     matcher = SkillMatcher(["Excel", "Google Sheets", "Python"])
     for listed in (["Microsoft Excel", "use spreadsheets software"], ["Excel for charts", "spreadsheets"], ["Google Docs"]):
@@ -410,7 +420,10 @@ def test_a_plural_in_es_meets_its_singular(term, listed):
     assert match_strength(term, listed) > 0
 
 
-@pytest.mark.parametrize("field", sorted(_NOT_A_MECHANICS_TRADE))
+@pytest.mark.parametrize("field", [
+    "classical", "fluid", "fracture", "game", "gameplay", "game rules and", "material", "quantum", "rock", "soil",
+    "solid", "statistical", "structural",
+])
 def test_a_mechanic_does_not_meet_a_field_of_study(field):
     assert match_strength("Mechanic", f"{field} mechanics") == 0.0
 
@@ -423,7 +436,10 @@ def test_every_word_for_a_car_names_the_same_mechanic(vehicle):
 @pytest.mark.parametrize("term, listed", [
     *((f"Medicine {word}", "medicines") for word in ("dispensing", "sales", "seller", "selling", "shop", "store", "vendor")),
     ("Patent medicine", "medicines"),
-    *((f"Electronic {word}", "electronics") for word in sorted(_AFTER_A_FIELD)),
+    *((f"Electronic {word}", "electronics") for word in (
+        "coordination", "engineer", "engineering", "installation", "maintenance", "management", "manager", "officer",
+        "planning", "repair", "repairing", "service", "technician", "technology", "work",
+    )),
 ])
 def test_a_seller_or_a_field_said_short_meets_the_listed_word(term, listed):
     assert match_strength(term, listed) == PART

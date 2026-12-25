@@ -519,8 +519,8 @@ def _inside(name: tuple[str, ...], value: str) -> bool:
             return _named_as_product(word, found, False)
         if word in _MORE_BY_NAME:
             # "develop puppet shows", but not "Puppet and Chef".
-            return any(other == word and raw[0].islower() for other, raw in zip(found.words, found.raw)) and (
-                not _needs_more(value)
+            return not _needs_more(value) and any(
+                other == word and raw[0].islower() for other, raw in zip(found.words, found.raw)
             )
         if word == "mechanic" and len(found.words) > 1 and any(
             other == "mechanics" and (at == 0 or found.words[at - 1] not in _NOT_A_MECHANICS_TRADE)
@@ -561,7 +561,7 @@ def match_strength(term: str, value: str) -> float:
     if _lists(value, names):
         return LISTED
     related = tuple(phrase for phrase, _alone in _related_names(term))
-    if any(_inside(name, value) for name in (*names, *related)) or _lists(value, related):
+    if any(_inside(name, value) for name in (*names, *related)):
         return INSIDE
     if names and any(_part(name, value) for name in (_key(term), *_trade_names(names[0]))):
         return PART
@@ -617,7 +617,7 @@ def search_texts(term: str) -> list[str]:
         return []
     texts: set[str] = set()
     related = [name for pair in _related_names(term) for name in pair]
-    for phrase in (_key(term), *_trade_names(names[0]), *related):
+    for phrase in (_key(term), *_trade_names(names[0])):
         if len(phrase) > 1:
             for word in phrase:
                 if len(word) > 2 and word not in _LITTLE_WORDS:
