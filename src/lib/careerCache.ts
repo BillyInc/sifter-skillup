@@ -23,6 +23,7 @@ import { getOrCreateDeviceId } from "./deviceId";
 import { SessionChangedError, checkedWriteHeaders } from "./onboardingDraft";
 import { localSavedId } from "./personalRows";
 import { endpointFamily, evictOldestNonValuableFirst, isUserDataEndpoint } from "./queueValue";
+import type { DataState, Note } from "../types/career";
 
 const CACHE_PREFIX = "@sifter_career_cache_v2_";
 const QUEUE_PREFIX = "@sifter_career_write_queue_v2_";
@@ -192,6 +193,9 @@ export async function setCareerCacheIdentity(
       await clearCareerCacheUserState({ keepUnsent: Boolean(nextUserId) && !options.dropOthers });
     }
     activeUserId = nextUserId;
+    noteSaves.clear();
+    noteWords.clear();
+    readNotes.clear();
     activeDeviceId = nextUserId ? await getOrCreateDeviceId().catch(() => null) : null;
     encryptionKeyPromise = null;
     savesChanged();
@@ -305,6 +309,10 @@ export interface WriteOp {
    * One may have reached the server although its reply was lost.
    */
   replaced?: string[];
+  /** Note on an item only: a request with it has been made, and it may have arrived although no answer came. */
+  tried?: boolean;
+  /** Note on an item only: answers in a row that did not say whether the account has it (see runFlush). */
+  unclear?: number;
   /** Removal of a saved item only: which item it is (see localSavedId), when this device knows. */
   item?: string;
 }
@@ -897,17 +905,79 @@ function isNoteFor(op: WriteOp, entityType: string, entityId?: string): boolean 
   return !body?.id && body?.entityType === entityType && body?.entityId === entityId;
 }
 
+/** A new note on an item: neither a quick note nor an edit. The queue has only the newest of each item. */
+function isItemNote(op: WriteOp): op is WriteOp & { body: Required<NotePayload> } {
+  const body = op.body as Partial<NotePayload> & { id?: string } | undefined;
+  return op.endpoint === NOTES_ENDPOINT && op.method === "POST" && Boolean(body?.entityType && body.entityId && !body.id);
+}
+
 export interface QueuedNote {
   id: string;
   body: string;
   /** The server did not accept it, so it is not waiting to be sent. */
   refused?: boolean;
+  /** It may be on the account already, but the server does not say. "long": it has not said so several times. */
+  unclear?: "yes" | "long";
+}
+
+/** After this many answers that do not say whether a note arrived, the learner is told that it is taking long. */
+const LONG_UNCLEAR = 3;
+
+/** Notes on an item that this tab has made a request with. */
+const triedHere = new Set<string>();
+/** The words of each item's note that this tab last saved, or read as waiting. */
+const noteWords = new Map<string, string>();
+
+/**
+ * Whether these are the words this tab last knew for the item's note. They may
+ * have arrived since, seen by nobody, so look on the account before sending them.
+ */
+export function sameNoteAgain({ entityType, entityId, body }: NotePayload): boolean {
+  const key = noteSaveKey(entityType, entityId ?? "");
+  const again = noteWords.get(key) === body;
+  noteWords.set(key, body);
+  return again;
+}
+
+/** Whether the item's latest note has these words, from the server's own list. Null when it gives no list. */
+export function isLatestNote(list: unknown, body: string): boolean | null {
+  return Array.isArray(list) ? (list[0] as Note | undefined)?.body === body : null;
+}
+
+type ReadNote = Pick<Note, "entityType" | "entityId" | "body">;
+const readNotes = new Map<string, ReadNote>();
+
+/** Keep which item each note read from the account is on, for a change to it by id alone. */
+export function rememberReadNotes(notes: unknown): void {
+  if (!Array.isArray(notes)) return;
+  (notes as (Note | null)[]).forEach((note) => {
+    if (note?.id) readNotes.set(note.id, { entityType: note.entityType, entityId: note.entityId, body: note.body });
+  });
+}
+
+export const readNote = (id: string): ReadNote | undefined => readNotes.get(id);
+
+/** Notes that must not be sent any more. Also kept here, in case the device fails to store that. */
+const retired = new Set<string>();
+
+/** The account has these waiting notes, or something newer was sent directly: do not send them. */
+export async function dropNotes(account: CareerAccount | null, ids: string[]): Promise<void> {
+  ids.forEach((id) => retired.add(id));
+  await dropQueued(account, (op) => ids.includes(op.id));
+}
+
+/** What waits for one item now, so that a text saved later, in another tab, is not dropped with it. */
+export async function waitingNoteIds(entityType: string, entityId: string): Promise<string[]> {
+  const queue = await withQueueMutationLock(() => loadQueue());
+  return queue.filter((op) => isNoteFor(op, entityType, entityId)).map((op) => op.id);
 }
 
 /** This account's note for one item that is on this device but not on the server. */
 export async function queuedNote(entityType: string, entityId: string): Promise<QueuedNote | null> {
   const queue = await withQueueMutationLock(() => loadQueue());
-  return toQueuedNote(queue.filter((op) => isNoteFor(op, entityType, entityId)).pop());
+  const note = toQueuedNote(queue.filter((op) => isNoteFor(op, entityType, entityId)).pop());
+  if (note && !note.refused) noteWords.set(noteSaveKey(entityType, entityId), note.body);
+  return note;
 }
 
 /** The oldest note of this kind that the server did not accept. */
@@ -918,7 +988,11 @@ export async function refusedNote(entityType: string, entityId?: string): Promis
 
 function toQueuedNote(op: WriteOp | undefined): QueuedNote | null {
   if (!op) return null;
-  return { id: op.id, body: (op.body as NotePayload).body, ...(op.refused ? { refused: true } : {}) };
+  return {
+    id: op.id,
+    body: (op.body as NotePayload).body,
+    ...(op.refused ? { refused: true } : op.unclear ? { unclear: op.unclear >= LONG_UNCLEAR ? "long" : "yes" } : {}),
+  };
 }
 
 /** Forget a write that was set aside, once the learner saved it again or discarded it. */
@@ -930,20 +1004,41 @@ export async function dropRefusedWrite(id: string): Promise<void> {
  * Queue a note. The server adds a note per request, so a second save of the
  * same item replaces the one still waiting instead of adding another. Saving
  * the same text again keeps the waiting one as it is, but tries a refused one anew.
+ * `tried`: it may be on the account already, so look there before sending it.
  */
-export async function queueNote(payload: NotePayload, account?: CareerAccount | null, id?: string): Promise<{ id: string }> {
+export async function queueNote(payload: NotePayload, account?: CareerAccount | null, id?: string, tried?: boolean): Promise<{ id: string }> {
   const { entityType, entityId, body } = payload;
   return withQueueMutationLock(async () => {
     const owner = requireIdentity(account);
     const queue = await loadQueue();
     const waiting = entityId ? queue.filter((op) => isNoteFor(op, entityType, entityId)) : [];
-    if (waiting.length === 1 && !waiting[0].refused && (waiting[0].body as NotePayload).body === body) return waiting[0];
+    if (waiting.length === 1 && !waiting[0].refused && !retired.has(waiting[0].id) && (waiting[0].body as NotePayload).body === body) return waiting[0];
     return appendToQueue(
       queue.filter((op) => !waiting.includes(op)),
-      { id, endpoint: NOTES_ENDPOINT, method: "POST", body: payload },
+      { id, endpoint: NOTES_ENDPOINT, method: "POST", body: payload, ...(tried ? { tried } : {}) },
       owner,
     );
   });
+}
+
+/** A note on an item that is being saved: what was in the box at the press, and the answer to come. */
+export interface NoteSave {
+  body: string;
+  done: Promise<DataState<Note>>;
+}
+/** Of the account in use, so that a page the learner comes back to can go on from there. Forgotten when they sign out. */
+const noteSaves = new Map<string, NoteSave>();
+const noteSaveKey = (entityType: string, entityId: string) => JSON.stringify([entityType, entityId]);
+
+export function noteBeingSaved(entityType: string, entityId: string): NoteSave | undefined {
+  return noteSaves.get(noteSaveKey(entityType, entityId));
+}
+
+export function rememberNoteSave(entityType: string, entityId: string, save: NoteSave): void {
+  const key = noteSaveKey(entityType, entityId);
+  const forget = () => { if (noteSaves.get(key) === save) noteSaves.delete(key); };
+  noteSaves.set(key, save);
+  void save.done.then(forget, forget);
 }
 
 type FlushListener = (sentIds: ReadonlySet<string>, refusedIds: ReadonlySet<string>, paths: ReadonlyMap<string, GuidanceState>) => void;
@@ -1003,11 +1098,21 @@ export function flushQueue(): Promise<number> {
 export interface Settled {
   sent: boolean;
   refused: boolean;
+  /** The sign-in was not accepted. It still waits. */
+  signIn?: boolean;
+  /** The connection failed or took too long. It still waits. */
+  noAnswer?: boolean;
   /** The account's answer to a sent guidance path. */
   path?: GuidanceState;
 }
 const settleListeners = new Set<(id: string, settled: Settled) => void>();
 const settled = (id: string, outcome: Settled) => [...settleListeners].forEach((listener) => listener(id, outcome));
+
+/** Hear what became of each write as soon as that is known, not only when the whole pass has ended. */
+export function onWriteSettled(listener: (id: string, outcome: Settled) => void): () => void {
+  settleListeners.add(listener);
+  return () => { settleListeners.delete(listener); };
+}
 
 /** Flush, and answer as soon as this write has left the queue or was refused: the rest may take much longer. */
 export function flushUntilSettled(id: string): Promise<Settled> {
@@ -1063,8 +1168,8 @@ async function runFlush(sentIds: Set<string>, refusedIds: Set<string>, paths: Ma
   const key = await getEncryptionKey();
   if (!storageKey || !key) return 0;
   const store: QueueStore = { storageKey, key };
-  const queue = await withQueueMutationLock(() => loadQueue(store));
-  if (!queue.length) return 0;
+  const waitingOps = await withQueueMutationLock(() => loadQueue(store));
+  if (!waitingOps.length) return 0;
 
   const token = await API.getToken().catch(() => null);
   if (!token) return 0;
@@ -1097,6 +1202,7 @@ async function runFlush(sentIds: Set<string>, refusedIds: Set<string>, paths: Ma
       refusedIds.add(id);
       const current = await loadQueue(store);
       const setAside = current.find((op) => op.id === id);
+      if (setAside && isItemNote(setAside)) noteWords.delete(noteSaveKey(setAside.body.entityType, setAside.body.entityId));
       if (!setAside) return; // removed meanwhile, for example by a sign-out
       const isPath = isGuidancePut(setAside);
       await saveQueue(
@@ -1107,15 +1213,46 @@ async function runFlush(sentIds: Set<string>, refusedIds: Set<string>, paths: Ma
         store,
       );
     }).then(() => settled(id, { sent: false, refused: true }));
+  /**
+   * Call just before a note on an item is sent. The queue has only the newest
+   * one of an item, so one that is no longer there must not be sent.
+   */
+  const startNote = (id: string): Promise<"gone" | "first" | "again"> =>
+    withQueueMutationLock(async () => {
+      const current = await loadQueue(store);
+      const waiting = current.find((op) => op.id === id);
+      if (!waiting || retired.has(id) || !isCurrentAccount(account)) return "gone";
+      if (waiting.tried || triedHere.has(id)) return "again";
+      triedHere.add(id); // also when a full device cannot store that
+      await saveQueue(current.map((op) => (op.id === id ? { ...op, tried: true } : op)), store);
+      return "first";
+    });
+  /** The server answered, but not whether it has this note (or, with false, that it has not). Say so at once: the rest may take long. */
+  const setUnclear = async (id: string, isUnclear: boolean) => {
+    await withQueueMutationLock(async () => {
+      const current = await loadQueue(store);
+      if (!isUnclear && !current.some((op) => op.id === id && op.unclear)) return;
+      await saveQueue(current.map((op) => (op.id === id ? { ...op, unclear: isUnclear ? (op.unclear ?? 0) + 1 : undefined } : op)), store);
+    });
+    if (isUnclear) settled(id, { sent: false, refused: false });
+  };
   // Older builds queued every path save. Only an owner's last one counts.
   const lastPath = new Map<string | undefined, string>();
-  queue.filter(isWaitingPath).forEach((op) => lastPath.set(op.ownerUserId ?? account.userId, op.id));
+  waitingOps.filter(isWaitingPath).forEach((op) => lastPath.set(op.ownerUserId ?? account.userId, op.id));
 
   let rechecks = 0;
-  try {
+  // Notes that failed in a way the next one would too.
+  let notesStopped: Pick<Settled, "signIn"> | null = null;
+  let notesUnanswered = 0;
+  const send = async (queue: WriteOp[]) => {
     for (let index = 0; index < queue.length; index += 1) {
       const op = queue[index];
       if (op.refused) continue; // waits for the learner, not for a connection
+      const noted = isItemNote(op) ? op.body : null;
+      if (noted && notesStopped) {
+        settled(op.id, { sent: false, refused: false, ...notesStopped });
+        continue;
+      }
       const isPath = isGuidancePut(op);
       if (isPath && lastPath.get(op.ownerUserId ?? account.userId) !== op.id) {
         consumedIds.add(op.id);
@@ -1185,6 +1322,43 @@ async function runFlush(sentIds: Set<string>, refusedIds: Set<string>, paths: Ma
           }
           expectedUpdatedAt = saved.data?.updatedAt;
         }
+        if (noted) {
+          let start = await startNote(op.id);
+          if (start === "again") {
+            // The server adds a note per request, so look whether the last one arrived.
+            const query = new URLSearchParams({ entity_type: noted.entityType, entity_id: noted.entityId });
+            const check = await fetch(`${API_BASE}${op.endpoint}?${query.toString()}`, {
+              method: "GET",
+              headers: opHeaders,
+              cache: "no-store",
+              signal: controller.signal,
+            });
+            if (check.status === 401 || check.status === 403) {
+              notesStopped = { signIn: true };
+              settled(op.id, { sent: false, refused: false, signIn: true });
+              continue;
+            }
+            const arrived = isLatestNote(check.ok ? (await readReply(check))?.data?.data : null, noted.body);
+            if (arrived === null) {
+              await setUnclear(op.id, true); // cannot tell: look again in the next pass, send nothing
+              continue;
+            }
+            if (arrived) {
+              flushed += 1;
+              consumedIds.add(op.id);
+              sentIds.add(op.id);
+              await removeConsumed();
+              continue;
+            }
+            await setUnclear(op.id, false);
+            start = await startNote(op.id); // it may have been replaced, or the learner signed out, during the look
+          }
+          if (start === "gone") {
+            if (retired.has(op.id)) consumedIds.add(op.id); // the device may be able to remove it now
+            settled(op.id, { sent: false, refused: false });
+            continue;
+          }
+        }
         const res = await fetch(`${API_BASE}${op.endpoint}`, {
           method: op.method,
           headers: { ...opHeaders, "Idempotency-Key": op.id },
@@ -1201,7 +1375,12 @@ async function runFlush(sentIds: Set<string>, refusedIds: Set<string>, paths: Ma
           held.add(holdKey);
           continue;
         }
-        if (res.status === 408 || res.status === 429) break; // try again later
+        if (res.status === 408 || res.status === 429) { // try again later
+          if (!noted) break;
+          if (res.status === 429) notesStopped = {};
+          settled(op.id, { sent: false, refused: false });
+          continue;
+        }
         const isSaved = isSavedItemWrite(op);
         const reply = res.ok && (isNote || isPath || isSaved) ? await readReply(res) : null;
         if (isSaved && (res.ok || isRefusal(res.status))) {
@@ -1228,28 +1407,46 @@ async function runFlush(sentIds: Set<string>, refusedIds: Set<string>, paths: Ma
           continue;
         }
         if (res.ok || isRefusal(res.status)) {
-          flushed += 1;
-          consumedIds.add(op.id);
-          if (res.ok) sentIds.add(op.id);
           if (isPath && res.ok && reply?.data) {
             paths.set(op.id, reply.data as GuidanceState);
             // First, so that the path is always in one of the two.
             await cacheGuidance(account, reply.data as GuidanceState);
           }
+          flushed += 1;
+          consumedIds.add(op.id);
+          if (res.ok) sentIds.add(op.id);
           await removeConsumed();
         } else if (res.status === 401 || res.status === 403) {
-          break;
-        } else if (!isSaved) {
+          settled(op.id, { sent: false, refused: false, signIn: true });
+          if (!noted) break;
+          notesStopped = { signIn: true };
+        } else if (noted) {
+          await setUnclear(op.id, true); // it may have been stored before the server failed
+        } else if (!isSaved && !isNote) {
           // The server failed on this one. Newer writes of its kind wait for it;
-          // the rest go. Saved items do not even wait for each other.
+          // the rest go. Saved items and notes do not even wait for each other.
           held.add(holdKey);
         }
       } catch {
-        break;
+        if (!noted) {
+          settled(op.id, { sent: false, refused: false, noAnswer: true });
+          break;
+        }
+        // One slow note does not stop the others, but two mean the connection.
+        notesUnanswered += 1;
+        if (notesUnanswered > 1) notesStopped = {};
+        // The server may still be working on one that took too long, so it is not tried again at once.
+        if (controller.signal.aborted) await setUnclear(op.id, true);
+        else settled(op.id, { sent: false, refused: false, noAnswer: true });
       } finally {
         clearTimeout(timeout);
       }
     }
+  };
+  try {
+    // A note on an item depends on no other change: there is one per item. So
+    // neither these nor the rest, one at a time each, hold up the other.
+    await Promise.all([send(waitingOps.filter(isItemNote)), send(waitingOps.filter((op) => !isItemNote(op)))]);
   } finally {
     if (consumedIds.size) await removeConsumed();
   }

@@ -29,6 +29,7 @@ from pydantic import BaseModel, Field
 
 from data_files import data_file, read_json
 from services.class_stage import is_before_university
+from services.requirement_text import is_not_a_rule, printable_requirement
 
 
 def _clean_report_text(value: object) -> str:
@@ -289,7 +290,7 @@ def _guidance_requirement_rows(path: dict) -> list[tuple[str, str]]:
             ("University UTME subjects", university.get("utmeSubjects")),
             ("University O-level requirements", university.get("olevelRequirement")),
         ]
-    rows += [(label, str(value)) for label, value in values if value]
+    rows += [(label, printable_requirement(label, value)) for label, value in values if value]
     if not rows and not university.get("note"):
         return []
     if university.get("note"):
@@ -298,7 +299,7 @@ def _guidance_requirement_rows(path: dict) -> list[tuple[str, str]]:
     if missing:
         rows.append(("Not in our records", "; ".join(missing)))
     status = str(national.get("requirementStatus") or "").lower()
-    if status in {"review_only", "source_missing"}:
+    if status in {"review_only", "source_missing"} and (university.get("note") or any(value and not is_not_a_rule(value) for _, value in values)):
         rows.append(("Requirement evidence", "The published text is shown for reference and should be checked against the current university notice."))
     return rows
 

@@ -45,7 +45,7 @@ import { programmeTrust } from "@/lib/programmeTrust";
 import { awardLine } from "@/lib/programmeAward";
 import { hasStudentDisplayableProgrammeLearning, programmePreviewExplanation, programmePreviewSections, programmePreviewUnavailableMessage } from "@/lib/programmePreview";
 import { programmeCurriculumForDisplay, programmeDomainsForDisplay } from "@/lib/sociologyCurriculumPreview";
-import type { RequirementField } from "@/lib/sanitizeRequirementText";
+import { isNotARule, type RequirementField } from "@/lib/sanitizeRequirementText";
 import { displayRequirement, universityRequirementText } from "@/lib/universityRequirement";
 import { UNIVERSITY_STEP, jsStageOf } from "@/lib/jsUniversityStep";
 import type { JsStage } from "@/lib/beforeYouChoose";
@@ -1164,6 +1164,9 @@ export function ProgrammeDetailBody({
     { label: "UTME subjects", icon: "edit-3" as const, field: "utme_subjects" as RequirementField, value: requirements?.utmeSubjects },
     { label: "O-Level requirements", icon: "book" as const, field: "olevel_requirement" as RequirementField, value: requirements?.olevelRequirement },
   ];
+  // Subjects that are not clearly recorded get no source: the rows found for them are other programmes' rules.
+  const sourceRows = (requirements?.sourceEvidence ?? []).filter((source) => source.layer !== "direct_entry" && (source as { parseStatus?: string }).parseStatus !== "needs_review"
+    && !isNotARule(source.layer === "utme" ? requirements?.utmeSubjects : requirements?.olevelRequirement));
   const universityRequirementCards = selectedSchool ? [
     { label: "This university's UTME subjects", icon: "edit-3" as const, field: "utme_subjects" as RequirementField, value: universityRequirementText(selectedSchool, "utme_subjects") },
     { label: "This university's O-level requirements", icon: "book" as const, field: "olevel_requirement" as RequirementField, value: universityRequirementText(selectedSchool, "olevel_requirement") },
@@ -1464,14 +1467,14 @@ export function ProgrammeDetailBody({
                   <Text style={[styles.body, { color: colors.textRole.secondary }]}>{selectedSchool.address}</Text>
                 </View>
               ) : null}
-              {(requirements?.sourceEvidence?.some((source) => source.layer !== "direct_entry" && (source as { parseStatus?: string }).parseStatus !== "needs_review") || selectedSchool.universityRequirementExceptions?.some((row) => row.text && row.parseStatus !== "needs_review")) ? (
+              {(sourceRows.length || selectedSchool.universityRequirementExceptions?.some((row) => row.text && row.parseStatus !== "needs_review")) ? (
                 <View style={[styles.requirement, { borderColor: colors.borderRole.subtle }]}>
                   <TouchableOpacity accessibilityRole="button" accessibilityState={{ expanded: evidenceOpen }} onPress={() => setEvidenceOpen((open) => !open)}>
                     <Text style={[styles.label, { color: colors.accentRole.action }]}>{evidenceOpen ? "Hide source evidence" : "View source evidence"}</Text>
                   </TouchableOpacity>
                   {evidenceOpen ? (
                     <View style={{ gap: Spacing.sm }}>
-                      {(requirements?.sourceEvidence ?? []).filter((source) => source.layer !== "direct_entry" && (source as { parseStatus?: string }).parseStatus !== "needs_review").map((source, index) => (
+                      {sourceRows.map((source, index) => (
                         <View key={`${source.layer ?? "source"}-${source.page ?? ""}-${index}`}>
                           <Text style={[styles.meta, { color: colors.textRole.muted }]}>
                             {(source.layer ?? "source").toUpperCase()} · {source.sourceFile ?? "Source file not recorded"}{source.page ? ` · page ${source.page}` : ""}

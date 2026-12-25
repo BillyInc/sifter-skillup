@@ -5,6 +5,9 @@ import { sanitizeRequirementText, type RequirementField } from "./sanitizeRequir
 export function displayRequirement(field: RequirementField, value?: string | null): string {
   const result = sanitizeRequirementText(value ?? null);
   if (result.displayable) return result.cleaned;
+  if (result.issue === "not_a_rule") {
+    return `The ${field === "utme_subjects" ? "UTME" : "O-Level"} subjects for this programme are not clearly recorded yet. Check the current JAMB brochure or ask the university.`;
+  }
   if (field === "utme_subjects") return "No verified subject requirement for the Unified Tertiary Matriculation Examination (UTME) is recorded for this programme yet.";
   if (field === "olevel_requirement") return "No verified O-Level requirement is recorded for this programme yet.";
   return "No verified Direct Entry requirement is recorded for this programme yet.";

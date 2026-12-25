@@ -1222,17 +1222,19 @@ describe("a save or removal the account does not accept", () => {
     expect(await pendingWrites()).toBe(1);
   });
 
-  it("a note or a path the server fails on waits, with newer notes, and holds back no saved item", async () => {
+  it("a note or a path the server fails on waits, and holds back no saved item and no other note", async () => {
     await offlineDo(async () => {
       await queueNote({ entityType: "role", entityId: "a", body: "first" });
       await queueNote({ entityType: "role", entityId: "b", body: "second" });
       await save("NEW");
       await careerData.saveItem("role", "mine");
     });
-    refuse((call) => call.path !== SAVED, () => respond(null, 500));
+    // The list of notes can be read, and has neither.
+    server.intercept = (call) => (call.path.startsWith("/api/career/notes?") ? real([])
+      : call.method !== "GET" && call.path !== SAVED ? respond(null, 500) : undefined);
     await flushQueue();
     expect(held()).toEqual(["mine"]);
-    expect(server.calls.filter((c) => c.path === "/api/career/notes").map((c) => c.body?.body)).toEqual(["first"]);
+    expect(server.calls.filter((c) => c.path === "/api/career/notes").map((c) => c.body?.body)).toEqual(["first", "second"]);
     expect(await unsentWork()).toEqual({ saves: 0, removals: 0, notes: 2, guidance: true });
   });
 

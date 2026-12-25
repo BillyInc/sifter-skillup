@@ -6,7 +6,7 @@
  * timestamp. Nothing here invents a date or a source URL.
  */
 import type { JambProgrammeRequirements, JambProgrammeSchool } from "./careerData";
-import { sanitizeRequirementText } from "./sanitizeRequirementText";
+import { isNotARule, sanitizeRequirementText } from "./sanitizeRequirementText";
 import { studentSafeUrl } from "./studentCareerBoundary";
 
 export type TrustStatus = "verified" | "needs_confirmation" | "not_available";
@@ -64,6 +64,8 @@ export function programmeTrust(
   const statuses = [school?.universityRequirementStatus, requirements?.requirementStatus].filter(Boolean) as string[];
   const needsReview =
     requirements?.parseStatus === "needs_review" ||
+    isNotARule(requirements?.utmeSubjects) ||
+    isNotARule(requirements?.olevelRequirement) ||
     school?.universityExceptionStatus === "needs_confirmation" ||
     statuses.includes("review_only");
 

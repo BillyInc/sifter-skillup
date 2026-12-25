@@ -134,3 +134,40 @@ describe("programme page trust panel is reachable", () => {
     expect(screen.getAllByText("Information status")).toHaveLength(1);
   });
 });
+
+describe("subjects that are not clearly recorded", () => {
+  const evidence = (layer: string, text: string) => ({ layer, text, sourceFile: "Sciences.pdf", page: 19 });
+  const requirements = {
+    utmeSubjects: "UTME SUBJECTS",
+    olevelRequirement: "Five O-level credits.",
+    sourceEvidence: [evidence("utme", "Another programme's subjects."), evidence("olevel", "Five O-level credits.")],
+  };
+  const school = { ...selectedSchool, universityUtmeSubjects: "UTME SUBJECTS" };
+  const other = { ...school, schoolId: "ui", schoolName: "University of Ibadan" };
+  const unclear = /^The UTME subjects for this programme are not clearly recorded yet\./;
+
+  it.each([
+    ["before a university is chosen", { selectedSchool: null }, 1],
+    ["for a chosen university and the general subjects", {}, 2],
+    ["on the requirements tab and in the comparison there", { tab: "requirements", comparisonSchools: [school, other] }, 4],
+    ["in the comparison window", { tab: "schools", schools: [school, other], comparisonSchools: [school, other], comparisonOpen: true }, 2],
+  ])("says so %s", (_where, props, times) => {
+    renderBody({ ...baseProps, requirements, selectedSchool: school, selectedSchoolId: "unilag", ...props });
+    expect(screen.getAllByText(unclear)).toHaveLength(times);
+    expect(screen.queryByText(/UTME SUBJECTS/)).toBeNull();
+  });
+
+  it("names no source for them, and keeps the source of the other text", () => {
+    renderBody({ ...baseProps, tab: "requirements", requirements, selectedSchool: school, selectedSchoolId: "unilag" });
+    fireEvent.press(screen.getByText("View source evidence"));
+    expect(screen.getByText("OLEVEL · Sciences.pdf · page 19")).toBeTruthy();
+    expect(screen.queryByText(/^UTME · /)).toBeNull();
+    expect(screen.queryByText("Another programme's subjects.")).toBeNull();
+  });
+
+  it("offers no source evidence when there is none for the rest", () => {
+    const only = { ...requirements, olevelRequirement: null, sourceEvidence: [evidence("utme", "Another programme's subjects.")] };
+    renderBody({ ...baseProps, tab: "requirements", requirements: only, selectedSchool: school, selectedSchoolId: "unilag" });
+    expect(screen.queryByText("View source evidence")).toBeNull();
+  });
+});
