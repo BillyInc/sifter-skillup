@@ -1,7 +1,8 @@
 /**
  * OpportunitiesScreen — the live Opportunities hub.
  *
- * Verified opportunities (local · global · remote) the user's domains/roles map to.
+ * Opportunities (local · global · remote). Only an item whose own record is
+ * verified says so, on its card.
  *
  * Phase 10 redesign: editorial header, FilterChip rail, responsive card grid,
  * all legacy tokens migrated.
@@ -78,11 +79,11 @@ export function OpportunitiesScreen() {
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<OpportunityFilter>({});
   const [state, setState] = useState<DataState<Opportunity[]>>(() =>
-    pending<Opportunity[]>("Loading verified Opportunities..."),
+    pending<Opportunity[]>("Loading opportunities…"),
   );
 
   const loadOpportunities = useCallback(() => {
-    setState(pending<Opportunity[]>("Loading verified Opportunities..."));
+    setState(pending<Opportunity[]>("Loading opportunities…"));
     if (isGuest) return () => undefined;
     let active = true;
     void (async () => {
@@ -130,7 +131,7 @@ export function OpportunitiesScreen() {
           Opportunities
         </Text>
         <Text style={[styles.subtitle, { color: colors.textRole.secondary }]}>
-          Verified opportunities — local, global, remote
+          Local, global and remote opportunities
         </Text>
       </View>
 

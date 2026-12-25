@@ -72,6 +72,7 @@ import {
 } from "@/theme";
 import { a11yState, a11yToggle, SpacePressable } from "@/components/onboarding/a11y";
 import { exactMatchFirst } from "@/lib/exactMatchFirst";
+import { PROGRAMME_STEP, byName, searchNames } from "@/lib/programmeList";
 
 /**
  * Three entry points, matching the three real situations:
@@ -149,6 +150,10 @@ const GUIDED_GRADES_NOTE =
 
 const GRADES_NOT_READ =
   "We could not read the grades saved in your account, so they are not shown. Grades you enter here are used for this check only, and the saved ones stay as they are.";
+
+/** A programme whose own answer says something is not met yet. */
+const hasGap = (item: Candidate) =>
+  "eligibilityStatus" in item && (item.eligibilityStatus === "utme_match_olevel_gap" || item.eligibilityStatus === "olevel_grade_not_met");
 
 function matchSummary(item: SubjectProgrammeMatch): string {
   if (item.eligibilityStatus === "olevel_grade_not_met") {
@@ -413,6 +418,35 @@ export default function AdmissionBrowseScreen() {
     () => olevelSubjectText.split(",").map((s) => s.trim()).filter(Boolean),
     [olevelSubjectText],
   );
+  // Where the student was in the programmes found, for these subjects only.
+  const placeKey = `${browseKey}|programmes`;
+  const placeFor = JSON.stringify([guidanceStudentId, subjectExamType, stream, olevelSubjects, subjects]);
+  const resultSearchRef = useRef<TextInput>(null);
+  const [listPlace, setListPlace] = useState(() => readBrowseState(placeKey)?.fields);
+  const samePlace = listPlace?.for === placeFor;
+  const resultQuery = samePlace && typeof listPlace?.query === "string" ? listPlace.query : "";
+  const shownCount = samePlace && typeof listPlace?.shown === "number" ? listPlace.shown : PROGRAMME_STEP;
+  const keepPlace = (next: { query?: string; shown?: number }) => {
+    const fields = { for: placeFor, query: resultQuery, shown: shownCount, ...next };
+    setListPlace(fields);
+    writeBrowseState(placeKey, { fields });
+  };
+  const sortedMatches = useMemo(() => mode !== "subjects" ? [] : [
+    ...byName(candidates.filter((item) => !hasGap(item)), candidateDisplayName),
+    ...byName(candidates.filter(hasGap), candidateDisplayName),
+  ], [candidates, mode]);
+  const foundMatches = useMemo(() => searchNames(sortedMatches, resultQuery, candidateDisplayName), [sortedMatches, resultQuery]);
+  const listed = mode === "subjects" ? foundMatches.slice(0, shownCount) : candidates;
+  const leftToShow = mode === "subjects" ? foundMatches.length - listed.length : 0;
+  const longList = sortedMatches.length > PROGRAMME_STEP;
+  const gapsLast = sortedMatches.length > 0 && !hasGap(sortedMatches[0]) && hasGap(sortedMatches[sortedMatches.length - 1]);
+  // The "Show more" button can go, so the keyboard moves on to the first new programme.
+  const firstNewRef = useRef<React.ComponentRef<typeof TouchableOpacity>>(null);
+  const [firstNew, setFirstNew] = useState(-1);
+  useEffect(() => {
+    if (firstNew >= 0) (firstNewRef.current as unknown as { focus?: () => void } | null)?.focus?.();
+  }, [firstNew]);
+
   const subjectLimitExceeded =
     subjectExamType === "utme"
       ? subjects.length > 4
@@ -1819,8 +1853,45 @@ export default function AdmissionBrowseScreen() {
         </View>
       ) : null}
 
+      {sortedMatches.length ? (
+        <View style={styles.panel}>
+          <Text accessibilityRole="header" accessibilityLiveRegion="polite" style={[styles.section, { color: colors.text }]}>
+            {resultQuery.trim() ? `${foundMatches.length} of ${sortedMatches.length} programmes` : `${sortedMatches.length} ${sortedMatches.length === 1 ? "programme" : "programmes"}`}
+          </Text>
+          {longList || resultQuery ? (
+            <View style={[styles.inputRow, styles.resultSearch, { backgroundColor: colors.card, borderColor: colors.border }]}>
+              <TextInput
+                ref={resultSearchRef}
+                accessibilityLabel="Search these programmes"
+                value={resultQuery}
+                onChangeText={(value) => { setFirstNew(-1); keepPlace({ query: value, shown: PROGRAMME_STEP }); }}
+                placeholder="Search these programmes"
+                placeholderTextColor={colors.textMuted}
+                autoCorrect={false}
+                style={[styles.input, styles.resultSearchInput, { color: colors.text }]}
+              />
+              {resultQuery ? (
+                <TouchableOpacity
+                  accessibilityRole="button"
+                  accessibilityLabel="Clear programme search"
+                  onPress={() => { keepPlace({ query: "", shown: PROGRAMME_STEP }); resultSearchRef.current?.focus(); }}
+                  style={styles.clearBtn}
+                >
+                  <Feather name="x" size={18} color={colors.textMuted} />
+                </TouchableOpacity>
+              ) : null}
+            </View>
+          ) : null}
+          {!foundMatches.length ? (
+            <Text style={[styles.hint, { color: colors.textMuted }]}>None of these programmes has that name. Check the spelling or clear the search.</Text>
+          ) : longList ? (
+            <Text style={[styles.hint, { color: colors.textMuted }]}>{gapsLast ? "Listed A to Z. Programmes with an O-level gap come last." : "Listed A to Z."}</Text>
+          ) : null}
+        </View>
+      ) : null}
+
       <View style={styles.results}>
-        {candidates.map((item) => {
+        {listed.map((item, index) => {
           const active = (selected?.jambProgrammeId || selected?.id) === (item.jambProgrammeId || item.id);
           return (
             <View
@@ -1867,6 +1938,7 @@ export default function AdmissionBrowseScreen() {
               ) : null}
               </View>
               <TouchableOpacity
+                ref={index === firstNew ? firstNewRef : undefined}
                 accessibilityRole="button"
                 {...(mode === "subjects" ? null : a11yToggle(active))}
                 accessibilityLabel={`${mode === "subjects" ? "See this programme" : active ? "Selected" : "Select"} ${candidateDisplayName(item)}`}
@@ -1879,6 +1951,13 @@ export default function AdmissionBrowseScreen() {
             </View>
           );
         })}
+        {leftToShow > 0 ? (
+          <RouteButton
+            label={`Show ${Math.min(PROGRAMME_STEP, leftToShow)} more`}
+            accessibilityLabel={`Show ${Math.min(PROGRAMME_STEP, leftToShow)} more programmes, ${leftToShow} left`}
+            onPress={() => { setFirstNew(shownCount); keepPlace({ shown: shownCount + PROGRAMME_STEP }); }}
+          />
+        ) : null}
       </View>
 
        {selected ? (
@@ -1987,6 +2066,10 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   input: { flex: 1, fontSize: FontSize.md, minWidth: 0 },
+  // The same height with and without the clear button, so the list does not jump.
+  resultSearch: { paddingVertical: 0 },
+  resultSearchInput: { minHeight: 44 },
+  clearBtn: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
   actionBtn: {
     borderRadius: Radius.sm,
     paddingHorizontal: Spacing.md,

@@ -50,7 +50,7 @@ import { useResponsive } from "@/hooks/useResponsive";
 import { studentContextSections, studentFacingCopy, studentOutputCopy } from "@/lib/studentExplanation";
 import { contextItemFor, relationshipTargets as resolveRelationshipTargets } from "@/components/careerIntelligence/contextRelations";
 import { isStudentResource, studentItemLinkUrl, studentSafeUrl } from "@/components/careerIntelligence/resourceLinks";
-import { formatCareerLabel } from "@/lib/careerLabels";
+import { endAtSentence, formatCareerLabel } from "@/lib/careerLabels";
 import { studentOptionalRoleLearningItems, studentRoleLearningItems } from "@/lib/roleLearningItems";
 import { ProgrammeOutcomeBridge } from "@/components/careerIntelligence/ProgrammeCurriculumCarryForward";
 import { D078RuntimeBoundary } from "@/components/careerIntelligence/D078RuntimeBoundary";
@@ -195,7 +195,7 @@ const guidanceContext: GuidanceRouteContext = {
       hideScreenTitle={Boolean(state.data?.appearsIn.some((entry) => entry.domainId === "D078"))}
       hideEyebrow={Boolean(state.data?.appearsIn.some((entry) => entry.domainId === "D078"))}
       requiresAccountForDetails
-      guestDescription={state.data?.description}
+      guestDescription={endAtSentence(state.data?.description)}
     >
       {(role) => role.appearsIn.some((entry) => entry.domainId === "D078") ? <D078RuntimeBoundary>{({ D078RoleRoute, resolveD078AreaId }) => <D078RoleRoute
         areaId={guidanceContext.areaId ? resolveD078AreaId(guidanceContext.areaId) ?? guidanceContext.areaId : undefined}
@@ -664,8 +664,8 @@ function RoleBody({ role: rawRole, roleKey, guidanceContext }: {
         level="role"
         title={formatCareerLabel(role.name)}
         parentLabel={parent?.subgroupName || parent?.domainName || "its parent area"}
-        summary={role.studentOrientation?.shortIntro || role.studentOrientation?.whatPeopleDo || role.studentOrientation?.whatItStudies || role.description}
-        description={role.description}
+        summary={role.studentOrientation?.shortIntro || role.studentOrientation?.whatPeopleDo || role.studentOrientation?.whatItStudies || endAtSentence(role.description)}
+        description={endAtSentence(role.description)}
         workContext={role.workProfile?.workContext}
         orientation={role.studentOrientation}
         activities={[

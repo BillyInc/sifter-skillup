@@ -84,3 +84,11 @@ it.each([
   expect(screen.getByText(label)).toBeTruthy();
   mockHasHistory = false;
 });
+
+it("ends a description that was cut in mid-sentence at its last full sentence", async () => {
+  const full = "Buys and sells securities for clients. Follows the markets through the day, keeps a record of every order and tells clients about the risks of what they want to buy, so that they can decide with the right facts in front of them.";
+  mockRole = { ...role(null), description: `${full} Traders also prepare reports, talk with analysts and look after the ac` };
+  await show();
+  expect(screen.getByText(full)).toBeTruthy();
+  expect(screen.queryByText(/look after the ac/)).toBeNull();
+});

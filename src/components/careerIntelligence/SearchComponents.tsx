@@ -379,6 +379,7 @@ export function SearchEmptyState({
   isGuest,
   onSignIn,
   universitiesHidden = false,
+  studyHidden = false,
   style,
 }: {
   query?: string;
@@ -386,6 +387,8 @@ export function SearchEmptyState({
   isGuest?: boolean;
   onSignIn?: () => void;
   universitiesHidden?: boolean;
+  /** The reader is not offered programmes or universities (a professional). */
+  studyHidden?: boolean;
   style?: StyleProp<ViewStyle>;
 }) {
   const { colors } = useTheme();
@@ -396,7 +399,7 @@ export function SearchEmptyState({
     : "Search Sifter LevelUp";
   const message = query
     ? "Try a different search term or broaden your scope."
-    : `Explore programmes, ${universitiesHidden ? "" : "universities, "}domains, roles, skills, and opportunities.`;
+    : `Explore ${studyHidden ? "" : `programmes, ${universitiesHidden ? "" : "universities, "}`}domains, roles, skills, and opportunities.`;
 
   return (
     <View style={[styles.emptyState, style]}>
@@ -442,7 +445,9 @@ interface SearchOverlayProps {
   /** Server-provided explanation for the selected task, when available. */
   searchContext?: { label: string; guidance: string };
   loading?: boolean;
+  /** The last search got no answer, which is not the same as no results. */
   error?: boolean;
+  onRetry?: () => void;
   results?: { label: string; items: SearchResult[] }[];
   onResultPress?: (result: SearchResult) => void;
   recentSearches?: string[];
@@ -474,6 +479,9 @@ const INTENT_OPTIONS: { value: SearchIntent; label: string; description: string 
   { value: "skills_and_tools", label: "Find skills or tools", description: "See what each item does in its career context." },
   { value: "opportunities", label: "Find opportunities", description: "See relevant opportunities and eligibility." },
 ];
+
+/** A professional starts from current work, so search does not offer study entries as a choice. */
+const STUDY_CHOICES: readonly string[] = ["programmes", "universities", "programme_guidance", "university_requirements"];
 
 /** Swiped sideways on phones; wrapped with a mouse, where a cut-off chip cannot be reached. */
 function ChipRow({ wrap, children }: { wrap: boolean; children: React.ReactNode }) {
@@ -512,6 +520,7 @@ export function SearchOverlay({
   searchContext,
   loading,
   error,
+  onRetry,
   results = [],
   onResultPress,
   onOpenExplore,
@@ -539,10 +548,15 @@ export function SearchOverlay({
   const hasQuery = value.length >= 2;
   const hasResults = results.some((g) => g.items.length > 0);
   const showSkeleton = loading && hasQuery;
-  const showEmpty = hasQuery && !loading && !hasResults;
+  const showFailed = Boolean(error) && hasQuery && !loading;
+  const showEmpty = hasQuery && !loading && !hasResults && !showFailed;
   const showIdle = !hasQuery && !loading;
   const isUndergraduate = userType === "student";
   const isGraduate = userType === "graduate";
+  const studyHidden = userType === "professional";
+  const offered = (value: SearchScope | SearchIntent) =>
+    !(universitiesHidden && (value === "universities" || value === "university_requirements")) &&
+    !(studyHidden && STUDY_CHOICES.includes(value));
   const selectedIntent = INTENT_OPTIONS.find((item) => item.value === intent);
   // A graduate's programme is background, not an admission step, so the
   // generic "choose a university" / "admission requirements" lines are replaced
@@ -638,7 +652,7 @@ export function SearchOverlay({
           </View>
         ) : (
           <ChipRow wrap={isDesktopWeb}>
-            {INTENT_OPTIONS.filter((opt) => !universitiesHidden || opt.value !== "university_requirements").map((opt) => (
+            {INTENT_OPTIONS.filter((opt) => offered(opt.value)).map((opt) => (
               <ScopeChip key={opt.value} label={opt.label} onPress={() => onIntentChange?.(opt.value)} />
             ))}
           </ChipRow>
@@ -646,7 +660,7 @@ export function SearchOverlay({
       </View>
       {!intent ? (
         <ChipRow wrap={isDesktopWeb}>
-          {SCOPE_OPTIONS.filter((opt) => !universitiesHidden || opt.value !== "universities").map((opt) => (
+          {SCOPE_OPTIONS.filter((opt) => offered(opt.value)).map((opt) => (
             <ScopeChip key={opt.value} label={opt.label} active={scope === opt.value} onPress={() => onScopeChange?.(opt.value)} />
           ))}
         </ChipRow>
@@ -666,9 +680,9 @@ export function SearchOverlay({
             onChangeText={(text) => { fieldInUse(); onChangeText(text); }}
             onFocus={fieldInUse}
             onKeyPress={openOnWeb ? passKeyToDocument : undefined}
-            placeholder={`Search programmes, ${universitiesHidden ? "" : "universities, "}domains, roles or skills…`}
+            placeholder={`Search ${studyHidden ? "" : `programmes, ${universitiesHidden ? "" : "universities, "}`}domains, roles or skills…`}
             loading={loading}
-            error={error}
+            error={showFailed}
             style={styles.overlaySearchBar}
             inputStyle={isSmallWeb ? styles.overlayPhoneField : undefined}
           />
@@ -751,16 +765,39 @@ export function SearchOverlay({
               </View>
             )}
             {recentSearches.length === 0 && suggestions.length === 0 && (
-              <SearchEmptyState universitiesHidden={universitiesHidden} />
+              <SearchEmptyState universitiesHidden={universitiesHidden} studyHidden={studyHidden} />
             )}
           </>
         )}
 
         {showSkeleton && <SearchLoadingSkeleton />}
 
+        {showFailed && (
+          <View style={styles.emptyState}>
+            <View style={[styles.emptyIcon, { backgroundColor: colors.surface.subtle }]}>
+              <Feather name="alert-triangle" size={24} color={colors.textRole.muted} />
+            </View>
+            <View accessibilityRole="alert" style={styles.failedCopy}>
+              <Text style={[styles.emptyTitle, { color: colors.textRole.primary }]}>Search did not work</Text>
+              <Text style={[styles.emptyMessage, { color: colors.textRole.secondary }]}>We could not get the results. Check your connection, then try again.</Text>
+            </View>
+            {onRetry ? (
+              <TouchableOpacity
+                activeOpacity={0.78}
+                accessibilityRole="button"
+                // The button goes while the search runs, so the field takes the focus.
+                onPress={() => { inputRef.current?.focus(); onRetry(); }}
+                style={[styles.emptyCta, styles.retry, { minHeight: target(36), borderColor: colors.accentRole.action }]}
+              >
+                <Text style={[styles.emptyCtaText, { color: colors.accentRole.action }]}>Try again</Text>
+              </TouchableOpacity>
+            ) : null}
+          </View>
+        )}
+
         {showEmpty && <SearchEmptyState query={value} scope={scope} isGuest={isGuest} onSignIn={onSignIn} />}
 
-        {!showIdle && !showSkeleton && !showEmpty && (
+        {!showIdle && !showSkeleton && !showFailed && !showEmpty && (
           <>
             {results.map((group) =>
               group.items.length > 0 ? (
@@ -993,6 +1030,8 @@ const styles = StyleSheet.create({
     height: 8,
     borderRadius: Radius.sm,
   },
+  failedCopy: { gap: Spacing.md },
+  retry: { borderWidth: 1, justifyContent: "center" },
   // SearchEmptyState
   emptyState: {
     alignItems: "center",

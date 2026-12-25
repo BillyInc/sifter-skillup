@@ -236,3 +236,11 @@ it("marks a saved item that is only on this device until it was sent, with the p
   expect(await screen.findByText("Role")).toBeTruthy();
   expect(screen.queryByText(/Only on this device/)).toBeNull();
 });
+
+it("says plainly that learning tracks are not open, and its links are buttons", async () => {
+  show();
+  await flush();
+  expect(screen.queryByText(/gamified|verifiable|learning layer/)).toBeNull();
+  expect(screen.getByRole("button", { name: /Learning tracks and your portfolio are not open yet/ })).toBeTruthy();
+  expect(screen.getByRole("button", { name: /Explore & save domains/ })).toBeTruthy();
+});

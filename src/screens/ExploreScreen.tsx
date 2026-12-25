@@ -9,6 +9,7 @@
  */
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
+  Platform,
   View,
   Text,
   StyleSheet,
@@ -339,7 +340,9 @@ export default function ExploreScreen({
       ]}
       showsVerticalScrollIndicator={false}
       keyboardShouldPersistTaps="handled"
-      keyboardDismissMode="on-drag"
+      // On web this fires for every scroll, also one the reader did not make, and
+      // would take the focus out of the header search standing over this page.
+      keyboardDismissMode={Platform.OS === "web" ? "none" : "on-drag"}
     >
       {/* ── Header ────────────────────────────────────────────── */}
       <Text style={[styles.eyebrow, { color: colors.textRole.muted }]}>

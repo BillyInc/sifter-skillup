@@ -28,7 +28,8 @@ jest.mock("../careerIntelligence/PersistentLearningPlanDockPortal", () => jest.r
 jest.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: { id: "u1", username: "tester" } }) }));
 jest.mock("@/components/account/Avatar", () => () => null);
 let mockProfile: unknown = null;
-jest.mock("@/lib/startingPoint", () => ({ getStartingPoint: jest.fn(async () => mockProfile) }));
+jest.mock("@/lib/startingPoint", () => ({ getStartingPoint: jest.fn(async () => mockProfile), wasProfessional: async () => mockWasProfessional }));
+let mockWasProfessional = false;
 let mockFound: unknown = { status: "empty", data: null };
 jest.mock("@/lib/careerData", () => ({ careerData: { searchCareer: jest.fn(async () => mockFound) } }));
 jest.mock("@/components/careerIntelligence", () => ({
@@ -224,6 +225,30 @@ describe("universities in header search", () => {
     mockProfile = profile;
     const text = await search(390);
     for (const words of ["Check a university", "Test University"]) expect(text).toContain(words);
+  });
+
+  it.each([[{ userType: "professional" }, false], [null, true]])("a professional is offered no study choice, also when the profile cannot be read (%j)", async (profile, known) => {
+    mockProfile = profile;
+    mockWasProfessional = known;
+    const text = await search(390);
+    mockWasProfessional = false;
+    expect(text).toContain("Understand a domain or role");
+    expect(text).not.toMatch(/Find a programme|Check a university|AllProgrammes/);
+  });
+
+  it.each([[390, "error"], [1280, "coming_soon"]])("at %ipx a search that got no answer (%s) says so and can be tried again", async (width, status) => {
+    const found = mockFound;
+    mockFound = { status, data: null };
+    const text = await search(width);
+    expect(text).toContain("Search did not work");
+    expect(text).not.toContain("No results");
+    mockFound = found;
+    const field = q(dialog()!, "input")!;
+    click(qa(dialog()!, '[role="button"]').find((el) => el.textContent === "Try again")!);
+    expect(document.activeElement).toBe(field);
+    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 300)); });
+    expect(dialog()!.textContent).toContain("Law");
+    expect(dialog()!.textContent).not.toMatch(/Search did not work|Try again/);
   });
 
   it("with the JS user types off, a JS account finds them as before", async () => {

@@ -37,7 +37,7 @@ import { exploreQueryHref } from '@/lib/exploreQuery';
 import { getRecentSearches, addRecentSearch } from '@/lib/recentSearches';
 import { useSidebarNav } from '@/hooks/useResponsive';
 import type { CareerSearchResult, SearchIntent, SearchScope } from '@/types/career';
-import { getStartingPoint } from '@/lib/startingPoint';
+import { getStartingPoint, wasProfessional } from '@/lib/startingPoint';
 import { SearchLauncherProvider } from '@/components/shell/searchLauncher';
 import { PersistentLearningPlanDockProvider } from '@/components/careerIntelligence/PersistentLearningPlanDock';
 
@@ -227,6 +227,8 @@ export function ReferenceShell({ children }: { children: React.ReactNode }) {
   // permanently [] and the overlay could never return anything.
   const [searchPayload, setSearchPayload] = useState<CareerSearchResult | null>(null);
   const [overlayLoading, setOverlayLoading] = useState(false);
+  const [searchFailed, setSearchFailed] = useState(false);
+  const [searchTry, setSearchTry] = useState(0);
   const [recentSearches, setRecentSearches] = useState<string[]>([]);
   const routeTrackId = readParam(params.trackId);
   const routeTrackName = readParam(params.trackName);
@@ -268,7 +270,8 @@ export function ReferenceShell({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     let active = true;
     if (!user?.id || isGuest || (!overlayVisible && profileReadFor.current === user.id)) return undefined;
-    void getStartingPoint(user.id).then((profile) => {
+    void getStartingPoint(user.id).then(async (saved) => {
+      const profile = saved ?? ((await wasProfessional(user.id)) ? { userType: 'professional' as const } : null);
       if (active) {
         profileReadFor.current = user.id;
         setSearchUserType(profile?.userType ?? (user.account_type === 'student' ? 'student' : null));
@@ -298,6 +301,7 @@ export function ReferenceShell({ children }: { children: React.ReactNode }) {
   const searchGeneration = useRef(0);
   useEffect(() => {
     const term = searchQuery.trim();
+    setSearchFailed(false);
     if (!overlayVisible || term.length < 2) {
       setSearchPayload(null);
       setOverlayLoading(false);
@@ -312,10 +316,12 @@ export function ReferenceShell({ children }: { children: React.ReactNode }) {
         .then((res) => {
           if (generation !== searchGeneration.current) return;
           setSearchPayload(res.status === 'real' && res.data ? exactResultsFirst(res.data, term) : null);
+          setSearchFailed(res.status === 'error' || res.status === 'coming_soon');
         })
         .catch(() => {
           if (generation !== searchGeneration.current) return;
           setSearchPayload(null);
+          setSearchFailed(true);
         })
         .finally(() => {
           if (generation === searchGeneration.current) setOverlayLoading(false);
@@ -323,7 +329,7 @@ export function ReferenceShell({ children }: { children: React.ReactNode }) {
     }, 250);
 
     return () => clearTimeout(timer);
-  }, [searchIntent, searchQuery, overlayVisible, searchSchoolId, searchUserType]);
+  }, [searchIntent, searchQuery, overlayVisible, searchSchoolId, searchTry, searchUserType]);
 
   const resetSearch = () => { setSearchQuery(""); setSearchIntent(null); setOverlayScope("all"); };
 
@@ -610,6 +616,8 @@ export function ReferenceShell({ children }: { children: React.ReactNode }) {
         universitiesHidden={universitiesHidden}
         searchContext={searchPayload?.searchContext}
         loading={overlayLoading}
+        error={searchFailed}
+        onRetry={() => setSearchTry((n) => n + 1)}
         results={overlayResults}
         onResultPress={(result) => {
           const href = resolveSearchHref(result);

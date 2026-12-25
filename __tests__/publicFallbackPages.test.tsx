@@ -113,7 +113,8 @@ describe("merchandise", () => {
   it("never draws the shop while the learning game is off", async () => {
     await open("/merchandise");
     expect(screen.queryByText("the shop")).toBeNull();
-    expect(screen.getByText("Learning experiences are paused")).toBeTruthy();
+    expect(screen.getByRole("header", { name: "This page is not open yet" })).toBeTruthy();
+    expect(screen.queryByText(/not part of/)).toBeNull();
   });
   it("opens when the learning game is on", async () => {
     flags.learningGameEnabled = true;

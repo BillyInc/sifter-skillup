@@ -35,4 +35,21 @@ describe("OpportunitiesScreen type prompt", () => {
     render(<ThemeProvider><OpportunitiesScreen /></ThemeProvider>);
     expect(screen.queryByTestId("type-prompt")).toBeNull();
   });
+  it("does not call the whole list verified", () => {
+    mockUser = { id: "u1", auth_provider: "email" };
+    render(<ThemeProvider><OpportunitiesScreen /></ThemeProvider>);
+    expect(screen.getByText("Local, global and remote opportunities")).toBeTruthy();
+    expect(screen.queryByText(/verified/i)).toBeNull();
+  });
+});
+
+it("only a card whose own record is verified says so", () => {
+  const { OpportunityCard } = jest.requireActual("@/components/careerIntelligence/OpportunityCard");
+  const card = (meta?: object) => <ThemeProvider><OpportunityCard opportunity={{ id: "o1", title: "Lab assistant", type: "entry_level", scope: "local", workMode: "onsite", organisation: { id: "g1", name: "Test Lab" }, eligibleInstitutionTypes: [], meta }} /></ThemeProvider>;
+  const ui = render(card());
+  expect(screen.queryByText(/verified/i)).toBeNull();
+  ui.rerender(card({ verification: "pending" }));
+  expect(screen.queryByText(/verified/i)).toBeNull();
+  ui.rerender(card({ verification: "verified" }));
+  expect(screen.getByText(/Verified/)).toBeTruthy();
 });

@@ -630,7 +630,7 @@ export default function CareerHomeScreen() {
               {guidanceWaits ? CHOICES_ON_DEVICE : "Your unfinished choices are saved. Continue from the last completed step."}
             </Text>
           ) : null}
-          <TouchableOpacity activeOpacity={0.7} onPress={() => nextAction && router.push(nextAction.href as any)}>
+          <TouchableOpacity accessibilityRole="button" activeOpacity={0.7} onPress={() => nextAction && router.push(nextAction.href as any)}>
             <Text style={[styles.cardLinkText, { color: colors.accentRole.action }, CompassFonts.bodyBold]}>
               {earlySecondary ? "Continue" : openGuidance}
             </Text>
@@ -832,6 +832,7 @@ export default function CareerHomeScreen() {
           ) : null}
           <View style={styles.cardActions}>
             <TouchableOpacity
+              accessibilityRole="button"
               activeOpacity={0.7}
               style={styles.cardLink}
               onPress={() => nextAction ? router.push(nextAction.href as any) : router.push("/(tabs)/explore")}
@@ -841,6 +842,7 @@ export default function CareerHomeScreen() {
               </Text>
             </TouchableOpacity>
             <TouchableOpacity
+              accessibilityRole="button"
               activeOpacity={0.7}
               style={styles.cardLink}
               onPress={() => router.push(isGuest ? "/(auth)/signup" : "/(auth)/onboarding?restart=1")}
@@ -853,6 +855,7 @@ export default function CareerHomeScreen() {
         </View>
       ) : (
         <TouchableOpacity
+          accessibilityRole="button"
           activeOpacity={0.85}
           onPress={() => router.push(isGuest ? "/(auth)/signup" : "/(auth)/onboarding?restart=1")}
           style={[
@@ -932,6 +935,7 @@ export default function CareerHomeScreen() {
             {rows.map((it, i) => (
               <StaggerReveal key={it.id} index={i}>
                 <TouchableOpacity
+                  accessibilityRole="button"
                   activeOpacity={0.82}
                   onPress={() => openSaved(it)}
                   style={[
