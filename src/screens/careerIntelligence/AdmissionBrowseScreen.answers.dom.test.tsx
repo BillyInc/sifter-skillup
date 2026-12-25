@@ -18,6 +18,9 @@ let mockSaved: Record<string, unknown> | null = null;
 let mockUser: { id: string } | null = null;
 let mockHoldSave: Promise<void> | null = null;
 let mockAnswered = true;
+let mockOnDevice: Record<string, unknown> | null = null;
+const mockToast = jest.fn();
+const mockToastGone = jest.fn();
 const mockDomains = jest.fn();
 const mockMatcher = jest.fn();
 const mockAsked = jest.fn();
@@ -28,7 +31,8 @@ jest.mock("@/lib/careerData", () => ({ careerData: {
   getSubjectGrades: async () => ({ status: "real", data: { current: null }, meta: {} }),
 } }));
 jest.mock("@/lib/api", () => ({ API: {} }));
-jest.mock("@/lib/startingPoint", () => ({ getStartingPoint: jest.fn(async () => mockSaved), readStartingPoint: jest.fn(async () => { await mockHoldSave; return { profile: mockSaved, answered: mockAnswered, schoolRecord: null }; }), saveStartingPoint: jest.fn(), cacheStartingPoint: async () => undefined }));
+jest.mock("@/lib/startingPoint", () => ({ getStartingPoint: jest.fn(async () => mockSaved), readStartingPoint: jest.fn(async () => { await mockHoldSave; return { profile: mockSaved, answered: mockAnswered, schoolRecord: null }; }), saveStartingPoint: jest.fn(), cacheStartingPoint: async () => undefined, startingPointOnDevice: async () => mockOnDevice }));
+jest.mock("@/components/careerIntelligence/Toast", () => ({ showToast: (...a: unknown[]) => mockToast(...a), clearToast: (...a: unknown[]) => mockToastGone(...a) }));
 jest.mock("@/lib/onboardingDraft", () => ({ ...jest.requireActual("@/lib/onboardingDraft"), clearOnboardingDraft: jest.fn(), checkedWriteHeaders: async () => ({}) }));
 jest.mock("@/hooks/useAuth", () => { const refreshUser = jest.fn(); return { useAuth: () => ({ user: mockUser, refreshUser }) }; });
 jest.mock("@/components/careerIntelligence", () => ({ invalidateGuidancePathCache: jest.fn() }));
@@ -41,7 +45,6 @@ jest.mock("@/components/onboarding/LiveSubjectMultiSelect", () => ({
   MAX_OLEVEL_SUBJECTS: 6,
 }));
 jest.mock("@/lib/exploreNav", () => { const nav = { programme: jest.fn(), domains: (...a: unknown[]) => mockDomains(...a), skillsMatcher: (...a: unknown[]) => mockMatcher(...a) }; return { useExploreNav: () => nav }; });
-jest.mock("@/lib/adminLearnerAudience", () => ({ adminLearnerAudienceForOrg: () => null }));
 jest.mock("@/lib/provisioningData", () => ({ provisioningData: {} }));
 jest.mock("@/lib/featureFlags", () => ({ featureFlags: { jsUserTypes: true } }));
 jest.mock("@expo/vector-icons", () => ({ Feather: () => null }));
@@ -69,9 +72,9 @@ const focused = () => document.activeElement?.textContent ?? "";
 beforeEach(() => {
   resetBrowseStateMemory();
   sessionStorage.clear();
-  mockParams = SS1; mockSaved = null; mockUser = null; mockHold = null; mockHoldSave = null; mockAnswered = true; flags.jsUserTypes = true;
+  mockParams = SS1; mockSaved = null; mockUser = null; mockHold = null; mockHoldSave = null; mockAnswered = true; mockOnDevice = null; flags.jsUserTypes = true;
   mockAnswer = { status: "real", data: found(3), meta: {} };
-  scroll.mockClear(); mockAsked.mockClear();
+  scroll.mockClear(); mockAsked.mockClear(); mockToast.mockClear(); mockToastGone.mockClear();
   Element.prototype.scrollIntoView = scroll;
 });
 afterEach(() => m.unmount());
@@ -99,6 +102,22 @@ describe("the answer to Continue", () => {
     expect(document.activeElement?.getAttribute("tabindex")).toBe("-1");
     expect(scroll).toHaveBeenCalledTimes(1);
     expect((scroll.mock.contexts[0] as HTMLElement).textContent).toMatch(top);
+  });
+
+  it("leaves a dialog alone that was opened while the match was made", async () => {
+    const c = await open();
+    const match: { open: () => void } = { open: () => undefined };
+    mockHold = new Promise((resolve) => { match.open = resolve; });
+    press(c, "Continue");
+    const dialog = document.createElement("div");
+    dialog.setAttribute("aria-modal", "true");
+    document.body.appendChild(dialog);
+    match.open();
+    await settle();
+    dialog.remove();
+    expect(c.textContent).toContain("3 programmes");
+    expect(scroll).not.toHaveBeenCalled();
+    expect(focused()).not.toBe("3 programmes");
   });
 
   it("does the same for Try again", async () => {
@@ -174,17 +193,95 @@ describe("the words that say the account did not change", () => {
     expect(focused()).toBe("3 programmes");
   });
 
-  it("come late without moving the page for a student who went on", async () => {
+  it("come before a note when both stand above the results", async () => {
+    const c = await start(REPLACES);
+    mockAnswer = { status: "fallback", data: found(2), meta: {} };
+    const match = held();
+    mockHold = match.wait;
+    press(c, "Continue");
+    await settle();
+    match.open();
+    await settle();
+    expect(c.textContent).toContain("We found possible programmes");
+    expect(starts()).toEqual([expect.stringMatching(REPLACES)]);
+  });
+
+  const later = (ms: number) => { const now = Date.now(); jest.spyOn(Date, "now").mockReturnValue(now + ms); };
+  it.each([
+    ["put the focus elsewhere", () => (document.activeElement as HTMLElement).blur()],
+    ["turned the wheel", () => window.dispatchEvent(new Event("wheel"))],
+    ["moved a finger", () => window.dispatchEvent(new Event("touchmove"))],
+    ["pressed Page Down", () => window.dispatchEvent(new KeyboardEvent("keydown", { key: "PageDown" }))],
+    ["used the scroll bar", () => { later(1500); window.dispatchEvent(new Event("scroll")); }],
+  ])("come late without moving the page for a student who %s, and are told where that student is", async (_name, goOn) => {
+    const c = await start(REPLACES);
+    const save = held();
+    mockHoldSave = save.wait;
+    press(c, "Continue");
+    await settle();
+    goOn();
+    save.open();
+    await settle();
+    jest.restoreAllMocks();
+    expect(c.textContent).toContain("Your account has not changed");
+    expect(starts()).toEqual(["3 programmes"]);
+    expect(mockToast).toHaveBeenCalledTimes(1);
+    expect(mockToast.mock.calls[0][0]).toBe("These subjects are not saved in your account. See the note above the results.");
+    // Once it no longer holds, the message goes too.
+    mockToastGone.mockClear();
+    click(q(c, "[data-picker]")!);
+    await settle();
+    expect(mockToastGone).toHaveBeenCalledWith(mockToast.mock.calls[0][3]);
+  });
+
+  it("are not told twice to a student who already sees them", async () => {
     const c = await start(REPLACES);
     const save = held();
     mockHoldSave = save.wait;
     press(c, "Continue");
     await settle();
     (document.activeElement as HTMLElement).blur();
+    HTMLElement.prototype.getClientRects = () => [{}] as never;
     save.open();
     await settle();
+    delete (HTMLElement.prototype as Partial<HTMLElement>).getClientRects;
     expect(c.textContent).toContain("Your account has not changed");
+    expect(mockToast).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["the page's own movement", () => window.dispatchEvent(new Event("scroll"))],
+    ["another key", () => window.dispatchEvent(new KeyboardEvent("keydown", { key: "Shift" }))],
+  ])("still come into view after %s", async (_name, happens) => {
+    const c = await start(REPLACES);
+    const save = held();
+    mockHoldSave = save.wait;
+    press(c, "Continue");
+    await settle();
+    happens();
+    save.open();
+    await settle();
+    expect(starts()).toEqual(["3 programmes", expect.stringMatching(REPLACES)]);
+    expect(mockToast).not.toHaveBeenCalled();
+  });
+
+  it("go when nothing is left to save: the page starts at the results again", async () => {
+    const c = await start(REPLACES);
+    mockSaved = { ...mockSaved, olevelSubjects: [] };
+    press(c, "Continue");
+    await settle();
+    expect(c.textContent).toContain("These subjects are saved to your account.");
+    mockSaved = { ...mockSaved, olevelSubjects: SUBJECTS.split(",") };
+    const save = held();
+    mockHoldSave = save.wait;
+    scroll.mockClear();
+    press(c, "Continue");
+    await settle();
     expect(starts()).toEqual(["3 programmes"]);
+    save.open();
+    await settle();
+    expect(c.textContent).not.toContain("These subjects are saved to your account.");
+    expect(starts()).toEqual(["3 programmes", "3 programmes"]);
   });
 
   it("are not needed when the subjects were saved: the page starts at the results", async () => {
@@ -193,7 +290,7 @@ describe("the words that say the account did not change", () => {
     press(c, "Continue");
     await settle();
     expect(c.textContent).toContain("These subjects are saved to your account.");
-    expect(starts()).toEqual(["3 programmes"]);
+    expect(new Set(starts())).toEqual(new Set(["3 programmes"]));
   });
 });
 
@@ -230,6 +327,64 @@ describe("the Subjects tab of a junior student", () => {
   it.each([["js2"], ["js3"], ["senior_secondary"]])("keeps the subjects for %s", async (userType) => {
     mockSaved = { userType };
     expect(pickers(await open())).toBeGreaterThan(0);
+  });
+
+  const wait = async () => { let answer: () => void = () => undefined; mockHoldSave = new Promise((resolve) => { answer = resolve; }); const c = await open(); return { c, answer: async () => { answer(); await settle(); } }; };
+
+  it.each([["js1", 0, "Subjects you will meet later"], ["js2", 2, "Choose the subjects"], ["senior_secondary", 2, "Choose the subjects"]])("says that it is loading until the account has answered: %s", async (userType, count, says) => {
+    mockSaved = { userType };
+    const { c, answer } = await wait();
+    expect(pickers(c)).toBe(0);
+    expect(c.textContent).toContain("Loading your profile");
+    await answer();
+    expect(c.textContent).not.toContain("Loading your profile");
+    expect(pickers(c)).toBe(count);
+    expect(c.textContent).toContain(says);
+  });
+
+  it("shows no programmes found from a link before the account has answered", async () => {
+    mockSaved = { userType: "js1" };
+    mockParams = SS1;
+    const { c, answer } = await wait();
+    expect(c.textContent).not.toContain("3 programmes");
+    await answer();
+    expect(c.textContent).not.toContain("3 programmes");
+  });
+
+  it("does not wait for a student this device knows to be past JS1, only for JS1", async () => {
+    mockSaved = mockOnDevice = { userType: "senior_secondary" };
+    const known = await wait();
+    expect(pickers(known.c)).toBeGreaterThan(0);
+    m.unmount();
+    mockSaved = mockOnDevice = { userType: "js1" };
+    expect(pickers((await wait()).c)).toBe(0);
+  });
+
+  it("does not wait for a guest, for staff, or while the JS setting is off", async () => {
+    mockUser = null;
+    expect(pickers((await wait()).c)).toBeGreaterThan(0);
+    m.unmount();
+    mockUser = { id: "u1" };
+    mockParams = { ...SS1, admin: "1", admin_type: "secondary_school", guidance_target: "self" };
+    expect(pickers((await wait()).c)).toBeGreaterThan(0);
+    m.unmount();
+    mockParams = { mode: "subjects" };
+    flags.jsUserTypes = false;
+    expect(pickers((await wait()).c)).toBeGreaterThan(0);
+  });
+
+  it("says that the profile was not read, keeps the subjects open, and reads it again when asked", async () => {
+    mockAnswered = false;
+    const c = await open();
+    expect(c.textContent).toContain("We could not load your profile, so we do not know your class. You can still choose subjects here.");
+    expect(pickers(c)).toBeGreaterThan(0);
+    mockAnswered = true;
+    mockSaved = { userType: "js1" };
+    press(c, "Try loading my profile again");
+    await settle();
+    expect(c.textContent).toContain("Subjects you will meet later");
+    expect(c.textContent).not.toContain("We could not load your profile");
+    expect(pickers(c)).toBe(0);
   });
 
   it("goes by the account, not by the link, and shows JS1 no match from a link", async () => {

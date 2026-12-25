@@ -40,6 +40,8 @@ import {
   type SavedItem,
 } from "@/types/career";
 import { savedItemMeta } from "./entityMeta";
+import { LeaveQuestion, useAskBeforeUnload } from "./planForm";
+import { focusOn } from "./planUi";
 import { isOnlyOnDevice } from "@/lib/personalRows";
 import { useSavedItemNames } from "@/lib/savedItemNames";
 import { GlyphIcon } from "../../components/icons/GlyphIcon";
@@ -769,10 +771,24 @@ function NoteSheet({
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
+  // Asked before typed text is dropped, as in the My World note editor.
+  const [leaving, setLeaving] = useState(false);
+  const stayRef = useRef<View | null>(null);
   const visible = item !== null;
   const itemId = item?.savedItemId;
+  const dirty = item !== null && text.trim() !== (item.note ?? "").trim();
+  useAskBeforeUnload(dirty);
+  const close = () => {
+    if (leaving) return setLeaving(false);
+    if (dirty) return setLeaving(true);
+    onClose();
+  };
+  useEffect(() => {
+    if (leaving) focusOn(stayRef.current);
+  }, [leaving]);
 
   useEffect(() => {
+    setLeaving(false);
     if (item) {
       setText(item.note ?? "");
       setProblem(null);
@@ -795,7 +811,18 @@ function NoteSheet({
   };
 
   return (
-    <SheetShell visible={visible} title={item?.note ? "Edit note" : "Add note"} busy={busy} onClose={onClose}>
+    <SheetShell visible={visible} title={item?.note ? "Edit note" : "Add note"} busy={busy} onClose={close}>
+      {leaving ? (
+        <LeaveQuestion
+          unsure={false}
+          unsureNote=""
+          note="Your changes to this note are not saved."
+          stayRef={stayRef}
+          onStay={() => setLeaving(false)}
+          onLeave={onClose}
+        />
+      ) : (
+      <>
       <Text style={[styles.muted, CompassFonts.body, { color: colors.textRole.secondary }]}>
         Only you can see this note. It is not shared with anyone.
       </Text>
@@ -823,7 +850,9 @@ function NoteSheet({
           {problem}
         </Text>
       ) : null}
-      <SheetActions busy={busy} confirmLabel={problem ? "Try again" : "Save note"} onClose={onClose} onConfirm={() => void save()} />
+      <SheetActions busy={busy} confirmLabel={problem ? "Try again" : "Save note"} onClose={close} onConfirm={() => void save()} />
+      </>
+      )}
     </SheetShell>
   );
 }

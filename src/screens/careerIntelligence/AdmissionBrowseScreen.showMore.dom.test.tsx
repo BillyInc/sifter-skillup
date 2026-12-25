@@ -17,6 +17,7 @@ const mockFound = Array.from({ length: 65 }, (_, i) => {
   const name = `Programme ${String(i + 1).padStart(3, "0")}`;
   return { id: name, jambProgrammeId: name, jambName: name, matchedSubjectCount: 5, matchedSubjects: [], matchBasis: "olevel" };
 });
+jest.mock("@/components/careerIntelligence/Toast", () => ({ showToast: jest.fn(), clearToast: jest.fn() }));
 jest.mock("expo-router", () => ({ useLocalSearchParams: () => mockParams, useRouter: () => ({ push: jest.fn(), replace: jest.fn(), back: jest.fn() }) }));
 jest.mock("@/lib/careerData", () => ({ careerData: { getProgrammesBySubjects: async () => ({ status: "real", data: mockFound, meta: {} }) } }));
 jest.mock("@/lib/api", () => ({ API: {} }));

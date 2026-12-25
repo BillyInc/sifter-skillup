@@ -73,6 +73,30 @@ function matchCounts(programme?: Programme | null): Record<DomainMatchType, numb
   return counts;
 }
 
+/** An id is of the curriculum register, or of a programme that only JAMB lists. */
+async function readProgramme(id: string): Promise<DataState<Programme>> {
+  const own = await careerData.getProgrammeForStudent(id);
+  if (own.status === "real" && own.data) return own;
+  const jamb = await careerData.getJambProgramme(id);
+  if (jamb.status !== "real" || !jamb.data) return own;
+  const links = await careerData.getJambProgrammeDomains(id);
+  if (links.status !== "real" || !links.data) return { ...links, data: null };
+  const { jambName, studentName, qualification, degreeType } = jamb.data;
+  return {
+    status: "real",
+    data: {
+      id,
+      name: jambName,
+      displayName: studentName || jambName,
+      discipline: "", // JAMB lists faculties, which students are not shown
+      institutionType: "university",
+      qualification: qualification || degreeType || undefined,
+      domains: links.data.domains,
+    },
+    meta: jamb.meta,
+  };
+}
+
 export default function ProgrammeCompareScreen() {
   const { colors } = useTheme();
   const router = useRouter();
@@ -116,7 +140,7 @@ export default function ProgrammeCompareScreen() {
       const rows = await Promise.all(
         selectedIds.map(async (id) => ({
           id,
-          programme: await careerData.getProgrammeForStudent(id),
+          programme: await readProgramme(id),
         })),
       );
       if (active) setItems(rows);

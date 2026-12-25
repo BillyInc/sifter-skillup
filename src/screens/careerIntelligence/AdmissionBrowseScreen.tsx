@@ -7,7 +7,7 @@
  * which is why it could not be reused; every other Explore route is a thin
  * wrapper over a screen in src/screens.
  */
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { browseStateKey, readBrowseState, writeBrowseState } from "@/lib/browseSessionState";
 import { useBrowseScroll } from "@/hooks/useBrowseScroll";
 import {
@@ -25,8 +25,9 @@ import {
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Feather } from "@expo/vector-icons";
 import { careerData } from "@/lib/careerData";
-import { getStartingPoint, readStartingPoint } from "@/lib/startingPoint";
-import { bringIntoView, showAnswer } from "@/lib/bringIntoView";
+import { getStartingPoint, readStartingPoint, startingPointOnDevice } from "@/lib/startingPoint";
+import { bringIntoView, isInSight, showAnswer, watchScrolling } from "@/lib/bringIntoView";
+import { clearToast, showToast } from "@/components/careerIntelligence/Toast";
 import { PANEL_COPY, resolveJsStage, type JsStage } from "@/lib/beforeYouChoose";
 import { isModalOpen, isTyping } from "@/lib/routeFocus";
 import { isJsUserType } from "@/lib/juniorSecondary";
@@ -94,6 +95,10 @@ type Candidate = JambProgrammeSuggestion | SubjectProgrammeMatch;
 /** Can take the focus from code, and is not a stop for the Tab key. */
 const FOCUS_BY_CODE = { focusable: true, tabIndex: -1 } as object;
 
+/** Names this page's own message to the toast, which can then take it back. */
+const UNSAVED_TOAST = "subjects-not-saved";
+const UNSAVED_TOAST_MS = 10_000;
+
 type SubjectMatchStatus = "idle" | "loading" | "real" | "unavailable" | "failed";
 
 type GuidanceResumeSnapshot = {
@@ -155,6 +160,9 @@ const GUIDED_GRADES_NOTE =
 
 const GRADES_NOT_READ =
   "We could not read the grades saved in your account, so they are not shown. Grades you enter here are used for this check only, and the saved ones stay as they are.";
+
+const PROFILE_NOT_READ =
+  "We could not load your profile, so we do not know your class. You can still choose subjects here. If you are in JS1, you do not need to choose any yet.";
 
 const hasSubjectGap = (item: Candidate) => "eligibilityStatus" in item && item.eligibilityStatus === "utme_match_olevel_gap";
 const hasGradeGap = (item: Candidate) => "eligibilityStatus" in item && item.eligibilityStatus === "olevel_grade_not_met";
@@ -303,6 +311,9 @@ export default function AdmissionBrowseScreen() {
   // another stage; what the account says decides. `js: null`: it could not be read.
   const [reader, setReader] = useState<{ userId: string; js: boolean | null; stage?: JsStage | null } | null>(null);
   const readerJs = user?.id && reader?.userId === user.id ? reader.js : undefined;
+  /** The account whose copy on this device says it is past JS1. */
+  const [pastJs1, setPastJs1] = useState<string | null>(null);
+  const [profileAttempt, setProfileAttempt] = useState(0);
   const readerIsJs = featureFlags.jsUserTypes && !isAdminExplore && readerJs === true;
   const undergraduateContext = !readerIsJs && (effectiveUserType === "student" || journeyMode === "undergraduate_programmes" || graduateContext);
   // An organisation that is not confirmed yet sends no type: only anonymous
@@ -452,10 +463,15 @@ export default function AdmissionBrowseScreen() {
   // JS1 explores: there are no exam subjects to choose yet, so the Subjects tab
   // leads to things to look at. What the account says wins over the link.
   const js1Exploring = jsReader && (readerIsJs ? reader?.stage : jsStageOf(effectiveUserType, contextClass)) === "js1";
-  const sortedMatches = useMemo(() => mode !== "subjects" || js1Exploring ? [] : [
+  // Until the account has answered, this can be a JS1 student: no exam subjects
+  // yet, unless this device already knows the student is past JS1. A failed read
+  // shows the subjects, so that nobody is kept out.
+  const stageAwaited = featureFlags.jsUserTypes && Boolean(user?.id) && !isAdminExplore && !guidanceStudentId
+    && !js1Exploring && readerJs === undefined && pastJs1 !== user?.id;
+  const sortedMatches = useMemo(() => mode !== "subjects" || js1Exploring || stageAwaited ? [] : [
     ...byName(candidates.filter((item) => !hasGap(item)), candidateDisplayName),
     ...byName(candidates.filter(hasGap), candidateDisplayName),
-  ], [candidates, js1Exploring, mode]);
+  ], [candidates, js1Exploring, mode, stageAwaited]);
   const foundMatches = useMemo(() => searchNames(sortedMatches, resultQuery, candidateDisplayName), [sortedMatches, resultQuery]);
   const listed = mode === "subjects" ? foundMatches.slice(0, shownCount) : candidates;
   const leftToShow = mode === "subjects" ? foundMatches.length - listed.length : 0;
@@ -475,19 +491,47 @@ export default function AdmissionBrowseScreen() {
   const noticeRef = useRef<Text | null>(null);
   /** Set only while the page says that the subjects are not in the account. */
   const unsavedRef = useRef<View | null>(null);
-  useEffect(() => {
+  const reading = useRef<ReturnType<typeof watchScrolling> | null>(null);
+  const lastSave = useRef<SubjectSave | null>(null);
+  // Before the browser moves the page for what was added: that is not the student scrolling.
+  useLayoutEffect(() => {
     if (loading) return;
     const asked = answerAsked.current;
+    const saveAnswered = subjectSave !== null && subjectSave !== lastSave.current;
     answerAsked.current = false;
+    lastSave.current = subjectSave;
     const unsaved = unsavedRef.current;
-    if (!asked && !unsaved) return;
-    if (sessionChangedMessage || (Platform.OS === "web" && (isTyping() || isModalOpen()))) return;
+    if (!unsaved) clearToast(UNSAVED_TOAST);
+    if (sessionChangedMessage || !(asked || saveAnswered)) return;
+    const busy = Platform.OS === "web" && (isTyping() || isModalOpen());
     const answer = answerRef.current ?? noticeRef.current;
-    // What stands above the answer is read first: start there, so it is never scrolled past.
-    if (asked) showAnswer(answer, unsaved ?? noticeRef.current ?? answerRef.current);
-    // Saving can be answered after the match. The focus is still on the answer unless the student went on.
-    else if (Platform.OS === "web" && document.activeElement === (answer as unknown)) bringIntoView(unsaved, true);
+    const watchAgain = () => {
+      reading.current?.stop();
+      reading.current = watchScrolling();
+    };
+    if (asked) {
+      if (busy) return;
+      // What stands above the answer is read first: start there, so it is never scrolled past.
+      showAnswer(answer, unsaved ?? noticeRef.current ?? answerRef.current);
+      watchAgain();
+      return;
+    }
+    if (Platform.OS !== "web") return;
+    // Saving can be answered after the match, and what it says stands above the
+    // results: they move when it comes or goes. A student who is still at the
+    // start of the results stays there. One who went on is told where they are.
+    const atStart = !busy && answer !== null && document.activeElement === (answer as unknown) && !reading.current?.scrolled();
+    if (atStart) {
+      bringIntoView(unsaved ?? answer, true);
+      watchAgain();
+    } else if (unsaved && !isInSight(unsaved)) {
+      showToast("These subjects are not saved in your account. See the note above the results.", "warning", UNSAVED_TOAST_MS, UNSAVED_TOAST);
+    }
   }, [loading, sessionChangedMessage, subjectSave]);
+  useEffect(() => () => {
+    reading.current?.stop();
+    clearToast(UNSAVED_TOAST);
+  }, []);
 
   const subjectLimitExceeded =
     subjectExamType === "utme"
@@ -550,6 +594,11 @@ export default function AdmissionBrowseScreen() {
     }
     if (!userId || isAdminExplore || (undergraduateContext && !featureFlags.jsUserTypes)) return;
     let alive = true;
+    if (featureFlags.jsUserTypes) {
+      void startingPointOnDevice(userId).then((kept) => {
+        if (alive && kept?.userType && resolveJsStage(kept) !== "js1") setPastJs1(userId);
+      });
+    }
     (async () => {
       try {
         // A read under the stored token would return another account's saved
@@ -571,7 +620,7 @@ export default function AdmissionBrowseScreen() {
       }
     })();
     return () => { alive = false; };
-  }, [isAdminExplore, undergraduateContext, userId]);
+  }, [isAdminExplore, profileAttempt, undergraduateContext, userId]);
 
   // A JS student meets universities only on a programme's own page, so the
   // search by university is not offered, whichever link opened this screen.
@@ -1741,8 +1790,19 @@ export default function AdmissionBrowseScreen() {
             <RouteButton label="Open Skills Matcher" variant="secondary" onPress={() => exploreNav.skillsMatcher(router)} />
           </View>
         </View>
+      ) : stageAwaited ? (
+        <View role="status" style={styles.panel}>
+          <ActivityIndicator color={Brand.primary} />
+          <Text accessibilityLiveRegion="polite" style={[styles.hint, { color: colors.textMuted }]}>Loading your profile…</Text>
+        </View>
       ) : (
         <View style={styles.panel}>
+          {featureFlags.jsUserTypes && readerJs === null && !isAdminExplore && !guidanceStudentId ? (
+            <View style={{ gap: Spacing.sm, alignItems: "flex-start" }}>
+              <Text accessibilityLiveRegion="polite" style={[styles.hint, { color: colors.text }]}>{PROFILE_NOT_READ}</Text>
+              <RouteButton label="Try again" accessibilityLabel="Try loading my profile again" variant="secondary" onPress={() => setProfileAttempt((attempt) => attempt + 1)} />
+            </View>
+          ) : null}
           <Text style={[styles.label, { color: colors.textSoft }]}>Choose the subjects you want to use</Text>
           {dedicatedSubjectMatch ? (
             <Text style={[styles.hint, { color: colors.textMuted }]}>We will use this stage-appropriate subject set to find programme possibilities. Universities and their specific requirements come after you open a matched programme.</Text>
