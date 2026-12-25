@@ -1,6 +1,7 @@
 import { API } from "@/lib/api";
 import { flushQueue, pendingWrites, queueWrite } from "@/lib/careerCache";
 import { recordLearningInterest, routeItemRemovalEvents } from "@/lib/learningInterest";
+import { CANNOT_REACH } from "@/lib/networkFailure";
 
 jest.mock("@/lib/api", () => ({
   API: { trackLearningInterest: jest.fn() },
@@ -69,8 +70,8 @@ describe("learning interest capture ordering", () => {
     }]);
   });
 
-  it("queues a transient network failure and starts a best-effort replay", async () => {
-    (API.trackLearningInterest as jest.Mock).mockRejectedValueOnce(new TypeError("Failed to fetch"));
+  it.each(["Failed to fetch", CANNOT_REACH])("queues a transient network failure and starts a best-effort replay: %s", async (words) => {
+    (API.trackLearningInterest as jest.Mock).mockRejectedValueOnce(new TypeError(words));
     recordLearningInterest("u1", "selection_added", "tool", "python", "Python", {
       selection_scope_id: "offline-route",
     });
