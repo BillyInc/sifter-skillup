@@ -201,6 +201,25 @@ it("the programme's own tray has it when the person goes back", async () => {
   expect(says(FIELD)).toBe(0);
 });
 
+it("a field saved elsewhere does not take away the offer to save the programme again", async () => {
+  mockRow = guidanceRow({});
+  const view = render(stack(programme));
+  await flush();
+  mockOutcome = "failed";
+  fireEvent.press(screen.getByRole("checkbox", { name: "Select Sociology programme" }));
+  await flush();
+  const offered = () => screen.queryAllByText("Your last choice is not saved yet.").length;
+  expect(offered()).toBe(1);
+  mockOutcome = "ok";
+  view.rerender(stack(programme, <Page choice={FIELD} />));
+  await flush();
+  await press("Select");
+  expect(count()).toBe(1);
+  view.rerender(stack(programme));
+  await flush();
+  expect(offered()).toBe(1);
+});
+
 it("a page behind hears it at once, before it is read again", async () => {
   // The list of fields has buttons of its own and no page to draw the programme's tray again.
   const Button = jest.requireActual("./GuidanceReportButton").GuidanceReportButton;
