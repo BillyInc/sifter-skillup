@@ -259,6 +259,23 @@ def cmd_status(args: argparse.Namespace, connect: Connect) -> int:
     return 2 if plan.has_drift else 0
 
 
+def _stopped_early_text(result: apply_mod.ApplyResult) -> str:
+    text = f"DRY RUN STOPPED EARLY at {result.stopped_at}: it needs approval"
+    if result.approve_with:
+        text += f", together with {', '.join(result.approve_with)}"
+    text += ". "
+    if result.not_listed == 1:
+        text += "1 later pending entry is NOT listed above. "
+    elif result.not_listed:
+        text += f"{result.not_listed} later pending entries are NOT listed above. "
+    ids = " ".join([result.stopped_at or "", *result.approve_with])
+    return text + (
+        "The plan-sha below covers only the would_run entries above. To go further, do a "
+        f'new dry run with "{ids}" added to the approvals (approve_ids / --approve), '
+        "read the whole list, and confirm the new plan-sha with the same approvals."
+    )
+
+
 def cmd_apply(args: argparse.Namespace, connect: Connect) -> int:
     manifest, root = _load(args)
     if args.apply and not (args.plan_sha and args.plan_sha.strip()):
@@ -301,8 +318,10 @@ def cmd_apply(args: argparse.Namespace, connect: Connect) -> int:
     mode = "APPLY" if args.apply else "DRY RUN (nothing executed; pass --apply to run)"
     print(f"mode: {mode}")
     _print_outcomes(result)
-    if result.plan is not None and plan_mod._sha_is_reliable(result.plan):
-        print(f"plan-sha: {plan_mod.plan_sha(result.plan)}")
+    if result.stopped_at and not args.apply:
+        print(_stopped_early_text(result))
+    if result.plan_sha:
+        print(f"plan-sha: {result.plan_sha}")
     applied = sum(1 for o in result.outcomes if o.status == "applied")
     print(
         f"summary: {applied} applied, {len(result.outcomes)} considered, exit {result.exit_code}"
@@ -815,8 +834,9 @@ def build_parser() -> argparse.ArgumentParser:
     apply.add_argument(
         "--plan-sha",
         metavar="SHA",
-        help="the plan-sha printed by a dry run; required with --apply and must still "
-        "match, so a run cannot be approved blind or after the plan changed",
+        help="the plan-sha printed by a dry run with the same --approve ids; required with "
+        "--apply and must still match, so a run cannot be approved blind or after the plan "
+        "or the approvals changed",
     )
     apply.add_argument(
         "--allow-unknown-ledger-ids",

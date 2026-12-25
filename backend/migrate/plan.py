@@ -66,6 +66,9 @@ class Plan:
         return bool(self.with_status(DRIFT))
 
 
+# Printed wherever the offline ``plan`` command shows its code.
+OFFLINE_SHA_NOTE = "offline list only; apply needs the one from an apply dry run"
+
 Checksummer = Callable[[mf.Entry], str]
 
 
@@ -229,12 +232,12 @@ def _baseline_hint(ref: str, manifest: mf.Manifest) -> str:
 
 
 def plan_sha(plan: Plan) -> str:
-    """Stable fingerprint of what a run would execute (pending and approval rows, in order).
+    """Stable fingerprint of the pending and approval rows, in order.
 
     It hashes each row's id, status and file checksum, so it changes when the manifest,
-    a file's contents or the ledger state changes. A reviewer dry-runs, reads the sha
-    from the output, and the real run must present the same sha: approving a run
-    blind, or after a later PR added an entry, fails.
+    a file's contents or the ledger state changes. It knows nothing about the
+    approvals given, so it is only one part of the code an operator confirms:
+    see ``apply.run_sha``.
     """
     digest = hashlib.sha256()
     for row in plan.rows:
@@ -307,7 +310,7 @@ def format_plan(plan: Plan) -> str:
     for warning in plan.warnings:
         lines.append(f"warning: {warning}")
     if _sha_is_reliable(plan):
-        lines.append(f"plan-sha: {plan_sha(plan)}")
+        lines.append(f"plan-sha ({OFFLINE_SHA_NOTE}): {plan_sha(plan)}")
     if plan.has_drift:
         lines.append(
             "DRIFT detected: applied migrations were edited on disk (exit status 2)."
@@ -326,6 +329,7 @@ def plan_to_dict(plan: Plan) -> dict:
         },
         "warnings": plan.warnings,
         "plan_sha": plan_sha(plan) if _sha_is_reliable(plan) else None,
+        "plan_sha_note": OFFLINE_SHA_NOTE,
         "has_drift": plan.has_drift,
     }
 

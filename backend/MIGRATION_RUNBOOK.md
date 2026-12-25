@@ -288,8 +288,8 @@ SELECT json_agg(json_build_object('effect', effect, 'present', present)) FROM (
 ) AS effects;
 ```
 
-**3. First runner pass.** Dry run, read the plan, then apply with its
-`--plan-sha`:
+**3. First runner pass.** Dry run with exactly this command, read the list, then
+repeat it with `--apply --plan-sha <code>` and the same approvals:
 
 ```text
 python -m migrate apply --approval-ref REF --approve seed_subject_rule_records seed_subject_options
@@ -308,8 +308,8 @@ reviewed weak links that the career parts insert. Record
 parts cannot be recorded that way, so note the database, date and transport name
 yourself.
 
-**5. Second runner pass.** Dry run and apply again, approving the entries that
-replace or delete rows:
+**5. Second runner pass.** Dry run and apply again, both with these approvals for
+the entries that replace or delete rows:
 
 ```text
 python -m migrate apply --approval-ref REF --approve \
@@ -1755,10 +1755,12 @@ Running it: Actions > Migrations > Run workflow (on `main`).
 - Order for an existing database: preflight, review, baseline the named entries, status (its
   plan is the only guide to what is still pending; no fixed list here can replace it. An entry is also
   pending when it was applied by hand but never recorded: see the README), **take a backup (the runner takes none)**, apply dry run, apply with `plan_sha`.
-- `mode = apply`, `confirm_apply` unticked: dry run. Read it, then copy the `plan-sha:` line.
-- `mode = apply`, `confirm_apply` ticked **and** `plan_sha` filled in: runs the pending
-  `schema`/`seed` entries in order and stops at the first error. It refuses if the plan changed
-  since the dry run. A `destructive`/`data_destructive` entry runs only if its id is listed in
+- `mode = apply`, `confirm_apply` unticked: dry run, with the `approve_ids` and `approval_ref` you intend
+  to apply. Read it, then copy the `plan-sha:` line. If it stops early the job is red with no run
+  summary: that is expected, nothing ran, and the list and the code are in the job log.
+- `mode = apply`, `confirm_apply` ticked, `plan_sha` filled in and the same `approve_ids`: runs the
+  pending `schema`/`seed` entries in order and stops at the first error. It refuses if the plan or the
+  approvals changed since the dry run. A `destructive`/`data_destructive` entry runs only if its id is listed in
   `approve_ids` with an `approval_ref`; the two replacement subject seeds must be approved together;
   `rebuild` (`migration_career_v2`) and `manual_only` entries never run: apply those by hand.
 
@@ -1783,6 +1785,7 @@ selections, JS user types, learning-interest JS exclusion, school class subjects
 backoff, the two hard-delete foreign-key files and the DM write rule. Each entry's prerequisites are
 in the manifest. Files in `[[unordered]]` are never run.
 
-A dry run stops at the first entry that needs approval, so later entries are not listed, and the
-`plan-sha` stays the same when `approve_ids` changes. Before confirming an apply, do a dry run with
-exactly the same `approve_ids` and read all of it. If an entry it lists must wait, do not confirm.
+A dry run stops at the first entry that needs approval, says `DRY RUN STOPPED EARLY`, and does not
+list later entries. The `plan-sha` covers the approvals: an apply with different `approve_ids` refuses
+and runs nothing. Before confirming an apply, do a dry run with exactly the same `approve_ids` and
+read all of it. If an entry it lists must wait, do not confirm.

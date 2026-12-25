@@ -1,4 +1,4 @@
-# Ordered migration manifest (phase 1: plan only, nothing here is applied automatically yet).
+# Ordered migration manifest: what the runner may apply, in order (README.md). Nothing runs without a confirmed apply.
 #
 # Entry order IS the apply order. `requires` lists documented hard dependencies and may only
 # point backwards. Orders come ONLY from backend/MIGRATION_RUNBOOK.md ("Authoritative
@@ -1217,12 +1217,12 @@ reason = "Historical admission/enrichment seed (runbook table B #16); depends on
 
 [[unordered]]
 path = "seed_programme_curriculum_contract_2026-09-18_parts_gz"
-reason = "Optional all-programme curriculum refresh (older 4-part variant); two dated variants exist and the runbook does not say which applies."
+reason = "DO NOT LOAD (YET): superseded by the 2026-10-02 build; every part stops at its first INSERT and some course/outcome keys repeat. See \"Load check of the other 236 programmes\" in COMPLETE_DATA_MIGRATION_2026-08-17.md."
 
 [[unordered]]
 path = "seed_programme_curriculum_contract_2026-10-02.sql.gz"
-reason = "Optional all-programme curriculum refresh; the runbook says the D078-only path does not need it."
+reason = "DO NOT LOAD (YET): single-file copy of the 2026-10-02 parts; it stops at its first INSERT and some course/outcome keys repeat. See \"Load check of the other 236 programmes\" in COMPLETE_DATA_MIGRATION_2026-08-17.md."
 
 [[unordered]]
 path = "seed_programme_curriculum_contract_2026-10-02_parts_gz"
-reason = "Optional all-programme curriculum refresh; the runbook says the D078-only path does not need it."
+reason = "DO NOT LOAD (YET): every part stops at its first INSERT and some course/outcome keys repeat. See \"Load check of the other 236 programmes\" in COMPLETE_DATA_MIGRATION_2026-08-17.md."

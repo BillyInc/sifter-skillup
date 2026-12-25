@@ -9,6 +9,8 @@ Safety rules (each has a test):
   * runs only ``schema``/``seed`` entries automatically; ``destructive`` and
     ``data_destructive`` entries need ``--approve ID`` plus an approval reference;
     ``rebuild`` and ``manual_only`` entries never run;
+  * the confirmed ``plan-sha`` covers the exact run: entries in order, their checksums and
+    the approvals given. Any difference refuses before anything runs (``run_sha``);
   * strict order: stops at the first entry that fails or needs approval (a dry run that
     stops there exits 3); entries that depend on a refused/manual/unapplied one are skipped;
   * each entry (all parts of a group) runs in a single transaction together with
@@ -19,10 +21,12 @@ Safety rules (each has a test):
 
 from __future__ import annotations
 
+import hashlib
+import json
 import os
 import re
 import time
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Iterable
 
@@ -144,12 +148,139 @@ class ApplyResult:
     exit_code: int = 0
     messages: list[str] = field(default_factory=list)
     plan: plan_mod.Plan | None = None
+    plan_sha: str | None = None  # None when the run was refused before it was resolved
+    stopped_at: str | None = None  # the entry that needs an approval this run lacks
+    # other entries that must be approved together with ``stopped_at`` (must_apply_with)
+    approve_with: list[str] = field(default_factory=list)
+    not_listed: int = 0  # later pending entries hidden behind ``stopped_at``
 
     def fail(self, code: int, message: str) -> "ApplyResult":
         self.ok = False
         self.exit_code = code
         self.messages.append(message)
         return self
+
+
+@dataclass
+class Step:
+    """One decision of the run, taken before anything executes."""
+
+    row: plan_mod.PlanRow
+    action: str  # run | skip | stop
+    detail: str = ""
+    message: str = ""
+    approve_with: list[str] = field(default_factory=list)  # stop: missing partners
+
+
+def _missing_partners(
+    entry: mf.Entry, by_id: dict[str, mf.Entry], settled: set[str]
+) -> list[str]:
+    """Every entry the ``must_apply_with`` links tie to ``entry``, minus ``settled`` ones."""
+    group, queue = {entry.id}, [entry]
+    while queue:
+        for partner in queue.pop().must_apply_with:
+            if partner in by_id and partner not in group and partner not in settled:
+                group.add(partner)
+                queue.append(by_id[partner])
+    return [i for i in by_id if i in group and i != entry.id]
+
+
+def resolve_steps(
+    plan: plan_mod.Plan,
+    by_id: dict[str, mf.Entry],
+    conflicts: dict[str, lint_mod.KindConflict],
+    approved: set[str],
+) -> list[Step]:
+    """What a run with these approvals does, in order. A dry run prints it, an apply runs it."""
+    steps: list[Step] = []
+    skipped: dict[str, str] = {}  # refused / manual / blocked entries seen so far
+    done = {r.id for r in plan.rows if r.status == plan_mod.APPLIED}
+    for row in plan.rows:
+        entry = by_id[row.id]
+        if row.status == plan_mod.APPLIED:
+            continue
+        if row.status in (plan_mod.MANUAL, plan_mod.REFUSED, plan_mod.BLOCKED):
+            skipped[row.id] = row.status
+            steps.append(Step(row, "skip", f"{row.status}: {row.detail}"))
+            continue
+        blocker = _unmet_dependency(entry, skipped, done, set(by_id))
+        if blocker:
+            skipped[row.id] = plan_mod.BLOCKED
+            why = skipped.get(blocker) or "not applied"
+            steps.append(
+                Step(
+                    row,
+                    "skip",
+                    f"blocked: depends on {blocker} ({why}), which is not applied",
+                    f"{row.id} not run: it depends on {blocker} ({why}); apply it or "
+                    "record it as a baseline first",
+                )
+            )
+            continue
+        needs_approval = row.status == plan_mod.APPROVAL or row.id in conflicts
+        if needs_approval and row.id not in approved:
+            why = row.detail or ""
+            if row.id in conflicts:
+                why = f"{entry.kind} entry with destructive SQL: {conflicts[row.id]}"
+            partners = _missing_partners(entry, by_id, approved | done)
+            named = " ".join([row.id, *partners])
+            steps.append(
+                Step(
+                    row,
+                    "stop",
+                    why,
+                    f"stopped: {row.id} needs approval (--approve {named} --approval-ref ...); "
+                    "apply order is strict, so later entries wait",
+                    partners,
+                )
+            )
+            break
+        steps.append(Step(row, "run", entry.kind))
+        done.add(row.id)  # an apply that cannot run it stops there
+    return steps
+
+
+def _entry_rules(entry: mf.Entry) -> dict:
+    """Manifest fields the runner acts on for an entry that runs, beyond its files.
+
+    The other fields only decide *whether* it runs (``requires``, ``external_requires``,
+    ``allow_destructive_reason``, ``manual_only``, ...), which the list of steps shows, or
+    are text for people. A new field that changes how an entry runs belongs here.
+    """
+    return {
+        "kind": entry.kind,
+        "verify": entry.verify,
+        "verify_rows": [asdict(check) for check in entry.verify_rows],
+        "must_apply_with": entry.must_apply_with,
+    }
+
+
+def run_sha(
+    plan: plan_mod.Plan,
+    steps: list[Step],
+    approved: set[str],
+    by_id: dict[str, mf.Entry],
+) -> str:
+    """The code an operator confirms: what runs, in order, and the approvals given.
+
+    It also keeps ``plan_mod.plan_sha`` (every pending entry and checksum), so a change
+    behind the entry where the run stops still needs a new dry run. Approvals are a set:
+    their order does not matter.
+    """
+    payload = {
+        "pending": plan_mod.plan_sha(plan),
+        "steps": [
+            [
+                s.action,
+                s.row.id,
+                s.row.checksum,
+                _entry_rules(by_id[s.row.id]) if s.action == "run" else None,
+            ]
+            for s in steps
+        ],
+        "approvals": sorted(approved),
+    }
+    return hashlib.sha256(json.dumps(payload, sort_keys=True).encode()).hexdigest()
 
 
 def bootstrap_ledger(executor: Executor, schema: str) -> None:
@@ -257,17 +388,6 @@ def run_apply(
                     f"--empty-database refused: schema {schema} already has {len(others)} "
                     f"table(s)/view(s) ({shown}). Record a baseline instead",
                 )
-        if apply and not ledger_exists:
-            bootstrap_ledger(executor, schema)
-            if not ledger.exists():
-                return result.fail(
-                    1, "ledger table is still not visible after bootstrap; stopping"
-                )
-            ledger_exists = True
-            if ledger.row_count() != 0:
-                return result.fail(
-                    1, "ledger table has rows right after bootstrap; stopping"
-                )
         if ledger_exists:
             known = set(by_id) | {item.path for item in manifest.unordered}
             foreign = sorted(set(ledger.applied()) - known)
@@ -307,15 +427,6 @@ def run_apply(
             return result.fail(
                 2, "checksum drift in applied entries: " + ", ".join(drifted)
             )
-        if expected_plan_sha is not None:
-            actual_sha = plan_mod.plan_sha(plan)
-            if actual_sha != expected_plan_sha.strip().lower():
-                return result.fail(
-                    1,
-                    "plan-sha mismatch: the plan changed since it was reviewed "
-                    f"(reviewed {expected_plan_sha.strip()[:12]}, now {actual_sha[:12]}); "
-                    "dry-run again and review the new plan",
-                )
         group_problems = plan_mod.group_violations(
             manifest, approved, ledger.applied()
         )
@@ -329,46 +440,51 @@ def run_apply(
         if applied_bad:
             return result.fail(1, applied_bad[0])
 
-        skipped: dict[str, str] = {}  # refused / manual / blocked entries seen so far
-        done = {r.id for r in plan.rows if r.status == plan_mod.APPLIED}
-        ordered_ids = set(by_id)
-        for row in plan.rows:
+        steps = resolve_steps(plan, by_id, conflicts, approved)
+        actual_sha = run_sha(plan, steps, approved, by_id)
+        if (
+            expected_plan_sha is not None
+            and actual_sha != expected_plan_sha.strip().lower()
+        ):
+            given = ", ".join(sorted(approved)) or "none"
+            return result.fail(
+                1,
+                "plan-sha mismatch: nothing was run. This run is not the one the dry run "
+                "listed: the approvals, a file, the manifest or the ledger differ "
+                f"(confirmed {expected_plan_sha.strip()[:12]}, now {actual_sha[:12]}; "
+                f"approvals given now: {given}). Do a new dry run with exactly the approvals "
+                "you want, read its whole list, then confirm its plan-sha with the same "
+                "approvals",
+            )
+        result.plan_sha = actual_sha
+
+        if apply and not ledger_exists:
+            bootstrap_ledger(executor, schema)
+            if not ledger.exists():
+                return result.fail(
+                    1, "ledger table is still not visible after bootstrap; stopping"
+                )
+            if ledger.row_count() != 0:
+                return result.fail(
+                    1, "ledger table has rows right after bootstrap; stopping"
+                )
+        for step in steps:
+            row = step.row
             entry = by_id[row.id]
-            if row.status == plan_mod.APPLIED:
+            if step.message:
+                result.messages.append(step.message)
+            if step.action == "skip":
+                result.outcomes.append(EntryOutcome(row.id, "skipped", step.detail))
                 continue
-            if row.status in (plan_mod.MANUAL, plan_mod.REFUSED, plan_mod.BLOCKED):
-                skipped[row.id] = row.status
+            if step.action == "stop":
                 result.outcomes.append(
-                    EntryOutcome(row.id, "skipped", f"{row.status}: {row.detail}")
+                    EntryOutcome(row.id, "needs_approval", step.detail)
                 )
-                continue
-            blocker = _unmet_dependency(entry, skipped, done, ordered_ids)
-            if blocker:
-                skipped[row.id] = plan_mod.BLOCKED
-                why = skipped.get(blocker) or "not applied"
-                result.outcomes.append(
-                    EntryOutcome(
-                        row.id,
-                        "skipped",
-                        f"blocked: depends on {blocker} ({why}), which is not applied",
-                    )
-                )
-                result.messages.append(
-                    f"{row.id} not run: it depends on {blocker} ({why}); apply it or "
-                    "record it as a baseline first"
-                )
-                continue
-            needs_approval = row.status == plan_mod.APPROVAL or row.id in conflicts
-            if needs_approval and row.id not in approved:
-                why = row.detail or ""
-                if row.id in conflicts:
-                    why = (
-                        f"{entry.kind} entry with destructive SQL: {conflicts[row.id]}"
-                    )
-                result.outcomes.append(EntryOutcome(row.id, "needs_approval", why))
-                result.messages.append(
-                    f"stopped: {row.id} needs approval (--approve {row.id} --approval-ref ...); "
-                    "apply order is strict, so later entries wait"
+                result.stopped_at = row.id
+                result.approve_with = step.approve_with
+                result.not_listed = sum(
+                    r.position > row.position
+                    for r in plan.with_status(plan_mod.PENDING, plan_mod.APPROVAL)
                 )
                 if not apply:
                     result.exit_code = (
@@ -376,10 +492,7 @@ def run_apply(
                     )
                 return result  # halt: ok stays True, nothing failed
             if not apply:
-                result.outcomes.append(EntryOutcome(row.id, "would_run", entry.kind))
-                done.add(
-                    row.id
-                )  # a dry run treats it as applied, so dependents show up
+                result.outcomes.append(EntryOutcome(row.id, "would_run", step.detail))
                 continue
             try:
                 scripts = _entry_scripts(entry, root)
@@ -437,7 +550,6 @@ def run_apply(
                 result.outcomes.append(EntryOutcome(row.id, "failed", message))
                 return result.fail(1, message)
             result.outcomes.append(EntryOutcome(row.id, "applied", entry.kind))
-            done.add(row.id)
         return result
     finally:
         if locked:
