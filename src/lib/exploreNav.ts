@@ -18,6 +18,7 @@
  */
 import React from "react";
 import type { Router } from "expo-router";
+import { guidedRouter } from "./guidedSession";
 import { guidanceContextQuery, logGuidanceRoute, withGuidanceContext, type GuidanceRouteContext } from "./guidanceRouteContext";
 
 type Nav = Pick<Router, "push" | "replace" | "back">;
@@ -199,7 +200,17 @@ export function makeExploreNav(base: string) {
 /** Default binding: the student tab stack. */
 export const exploreNav = makeExploreNav(TABS_EXPLORE_BASE);
 
-const adminExploreNav = makeExploreNav(ADMIN_EXPLORE_BASE);
+/** While staff guide someone, every link of the staff Explore pages stays in that session. */
+function inSession(nav: ExploreNav): ExploreNav {
+  return Object.fromEntries(Object.entries(nav).map(([name, go]) => [
+    name,
+    typeof go === "function"
+      ? (router: Nav, ...rest: unknown[]) => (go as (...args: unknown[]) => void).call(nav, guidedRouter(router), ...rest)
+      : go,
+  ])) as unknown as ExploreNav;
+}
+
+const adminExploreNav = inSession(makeExploreNav(ADMIN_EXPLORE_BASE));
 
 const ExploreBaseContext = React.createContext<string>(TABS_EXPLORE_BASE);
 

@@ -29,6 +29,8 @@ import {
 } from "@/components/careerIntelligence";
 import { careerData } from "@/lib/careerData";
 import { useExploreNav } from "@/lib/exploreNav";
+import { inGuidedSession } from "@/lib/guidedSession";
+import { parentPageAddress } from "@/lib/parentPageAddress";
 import { hasContextualItems } from "@/components/careerIntelligence/ContextualItemList";
 import { roleTarget } from "@/lib/planView";
 import { guidanceContextQuery } from "@/lib/guidanceRouteContext";
@@ -150,13 +152,13 @@ const guidanceContext: GuidanceRouteContext = {
     const parentDomain = state.data?.appearsIn?.[0]?.domainId ?? domainIdFromRoleKey(roleKey);
     const parentSubgroup = guidanceContext.areaId ?? (state.data?.appearsIn?.[0]?.domainId === "D078" ? undefined : state.data?.subgroupId);
     if (parentDomain && parentSubgroup) {
-      router.replace(`${exploreNav.base}/domain/${encodeURIComponent(parentDomain)}/subgroup/${encodeURIComponent(parentSubgroup)}` as never);
+      router.replace(inGuidedSession(parentPageAddress(exploreNav.base, parentDomain, params, parentSubgroup)) as never);
     } else if (parentDomain) {
-      router.replace(`${exploreNav.base}/domain/${encodeURIComponent(parentDomain)}` as never);
+      router.replace(inGuidedSession(parentPageAddress(exploreNav.base, parentDomain, params)) as never);
     } else {
-      router.replace(`${exploreNav.base}/domains` as never);
+      router.replace(inGuidedSession(`${exploreNav.base}/domains`) as never);
     }
-  }, [exploreNav.base, guidanceContext.areaId, roleKey, router, state.data]);
+  }, [exploreNav.base, guidanceContext.areaId, params, roleKey, router, state.data]);
 
   if (isD078RoleKey && !guidanceContext.areaId) {
     return <D078RuntimeBoundary>{({ D078RoleRoute }) => <D078RoleRoute

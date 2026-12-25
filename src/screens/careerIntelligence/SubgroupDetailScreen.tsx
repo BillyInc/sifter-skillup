@@ -17,6 +17,8 @@ import { careerData } from "@/lib/careerData";
 import { formatCareerLabel, studentSummary } from "@/lib/careerLabels";
 import { areaRoleOptions, type AreaRoleOption } from "@/lib/d078RoutePresentation";
 import { useExploreNav } from "@/lib/exploreNav";
+import { inGuidedSession } from "@/lib/guidedSession";
+import { parentPageAddress } from "@/lib/parentPageAddress";
 import { areaTarget } from "@/lib/planView";
 import type { GuidanceRouteContext } from "@/lib/guidanceRouteContext";
 import { pending, type DataState, type DomainV2 } from "@/types/career";
@@ -55,9 +57,9 @@ export default function SubgroupDetailScreen() {
     const canGoBack = typeof (router as typeof router & { canGoBack?: () => boolean }).canGoBack === "function"
       && (router as typeof router & { canGoBack: () => boolean }).canGoBack();
     if (canGoBack) router.back();
-    else if (domainId) router.replace(`${exploreNav.base}/domain/${encodeURIComponent(domainId)}` as never);
-    else router.replace(`${exploreNav.base}/domains` as never);
-  }, [domainId, exploreNav.base, router]);
+    else if (domainId) router.replace(inGuidedSession(parentPageAddress(exploreNav.base, domainId, params)) as never);
+    else router.replace(inGuidedSession(`${exploreNav.base}/domains`) as never);
+  }, [domainId, exploreNav.base, params, router]);
 
   const loadDomain = useCallback(() => {
     setState(pending("Loading area details..."));

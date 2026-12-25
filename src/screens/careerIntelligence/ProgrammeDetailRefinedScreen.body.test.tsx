@@ -1,5 +1,6 @@
 import React from "react";
-import { fireEvent, render, screen } from "@testing-library/react-native";
+import { StyleSheet } from "react-native";
+import { fireEvent, render, screen, within } from "@testing-library/react-native";
 import { LightColors, ThemeProvider } from "@/theme";
 
 const mockExploreNav = { domain: jest.fn() };
@@ -303,6 +304,26 @@ describe("programme preview and university downstream", () => {
     expect(screen.getByText("UNILAG: five credits including English and Mathematics.")).toBeTruthy();
     expect(screen.getByText("UI: English, Government, and Economics.")).toBeTruthy();
     expect(screen.getByText("UI: five credits including English and three Arts subjects.")).toBeTruthy();
+    // Several long cards are taller than a phone: they scroll below the header.
+    const scroll = screen.getByLabelText("Universities being compared");
+    expect(within(scroll).getAllByRole("radio")).toHaveLength(2);
+    expect(within(scroll).queryByLabelText("Close comparison")).toBeNull();
+    expect(StyleSheet.flatten(scroll.props.style)).toMatchObject({ flexShrink: 1 });
+  });
+
+  it("does not speak of a chosen university where none is asked for, when no field is recorded", () => {
+    renderBody({ ...baseProps, data: { ...baseProps.data, domains: [] }, undergraduateContext: true, universitySelectionAllowed: false });
+    expect(screen.getByText(/No reviewed field path is stored/)).toBeTruthy();
+    expect(screen.queryByText(/this university/)).toBeNull();
+  });
+
+  it("names the exam of a rule as people write it", () => {
+    const rules = [{ examType: "olevel", scope: "partial", text: "Five credits" }, { examType: "utme", scope: "full", text: "Three subjects" }];
+    const ruled = [["unilag", "University of Lagos"], ["ui", "University of Ibadan"]].map(([schoolId, schoolName]) => ({ schoolId, schoolName, universityStructuredSubjectRules: rules }));
+    renderBody({ ...baseProps, earlySecondary: true, tab: "schools", schools: ruled, universitySearchResults: ruled, comparisonSchools: ruled, comparisonSchoolIds: ["unilag", "ui"], comparisonOpen: true });
+    expect(screen.getAllByText("O-level subject group")).toHaveLength(2);
+    expect(screen.getAllByText("UTME rule")).toHaveLength(2);
+    expect(screen.queryByText(/OLEVEL/)).toBeNull();
   });
 });
 

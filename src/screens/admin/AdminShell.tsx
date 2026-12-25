@@ -12,7 +12,7 @@
  * and routes to the consent-gated /(admin)/students page, which adminData
  * returns as `locked` (never coming_soon). Chrome uses theme tokens only.
  */
-import React, { useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import React, { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   View,
   Text,
@@ -48,6 +48,7 @@ import { getEducatorProfile } from "@/lib/educatorProfile";
 import { AdminOrganizationContext } from "@/hooks/useAdminOrganization";
 import { useGuidancePathNames } from "@/lib/guidancePathNames";
 import { isFocusedGuidanceHref } from "@/lib/guidanceRouteContext";
+import { guidedSessionOf, openGuidedSessions, setGuidedSession } from "@/lib/guidedSession";
 import { useAuth } from "@/hooks/useAuth";
 import { useVisibleStudentName } from "@/hooks/useVisibleStudentName";
 import { useEscapeToClose } from "@/hooks/useEscapeToClose";
@@ -209,6 +210,23 @@ export function AdminShell({
   }, focusedGuidance);
   const guidanceStudentId = readParam(searchParams?.guidance_student_id);
   const guidanceStudentName = useVisibleStudentName(focusedGuidance ? guidanceStudentId : null, user?.id);
+  const session = useMemo(
+    () => guidedSessionOf(focusedGuidance, searchParams ?? {}, profile?.organizationType),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `resumeQuery` is what the address says
+    [focusedGuidance, resumeQuery, profile?.organizationType],
+  );
+  // Before the effects of the page inside, which may save.
+  useLayoutEffect(() => openGuidedSessions(), []);
+  useLayoutEffect(() => setGuidedSession(session), [session]);
+  // The stack inside opens after the organisation is known. Until then the router
+  // knows only the first part of the address and shortens what the browser has,
+  // so the next reload would lose the page and whom it is for. Say it in full again.
+  useEffect(() => {
+    if (!nestedStack) return;
+    const timer = setTimeout(() => router.setParams({}), 0);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, when the shell opens
+  }, []);
   const guidanceExit = guidanceExitHref(readParam(searchParams?.guidance_entry));
 
   useEffect(() => {

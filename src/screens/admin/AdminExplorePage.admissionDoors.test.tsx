@@ -14,6 +14,7 @@ jest.mock("@/lib/api", () => ({ request: jest.fn(() => new Promise(() => undefin
 jest.mock("@/components/careerIntelligence/SkillDiscoveryPanel", () => ({ SkillDiscoveryPanel: () => null }));
 
 /* eslint-disable import/first */
+import { openGuidedSessions, setGuidedSession } from "@/lib/guidedSession";
 import AdminExplorePage from "./AdminExplorePage";
 import AdmissionBrowseScreen from "@/screens/careerIntelligence/AdmissionBrowseScreen";
 /* eslint-enable import/first */
@@ -45,4 +46,15 @@ describe.each<[OrganizationType | null]>([["secondary_school"], ["tutorial_centr
     if (stream) fireEvent.press(stream);
     expect(screen.getByText(field)).toBeTruthy();
   });
+});
+
+it("a door opened while a student is being guided stays with that student", () => {
+  const close = openGuidedSessions();
+  setGuidedSession({ studentId: "stu-1", params: { guidance_student_id: "stu-1", guidance_target: "authorised_student" } });
+  mockRouter.push.mockClear();
+  render(<ThemeProvider><AdminExplorePage profile={{ organizationType: "secondary_school" } as EducatorProfile} /></ThemeProvider>);
+  fireEvent.press(screen.getAllByText("JAMB programmes").at(-1)!);
+  const query = Object.fromEntries(new URLSearchParams(String(mockRouter.push.mock.calls[0][0]).split("?")[1]));
+  expect(query).toMatchObject({ mode: "programme", guidance_student_id: "stu-1", guidance_target: "authorised_student", focus: "guidance" });
+  close();
 });

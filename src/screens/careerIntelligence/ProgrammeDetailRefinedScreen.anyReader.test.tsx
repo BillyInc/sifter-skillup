@@ -8,6 +8,7 @@ import { guidanceRow } from "@/lib/testing/guidanceServer";
 let mockParams: Record<string, string> = {};
 let mockProfile: any = null;
 let mockRow = guidanceRow();
+let mockPlanUnread = false;
 let mockSavedItems: any[] = [];
 let mockBase = "/explore";
 let mockName = "Sociology";
@@ -56,7 +57,7 @@ jest.mock("@/lib/careerData", () => {
     ...actual,
     careerData: {
       ...actual.careerData,
-      getGuidancePath: async () => real(mockRow.read()),
+      getGuidancePath: async () => (mockPlanUnread ? { status: "error", data: null, meta: {} } : real(mockRow.read())),
       saveGuidancePath: async ({ path, ...save }: { path: Record<string, any> }) => (mockRow.save(path, save) ? real(mockRow.read()) : { status: "error", data: null, outOfDate: true }),
       getSavedItems: async (options?: { onLate?: (saved: unknown) => void }) => { if (options?.onLate) mockReadHook?.(options.onLate); return real(mockSavedItems); },
       saveItem: async (entityType: string, entityId: string, label: string) => {
@@ -214,13 +215,19 @@ describe("one programme, two ids", () => {
     expect(lastSave().entityId).toBe("prog-1");
   });
 
-  it("choosing it again from the other search adds no second copy, and taking it away removes it", async () => {
+  it("from the other search it is shown as chosen, choosing it before that is known adds no second copy, and taking it away removes it", async () => {
     mockRow = guidanceRow({ programme: { id: "prog-1", name: "Sociology" }, programmes: [{ programme: { id: "prog-1", name: "Sociology" } }] });
-    await show("jamb-1");
     const tick = () => screen.getByRole("checkbox", { name: "Select Sociology programme" });
+    mockPlanUnread = true;
+    await show("jamb-1");
+    expect(tick().props.accessibilityState.checked).toBe(false);
+    mockPlanUnread = false;
     await press(tick());
     expect(mockRow.stored.programmes).toHaveLength(1);
     expect(mockRow.stored.programme.id).toBe("prog-1");
+    screen.unmount();
+    await show("jamb-1");
+    expect(tick().props.accessibilityState.checked).toBe(true);
     await press(tick());
     expect(mockRow.stored.programmes ?? []).toHaveLength(0);
     expect(mockRow.stored.programme).toBeUndefined();

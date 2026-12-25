@@ -613,12 +613,6 @@ export function GuidedLearningTray({
   }, [initialMode]);
 
   useEffect(() => {
-    if (previousStatusMessage.current === statusMessage) return;
-    previousStatusMessage.current = statusMessage;
-    if (statusMessage) setActionNotice(null);
-  }, [statusMessage]);
-
-  useEffect(() => {
     if (dropKey === undefined || dropKey === previousDropKey.current) return;
     previousDropKey.current = dropKey;
     if (totalSelected > previousTotalSelected.current) {
@@ -638,6 +632,13 @@ export function GuidedLearningTray({
       Animated.timing(dropOpacity, { toValue: 0, duration: reducedMotion ? 120 : 240, useNativeDriver: true }),
     ]).start();
   }, [dropKey, dropOpacity, dropProgress, pendingDropLabel, reducedMotion, totalSelected]);
+
+  // After the one above: what the page says about this very change is more exact.
+  useEffect(() => {
+    if (previousStatusMessage.current === statusMessage) return;
+    previousStatusMessage.current = statusMessage;
+    if (statusMessage) setActionNotice(null);
+  }, [statusMessage]);
 
   const open = displayMode !== "icon" && routeCount > 0;
   const setDockOpen = dockRoom?.setOpen;

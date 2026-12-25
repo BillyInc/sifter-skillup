@@ -29,6 +29,10 @@ const RESOURCE_OWNERS_BY_SURFACE: Record<NonNullable<LearningResourcesBlockProps
   role: ["domain", "subgroup", "role"],
 };
 
+/** One row per link and place in it. */
+const rowOf = (resource: CareerLearningResource) =>
+  `${resource.url.trim().toLowerCase()}|${String(resource.sourceProvenance?.locator ?? resource.sourceProvenance?.section ?? "").trim().toLowerCase()}`;
+
 function isAllowedOnSurface(resource: CareerLearningResource, contextLevel?: LearningResourcesBlockProps["contextLevel"]): boolean {
   return isStudentResource(resource)
     && (!contextLevel || (resource.ownershipScope != null && RESOURCE_OWNERS_BY_SURFACE[contextLevel].includes(resource.ownershipScope)));
@@ -120,16 +124,15 @@ export function LearningResourcesBlock({
   const { colors } = useTheme();
   const list = useSavedItems();
   const [saving, setSaving] = React.useState<Record<string, boolean>>({});
-  /** The last resource saved here, or why it was not. */
-  const [lastSave, setLastSave] = React.useState<{ url: string; problem?: string } | null>(null);
+  /** The last resource saved here, or why it was not. `row` is where the button was pressed. */
+  const [lastSave, setLastSave] = React.useState<{ url: string; row: string; problem?: string } | null>(null);
   const [expandedStages, setExpandedStages] = React.useState<Record<string, boolean>>({});
   const grouped = useMemo(() => {
     const unique = new Map<string, CareerLearningResource>();
     for (const resource of resources ?? []) {
       if (!resource.url) continue;
       if (!isAllowedOnSurface(resource, contextLevel)) continue;
-      const locator = String(resource.sourceProvenance?.locator ?? resource.sourceProvenance?.section ?? "").trim().toLowerCase();
-      unique.set(`${resource.url.trim().toLowerCase()}|${locator}`, resource);
+      unique.set(rowOf(resource), resource);
     }
     return GROUPS.map((group) => ({
       ...group,
@@ -171,17 +174,23 @@ export function LearningResourcesBlock({
     );
   }
 
+  // In the row whose button was pressed: at the end of a long list it would be off screen.
+  const saveAnswer = (resource: CareerLearningResource) => saveNotice && lastSave?.row === rowOf(resource)
+    ? <Text accessibilityLiveRegion="polite" style={[styles.saveNotice, { color: lastSave.problem ? colors.textRole.primary : colors.textRole.muted }]}>{saveNotice}</Text>
+    : null;
+
   const saveResource = async (resource: CareerLearningResource) => {
     const key = resource.url?.trim();
     if (!key || savedAs(key) || saving[key]) return;
+    const row = rowOf(resource);
     setSaving((current) => ({ ...current, [key]: true }));
     try {
       const result = await saveItem("resource", key, resourceTitle(resource));
       setLastSave(result.status === "real" || result.status === "pending"
-        ? { url: key }
-        : { url: key, problem: result.meta?.notice ?? "Sign in to save resources to My World." });
+        ? { url: key, row }
+        : { url: key, row, problem: result.meta?.notice ?? "Sign in to save resources to My World." });
     } catch {
-      setLastSave({ url: key, problem: "Could not save this resource yet. Try again." });
+      setLastSave({ url: key, row, problem: "Could not save this resource yet. Try again." });
     } finally {
       setSaving((current) => ({ ...current, [key]: false }));
     }
@@ -204,6 +213,7 @@ export function LearningResourcesBlock({
                 saveText={wordFor(resource.url)}
                 onSave={() => { void saveResource(resource); }}
               />
+              {saveAnswer(resource)}
               <View style={styles.compactMeta}>
                 <LearningResourceBadge resource={resource} />
                 <Text style={[styles.meta, { color: colors.textRole.muted }]}>{resource.provider} · {accessLabel(resource)}</Text>
@@ -218,7 +228,6 @@ export function LearningResourcesBlock({
           ))}
         </View>
         {compactResources.length > 4 ? <Pressable accessibilityRole="button" accessibilityState={{ expanded }} onPress={() => setExpandedStages((current) => ({ ...current, compact: !expanded }))} style={[styles.moreButton, { borderColor: colors.borderRole.subtle }]}><Text style={[styles.moreText, { color: colors.accentRole.action }]}>{expanded ? "Show fewer resources" : `See all ${compactResources.length} resources`}</Text></Pressable> : null}
-        {saveNotice ? <Text accessibilityLiveRegion="polite" style={[styles.saveNotice, { color: colors.textRole.muted }]}>{saveNotice}</Text> : null}
       </View>
     );
   }
@@ -267,6 +276,7 @@ export function LearningResourcesBlock({
                     Why this resource is here: {resource.description}
                   </Text>
                 ) : null}
+                {saveAnswer(resource)}
               </View>
               <View style={styles.actions}>
                 <ExternalLinkGuard url={resource.url} label={openLabel(resource)} description={resource.description || `This opens the resource recorded for ${resourceTitle(resource)}.`} textStyle={[styles.open, { color: colors.accentRole.action }]} />
@@ -289,7 +299,6 @@ export function LearningResourcesBlock({
          </View>
          );
        })}
-      {saveNotice ? <Text accessibilityLiveRegion="polite" style={[styles.saveNotice, { color: colors.textRole.muted }]}>{saveNotice}</Text> : null}
     </View>
   );
 }
@@ -338,7 +347,7 @@ const styles = StyleSheet.create({
   open: { fontSize: FontSize.xs, fontWeight: FontWeight.semibold, textDecorationLine: "underline" },
   saveButton: { paddingVertical: 3, paddingHorizontal: 2 },
   saveText: { fontSize: FontSize.xs, fontWeight: FontWeight.semibold },
-  saveNotice: { fontSize: FontSize.xs },
+  saveNotice: { fontSize: FontSize.sm, lineHeight: FontSize.sm * 1.4 },
   moreButton: { alignSelf: "flex-start", borderRadius: Radius.md, borderWidth: 1, paddingHorizontal: Spacing.md, paddingVertical: Spacing.sm },
   moreText: { fontSize: FontSize.xs, fontWeight: FontWeight.semibold },
 });

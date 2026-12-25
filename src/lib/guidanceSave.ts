@@ -6,6 +6,7 @@
 import { careerAccount, comparablePath, continuesList, whileChoosing } from "./careerCache";
 import { careerData, type GuidanceReportPath } from "./careerData";
 import { ApiError } from "./errors";
+import { notForOwnRecord } from "./guidedSession";
 import { SessionChangedError, checkedWriteHeaders } from "./onboardingDraft";
 import { programmeOwnName } from "./programmeIdentity";
 import { provisioningData } from "./provisioningData";
@@ -339,8 +340,13 @@ interface PathChange {
  * this is only the copy this device has. If the path cannot be read, nothing is
  * saved. Throws SessionChangedError, sending nothing, when the stored token is
  * not `userId`'s.
+ *
+ * While staff are guiding someone, only a change that names a student is sent:
+ * the staff member's own path is never changed for the person being guided.
  */
 export function changeGuidancePath(options: PathChange): Promise<GuidanceChange> {
+  const notice = options.studentId ? null : notForOwnRecord();
+  if (notice) return Promise.resolve({ status: "failed", notice, refused: true });
   return whileChoosing(!options.studentId && !options.notAChoice, () => changePath(options));
 }
 

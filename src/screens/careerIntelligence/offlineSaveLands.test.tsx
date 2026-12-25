@@ -16,6 +16,7 @@ jest.mock("react-native-safe-area-context", () => ({
 let mockPathname = "/explore/guided";
 let mockParams: Record<string, string> = {};
 jest.mock("expo-router", () => ({
+  useFocusEffect: (run: () => void) => jest.requireActual("react").useEffect(run, [run]),
   useLocalSearchParams: () => mockParams,
   usePathname: () => mockPathname,
   useSegments: () => [],
@@ -134,15 +135,71 @@ beforeEach(async () => {
   await setCareerCacheIdentity("u1");
 });
 
-it.each([["another", 0], ["this", 1]])("unticking after a failed read: this device last saw %s programme on the account", async (which, retries) => {
-  row = guidanceRow(which === "this" ? { programme: { id: "jamb-1", name: "Sociology" } } : start);
-  await show(<ProgrammeDetailRefinedScreen programmeId="jamb-1" jambProgrammeId="jamb-1" userType="jamb" />);
-  await careerData.getGuidancePath(); // as another page did before
-  unread = true;
-  const tick = () => press(screen.getByRole("checkbox", { name: "Select Sociology programme" }));
-  await tick();
-  await tick();
-  expect(screen.queryAllByRole("button", { name: "Try saving your choice again" })).toHaveLength(retries);
+describe("the programme page's tick while the account cannot be read", () => {
+  const sociology = { programme: { id: "jamb-1", name: "Sociology" } };
+  const page = <ProgrammeDetailRefinedScreen programmeId="jamb-1" jambProgrammeId="jamb-1" userType="jamb" />;
+  const box = () => screen.getByRole("checkbox", { name: "Select Sociology programme" });
+  const tick = () => press(box());
+  const ticked = () => box().props.accessibilityState.checked;
+  const retries = () => screen.queryAllByRole("button", { name: "Try saving your choice again" }).length;
+
+  it.each([
+    ["putting it in and taking it out again", start, 2, false, 0],
+    ["taking it out", sociology, 1, false, 1],
+    ["taking it out and putting it in again", sociology, 2, true, 0],
+  ])("%s: only a difference from the plan is unsaved", async (_name, plan, presses, on, offered) => {
+    row = guidanceRow(plan);
+    await show(page);
+    unread = true;
+    for (let i = 0; i < presses; i += 1) await tick();
+    expect([ticked(), retries()]).toEqual([on, offered]);
+    expect(row.writes).toBe(0);
+  });
+
+  it.each([["this", sociology, 0], ["another", start, 1]])("choosing it when this device last saw %s programme on the account", async (_name, plan, offered) => {
+    row = guidanceRow(plan);
+    await careerData.getGuidancePath(); // as another page did before
+    unread = true;
+    await show(page);
+    if (!ticked()) await tick();
+    expect([ticked(), retries()]).toEqual([true, offered]);
+  });
+
+  it("a save that waits on this device is said to wait, also on a later visit, until it has arrived", async () => {
+    mockParams = { resume: "university_offerings", user_type: "jamb" };
+    down = true;
+    await show(page);
+    down = false;
+    await tick();
+    expect(row.stored.programme.name).toBe("Sociology");
+    down = true;
+    await tick();
+    expect(ticked()).toBe(false);
+    await tick();
+    expect([ticked(), waits()]).toEqual([true, 1]);
+    screen.unmount();
+    await show(page);
+    expect(ticked()).toBe(true);
+    await press(button(/^Open learning plan tray/));
+    expect(waits()).toBe(1);
+    expect(screen.queryByText("Sociology is in your learning plan.")).toBeNull();
+    await online();
+    expect(waits()).toBe(0);
+    expect(screen.getByText("Sociology is in your learning plan.")).toBeTruthy();
+    expect(ticked()).toBe(true);
+  });
+
+  it("a save that could not replace the account's plan does not leave the tick on", async () => {
+    await show(page);
+    down = true;
+    await tick();
+    expect(ticked()).toBe(true);
+    elsewhere();
+    await online();
+    expect(row.stored.programme.name).toBe("Law");
+    expect(ticked()).toBe(false);
+    expect(screen.getAllByText(PATH_SET_ASIDE_NOTICE).length).toBeGreaterThan(0);
+  });
 });
 
 describe("field selection", () => {

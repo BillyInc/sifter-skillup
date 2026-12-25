@@ -26,7 +26,8 @@ import { getClusterColor } from "@/data/clusterMaps";
 import { careerData } from "@/lib/careerData";
 import { formatCareerLabel, studentSummary } from "@/lib/careerLabels";
 import { visibleDomainAreas } from "@/lib/d078RoutePresentation";
-import { useExploreNav } from "@/lib/exploreNav";
+import { ADMIN_EXPLORE_BASE, useExploreNav } from "@/lib/exploreNav";
+import { inGuidedSession } from "@/lib/guidedSession";
 import { compareCareerRoles } from "@/lib/careerRoleOrdering";
 import { fieldTarget } from "@/lib/planView";
 import { D078RuntimeBoundary } from "@/components/careerIntelligence/D078RuntimeBoundary";
@@ -64,20 +65,22 @@ export interface DomainDetailScreenProps {
  * Where Back goes, in words. A page is named only when that page said it opened
  * this one: a programme or student id in the URL is context, not the origin.
  */
-export function domainBackLabel({ hasHistory, openedFrom, targetStudentId }: {
+export function domainBackLabel({ hasHistory, openedFrom, targetStudentId, sessionProgrammeId }: {
   /** False on a shared link, where Back opens the domain list. */
   hasHistory: boolean;
   openedFrom?: string;
   targetStudentId?: string;
+  /** The programme staff are guiding someone about. */
+  sessionProgrammeId?: string;
 }): string {
-  if (!hasHistory) return "Back to all domains";
+  if (!hasHistory) return sessionProgrammeId ? "Back to programme" : "Back to all domains";
   if (openedFrom === "programme") return "Back to programme";
   if (openedFrom === "guidance" && targetStudentId) return "Back to student guidance";
   return "Back";
 }
 
 export function DomainDetailScreen(props: DomainDetailScreenProps) {
-  const params = useLocalSearchParams<{ id: string; opened_from?: string | string[]; programme_id?: string | string[]; jamb_programme_id?: string | string[]; school_id?: string | string[]; user_type?: string | string[]; journey_mode?: string | string[]; guidance_student_id?: string | string[]; guidance_target?: string | string[]; guidance_entry?: string | string[]; focus?: string | string[]; d078_selection?: string | string[]; d078_route_stacks?: string | string[]; d078_undo_selection?: string | string[] }>();
+  const params = useLocalSearchParams<{ id: string; opened_from?: string | string[]; programme_id?: string | string[]; jamb_programme_id?: string | string[]; school_id?: string | string[]; user_type?: string | string[]; journey_mode?: string | string[]; guidance_student_id?: string | string[]; guidance_target?: string | string[]; guidance_entry?: string | string[]; focus?: string | string[]; resume?: string | string[]; d078_selection?: string | string[]; d078_route_stacks?: string | string[]; d078_undo_selection?: string | string[] }>();
   const domainKey = props.domainId ?? String(params.id ?? "");
   const router = useRouter();
   const exploreNav = useExploreNav();
@@ -119,10 +122,16 @@ export function DomainDetailScreen(props: DomainDetailScreenProps) {
     typeof (router as typeof router & { canGoBack?: () => boolean }).canGoBack === "function"
       && (router as typeof router & { canGoBack: () => boolean }).canGoBack(),
   [router]);
-  const onBack = useCallback(() => {
+  // After a reload there is no page to return to. While guiding someone, Back
+  // stays in the session: the programme it is about, as it was left.
+  const sessionProgrammeId = focusedGuidance && exploreNav.base === ADMIN_EXPLORE_BASE
+    ? guidanceContext.jambProgrammeId ?? guidanceContext.programmeId
+    : undefined;
+  const onBack = () => {
     if (hasHistory()) router.back();
-    else router.replace(`${exploreNav.base}/domains` as never);
-  }, [exploreNav.base, hasHistory, router]);
+    else if (sessionProgrammeId) exploreNav.programme(router, sessionProgrammeId, { ...guidanceContext, resumeStage: Array.isArray(params.resume) ? params.resume[0] : params.resume });
+    else router.replace(inGuidedSession(`${exploreNav.base}/domains`) as never);
+  };
 
   return (
     <DetailScaffold
@@ -132,6 +141,7 @@ export function DomainDetailScreen(props: DomainDetailScreenProps) {
         hasHistory: hasHistory(),
         openedFrom: Array.isArray(params.opened_from) ? params.opened_from[0] : params.opened_from,
         targetStudentId,
+        sessionProgrammeId,
       })}
       onBack={onBack}
       save={focusedGuidance ? undefined : { entityType: "domain", entityId: domainKey, label: state.data?.name }}
