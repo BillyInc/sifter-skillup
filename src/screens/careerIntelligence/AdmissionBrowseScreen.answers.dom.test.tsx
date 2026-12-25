@@ -324,6 +324,16 @@ describe("the words that say the account did not change", () => {
       expect(mockToast).toHaveBeenCalledTimes(1);
     });
 
+    it("are not told while another page is opened again at once, but after the next return", async () => {
+      await lateBehind();
+      m.rerender(page());
+      m.rerender(page(false));
+      await act(async () => { await new Promise((resolve) => setTimeout(resolve, 340)); });
+      expect(mockToast).not.toHaveBeenCalled();
+      await back();
+      expect(mockToast).toHaveBeenCalledTimes(1);
+    });
+
     it("are not told after coming back to where they are in sight", async () => {
       await lateBehind();
       HTMLElement.prototype.getClientRects = () => [{}] as never;
@@ -485,6 +495,19 @@ describe("the Subjects tab of a junior student", () => {
     await settle();
     expect(pickers(c)).toBe(0);
     expect(c.textContent).toContain("Loading your profile");
+  });
+
+  it.each([
+    ["staff at once", { id: "s1", account_type: "educator" }, true],
+    ["a learner only once it is known who reads", { id: "u1" }, false],
+  ])("offers the search by university to %s", async (_who, user, atOnce) => {
+    mockUser = user;
+    mockParams = { mode: "programme" };
+    const { c, answer } = await wait();
+    const offered = () => qa(c, '[role="button"]').some((el) => /^My university$/.test(el.textContent ?? ""));
+    expect(offered()).toBe(atOnce);
+    await answer();
+    expect(offered()).toBe(true);
   });
 
   it.each([

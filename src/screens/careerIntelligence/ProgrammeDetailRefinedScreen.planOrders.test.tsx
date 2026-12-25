@@ -13,6 +13,7 @@ const mockWait = (kind: "read" | "save" | "lookup") => mockWaiting[kind] && new 
 let mockOutcomes: ("ok" | "failed" | "refused" | "lost")[] = [];
 let mockResume = "university_offerings";
 let mockUser = "u1";
+let mockSignIn = "email";
 let mockUnread = false;
 const mockOpen = jest.fn();
 jest.mock("expo-router", () => {
@@ -31,7 +32,7 @@ jest.mock("expo-secure-store", () => require("@/lib/testing/staleTabHarness").se
 jest.mock("@/lib/deviceId", () => ({ getOrCreateDeviceId: jest.fn().mockResolvedValue("device-1") }));
 jest.mock("@/lib/config", () => ({ API_BASE: "https://example.invalid" }));
 jest.mock("@react-native-async-storage/async-storage", () => ({ __esModule: true, default: { getItem: async () => null, setItem: async () => undefined, removeItem: async () => undefined } }));
-jest.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: { id: mockUser, auth_provider: "email" } }) }));
+jest.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: { id: mockUser, auth_provider: mockSignIn } }) }));
 jest.mock("@/lib/exploreNav", () => ({
   ADMIN_EXPLORE_BASE: "/(admin)/workspace-explore",
   useExploreNav: () => ({ base: "/explore", domain: jest.fn(), programme: mockOpen }),
@@ -68,6 +69,8 @@ jest.mock("@/lib/careerData", () => {
       getProgrammeForStudent: async (id: string) => real({ id, name: mockNames[id], studentName: mockNames[id], domains: [] }),
       getJambProgramme: async (id: string) => real({ jambName: mockNames[id.slice(5)], studentName: mockNames[id.slice(5)], requirements: null }),
       getJambProgrammeSchools: async () => real([{ schoolId: "sch-1", officialName: "Test University", schoolName: "Test University" }]),
+      // "sch-old" is an earlier record of the same university.
+      getSchoolProgrammes: async (id: string) => real([{ schoolId: id === "sch-old" ? "sch-1" : id }]),
     },
   };
 });
@@ -130,6 +133,7 @@ const retry = () => screen.queryByRole("button", { name: "Try saving your choice
 const says = () => screen.UNSAFE_root.findAll((node: any) => typeof node.type === "function" && node.type.name === "ProgrammePageLearningTray").map((node: any) => node.props.statusMessage ?? null)[0];
 /** The university that the tray ticks. */
 const inTray = () => screen.UNSAFE_root.findAll((node: any) => typeof node.type === "function" && Boolean(node.props.d078Route?.programmeLabel)).map((node: any) => node.props.d078Route.institutionContextLabel ?? null)[0];
+const INSTITUTION = "Institution: Test University";
 const stored = () => mockRow.stored.programme?.name;
 const plan = (id: string, name: string) => ({ programme: { id, name }, programmes: [{ programme: { id, name } }] });
 /** The tick, what is stored and the sentence all say the same. */
@@ -146,6 +150,7 @@ beforeEach(() => {
   mockOutcomes = [];
   mockResume = "university_offerings";
   mockUser = "u1";
+  mockSignIn = "email";
   mockUnread = false;
   mockDeviceCopy = null;
   mockOpen.mockClear();
@@ -465,6 +470,20 @@ describe("Back after another programme was chosen", () => {
       await open("save");
       expect(dock()).toEqual(["Sociology", "Sociology added to your learning plan."]);
     });
+
+    it.each([
+      ["only on the page", "u1", {}, null],
+      ["in the plan", "u1", { university: { id: "sch-1" } }, INSTITUTION],
+      ["in the plan under an earlier id", "u1", { university: { id: "sch-old" } }, INSTITUTION],
+      ["on the page of a guest, who has no plan to ask", "guest", {}, INSTITUTION],
+    ])("a university that is %s", async (_name, who, more, ticks) => {
+      if (who === "guest") mockSignIn = "guest";
+      else mockRow = guidanceRow({ ...plan("soc", "Sociology"), ...more });
+      mockResume = "university_context";
+      render(docked(["soc"], "soc"));
+      await flush();
+      expect(inTray()).toBe(ticks);
+    });
   });
 
   it("a slow first save that is done only then takes the tick off the page in front", async () => {
@@ -488,6 +507,13 @@ describe("choosing a university", () => {
     expect(inTray()).toBe("Institution: Test University");
     await press(box());
     expect(inTray()).toBeNull();
+  });
+
+  it("is ticked in the tray when the plan has the programme under its other id", async () => {
+    mockRow = guidanceRow({ ...plan("jamb-soc", "Sociology"), university: { id: "sch-1" } });
+    mockResume = "university_context";
+    await show();
+    expect(inTray()).toBe(INSTITUTION);
   });
 
   it("that failed is not ticked in the tray", async () => {

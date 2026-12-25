@@ -61,7 +61,7 @@ it("does not say that a programme has no fields when they could not be read", as
   delete answers[`/api/student/jamb-programmes/${jamb()}/domains`];
   await show();
   expect(screen.queryByText(NO_FIELDS)).toBeNull();
-  expect(screen.getByText("Domain paths are unavailable.")).toBeTruthy();
+  expect(screen.getByText("We could not load the fields of this programme.")).toBeTruthy();
   await removes("Peace and Conflict Resolution");
 });
 
@@ -82,6 +82,51 @@ it("names a programme without field links, opens it and removes it", async () =>
   fireEvent.press(screen.getAllByText("Open programme")[1]);
   expect(mockOpen).toHaveBeenCalledWith(expect.anything(), jamb());
   await removes("Peace and Conflict Resolution");
+});
+
+describe("a programme that could not be read", () => {
+  const programme = () => `/api/student/jamb-programmes/${jamb()}`;
+  const again = () => screen.queryAllByRole("button", { name: "Retry loading this content" });
+  const reads = (path: string) => mockRequest.mock.calls.filter(([asked]) => asked === path).length;
+  it.each([
+    ["its fields", () => `${programme()}/domains`, undefined],
+    ["the programme", programme, undefined],
+    ["the programme, as the server says it", programme, { status: "coming_soon", data: null, meta: { notice: "JAMB programme details are temporarily unavailable." } }],
+  ])("offers Try again, which reads only that one: %s", async (_name, of, says) => {
+    const answer = answers[of()];
+    if (says) answers[of()] = says;
+    else delete answers[of()];
+    await show();
+    expect(again()).toHaveLength(1);
+    fireEvent.press(again()[0]); // still not
+    await settle();
+    expect(again()).toHaveLength(1);
+    answers[of()] = answer;
+    fireEvent.press(again()[0]);
+    expect(again()).toHaveLength(0);
+    await settle();
+    expect(screen.getByText("Field D2")).toBeTruthy();
+    expect(screen.getByText("Peace and Conflict Resolution")).toBeTruthy();
+    expect(again()).toHaveLength(0);
+    expect(reads(`/api/career/programmes/${own()}`)).toBe(1);
+  });
+
+  it("is not one that does not exist: that has nothing to try again", async () => {
+    answers[programme()] = notFound;
+    await show();
+    expect(screen.getByText("Name not available")).toBeTruthy();
+    expect(again()).toHaveLength(0);
+  });
+
+  it("stays out of the comparison when it is removed while it is read again", async () => {
+    delete answers[programme()];
+    await show();
+    mockRequest.mockImplementation(() => new Promise(() => undefined));
+    fireEvent.press(again()[0]);
+    fireEvent.press(screen.getByRole("button", { name: "Remove this programme from the comparison" }));
+    await settle();
+    expect(screen.queryByText("Name not available")).toBeNull();
+  });
 });
 
 it("removes a programme that could not be read, also when its name is not known", async () => {

@@ -29,7 +29,7 @@ import { careerData, PATH_SET_ASIDE_NOTICE, type GuidanceReportPath, type JambPr
 import { FINISH_ERROR_SESSION_CHANGED, SessionChangedError, checkedWriteHeaders } from "@/lib/onboardingDraft";
 import { isJsUserType } from "@/lib/juniorSecondary";
 import { getStartingPoint } from "@/lib/startingPoint";
-import { listedSchoolId } from "@/lib/listedSchoolId";
+import { listedSchoolId, useListedSchoolIds } from "@/lib/listedSchoolId";
 import { changeGuidancePath, forProgramme, SEAT_REFUSED, type GuidancePath } from "@/lib/guidanceSave";
 import { inGuidedSession, NOT_THIS_STUDENTS_PAGE, NOTHING_SAVED_IN_SESSION } from "@/lib/guidedSession";
 import { provisioningData } from "@/lib/provisioningData";
@@ -250,8 +250,6 @@ function appendProgrammeChoice(
 const isProgramme = (programme: unknown, programmeId: string) => String((programme as Record<string, unknown> | undefined)?.id ?? "") === programmeId;
 /** A plan is for one programme. `programmes` is only in a path that this device has not sent yet: the account does not keep that list. */
 const hasProgramme = (path: GuidanceReportPath["path"], programmeId: string) => isProgramme(path.programme, programmeId);
-const hasUniversity = (path: GuidanceReportPath["path"], programmeId: string, schoolId: string) =>
-  hasProgramme(path, programmeId) && isProgramme(path.university, schoolId);
 
 const sameName = (a?: unknown, b?: unknown) => Boolean(a) && String(a).trim().toLowerCase() === String(b ?? "").trim().toLowerCase();
 
@@ -271,7 +269,7 @@ const COULD_NOT_SAVE = "Could not save this programme. Try again.";
 /** Whether a sentence says that the programme is in the plan, or undefined when it says neither. */
 function claimOf(sentence: string, name: string): boolean | undefined {
   if (sentence === isInPlan(name) || sentence === changedInPlan(name, true)) return true;
-  return sentence === notInPlan(name) || sentence === changedInPlan(name, false) || sentence === NOTHING_CHANGED ? false : undefined;
+  return sentence === notInPlan(name) || sentence === changedInPlan(name, false) || sentence === NOTHING_CHANGED || sentence === REMOVED_ON_DEVICE ? false : undefined;
 }
 const UNIVERSITY_SAVED = " is saved in your guidance path.";
 
@@ -597,6 +595,11 @@ function ProgrammePage({ programmeId, jambProgrammeId: routeJambProgrammeId, ini
   });
   const programmeSelected = plan.selected;
   const { known: knownPlan, inPlan, settle } = plan;
+  /** The plan can hold its university under an earlier id than the one it is listed under now. */
+  const planSchoolId = knownPlan && inPlan() ? String(knownPlan.university?.id ?? "") : "";
+  const listedAs = useListedSchoolIds(planSchoolId ? [planSchoolId] : [], schools);
+  const hasUniversity = (path: GuidancePath, schoolId: string) =>
+    hasProgramme(path, idIn(path)) && listedAs(String(path.university?.id ?? "")) === schoolId;
   // The sentences follow the plan as it is known, whatever brought it here.
   useEffect(() => {
     if (!knownPlan || !planOf || planState(planOf).running) return;
@@ -608,15 +611,18 @@ function ProgrammePage({ programmeId, jambProgrammeId: routeJambProgrammeId, ini
       settle();
     }
     const held = has && waitsOnDevice.current;
-    if (held && programmePlanNotice === null) planSaveWaits({ said: HELD_ON_DEVICE, then: isInPlan(programmeName) });
+    // Unticked here, and put back from another page: that waits now, and not the removal.
+    const saysHeld = (current: string | null) => held && (current === null || current === REMOVED_ON_DEVICE);
+    if (saysHeld(programmePlanNotice)) planSaveWaits({ said: HELD_ON_DEVICE, then: isInPlan(programmeName) });
     setProgrammePlanNotice((current) => {
-      if (current === null) return held ? HELD_ON_DEVICE : has ? isInPlan(programmeName) : null;
+      if (saysHeld(current)) return HELD_ON_DEVICE;
+      if (current === null) return has ? isInPlan(programmeName) : null;
       const claim = claimOf(current, programmeName);
       const outOfDate = retryIsOver || current === ADDING || current === UPDATING;
       if (claim === undefined ? !outOfDate : claim === has) return current;
       return has ? isInPlan(programmeName) : notInPlan(programmeName);
     });
-    if (!selectedSchoolId || !hasUniversity(knownPlan, idIn(knownPlan), selectedSchoolId)) {
+    if (!selectedSchoolId || !hasUniversity(knownPlan, selectedSchoolId)) {
       const noLongerSaved = (current: string | null) => (current?.endsWith(UNIVERSITY_SAVED) ? null : current);
       setNotice(noLongerSaved);
       setClearedNotice(noLongerSaved);
@@ -643,7 +649,7 @@ function ProgrammePage({ programmeId, jambProgrammeId: routeJambProgrammeId, ini
     : selectedSchool;
   // The tray ticks what the plan has: a university on this page can have left it, or never been in it.
   // Without a stored plan to ask (a guest, a session that saves nothing), it shows the one on the page.
-  const planSchool = traySelectedSchool && (!planOf || (knownPlan && hasUniversity(knownPlan, idIn(knownPlan), traySelectedSchool.schoolId)))
+  const planSchool = traySelectedSchool && (!planOf || (knownPlan && hasUniversity(knownPlan, traySelectedSchool.schoolId)))
     ? traySelectedSchool : null;
   const comparisonSchools = visibleSchools.filter((school) => comparisonSchoolIds.includes(school.schoolId));
   const guidanceContext: GuidanceRouteContext = {
@@ -741,7 +747,7 @@ function ProgrammePage({ programmeId, jambProgrammeId: routeJambProgrammeId, ini
   /** `isStored` is asked when the plan is known again: the reply to a save can be lost after it was stored. */
   const retryOf = (run: () => void, isStored: (path: GuidancePath) => boolean) => ({ run, isStored, at: planOf ? planState(planOf).stored : 0 });
   const retrySchool = (school: JambProgrammeSchool) =>
-    retryOf(() => void selectSchool(school), (path) => hasUniversity(path, idIn(path), school.schoolId));
+    retryOf(() => void selectSchool(school), (path) => hasUniversity(path, school.schoolId));
 
   const selectSchool = async (school: JambProgrammeSchool) => {
     if (!programme || savingSchool) return;
@@ -801,6 +807,7 @@ function ProgrammePage({ programmeId, jambProgrammeId: routeJambProgrammeId, ini
       if (result?.status === "failed" && canSaveGuidance) notSaved(isFinal(result.notice) ? result.notice : undefined);
       if (saved || result?.status === "pending") {
         // The university is saved with its programme.
+        waitsOnDevice.current = !saved;
         plan.learn(result.path);
         if (isLast()) plan.settle();
       } else if (result) {

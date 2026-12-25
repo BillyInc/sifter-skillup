@@ -25,11 +25,13 @@ import {
   SectionLabel,
   NotesWidget,
 } from "@/components/careerIntelligence";
-import { careerData } from "@/lib/careerData";
+import { careerData, couldNotBeRead } from "@/lib/careerData";
 import { useExploreNav } from "@/lib/exploreNav";
 import { displayAward } from "@/lib/programmeAward";
 import { useResponsive } from "@/hooks/useResponsive";
 import {
+  error,
+  pending,
   type DataState,
   type DomainMatchType,
   type Programme,
@@ -47,6 +49,8 @@ import CareerDisclaimer from "@/components/careerIntelligence/CareerDisclaimer";
 
 const MAX_COMPARE = 4;
 const MIN_QUERY = 2;
+const NOT_READ = "We could not load this programme.";
+const FIELDS_NOT_READ = "We could not load the fields of this programme.";
 
 type ComparedProgramme = {
   id: string;
@@ -80,11 +84,11 @@ async function readProgramme(id: string): Promise<Omit<ComparedProgramme, "id">>
   const own = await careerData.getProgrammeForStudent(id);
   if (own.status === "real" && own.data) return { programme: own };
   const jamb = await careerData.getJambProgramme(id);
-  if (jamb.status !== "real" || !jamb.data) return { programme: own };
+  if (jamb.status !== "real" || !jamb.data) return { programme: couldNotBeRead(own) || couldNotBeRead(jamb) ? error(NOT_READ) : own };
   const { jambName, studentName, qualification, degreeType } = jamb.data;
   const name = studentName || jambName;
   const links = await careerData.getJambProgrammeDomains(id);
-  if (links.status !== "real" || !links.data) return { name, programme: { ...links, data: null } };
+  if (links.status !== "real" || !links.data) return { name, programme: couldNotBeRead(links) ? error(FIELDS_NOT_READ) : { ...links, data: null } };
   return { name, programme: {
     status: "real",
     data: {
@@ -149,6 +153,13 @@ export default function ProgrammeCompareScreen() {
     })();
     return () => { active = false; };
   }, [selectedIds]);
+
+  const readOneAgain = async (id: string) => {
+    const put = (read: Omit<ComparedProgramme, "id">) =>
+      setItems((rows) => rows.map((row) => (row.id === id ? { ...row, ...read } : row)));
+    put({ programme: pending("Loading programme details...") });
+    put(await readProgramme(id));
+  };
 
   const canAdd = selectedIds.length < MAX_COMPARE;
   const selectedSet = useMemo(() => new Set(selectedIds), [selectedIds]);
@@ -263,6 +274,7 @@ export default function ProgrammeCompareScreen() {
               <ProgrammeCompareCard
                 item={item}
                 onRemove={() => removeProgramme(item.id)}
+                onRetry={() => void readOneAgain(item.id)}
                 colors={colors}
                 router={router}
               />
@@ -278,11 +290,13 @@ export default function ProgrammeCompareScreen() {
 function ProgrammeCompareCard({
   item,
   onRemove,
+  onRetry,
   colors,
   router,
 }: {
   item: ComparedProgramme;
   onRemove: () => void;
+  onRetry: () => void;
   colors: ColorPalette;
   router: ReturnType<typeof useRouter>;
 }) {
@@ -323,7 +337,7 @@ function ProgrammeCompareCard({
           <Feather name="x" size={14} color={colors.textRole.muted} />
         </TouchableOpacity>
       </View>
-      <DataStateView state={item.programme}>
+      <DataStateView state={item.programme} onRetry={onRetry}>
         {(found) => (
           <>
             {topDomains.length ? (
