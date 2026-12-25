@@ -37,6 +37,9 @@ type NoteStatus =
   | { kind: "queued"; unclear?: QueuedNote["unclear"] }
   | { kind: "failed"; signIn?: boolean };
 
+/** The first wait before the account is asked again whether it has the note. Each next one is twice as long, five times over. */
+const LOOK_AGAIN_MS = 10_000;
+
 function hintFor(
   status: NoteStatus,
   { unsaved, cleared, saving }: { unsaved: boolean; cleared: boolean; saving: boolean },
@@ -95,23 +98,25 @@ export function NotesWidget({ entityType, entityId, style }: NotesWidgetProps) {
   const noteKey = `${userId ?? ""}|${entityType}|${entityId}`;
   const currentKey = useRef(noteKey);
   const edited = useRef(false);
-  // The queued note this box is waiting on, if any.
+  // The note this box says is not on the account, whether it still waits to be
+  // sent or was refused. Another tab can change that, so it is looked at again.
   const waiting = useRef<QueuedNote | null>(null);
   // Only the latest look may say what became of it.
   const looks = useRef(0);
+  const nextLook = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   // Only the latest save may say so either, or turn Save on again.
   const follows = useRef(0);
 
-  // A refused note is not waiting for anything but the learner.
   const showQueued = useCallback((note: QueuedNote) => {
-    waiting.current = note.refused ? null : note;
+    waiting.current = note;
     setStatus(note.refused ? { kind: "refused" } : { kind: "queued", unclear: note.unclear });
   }, []);
 
   // Show whether the note just queued, or the one we waited on, has been sent.
   // If it left the queue unseen (another tab can send it), ask the server.
   const checkQueued = useCallback(
-    async (body: string) => {
+    async ({ body, refused }: QueuedNote, tries = 0) => {
+      clearTimeout(nextLook.current);
       looks.current += 1;
       const look = looks.current;
       const isCurrent = () => currentKey.current === noteKey && looks.current === look;
@@ -124,10 +129,15 @@ export function NotesWidget({ entityType, entityId, style }: NotesWidgetProps) {
         return;
       }
       const result = await careerData.getNotes(entityType, entityId);
-      if (!isCurrent() || result.status !== "real") return;
+      if (!isCurrent()) return;
+      if (result.status !== "real") { // cannot tell: look again at the next change, or after a while
+        nextLook.current = setTimeout(() => { if (waiting.current) void checkQueued(waiting.current, tries + 1); }, LOOK_AGAIN_MS * 2 ** Math.min(tries, 5));
+        return;
+      }
       waiting.current = null;
-      const arrived = result.data?.some((note) => note.body === body);
-      if (!arrived) setStoredBody("");
+      const arrived = result.data?.some((saved) => saved.body === body);
+      if (!arrived && refused) return;
+      setStoredBody(arrived ? body : "");
       setStatus({ kind: arrived ? "saved" : "failed" });
     },
     [entityType, entityId, noteKey, showQueued],
@@ -142,7 +152,7 @@ export function NotesWidget({ entityType, entityId, style }: NotesWidgetProps) {
       setStoredBody(note.body);
       setStatus({ kind: "saved" });
     };
-    const lookAgain = () => { if (waiting.current) void checkQueued(waiting.current.body); };
+    const lookAgain = () => { if (waiting.current) void checkQueued(waiting.current); };
     const stops = [
       onWriteSettled((id, outcome) => {
         const note = waiting.current;
@@ -157,7 +167,10 @@ export function NotesWidget({ entityType, entityId, style }: NotesWidgetProps) {
       }),
       onSavesChanged(lookAgain),
     ];
-    return () => stops.forEach((stop) => stop());
+    return () => {
+      stops.forEach((stop) => stop());
+      clearTimeout(nextLook.current);
+    };
   }, [checkQueued]);
 
   // Say what became of a save, whether it was started here or on an earlier visit.
@@ -183,13 +196,17 @@ export function NotesWidget({ entityType, entityId, style }: NotesWidgetProps) {
       if (!isCurrent()) return;
       if (kept?.body === sent) {
         // Refused: it stays on this device. Otherwise it is sent after a new sign-in.
+        waiting.current = kept;
         if (kept.refused) next = { kind: "refused" };
-        else waiting.current = kept;
       }
     }
     if (next.kind !== "failed") setStoredBody(sent);
     setStatus(next);
-    if (next.kind === "queued") await checkQueued(sent);
+    if (next.kind === "queued") {
+      const note = { id: "", body: sent };
+      waiting.current = note; // until it is known which one, or that it was sent already
+      await checkQueued(note);
+    }
     if (isCurrent()) setSaving(null);
   }, [entityType, entityId, noteKey, checkQueued]);
 

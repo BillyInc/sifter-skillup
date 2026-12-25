@@ -120,10 +120,12 @@ describe("sending", () => {
     const stop = onQueueFlushed((ids) => { seen.push([...ids]); });
     fetchMock().mockRejectedValueOnce(new TypeError("offline"));
     await flushQueue();
+    expect(seen.length).toBeGreaterThan(0); // told also when nothing was sent
+    expect(seen.flat()).toEqual([]);
     await flushQueue();
     stop();
     await flushQueue();
-    expect(seen).toEqual([[], [id]]);
+    expect(seen.flat()).toEqual([id]);
   });
 
   it("uses a lock shared by all tabs on web", async () => {
@@ -139,6 +141,7 @@ describe("sending", () => {
     }
     const names = request.mock.calls.map((c) => c[0]);
     expect(names).toContain("sifter-career-queue-flush");
+    expect(names).toContain("sifter-career-queue-flush-notes");
     expect(names).toContain("sifter-career-queue-store");
   });
 
@@ -166,11 +169,11 @@ describe("sending", () => {
   ])("keeps the text but stops sending it when %s, until it is saved again", async (_name, response) => {
     const { id } = await queueNote(note("a"));
     fetchMock().mockResolvedValueOnce(response);
-    const seen: string[][] = [];
-    const stop = onQueueFlushed((sent, refused) => { seen.push([...sent], [...refused]); });
+    const seen: { sent: string[]; refused: string[] } = { sent: [], refused: [] };
+    const stop = onQueueFlushed((sent, refused) => { seen.sent.push(...sent); seen.refused.push(...refused); });
     await flushQueue();
     stop();
-    expect(seen).toEqual([[], [id]]);
+    expect(seen).toEqual({ sent: [], refused: [id] });
     expect(await queuedNote("opportunity", "o1")).toEqual({ id, body: "a", refused: true });
     expect(await refusedNote("opportunity", "o1")).toEqual({ id, body: "a", refused: true });
     expect(await pendingWrites()).toBe(0);

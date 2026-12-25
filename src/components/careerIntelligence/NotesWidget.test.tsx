@@ -258,6 +258,109 @@ describe("NotesWidget", () => {
       expect(colour()).toBe(plain);
     });
 
+    describe("another tab sent it, and the list cannot be read at first", () => {
+      const unread = { status: "coming_soon", data: null };
+      const onAccount = { status: "real", data: [{ id: "n1", body: "Offline" }] };
+      const saved = () => screen.queryByText("Note saved to your account.");
+      beforeEach(() => jest.useFakeTimers());
+      afterEach(() => jest.useRealTimers());
+      const wait = (ms: number) => act(async () => { jest.advanceTimersByTime(ms); });
+
+      it.each([
+        ["the save itself found it gone", false],
+        ["it was gone some time later", true],
+      ])("looks again at the next change: %s", async (_name, later) => {
+        await setup();
+        mockUpsertNote.mockResolvedValue({ status: "pending", data: null });
+        if (later) mockQueuedNote.mockResolvedValue({ id: "w1", body: "Offline" });
+        mockGetNotes.mockResolvedValue(unread);
+        fireEvent.changeText(input(), "Offline");
+        await save();
+        mockQueuedNote.mockResolvedValue(null);
+        await finishFlush();
+        expect(screen.getByText(/^Not sent yet/)).toBeTruthy();
+        mockGetNotes.mockResolvedValue(onAccount);
+        await finishFlush();
+        expect(saved()).toBeTruthy();
+        expect(isDisabled(saveButton())).toBe(true);
+      });
+
+      it("looks again by itself, less and less often, and stops when it knows", async () => {
+        await saveOffline();
+        mockQueuedNote.mockResolvedValue(null);
+        mockGetNotes.mockClear();
+        mockGetNotes.mockResolvedValue(unread);
+        await finishFlush();
+        await wait(9_999);
+        expect(mockGetNotes).toHaveBeenCalledTimes(1);
+        await wait(1);
+        expect(mockGetNotes).toHaveBeenCalledTimes(2);
+        await wait(19_999);
+        expect(mockGetNotes).toHaveBeenCalledTimes(2);
+        mockGetNotes.mockResolvedValue(onAccount);
+        await wait(1);
+        expect(saved()).toBeTruthy();
+        await wait(3_600_000);
+        expect(mockGetNotes).toHaveBeenCalledTimes(3);
+      });
+
+      it("a look at a change takes the place of the one that was planned", async () => {
+        await saveOffline();
+        mockQueuedNote.mockResolvedValue(null);
+        mockGetNotes.mockClear();
+        mockGetNotes.mockResolvedValue(unread);
+        await finishFlush();
+        await wait(5_000);
+        await finishFlush();
+        expect(mockGetNotes).toHaveBeenCalledTimes(2);
+        await wait(9_999);
+        expect(mockGetNotes).toHaveBeenCalledTimes(2);
+        await wait(1);
+        expect(mockGetNotes).toHaveBeenCalledTimes(3);
+      });
+
+      it("asks no more about it after a newer text was saved, or once the page is left", async () => {
+        await saveOffline();
+        mockQueuedNote.mockResolvedValue(null);
+        mockGetNotes.mockResolvedValue(unread);
+        await finishFlush();
+        mockUpsertNote.mockResolvedValue({ status: "real", data: null });
+        fireEvent.changeText(input(), "Newer");
+        await save();
+        mockGetNotes.mockClear();
+        mockGetNotes.mockResolvedValue(onAccount);
+        await wait(3_600_000);
+        expect(mockGetNotes).not.toHaveBeenCalled();
+        expect(saved()).toBeTruthy();
+        mockUpsertNote.mockResolvedValue({ status: "pending", data: null });
+        mockGetNotes.mockResolvedValue(unread);
+        fireEvent.changeText(input(), "Newest");
+        await save();
+        screen.unmount();
+        mockGetNotes.mockClear();
+        await wait(3_600_000);
+        expect(mockGetNotes).not.toHaveBeenCalled();
+      });
+    });
+
+    it("the end of a save does not touch the box after the learner went to another item and came back", async () => {
+      const view = await setup();
+      const look = deferred<unknown>();
+      mockUpsertNote.mockResolvedValue({ status: "error", data: null });
+      mockQueuedNote.mockReturnValueOnce(look.promise);
+      fireEvent.changeText(input(), "Older");
+      await save();
+      mockGetNotes.mockResolvedValue({ status: "real", data: [{ id: "n1", body: "On the account" }] });
+      for (const item of ["o2", "o1"]) {
+        view.rerender(tree(item));
+        await act(async () => {});
+      }
+      expect(input().props.value).toBe("On the account");
+      await act(async () => { look.resolve(null); });
+      expect(screen.getByText("Note saved to your account.")).toBeTruthy();
+      expect(isDisabled(saveButton())).toBe(true);
+    });
+
     it("ignores another item's note being sent", async () => {
       await saveOffline();
       await finishFlush("w-other");
@@ -290,6 +393,45 @@ describe("NotesWidget", () => {
       mockQueuedNote.mockResolvedValue(null);
       mockUpsertNote.mockResolvedValue({ status: "real", data: null });
       await save(/Try again/);
+      expect(screen.getByText("Note saved to your account.")).toBeTruthy();
+    });
+
+    it.each(["on return", "after a press here"])("stops saying so once another tab has saved the same words, %s", async (when) => {
+      if (when === "on return") mockQueuedNote.mockResolvedValue(REFUSED);
+      await setup();
+      if (when !== "on return") {
+        mockQueuedNote.mockResolvedValue(REFUSED);
+        mockUpsertNote.mockResolvedValue({ status: "error", data: null });
+        fireEvent.changeText(input(), "Offline");
+        await save();
+      }
+      const read = mockGetNotes.mock.calls.length;
+      await act(async () => { mockSavesChanged?.(); });
+      expect(screen.getByText(LINE)).toBeTruthy();
+      expect(mockGetNotes).toHaveBeenCalledTimes(read); // it is still on this device
+      mockQueuedNote.mockResolvedValue({ id: "w2", body: "Offline" });
+      await act(async () => { mockSavesChanged?.(); });
+      expect(screen.getByText(/^Not sent yet/)).toBeTruthy();
+      mockQueuedNote.mockResolvedValue(null);
+      mockGetNotes.mockResolvedValue({ status: "real", data: [{ id: "n1", body: "Offline" }] });
+      await act(async () => { mockSavesChanged?.(); });
+      expect(screen.getByText("Note saved to your account.")).toBeTruthy();
+      expect(isDisabled(saveButton())).toBe(true);
+    });
+
+    it("stops saying so also when that other save was over before this tab looked, but not when the words are nowhere", async () => {
+      mockQueuedNote.mockResolvedValue(REFUSED);
+      await setup();
+      mockQueuedNote.mockResolvedValue(null);
+      await act(async () => { mockSavesChanged?.(); });
+      expect(screen.getByText(LINE)).toBeTruthy();
+      expect(isDisabled(saveButton(/Try again/))).toBe(false);
+      screen.unmount();
+      mockQueuedNote.mockResolvedValue(REFUSED);
+      await setup();
+      mockQueuedNote.mockResolvedValue(null);
+      mockGetNotes.mockResolvedValue({ status: "real", data: [{ id: "n1", body: "Offline" }] });
+      await act(async () => { mockSavesChanged?.(); });
       expect(screen.getByText("Note saved to your account.")).toBeTruthy();
     });
 

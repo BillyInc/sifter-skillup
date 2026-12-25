@@ -500,13 +500,15 @@ describe("each confirmed change leaves the queue at once", () => {
   });
 
   it.each(FIRST.slice(0, 3))("%s is answered then, not when the whole queue was sent", async (name, first) => {
-    // Another kind: two changes of one kind take turns. Both fail while another pass is under way, so the next pass sends both.
+    // Both are pressed while a pass of their own lane (notes on an item, or the rest) is under way, so the next pass sends both.
+    const isNote = name === "a note";
+    const AHEAD = "p-ahead";
     const online = global.fetch;
     let endPass!: () => void;
     const passing = new Promise<void>((resolve) => { endPass = resolve; });
-    await queueWrite({ endpoint: "/api/other", method: "POST" });
+    await queueWrite({ endpoint: isNote ? "/api/career/notes" : "/api/other", method: "POST", body: { entityType: "programme", entityId: AHEAD, body: "ahead" } });
     global.fetch = (async (url: string, init: RequestInit = {}) => {
-      if (!String(url).includes("/api/other")) return noAnswer();
+      if (!String(init.body).includes(AHEAD)) return noAnswer();
       await passing;
       return online(url, init);
     }) as typeof fetch;
@@ -514,8 +516,8 @@ describe("each confirmed change leaves the queue at once", () => {
     await settle();
     const pressed = first();
     await settle();
-    const isNote = name === "a note";
-    const other = isNote ? save(NEXT)() : careerData.upsertNote("programme", NEXT, "mine");
+    // Two changes of one kind take turns, except notes on two items.
+    const other = isNote ? careerData.upsertNote("programme", NEXT, "mine") : careerData.upsertNote("global", undefined, NEXT);
     await settle();
     expect(await pendingWrites()).toBe(3);
     global.fetch = online;
@@ -523,7 +525,7 @@ describe("each confirmed change leaves the queue at once", () => {
     endPass();
     await pass;
     expect(await pressed).toMatchObject({ status: "real" });
-    expect(await unsentWork()).toEqual({ ...NONE, ...(isNote ? { saves: 1 } : { notes: 1 }) });
+    expect(await unsentWork()).toEqual({ ...NONE, notes: 1 });
     next.release(true);
     await other;
     expect(await unsentWork()).toBeNull();
