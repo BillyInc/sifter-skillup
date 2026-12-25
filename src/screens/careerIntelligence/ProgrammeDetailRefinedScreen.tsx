@@ -820,6 +820,7 @@ export default function ProgrammeDetailRefinedScreen({ programmeId, jambProgramm
 
   const saveProgrammeSelection = (nextSelected: boolean) => {
     let sent = false;
+    const asked = choices.current;
     const notSaved = (notice: string) => {
       // The reply can have been lost after the programme was stored.
       if (sent && nextSelected && !isFinal(notice)) onAccount.current = undefined;
@@ -832,8 +833,11 @@ export default function ProgrammeDetailRefinedScreen({ programmeId, jambProgramm
       }
       const nothingToRemove = !nextSelected && onAccount.current === false;
       setProgrammePlanNotice(nothingToRemove ? "Nothing was changed in your learning plan." : notice);
-      if (isFinal(notice)) setClearedNotice(notice);
-      else if (!nothingToRemove) setRetrySave({ run: () => saveProgrammeSelection(nextSelected) });
+      if (isFinal(notice)) {
+        setClearedNotice(notice);
+        // Refused for good: the tick goes back to what the plan has, unless it was pressed again meanwhile.
+        if (choices.current === asked) setProgrammeSelected(onAccount.current ?? !nextSelected);
+      } else if (!nothingToRemove) setRetrySave({ run: () => saveProgrammeSelection(nextSelected) });
     };
     setRetrySave(null);
     setClearedNotice((current) => isFinal(current) ? null : current);
@@ -1631,6 +1635,12 @@ export function ProgrammeDetailBody({
               style={[styles.universitySearchInput, { color: colors.textRole.primary }]}
             />
           </View>
+          {universitySearchState === "failed" && schools.length ? <>
+            <Text accessibilityLiveRegion="polite" style={[styles.body, { color: colors.textRole.primary }]}>{universitySearchResults.length
+              ? "The wider search did not work, so some universities may be missing below. Check your connection and try again."
+              : "The search did not work. Check your connection and try again."}</Text>
+            <RouteButton label="Try again" accessibilityLabel="Try the university search again" variant="secondary" onPress={onRetryUniversitySearch} style={styles.start} />
+          </> : null}
           <View style={resp.isDesktop ? styles.schoolGrid : styles.schoolList}>
             {universitySearchResults.map((school) => (
               <View key={school.schoolId} style={[styles.school, resp.isDesktop && styles.schoolCell, { borderColor: colors.borderRole.subtle, backgroundColor: colors.surface.raised }]}>
@@ -1661,10 +1671,7 @@ export function ProgrammeDetailBody({
             ))}
           </View>
           {!findingRecord && !universitySearchResults.length && subjectMatchScopeApplied && !universityQuery.trim() ? <Text style={[styles.body, { color: colors.textRole.muted }]}>No recorded university offering matched the subjects you entered. You can review the programme's general and university-specific requirements to see what may need to change.</Text> : null}
-          {!universitySearchResults.length && (!subjectMatchScopeApplied || universityQuery.trim()) && schools.length ? universitySearchState === "failed" ? <>
-            <Text accessibilityLiveRegion="polite" style={[styles.body, { color: colors.textRole.primary }]}>The search did not work. Check your connection and try again.</Text>
-            <RouteButton label="Try again" accessibilityLabel="Try the university search again" variant="secondary" onPress={onRetryUniversitySearch} style={styles.start} />
-          </> : <Text accessibilityLiveRegion="polite" style={[styles.body, { color: colors.textRole.muted }]}>{universitySearchState === "searching" ? "Searching…" : "No recorded university matches that search. Try the full name, abbreviation or location."}</Text> : null}
+          {!universitySearchResults.length && (!subjectMatchScopeApplied || universityQuery.trim()) && schools.length && universitySearchState !== "failed" ? <Text accessibilityLiveRegion="polite" style={[styles.body, { color: colors.textRole.muted }]}>{universitySearchState === "searching" ? "Searching…" : "No recorded university matches that search. Try the full name, abbreviation or location."}</Text> : null}
           {comparisonSchoolIds.length > 1 ? (
             <TouchableOpacity
               accessibilityRole="button"

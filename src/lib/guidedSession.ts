@@ -19,6 +19,9 @@ export interface GuidedSession {
 export const NOTHING_SAVED_IN_SESSION = "Nothing is saved in this guidance session.";
 export const NOT_THIS_STUDENTS_PAGE =
   "Not saved. You are guiding a student, but this page was not opened for them. Go back to their guidance and choose it there.";
+const NOT_THE_STUDENTS_LIST = "Saved items belong to your own account, not to the student you are guiding.";
+export const ITEM_NOT_SAVED = `Not saved. ${NOT_THE_STUDENTS_LIST}`;
+export const ITEM_NOT_REMOVED = `Not removed. ${NOT_THE_STUDENTS_LIST}`;
 
 const ADMIN_PAGES = "/(admin)/workspace-explore";
 const WHO = ["guidance_student_id", "guidance_target"] as const;
@@ -59,6 +62,13 @@ export const guidedSession = (): GuidedSession | null => current;
 export function notForOwnRecord(): string | null {
   if (!current) return null;
   return current.studentId ? NOT_THIS_STUDENTS_PAGE : NOTHING_SAVED_IN_SESSION;
+}
+
+/** The same for saved items, which no page can keep for a student: it says why, not where else to go. */
+export function savedItemsNotNow(change: "save" | "remove"): string | null {
+  if (!current) return null;
+  if (!current.studentId) return NOTHING_SAVED_IN_SESSION;
+  return change === "save" ? ITEM_NOT_SAVED : ITEM_NOT_REMOVED;
 }
 
 /** A staff Explore address, kept in the session. What the address already says is left as it is. */

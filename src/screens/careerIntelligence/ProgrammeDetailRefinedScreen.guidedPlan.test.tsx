@@ -5,6 +5,10 @@ let mockBase = "/explore";
 let mockRow = guidanceRow();
 let mockStudentRow = guidanceRow();
 let mockOffline = false;
+/** What a read of a plan answers, when a test decides that. */
+let mockRead: (() => Promise<unknown>) | null = null;
+/** A role that may look at the student's plan and not change it. */
+let mockReadOnly = false;
 let mockSearch: () => Promise<unknown> = async () => ({ status: "real", data: [], meta: {} });
 const mockRouter = { push: jest.fn(), replace: jest.fn(), back: jest.fn(), dismissTo: jest.fn(), canGoBack: () => true };
 const mockFocus = new Set<() => void>();
@@ -33,7 +37,7 @@ jest.mock("@/lib/careerData", () => {
     ...actual,
     careerData: {
       ...actual.careerData,
-      getGuidancePath: async () => real(mockRow.read()),
+      getGuidancePath: async () => (mockRead ? mockRead() : real(mockRow.read())),
       saveGuidancePath: async ({ path, ...save }: { path: Record<string, any> }) => { mockRow.save(path, save); return real(mockRow.read()); },
       getJambProgramme: read({ jambName: "Sociology", studentName: "Sociology", requirements: null }),
       getJambProgrammeDomains: read({ domains: [] }),
@@ -45,15 +49,17 @@ jest.mock("@/lib/careerData", () => {
 jest.mock("@/lib/provisioningData", () => ({
   provisioningData: {
     getGuidancePath: async () => mockStudentRow.read(),
-    saveGuidancePath: async (_id: string, path: Record<string, any>, _headers: unknown, save: object) => { mockStudentRow.save(path, save); return mockStudentRow.read(); },
+    saveGuidancePath: async (_id: string, path: Record<string, any>, _headers: unknown, save: object) => { if (mockReadOnly) throw new (jest.requireActual("@/lib/errors").ApiError)("Your role in this organisation cannot do this.", 403); mockStudentRow.save(path, save); return mockStudentRow.read(); },
   },
 }));
 
 import React from "react";
+import { ScrollView } from "react-native";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { ThemeProvider } from "@/theme";
 import ProgrammeDetailRefinedScreen from "./ProgrammeDetailRefinedScreen";
 import { NOT_THIS_STUDENTS_PAGE, openGuidedSessions, setGuidedSession } from "@/lib/guidedSession";
+import { SEAT_REFUSED } from "@/lib/guidanceSave";
 import { cancelPendingOnboardingDraft } from "@/lib/onboardingDraft";
 import { jwt, resetHarness } from "@/lib/testing/staleTabHarness";
 
@@ -71,6 +77,8 @@ beforeEach(() => {
   mockParams = { user_type: "jamb" };
   mockBase = "/explore";
   mockOffline = false;
+  mockRead = null;
+  mockReadOnly = false;
   mockRow = guidanceRow({});
   mockStudentRow = guidanceRow({});
   mockSearch = async () => ({ status: "real", data: [], meta: {} });
@@ -110,6 +118,18 @@ describe("staff guiding someone", () => {
     await press(tick());
     expect(mockStudentRow.stored.programme).toBeUndefined();
     expect(mockRow.writes).toBe(0);
+  });
+
+  it.each([["out of", chosen, true], ["into", {}, false]])("without the right to change it: a programme that was not taken %s the plan has its tick as before", async (_name, plan, before) => {
+    mockStudentRow = guidanceRow(plan);
+    mockReadOnly = true;
+    guide("stu-1");
+    await show({ guidanceStudentId: "stu-1" });
+    expect(ticked()).toBe(before);
+    await press(tick());
+    expect(screen.getByText(SEAT_REFUSED)).toBeTruthy();
+    expect(ticked()).toBe(before);
+    expect(mockStudentRow.writes).toBe(0);
   });
 
   it("are told that nothing is saved, without a retry, when the address names no student", async () => {
@@ -152,6 +172,28 @@ describe("the tick", () => {
     screen.unmount();
     await show();
     expect(ticked()).toBe(false);
+  });
+
+  it("stays as chosen when an answer asked for before the choice comes late", async () => {
+    let answer: () => void = () => undefined;
+    const before = { status: "real", data: mockRow.read(), meta: {} };
+    mockRead = () => new Promise((resolve) => { const last = answer; answer = () => { last(); resolve(before); }; });
+    await show();
+    mockRead = null;
+    await press(tick());
+    expect(mockRow.stored.programme).toBeTruthy();
+    answer();
+    await flush();
+    expect(ticked()).toBe(true);
+  });
+
+  it("is on once a university is saved, because the programme is saved with it", async () => {
+    mockParams = { user_type: "jamb", resume: "university_offerings" };
+    await show();
+    expect(ticked()).toBe(false);
+    await press(screen.getAllByText("See this university's requirements")[0]);
+    expect(mockRow.stored.university).toMatchObject({ id: "sch-1" });
+    expect(ticked()).toBe(true);
   });
 
   it("follows the plan when the page is shown again", async () => {
@@ -205,6 +247,18 @@ describe("the university box", () => {
     expect(found()).toEqual(["University of Lagos"]);
   });
 
+  it("says that the wider search failed also when some names match here", async () => {
+    mockSearch = async () => { throw new Error("offline"); };
+    await search("lagos");
+    expect(found()).toEqual(["University of Lagos"]);
+    expect(screen.getByText("The wider search did not work, so some universities may be missing below. Check your connection and try again.")).toBeTruthy();
+    mockSearch = async () => ({ status: "real", data: [{ id: "sch-1" }, { id: "sch-2" }], meta: {} });
+    fireEvent.press(screen.getByRole("button", { name: "Try the university search again" }));
+    await flush(320);
+    expect(found()).toEqual(["University of Lagos", "University of Ibadan"]);
+    expect(screen.queryByText(/wider search/)).toBeNull();
+  });
+
   it("says that there is none only once the answer is in", async () => {
     let answer: (value: unknown) => void = () => undefined;
     mockSearch = () => new Promise((resolve) => { answer = resolve; });
@@ -214,4 +268,13 @@ describe("the university box", () => {
     await flush();
     expect(screen.getByText(/No recorded university matches/)).toBeTruthy();
   });
+});
+
+it("the universities being compared can be scrolled, so that every one can be reached", async () => {
+  mockParams = { user_type: "jamb", resume: "university_offerings" };
+  await show();
+  for (const box of screen.getAllByRole("checkbox", { name: /comparison/ })) await press(box);
+  await press(screen.getByRole("button", { name: /^Compare/ }));
+  const panel = screen.UNSAFE_getAllByType(ScrollView).find((view) => view.props.accessibilityLabel === "Universities being compared");
+  expect(panel!.findAll((node: { props: { children?: unknown }; type: unknown }) => node.props.children === "Select this university" && typeof node.type === "string")).toHaveLength(2);
 });

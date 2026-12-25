@@ -8,7 +8,7 @@
 import { useCallback, useSyncExternalStore } from "react";
 import { careerAccount, isCurrentAccount, onSavesChanged, onWaitingChanged } from "./careerCache";
 import { careerData } from "./careerData";
-import { notForOwnRecord } from "./guidedSession";
+import { savedItemsNotNow } from "./guidedSession";
 import { localSavedId, notSavedYet } from "./personalRows";
 import { error, locked, type DataState, type SavedEntityType, type SavedItem } from "../types/career";
 
@@ -123,7 +123,7 @@ const done = (result: DataState<unknown>) => result.status === "real" || result.
  * answer that comes once someone else is here, or nobody, changes nothing.
  */
 export async function saveItem(entityType: SavedEntityType, entityId: string, label?: string): Promise<DataState<SavedItem>> {
-  const notNow = notForOwnRecord();
+  const notNow = savedItemsNotNow("save");
   if (notNow) return locked(notNow);
   const account = careerAccount();
   const result = await careerData.saveItem(entityType, entityId, label);
@@ -139,7 +139,7 @@ export async function saveItem(entityType: SavedEntityType, entityId: string, la
 }
 
 export async function removeSavedItem(item: SavedItem): Promise<DataState<null>> {
-  const notNow = notForOwnRecord();
+  const notNow = savedItemsNotNow("remove");
   if (notNow) return locked(notNow);
   const account = careerAccount();
   const result = await careerData.removeSavedItem(item.id);

@@ -15,7 +15,7 @@ jest.mock("./provisioningData", () => ({ get provisioningData() { return mockStu
 jest.mock("./onboardingDraft", () => ({ ...jest.requireActual("./onboardingDraft"), checkedWriteHeaders: () => mockHeaders() }));
 
 import {
-  guidedSession, guidedSessionOf, inGuidedSession, NOTHING_SAVED_IN_SESSION, NOT_THIS_STUDENTS_PAGE, openGuidedSessions, setGuidedSession,
+  guidedSession, guidedSessionOf, inGuidedSession, ITEM_NOT_REMOVED, ITEM_NOT_SAVED, NOTHING_SAVED_IN_SESSION, NOT_THIS_STUDENTS_PAGE, openGuidedSessions, setGuidedSession,
 } from "./guidedSession";
 import { makeExploreNav, ADMIN_EXPLORE_BASE, ExploreBaseProvider, useExploreNav } from "./exploreNav";
 import { changeGuidancePath } from "./guidanceSave";
@@ -104,14 +104,24 @@ describe("writes", () => {
   const change = (studentId?: string) => changeGuidancePath({ userId: "staff", studentId, edit: () => ({ path: { notes: ["n"] } as never }) });
   const row = { id: "s1", entityType: "programme", entityId: "p1" } as SavedItem;
 
-  it.each([["a student", student, NOT_THIS_STUDENTS_PAGE], ["a walk-in", walkIn, NOTHING_SAVED_IN_SESSION]])("while guiding %s, none reaches the staff member's own record", async (_name, session, notice) => {
+  it.each([
+    ["a student", student, NOT_THIS_STUDENTS_PAGE, ITEM_NOT_SAVED, ITEM_NOT_REMOVED],
+    ["a walk-in", walkIn, NOTHING_SAVED_IN_SESSION, NOTHING_SAVED_IN_SESSION, NOTHING_SAVED_IN_SESSION],
+  ])("while guiding %s, none reaches the staff member's own record", async (_name, session, notice, notSaved, notRemoved) => {
     setGuidedSession(session);
     expect(await change()).toEqual({ status: "failed", notice, refused: true });
-    expect(await saveItem("programme", "p1", "Law")).toMatchObject({ status: "locked", meta: { notice } });
-    expect(await removeSavedItem(row)).toMatchObject({ status: "locked", meta: { notice } });
+    expect(await saveItem("programme", "p1", "Law")).toMatchObject({ status: "locked", meta: { notice: notSaved } });
+    expect(await removeSavedItem(row)).toMatchObject({ status: "locked", meta: { notice: notRemoved } });
     recordLearningInterest("staff", "selection_added", "programme", "p1", "Law");
     await new Promise((resolve) => setTimeout(resolve, 0));
     for (const write of [mockCareer.saveGuidancePath, mockCareer.saveItem, mockCareer.removeSavedItem, mockHeaders]) expect(write).not.toHaveBeenCalled();
+  });
+
+  it("of a saved item never say that the page is another student's: it can be the student's own page", () => {
+    expect([ITEM_NOT_SAVED, ITEM_NOT_REMOVED]).toEqual([
+      "Not saved. Saved items belong to your own account, not to the student you are guiding.",
+      "Not removed. Saved items belong to your own account, not to the student you are guiding.",
+    ]);
   });
 
   it("for the student named are sent to that student", async () => {
