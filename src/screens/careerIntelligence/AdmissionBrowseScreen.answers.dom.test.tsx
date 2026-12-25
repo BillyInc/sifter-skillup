@@ -82,6 +82,14 @@ beforeEach(() => {
 });
 afterEach(() => m.unmount());
 
+it.each([["on the page with both searches", undefined, true], ["on the page of the programme search only", "programme_search", false]])("names Subjects only where it can be pressed: %s", async (_name, entry, named) => {
+  mockParams = { ...SS1, mode: "programme", ...(entry ? { entry } : {}) } as typeof mockParams;
+  const c = await open();
+  expect(c.textContent).toContain("Programme search is based on the programme name.");
+  expect(c.textContent!.includes("Use Subjects when you want")).toBe(named);
+  expect(qa(c, '[role="button"],[role="tab"],button').some((el) => /^Subjects/.test(el.textContent ?? ""))).toBe(named);
+});
+
 describe("the answer to Continue", () => {
   it("moves nothing for the match made while the page opens", async () => {
     const c = await open();

@@ -14,7 +14,7 @@ jest.mock("expo-router", () => {
 jest.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: { id: "u1", auth_provider: "email" } }) }));
 jest.mock("@/screens/myworld/CollectionsSection", () => ({ CollectionsSection: () => null }));
 jest.mock("@/screens/myworld/HeldPathNotice", () => ({ HeldPathNotice: ({ onChanged }: { onChanged: () => void }) => { mockChanged = onChanged; return null; } }));
-jest.mock("@/lib/startingPoint", () => ({ getStartingPoint: async () => ({ userType: mockType }) }));
+jest.mock("@/lib/startingPoint", () => ({ readStartingPoint: async () => ({ profile: { userType: mockType }, answered: true }) }));
 jest.mock("@/lib/careerData", () => ({
   careerData: new Proxy({}, {
     get: (_target, name) => ({

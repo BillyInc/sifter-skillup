@@ -57,7 +57,7 @@ import { LearningPlanShareSheet } from "@/components/careerIntelligence/Learning
 import { buildLearningPlanShareInputFromStacks, type LearningPlanShareCopy, type LearningPlanShareInput } from "@/lib/learningPlanShare";
 import { exploreNav } from "@/lib/exploreNav";
 import { currentRouteItems, currentRouteOpener, currentRouteRows, universityListOpener } from "@/lib/currentRoute";
-import { getStartingPoint } from "@/lib/startingPoint";
+import { readStartingPoint } from "@/lib/startingPoint";
 import { resolveJsStage, type JsStage } from "@/lib/beforeYouChoose";
 import {
   type DataState,
@@ -625,8 +625,10 @@ function GuidanceReportCard({ pathVersion }: { pathVersion: number }) {
   useEffect(() => {
     if (!asksWhoReads) return undefined;
     let active = true;
-    void getStartingPoint(userId).catch(() => null)
-      .then((profile) => { if (active) setReader({ userId, type: profile?.userType ?? null, js: resolveJsStage(profile) }); });
+    // Not read, and nothing on this device: it stays unknown who is reading.
+    void readStartingPoint(userId).catch(() => null).then((read) => {
+      if (active && read && (read.profile || read.answered)) setReader({ userId, type: read.profile?.userType ?? null, js: resolveJsStage(read.profile) });
+    });
     return () => { active = false; };
   }, [asksWhoReads, userId]);
   const nameOf = useSavedItemNames(path ? currentRouteItems(path) : []);
@@ -716,7 +718,7 @@ function GuidanceReportCard({ pathVersion }: { pathVersion: number }) {
   /** A professional's route needs no programme, so nobody asks them to choose one. */
   const roleOnly = noProgrammeChosen && readerType === "professional" && !ready && (currentSelected || selectedVersion === currentVersion);
   const readerUnknown = asksWhoReads && !knownReader;
-  const exploring = asksWhoReads && !ready && !record?.university?.name ? knownReader?.js ?? null : null;
+  const exploring = asksWhoReads && !ready ? knownReader?.js ?? null : null;
   const openUniversities = universityListOpener(path, readerType, exploreNav);
   const olderVersionOpen = Boolean(selectedVersion) && selectedVersion !== currentVersion;
   const words = guidanceReportCopy({
@@ -1001,7 +1003,7 @@ function GuidanceReportCard({ pathVersion }: { pathVersion: number }) {
         </TouchableOpacity>
       ) : (
         <TouchableOpacity accessibilityRole="button" onPress={() => (openUniversities ? openUniversities(router) : router.push("/(tabs)/explore/admission" as never))} style={[styles.reportLink, { borderColor: colors.borderRole.subtle }]}>
-          <Text style={[styles.reportLinkText, CompassFonts.bodyBold, { color: colors.accentRole.action }]}>{exploring && openUniversities ? UNIVERSITY_STEP[exploring].door : "Continue"}</Text>
+          <Text style={[styles.reportLinkText, CompassFonts.bodyBold, { color: colors.accentRole.action }]}>{!exploring ? "Continue" : openUniversities ? UNIVERSITY_STEP[exploring].door : "Look at a programme"}</Text>
         </TouchableOpacity>
       )}
       {note && !selectedSnapshotUnavailable ? <Text accessibilityRole="alert" style={[styles.reportNotice, CompassFonts.body, { color: colors.textRole.muted }]}>{note}</Text> : null}

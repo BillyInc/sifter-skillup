@@ -18,7 +18,7 @@ export interface GuidanceReportFacts {
   roleOnly: boolean;
   /** It is not known yet who is reading, which decides what this card may ask for. */
   readerUnknown: boolean;
-  /** A JS learner without a university. Their pages call that step optional, so nothing here asks for it or speaks of a report. */
+  /** A JS learner without a programme or a university. Their pages call those steps optional, so nothing here asks for it or speaks of a report. */
   exploring?: JsStage | null;
   /** There is a field, area or role to open. */
   canOpenRoute: boolean;

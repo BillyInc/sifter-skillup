@@ -1816,7 +1816,7 @@ export default function AdmissionBrowseScreen() {
                ? "Search by programme name, open the programme learning profile, and follow its connected domains, subgroups, roles and next skills."
                : js1Exploring
                  ? "Search by name and open a programme to see what it is about."
-                 : "Programme search is based on the programme name. Open a result to understand the programme first, then inspect university-specific requirements. Use Subjects when you want subject-based matching."}
+                 : `Programme search is based on the programme name. Open a result to understand the programme first, then inspect university-specific requirements.${showModeSwitcher ? " Use Subjects when you want subject-based matching." : ""}`}
           </Text>
           <View style={[styles.variantNotice, { backgroundColor: colors.surface.subtle, borderColor: colors.border }]}>
             <Text style={[styles.variantNoticeTitle, { color: colors.text }]}>Why you may see more than one result</Text>
