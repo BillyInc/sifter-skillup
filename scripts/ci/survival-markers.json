@@ -706,5 +706,25 @@
     "file": "backend/university_search.py",
     "contains": "if len(word) < 4 or word in _REAL_WORDS or word in _CODE_WORDS:",
     "why": "#500: a school search never swaps one real name for another"
+  },
+  {
+    "file": "backend/routes/career_routes.py",
+    "contains": "programmes = _search_programmes(",
+    "why": "programme search covers every JAMB programme by its own name"
+  },
+  {
+    "file": "backend/services/guidance_report.py",
+    "contains": "if not university and set_up_university and _same_programme(",
+    "why": "a report joins the set-up university only with the programme it was chosen with"
+  },
+  {
+    "file": "backend/services/guidance_report.py",
+    "contains": "student_role_context_items(svc, role_key, role_key)",
+    "why": "the report and the role page list the same reviewed items"
+  },
+  {
+    "file": "src/lib/guidanceReportCopy.ts",
+    "contains": "const SET_UP_UNIVERSITY = \"University in your set-up: \";",
+    "why": "My World names the set-up university only as such"
   }
 ]

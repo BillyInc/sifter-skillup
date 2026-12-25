@@ -46,3 +46,13 @@ it("gives the server's reason, or its own, when the account's route cannot be pr
   expect(guidanceReportCopy({ ...account, roleOnly: true }).note).toBeNull();
   expect(guidanceReportCopy({ ...account, checkingReport: true }).note).toBeNull();
 });
+
+it("joins a programme only with a university that was chosen for it", () => {
+  const inSetUp = { ...base, onDeviceOnly: false, ready: true, programmeName: "Library Science", institution: "University in your set-up: University of Ibadan" };
+  expect(guidanceReportCopy(inSetUp).body).toBe(
+    "Your saved route for Library Science is ready to print, save or share. The report names University of Ibadan only as the university in your set-up.",
+  );
+  const guided = guidanceReportCopy({ ...inSetUp, sociologyProgramme: "Sociology" }).body;
+  expect(guided).toMatch(/^Your saved Social Sciences route is ready to print\. The report names University of Ibadan only as/);
+  expect(guidanceReportCopy({ ...inSetUp, sociologyProgramme: "Sociology", institution: "University: Test University" }).body).toMatch(/ready to print with University: Test University\. /);
+});
