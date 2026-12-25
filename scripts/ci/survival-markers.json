@@ -891,5 +891,10 @@
     "file": "src/components/careerIntelligence/StoredPlanTray.tsx",
     "contains": "useTellGuidanceButtons(known,",
     "why": "a Select button says the same as the learning plan"
+  },
+  {
+    "file": "src/components/careerIntelligence/GuidanceReportButton.tsx",
+    "contains": "planState(owner).moment !== moment",
+    "why": "a plan read that began before a save must not set the Select button back"
   }
 ]

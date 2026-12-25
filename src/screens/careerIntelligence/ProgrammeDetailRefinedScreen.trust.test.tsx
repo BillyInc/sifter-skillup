@@ -206,4 +206,25 @@ describe("a programme without general subjects on record", () => {
     expect(screen.getByText("Lagos accepts Further Mathematics.")).toBeTruthy();
     expect(screen.queryByText(/of another programme|More of them/)).toBeNull();
   });
+
+  it("lists none for a general text that is garbled, as the page says that none is recorded", () => {
+    show({ utmeSubjects: "Physicsand Chemistryand MathematicsOr", olevelRequirement: "Five O-level credits." });
+    expect(screen.getByText(none)).toBeTruthy();
+    fireEvent.press(screen.getByText("View source evidence"));
+    expect(screen.queryByText(/^UTME · /)).toBeNull();
+    expect(screen.getAllByText(/^O-level · /)).toHaveLength(1);
+  });
+
+  it("shows no note of a university that is still to be reviewed", () => {
+    const review = { examType: "utme", text: "To be reviewed.", parseStatus: "needs_review" };
+    const nothing = { utmeSubjects: null, olevelRequirement: null };
+    const notes = (...universityRequirementExceptions: object[]) => ({ ...selectedSchool, universityRequirementExceptions });
+    show(nothing, notes(review));
+    expect(screen.queryByText("View source evidence")).toBeNull();
+    screen.unmount();
+    show(nothing, notes(review, { examType: "utme", text: "Lagos accepts Further Mathematics.", parseStatus: "parsed" }));
+    fireEvent.press(screen.getByText("View source evidence"));
+    expect(screen.getByText("Lagos accepts Further Mathematics.")).toBeTruthy();
+    expect(screen.queryByText("To be reviewed.")).toBeNull();
+  });
 });

@@ -53,6 +53,8 @@ export interface DataMeta {
   verificationChecks?: EliteVerificationCheckKey[];
   /** All or part of this comes from this device, not from the account. `notice` says so. */
   fromDevice?: boolean;
+  /** No answer came, because the server could not be reached. Not said of a slow answer. */
+  noConnection?: boolean;
   /** Human-readable note for fallback/pending/coming_soon states. */
   notice?: string;
 }

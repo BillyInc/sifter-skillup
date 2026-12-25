@@ -68,7 +68,7 @@ import { buildLearningPlanStackSet } from "@/lib/guidedLearningPlan";
 import { useUniversityComparison } from "@/lib/universityComparison";
 import { useStoredPlanRows } from "@/lib/storedPlanRows";
 import { currentRouteRows, type RouteRow } from "@/lib/currentRoute";
-import { CHOOSE_UNIVERSITY, OPENING_SAVES_NOTHING, replacedProgramme, UniversityChoice } from "./UniversityChoice";
+import { CHOOSE_UNIVERSITY, NO_CONNECTION, OPENING_SAVES_NOTHING, replacedProgramme, UniversityChoice } from "./UniversityChoice";
 
 export interface ProgrammeDetailRefinedScreenProps {
   programmeId: string;
@@ -850,7 +850,7 @@ function ProgrammePage({ programmeId, jambProgrammeId: routeJambProgrammeId, ini
       const saved = result?.status === "saved";
       const saveNotice = result?.notice;
       if (result && "cleared" in result && result.cleared) setClearedNotice(result.cleared);
-      if (result?.status === "failed" && canSaveGuidance) notSaved(isFinal(result.notice) ? result.notice : undefined, result.refused ? result.notice : undefined);
+      if (result?.status === "failed" && canSaveGuidance) notSaved(isFinal(result.notice) ? result.notice : undefined, result.refused ? result.notice : result.noConnection ? NO_CONNECTION : undefined);
       if (saved || result?.status === "pending") {
         // The university is saved with its programme.
         waitsOnDevice.current = !saved;

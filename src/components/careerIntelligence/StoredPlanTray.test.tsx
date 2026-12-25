@@ -150,6 +150,37 @@ describe("the button beside it", () => {
     expect([says(), count()]).toEqual(["Selected", expect.stringMatching(/with 6 /)]);
   });
 
+  it("staff: what the tray knows of one student is told to that student's buttons only", async () => {
+    mockUser = { id: "staff-1", auth_provider: "email" };
+    mockParams = { guidance_target: "authorised_student" };
+    const forWhom = (studentId?: string) => <GuidanceReportButton selection={{ kind: "roles", id: "r1", name: "Teacher" }} targetStudentId={studentId} />;
+    const view = await open("student-1");
+    invalidateGuidancePathCache();
+    mockStudent.mockRejectedValue(new Error("no"));
+    mockOwn.mockImplementation(failed);
+    for (const [studentId, said] of [["student-1", "Selected"], ["student-2", "Select"], [undefined, "Select"]] as const) {
+      view.rerender(page(forWhom(studentId)));
+      await flush();
+      expect([studentId, says()]).toEqual([studentId, said]);
+    }
+  });
+
+  it("an old read that ends after a save does not set the button back while the tray is right", async () => {
+    mockParams = { guidance_target: "authorised_student" };
+    const answers: (() => void)[] = [];
+    mockStudent.mockImplementation(() => { const old = { path: mockPath }; return new Promise((go) => { answers.push(() => go(old)); }); });
+    mockPath = { ...FULL, roles: [] };
+    render(page(<><StoredPlanTray studentId="student-1" /><GuidanceReportButton selection={{ kind: "roles", id: "r1", name: "Teacher" }} targetStudentId="student-1" /></>));
+    await flush();
+    expect([answers.length, says()]).toEqual([2, "Select"]);
+    await act(async () => { await savePlan("student-1", {}, false, async () => { mockPath = FULL; return { status: "saved", path: FULL as any }; }); });
+    await flush();
+    expect([says(), count()]).toEqual(["Selected", expect.stringMatching(/with 6 /)]);
+    await act(async () => { answers.splice(0).forEach((answer) => answer()); });
+    await flush();
+    expect([says(), count()]).toEqual(["Selected", expect.stringMatching(/with 6 /)]);
+  });
+
   it("one person's plan is not told to the next, also when theirs cannot be read", async () => {
     const shell = (account: string) => <ThemeProvider><PersistentLearningPlanDockProvider account={account}><StoredPlanTray />{button}</PersistentLearningPlanDockProvider></ThemeProvider>;
     const view = render(shell("u1"));

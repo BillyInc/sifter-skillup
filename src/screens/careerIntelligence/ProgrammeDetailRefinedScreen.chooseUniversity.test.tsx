@@ -14,6 +14,8 @@ let mockOutcomes: ("ok" | "failed" | "pending" | "locked")[] = [];
 let mockUnread = false;
 /** Every read fails, except by a save. */
 let mockReadFails = false;
+/** What a save gets instead of the plan. */
+let mockSaveRead: any = null;
 let mockHold: (() => void)[] | null = null;
 let mockCanGoBack = true;
 let mockJsOn = true;
@@ -44,7 +46,7 @@ jest.mock("@/screens/myworld/planUi", () => ({ ...jest.requireActual("@/screens/
 jest.mock("@expo/vector-icons", () => ({ Feather: () => null }));
 jest.mock("@/lib/provisioningData", () => ({
   provisioningData: {
-    getGuidancePath: async () => mockRow.read(),
+    getGuidancePath: async () => { if (mockReadFails) throw new Error("no"); return mockRow.read(); },
     saveGuidancePath: async () => { throw new (jest.requireActual("@/lib/errors").ApiError)("no", 403); },
   },
 }));
@@ -56,7 +58,7 @@ jest.mock("@/lib/careerData", () => {
     ...actual,
     careerData: {
       ...actual.careerData,
-      getGuidancePath: async (options?: { fresh?: boolean }) => (mockReadFails && !options?.fresh ? { status: "error", data: null } : mockUnread && !options?.fresh ? new Promise(() => undefined) : real(mockRow.read())),
+      getGuidancePath: async (options?: { fresh?: boolean }) => (mockSaveRead && options?.fresh ? mockSaveRead : mockReadFails && !options?.fresh ? { status: "error", data: null } : mockUnread && !options?.fresh ? new Promise(() => undefined) : real(mockRow.read())),
       saveGuidancePath: async ({ path, ...save }: { path: Record<string, any> }) => {
         if (mockHold) await new Promise<void>((go) => mockHold!.push(go));
         const outcome = mockOutcomes.shift() ?? "ok";
@@ -114,6 +116,7 @@ beforeEach(() => {
   mockHold = null;
   mockUnread = false;
   mockReadFails = false;
+  mockSaveRead = null;
   mockCanGoBack = true;
   mockJsOn = true;
   [mockOpen, mockOpenField, mockFocus, mockBack, mockEvent].forEach((mock) => mock.mockClear());
@@ -186,6 +189,44 @@ it("a refused save does not blame the connection", async () => {
   await press(choose()!);
   expect(screen.getByText("This university is not saved yet. Sign in again to save this.")).toBeTruthy();
   expect(screen.queryByText(/Check your connection/)).toBeNull();
+});
+
+it("without a connection and without a copy of the plan it says so, and that nothing is saved", async () => {
+  const read = (noConnection: boolean) => ({ status: "error", data: null, meta: { notice: "Nothing was saved.", noConnection } });
+  mockReadFails = true;
+  mockSaveRead = read(true);
+  await show("sch-1");
+  await press(choose()!);
+  expect(screen.getByText("This university is not saved yet. There is no connection to LevelUp, so nothing has been saved. Check your internet connection and try again.")).toBeTruthy();
+  expect(screen.queryByText(/Something went wrong/)).toBeNull();
+  expect([inPlan(), mockRow.writes]).toEqual([false, 0]);
+  // The server answers now, but not with the plan.
+  mockSaveRead = read(false);
+  const again = () => screen.getByRole("button", { name: "Try again to choose this university: Test University" });
+  await press(again());
+  expect(screen.getByText("This university is not saved yet. Something went wrong while saving it. Try again.")).toBeTruthy();
+  mockReadFails = false;
+  mockSaveRead = null;
+  await press(again());
+  expect([inPlan(), mockRow.writes]).toEqual([true, 1]);
+});
+
+it("staff: a role page opened from here says what this student's plan has, and not for another student", async () => {
+  mockUser = { id: "staff-1", auth_provider: "email" };
+  resetHarness(jwt("staff-1"));
+  mockBase = "/(admin)/workspace-explore";
+  mockParams = { user_type: "senior_secondary", class_name: "ss1", guidance_student_id: "s1", guidance_target: "authorised_student" };
+  mockRow = guidanceRow({ programme: { id: "jamb-1", name: "Sociology" }, roles: [{ id: "r1", name: "Teacher" }] });
+  await show("sch-1", "s1");
+  screen.unmount();
+  mockReadFails = true;
+  const role = (studentId?: string) => <ThemeProvider><GuidanceReportButton selection={{ kind: "roles", id: "r1", name: "Teacher" }} targetStudentId={studentId} /></ThemeProvider>;
+  for (const [studentId, chosen] of [["s1", true], ["s2", false], [undefined, false]] as const) {
+    render(role(studentId));
+    await flush();
+    expect([studentId, Boolean(screen.queryByRole("button", { name: "Selected" }))]).toEqual([studentId, chosen]);
+    screen.unmount();
+  }
 });
 
 describe("pressed before the plan is known", () => {
