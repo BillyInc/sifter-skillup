@@ -32,10 +32,8 @@ from logger import log
 from models import ResponseModel
 from routes import provisioning_routes as prov
 from routes.institutions_routes import _is_missing_column_error, _is_missing_table_error
-from routes.organisation_review_routes import router as organisation_review_router
 
 router = APIRouter(prefix="/api", tags=["class-subjects"])
-router.include_router(organisation_review_router)
 
 _SCHEMA = "skillup_dev"
 _TABLE = "school_class_subjects"

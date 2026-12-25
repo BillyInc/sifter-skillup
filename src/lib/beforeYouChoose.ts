@@ -21,6 +21,9 @@ export type EntryRoute = "career_in_mind" | "field_i_like" | "discover" | "compa
 const JS_STAGES: readonly JsStage[] = ["js1", "js2", "js3"];
 const ENTRY_ROUTES: readonly EntryRoute[] = ["career_in_mind", "field_i_like", "discover", "compare_streams"];
 
+/** Opens Explore with the stream comparison already chosen in Before You Choose. */
+export const COMPARE_STREAMS_HREF = "/(tabs)/explore?before=compare_streams";
+
 /**
  * The JS stage recorded on the profile, or null (never guessed). The stage is
  * the profile's own `userType` ("js1" | "js2" | "js3"). A legacy profile that

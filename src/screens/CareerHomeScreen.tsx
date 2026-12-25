@@ -35,6 +35,8 @@ import { StaggerReveal } from "../components/animations/StaggerReveal";
 import { careerData } from "../lib/careerData";
 import { isAdminAccount } from "../lib/accountType";
 import { WorkspaceReturnCard } from "../components/home/WorkspaceReturnCard";
+import { SchoolRequestNotice } from "../components/home/SchoolRequestNotice";
+import { openedHomeBefore } from "../lib/homeVisit";
 import { useSavedItemNames } from "@/lib/savedItemNames";
 import { CHOICES_ON_DEVICE } from "@/lib/heldOnDevice";
 import { notSavedYet } from "@/lib/personalRows";
@@ -58,7 +60,7 @@ import { GlyphIcon } from "../components/icons/GlyphIcon";
 import { savedItemMeta } from "./myworld/entityMeta";
 import { exploreNav } from "../lib/exploreNav";
 import { BeforeYouChooseHomeCard } from "../components/careerIntelligence/BeforeYouChooseHomeCard";
-import { resolveJsStage } from "../lib/beforeYouChoose";
+import { COMPARE_STREAMS_HREF, resolveJsStage } from "../lib/beforeYouChoose";
 import {
   resolveHomeStage,
   homeRoutesFor,
@@ -82,42 +84,46 @@ import { accountStoresProfessional, chooseAccountVersion, readProfessional, stac
 import { exploreQueryHref } from "../lib/exploreQuery";
 import { WORLD_NAV } from "../lib/worldNav";
 
-const QUICK = [
-  {
-    icon: "Search",
-    title: "Explore programmes",
-    body: "Find programmes, universities and connected domains",
-    href: "/(tabs)/explore" as const,
-    locked: false,
-  },
-  {
-    icon: "Brief",
-    title: "Opportunities",
-    body: "Internships, entry roles and application windows",
-    href: "/(tabs)/opportunities" as const,
-    locked: false,
-  },
-  {
-    icon: "Saved",
-    title: "My World",
-    body: "Your saved items, notes and collections",
-    href: "/(tabs)/myworld" as const,
-    locked: true,
-  },
-  {
-    icon: "User",
-    title: "Profile",
-    body: "Your account, saved items and notes",
-    href: "/(tabs)/profile" as const,
-    locked: false,
-  },
-];
+type QuickAction = {
+  title: string;
+  body: string;
+  icon: keyof typeof Feather.glyphMap;
+  href: string;
+  /** A guest is asked to create an account first. */
+  needsAccount?: boolean;
+};
 
-const QUICK_ICONS: Record<string, keyof typeof Feather.glyphMap> = {
-  Search: "search",
-  Brief: "briefcase",
-  Saved: WORLD_NAV.icon,
-  User: "user",
+const PROGRAMMES: QuickAction = {
+  title: "Explore programmes",
+  body: "Find programmes, universities and connected domains",
+  icon: "search",
+  href: "/(tabs)/explore",
+};
+const FIELDS: QuickAction = {
+  title: "Fields and roles",
+  body: "Browse the fields and see the roles in each one",
+  icon: "map",
+  href: "/(tabs)/explore/domains",
+};
+const SKILLS: QuickAction = {
+  title: "Skills Matcher",
+  body: "Add skills you have or want to learn and see where they could connect",
+  icon: "compass",
+  href: "/(tabs)/explore/skills-matcher",
+};
+const OPPORTUNITIES: QuickAction = {
+  title: "Opportunities",
+  body: "Internships, entry roles and application windows",
+  icon: "briefcase",
+  href: "/(tabs)/opportunities",
+  needsAccount: true,
+};
+const MY_WORLD: QuickAction = {
+  title: "My World",
+  body: "Your saved items, notes and collections",
+  icon: WORLD_NAV.icon,
+  href: "/(tabs)/myworld",
+  needsAccount: true,
 };
 
 const USER_TYPE_LABEL: Record<UserType, string> = {
@@ -334,6 +340,16 @@ export default function CareerHomeScreen() {
   // starting point here and is never offered the student setup.
   const isAdmin = isAdminAccount(user?.account_type as never);
   const name = getGreetingName(user);
+  // Whose visit it is, so that one person's return is never said to another.
+  const [backAgain, setBackAgain] = useState<string | null>(null);
+  const isBack = Boolean(user?.id) && backAgain === user?.id;
+  useEffect(() => {
+    if (!user?.id || isGuest) return undefined;
+    let active = true;
+    const id = user.id;
+    void openedHomeBefore(id).then((before) => { if (active && before) setBackAgain(id); });
+    return () => { active = false; };
+  }, [isGuest, user?.id]);
 
   const [starting, setStarting] = useState<StartingPointProfile | null>(null);
   const [startingLoaded, setStartingLoaded] = useState(false);
@@ -547,16 +563,21 @@ export default function CareerHomeScreen() {
     );
   const openStageRoute = (route: HomeRoute) =>
     exploreNav.admissionHub(router, route.mode, null, route.options);
-  // JS students get the same reduced tiles as SS1/SS2, and no programme or
-  // university tile (admission is not their question yet).
-  const homeQuickActions = earlySecondary || jsStage
-    ? QUICK.filter((item) =>
-        item.title !== "Entrepreneurship" && item.title !== "Opportunities" &&
-        !(jsStage && item.title === "Explore programmes"))
-    // A professional is not choosing a programme: no admission tile.
-    : professional
-      ? QUICK.filter((item) => item.title !== "Explore programmes")
-      : QUICK;
+  const quickActions = isGuest
+    // Browsing every field, and adding skills, need an account.
+    ? [PROGRAMMES, OPPORTUNITIES, MY_WORLD]
+    // Admission is not a JS student's question yet, and there is nothing to apply for.
+    : jsStage
+      ? [FIELDS, SKILLS, MY_WORLD]
+      // Graduates and professionals have their own Skills Matcher card above; a
+      // professional is not choosing a programme.
+      : professional
+        ? [FIELDS, OPPORTUNITIES, MY_WORLD]
+        : graduate
+          ? [PROGRAMMES, FIELDS, OPPORTUNITIES, MY_WORLD]
+          : earlySecondary
+            ? [PROGRAMMES, FIELDS, SKILLS, MY_WORLD]
+            : [PROGRAMMES, FIELDS, SKILLS, OPPORTUNITIES, MY_WORLD];
 
   // A graduate only sees saved guidance that was itself saved as a graduate;
   // O-level/UTME subjects and programmes from another journey are omitted.
@@ -631,7 +652,7 @@ export default function CareerHomeScreen() {
           {name ? (
             <>
               <Text style={[styles.hi, { color: colors.textRole.muted }, CompassFonts.body]}>
-                Welcome back,
+                {isBack ? "Welcome back," : "Welcome,"}
               </Text>
               <Text style={[styles.brand, { color: colors.textRole.primary }, CompassFonts.displayBold]}>
                 {name}
@@ -669,11 +690,14 @@ export default function CareerHomeScreen() {
 
       {isGuest ? null : <WorkspaceReturnCard key={user?.id} />}
 
+      {isGuest || !user?.id ? null : <SchoolRequestNotice key={user.id} userId={user.id} />}
+
       {jsStage ? (
         <BeforeYouChooseHomeCard
           stage={jsStage}
           userId={user?.id}
           onOpen={() => router.push("/(tabs)/explore" as never)}
+          onCompareStreams={() => router.push(COMPARE_STREAMS_HREF as never)}
         />
       ) : null}
 
@@ -759,7 +783,6 @@ export default function CareerHomeScreen() {
             onEditStage={() => router.push("/(auth)/onboarding?restart=1")}
             connections={stage.key === "undergraduate" ? connections : undefined}
             onOpenDomain={openStageDomain}
-            onOpenSkillsMatcher={() => exploreNav.skillsMatcher(router)}
           />
           {contextCardEl}
         </>
@@ -860,29 +883,34 @@ export default function CareerHomeScreen() {
 
       {/* Quick actions stay available while saved guidance hydrates. */}
       <Text style={[styles.section, { color: colors.textRole.muted }, CompassFonts.bodyBold]}>
-        {stage || graduate || professional ? "Explore next" : "Quick actions"}
+        {stage || jsStage || graduate || professional ? "Explore next" : "Quick actions"}
       </Text>
-      <View style={[styles.grid, isMobile ? styles.gridMobile : styles.gridWide]}>
-        {homeQuickActions.map((q, i) => (
+      <View testID="explore-next" style={[styles.grid, isMobile ? styles.gridMobile : styles.gridWide]}>
+        {quickActions.map((q, i) => (
           <StaggerReveal key={q.title} index={i} style={styles.tileReveal}>
             <TouchableOpacity
+              accessibilityRole="button"
               activeOpacity={0.85}
-              onPress={() => router.push((isGuest && (q.title === "Opportunities" || q.locked)) ? "/(auth)/signup" : q.href)}
+              onPress={() => router.push((isGuest && q.needsAccount ? "/(auth)/signup" : q.href) as never)}
               style={[
                 styles.tile,
+                isMobile ? styles.tileMobile : null,
                 { backgroundColor: colors.surface.raised, borderColor: colors.borderRole.subtle },
               ]}
             >
-              <View style={styles.tileHeader}>
+              <View style={isMobile ? null : styles.tileHeader}>
                 <View style={[styles.tileIconBox, { backgroundColor: colors.accentRole.action + "12" }]}>
-                  <Feather name={isGuest && (q.title === "Opportunities" || q.locked) ? "lock" : QUICK_ICONS[q.icon] ?? "circle"} size={20} color={colors.accentRole.action} />
+                  <Feather name={isGuest && q.needsAccount ? "lock" : q.icon} size={20} color={colors.accentRole.action} />
                 </View>
-                <Feather name="arrow-up-right" size={17} color={colors.textRole.muted} />
+                {isMobile ? null : <Feather name="arrow-up-right" size={17} color={colors.textRole.muted} />}
               </View>
-              <Text style={[styles.tileTitle, { color: colors.textRole.primary }, CompassFonts.bodyBold]}>{q.title}</Text>
-              <Text style={[styles.tileBody, { color: colors.textRole.muted }, CompassFonts.body]}>
-                {q.body}
-              </Text>
+              <View style={isMobile ? styles.tileCopy : null}>
+                <Text style={[styles.tileTitle, { color: colors.textRole.primary }, CompassFonts.bodyBold]}>{q.title}</Text>
+                <Text style={[styles.tileBody, { color: colors.textRole.muted }, CompassFonts.body]}>
+                  {q.body}
+                </Text>
+              </View>
+              {isMobile ? <Feather name="arrow-up-right" size={17} color={colors.textRole.muted} /> : null}
             </TouchableOpacity>
           </StaggerReveal>
         ))}
@@ -1033,8 +1061,10 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     padding: Spacing.md,
     gap: Spacing.sm,
-    justifyContent: "space-between",
   },
+  // Up to five tiles stack on a phone: one short row each.
+  tileMobile: { flexDirection: "row", alignItems: "center", gap: Spacing.md, minHeight: 44 },
+  tileCopy: { flex: 1, minWidth: 0 },
   tileHeader: {
     flexDirection: "row",
     alignItems: "center",
