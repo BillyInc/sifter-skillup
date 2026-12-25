@@ -1116,7 +1116,8 @@ def _programmes_to_list(path: dict, d078_route: Optional[dict]) -> list[tuple[di
     programme = path.get("programme") or {}
     pairs = [(programme, path.get("university") or {})] if d078_route and programme else _saved_programmes(path)
     completed = path.get("completedProgramme")
-    if completed and all(saved.get("name") == completed for saved, _ in pairs):
+    # JAMB lists some names twice: another programme of the name is a saved choice.
+    if completed and path.get("programmeIsCompleted") and all(saved.get("name") == completed for saved, _ in pairs):
         return []
     return pairs
 

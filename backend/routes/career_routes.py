@@ -432,17 +432,19 @@ def _search_programmes(svc: Any, terms: tuple[str, ...], school_id: Optional[str
         "programmes", "id, name, institution_type, discipline", "name", curriculum_ids,
     )
     jamb: list[dict] = []
-    recorded: dict[str, set[str]] = {}
     try:
         jamb = named("jamb_programmes", "id, jamb_name, jamb_faculty, degree_type", "jamb_name", offered)
+    except Exception as exc:  # noqa: BLE001
+        # The message of a database error can repeat what was typed.
+        log.warning("optional career search group unavailable", group="jamb programmes", error_type=type(exc).__name__)
+    recorded: Optional[dict[str, set[str]]] = None
+    try:
         names = {_own_programme_name(row["name"]).casefold() for row in catalogue}
         recorded = _curriculum_ids(
             svc, {str(row["id"]) for row in jamb if str(row["jamb_name"]).strip().casefold() in names},
         )
     except Exception as exc:  # noqa: BLE001
-        # The message of a database error can repeat what was typed.
-        log.warning("optional career search group unavailable", group="jamb programmes", error_type=type(exc).__name__)
-        jamb = []
+        log.warning("optional career search group unavailable", group="programme links", error_type=type(exc).__name__)
 
     by_name: dict[str, list[dict]] = {}
     for row in jamb:
@@ -453,8 +455,9 @@ def _search_programmes(svc: Any, terms: tuple[str, ...], school_id: Optional[str
     for row in catalogue:
         name = _own_programme_name(row["name"])
         same = by_name.get(name.casefold(), [])
-        own = [item for item in same if str(row["id"]) in recorded.get(str(item["id"]), set())]
-        shown.update(str(item["id"]) for item in own or same)
+        own = [item for item in same if str(row["id"]) in (recorded or {}).get(str(item["id"]), set())]
+        # Without the links it is not known which of several this is, so all of them are listed.
+        shown.update(str(item["id"]) for item in own or (same if recorded is not None or len(same) == 1 else []))
         if own:
             linked.add(str(row["id"]))
         # JAMB's spelling of the very same name, when it is not in capitals.

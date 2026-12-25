@@ -714,7 +714,7 @@
   },
   {
     "file": "backend/services/guidance_report.py",
-    "contains": "if not university and set_up_university and _same_programme(",
+    "contains": "if not university and set_up_university and from_set_up:",
     "why": "a report joins the set-up university only with the programme it was chosen with"
   },
   {

@@ -70,6 +70,21 @@ def test_the_second_programme_of_a_name_keeps_its_own_page(client):
     assert len(rows) == 2 and {linked.get(value, value) for value in rows} == ids
 
 
+def test_a_curriculum_programme_that_stands_for_both_is_listed_alone(client):
+    """Its page asks which of JAMB's two Meteorology programmes is meant."""
+    curriculum = {row["id"] for row in seeded()["programmes"]}
+    rows = [row for row in found(client, "meteorology") if row["name"].casefold() == "meteorology"]
+    assert len(rows) == 1 and rows[0]["id"] in curriculum
+
+
+def test_jamb_programmes_stay_when_the_links_cannot_be_read(client):
+    client.broken = {"programme_mapping"}
+    assert "Civil Engineering" in names(found(client, "civil engineering"))
+    ids = {row["id"] for row in seeded()["jamb_programmes"]}
+    assert "Medicine and Surgery (Human Medicine)" in names(found(client, "medicine"))
+    assert len([row for row in found(client, "anthropology") if row["id"] in ids and row["name"].casefold() == "anthropology"]) == 2
+
+
 def test_the_exact_name_comes_before_names_that_only_contain_it(client):
     assert names(found(client, "economics"))[0] == "Economics"
     assert "Agricultural Economics" in names(found(client, "economics"))

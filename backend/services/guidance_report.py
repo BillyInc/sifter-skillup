@@ -142,9 +142,7 @@ def _jamb_programme_id(svc: Any, programme: dict) -> Optional[str]:
     JAMB programme of the same name, as on the page; several are not guessed at.
     """
     ids = [str(programme[key]) for key in ("jambProgrammeId", "jamb_programme_id", "id") if programme.get(key)]
-    if not ids:
-        return None
-    rows = svc.table("jamb_programmes").select("id").in_("id", ids).execute().data or []
+    rows = svc.table("jamb_programmes").select("id").in_("id", ids).execute().data or [] if ids else []
     known = {str(row.get("id")) for row in rows}
     if found := next((value for value in ids if value in known), None):
         return found
@@ -156,7 +154,7 @@ def _jamb_programme_id(svc: Any, programme: dict) -> Optional[str]:
         svc.table("jamb_programmes").select("id, jamb_name").ilike("jamb_name", name).execute().data or []
         if str(row.get("jamb_name") or "").strip().casefold() == name.casefold()
     ]
-    if len(same) > 1:
+    if len(same) > 1 and ids:
         mapped = {
             str(row.get("jamb_programme_id")) for row in
             svc.table("programme_mapping").select("jamb_programme_id, programme_id")
@@ -235,6 +233,7 @@ def resolve_guidance_report_context(
     raw_profile: dict = {}
     set_up_programme: dict = {}
     set_up_university: dict = {}
+    from_set_up = False
 
     # A provisioned student may still have a live one-time claim code. Keep it
     # attached to the selected path only for the printable handoff output; do
@@ -308,7 +307,8 @@ def resolve_guidance_report_context(
             }
         # The university of the set-up belongs to the programme of the set-up.
         # Beside another programme it is only named as the one in the set-up.
-        if not university and set_up_university and _same_programme(svc, programme, set_up_programme):
+        from_set_up = _same_programme(svc, programme, set_up_programme)
+        if not university and set_up_university and from_set_up:
             university = dict(set_up_university)
     except Exception:
         academic.setdefault("class", user.get("student_class"))
@@ -529,6 +529,7 @@ def resolve_guidance_report_context(
         "universityRequirements": university_requirements,
         "setUpUniversity": {**set_up_university, "name": shown_name(set_up_university["name"])} if set_up_university else {},
         "completedProgramme": set_up_programme.get("name") if learner in _COMPLETED_STUDY else None,
+        "programmeIsCompleted": from_set_up and learner in _COMPLETED_STUDY,
         "selectedCounts": {
             "domains": len(domains),
             "subgroups": sum(len(item.get("subgroups") or []) for item in domains),

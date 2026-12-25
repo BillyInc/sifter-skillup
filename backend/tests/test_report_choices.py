@@ -105,8 +105,9 @@ def test_two_programmes_of_one_name_are_not_one_choice():
 
 # ── The requirements of the programme page ───────────────────
 
-def test_a_choice_made_in_set_up_prints_the_requirements_of_the_programme_page():
-    for text in report({})[1]:
+@pytest.mark.parametrize("path", [{}, {"programme": {"name": "nursing"}}])
+def test_a_choice_made_in_set_up_prints_the_requirements_of_the_programme_page(path):
+    for text in report(path)[1]:
         assert "Biology, Chemistry, Physics" in text and "Five credits" in text and "Note of Example University." in text
         assert "not available for this selection" not in text
 
@@ -177,6 +178,13 @@ def test_somebody_who_has_finished_gets_no_admission_sections(learner, title):
         assert "Student Guidance Summary" not in text and "University you chose" not in text
         assert not [heading for heading in ENTRY if heading in text]
         assert "Programmes you saved" not in text and "Current guidance path" not in text
+
+
+def test_another_programme_of_the_completed_name_is_still_a_saved_choice():
+    start = {"user_type": "graduate", "intended_jamb_programme_id": LIB_A, "intended_programme_name": "Library Science"}
+    for saved, listed in ((LIB_A, False), (LIB_B, True)):
+        page, word = report({"programme": {"id": saved, "name": "Library Science"}}, start)[1]
+        assert ("Programmes you saved" in page, "Programme and university" in word) == (listed, listed)
 
 
 @pytest.mark.parametrize("learner, words", [
