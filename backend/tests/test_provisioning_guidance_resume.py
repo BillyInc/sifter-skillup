@@ -635,8 +635,8 @@ def test_d078_student_report_requires_attached_institution_and_includes_student_
         html = build_report_html(context)
         assert "Ada" in html
         assert "Username:" in html
-        if institution_type == "university":  # Named by the student, who is not attached to it.
-            assert f"<strong>University you chose</strong><span>{institution_name}</span>" in html
+        if institution_type == "university":  # In the set-up, and not chosen for this programme.
+            assert f"<strong>University in your set-up</strong><span>{institution_name}</span>" in html
             assert "Attached institution" not in html
         else:
             assert f"{attached['institutionTypeLabel']}: {institution_name}" in html
@@ -647,7 +647,7 @@ def test_d078_student_report_requires_attached_institution_and_includes_student_
         assert "Ada" in document
         assert "Username:" in document
         if institution_type == "university":
-            assert f"University you chose: {institution_name}" in document
+            assert f"University in your set-up: {institution_name}" in document
         else:
             assert f"{attached['institutionTypeLabel']}: {institution_name}" in document
         if institution_type != "university":
@@ -885,7 +885,7 @@ def test_guidance_report_keeps_selected_path_and_explains_focus_order():
     assert "Portable domain foundation" in report
     assert "Software" in report
     assert "Developer" in report
-    assert "Subject check status" in report
-    assert "No subject check is recorded in this report." in report
+    # An undergraduate has entered a programme already: no empty subject check.
+    assert "Subject check status" not in report and "Admission requirements" not in report
     assert "Data notes" in report
     assert "Unselected domain" not in report

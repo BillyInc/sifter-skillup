@@ -136,8 +136,12 @@ def test_status_agrees_with_the_report(api, path, start, snapshot_id):
     status = api.get("/api/student/report-status", params=params).json()["data"]["data"]
     report = api.get(STUDENT, params=params)
     assert status["ready"] is (report.status_code == 200)
+    if not snapshot_id:
+        assert status["ready"] is bool(start and path.get("programme"))
     if status["ready"]:
-        assert (status["institutionTypeLabel"], status["institutionName"]) == ("University", "Example University")
+        # Nothing here was chosen in set-up with Sociology, so its university is only named as the one there.
+        kind = "University" if path.get("university") else "University in your set-up"
+        assert (status["institutionTypeLabel"], status["institutionName"]) == (kind, "Example University")
         assert status["programmeName"] == "Sociology"
     else:
         assert status["reason"] == report.json()["detail"]

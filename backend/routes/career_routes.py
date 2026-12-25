@@ -342,6 +342,155 @@ def _search_universities(svc: Any, term: str, read) -> list[dict]:
     ]
 
 
+# Some curriculum names end in the source's page codes ("... - P12, P13"), which are
+# not part of the name. src/lib/programmeIdentity.ts leaves the same codes out.
+_PAGE_CODES = re.compile(r"\s+[\u2014\u2013-]\s+P\d+(?:\s*,\s*P\d+)*\s*$")
+
+
+def _own_programme_name(value: Any) -> str:
+    return _PAGE_CODES.sub("", str(value or "")).strip()
+
+
+def _plain_name(value: Any) -> str:
+    """A name without its capitals, spacing and punctuation (exactMatchFirst.ts)."""
+    return re.sub(r"[\W_]+", " ", str(value or "").casefold()).strip()
+
+
+def _offered_jamb_ids(svc: Any, school_id: str) -> set[str]:
+    """The JAMB programmes of one university; none when they cannot be read."""
+    try:
+        rows = (
+            svc.table("school_programmes")
+            .select("jamb_programme_id")
+            .in_("school_id", _same_university(svc).row_ids(school_id))
+            .execute()
+        ).data or []
+        return {str(row["jamb_programme_id"]) for row in rows if row.get("jamb_programme_id")}
+    except Exception as exc:  # noqa: BLE001
+        log.debug("undergraduate programme scope unavailable", error=str(exc))
+        return set()
+
+
+def _curriculum_ids(svc: Any, jamb_ids: set[str]) -> dict[str, set[str]]:
+    """The curriculum programmes recorded for each of these JAMB programmes."""
+    found: dict[str, set[str]] = {}
+    if jamb_ids:
+        for row in (
+            svc.table("programme_mapping").select("jamb_programme_id, programme_id")
+            .in_("jamb_programme_id", sorted(jamb_ids)).execute()
+        ).data or []:
+            if row.get("jamb_programme_id") and row.get("programme_id"):
+                found.setdefault(str(row["jamb_programme_id"]), set()).add(str(row["programme_id"]))
+    return found
+
+
+def _same_name_distinction(row: dict) -> Optional[str]:
+    """What tells JAMB programmes of one name apart, in the words of the programme page."""
+    faculty, award = (str(row.get(key) or "").strip() for key in ("jamb_faculty", "degree_type"))
+    parts = [part for part in (faculty and f"under {faculty}", award and f"as {award}") if part]
+    return f"JAMB lists this one {', '.join(parts)}." if parts else None
+
+
+def _search_programmes(svc: Any, terms: tuple[str, ...], school_id: Optional[str]) -> list[dict]:
+    """Curriculum programmes and JAMB programmes whose name has the term, best first.
+
+    They are two registers. A JAMB programme is left out only when the page of a
+    listed curriculum programme with its very name shows it (or asks which of
+    several is meant, see findJambProgramme in src/lib/programmeIdentity.ts);
+    otherwise it is listed under its own id, which opens its own page.
+
+    An undergraduate's search is anchored to the university recorded in their
+    starting point (``school_id``): a national hit could open a course that
+    their university does not offer. Nothing is listed when its offerings
+    cannot be read.
+    """
+    # "Literature in English" is a name, not a subject at a place, so the whole
+    # text is looked for as well as its first part.
+    likes = [f"%{term}%" for term in dict.fromkeys(terms) if term]
+    offered = _offered_jamb_ids(svc, school_id) if school_id else None
+    if offered is not None and not offered:
+        return []
+
+    def named(table: str, columns: str, column: str, ids: Optional[set[str]]) -> list[dict]:
+        rows: dict[str, dict] = {}
+        for like in likes:
+            query = svc.table(table).select(columns).ilike(column, like)
+            if ids is not None:
+                query = query.in_("id", sorted(ids))
+            for row in query.order(column).limit(_SEARCH_GROUP_READ_LIMIT).execute().data or []:
+                rows.setdefault(str(row.get("id")), row)
+        return [row for row in rows.values() if row.get("id") and row.get(column)]
+
+    curriculum_ids: Optional[set[str]] = None
+    if offered is not None:
+        try:
+            curriculum_ids = set().union(*_curriculum_ids(svc, offered).values())
+        except Exception as exc:  # noqa: BLE001
+            log.debug("undergraduate programme scope unavailable", error=str(exc))
+            curriculum_ids = set()
+    catalogue = [] if curriculum_ids == set() else named(
+        "programmes", "id, name, institution_type, discipline", "name", curriculum_ids,
+    )
+    jamb: list[dict] = []
+    try:
+        jamb = named("jamb_programmes", "id, jamb_name, jamb_faculty, degree_type", "jamb_name", offered)
+    except Exception as exc:  # noqa: BLE001
+        # The message of a database error can repeat what was typed.
+        log.warning("optional career search group unavailable", group="jamb programmes", error_type=type(exc).__name__)
+    recorded: Optional[dict[str, set[str]]] = None
+    try:
+        names = {_own_programme_name(row["name"]).casefold() for row in catalogue}
+        recorded = _curriculum_ids(
+            svc, {str(row["id"]) for row in jamb if str(row["jamb_name"]).strip().casefold() in names},
+        )
+    except Exception as exc:  # noqa: BLE001
+        log.warning("optional career search group unavailable", group="programme links", error_type=type(exc).__name__)
+
+    by_name: dict[str, list[dict]] = {}
+    for row in jamb:
+        by_name.setdefault(str(row["jamb_name"]).strip().casefold(), []).append(row)
+    shown: set[str] = set()
+    linked: set[str] = set()
+    found: list[dict] = []
+    for row in catalogue:
+        name = _own_programme_name(row["name"])
+        same = by_name.get(name.casefold(), [])
+        own = [item for item in same if str(row["id"]) in (recorded or {}).get(str(item["id"]), set())]
+        # Without the links it is not known which of several this is, so all of them are listed.
+        shown.update(str(item["id"]) for item in own or (same if recorded is not None or len(same) == 1 else []))
+        if own:
+            linked.add(str(row["id"]))
+        # JAMB's spelling of the very same name, when it is not in capitals.
+        spelling = next((str(item["jamb_name"]).strip() for item in same if not str(item["jamb_name"]).isupper()), name)
+        found.append({
+            "id": row["id"],
+            "name": spelling,
+            "institutionType": row.get("institution_type") or "university",
+            "discipline": row.get("discipline"),
+        })
+    for row in jamb:
+        if str(row["id"]) in shown:
+            continue
+        name = str(row["jamb_name"]).strip()
+        found.append({
+            "id": row["id"],
+            "name": name,
+            "institutionType": "university",
+            "discipline": _same_name_distinction(row) if len(by_name[name.casefold()]) > 1 else None,
+        })
+    typed = [_plain_name(term) for term in terms if _plain_name(term)]
+
+    def order(row: dict) -> tuple:
+        name = _plain_name(row["name"])
+        # Of two curriculum programmes with one name, the one recorded for the JAMB programme is first.
+        return (
+            name not in typed, not name.startswith(tuple(typed)), name, str(row["id"]) not in linked,
+            str(row["discipline"] or ""), str(row["id"]),
+        )
+
+    return sorted(found, key=order)[:_PUBLIC_SEARCH_LIMIT]
+
+
 def _hidden_subgroup_ids(svc: Any, tool_rows: list[dict], read) -> set:
     """Areas of these tools that the domain page does not show."""
     ids = {row.get("subgroup_id") for row in tool_rows if row.get("subgroup_id")}
@@ -1773,6 +1922,29 @@ def _career_context_items(
         # existing domain/role view rather than failing the whole endpoint.
         log.debug("career contextual item layer unavailable", error=str(exc))
         return []
+
+
+def student_role_context_items(svc: Any, role_key: str, role_id: str) -> list[dict]:
+    """The reviewed items of a role: all that a learner is shown for it.
+
+    The role page and the printed report both list from here.
+    """
+    items = _career_context_items(svc, context_level="role", context_key=role_key or role_id)
+    if not role_key.startswith("D078|"):
+        return items
+    # Older D078 seeds used the role UUID as context_key. Read those rows
+    # during migration, while new role-owned rows use the stable D078|name
+    # key consumed by the domain route and guidance tray.
+    if not items:
+        items = _career_context_items(svc, context_level="role", context_key=role_id)
+    # The reviewed master reconciliation is the current source for
+    # D078 role-owned tasks. The separate contract SQL ledger is not a
+    # student read surface; materialize its approved, linked records
+    # through the same item-level API contract used by domain/area
+    # cards. Per-item approval, ownership and learning-link checks
+    # happen in d078_role_context_items; role-route availability stays
+    # independently sourced from the current route graph.
+    return merge_d078_context_items(items, d078_role_context_items(role_key))
 
 
 def _student_role_guidance_keys(svc: Any, domain_key: str) -> set[str]:
@@ -3397,27 +3569,7 @@ async def get_role(
             resource_rows = _reviewed_guidance_resources(resource_rows)
         resource_rows = _student_guidance_resources(resource_rows, expected_scope="role")
         role_key = str(role.get("role_key") or "").strip()
-        role_context_items = _career_context_items(
-            svc, context_level="role", context_key=role_key or role_id
-        )
-        # Older D078 seeds used the role UUID as context_key. Read those rows
-        # during migration, while new role-owned rows use the stable D078|name
-        # key consumed by the domain route and guidance tray.
-        if role_key.startswith("D078|") and not role_context_items:
-            role_context_items = _career_context_items(
-                svc, context_level="role", context_key=role_id
-            )
-        if role_key.startswith("D078|"):
-            # The reviewed master reconciliation is the current source for
-            # D078 role-owned tasks. The separate contract SQL ledger is not a
-            # student read surface; materialize its approved, linked records
-            # through the same item-level API contract used by domain/area
-            # cards. Per-item approval, ownership and learning-link checks
-            # happen in d078_role_context_items; role-route availability stays
-            # independently sourced from the current route graph.
-            role_context_items = merge_d078_context_items(
-                role_context_items, d078_role_context_items(role_key)
-            )
+        role_context_items = student_role_context_items(svc, role_key, role_id)
         role_context_item_keys = {
             (str(item.get("itemType") or "").casefold(), str(item.get("name") or "").casefold())
             for item in role_context_items
@@ -5020,64 +5172,9 @@ async def search_career(
         except Exception as family_exc:  # noqa: BLE001
             log.debug("career role-family search unavailable", error=str(family_exc))
 
-        programme_query = (
-            svc.table("programmes")
-            .select("id, name, institution_type, discipline")
-            .ilike("name", like)
+        programmes = _search_programmes(
+            svc, (term, subject_term), school_id if user_type == "student" and school_id else None,
         )
-        if user_type == "student" and school_id:
-            # An undergraduate's programme search is anchored to the
-            # university already recorded in their starting point. The
-            # school_programmes -> programme_mapping hop turns the JAMB
-            # offering identity into the canonical programme id used by the
-            # career detail route. This prevents a national programme hit
-            # from silently opening a course that their university does not
-            # offer.
-            try:
-                offering_rows = (
-                    svc.table("school_programmes")
-                    .select("jamb_programme_id")
-                    .in_("school_id", _same_university(svc).row_ids(school_id))
-                    .execute()
-                ).data or []
-                jamb_ids = [
-                    row.get("jamb_programme_id")
-                    for row in offering_rows
-                    if row.get("jamb_programme_id")
-                ]
-                canonical_ids: list[str] = []
-                if jamb_ids:
-                    mapping_rows = (
-                        svc.table("programme_mapping")
-                        .select("programme_id")
-                        .in_("jamb_programme_id", jamb_ids)
-                        .execute()
-                    ).data or []
-                    canonical_ids = list(dict.fromkeys(
-                        row.get("programme_id")
-                        for row in mapping_rows
-                        if row.get("programme_id")
-                    ))
-                # Fail closed for an enrolled student when the selected
-                # university has no mapped offering for the query. A national
-                # result would misrepresent their actual university context.
-                programme_query = programme_query.in_(
-                    "id",
-                    canonical_ids or ["00000000-0000-0000-0000-000000000000"],
-                )
-            except Exception as programme_scope_exc:  # noqa: BLE001
-                log.debug("undergraduate programme scope unavailable", error=str(programme_scope_exc))
-                programme_query = programme_query.in_("id", ["00000000-0000-0000-0000-000000000000"])
-        pres = programme_query.order("name").limit(_PUBLIC_SEARCH_LIMIT).execute()
-        programmes = [
-            {
-                "id": p.get("id"),
-                "name": p.get("name"),
-                "institutionType": p.get("institution_type") or "university",
-                "discipline": p.get("discipline"),
-            }
-            for p in (pres.data or [])
-        ]
 
         def safe_query(label: str, builder) -> list[dict]:
             """Run one optional group; its failure leaves only that group empty."""

@@ -1291,7 +1291,8 @@ def _current_guidance_report_context(current_user: dict, snapshot_id: Optional[s
             status_code=409,
             detail="Attach a named institution to your student profile before printing your D078 report.",
         )
-    if not d078_route and not university.get("name"):
+    # A university that is only in the set-up is named as such in the report.
+    if not d078_route and not (university.get("name") or (full_path.get("setUpUniversity") or {}).get("name")):
         raise HTTPException(
             status_code=409,
             detail="Choose a programme and university before printing your report.",
@@ -1305,9 +1306,11 @@ def _current_guidance_report_context(current_user: dict, snapshot_id: Optional[s
             detail="Add a student name or username before printing your report.",
         )
     academic = full_path.get("academicContext") or {}
+    # Sign-up stores the person's own name here until they pick a username.
+    own_name = " ".join(str(current_user.get(key) or "").strip() for key in ("first_name", "middle_name", "last_name"))
     return ReportContext(
         student_name=student_name,
-        student_identity_label="Username",
+        student_identity_label=None if student_name.split() == own_name.split() else "Username",
         student_class=academic.get("class"),
         stream=academic.get("stream"),
         school_name=academic.get("schoolName"),

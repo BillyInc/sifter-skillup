@@ -142,7 +142,10 @@ def test_a_field_with_nothing_recorded_prints_no_empty_headings():
         for heading in ("competencies<", "tools<", "certifications<", "None recorded", "Not supplied", ">entry<", "functional"):
             assert heading not in text, heading
     assert "foundation competencies listed" not in page
-    assert "capabilities introduced by Web." in page and "bridge to Developer;" in page
+    # No step is named for an area or a role that this report lists nothing for.
+    assert "What to focus on next" not in page
+    for name in ("Software", "Web", "Developer"):
+        assert f"No reviewed skills, tools or credentials are listed for {name} yet." in page
     assert not re.search(r"<(p|ul|ol|h\d)[^>]*>\s*</\1>", page)
 
 

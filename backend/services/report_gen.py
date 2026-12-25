@@ -29,6 +29,7 @@ from pydantic import BaseModel, Field
 
 from data_files import data_file, read_json
 from services.class_stage import is_before_university
+from services.guidance_report import SET_UP_UNIVERSITY_LABEL
 from services.requirement_text import is_not_a_rule, printable_requirement
 
 
@@ -124,6 +125,20 @@ _PREPARATION_SO_FAR = {
 }
 
 
+_PREPARATION_AFTER_STUDY = {
+    "graduate": "The programme you completed may already cover part of this preparation. ",
+    "professional": "Your work and training may already cover part of this preparation. ",
+}
+
+
+def _lists_something(entity: dict) -> bool:
+    """Whether the report has a skill, tool or credential to print for this field, area or role."""
+    skills = entity.get("skills")
+    if isinstance(skills, dict):
+        skills = [*(skills.get("essential") or []), *(skills.get("supplementary") or [])]
+    return bool(skills or entity.get("tools") or entity.get("certifications"))
+
+
 def _guidance_focus(domain: dict, subgroups: list, roles: list, academic: Optional[dict] = None) -> str:
     """Render the staged learning explanation without inventing a ranking."""
     match_type = str(domain.get("matchType") or "").lower()
@@ -133,12 +148,12 @@ def _guidance_focus(domain: dict, subgroups: list, roles: list, academic: Option
         bridge = "This is a possible pivot. Your current foundation helps, but you " + ("may need" if incomplete else "need") + " this bridge before specializing."
     else:
         learner = academic or {}
-        so_far = _PREPARATION_SO_FAR[is_before_university(
-            learner.get("userType"), learner.get("class"), learner.get("recordedStage"),
-        )]
+        so_far = _PREPARATION_AFTER_STUDY.get(str(learner.get("userType") or "").lower()) or _PREPARATION_SO_FAR[
+            is_before_university(learner.get("userType"), learner.get("class"), learner.get("recordedStage"))
+        ]
         bridge = so_far + "These are the " + ("additional skills you may need." if incomplete else "additional skills you need.")
-    subgroup_names = [str(item.get("name")) for item in subgroups if item.get("name")]
-    role_names = [str(item.get("name")) for item in roles if item.get("name")]
+    subgroup_names = [str(item.get("name")) for item in subgroups if item.get("name") and _lists_something(item)]
+    role_names = [str(item.get("name")) for item in roles if item.get("name") and _lists_something(item)]
     # Name only the steps this report can show something for.
     steps = [
         ("Portable domain foundation:", "start with the foundation competencies listed for this domain.")
@@ -166,17 +181,10 @@ def _guidance_data_notes(domains: list) -> str:
         name = str(domain.get("name") or "the selected domain")
         if domain.get("dataState") in {"partial", "unsourced"}:
             notes.append(f"Some source fields for {name} are incomplete; unavailable fields are not treated as lower priority.")
-        if not domain.get("skills"):
-            notes.append(f"No domain foundation competencies were supplied for {name} in the selected source record.")
-        for subgroup in domain.get("subgroups") or []:
-            subgroup_name = str(subgroup.get("name") or "the selected subgroup")
-            if not subgroup.get("skills"):
-                notes.append(f"No subgroup competencies were supplied for {subgroup_name} in the selected source record.")
-        for role in domain.get("roles") or []:
-            role_name = str(role.get("name") or "the selected role")
-            role_skills = role.get("skills") if isinstance(role.get("skills"), dict) else {}
-            if not role_skills.get("essential"):
-                notes.append(f"No essential role competencies were supplied for {role_name} in the selected source record.")
+        parts = [domain, *(domain.get("subgroups") or []), *(domain.get("roles") or [])]
+        for part, fallback in zip(parts, ["the selected field", *["the selected area or role"] * len(parts)]):
+            if not _lists_something(part):
+                notes.append(f"No reviewed skills, tools or credentials are listed for {part.get('name') or fallback} yet.")
     if not notes:
         notes.append("The report includes only the selected source-backed path. Missing local, remote or global signals are not interpreted as proof that an item is unimportant.")
     return "".join(f"<li>{html.escape(note)}</li>" for note in notes)
@@ -230,9 +238,48 @@ def _class_label(academic: dict) -> str:
     return "" if _learner_type(academic) in {label, f"{label} student"} else label
 
 
+_FULL_NAME = re.compile(r"[^\W\d_][\w'’.-]*(?: [^\W\d_][\w'’.-]*)+")
+
+
+def _identity_label(ctx: ReportContext) -> Optional[str]:
+    """The label over the name. A person's name is not called their username."""
+    return None if _FULL_NAME.fullmatch(ctx.student_name.strip()) else ctx.student_identity_label
+
+
 def _compact_context(ctx: ReportContext) -> str:
     recorded = {"class": ctx.student_class}
     return " / ".join(filter(None, [_class_label(recorded) or _learner_type(recorded), _label(ctx.stream, {})]))
+
+
+def _has_completed_study(academic: dict) -> bool:
+    """Graduates and professionals: a report for them is not about getting into a programme."""
+    return str(academic.get("userType") or "").strip().lower() in {"graduate", "professional"}
+
+
+def _admission_parts(path: dict) -> dict:
+    """The sections about entering a programme, each None when it does not belong in this report.
+
+    Somebody who has finished gets none of them. An undergraduate has entered
+    already, so each is printed only when it has something in it.
+    """
+    academic = path.get("academicContext") or {}
+    if _has_completed_study(academic):
+        return {"subjects": None, "requirements": None, "check": None}
+    enrolled = _learner_type(academic) == _STUDENT_TYPE_LABELS["undergraduate"]
+    subjects = [
+        (label, values)
+        for label, values in (
+            ("O-level subjects", (path.get("subjects") or {}).get("olevel")),
+            ("UTME subjects", (path.get("subjects") or {}).get("utme")),
+        ) if values
+    ]
+    requirements = _guidance_requirement_rows(path)
+    status = _subject_match_status(path)
+    return {
+        "subjects": subjects if subjects or not enrolled else None,
+        "requirements": requirements if requirements or not enrolled else None,
+        "check": status if status[0] != "Not checked" or not enrolled else None,
+    }
 
 
 def _context_rows(path: dict) -> list[tuple[str, str]]:
@@ -241,14 +288,28 @@ def _context_rows(path: dict) -> list[tuple[str, str]]:
     institution = path.get("attachedInstitution") or {}
     named = institution.get("name") if institution.get("institutionTypeLabel") else None
     chosen = bool(institution.get("chosen"))
+    set_up = (path.get("setUpUniversity") or {}).get("name")
+    attached = named if named and not chosen and named != set_up else None
+    if _has_completed_study(academic):
+        study = [
+            ("Programme you completed", path.get("completedProgramme")),
+            ("University", set_up),
+            ("University you chose", named if chosen and named != set_up else None),
+        ]
+    else:
+        study = [
+            ("University you chose", named if chosen else None),
+            # Not chosen for the programme of this report, so it is never named beside it.
+            (SET_UP_UNIVERSITY_LABEL, set_up if not (path.get("university") or {}).get("name") else None),
+        ]
     rows = [
         ("Student type", _learner_type(academic)),
         ("Class", _class_label(academic)),
         ("Stream", _label(academic.get("stream"), {})),
         ("School", academic.get("schoolName")),
         ("Tutorial centre", academic.get("tutorialCentreName")),
-        ("University you chose", named if chosen else None),
-        ("Attached institution", f"{institution.get('institutionTypeLabel')}: {named}" if named and not chosen else None),
+        *study,
+        ("Attached institution", f"{institution.get('institutionTypeLabel')}: {attached}" if attached else None),
     ]
     return [(label, str(value)) for label, value in rows if value]
 
@@ -267,6 +328,8 @@ def _report_title(academic: dict) -> str:
         return "JAMB Guidance Summary"
     if user_type == "student":
         return "Undergraduate Guidance Summary"
+    if user_type in {"graduate", "professional"}:
+        return f"{user_type.capitalize()} Guidance Summary"
     return "Student Guidance Summary"
 
 
@@ -1048,12 +1111,23 @@ def _saved_programmes(path: dict) -> list[tuple[dict, dict]]:
     return pairs
 
 
+def _programmes_to_list(path: dict, d078_route: Optional[dict]) -> list[tuple[dict, dict]]:
+    """The programme section. A completed programme is part of the context, not a saved choice."""
+    programme = path.get("programme") or {}
+    pairs = [(programme, path.get("university") or {})] if d078_route and programme else _saved_programmes(path)
+    completed = path.get("completedProgramme")
+    # JAMB lists some names twice: another programme of the name is a saved choice.
+    if completed and path.get("programmeIsCompleted") and all(saved.get("name") == completed for saved, _ in pairs):
+        return []
+    return pairs
+
+
 def build_full_guidance_report_html(ctx: ReportContext) -> str:
     """Render the complete selected path without importing unselected data."""
     e = _html_text
     path = ctx.full_path
     academic = path.get("academicContext") or {}
-    subjects = path.get("subjects") or {}
+    admission = _admission_parts(path)
     programme = path.get("programme") or {}
     university = path.get("university") or {}
     d078_route = _d078_saved_route(path)
@@ -1062,7 +1136,12 @@ def build_full_guidance_report_html(ctx: ReportContext) -> str:
     watermark = "Sifter LevelUp" + (f" - {academic.get('schoolName')}" if academic.get("schoolName") else "")
     subject_rows = "".join(
         f"<div class='row'><strong>{e(label)}</strong><span>{e(', '.join(values))}</span></div>"
-        for label, values in (("O-level subjects", subjects.get("olevel")), ("UTME subjects", subjects.get("utme"))) if values
+        for label, values in admission["subjects"] or []
+    )
+    no_subjects = "<p class='muted'>No subjects were recorded.</p>"
+    subjects_html = (
+        f"<h2>Subjects you entered</h2><div>{subject_rows or no_subjects}</div>"
+        if admission["subjects"] is not None else ""
     )
     context_rows = "".join(
         f"<div class='row'><strong>{e(label)}</strong><span>{e(value)}</span></div>"
@@ -1070,13 +1149,17 @@ def build_full_guidance_report_html(ctx: ReportContext) -> str:
     )
     requirement_rows = "".join(
         f"<div class='row'><strong>{e(label)}</strong><span>{e(value)}</span></div>"
-        for label, value in _guidance_requirement_rows(path)
+        for label, value in admission["requirements"] or []
     ) or "<p class='muted'>The published requirement details were not available for this selection.</p>"
-    subject_status, subject_status_text = _subject_match_status(path)
-    subject_status_html = (
-        f"<div class='row'><strong>{e(subject_status)}</strong>"
-        f"<span>{e(subject_status_text)}</span></div>"
+    admission_html = (
+        f"<h2>Admission requirements</h2><div>{requirement_rows}</div>" if admission["requirements"] is not None else ""
     )
+    if admission["check"]:
+        subject_status, subject_status_text = admission["check"]
+        admission_html += (
+            f"<h2>Subject check status</h2><div><div class='row'><strong>{e(subject_status)}</strong>"
+            f"<span>{e(subject_status_text)}</span></div></div>"
+        )
     domain_blocks = []
     for domain in domains:
         domain_sg = domain.get("subgroups") or []
@@ -1123,12 +1206,12 @@ def build_full_guidance_report_html(ctx: ReportContext) -> str:
     school = academic.get("schoolName") or ctx.school_name
     access_block = _report_access_block(path.get("accessCode"))
     programme_blocks = []
-    saved_programmes = [(programme, university)] if d078_route and programme else _saved_programmes(path)
+    saved_programmes = _programmes_to_list(path, d078_route)
     for saved_programme, saved_university in saved_programmes:
         address = f"<p><strong>Address:</strong> {e(str(saved_university.get('address')))}</p>" if saved_university.get("address") else ""
         university_copy = (
             "<p>University-specific admission requirements are not included in this saved learning route.</p>"
-            if d078_route and not saved_university.get("name")
+            if d078_route and not saved_university.get("name") and not _has_completed_study(academic)
             else f"<p><strong>University:</strong> {e(str(saved_university['name']))}</p>{address}" if saved_university.get("name")
             else ""
         )
@@ -1142,6 +1225,10 @@ def build_full_guidance_report_html(ctx: ReportContext) -> str:
         if programme.get("name") else ""
     )
     programme_html = "".join(programme_blocks) or "<p class='muted'>No programme choice has been recorded yet.</p>"
+    programmes_html = (
+        "" if path.get("completedProgramme") and not saved_programmes
+        else f"<h2>Programmes you saved</h2>{programme_html}{current_path_html}"
+    )
     return f"""<!doctype html>
 <html><head><meta charset='utf-8'><title>Guidance report - {e(ctx.student_name)}</title>
 <style>
@@ -1161,12 +1248,12 @@ ul {{ margin:5px 0 10px; padding-left:22px; }} li {{ margin:3px 0; }} .muted {{ 
 .foot {{ margin-top:30px; padding-top:12px; border-top:1px solid #ddd; font-size:11px; color:#5f6368; }}
 </style></head><body><div class='toolbar'><button onclick='window.print()'>Print / save PDF</button></div>
 <div class='watermark'>{e(watermark)}</div><div class='content'>
-<header class='head'><div class='eyebrow'>{e(str(school or 'Sifter LevelUp'))}</div>{f"<div class='muted'>{e(ctx.student_identity_label)}:</div>" if ctx.student_identity_label else ''}<h1>{e(ctx.student_name)}</h1><div class='muted'>{e(_report_title(academic))} - generated {e(ctx.generated_on)}</div></header>
+<header class='head'><div class='eyebrow'>{e(str(school or 'Sifter LevelUp'))}</div>{f"<div class='muted'>{e(_identity_label(ctx))}:</div>" if _identity_label(ctx) else ''}<h1>{e(ctx.student_name)}</h1><div class='muted'>{e(_report_title(academic))} - generated {e(ctx.generated_on)}</div></header>
 <h2>Your guidance context</h2><div>{context_rows or '<p class="muted">No additional academic context was recorded.</p>'}</div>
 {discovery_html}
-<h2>Subjects you entered</h2><div>{subject_rows or '<p class="muted">No subjects were recorded.</p>'}</div>
-<h2>Programmes you saved</h2>{programme_html}{current_path_html}
-{'' if d078_route and not university.get('name') else f"<h2>Admission requirements</h2><div>{requirement_rows}</div><h2>Subject check status</h2><div>{subject_status_html}</div>"}
+{subjects_html}
+{programmes_html}
+{'' if d078_route and not university.get('name') else admission_html}
 {'' if d078_route else f"<h2>Selected intelligence path</h2>{domains_html}"}
 {d078_route_html}
 {learning_plan_html}
@@ -1232,7 +1319,7 @@ def build_report_html(ctx: ReportContext) -> str:
   <div class="content">
   <div class="head">
     {school}
-    {f"<div class='sub'>{e(ctx.student_identity_label)}:</div>" if ctx.student_identity_label else ""}
+    {f"<div class='sub'>{e(_identity_label(ctx))}:</div>" if _identity_label(ctx) else ""}
     <h1>{e(ctx.student_name)}</h1>
     <div class="sub">Career pathway plan{cls}</div>
   </div>
@@ -1359,8 +1446,8 @@ def build_report_docx(ctx: ReportContext) -> bytes:
     body_parts: List[str] = []
     if ctx.school_name:
         body_parts.append(_p(ctx.school_name, size=18))
-    if ctx.student_identity_label:
-        body_parts.append(_p(f"{ctx.student_identity_label}:"))
+    if _identity_label(ctx):
+        body_parts.append(_p(f"{_identity_label(ctx)}:"))
     body_parts.append(_p(ctx.student_name, bold=True, size=36))
     meta = _compact_context(ctx)
     sub = "Career pathway plan" + (f" / {meta}" if meta else "")
@@ -1421,14 +1508,13 @@ def build_full_guidance_report_docx(ctx: ReportContext) -> bytes:
     """Editable full-path equivalent of the HTML guidance report."""
     path = ctx.full_path
     academic = path.get("academicContext") or {}
-    subjects = path.get("subjects") or {}
-    programme = path.get("programme") or {}
+    admission = _admission_parts(path)
     university = path.get("university") or {}
     d078_route = _d078_saved_route(path)
     parts: List[str] = []
     parts.append(_p("Sifter LevelUp", bold=True, size=30))
-    if ctx.student_identity_label:
-        parts.append(_p(f"{ctx.student_identity_label}:"))
+    if _identity_label(ctx):
+        parts.append(_p(f"{_identity_label(ctx)}:"))
     parts.append(_p(ctx.student_name, bold=True, size=36))
     parts.append(_p(_report_title(academic), size=22))
     parts.append(_p("Watermark: Sifter LevelUp" + (f" - {academic.get('schoolName')}" if academic.get("schoolName") else ""), size=16))
@@ -1442,21 +1528,22 @@ def build_full_guidance_report_docx(ctx: ReportContext) -> bytes:
     if discovery:
         parts.append(_p(f"How you started: {discovery}"))
 
-    parts.append(_p("Subjects you entered", bold=True, size=26, heading=True))
-    for label, values in (("O-level subjects", subjects.get("olevel")), ("UTME subjects", subjects.get("utme"))):
-        if values:
+    if admission["subjects"] is not None:
+        parts.append(_p("Subjects you entered", bold=True, size=26, heading=True))
+        for label, values in admission["subjects"]:
             parts.append(_p(label, bold=True, size=20))
             parts.extend(_bullet(str(value)) for value in values)
-    if not (subjects.get("olevel") or subjects.get("utme")):
-        parts.append(_p("No subjects were recorded."))
+        if not admission["subjects"]:
+            parts.append(_p("No subjects were recorded."))
 
-    parts.append(_p("Programme context" if d078_route and not university.get("name") else "Programme and university", bold=True, size=26, heading=True))
-    saved_programmes = [(programme, university)] if d078_route and programme else _saved_programmes(path)
+    saved_programmes = _programmes_to_list(path, d078_route)
+    if saved_programmes or not path.get("completedProgramme"):
+        parts.append(_p("Programme context" if d078_route and not university.get("name") else "Programme and university", bold=True, size=26, heading=True))
     for saved_programme, saved_university in saved_programmes:
         parts.append(_p(f"Programme: {saved_programme.get('name') or 'Programme not confirmed'}"))
         if saved_university.get("name"):
             parts.append(_p(f"University: {saved_university.get('name')}"))
-        elif d078_route:
+        elif d078_route and not _has_completed_study(academic):
             parts.append(_p("University-specific admission requirements are not included in this saved learning route."))
         if saved_university.get("address"):
             parts.append(_p(f"Address: {saved_university.get('address')}"))
@@ -1467,17 +1554,14 @@ def build_full_guidance_report_docx(ctx: ReportContext) -> bytes:
         parts.append(_p("Keep this code private. The printable HTML report also includes a QR link to the claim page."))
 
     if not (d078_route and not university.get("name")):
-        parts.append(_p("Admission requirements", bold=True, size=26, heading=True))
-        requirement_rows = _guidance_requirement_rows(path)
-        if requirement_rows:
-            for label, value in requirement_rows:
-                parts.append(_p(f"{label}: {value}"))
-        else:
-            parts.append(_p("Published requirement details were not available for this selection."))
-
-        subject_status, subject_status_text = _subject_match_status(path)
-        parts.append(_p("Subject check status", bold=True, size=26, heading=True))
-        parts.append(_p(f"{subject_status}: {subject_status_text}"))
+        if admission["requirements"] is not None:
+            parts.append(_p("Admission requirements", bold=True, size=26, heading=True))
+            parts.extend(_p(f"{label}: {value}") for label, value in admission["requirements"])
+            if not admission["requirements"]:
+                parts.append(_p("Published requirement details were not available for this selection."))
+        if admission["check"]:
+            parts.append(_p("Subject check status", bold=True, size=26, heading=True))
+            parts.append(_p(": ".join(admission["check"])))
 
     parts.append(_p("Selected intelligence path", bold=True, size=26, heading=True))
     if d078_route:
