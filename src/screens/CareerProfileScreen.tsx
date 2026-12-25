@@ -303,6 +303,7 @@ export default function CareerProfileScreen() {
             </Text>
           </TouchableOpacity>
           <TouchableOpacity
+            accessibilityRole="button"
             activeOpacity={0.7}
             onPress={() => router.push("/(tabs)/explore")}
             style={styles.linkBtn}
@@ -344,6 +345,7 @@ export default function CareerProfileScreen() {
         {/*  Learning layer (locked)  */}
         <Section title="Learning tracks">
           <TouchableOpacity
+            accessibilityRole="button"
             activeOpacity={0.85}
             onPress={() => router.push("/(tabs)/myworld")}
             style={[
@@ -356,8 +358,7 @@ export default function CareerProfileScreen() {
               <LockedPill />
             </View>
             <Text style={[styles.subtle, { color: colors.textRole.secondary }]}>
-              Your gamified domain tracks, levels and verifiable portfolio are
-              locked until the learning layer opens.
+              Learning tracks and your portfolio are not open yet.
             </Text>
           </TouchableOpacity>
         </Section>
@@ -417,10 +418,10 @@ export default function CareerProfileScreen() {
             </Text>
             {warning ? <AccountActionError message={warning} testID="sign-out-warning" /> : null}
             <View style={styles.modalActions}>
-              <TouchableOpacity onPress={() => setSignOutOpen(false)} disabled={actionBusy} style={[styles.modalButton, { borderColor: colors.borderRole.subtle }]}>
+              <TouchableOpacity accessibilityRole="button" onPress={() => setSignOutOpen(false)} disabled={actionBusy} style={[styles.modalButton, { borderColor: colors.borderRole.subtle }]}>
                 <Text style={[styles.modalButtonText, { color: colors.textRole.primary }]}>{warning ? 'Stay signed in' : 'Cancel'}</Text>
               </TouchableOpacity>
-              <TouchableOpacity onPress={runSignOut} disabled={actionBusy} style={[styles.modalButton, { backgroundColor: colors.accentRole.danger, borderColor: colors.accentRole.danger, opacity: actionBusy ? 0.6 : 1 }]}>
+              <TouchableOpacity accessibilityRole="button" onPress={runSignOut} disabled={actionBusy} style={[styles.modalButton, { backgroundColor: colors.accentRole.danger, borderColor: colors.accentRole.danger, opacity: actionBusy ? 0.6 : 1 }]}>
                 <Text style={[styles.modalButtonText, { color: '#fff' }]}>{warning ? 'Sign out anyway' : 'Sign out'}</Text>
               </TouchableOpacity>
             </View>
@@ -449,10 +450,10 @@ function GuestProfileView({ onSignOut, busy }: { onSignOut: () => void; busy: bo
           <Text style={[styles.cardBody, CompassFonts.bodyBold, { color: colors.textRole.primary }]}>Read-only preview</Text>
           <Text style={[styles.subtle, { color: colors.textRole.secondary }]}>Browse programmes, universities, domains, subgroups and roles. Create an account when you want to save guidance, write notes or keep your place.</Text>
           <View style={styles.modalActions}>
-            <TouchableOpacity onPress={() => router.push('/(auth)/signup' as any)} style={[styles.modalButton, { backgroundColor: colors.accentRole.action, borderColor: colors.accentRole.action }]}>
+            <TouchableOpacity accessibilityRole="button" onPress={() => router.push('/(auth)/signup' as any)} style={[styles.modalButton, { backgroundColor: colors.accentRole.action, borderColor: colors.accentRole.action }]}>
               <Text style={[styles.modalButtonText, { color: colors.textRole.inverse }]}>Create account</Text>
             </TouchableOpacity>
-            <TouchableOpacity onPress={() => router.push('/(auth)/sign-in' as any)} style={[styles.modalButton, { borderColor: colors.borderRole.subtle }]}>
+            <TouchableOpacity accessibilityRole="button" onPress={() => router.push('/(auth)/sign-in' as any)} style={[styles.modalButton, { borderColor: colors.borderRole.subtle }]}>
               <Text style={[styles.modalButtonText, { color: colors.textRole.primary }]}>Sign in</Text>
             </TouchableOpacity>
           </View>

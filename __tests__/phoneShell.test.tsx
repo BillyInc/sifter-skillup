@@ -35,7 +35,7 @@ jest.mock("@/hooks/useAuth", () => ({
 }));
 const mockClear = jest.fn();
 jest.mock("expo-image-picker", () => ({}));
-jest.mock("@/lib/startingPoint", () => ({ getStartingPoint: jest.fn().mockResolvedValue(null) }));
+jest.mock("@/lib/startingPoint", () => ({ getStartingPoint: jest.fn().mockResolvedValue(null), wasProfessional: async () => false }));
 jest.mock("@/lib/careerData", () => ({
   careerData: {
     getSavedItems: jest.fn().mockResolvedValue({ status: "real", data: [] }),

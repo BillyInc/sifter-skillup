@@ -71,6 +71,14 @@ it("keeps desktop chips compact and wraps them so none is cut off", () => {
   }
 });
 
+it.each([["professional", false], ["graduate", true], [null, true]])("study choices for %s: %s", (userType, offered) => {
+  const c = open({ userType });
+  const labels = buttons(c).map((el) => el.textContent);
+  expect(q(c, "input")!.getAttribute("placeholder")).toBe(offered ? "Search programmes, universities, domains, roles or skills…" : "Search domains, roles or skills…");
+  for (const label of ["Programmes", "Universities", "Find a programme", "Check a university"]) expect(labels.includes(label)).toBe(offered);
+  for (const label of ["All", "Domains", "Roles", "Skills", "Find skills or tools"]) expect(labels).toContain(label);
+});
+
 it("rings the search box in the app's focus colour and drops the browser outline", () => {
   mockLayout = { isWeb: true, isDesktop: false };
   const c = open();

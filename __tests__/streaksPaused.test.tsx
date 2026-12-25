@@ -154,11 +154,11 @@ describe('nothing shows a streak while paused, and it is back when turned on', (
 
   it('the /streaks address opens the page only when streaks are on', async () => {
     const paused = await show(<StreaksRoute key="7" />);
-    expect(paused).toContain('Learning experiences are paused');
+    expect(paused).toContain('This page is not open yet');
     expect(paused).not.toMatch(/streak/i);
     flags.learningGameEnabled = true;
     const on = await show(<StreaksRoute key="8" />);
-    expect(on).not.toContain('Learning experiences are paused');
+    expect(on).not.toContain('This page is not open yet');
     expect(on).toContain('Available freezes');
   });
 

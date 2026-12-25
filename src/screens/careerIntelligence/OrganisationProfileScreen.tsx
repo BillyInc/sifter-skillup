@@ -148,11 +148,11 @@ function OrganisationOpportunities({
   resp: ReturnType<typeof useResponsive>;
 }) {
   const [state, setState] = useState<DataState<Opportunity[]>>(() =>
-    pending<Opportunity[]>("Loading verified Opportunities..."),
+    pending<Opportunity[]>("Loading opportunities…"),
   );
 
   const loadOpportunities = useCallback(() => {
-    setState(pending<Opportunity[]>("Loading verified Opportunities..."));
+    setState(pending<Opportunity[]>("Loading opportunities…"));
     let active = true;
     void (async () => {
       const result = await careerData.getOpportunities({});

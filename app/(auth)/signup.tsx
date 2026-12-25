@@ -162,7 +162,7 @@ export default function SignUpPage() {
       contentContainerStyle={[styles.scroll, webContainer as object]}
       showsVerticalScrollIndicator={false}
     >
-      <TouchableOpacity onPress={() => router.replace(withClaimCode("/", claimCode) as any)} style={styles.back} hitSlop={8}>
+      <TouchableOpacity accessibilityRole="button" onPress={() => router.replace(withClaimCode("/", claimCode) as any)} style={styles.back} hitSlop={8}>
         <Text style={[styles.backText, { color: Brand.primaryDeep }]}>{isGuest ? "← Back to Explore" : "← Back to sign in or create account"}</Text>
       </TouchableOpacity>
       <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>
