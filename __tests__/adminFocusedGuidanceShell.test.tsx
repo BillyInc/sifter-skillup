@@ -8,13 +8,15 @@ import { createRoot, type Root } from "react-dom/client";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
 import { AdminShell } from "../src/screens/admin/AdminShell";
+import { guidedSession } from "../src/lib/guidedSession";
 
 const mockReplace = jest.fn();
+const mockSetParams = jest.fn();
 const mockRoster = jest.fn();
 const mockProfile = jest.fn();
 let mockParams: Record<string, string> = {};
 jest.mock("expo-router", () => {
-  const router = { push: jest.fn(), replace: (href: string) => mockReplace(href), back: jest.fn(), canGoBack: () => true };
+  const router = { push: jest.fn(), replace: (href: string) => mockReplace(href), back: jest.fn(), canGoBack: () => true, setParams: (params: object) => mockSetParams(params) };
   return { useRouter: () => router, usePathname: () => "/workspace-explore/admission", useGlobalSearchParams: () => mockParams };
 });
 jest.mock("../src/hooks/useAuth", () => {
@@ -130,4 +132,37 @@ describe("the student's name", () => {
     await open({ focus: "guidance" });
     expect(mockRoster).not.toHaveBeenCalled();
   });
+});
+
+describe("the guided session that links and saves go by", () => {
+  it("is the one the banner is about, from before the page inside runs", async () => {
+    const seen: unknown[] = [];
+    const Page = () => { React.useEffect(() => void seen.push(guidedSession()?.studentId)); return null; };
+    await open({});
+    mockParams = { focus: "guidance", guidance_student_id: "s1", guidance_target: "authorised_student", class_name: "SS2" };
+    await act(async () => root.render(<AdminShell><Page /></AdminShell>));
+    expect(new Set(seen)).toEqual(new Set(["s1"]));
+    expect(guidedSession()?.params).toMatchObject({ guidance_student_id: "s1", class_name: "SS2", admin_type: "secondary_school" });
+  });
+
+  it("changes with the address, and ends on an ordinary page and when the shell closes", async () => {
+    await open({ focus: "guidance", guidance_target: "provider_session" }, { org: "tutorial_centre" });
+    expect(guidedSession()).toMatchObject({ params: { guidance_target: "provider_session" } });
+    mockParams = {};
+    await act(async () => root.render(<AdminShell><p>Another page</p></AdminShell>));
+    expect(guidedSession()).toBeNull();
+    mockParams = { focus: "guidance", guidance_student_id: "s1" };
+    await act(async () => root.render(<AdminShell><p>Guided</p></AdminShell>));
+    expect(guidedSession()?.studentId).toBe("s1");
+    act(() => root.render(null));
+    expect(guidedSession()).toBeNull();
+  });
+});
+
+it.each([[true, 1], [false, 0]])("the shell around a stack (%s) has the router write the full address again when it opens", async (nestedStack, times) => {
+  await open({});
+  mockSetParams.mockClear();
+  await act(async () => root.render(<AdminShell key="again" nestedStack={nestedStack}><p>Page</p></AdminShell>));
+  await act(async () => { await new Promise((resolve) => setTimeout(resolve, 5)); });
+  expect(mockSetParams.mock.calls).toEqual(Array(times).fill([{}]));
 });

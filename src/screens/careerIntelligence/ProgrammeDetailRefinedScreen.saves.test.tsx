@@ -8,6 +8,7 @@ let mockRefused = false;
 const mockOpenProgramme = jest.fn();
 let mockUserId = "u1";
 jest.mock("expo-router", () => ({
+  useFocusEffect: (run: () => void) => jest.requireActual("react").useEffect(run, [run]),
   useLocalSearchParams: () => mockParams,
   usePathname: () => "/explore/programme/jamb-1",
   useRouter: () => ({ push: jest.fn(), replace: jest.fn(), back: jest.fn(), canGoBack: () => false }),
@@ -230,8 +231,8 @@ describe("unticking a programme", () => {
   it("that may be saved from an earlier visit offers to try again", async () => {
     mockRow = guidanceRow({ ...withLaw, programme: { id: "jamb-1", name: "Sociology" } });
     await show();
+    expect(select().props.accessibilityState.checked).toBe(true);
     mockUnread = true;
-    await press(select());
     await press(select());
     expect(screen.getByText(NOT_SAVED)).toBeTruthy();
     mockUnread = false;

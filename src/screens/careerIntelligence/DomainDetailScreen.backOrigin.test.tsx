@@ -13,6 +13,7 @@ import ProgrammeDetailRefinedScreen from "./ProgrammeDetailRefinedScreen";
 let mockParams: Record<string, string> = {};
 const mockRouter = { push: jest.fn(), replace: jest.fn(), back: jest.fn(), canGoBack: () => true };
 jest.mock("expo-router", () => ({
+  useFocusEffect: (run: () => void) => jest.requireActual("react").useEffect(run, [run]),
   useRouter: () => mockRouter,
   useLocalSearchParams: () => mockParams,
   usePathname: () => "/explore",

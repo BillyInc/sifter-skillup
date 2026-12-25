@@ -7,10 +7,10 @@
  * user-facing concepts here.
  */
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { Modal, Platform, StyleSheet, Text, TextInput, TouchableOpacity, View, useWindowDimensions } from "react-native";
+import { Modal, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View, useWindowDimensions } from "react-native";
 import { a11yState, SpacePressable } from "@/components/onboarding/a11y";
 import { Feather } from "@expo/vector-icons";
-import { useLocalSearchParams, useRouter, type Router } from "expo-router";
+import { useFocusEffect, useLocalSearchParams, useRouter, type Router } from "expo-router";
 import {
   DataSourceBadge,
   ContextualItemList,
@@ -31,13 +31,15 @@ import { isJsUserType } from "@/lib/juniorSecondary";
 import { getStartingPoint } from "@/lib/startingPoint";
 import { listedSchoolId } from "@/lib/listedSchoolId";
 import { changeGuidancePath, forProgramme, SEAT_REFUSED } from "@/lib/guidanceSave";
+import { inGuidedSession, NOT_THIS_STUDENTS_PAGE, NOTHING_SAVED_IN_SESSION } from "@/lib/guidedSession";
+import { provisioningData } from "@/lib/provisioningData";
 import { useWaitingSave } from "./useWaitingSave";
 import { RouteButton } from "@/components/careerIntelligence/RouteButton";
 import { isSessionChangedMessage, trayStatusMessage } from "@/lib/sessionChangedNotice";
 import { SessionChangedAlert } from "@/components/careerIntelligence/SessionChangedAlert";
 import { recordLearningInterest } from "@/lib/learningInterest";
 import { ADMIN_EXPLORE_BASE, useExploreNav } from "@/lib/exploreNav";
-import { filterUniversityOfferingsBySubjectMatch, type GuidanceRouteContext } from "@/lib/guidanceRouteContext";
+import { filterUniversityOfferingsBySubjectMatch, withGuidanceContext, type GuidanceRouteContext } from "@/lib/guidanceRouteContext";
 import { useAuth } from "@/hooks/useAuth";
 import { findJambProgramme, programmeOwnName, sameNameDistinction } from "@/lib/programmeIdentity";
 import { JambProgrammeChoiceIntro, JambProgrammeChoiceRow } from "@/components/onboarding/JambProgrammeChoice";
@@ -52,7 +54,7 @@ import type { JsStage } from "@/lib/beforeYouChoose";
 import { featureFlags } from "@/lib/featureFlags";
 import { UniversityDifferences } from "@/components/careerIntelligence/UniversityDifferences";
 import { ConsideringList, ConsideringToggle, UniversityShortlistProvider } from "@/components/careerIntelligence/UniversityShortlist";
-import { comingSoon, pending, real, type DataState, type DomainLink, type Programme } from "@/types/career";
+import { comingSoon, error, pending, real, type DataState, type DomainLink, type Programme } from "@/types/career";
 import type { StartingPointProfile } from "@/types/onboarding";
 import { CompassFonts, FontSize, Radius, Spacing, useTheme, type ColorPalette } from "@/theme";
 import { useResponsive } from "@/hooks/useResponsive";
@@ -84,6 +86,16 @@ const DOCK_CLEARANCE = 88;
 const NOTES_FAB_CLEARANCE = 64;
 
 type ProgrammeTab = "overview" | "requirements" | "schools";
+
+const EXAM_NAMES: Record<string, string> = { utme: "UTME", olevel: "O-level" };
+/** The exam a stored rule is about, as people write it. */
+const examName = (examType: string | null | undefined, otherwise: string) =>
+  !examType ? otherwise : EXAM_NAMES[examType.toLowerCase()] ?? examType;
+
+/** Trying again cannot help: the seat may not save, or this page is not about a student being guided. */
+const isFinal = (notice: string | null) => notice === SEAT_REFUSED || notice === NOT_THIS_STUDENTS_PAGE || notice === NOTHING_SAVED_IN_SESSION;
+const LOAD_FAILED = "We could not load this programme. Check your connection and try again.";
+const SEARCH_WAIT_MS = 300;
 
 function universitySubjectPoolText(school: JambProgrammeSchool, examType: "utme" | "olevel"): string | null {
   const pools = (school.universityStructuredSubjectRules ?? [])
@@ -246,6 +258,35 @@ function idInPath(path: GuidanceReportPath["path"], programmeId: string, otherId
   return held.some((entry) => isProgramme(entry, otherId) && sameName(entry?.name, name)) ? otherId : programmeId;
 }
 
+const NO_IDS: string[] = [];
+
+/**
+ * The universities the app's own university search finds for this text: it knows
+ * short names ("unilag"), earlier names and small spelling mistakes, which are
+ * not in this programme's list.
+ */
+function useUniversitySearch(typed: string): { ids: string[]; state: "done" | "searching" | "failed"; retry: () => void } {
+  const query = typed.trim();
+  const [answer, setAnswer] = useState<{ query: string; ids: string[] | null }>({ query: "", ids: null });
+  const [attempt, setAttempt] = useState(0);
+  useEffect(() => {
+    if (query.length < 2) return;
+    let active = true;
+    const timer = setTimeout(() => {
+      void careerData.searchAdmissionSchools(query)
+        .then((found) => (found.status === "real" ? (found.data ?? []).map((school) => school.id) : null), () => null)
+        .then((ids) => { if (active) setAnswer({ query, ids }); });
+    }, SEARCH_WAIT_MS);
+    return () => { active = false; clearTimeout(timer); };
+  }, [attempt, query]);
+  const answered = answer.query === query;
+  return {
+    ids: (answered && answer.ids) || NO_IDS,
+    state: query.length < 2 ? "done" : !answered ? "searching" : answer.ids ? "done" : "failed",
+    retry: () => { setAnswer({ query: "", ids: null }); setAttempt((count) => count + 1); },
+  };
+}
+
 /** Its university, requirements and choices go with it. */
 function withoutProgramme(path: GuidanceReportPath["path"], programmeId: string): GuidanceReportPath["path"] {
   const programmes = (path.programmes ?? []).filter((entry) => !isProgramme(entry.programme, programmeId));
@@ -253,7 +294,7 @@ function withoutProgramme(path: GuidanceReportPath["path"], programmeId: string)
 }
 
 /** A university choice that was not saved, for the page that opens next: it says so and offers the retry, unless the save was refused. */
-let unsavedSchool: { userId?: string; studentId?: string; programmeId: string; schoolId: string; refused: boolean } | null = null;
+let unsavedSchool: { userId?: string; studentId?: string; programmeId: string; schoolId: string; refused?: string } | null = null;
 
 export default function ProgrammeDetailRefinedScreen({ programmeId, jambProgrammeId: routeJambProgrammeId, initialSchoolId, userType, guidanceStudentId, guidanceTarget, guidanceEntry, viewOnly, journeyMode }: ProgrammeDetailRefinedScreenProps) {
   const router = useRouter();
@@ -379,7 +420,8 @@ export default function ProgrammeDetailRefinedScreen({ programmeId, jambProgramm
         ]);
         if (!active) return;
         if (detail.status !== "real" || !detail.data) {
-          setState(comingSoon(detail.meta?.notice ?? "Programme details are not available yet."));
+          // The server answers "real" with nothing when it has no such programme. Anything else is an answer it could not give now.
+          setState(detail.status === "real" ? comingSoon(detail.meta?.notice ?? "Programme details are not available yet.") : error(LOAD_FAILED));
           return;
         }
         const variant = detail.data;
@@ -434,7 +476,7 @@ export default function ProgrammeDetailRefinedScreen({ programmeId, jambProgramm
         if (jamb.status === "real" && jamb.data) return setFoundJambProgrammeId(programmeId);
       }
       // The registry answers with the first JAMB name linked to this programme, which can be another programme's.
-      setState(result.status === "real" && result.data ? { ...result, data: { ...result.data, studentName: programmeOwnName(result.data) } } : result);
+      setState(result.status === "real" && result.data ? { ...result, data: { ...result.data, studentName: programmeOwnName(result.data) } } : result.status !== "real" && !/not found/i.test(result.meta?.notice ?? "") ? error(LOAD_FAILED) : result);
       if (result.status !== "real" || !result.data) return;
       setLookedUpJambId(undefined);
       setFindingRecord(true);
@@ -478,7 +520,7 @@ export default function ProgrammeDetailRefinedScreen({ programmeId, jambProgramm
 
   const programme = state.data;
   const activeProgrammeId = jambProgrammeId || programmeId;
-  // One page can go on to show another programme, which has not been selected.
+  // One page can go on to show another programme, which has its own answer.
   useEffect(() => setProgrammeSelected(false), [activeProgrammeId]);
   const programmeName = programme?.studentName
     ?? programme?.studentNames?.[0]
@@ -496,17 +538,45 @@ export default function ProgrammeDetailRefinedScreen({ programmeId, jambProgramm
     }).catch(() => undefined);
     return () => { active = false; };
   }, [activeProgrammeId, canSaveGuidance, otherId, programme, programmeName]);
+  const sessionOnlyGuidance = Boolean(
+    activeGuidanceTarget && activeGuidanceTarget !== "authorised_student",
+  );
+  /** Whose learning plan the tick is about. Nobody's in a session that saves nothing. */
+  const planOf = sessionOnlyGuidance ? undefined : guidanceStudentId ?? (canSaveGuidance ? user?.id : undefined);
+  // Whether the account has this programme, also from an earlier visit. Only when it is known not to does taking a tick away leave nothing unsaved.
+  const onAccount = useRef<boolean | undefined>(undefined);
+  /** Counts this page's own choices: an answer asked for before one of them no longer counts. */
+  const choices = useRef(0);
+  // Each time the page is shown, the tick says what the plan has.
+  useFocusEffect(useCallback(() => {
+    if (!planOf || !programme) return;
+    const asked = choices.current;
+    let active = true;
+    const read = guidanceStudentId
+      ? provisioningData.getGuidancePath(guidanceStudentId).then((saved) => saved?.path)
+      : careerData.getGuidancePath().then((saved) => (saved.status === "real" || saved.status === "pending" ? saved.data?.path : undefined));
+    void read.then((saved) => {
+      if (!active || choices.current !== asked || !saved) return;
+      const path = saved as GuidanceReportPath["path"];
+      const has = hasProgramme(path, idInPath(path, activeProgrammeId, otherId, programmeName));
+      onAccount.current = has;
+      setProgrammeSelected(has);
+      if (has) setProgrammePlanNotice((current) => current ?? `${programmeName} is in your learning plan.`);
+    }).catch(() => undefined);
+    return () => { active = false; };
+  }, [activeProgrammeId, guidanceStudentId, otherId, planOf, programme, programmeName]));
   const visibleSchools = useMemo(
     () => filterUniversityOfferingsBySubjectMatch(schools, subjectMatchScopeApplied, subjectMatchSchoolIds),
     [schools, subjectMatchScopeApplied, subjectMatchSchoolIds],
   );
+  const searched = useUniversitySearch(universityQuery);
   const universitySearchResults = useMemo(() => {
     const query = universityQuery.trim().toLowerCase();
     if (!query) return visibleSchools;
-    return visibleSchools.filter((school) => [school.officialName, school.shortName, school.schoolName, school.address, school.city, school.state]
+    return visibleSchools.filter((school) => searched.ids.includes(school.schoolId) || [school.officialName, school.shortName, school.schoolName, school.address, school.city, school.state]
       .filter(Boolean)
       .some((value) => String(value).toLowerCase().includes(query)));
-  }, [universityQuery, visibleSchools]);
+  }, [searched.ids, universityQuery, visibleSchools]);
   const selectedSchool = universitySelectionAllowed ? visibleSchools.find((school) => school.schoolId === selectedSchoolId) ?? null : null;
   // A university a JS student looks at is not theirs: it does not go into the
   // learning plan, the saved guidance (which a school can see) or the next page.
@@ -533,9 +603,6 @@ export default function ProgrammeDetailRefinedScreen({ programmeId, jambProgramm
     subjectMatchScopeApplied,
     subjectMatchBasis: Array.isArray(routeParams.subject_match_basis) ? routeParams.subject_match_basis[0] : routeParams.subject_match_basis,
   };
-  const sessionOnlyGuidance = Boolean(
-    activeGuidanceTarget && activeGuidanceTarget !== "authorised_student",
-  );
 
   /** The person's choice is its own page, so it is in the address: Reload and Back keep it, and what is saved there is saved for it. */
   const openJambProgramme = (id: string) => exploreNav.programme(router, id, {
@@ -562,18 +629,26 @@ export default function ProgrammeDetailRefinedScreen({ programmeId, jambProgramm
     }
     if (!focusedGuidance) {
       if (canGoBack) router.back();
-      else router.replace("/(tabs)/explore" as never);
+      else router.replace(exploreNav.base as never);
       return;
     }
-    // A focused programme page is a detail step inside the saved-guidance
-    // workspace. Return to that workspace home, never to the admission search
-    // URL that happened to create the detail page. This also repairs legacy
-    // links carrying `resume=programme_preview` or a stale guidance_entry.
-    router.replace(
-      (exploreNav.base === ADMIN_EXPLORE_BASE
-        ? "/(admin)/workspace-explore"
-        : "/(tabs)/home") as never,
-    );
+    if (exploreNav.base !== ADMIN_EXPLORE_BASE) {
+      router.replace("/(tabs)/home" as never);
+      return;
+    }
+    // Staff go on guiding: back to the programme search of this session, as it
+    // was left when it is still open. The address names whom they guide, so
+    // whatever they choose next is saved for the same student.
+    router.dismissTo(inGuidedSession(withGuidanceContext(`${ADMIN_EXPLORE_BASE}/admission?mode=programme&admin=1`, {
+      userType: activeUserType,
+      className: routeClassName,
+      stream: routeStream,
+      guidanceTarget: activeGuidanceTarget,
+      guidanceStudentId,
+      entryPath: activeGuidanceEntry,
+      focused: true,
+      resumeStage: "setup",
+    })) as never);
   };
 
   const openUniversitySelection = () => {
@@ -608,15 +683,15 @@ export default function ProgrammeDetailRefinedScreen({ programmeId, jambProgramm
     unsavedSchool = null;
     // Trying again on the university's own page stays there.
     const stays = !guidedAdmissionJourney || (activeResumeStage === "university_context" && initialSchoolId === school.schoolId);
-    const notSaved = (refused = false) => {
+    const notSaved = (refused?: string) => {
       if (!stays) unsavedSchool = { userId: user?.id, studentId: guidanceStudentId, programmeId: activeProgrammeId, schoolId: school.schoolId, refused };
-      else if (refused) setClearedNotice(SEAT_REFUSED);
+      else if (refused) setClearedNotice(refused);
       else setRetrySave({ run: () => void selectSchool(school) });
     };
     setSavingSchool(school.schoolId);
     setNotice(null);
     setRetrySave(null);
-    setClearedNotice((current) => current === SEAT_REFUSED ? null : current);
+    setClearedNotice((current) => isFinal(current) ? null : current);
     // The university details came from the live offering response. Show them
     // immediately; saving a guidance checkpoint must never hide requirements
     // that the student has already selected to inspect.
@@ -655,7 +730,13 @@ export default function ProgrammeDetailRefinedScreen({ programmeId, jambProgramm
       const saved = result?.status === "saved";
       const saveNotice = result && result.status !== "cancelled" ? result.notice : undefined;
       if (result && "cleared" in result && result.cleared) setClearedNotice(result.cleared);
-      if (result?.status === "failed" && canSaveGuidance) notSaved(result.notice === SEAT_REFUSED);
+      if (result?.status === "failed" && canSaveGuidance) notSaved(isFinal(result.notice) ? result.notice : undefined);
+      if (saved || result?.status === "pending") {
+        // The university is saved with its programme.
+        choices.current += 1;
+        onAccount.current = true;
+        setProgrammeSelected(true);
+      }
       if (saved) {
         invalidateGuidancePathCache();
         if (traySelectedSchool?.schoolId && traySelectedSchool.schoolId !== school.schoolId) {
@@ -683,7 +764,7 @@ export default function ProgrammeDetailRefinedScreen({ programmeId, jambProgramm
           : `${institutionLabel(school)} is saved in your guidance path.`);
         if (stays && guidedAdmissionJourney && !result.cleared) setClearedNotice(`${institutionLabel(school)} is saved in your guidance path.`);
       } else {
-        setNotice(saveNotice ?? "Create an account to save this guidance path.");
+        setNotice(saveNotice ?? (sessionOnlyGuidance ? NOTHING_SAVED_IN_SESSION : "Create an account to save this guidance path."));
         if (result?.status === "pending" && saveNotice) schoolSaveWaits({ said: saveNotice, then: `${institutionLabel(school)} is saved in your guidance path.` });
       }
     } catch (error) {
@@ -703,13 +784,14 @@ export default function ProgrammeDetailRefinedScreen({ programmeId, jambProgramm
     const school = schools.find((entry) => entry.schoolId === choice.schoolId);
     if (!school || choice.programmeId !== activeProgrammeId || choice.userId !== user?.id || choice.studentId !== guidanceStudentId) return;
     unsavedSchool = null;
-    if (choice.refused) setClearedNotice(SEAT_REFUSED);
+    if (choice.refused) setClearedNotice(choice.refused);
     else setRetrySave({ run: () => void selectSchool(school) });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `selectSchool` is new on every render
   }, [schools, activeResumeStage, initialSchoolId, activeProgrammeId, user?.id, guidanceStudentId]);
 
   const toggleProgrammeSelection = () => {
     const nextSelected = !programmeSelected;
+    choices.current += 1;
     recordProgrammeSelection(nextSelected);
     setProgrammeSelected(nextSelected);
     // On a phone an open plan covers the page, so only the learner opens it.
@@ -736,13 +818,11 @@ export default function ProgrammeDetailRefinedScreen({ programmeId, jambProgramm
     });
   };
 
-  // Whether the account has this programme, also from an earlier visit. Only when it is known not to does taking a tick away leave nothing unsaved.
-  const onAccount = useRef<boolean | undefined>(undefined);
   const saveProgrammeSelection = (nextSelected: boolean) => {
     let sent = false;
     const notSaved = (notice: string) => {
       // The reply can have been lost after the programme was stored.
-      if (sent && nextSelected && notice !== SEAT_REFUSED) onAccount.current = undefined;
+      if (sent && nextSelected && !isFinal(notice)) onAccount.current = undefined;
       else if (nextSelected && onAccount.current === undefined && !guidanceStudentId) {
         // The account could not be read, but this device may have read it before.
         void lastKnownGuidance().then((last) => {
@@ -752,15 +832,19 @@ export default function ProgrammeDetailRefinedScreen({ programmeId, jambProgramm
       }
       const nothingToRemove = !nextSelected && onAccount.current === false;
       setProgrammePlanNotice(nothingToRemove ? "Nothing was changed in your learning plan." : notice);
-      if (notice === SEAT_REFUSED) setClearedNotice(notice);
+      if (isFinal(notice)) setClearedNotice(notice);
       else if (!nothingToRemove) setRetrySave({ run: () => saveProgrammeSelection(nextSelected) });
     };
     setRetrySave(null);
-    setClearedNotice((current) => current === SEAT_REFUSED ? null : current);
+    setClearedNotice((current) => isFinal(current) ? null : current);
     setProgrammePlanNotice(nextSelected ? "Adding to your learning plan…" : "Updating your learning plan…");
     void (async () => {
       try {
-        if (sessionOnlyGuidance || (!guidanceStudentId && !canSaveGuidance)) {
+        if (sessionOnlyGuidance) {
+          setProgrammePlanNotice(`${programmeName} is ${nextSelected ? "chosen" : "no longer chosen"} on this page. ${NOTHING_SAVED_IN_SESSION}`);
+          return;
+        }
+        if (!guidanceStudentId && !canSaveGuidance) {
           setProgrammePlanNotice(nextSelected
             ? "Added to your learning plan on this device only. It is not in an account."
             : "Removed from your learning plan on this device only. It is not in an account.");
@@ -833,7 +917,7 @@ export default function ProgrammeDetailRefinedScreen({ programmeId, jambProgramm
     <DetailScaffold
       eyebrow="PROGRAMME"
     title={programmeName}
-      titleAccessory={!universityOptionsOnly && !isViewOnly ? (
+      titleAccessory={programme && !universityOptionsOnly && !isViewOnly ? (
         <SpacePressable
           accessibilityRole="checkbox"
           {...a11yState({ checked: programmeSelected })}
@@ -849,9 +933,9 @@ export default function ProgrammeDetailRefinedScreen({ programmeId, jambProgramm
         ? "Back to programme preview"
         : activeResumeStage === "university_context"
           ? "Back to universities"
-          : focusedGuidance ? "Back to home" : "Back to programme choices"}
+          : focusedGuidance ? exploreNav.base === ADMIN_EXPLORE_BASE ? "Back to programme search" : "Back to home" : "Back to programme choices"}
       onBack={backToProgrammeChoices}
-      save={focusedGuidance || isViewOnly ? undefined : { entityType: "programme", entityId: savedAsOther && otherId ? otherId : activeProgrammeId, label: programme ? programmeName : undefined }}
+      save={focusedGuidance || isViewOnly || (!programme && state.status !== "pending") ? undefined : { entityType: "programme", entityId: savedAsOther && otherId ? otherId : activeProgrammeId, label: programme ? programmeName : undefined }}
        state={waitingForReader && state.status === "real" ? pending<Programme>("Loading programme details...") : state}
       onRetry={loadProgramme}
       header={header}
@@ -878,6 +962,8 @@ export default function ProgrammeDetailRefinedScreen({ programmeId, jambProgramm
           requirements={requirements}
            schools={visibleSchools}
            universitySearchResults={universitySearchResults}
+           universitySearchState={searched.state}
+           onRetryUniversitySearch={searched.retry}
            universityQuery={universityQuery}
            onUniversityQueryChange={setUniversityQuery}
            selectedSchool={selectedSchool}
@@ -1066,6 +1152,8 @@ export function ProgrammeDetailBody({
   requirements,
   schools,
   universitySearchResults,
+  universitySearchState,
+  onRetryUniversitySearch,
   universityQuery,
   onUniversityQueryChange,
   selectedSchool,
@@ -1117,6 +1205,8 @@ export function ProgrammeDetailBody({
   requirements: JambProgrammeRequirements | null;
   schools: JambProgrammeSchool[];
   universitySearchResults: JambProgrammeSchool[];
+  universitySearchState: "done" | "searching" | "failed";
+  onRetryUniversitySearch: () => void;
   universityQuery: string;
   onUniversityQueryChange: (value: string) => void;
   selectedSchool: JambProgrammeSchool | null;
@@ -1333,7 +1423,7 @@ export function ProgrammeDetailBody({
                   </TouchableOpacity>
                 </View>
               ) : null}
-              {undergraduateContext && !universitySelectionAllowed && showCareerGuidance ? <ProgrammeDomainTransition domains={orderedDomains} colors={colors} onOpenDomain={(link) => exploreNav.domain(router, link.domainId, { ...guidanceContext, openedFrom: "programme" })} /> : null}
+              {undergraduateContext && !universitySelectionAllowed && showCareerGuidance ? <ProgrammeDomainTransition domains={orderedDomains} colors={colors} noUniversity noSubjects onOpenDomain={(link) => exploreNav.domain(router, link.domainId, { ...guidanceContext, openedFrom: "programme" })} /> : null}
               {step && !closeProgrammes ? (
                 <View style={[styles.context, styles.door, { borderColor: colors.borderRole.subtle }]}>
                   {step.title ? <SectionLabel>{step.title}</SectionLabel> : null}
@@ -1451,7 +1541,7 @@ export function ProgrammeDetailBody({
                   {selectedSchool.universityStructuredSubjectRules.map((rule, index) => (
                     <View key={`${rule.examType ?? "rule"}-${index}`} style={{ marginTop: Spacing.sm }}>
                       <Text style={[styles.meta, { color: colors.accentRole.action }]}>
-                        {(rule.examType ?? "Admission").toUpperCase()}{rule.scope ? ` · ${rule.scope}` : ""}
+                        {examName(rule.examType, "Admission")}{rule.scope ? ` · ${rule.scope}` : ""}
                       </Text>
                       <Text style={[styles.body, { color: colors.textRole.secondary }]}>
                         {rule.text || rule.conditionText || (rule.minimumRequired ? `At least ${rule.minimumRequired} subject option(s).` : "A structured rule is recorded for this university's programme.")}
@@ -1483,14 +1573,14 @@ export function ProgrammeDetailBody({
                       {sourceRows.map((source, index) => (
                         <View key={`${source.layer ?? "source"}-${source.page ?? ""}-${index}`}>
                           <Text style={[styles.meta, { color: colors.textRole.muted }]}>
-                            {(source.layer ?? "source").toUpperCase()} · {source.sourceFile ?? "Source file not recorded"}{source.page ? ` · page ${source.page}` : ""}
+                            {examName(source.layer, "Source")} · {source.sourceFile ?? "Source file not recorded"}{source.page ? ` · page ${source.page}` : ""}
                           </Text>
                           <Text style={[styles.body, { color: colors.textRole.secondary }]}>{source.text || source.resolution || "The source location is recorded, but its text is not available."}</Text>
                         </View>
                       ))}
                       {(selectedSchool.universityRequirementExceptions ?? []).filter((row) => row.text && row.parseStatus !== "needs_review").map((row, index) => (
                         <View key={`university-source-${index}`}>
-                           <Text style={[styles.meta, { color: colors.textRole.muted }]}>{(row.examType ?? "university").toUpperCase()} source note</Text>
+                           <Text style={[styles.meta, { color: colors.textRole.muted }]}>{examName(row.examType, "University")} source note</Text>
                           <Text style={[styles.body, { color: colors.textRole.secondary }]}>{row.text}</Text>
                         </View>
                       ))}
@@ -1571,7 +1661,10 @@ export function ProgrammeDetailBody({
             ))}
           </View>
           {!findingRecord && !universitySearchResults.length && subjectMatchScopeApplied && !universityQuery.trim() ? <Text style={[styles.body, { color: colors.textRole.muted }]}>No recorded university offering matched the subjects you entered. You can review the programme's general and university-specific requirements to see what may need to change.</Text> : null}
-          {!universitySearchResults.length && (!subjectMatchScopeApplied || universityQuery.trim()) && schools.length ? <Text style={[styles.body, { color: colors.textRole.muted }]}>No recorded university matches that search. Try the full name, abbreviation or location.</Text> : null}
+          {!universitySearchResults.length && (!subjectMatchScopeApplied || universityQuery.trim()) && schools.length ? universitySearchState === "failed" ? <>
+            <Text accessibilityLiveRegion="polite" style={[styles.body, { color: colors.textRole.primary }]}>The search did not work. Check your connection and try again.</Text>
+            <RouteButton label="Try again" accessibilityLabel="Try the university search again" variant="secondary" onPress={onRetryUniversitySearch} style={styles.start} />
+          </> : <Text accessibilityLiveRegion="polite" style={[styles.body, { color: colors.textRole.muted }]}>{universitySearchState === "searching" ? "Searching…" : "No recorded university matches that search. Try the full name, abbreviation or location."}</Text> : null}
           {comparisonSchoolIds.length > 1 ? (
             <TouchableOpacity
               accessibilityRole="button"
@@ -1599,6 +1692,7 @@ export function ProgrammeDetailBody({
                   <Feather name="x" size={18} color={colors.textRole.primary} />
                 </TouchableOpacity>
               </View>
+              <ScrollView style={styles.compareScroll} {...(Platform.OS === "web" ? { tabIndex: 0 as const } : null)} accessibilityLabel="Universities being compared">
               <UniversityComparisonPanel
                 schools={comparisonSchools}
                 onSelect={(school) => { onCloseComparison(); onSelectSchool(school); }}
@@ -1607,6 +1701,7 @@ export function ProgrammeDetailBody({
                 awardLineText={awardLine(programmeName, data.qualification, data.durationYears)}
                 onClose={onCloseComparison}
               />
+              </ScrollView>
             </View>
           </View>
         </Modal>
@@ -1662,7 +1757,7 @@ function UniversityComparisonPanel({
             <Text style={[styles.body, { color: colors.textRole.secondary }]}>{universityRequirementText(school, "olevel_requirement")}</Text>
             {school.universityStructuredSubjectRules?.map((rule, index) => (
               <View key={`${school.schoolId}-rule-${index}`} style={styles.compareRule}>
-                <Text style={[styles.meta, { color: colors.accentRole.action }]}>{(rule.examType ?? "admission").toUpperCase()} {rule.scope === "partial" ? "subject group" : "rule"}</Text>
+                <Text style={[styles.meta, { color: colors.accentRole.action }]}>{examName(rule.examType, "Admission")} {rule.scope === "partial" ? "subject group" : "rule"}</Text>
                 {rule.text || rule.conditionText ? <Text style={[styles.meta, { color: colors.textRole.secondary }]}>{rule.text || rule.conditionText}</Text> : null}
                 {rule.subjectPool?.length ? <Text style={[styles.meta, { color: colors.textRole.secondary }]}>Subject options: {rule.subjectPool.join(", ")}</Text> : null}
               </View>
@@ -1712,6 +1807,8 @@ const styles = StyleSheet.create({
   compareBlock: { borderWidth: StyleSheet.hairlineWidth, borderRadius: Radius.md, padding: Spacing.md, gap: Spacing.md },
   compareModalBackdrop: { flex: 1, justifyContent: "center", padding: Spacing.lg, backgroundColor: "rgba(11, 18, 32, 0.52)" },
   compareModal: { width: "100%", maxWidth: 980, maxHeight: "92%", alignSelf: "center", borderWidth: 1, borderRadius: Radius.lg, padding: Spacing.md, gap: Spacing.sm },
+  // It takes what the header leaves, and scrolls when the cards need more.
+  compareScroll: { flexGrow: 0, flexShrink: 1 },
   compareModalHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   closeButton: { width: 36, height: 36, alignItems: "center", justifyContent: "center", borderRadius: Radius.full },
   compareGrid: { flexDirection: "row", flexWrap: "wrap", gap: Spacing.sm },

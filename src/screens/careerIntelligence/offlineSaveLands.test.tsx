@@ -16,6 +16,7 @@ jest.mock("react-native-safe-area-context", () => ({
 let mockPathname = "/explore/guided";
 let mockParams: Record<string, string> = {};
 jest.mock("expo-router", () => ({
+  useFocusEffect: (run: () => void) => jest.requireActual("react").useEffect(run, [run]),
   useLocalSearchParams: () => mockParams,
   usePathname: () => mockPathname,
   useSegments: () => [],

@@ -5,7 +5,7 @@ import ProgrammeRoute from "../../../app/(tabs)/explore/programme/[id]";
 import { useRecordOpenedProgramme } from "@/hooks/useRecordOpenedProgramme";
 
 let mockParams: Record<string, string> = {};
-jest.mock("expo-router", () => ({ useLocalSearchParams: () => mockParams }));
+jest.mock("expo-router", () => ({ useFocusEffect: (run: () => void) => jest.requireActual("react").useEffect(run, [run]), useLocalSearchParams: () => mockParams }));
 jest.mock("@/hooks/useRecordOpenedProgramme", () => ({ useRecordOpenedProgramme: jest.fn() }));
 jest.mock("@/screens/careerIntelligence/ProgrammeDetailRefinedScreen", () => ({ __esModule: true, default: () => null }));
 

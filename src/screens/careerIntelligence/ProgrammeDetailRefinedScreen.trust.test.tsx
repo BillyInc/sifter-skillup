@@ -160,7 +160,7 @@ describe("subjects that are not clearly recorded", () => {
   it("names no source for them, and keeps the source of the other text", () => {
     renderBody({ ...baseProps, tab: "requirements", requirements, selectedSchool: school, selectedSchoolId: "unilag" });
     fireEvent.press(screen.getByText("View source evidence"));
-    expect(screen.getByText("OLEVEL · Sciences.pdf · page 19")).toBeTruthy();
+    expect(screen.getByText("O-level · Sciences.pdf · page 19")).toBeTruthy();
     expect(screen.queryByText(/^UTME · /)).toBeNull();
     expect(screen.queryByText("Another programme's subjects.")).toBeNull();
   });

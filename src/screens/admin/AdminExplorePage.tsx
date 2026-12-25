@@ -17,6 +17,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { careerData } from "@/lib/careerData";
 import { adminNav, type Nav } from "@/lib/adminNav";
 import { ADMIN_EXPLORE_BASE } from "@/lib/exploreNav";
+import { guidedRouter } from "@/lib/guidedSession";
 import { exploreQueryHref, searchScopeForExplore } from "@/lib/exploreQuery";
 import { resolveSearchHref, toSearchGroups } from "@/lib/searchResults";
 import { SearchResultsGroup } from "@/components/careerIntelligence/SearchComponents";
@@ -84,7 +85,8 @@ export default function AdminExplorePage({
 }) {
   const { colors } = useTheme();
   const { user } = useAuth();
-  const router = useRouter();
+  // Opened while someone is being guided, its links stay in that session.
+  const router = guidedRouter(useRouter());
   const [query, setQuery] = useState(initialQuery);
   const [scope, setScope] = useState<AdminScope>(initialScope);
   const [results, setResults] = useState<DataState<CareerSearchResult>>({ status: "pending", data: null });

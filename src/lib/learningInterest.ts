@@ -1,5 +1,6 @@
 import { API } from "@/lib/api";
 import { flushQueue, pendingWrites, queueWrite } from "@/lib/careerCache";
+import { notForOwnRecord } from "@/lib/guidedSession";
 import { CANNOT_REACH } from "@/lib/networkFailure";
 import { SessionChangedError, checkedWriteHeaders } from "@/lib/onboardingDraft";
 
@@ -91,6 +92,7 @@ export function learningInterestTypeForItem(itemType?: string): LearningInterest
  * `ownerUserId` is the account that made the selection, captured by the caller
  * from its own signed-in user at selection time (not read from shared state).
  * With no owner there is no account to attribute the event to, so it is dropped.
+ * So is a choice made while guiding someone: it is not the staff member's own.
  */
 export function recordLearningInterest(
   ownerUserId: string | null | undefined,
@@ -100,7 +102,7 @@ export function recordLearningInterest(
   entity_label: string,
   context: LearningInterestContext = {},
 ): void {
-  if (!entity_id || !entity_label) return;
+  if (!entity_id || !entity_label || notForOwnRecord()) return;
   const uuid = typeof crypto !== "undefined" && "randomUUID" in crypto
     ? crypto.randomUUID()
     : "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (c) => {
