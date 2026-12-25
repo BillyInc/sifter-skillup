@@ -113,6 +113,9 @@ jobs:
             $SSH "$SERVER_USER@$SERVER_HOST" 'chmod 600 ~/levelup-backend/.env'
           fi
 
+      - name: Add the data files the server reads
+        run: sh scripts/copy-server-data.sh backend
+
       - name: Rsync backend to server
         env:
           SERVER_USER: ${{ secrets.SERVER_USER }}

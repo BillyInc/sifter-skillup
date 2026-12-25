@@ -23,6 +23,7 @@ import {
   ExternalLinkGuard,
   ProgrammeTrustPanel,
 } from "@/components/careerIntelligence";
+import { useTellGuidanceButtons } from "@/components/careerIntelligence/GuidanceReportButton";
 import { lastKnownGuidance } from "@/lib/careerCache";
 import { HELD_ON_DEVICE, REMOVED_ON_DEVICE } from "@/lib/heldOnDevice";
 import { careerData, PATH_SET_ASIDE_NOTICE, type GuidanceReportPath, type JambProgrammeRequirements, type JambProgrammeSchool, type JambProgrammeSuggestion } from "@/lib/careerData";
@@ -49,8 +50,8 @@ import { programmeTrust } from "@/lib/programmeTrust";
 import { awardLine } from "@/lib/programmeAward";
 import { hasStudentDisplayableProgrammeLearning, programmePreviewExplanation, programmePreviewSections, programmePreviewUnavailableMessage } from "@/lib/programmePreview";
 import { programmeCurriculumForDisplay, programmeDomainsForDisplay } from "@/lib/sociologyCurriculumPreview";
-import { isNotARule, type RequirementField } from "@/lib/sanitizeRequirementText";
-import { displayRequirement, universityRequirementText } from "@/lib/universityRequirement";
+import type { RequirementField } from "@/lib/sanitizeRequirementText";
+import { displayRequirement, generalSourceRows, universityRequirementText } from "@/lib/universityRequirement";
 import { UNIVERSITY_STEP, jsStageOf } from "@/lib/jsUniversityStep";
 import type { JsStage } from "@/lib/beforeYouChoose";
 import { featureFlags } from "@/lib/featureFlags";
@@ -67,7 +68,7 @@ import { buildLearningPlanStackSet } from "@/lib/guidedLearningPlan";
 import { useUniversityComparison } from "@/lib/universityComparison";
 import { useStoredPlanRows } from "@/lib/storedPlanRows";
 import { currentRouteRows, type RouteRow } from "@/lib/currentRoute";
-import { CHOOSE_UNIVERSITY, OPENING_SAVES_NOTHING, replacedProgramme, UniversityChoice } from "./UniversityChoice";
+import { CHOOSE_UNIVERSITY, NO_CONNECTION, OPENING_SAVES_NOTHING, replacedProgramme, UniversityChoice } from "./UniversityChoice";
 
 export interface ProgrammeDetailRefinedScreenProps {
   programmeId: string;
@@ -608,6 +609,7 @@ function ProgrammePage({ programmeId, jambProgrammeId: routeJambProgrammeId, ini
   });
   const programmeSelected = plan.selected;
   const { known: knownPlan, inPlan, settle } = plan;
+  useTellGuidanceButtons(planOf ? knownPlan : undefined, user?.id, guidanceStudentId);
   /** The plan can hold its university under an earlier id than the one it is listed under now. */
   const planSchoolId = knownPlan && inPlan() ? String(knownPlan.university?.id ?? "") : "";
   const listedAs = useListedSchoolIds(planSchoolId ? [planSchoolId] : [], schools);
@@ -848,7 +850,7 @@ function ProgrammePage({ programmeId, jambProgrammeId: routeJambProgrammeId, ini
       const saved = result?.status === "saved";
       const saveNotice = result?.notice;
       if (result && "cleared" in result && result.cleared) setClearedNotice(result.cleared);
-      if (result?.status === "failed" && canSaveGuidance) notSaved(isFinal(result.notice) ? result.notice : undefined, result.refused ? result.notice : undefined);
+      if (result?.status === "failed" && canSaveGuidance) notSaved(isFinal(result.notice) ? result.notice : undefined, result.refused ? result.notice : result.noConnection ? NO_CONNECTION : undefined);
       if (saved || result?.status === "pending") {
         // The university is saved with its programme.
         waitsOnDevice.current = !saved;
@@ -1452,9 +1454,7 @@ export function ProgrammeDetailBody({
     { label: "UTME subjects", icon: "edit-3" as const, field: "utme_subjects" as RequirementField, value: requirements?.utmeSubjects },
     { label: "O-Level requirements", icon: "book" as const, field: "olevel_requirement" as RequirementField, value: requirements?.olevelRequirement },
   ];
-  // Subjects that are not clearly recorded get no source: the rows found for them are other programmes' rules.
-  const sourceRows = (requirements?.sourceEvidence ?? []).filter((source) => source.layer !== "direct_entry" && (source as { parseStatus?: string }).parseStatus !== "needs_review"
-    && !isNotARule(source.layer === "utme" ? requirements?.utmeSubjects : requirements?.olevelRequirement));
+  const sourceRows = generalSourceRows(requirements);
   const universityRequirementCards = selectedSchool ? [
     { label: "This university's UTME subjects", icon: "edit-3" as const, field: "utme_subjects" as RequirementField, value: universityRequirementText(selectedSchool, "utme_subjects") },
     { label: "This university's O-level requirements", icon: "book" as const, field: "olevel_requirement" as RequirementField, value: universityRequirementText(selectedSchool, "olevel_requirement") },

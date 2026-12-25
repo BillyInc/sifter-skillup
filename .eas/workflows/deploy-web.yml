@@ -15,6 +15,8 @@
 # project (`eas env:list --environment production`). They are compiled into the
 # shipped bundle and are public by design -- but they must EXIST, or the build
 # silently ships an app that cannot reach the API or authenticate.
+# EXPO_PUBLIC_LEGAL_OPERATOR_NAME and EXPO_PUBLIC_LEGAL_OPERATOR_ADDRESS (the
+# company details in the Privacy Policy) are set in the same place.
 
 name: Deploy web (dev)
 

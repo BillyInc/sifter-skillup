@@ -104,6 +104,16 @@ jobs:
             $SSH "$SERVER_USER@$SERVER_HOST" 'chmod 600 ~/levelup-backend-prod/.env'
           fi
 
+      - name: Add the data files the server reads
+        # `ref` can name an older version, from before this script was added. That
+        # version is still deployed, as it was then.
+        run: |
+          if [ -f scripts/copy-server-data.sh ]; then
+            sh scripts/copy-server-data.sh backend
+          else
+            echo "::warning::this version has no scripts/copy-server-data.sh; the Social Sciences data files are not sent."
+          fi
+
       - name: Rsync backend to prod dir
         env:
           SERVER_USER: ${{ secrets.SERVER_USER }}
@@ -272,6 +282,10 @@ jobs:
           EXPO_PUBLIC_PRIVY_APP_ID: ${{ secrets.EXPO_PUBLIC_PRIVY_APP_ID }}
           EXPO_PUBLIC_PRIVY_WEB_CLIENT_ID: ${{ secrets.EXPO_PUBLIC_PRIVY_WEB_CLIENT_ID }}
           EXPO_PUBLIC_PRIVY_NATIVE_CLIENT_ID: ${{ secrets.EXPO_PUBLIC_PRIVY_NATIVE_CLIENT_ID }}
+          # Company name and address in the Privacy Policy. Variables, not secrets: the
+          # page shows them. Left unset, the page says they are still to be supplied.
+          EXPO_PUBLIC_LEGAL_OPERATOR_NAME: ${{ vars.EXPO_PUBLIC_LEGAL_OPERATOR_NAME }}
+          EXPO_PUBLIC_LEGAL_OPERATOR_ADDRESS: ${{ vars.EXPO_PUBLIC_LEGAL_OPERATOR_ADDRESS }}
 
       - name: Setup SSH key
         env:

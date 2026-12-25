@@ -2,6 +2,7 @@ import React from "react";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import { ThemeProvider } from "@/theme";
 import { flushQueue } from "../../lib/careerCache";
+import { savePlan } from "../../lib/planTurns";
 import { GuidanceReportButton, invalidateGuidancePathCache, toggleGuidanceSelectionPath } from "./GuidanceReportButton";
 
 const savedPaths: Record<string, unknown> = {};
@@ -19,7 +20,8 @@ jest.mock("../../lib/careerData", () => ({
     }),
   },
 }));
-jest.mock("../../lib/provisioningData", () => ({ provisioningData: {} }));
+const mockStudentRead = jest.fn();
+jest.mock("../../lib/provisioningData", () => ({ provisioningData: { getGuidancePath: (id: string) => mockStudentRead(id) } }));
 
 describe("GuidanceReportButton learning-focus interaction", () => {
   beforeEach(() => {
@@ -130,6 +132,96 @@ describe("GuidanceReportButton learning-focus interaction", () => {
     fireEvent.press(screen.getByRole("button", { name: "Select" }));
     await waitFor(() => expect(screen.getByRole("button", { name: "Selected" })).toBeTruthy());
     expect(lastSaved()).toEqual(["kept", "D1"]);
+  });
+
+  it.each([["the learner's own plan", undefined], ["a student's plan", "stu-1"]])("a failed read of %s is not remembered as an empty plan", async (_whose, targetStudentId) => {
+    savedPaths.student = { domains: [domain("D1")] };
+    const { careerData } = jest.requireMock("../../lib/careerData");
+    if (targetStudentId) mockStudentRead.mockRejectedValueOnce(new Error("no")).mockResolvedValue({ path: savedPaths.student });
+    else careerData.getGuidancePath.mockResolvedValueOnce({ status: "error", data: null });
+    const button = <ThemeProvider><GuidanceReportButton selection={domain("D1")} targetStudentId={targetStudentId} /></ThemeProvider>;
+    const first = render(button);
+    await act(async () => {});
+    expect(screen.getByRole("button", { name: "Select" })).toBeTruthy();
+    first.unmount();
+    render(button);
+    await act(async () => {});
+    expect(screen.getByRole("button", { name: "Selected" })).toBeTruthy();
+  });
+
+  it.each([["chosen", [], [domain("D1")], "Select", "Selected", "Added to your guidance."], ["taken out", [domain("D1")], [], "Selected", "Select", "Removed from your guidance."]])("writes nothing, and does not undo it, when it was %s somewhere else already", async (_what, shown, stored, before, after, said) => {
+    const { careerData } = jest.requireMock("../../lib/careerData");
+    savedPaths.student = { domains: shown };
+    show("D1");
+    await act(async () => {});
+    savedPaths.student = { domains: stored };
+    fireEvent.press(screen.getByRole("button", { name: before }));
+    expect(await screen.findByText(said)).toBeTruthy();
+    expect(screen.getByRole("button", { name: after })).toBeTruthy();
+    expect(careerData.saveGuidancePath).not.toHaveBeenCalled();
+    expect(savedPaths.student).toEqual({ domains: stored });
+  });
+
+  describe("a read that began before a save and ends after it", () => {
+    /** The first read is answered by hand, with what the account had when it began. */
+    const slowRead = () => {
+      const { careerData } = jest.requireMock("../../lib/careerData");
+      const old = { status: "real", data: { path: savedPaths.student } };
+      let answer = () => undefined as void;
+      careerData.getGuidancePath.mockImplementationOnce(() => new Promise((resolve) => { answer = () => resolve(old); }));
+      return () => act(async () => { answer(); });
+    };
+
+    it("does not set the button that saved back, nor one that opens later", async () => {
+      const answer = slowRead();
+      show("D1");
+      fireEvent.press(screen.getByRole("button", { name: "Select" }));
+      await screen.findByRole("button", { name: "Selected" });
+      await answer();
+      expect(screen.getByRole("button", { name: "Selected" })).toBeTruthy();
+      screen.unmount();
+      show("D1");
+      await act(async () => {});
+      expect(screen.getByRole("button", { name: "Selected" })).toBeTruthy();
+    });
+
+    it("is asked again when another page saved", async () => {
+      const answer = slowRead();
+      show("D1");
+      await act(async () => { await savePlan("student-1", {}, true, async () => { savedPaths.student = { domains: [domain("D1")] }; return { status: "real" }; }); });
+      await answer();
+      expect(screen.getByRole("button", { name: "Selected" })).toBeTruthy();
+    });
+
+    it("is asked again when the copies were cleared meanwhile", async () => {
+      const answer = slowRead();
+      show("D1");
+      savedPaths.student = { domains: [domain("D1")] };
+      invalidateGuidancePathCache();
+      await answer();
+      expect(screen.getByRole("button", { name: "Selected" })).toBeTruthy();
+    });
+
+    it("is not asked again for a person who has gone", async () => {
+      const { careerData } = jest.requireMock("../../lib/careerData");
+      savedPaths.student = { domains: [domain("D1")] };
+      const button = () => <ThemeProvider><GuidanceReportButton selection={domain("D1")} /></ThemeProvider>;
+      const answer = slowRead();
+      const view = render(button());
+      try {
+        await act(async () => { await savePlan("student-1", {}, true, async () => ({ status: "real" })); });
+        mockUser = { id: "student-2" };
+        savedPaths.student = {};
+        view.rerender(button());
+        await act(async () => {});
+        const asked = careerData.getGuidancePath.mock.calls.length;
+        await answer();
+        expect(careerData.getGuidancePath.mock.calls.length).toBe(asked);
+        expect(screen.getByRole("button", { name: "Select" })).toBeTruthy();
+      } finally {
+        mockUser = { id: "student-1" };
+      }
+    });
   });
 
   it("after the queue was sent, builds on the path in use then and not on its own copy", async () => {

@@ -881,5 +881,20 @@
     "file": "backend/tests/test_career_route_columns.py",
     "contains": "def test_student_career_routes_read_only_what_the_migrations_create",
     "why": "a route that names a column no migration creates fails a test"
+  },
+  {
+    "file": "src/screens/careerIntelligence/ProgrammeDetailRefinedScreen.tsx",
+    "contains": "const sourceRows = generalSourceRows(requirements);",
+    "why": "no brochure rows are listed for general subjects that are not recorded"
+  },
+  {
+    "file": "src/components/careerIntelligence/StoredPlanTray.tsx",
+    "contains": "useTellGuidanceButtons(known,",
+    "why": "a Select button says the same as the learning plan"
+  },
+  {
+    "file": "src/components/careerIntelligence/GuidanceReportButton.tsx",
+    "contains": "planState(owner).moment !== moment",
+    "why": "a plan read that began before a save must not set the Select button back"
   }
 ]

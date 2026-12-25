@@ -264,6 +264,9 @@ runbook's new-database order, up to and including the Sociology seed:
   before the `DELETE`, and SQL keeps it for that one statement only. The part's
   transaction is rolled back, so no row changes and Sociology keeps its 236
   outcomes and seven abilities.
+- This also covers the single-file copy
+  `backend/seed_programme_curriculum_contract_2026-10-02.sql.gz`. It holds the same
+  rows as the four October parts and stops in the same way.
 - The repeated keys break the table's unique rule on `(programme_id, outcome_id)`,
   so they must also be settled in the source records. Ten of the 26 October
   repeats hold different text, from two courses that share one code.
@@ -408,7 +411,7 @@ Keep SQL application manual and verify post-apply counts.
 | `seed_career_pilot.sql` | 244 CCMAS/custom programmes, 690 schools, 420 JAMB programme names, 420 mappings, 8,116 unique university offerings, 420 national requirement rows, 3,924 university exceptions, 461 university subject options, 6,934 university option items, 2,718 brochure source variants |
 | `seed_subject_catalog.sql` | 91 canonical subjects |
 | `seed_subject_options.sql` | 673 national subject options and 17,399 national option items; replacement seed for directly matchable subject combinations |
-| `seed_subject_rule_records.sql` | 1,260 typed UTME/O-level/direct-entry rule records: 673 matchable, 152 structured source rules, 2 cross-references, 420 direct-entry records, 13 explicit source-missing records |
+| `seed_subject_rule_records.sql` | 1,260 typed UTME/O-level/direct-entry rule records: 673 matchable, 151 structured source rules, 2 cross-references, 420 direct-entry records, 14 explicit source-missing records |
 | `seed_career_v2.sql` | 160 domains, 460 subgroups, 5,038 roles, 47,111 tools, 240 certifications, 2,058 programme-domain links, 70,246 programme-role scores, 709 JAMB-domain links, 4,000 overlaps |
 | `seed_career_v2_preview_2026-08-26_parts_gz/` | Development preview transport: 20 ordered gzip parts for 160 domains, 486 subgroups, 5,050 roles, 47,471 tools, 240 certifications, 1,683 historical programme-domain links, 70,246 programme-role scores, 3,164 JAMB-domain links, and 4,000 overlaps; 11 reviewed no-direct-local-match rows remain explicit |
 | `seed_career_v2_2026-09-12_parts_gz/` | Current development/staging transport: 22 ordered gzip parts for 160 visible domains, 545 supported subgroups, 5,093 roles, 48,123 tools, 240 certifications, 1,683 historical programme-domain links before the evidence-gate cleanup, 70,246 programme-role scores, 3,163 JAMB-domain links, 4,000 overlaps, and 5,090 role work profiles |

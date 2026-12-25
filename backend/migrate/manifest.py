@@ -13,7 +13,7 @@ import re
 import tomllib
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
-from typing import Any
+from typing import Any, Callable
 
 from . import sqlio
 
@@ -449,7 +449,11 @@ def entry_files(entry: Entry, root: Path) -> list[Path]:
     )
 
 
-def entry_checksum(entry: Entry, root: Path) -> str:
+def entry_checksum(
+    entry: Entry,
+    root: Path,
+    hasher: Callable[[Path], str] = sqlio.sha256_file,
+) -> str:
     """Checksum recorded in the ledger for an entry.
 
     Single file: SHA-256 of the decompressed bytes with BOM stripped and CRLF -> LF. Group: SHA-256 of
@@ -464,10 +468,10 @@ def entry_checksum(entry: Entry, root: Path) -> str:
             raise AmbiguousSourceError(
                 f"{entry.id}: .sql and .sql.gz differ and the manifest does not pin 'authoritative'"
             )
-        return sqlio.sha256_file(files[0])
+        return hasher(files[0])
     digest = hashlib.sha256()
     for part in files:
-        digest.update(f"{part.name} {sqlio.sha256_file(part)}\n".encode())
+        digest.update(f"{part.name} {hasher(part)}\n".encode())
     return digest.hexdigest()
 
 

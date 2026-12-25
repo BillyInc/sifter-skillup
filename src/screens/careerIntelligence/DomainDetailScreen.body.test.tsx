@@ -16,7 +16,7 @@ jest.mock("expo-router", () => ({
 }));
 jest.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: { id: "u1", auth_provider: "email" } }) }));
 jest.mock("@/lib/careerData", () => ({ careerData: { getDomainV2ForStudent: jest.fn() } }));
-jest.mock("@/components/careerIntelligence/GuidanceReportButton", () => ({ GuidanceReportButton: () => null }));
+jest.mock("@/components/careerIntelligence/GuidanceReportButton", () => ({ GuidanceReportButton: () => null, useTellGuidanceButtons: () => undefined }));
 jest.mock("@/components/careerIntelligence/SaveButton", () => ({ SaveButton: () => null }));
 jest.mock("@/screens/careerIntelligence/D078MethodAwareJourney", () => {
   const { Text } = jest.requireActual("react-native");

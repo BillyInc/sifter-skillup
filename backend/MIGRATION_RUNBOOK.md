@@ -322,7 +322,8 @@ python -m migrate apply --approval-ref REF --approve \
   migration_guidance_global_2026-09-11
 ```
 
-It finishes with exit 0 and every ordered entry recorded.
+It finishes with exit 0 and every ordered entry recorded, except
+`migration_security_hardening_2026-11-21`, which the runner never runs (step 7).
 
 **6. Check.** Run the post-apply checks below, then the two matcher audits. The
 audits read plain `.sql` seeds; three of them are committed only as `.sql.gz`, so
@@ -377,6 +378,16 @@ Expected counts:
 | `d078_role_item_contracts` | 173 |
 
 The database is about 1.3 GB at the end.
+
+**7. Access rules, last and by hand.** `backend/migration_security_hardening_2026-11-21.sql`
+is prepared and not approved yet; apply it only when the owner says so. Its place is after
+every migration and seed above, because it acts on objects that already exist, and before
+people use the database. The order between it and the `service_role` grants does not matter.
+Apply it as in step 1, record it with `baseline` as in step 2, then run the read-only
+`docs/ops/rls-state-check-2026-11-27.sql`. It changes access settings only and is safe to run
+again; do so after any later file that recreates a view or changes a table's row-level
+security. On a database that already holds data its place is the same: after the last missing
+file.
 
 ### Required post-apply checks
 
@@ -1281,12 +1292,14 @@ The full local contract is
 the handoff is `docs/manual-review/D078_ROLE_TOOL_ENRICHMENT_2026_10_16.md`.
 Local generation is not live SQL application or rendered-UI verification.
 
-The generic four-part programme curriculum seed
-(`backend/seed_programme_curriculum_contract_2026-09-18_parts_gz/`) is not a
-prerequisite for the D078-only path when the dedicated Sociology contract is
-seeded. If an all-programme curriculum refresh is also explicitly in scope,
-run its four decompressed parts after the general curriculum schema and before
-programme theme guidance.
+**Do not load the course details for the other 236 programmes yet.** This covers
+`backend/seed_programme_curriculum_contract_2026-09-18_parts_gz/`,
+`backend/seed_programme_curriculum_contract_2026-10-02_parts_gz/` and the
+single-file copy `backend/seed_programme_curriculum_contract_2026-10-02.sql.gz`.
+None of them loads as committed, and the text still needs a content pass. The
+D078/Sociology path does not need them: Sociology has its own seed, listed above.
+The reasons, and where the parts go once rebuilt, are in "Load check of the other
+236 programmes" in `backend/COMPLETE_DATA_MIGRATION_2026-08-17.md`.
 
 #### 3. Transport, execution and rollback safeguards
 
@@ -1398,9 +1411,9 @@ unverified review records.
 For the reviewed Sociology programme, apply
 `backend/seed_sociology_curriculum_contract_2026-09-17.sql` after
 `seed_career_pilot.sql` and after
-`migration_sociology_curriculum_contract_2026-09-17.sql`. It loads 243 cleaned
-course outcomes and seven separate programme abilities. Do not populate the
-student screen from `skills_technical`, `skills_transferable` or `skills_count`;
+`migration_sociology_curriculum_contract_2026-09-17.sql`. It loads 236 cleaned
+course outcomes and seven separate programme abilities (243 records in total).
+Do not populate the student screen from `skills_technical`, `skills_transferable` or `skills_count`;
 those legacy arrays are retained for staff audit and compatibility only.
 
 The Sociology outcome rows include `display_group`, derived by the local
@@ -1519,9 +1532,11 @@ required by the 2026-09-12 seed.
    `migration_guidance_all_programmes_2026-09-12.sql` in that order.
 6. Apply `migration_guidance_global_2026-09-11.sql` after the programme
    migration so domain-owned foundations remain separate from programme rows.
-7. Apply the Sociology seed, then the four generic programme-curriculum parts,
-   then `seed_career_context_items_v1_parts/part-001.sql.gz` through
-   `part-035.sql.gz`, in numeric order, preserving each transaction.
+7. Apply the Sociology seed, then
+   `seed_career_context_items_v1_parts/part-001.sql.gz` through
+   `part-035.sql.gz`, in numeric order, preserving each transaction. Do not load
+   the course details for the other 236 programmes yet (see "Programme curriculum
+   contract generalisation" below).
    **Superseded for the D078 slice:** this step runs the contextual parts last,
    which aborts `seed_sociology_domain_guidance_2026-10-08.sql.gz`. For any
    deployment that includes the D078/Sociology overlay, follow the
@@ -1662,18 +1677,26 @@ turn legacy `skills_profile` arrays into student-facing curriculum. Each
 programme still needs its own source-backed contract seed before its cleaned
 curriculum can be shown.
 
-The local generic builder is:
+The local generic builder is below. Correct
+`_build_programme_curriculum_contract.py` before running it: as committed, it
+writes a file that does not load.
 
 ```powershell
 python data/career-mapping/_audit_original_ccmas_review.py --original-source-dir "C:\tmp\sifter-ccmas-original\ccmas original documents"
-python data/career-mapping/_build_programme_curriculum_contract.py --out backend\seed_programme_curriculum_contract_2026-09-18.sql
-python data/career-mapping/split_large_artifacts.py split-sql backend\seed_programme_curriculum_contract_2026-09-18.sql backend\seed_programme_curriculum_contract_2026-09-18_parts_gz --max-bytes 40000000 --gzip
+python data/career-mapping/_build_programme_curriculum_contract.py --out backend\seed_programme_curriculum_contract_YYYY-MM-DD.sql
+python data/career-mapping/split_large_artifacts.py split-sql backend\seed_programme_curriculum_contract_YYYY-MM-DD.sql backend\seed_programme_curriculum_contract_YYYY-MM-DD_parts_gz --max-bytes 40000000 --gzip
 ```
 
-After the Sociology seed, load the four compressed generic curriculum parts in
-numeric order. They contain 81,186 cleaned source-backed outcomes across 236
-non-Sociology programmes. The parts are complete SQL transactions and must be
-decompressed before execution. Keep the generated monolithic SQL out of Git;
+**Do not load the generic curriculum files yet.** The current build is
+`backend/seed_programme_curriculum_contract_2026-10-02_parts_gz/`: 75,236 outcomes
+across 236 non-Sociology programmes, in four parts. Its single-file copy,
+`backend/seed_programme_curriculum_contract_2026-10-02.sql.gz`, holds the same rows
+and must not be loaded either. The 2026-09-18 parts are superseded. See "Load check
+of the other 236 programmes" in `backend/COMPLETE_DATA_MIGRATION_2026-08-17.md` for
+what must be repaired first. Once rebuilt and checked, the parts go directly after
+the Sociology seed and before the contextual parts, decompressed, one at a time in
+numeric order. Until then `programme_curriculum_outcomes` holds only Sociology's 236
+rows. Keep the generated monolithic SQL out of Git;
 the manifest and compressed parts are the transport artifact. The original
 CCMAS review manifest records the three rows that remain review-only and the
 source reconciliation decisions for the remaining flagged rows. Those review
@@ -1708,12 +1731,16 @@ Running it: Actions > Migrations > Run workflow (on `main`).
 
 - `mode = status`: read-only ledger and plan.
 - `mode = preflight`: read-only. For every manifest entry, checks by catalog queries whether its
-  effects already exist and reports `present | absent | partial | unknown`. Uploads the
-  `migrate-preflight` artifact (names and booleans only) and prints `preflight-sha:`. Writes nothing.
+  effects already exist. Prints verdict counts and `preflight-sha:` only; it uploads no artifact and
+  writes nothing. For the per-entry verdicts (`present | absent | partial | unknown`) run
+  `python -m backend.migrate preflight --out PREFLIGHT.json` locally. `baseline` refuses such
+  a report if it was saved before file checksums were added: make a new one.
 - `mode = baseline`: writes **ledger rows only**; never runs migration SQL. Needs `baseline_ids`
   (explicit, comma separated, no `all`), `operator`, `approval_ref`, `confirm_baseline` =
   `BASELINE LEDGER ONLY` and the `preflight_sha` of the preflight you reviewed. It re-runs the
-  preflight and refuses on a hash mismatch or any id that is not `present`. In CI the refusal
+  preflight and refuses on a hash mismatch (the sha covers each entry's file checksum, so a migration
+  edited after the review is a mismatch; the checksum is of the normalised, decompressed
+  content, so a CRLF-only or UTF-8 BOM change is not) or any id that is not `present`. In CI the refusal
   prints counts only (the log is public); run the preflight locally for per-entry detail. An
   entry the parser never read (a part group such as `seed_career_pilot`, or a file over 8 MiB)
   or that has data statements cannot be baselined from the workflow, and neither can an entry
@@ -1725,9 +1752,9 @@ Running it: Actions > Migrations > Run workflow (on `main`).
   `migration_role_tools` (a rewritten CHECK), `migration_student_pipeline_live` (new view columns).
   Review the entry's SQL file by hand before naming it in `baseline_ids`; the preflight and
   baseline output repeat this reminder.
-- Order for an existing database: preflight, review, baseline the named entries, status (only the
-  three 2026-11-27 migrations should be pending, plus any entry the catalogue cannot prove: see the
-  README), **take a backup (the runner takes none)**, apply dry run, apply with `plan_sha`.
+- Order for an existing database: preflight, review, baseline the named entries, status (its
+  plan is the only guide to what is still pending; no fixed list here can replace it. An entry is also
+  pending when it was applied by hand but never recorded: see the README), **take a backup (the runner takes none)**, apply dry run, apply with `plan_sha`.
 - `mode = apply`, `confirm_apply` unticked: dry run. Read it, then copy the `plan-sha:` line.
 - `mode = apply`, `confirm_apply` ticked **and** `plan_sha` filled in: runs the pending
   `schema`/`seed` entries in order and stops at the first error. It refuses if the plan changed
@@ -1736,7 +1763,26 @@ Running it: Actions > Migrations > Run workflow (on `main`).
   `rebuild` (`migration_career_v2`) and `manual_only` entries never run: apply those by hand.
 
 Pull requests only run the static job (lint, manifest, plan, unit tests); they never reach the
-database. The six migrations prepared on 2026-11-19 and 2026-10-26/28 (display name, avatars bucket,
-My World collections, grade sets, learning-interest analytics and current selections) are in the
-manifest's `[[unordered]]` list: the runner will not apply them until the owner places them in the
-ordered chain.
+database.
+
+**What the runner would apply.** The manifest has 66 ordered entries:
+
+- **Manual only, never run (2):** `migration_career_v2` (rebuild) and
+  `migration_security_hardening_2026-11-21` (access rules, last).
+- **Run only when named in `approve_ids` with an `approval_ref` (7):** `seed_subject_rule_records`,
+  `seed_subject_options`, `migration_programme_domain_review_corrections_2026-09-18`,
+  `migration_guidance_ownership_and_sociology_resources_2026-09-11`,
+  `migration_sociology_domain_tool_path_2026-09-18`, `seed_sociology_curriculum_contract_2026-09-17`
+  and `migration_guidance_global_2026-09-11`. The run stops at the first one not approved.
+- **Run without a per-entry approval (57):** every other ordered entry that the ledger does not
+  record, in order, once its prerequisites are recorded.
+
+The 57 include the student features and later migrations in section D of the manifest: display name,
+token version, avatars bucket, My World collections, grade sets, learning-interest analytics, current
+selections, JS user types, learning-interest JS exclusion, school class subjects, hard-delete
+backoff, the two hard-delete foreign-key files and the DM write rule. Each entry's prerequisites are
+in the manifest. Files in `[[unordered]]` are never run.
+
+A dry run stops at the first entry that needs approval, so later entries are not listed, and the
+`plan-sha` stays the same when `approve_ids` changes. Before confirming an apply, do a dry run with
+exactly the same `approve_ids` and read all of it. If an entry it lists must wait, do not confirm.

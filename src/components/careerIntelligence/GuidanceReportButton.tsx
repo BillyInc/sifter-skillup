@@ -11,6 +11,7 @@ import type { SavedEntityType } from "../../types/career";
 import { useAuth } from "@/hooks/useAuth";
 import { FINISH_ERROR_SESSION_CHANGED, SessionChangedError } from "@/lib/onboardingDraft";
 import { changeGuidancePath, type GuidancePath } from "../../lib/guidanceSave";
+import { planState } from "../../lib/planTurns";
 
 type BranchKind = "programmes" | "domains" | "subgroups" | "roles" | "learningFocus";
 type GuidanceListItem = {
@@ -106,7 +107,7 @@ function selectionId(entry: GuidanceListItem, kind: BranchKind): string {
 // the narrowing properly.
 
 const pathCache = new Map<string, GuidancePathRecord>();
-const pathReads = new Map<string, Promise<GuidancePathRecord>>();
+const pathReads = new Map<string, Promise<GuidancePathRecord | null>>();
 /** `unsaved`: the learner has to do something about it, so the notice stays. */
 type SelectionWriteResult = { selected: boolean; notice?: string; unsaved?: boolean };
 const pathWrites = new Map<string, Promise<SelectionWriteResult>>();
@@ -122,27 +123,45 @@ export function invalidateGuidancePathCache() {
 // account's, here or in another tab. careerData knows which one to build on.
 onQueueFlushed(invalidateGuidancePathCache);
 
+/** What the trays last knew of each plan, for when a button cannot read it itself. Not cleared with the copies above. */
+const trayPaths = new Map<string, GuidancePathRecord>();
+const buttonsOnScreen = new Set<() => void>();
+
+/** A tray knows what the plan holds: the buttons beside it say the same. */
+export function useTellGuidanceButtons(path: GuidancePath | undefined, ownerId: string | undefined, targetStudentId?: string) {
+  React.useEffect(() => {
+    if (!path || !ownerId) return;
+    const key = pathCacheKey(targetStudentId, ownerId);
+    trayPaths.set(key, path);
+    pathCache.set(key, path);
+    buttonsOnScreen.forEach((look) => look());
+  }, [ownerId, path, targetStudentId]);
+}
+
 function pathCacheKey(targetStudentId: string | undefined, ownerId: string): string {
   return targetStudentId ? `admin:${ownerId}:${targetStudentId}` : `student:${ownerId}`;
 }
 
-function readGuidancePath(targetStudentId: string | undefined, ownerId: string): Promise<GuidancePathRecord> {
+/** Null when the answer may be out of date: whoever still wants it asks again. */
+function readGuidancePath(targetStudentId: string | undefined, ownerId: string): Promise<GuidancePathRecord | null> {
   const key = pathCacheKey(targetStudentId, ownerId);
   const cached = pathCache.get(key);
   if (cached) return Promise.resolve(cached);
   const pending = pathReads.get(key);
   if (pending) return pending;
-  const request: Promise<GuidancePathRecord> = (targetStudentId
+  const owner = targetStudentId ?? ownerId;
+  const { moment } = planState(owner);
+  const request: Promise<GuidancePathRecord | null> = (targetStudentId
     ? provisioningData.getGuidancePath(targetStudentId).then((value) => value?.path ?? {})
     : careerData.getGuidancePath().then((value) => value.status === "real" ? value.data?.path ?? {} : null)
   ).catch(() => null).then((value) => {
-    // Not if the caches were cleared meanwhile: this answer may be out of date.
-    if (pathReads.get(key) === request) {
-      // A failed read is not an empty path, so it is not remembered as one.
-      if (value) pathCache.set(key, value);
-      pathReads.delete(key);
-    }
-    return value ?? {};
+    const isLatest = pathReads.get(key) === request;
+    if (isLatest) pathReads.delete(key);
+    // Saved, or the caches cleared, since this read began: what it says may be out of date.
+    if (!isLatest || planState(owner).moment !== moment) return null;
+    // A failed read is not an empty path, so it is not remembered as one.
+    if (value) pathCache.set(key, value);
+    return value ?? trayPaths.get(key) ?? {};
   });
   pathReads.set(key, request);
   return request;
@@ -305,11 +324,16 @@ export function GuidanceReportButton({
 
   React.useEffect(() => {
     let active = true;
-    readGuidancePath(targetStudentId, ownerId).then((path) => {
-      if (active) setSelected(isSelected(path, selection));
+    const look = (): void => void readGuidancePath(targetStudentId, ownerId).then((path) => {
+      // Only a button that is still there asks again: the next account's plan is not read for this one.
+      if (active && path) setSelected(isSelected(path, selection));
+      else if (active) look();
     });
+    look();
+    buttonsOnScreen.add(look);
     return () => {
       active = false;
+      buttonsOnScreen.delete(look);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `selection` is a new object on every render
   }, [ownerId, selection.kind, selection.id, selection.routeKey, targetStudentId]);

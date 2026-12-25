@@ -12,6 +12,7 @@
  */
 import { startingPointBody } from "./professionalStack";
 import { withPlainProgrammeNames } from "./programmeName";
+import { isUnreachable } from "./networkFailure";
 import { HELD_ON_DEVICE, REMOVED_ON_DEVICE, SAVED_ON_DEVICE } from "./heldOnDevice";
 import {
   type DataState,
@@ -310,7 +311,8 @@ async function readGuidancePathNow(headers?: Record<string, string>): Promise<Da
   } catch (cause) {
     if (cause instanceof ApiError) return rejectedWrite<GuidanceReportPath | null>(cause, PATH_READ_FAILED_NOTICE)!;
     const known = await lastKnownGuidance() as DataState<GuidanceReportPath | null> | null;
-    return known ? { ...known, meta: { ...known.meta, verification: "pending" } } : error(PATH_READ_FAILED_NOTICE);
+    if (known) return { ...known, meta: { ...known.meta, verification: "pending" } };
+    return { ...error(PATH_READ_FAILED_NOTICE), meta: { notice: PATH_READ_FAILED_NOTICE, noConnection: isUnreachable(cause) } };
   }
 }
 

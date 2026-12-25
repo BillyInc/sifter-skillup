@@ -461,11 +461,14 @@ student-facing relationship, and it must not be used to infer a requirement.
 
 After the canonical career seed has created the programme and domain registry,
 apply the programme/domain evidence migration, its correction migration, and
-the generated evidence seed. Load the Sociology and generic programme
-curriculum seeds before the contextual parts. Generic curriculum parts must be
-decompressed and executed in numeric order; Supabase cannot execute gzip bytes
-directly. Do not rebuild student curriculum from legacy skills arrays or role
-aggregates.
+the generated evidence seed. Load the Sociology curriculum seed before the
+contextual parts. Do not load the course details for the other 236 programmes
+yet: `seed_programme_curriculum_contract_2026-09-18_parts_gz/`,
+`seed_programme_curriculum_contract_2026-10-02_parts_gz/` and the single file
+`seed_programme_curriculum_contract_2026-10-02.sql.gz`, all in `backend/`. None of
+them loads as committed; see "Load check of the other 236 programmes" in
+`backend/COMPLETE_DATA_MIGRATION_2026-08-17.md`. Do not rebuild student
+curriculum from legacy skills arrays or role aggregates.
 
 `backend/migration_career_v2.sql` is not part of this additive path. It is a
 staging/empty-taxonomy rebuild and must never be run against a populated
@@ -1240,7 +1243,7 @@ Current generated coverage is 91 catalog subjects, 420 JAMB programme names,
 8,116 unique university offerings, 673 national matcher options, 17,399 option
 items, and 1,260 typed requirement records. The typed records preserve
 conditions, cross-references, direct-entry requirements, source variants, and
-13 explicitly source-missing layers. Only directly matchable records become
+14 explicitly source-missing layers. Only directly matchable records become
 subject-picker options; missing source text must never be guessed.
 
 Subject wording policy is explicit. “Any other subject” is an open slot over

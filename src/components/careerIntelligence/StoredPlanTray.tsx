@@ -9,6 +9,7 @@ import { StyleSheet, useWindowDimensions, View } from "react-native";
 import { useLocalSearchParams } from "expo-router";
 import { GuidedLearningTray, type GuidedLearningTrayMode } from "@/components/careerIntelligence/GuidedLearningTray";
 import { PROGRAMME_PLAN, STORED_PLAN, usePersistentLearningPlanDock } from "@/components/careerIntelligence/PersistentLearningPlanDock";
+import { useTellGuidanceButtons } from "@/components/careerIntelligence/GuidanceReportButton";
 import { useDetailViewportOverlay } from "@/components/careerIntelligence/DetailScrollContext";
 import { useAuth } from "@/hooks/useAuth";
 import { careerData } from "@/lib/careerData";
@@ -62,6 +63,7 @@ function StoredPlan({ owner, studentId }: { owner: string; studentId?: string })
   const setOverlay = useDetailViewportOverlay()?.setOverlay;
   const { width } = useWindowDimensions();
   const { known, shown } = useProgrammePlan({ owner, mine: !studentId, ready: true, has: () => true, read: () => readPlan(studentId) });
+  useTellGuidanceButtons(known, useAuth().user?.id, studentId);
   const { holds } = usePlanLines(known);
   // Closed until the plan holds something else, as in the dock.
   const [closedOn, setClosedOn] = useState<string | null>(null);

@@ -1,5 +1,5 @@
 /** What the record says a programme, or one university, asks for. Reads the payload only: a missing rule is said to be missing. */
-import type { JambProgrammeSchool } from "./careerData";
+import type { JambProgrammeRequirements, JambProgrammeSchool, RequirementSourceEvidence } from "./careerData";
 import { sanitizeRequirementText, type RequirementField } from "./sanitizeRequirementText";
 
 export function displayRequirement(field: RequirementField, value?: string | null): string {
@@ -11,6 +11,23 @@ export function displayRequirement(field: RequirementField, value?: string | nul
   if (field === "utme_subjects") return "No verified subject requirement for the Unified Tertiary Matriculation Examination (UTME) is recorded for this programme yet.";
   if (field === "olevel_requirement") return "No verified O-Level requirement is recorded for this programme yet.";
   return "No verified Direct Entry requirement is recorded for this programme yet.";
+}
+
+/**
+ * The brochure rows that can be shown as the source of the general subjects.
+ *
+ * Without a general text, the rows are only the places where the brochure search
+ * found the programme's name. They disagree, some are rules of other programmes
+ * ("Building" as an option of Technical Education), and nothing in them says
+ * which is which. So they are left out, and the page says that no general
+ * requirement is recorded. A university's own rules are not among these rows.
+ */
+export function generalSourceRows(requirements?: JambProgrammeRequirements | null): RequirementSourceEvidence[] {
+  // As on the page: text that is not shown, garbled text too, is not recorded.
+  const recorded = (text?: string | null) => sanitizeRequirementText(text ?? null).displayable;
+  return (requirements?.sourceEvidence ?? []).filter((row) => row.layer !== "direct_entry"
+    && (row as { parseStatus?: string }).parseStatus !== "needs_review"
+    && recorded(row.layer === "utme" ? requirements?.utmeSubjects : requirements?.olevelRequirement));
 }
 
 /** The university's own rule, or null when none is recorded. */

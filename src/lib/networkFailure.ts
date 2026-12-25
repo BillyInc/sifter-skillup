@@ -13,3 +13,6 @@ export function isNetworkFailure(e: unknown): boolean {
 
 /** What to say instead of the browser's own words ("Failed to fetch"). */
 export const CANNOT_REACH = "We could not reach LevelUp. Check your internet connection and try again.";
+
+/** The server could not be reached at all: `request` says so in these words, and not when an answer was only slow. */
+export const isUnreachable = (e: unknown): boolean => (e as Error)?.message === CANNOT_REACH;

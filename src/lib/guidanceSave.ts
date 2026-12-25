@@ -249,7 +249,7 @@ export type GuidanceChange =
   | { status: "saved"; path: GuidancePath; cleared: string | null; notice?: undefined }
   | { status: "pending"; path: GuidancePath; cleared: string | null; notice?: string }
   /** Nothing was written. `error` is what the server answered, if it did. */
-  | { status: "failed"; notice: string; error?: unknown; /** The server said no, so this save cannot have arrived. */ refused?: boolean }
+  | { status: "failed"; notice: string; error?: unknown; /** The server said no, so this save cannot have arrived. */ refused?: boolean; /** The server could not be reached, and this device has no copy of the plan. */ noConnection?: boolean }
   /** The edit asked for nothing to be written. */
   | { status: "cancelled" };
 
@@ -299,7 +299,7 @@ async function headersOf(userId: string | null | undefined): Promise<Record<stri
   return headers;
 }
 
-async function readStored(studentId: string | undefined, userId: string | null | undefined): Promise<Stored | { notice: string; error?: unknown; refused?: boolean }> {
+async function readStored(studentId: string | undefined, userId: string | null | undefined): Promise<Stored | { notice: string; error?: unknown; refused?: boolean; noConnection?: boolean }> {
   // Before the read too: a stale tab must not show or store another account's path.
   const headers = await headersOf(userId);
   if (studentId) {
@@ -312,7 +312,7 @@ async function readStored(studentId: string | undefined, userId: string | null |
   }
   const answer = await careerData.getGuidancePath({ fresh: true, ...(headers ? { headers } : {}) })
     .catch(() => null);
-  if (answer?.status !== "real") return { notice: answer?.meta?.notice ?? READ_FAILED, ...(answer?.status === "locked" ? { refused: true } : {}) };
+  if (answer?.status !== "real") return { notice: answer?.meta?.notice ?? READ_FAILED, ...(answer?.status === "locked" ? { refused: true } : {}), ...(answer?.meta?.noConnection ? { noConnection: true } : {}) };
   return { path: answer.data?.path ?? {}, updatedAt: answer.data?.updatedAt, onDevice: answer.meta?.verification === "pending" };
 }
 

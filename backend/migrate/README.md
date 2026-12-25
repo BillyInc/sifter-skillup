@@ -400,6 +400,12 @@ from the database or a secret.
 for seeds, the manifest's floor with `meets_floor`/`nonempty` booleans. It holds no row data, no
 exact row counts, no connection details and no timestamp, so two preflights of an unchanged
 database on the same commit hash identically. `preflight-sha` is the SHA-256 of that file.
+Each entry also carries `checksum`: the ledger checksum of its file(s) (the value `baseline` and
+`baseline-record` write), so `preflight-sha` is bound to the file contents: editing a migration after
+the review (even a comment) changes the sha. The checksum covers the normalised, decompressed
+content, so a CRLF-only or UTF-8 BOM change (or recompressing the same SQL) leaves it unchanged. `baseline-record` also recomputes each checksum just
+before the ledger write and refuses on any difference from the reviewed report; offline `baseline`
+refuses when a structured preflight's `checksum` differs from the file now.
 
 **Entries the catalogue can never prove** (no strong effect; as of this change): `migration_subject_catalog`,
 `migration_school_faculty_filter_2026-09-09`, `migration_programme_domain_review_corrections_2026-09-18`,
@@ -409,8 +415,8 @@ database on the same commit hash identically. `preflight-sha` is the SHA-256 of 
 `migration_d078_role_route_visibility_2026-10-15`, `migration_avatars_bucket_2026-11-19`, and the
 three 2026-11-27 migrations (`migration_hard_delete_fk`, `migration_hard_delete_fk_validate`,
 `migration_dm_messages_service_write_only`). They are always `unknown`, the workflow refuses to
-baseline them, and `status` keeps them pending. For the three 2026-11-27 migrations that is
-correct (they are new). For the others the owner decides: if the file is idempotent, a reviewed
+baseline them, and `status` keeps them pending until they are recorded. This says nothing about
+whether a database already has them. The owner decides for each: if the file is idempotent, a reviewed
 dry-run `apply` re-runs it safely; otherwise verify by hand and use the offline `baseline` +
 `import-baseline` commands (below), which are a deliberate human declaration, not workflow evidence.
 Sparse checkouts, a changed manifest or a new migration change this list: `preflight` output is
@@ -454,11 +460,10 @@ the source of truth.
    (N5) All database jobs share the `migrations-db` concurrency group: GitHub runs one and keeps
    one *pending* run, so queuing a third cancels the older pending one. Dispatch the next database
    job only after the previous one has been approved or has finished.
-4. **Status.** `mode = status`. Baselined entries show as applied (baseline). Expect the three
-   2026-11-27 migrations (`migration_hard_delete_fk_2026-11-27`,
-   `migration_hard_delete_fk_validate_2026-11-27`, `migration_dm_messages_service_write_only_2026-11-27`)
-   to be pending; any other pending entry is one the preflight did not prove (see the list above) and
-   needs a decision before an apply.
+4. **Status.** `mode = status`. Baselined entries show as applied (baseline). Rely on this
+   output for what is still pending; no fixed list here can replace it. A pending entry is either not
+   applied yet or not recorded, for example because the preflight cannot prove it (see the list above).
+   Decide which for each one before an apply.
 5. **Back up.** Take your own backup (dashboard backup or `pg_dump`). The runner and this workflow take none.
 6. **Dry run.** `mode = apply`, `confirm_apply` unticked. Read the output and copy `plan-sha:`.
 7. **Apply.** `mode = apply`, `confirm_apply` ticked, `plan_sha` filled in (and `approve_ids` with
@@ -471,7 +476,9 @@ a free-form preflight file is still accepted (it has no verdicts to check) and o
 
 ## Student features and analytics (section D of the manifest)
 
-The six migrations prepared in October and November 2026 are ordered at the end of the manifest.
+The six migrations prepared in October and November 2026 are ordered entries in section D of the
+manifest, together with later ones. The runner applies them without a per-entry approval once their
+prerequisites are recorded.
 Each edge below is proven by the SQL (file:line evidence is in `manifest.toml`):
 
 1. `migration_display_name_2026-11-19`: needs `users` (base `supabase-schema.sql`, not a migration).
@@ -494,6 +501,9 @@ Decision recorded 2026-11-20: `migration_programme_curriculum_contract_general_2
 Sociology migration's CHECK only allowed three Sociology labels, while the generic default is
 `programme_core` (the generic curriculum seed writes 61,196 such rows, which that CHECK would reject).
 The manifest entry carries the reason as a lint waiver.
+
+The generic curriculum seed must not be loaded yet (`backend/COMPLETE_DATA_MIGRATION_2026-08-17.md`, "Load check of the
+other 236 programmes"). Its files are `[[unordered]]`, so the runner never runs them.
 
 ## Reviewing a run (plan-sha)
 
