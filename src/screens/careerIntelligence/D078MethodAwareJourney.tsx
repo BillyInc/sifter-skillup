@@ -34,8 +34,8 @@ import { D078RelationshipPanel } from "@/components/careerIntelligence/D078Relat
 import { isStudentResource, resourcesForItem } from "@/components/careerIntelligence/resourceLinks";
 import { completeSentences, studentFacingCopy, withoutReviewerNotes } from "@/lib/studentExplanation";
 import { d078RouteStacksFromSnapshot, d078SelectionFromSnapshot, supportedD078Selection } from "@/lib/d078Snapshot";
-import { d078ProgrammeIdFromSnapshot } from "@/lib/d078SnapshotShape";
-import { d078RouteTitle, forReader, SociologyReaderProvider, useIsSociologyReader } from "@/lib/sociologyReader";
+import { D078_CHOICE_KEYS, d078ProgrammeIdFromSnapshot, type D078Part } from "@/lib/d078SnapshotShape";
+import { d078RouteTitle, forReader, SociologyReaderProvider, titleOfSaved, useIsSociologyReader, type D078RouteTitle } from "@/lib/sociologyReader";
 import { useSociologyReader } from "@/hooks/useSociologyReader";
 import {
   createD078SeparateRoute,
@@ -1113,9 +1113,9 @@ function d078TrayContext(selection: D078Selection, projection: D078Projection, p
   };
 }
 
-export function d078ShareMessage(route: D078TrayContext, programmeName?: string, sociology = false): string {
+export function d078ShareMessage(route: D078TrayContext, programmeName?: string, title: D078RouteTitle = "social_sciences"): string {
   return [
-    `My ${learningRouteName(sociology)} learning route${programmeName ? ` from ${programmeName}` : ""}`,
+    `My ${learningRouteName(title)} learning route${programmeName ? ` from ${programmeName}` : ""}`,
     route.institutionContextLabel,
     "Field: Social Sciences",
     `Foundations carried forward: ${route.foundations.length ? route.foundations.join("; ") : "not loaded"}`,
@@ -1134,12 +1134,12 @@ function inTurn<T>(save: () => Promise<T>): Promise<T> {
   return turn;
 }
 
-/** What the learner's own route is called: by their programme only when that is Sociology. */
-const learningRouteName = (sociology: boolean) => sociology ? "Sociology" : "Social Sciences";
+/** What a plan is called in the text that is shared and beside its report: by the plan's own title, whoever reads it. */
+const learningRouteName = (title: D078RouteTitle) => title === "sociology" ? "Sociology" : "Social Sciences";
 
 function D078JourneyTray({ sociologyReader, changes, onSaved, made, selection, setSelection, projection, context, programmeName, onRemoveChoice, routeStackState, setRouteStackState, onActivateRoute }: {
-  /** Whether the reader's own programme is Sociology, as known when a handler runs. */
-  sociologyReader: React.MutableRefObject<boolean>;
+  /** Whether the reader's own programme is Sociology, as known when a handler runs. Undefined: not known yet. */
+  sociologyReader: React.MutableRefObject<boolean | undefined>;
   changes: React.MutableRefObject<RouteChanges>;
   /** Everything on the page is on the account. */
   onSaved: (routes: D078RouteStackState) => void;
@@ -1174,9 +1174,31 @@ function D078JourneyTray({ sociologyReader, changes, onSaved, made, selection, s
   // An admin whose seat may not change this student's guidance. Printing saves first, so it is not offered.
   const [mayNotSave, setMayNotSave] = useState(false);
   const triedRef = useRef<{ changes?: RouteChanges; made?: number }>({});
-  /** Call after every save, whatever its outcome. What an earlier save stored is still stored when a later one fails. */
-  const recordSave = (saved: boolean) => {
+  // A page opened by its address knows which route it shows, but not what that route is called.
+  useEffect(() => {
     const page = changes.current;
+    const routeId = page.ids.at(-1);
+    if (page.title || !routeId) return;
+    void loadGuidancePath(context).then((path) => {
+      const route = savedRoute(path, routeId);
+      if (route && !page.title) page.title = titleOfSaved(route);
+    }).catch(() => undefined);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once for each route that is opened
+  }, [changes.current]);
+  /** The title of the plan on the page: the stored one, or the one its next save will have. */
+  const planTitle = (): D078RouteTitle => {
+    const page = changes.current;
+    const reader = sociologyReader.current;
+    if (page.title && (page.saved >= page.made || reader === undefined)) return page.title;
+    return d078RouteTitle(reader === true, programmeName);
+  };
+  /** Call after every save, whatever its outcome. What an earlier save stored is still stored when a later one fails. */
+  const recordSave = (result: D078SaveResult | undefined) => {
+    const saved = isSaved(result);
+    const page = changes.current;
+    // A newer route from another page is what a report prints, not what is shown here.
+    if (saved && !result.newer) page.title = result.title;
+    else if (result === "pending") page.title = undefined;
     if (saved) page.saved = Math.max(page.saved, made);
     if (made !== page.made) return;
     if (saved) {
@@ -1252,11 +1274,11 @@ function D078JourneyTray({ sociologyReader, changes, onSaved, made, selection, s
           setNotice(d078UnsavedNotice(result));
           if (result === "pending") waitForConnection(HELD_ON_DEVICE, null);
         }
-        recordSave(isSaved(result));
+        recordSave(result);
       } catch (error) {
         if (seatRefused(error, context)) setMayNotSave(true);
         if (made === page.made) setNotice(d078SaveFailureNotice(error, context, "Not saved yet. Press Save to try again."));
-        recordSave(false);
+        recordSave(undefined);
       }
     }));
   });
@@ -1284,16 +1306,20 @@ function D078JourneyTray({ sociologyReader, changes, onSaved, made, selection, s
   }, [phone, planCount]);
   const saveNow = (options: { kept?: boolean; replacing?: unknown } = {}): Promise<D078SaveResult> => inTurn(async () => {
     const page = changes.current;
-    if (!options.kept && page.saved >= made) return routeToPrint(routeStackState, context, userId, page.ids);
+    if (!options.kept && page.saved >= made) return printed(await routeToPrint(routeStackState, context, programmeName, userId, page.ids, sociologyReader.current));
     let saved: D078SaveResult | undefined;
     try {
       saved = await saveD078Selection(selection, context, programmeName, routeStackState, userId, { ...options, routeIds: page.ids, sociologyReader: sociologyReader.current });
       if (isSaved(saved) && saved.cleared) setCleared(saved.cleared);
       return saved;
     } finally {
-      recordSave(isSaved(saved));
+      recordSave(saved);
     }
   });
+  const printed = (route: D078SaveResult) => {
+    if (isSaved(route) && !route.newer) changes.current.title = route.title;
+    return route;
+  };
   const onSave = async (replacingId?: unknown) => {
     if (saving) return;
     setSaving(true);
@@ -1330,11 +1356,11 @@ function D078JourneyTray({ sociologyReader, changes, onSaved, made, selection, s
       // report prints when no version is named. An older route that was only
       // opened is not, so it is named.
       const opened = await openStudentDocument(saved.notCurrent ? `${report}?snapshot_id=${encodeURIComponent(saved.snapshotId)}` : report, {
-        download: sociologyReader.current ? "sifter-sociology-learning-route.docx" : "sifter-social-sciences-learning-route.docx",
+        download: `sifter-${learningRouteName(saved.title).toLowerCase().replace(" ", "-")}-learning-route.docx`,
         onRefused: (reason) => { refusal = reason; },
       });
       setNotice(opened
-        ? `${student ? "The student's" : "Your"} ${learningRouteName(sociologyReader.current)} learning-route report was downloaded.${saved.newer ? " It has the newest saved route, which was changed on another page or device." : ""}`
+        ? `${student ? "The student's" : "Your"} ${learningRouteName(saved.title)} learning-route report was downloaded.${saved.newer ? " It has the newest saved route, which was changed on another page or device." : ""}`
         : refusal
           ? `The route was saved, but it cannot be printed yet. ${refusal}`
           : `${student ? "The student's" : "Your"} route was saved, but its report is unavailable right now. Try again when online.`);
@@ -1346,7 +1372,7 @@ function D078JourneyTray({ sociologyReader, changes, onSaved, made, selection, s
     }
   };
   const onShare = () => {
-    const message = routeContexts.map((route, index) => `${routeContexts.length > 1 ? `Route ${index + 1}\n` : ""}${d078ShareMessage(route, programmeName, sociologyReader.current)}`).join("\n\n");
+    const message = routeContexts.map((route, index) => `${routeContexts.length > 1 ? `Route ${index + 1}\n` : ""}${d078ShareMessage(route, programmeName, planTitle())}`).join("\n\n");
     void shareTextSummary("My LevelUp learning route", message).then((shared) => setNotice(shared ? "Your route summary is ready to share." : "Sharing is unavailable right now. Save the route and try again."));
   };
   const trayWidth = Math.max(200, Math.min(displayMode === "compact" ? 340 : 520, width - 32));
@@ -1418,8 +1444,9 @@ function d078SaveFailureNotice(error: unknown, context: GuidanceRouteContext, fa
 /**
  * Only for printing a page where nothing was changed. `notCurrent`: the older
  * route that was opened. `newer`: another page or device has gone on from it.
+ * `title`: what this route is called where it is stored.
  */
-type D078SavedRoute = { snapshotId: string; cleared?: string | null; notCurrent?: boolean; newer?: boolean };
+type D078SavedRoute = { snapshotId: string; title: D078RouteTitle; cleared?: string | null; notCurrent?: boolean; newer?: boolean };
 
 /** `replaces`: nothing was saved, because one more version would push this one out. Ask first. */
 export type D078SaveResult = D078SavedRoute | "pending" | { notice: string } | { replaces: Record<string, unknown> };
@@ -1435,7 +1462,7 @@ export interface D078SaveOptions {
   replacing?: unknown;
   /** The page's route ids (see RouteChanges). This save adds its own. */
   routeIds?: string[];
-  /** The reader's own programme is Sociology, so the route may be titled by it. */
+  /** The reader's own programme is Sociology, so the route may be titled by it. Undefined: not known yet. */
   sociologyReader?: boolean;
 }
 
@@ -1458,6 +1485,7 @@ export async function saveD078Selection(selection: D078Selection, context: Guida
   const activeSelection = routeEntries.find((stack) => stack.id === activeStackId)?.selection ?? selection;
   let replaces: Record<string, unknown> | null = null;
   let alreadyStored: string | undefined;
+  let title: D078RouteTitle = "social_sciences";
   let toSend = false;
   const result = await changeGuidancePath({
     userId,
@@ -1472,8 +1500,11 @@ export async function saveD078Selection(selection: D078Selection, context: Guida
       ), kept);
       // Compared as it is stored, not as it reopens: a page can open a route without a choice it no longer offers.
       const current = stored.learningPlanSnapshot;
-      alreadyStored = !kept && !onDevice && currentPath === stored && ROUTE_KEYS.every((key) => comparable(current?.[key]) === comparable(nextSnapshot[key]))
+      // A plan from before titles were kept has none, and is not saved again only for that.
+      const sameTitle = !current?.d078RouteTitle || current.d078RouteTitle === nextSnapshot.d078RouteTitle;
+      alreadyStored = !kept && !onDevice && currentPath === stored && sameTitle && D078_CHOICE_KEYS.every((key) => comparable(current?.[key]) === comparable(nextSnapshot[key]))
         ? snapshotIdOf(current ?? null) : undefined;
+      title = titleOfSaved(alreadyStored ? current : nextSnapshot);
       if (alreadyStored) return null;
       toSend = true;
       return {
@@ -1490,11 +1521,11 @@ export async function saveD078Selection(selection: D078Selection, context: Guida
     // Never sent, so nothing can continue it, and it is not the page's newest save.
     if (!toSend) routeIds.splice(routeIds.indexOf(snapshotId), 1);
   });
-  if (result.status === "saved") return { snapshotId, cleared: result.cleared };
+  if (result.status === "saved") return { snapshotId, title, cleared: result.cleared };
   if (result.status === "pending") return "pending";
   if (alreadyStored) {
     routeIds.push(alreadyStored); // the next change goes on from it
-    return { snapshotId: alreadyStored };
+    return { snapshotId: alreadyStored, title };
   }
   if (result.status === "cancelled") return replaces ? { replaces } : { notice: "Not saved. Try again." };
   return unsavedReason(result);
@@ -1505,15 +1536,14 @@ function unsavedReason(result: { notice: string; error?: unknown }): { notice: s
   return { notice: result.notice };
 }
 
-/** The part of a snapshot that is the Social Sciences route. */
-const ROUTE_KEYS = ["d078SelectionsByRoute", "d078RouteStackIds", "d078ActiveStackId", "d078RouteKey"] as const;
-
 /**
- * What a page where nothing was changed prints. It reads the account and never
- * writes: the current route when it is the one on the page, else the route that
- * was opened, else the newest one, which another page or device has saved since.
+ * What a page where nothing was changed prints: the current route when it is the
+ * one on the page, else the route that was opened, else the newest one, which
+ * another page or device has saved since. It reads the account and writes no
+ * choice. Only the title of the route on the page is set right, when that was
+ * saved before the reader was known to study Sociology.
  */
-async function routeToPrint(shown: D078RouteStackState, context: GuidanceRouteContext, userId: string | null | undefined, routeIds: string[]): Promise<D078SaveResult> {
+async function routeToPrint(shown: D078RouteStackState, context: GuidanceRouteContext, programmeName: string | undefined, userId: string | null | undefined, routeIds: string[], sociologyReader?: boolean): Promise<D078SaveResult> {
   let found: D078SaveResult = { notice: PRINT_UNSAVED };
   const onPage = comparable({ ...shown, stacks: shown.stacks.map((stack) => ({ ...stack, selection: supportedD078Selection(stack.selection) })) });
   const read = await changeGuidancePath({
@@ -1530,15 +1560,26 @@ async function routeToPrint(shown: D078RouteStackState, context: GuidanceRouteCo
       // Opened without a programme in the address: the route itself says which.
       const isOwn = comparable(d078RouteStacksFromSnapshot(own, context.programmeId ?? d078ProgrammeIdFromSnapshot(own))) === onPage;
       if (onDevice) found = await waitingGuidancePath() ? "pending" : { notice: PRINT_ONLINE };
-      else if (ownId && isOwn && !isCurrent) found = { snapshotId: ownId, notCurrent: ownId !== currentId };
+      else if (ownId && isOwn && !isCurrent) found = { snapshotId: ownId, title: titleOfSaved(own), notCurrent: ownId !== currentId };
       else if (currentId && currentStacks) {
-        found = { snapshotId: currentId, newer: !isCurrent && ownId !== currentId };
+        found = { snapshotId: currentId, title: titleOfSaved(current), newer: !isCurrent && ownId !== currentId };
         if (isCurrent && ownId !== currentId) routeIds.push(currentId); // the next change goes on from it
+        const title = d078RouteTitle(sociologyReader === true, stored.programme?.name ?? programmeName);
+        // A version in My World keeps the title it was saved with.
+        const isVersion = stored.learningPlanSnapshots?.some((version) => version.snapshotId === currentId);
+        if (isCurrent && !isVersion && title === "sociology" && found.title !== title) return { path: { ...stored, learningPlanSnapshot: { ...current, d078RouteTitle: title } } };
       }
       return null;
     },
   });
-  return read.status === "failed" ? unsavedReason(read) : found;
+  const retitled = read.status === "saved" ? read.path.learningPlanSnapshot : null;
+  const retitledId = snapshotIdOf(retitled ?? null);
+  if (retitledId) {
+    routeIds.push(retitledId);
+    return { snapshotId: retitledId, title: titleOfSaved(retitled) };
+  }
+  // Without its new title the route is still there to print.
+  return read.status === "failed" && !isSaved(found) ? unsavedReason(read) : found;
 }
 
 /** The stored path, for the programme this route is in. Choices made for another programme are left out of it. */
@@ -1583,7 +1624,7 @@ export function buildD078SnapshotForSave(
   routeStackState: D078RouteStackState | undefined,
   snapshotId: string,
   now: string,
-  sociologyReader = false,
+  sociologyReader?: boolean,
 ) {
   const oldSnapshot = currentPath.learningPlanSnapshot && typeof currentPath.learningPlanSnapshot === "object"
     ? currentPath.learningPlanSnapshot as Record<string, unknown>
@@ -1603,18 +1644,22 @@ export function buildD078SnapshotForSave(
     stack.id === "d078-route-1" ? routeKey : `${routeKey}::${stack.id}`,
     stack.selection,
   ]));
-  const nextSnapshot = {
-    ...oldSnapshot,
-    snapshotId,
-    stacks: Array.isArray(oldSnapshot.stacks) ? oldSnapshot.stacks : [],
-    routeWarnings: Array.isArray(oldSnapshot.routeWarnings) ? oldSnapshot.routeWarnings : [],
+  const d078Part = {
     d078SelectionsByRoute: { ...retainedSelections, ...keyedSelections },
     d078RouteStackIds: routeEntries.map((stack) => stack.id),
     d078ActiveStackId: activeStackId,
     // Which programme these routes belong to, even when no programme was picked.
     d078RouteKey: routeKey,
     // Said on every save. My World and the report keep the old title of a version without it.
-    d078RouteTitle: d078RouteTitle(sociologyReader, currentPath.programme?.name ?? programmeName),
+    // While the reader is not known, the plan keeps the title it has.
+    d078RouteTitle: d078RouteTitle(sociologyReader ?? oldSnapshot.d078RouteTitle === "sociology", currentPath.programme?.name ?? programmeName),
+  } satisfies D078Part;
+  const nextSnapshot = {
+    ...oldSnapshot,
+    ...d078Part,
+    snapshotId,
+    stacks: Array.isArray(oldSnapshot.stacks) ? oldSnapshot.stacks : [],
+    routeWarnings: Array.isArray(oldSnapshot.routeWarnings) ? oldSnapshot.routeWarnings : [],
     dataVersion: "guided-experience-d078-v1",
     // Each Save creates a new immutable archive version, so its timestamp
     // must describe this version rather than inherit the version it copied.
@@ -1640,20 +1685,23 @@ export function buildD078SnapshotForSave(
   return nextSnapshot;
 }
 
-async function loadSavedD078Route(context: GuidanceRouteContext): Promise<Record<string, unknown> | null> {
-  const existing = context.guidanceStudentId
+async function loadGuidancePath(context: GuidanceRouteContext): Promise<GuidancePath> {
+  return guidancePathPayload(context.guidanceStudentId
     ? await provisioningData.getGuidancePath(context.guidanceStudentId)
-    : await careerData.getGuidancePath();
-  const snapshot = guidancePathPayload(existing).learningPlanSnapshot;
+    : await careerData.getGuidancePath());
+}
+
+async function loadSavedD078Route(context: GuidanceRouteContext): Promise<Record<string, unknown> | null> {
+  const snapshot = (await loadGuidancePath(context)).learningPlanSnapshot;
   return snapshot && typeof snapshot === "object" ? snapshot : null;
 }
 
 const snapshotIdOf = (snapshot: Record<string, unknown> | null) => typeof snapshot?.snapshotId === "string" ? snapshot.snapshotId : undefined;
 
-async function loadSavedD078RouteStacks(context: GuidanceRouteContext): Promise<{ stacks: D078RouteStackState; routeId?: string } | null> {
+async function loadSavedD078RouteStacks(context: GuidanceRouteContext): Promise<{ stacks: D078RouteStackState; routeId?: string; title: D078RouteTitle } | null> {
   const snapshot = await loadSavedD078Route(context);
   const stacks = d078RouteStacksFromSnapshot(snapshot, context.programmeId);
-  return stacks ? { stacks, routeId: snapshotIdOf(snapshot) } : null;
+  return stacks ? { stacks, routeId: snapshotIdOf(snapshot), title: titleOfSaved(snapshot) } : null;
 }
 
 type SavedD078AreaRoute = { programmeId?: string; routeId?: string; selection: D078Selection; stacks: D078RouteStackState };
@@ -1840,6 +1888,7 @@ export function D078MethodAwareJourney({ domainKey, programmeName, programmeConn
       // Changed: also when the page before took the last choice away, which the saved route may still have.
       if (!active || changes.current.made || !saved) return;
       if (saved.routeId) changes.current.ids = [saved.routeId];
+      changes.current.title = saved.title;
       setRouteStackState(saved.stacks);
     }).catch(() => undefined);
     return () => { active = false; };

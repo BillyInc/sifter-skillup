@@ -50,6 +50,7 @@ _CHECKPOINT_FIELDS = frozenset(
     {"academicContext", "subjects", "discoveryDoor", "resume"}
 )
 # Not choices: they differ between two saves of the same route.
+# The app's list of its d078 keys is D078_PART in src/lib/d078SnapshotShape.ts.
 _NOT_CHOICES = frozenset(
     {"snapshotId", "createdAt", "updatedAt", "keptAs", "share", "d078RouteTitle"}
 )

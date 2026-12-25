@@ -42,10 +42,15 @@ export function forReader(text: string, sociology: boolean): string {
 /** What a save calls the route it keeps. A version saved before this has no mark and keeps its old title. */
 export type D078RouteTitle = "sociology" | "social_sciences";
 
+/** The title a saved version has, also one from before titles were kept. */
+export function titleOfSaved(snapshot: unknown): D078RouteTitle {
+  const title = (snapshot as { d078RouteTitle?: unknown } | null | undefined)?.d078RouteTitle;
+  return title === "social_sciences" ? "social_sciences" : "sociology";
+}
+
 /** What My World calls a saved version, by the title it was saved with. */
 export function savedRouteTitle(snapshot: unknown, field = "Social Sciences"): string {
-  const title = (snapshot as { d078RouteTitle?: unknown } | null | undefined)?.d078RouteTitle;
-  return title === "social_sciences" ? field : `Sociology · ${field}`;
+  return titleOfSaved(snapshot) === "social_sciences" ? field : `Sociology · ${field}`;
 }
 
 export function d078RouteTitle(sociologyReader: boolean, programmeName?: unknown): D078RouteTitle {

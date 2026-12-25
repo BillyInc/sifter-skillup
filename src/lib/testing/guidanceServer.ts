@@ -1,8 +1,10 @@
 /** Saves a guidance path the way the API does (backend/services/guidance_path.py), closely enough for a page's tests. */
+import { D078_MARK_KEYS } from "../d078SnapshotShape";
+
 type Path = Record<string, any>;
 interface Save { continuesSnapshotIds?: string[]; expectedUpdatedAt?: string | null }
 
-const NOT_CHOICES = ["snapshotId", "createdAt", "updatedAt", "keptAs", "share", "d078RouteTitle"];
+const NOT_CHOICES = ["snapshotId", "createdAt", "updatedAt", "keptAs", "share", ...D078_MARK_KEYS] as string[];
 const kind = (version: Path): string => (version.keptAs?.snapshotId === version.snapshotId ? version.keptAs.kind : "unknown");
 const marked = (version: Path, as: string): Path => ({ ...version, keptAs: { snapshotId: version.snapshotId, kind: as } });
 const choices = (version: Path): string => JSON.stringify(Object.keys(version).filter((key) => !NOT_CHOICES.includes(key)).sort().map((key) => [key, version[key]]));
