@@ -1,6 +1,6 @@
 /** What the record says a programme, or one university, asks for. Reads the payload only: a missing rule is said to be missing. */
 import type { JambProgrammeRequirements, JambProgrammeSchool, RequirementSourceEvidence } from "./careerData";
-import { isNotARule, sanitizeRequirementText, type RequirementField } from "./sanitizeRequirementText";
+import { sanitizeRequirementText, type RequirementField } from "./sanitizeRequirementText";
 
 export function displayRequirement(field: RequirementField, value?: string | null): string {
   const result = sanitizeRequirementText(value ?? null);
@@ -23,7 +23,8 @@ export function displayRequirement(field: RequirementField, value?: string | nul
  * requirement is recorded. A university's own rules are not among these rows.
  */
 export function generalSourceRows(requirements?: JambProgrammeRequirements | null): RequirementSourceEvidence[] {
-  const recorded = (text?: string | null) => Boolean(text?.trim()) && !isNotARule(text);
+  // As on the page: text that is not shown, garbled text too, is not recorded.
+  const recorded = (text?: string | null) => sanitizeRequirementText(text ?? null).displayable;
   return (requirements?.sourceEvidence ?? []).filter((row) => row.layer !== "direct_entry"
     && (row as { parseStatus?: string }).parseStatus !== "needs_review"
     && recorded(row.layer === "utme" ? requirements?.utmeSubjects : requirements?.olevelRequirement));

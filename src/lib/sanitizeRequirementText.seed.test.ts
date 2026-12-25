@@ -98,7 +98,7 @@ it("lists brochure rows only for general subjects that are recorded", () => {
     const shown = generalSourceRows({ utmeSubjects: utme, olevelRequirement: olevel, sourceEvidence } as unknown as JambProgrammeRequirements);
     for (const [layer, text] of [["utme", utme], ["olevel", olevel]] as const) {
       const [found, listed] = [sourceEvidence, shown].map((rows) => rows.filter((row) => row.layer === layer).length);
-      const recorded = Boolean(text) && !isNotARule(text);
+      const recorded = sanitizeRequirementText(text).displayable;
       expect([name, layer, listed]).toEqual([name, layer, recorded ? found : 0]);
       if (found && !recorded) without[layer].add(name);
       kept += listed;
