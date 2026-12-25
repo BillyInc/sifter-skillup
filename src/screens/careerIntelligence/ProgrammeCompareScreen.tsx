@@ -45,6 +45,7 @@ import {
   useTheme,
   type ColorPalette,
 } from "@/theme";
+import { focusOn } from "@/screens/myworld/planUi";
 import CareerDisclaimer from "@/components/careerIntelligence/CareerDisclaimer";
 
 const MAX_COMPARE = 4;
@@ -305,12 +306,18 @@ function ProgrammeCompareCard({
   const name = programme?.displayName ?? programme?.name ?? item.name;
   const topDomains = programme?.domains.slice(0, 5) ?? [];
   const counts = matchCounts(programme);
+  const title = useRef<Text>(null);
+  /** The button goes away while the programme is read, so the keyboard waits on this card's name. */
+  const tryAgain = () => {
+    focusOn(title.current);
+    onRetry();
+  };
   return (
     <View style={styles.cardContent}>
       {/* The name and the remove button are there whatever is known about the programme. */}
       <View style={styles.cardTop}>
         <View style={{ flex: 1 }}>
-          <Text style={[styles.cardTitle, { color: colors.textRole.primary }, CompassFonts.bodySemibold]} numberOfLines={2}>
+          <Text ref={title} style={[styles.cardTitle, { color: colors.textRole.primary }, CompassFonts.bodySemibold]} numberOfLines={2}>
             {name ?? "Name not available"}
           </Text>
           {programme ? (
@@ -337,7 +344,7 @@ function ProgrammeCompareCard({
           <Feather name="x" size={14} color={colors.textRole.muted} />
         </TouchableOpacity>
       </View>
-      <DataStateView state={item.programme} onRetry={onRetry}>
+      <DataStateView state={item.programme} onRetry={tryAgain}>
         {(found) => (
           <>
             {topDomains.length ? (

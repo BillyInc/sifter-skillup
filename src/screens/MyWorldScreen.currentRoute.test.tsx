@@ -19,7 +19,8 @@ jest.mock("expo-router", () => {
 jest.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: { id: "u1", auth_provider: "email" } }) }));
 jest.mock("@/screens/myworld/CollectionsSection", () => ({ CollectionsSection: () => null }));
 jest.mock("@/lib/startingPoint", () => ({
-  getStartingPoint: () => (mockType === undefined ? new Promise(() => undefined) : Promise.resolve(mockType ? { userType: mockType } : null)),
+  readStartingPoint: () => (mockType === undefined ? new Promise(() => undefined)
+    : Promise.resolve({ profile: mockType && mockType !== "not read" ? { userType: mockType } : null, answered: mockType !== "not read" })),
 }));
 jest.mock("@/lib/careerData", () => ({
   careerData: new Proxy({}, {
@@ -156,6 +157,27 @@ it("asks nobody for a programme before it knows who is reading", async () => {
   expect(screen.queryByText("Continue")).toBeNull();
 });
 
+describe.each(["js1", "js2", "js3"])("a %s learner without a programme", (type) => {
+  const domains = [{ id: "D001", name: "Software" }];
+  it.each([["a field", { domains }], ["a role", { roles: [role] }], ["a university", { university: { id: "u", name: "Test University" } }]])("is asked for nothing: %s", async (_name, path) => {
+    mockType = type;
+    mockPath = path;
+    await show();
+    expect(screen.getByText("YOUR CHOICES")).toBeTruthy();
+    expect(screen.queryByText(PROMPT)).toBeNull();
+    expect(screen.queryByText(/report|print|export|Continue|choose a/i)).toBeNull();
+    fireEvent.press(screen.getByRole("button", { name: "Look at a programme" }));
+    expect(mockPush).toHaveBeenLastCalledWith("/(tabs)/explore/admission");
+  });
+});
+
+it("someone without a starting point in the account is still asked for what is missing", async () => {
+  mockType = null;
+  mockPath = { roles: [role] };
+  await show();
+  expect(screen.getByText(PROMPT)).toBeTruthy();
+});
+
 describe("a saved programme without a university", () => {
   const programme = { id: "p-cs", name: "Computer Science" };
   const LIST = /\/explore\/programme\/p-cs\?.*resume=university_offerings/;
@@ -198,8 +220,8 @@ describe("a saved programme without a university", () => {
     expect(mockPush).toHaveBeenLastCalledWith("/(tabs)/explore/admission");
   });
 
-  it("neither asks for a university nor speaks of a report before it knows who is reading", async () => {
-    mockType = undefined;
+  it.each([["before it knows who is reading", undefined], ["when the account could not be read", "not read"]])("neither asks for a university nor speaks of a report %s", async (_name, type) => {
+    mockType = type;
     mockPath = { programme };
     await show();
     expect(screen.queryByText(/report|print|export/i)).toBeNull();

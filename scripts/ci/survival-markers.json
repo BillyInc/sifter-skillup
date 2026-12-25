@@ -83,6 +83,16 @@
     "why": "#432: My World asks for the 26 MB D078 data only when a saved plan needs it"
   },
   {
+    "file": "src/screens/MyWorldScreen.tsx",
+    "contains": "if (active && read && (read.profile || read.answered)) setReader(",
+    "why": "a failed account read does not ask a JS learner for a university"
+  },
+  {
+    "file": "src/screens/careerIntelligence/ProgrammeCompareScreen.tsx",
+    "contains": "focusOn(title.current);",
+    "why": "Try again in Compare keeps the keyboard on its card"
+  },
+  {
     "file": "app/(tabs)/_layout.tsx",
     "contains": "\"fullHistory\"",
     "why": "browser Back from a page opened in My World returns to My World, not to the first tab"
