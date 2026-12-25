@@ -82,6 +82,7 @@ async def get_feed(
         .in_("track_id", track_ids) \
         .eq("is_published", True) \
         .order("published_at", desc=True) \
+        .order("id") \
         .range(offset, offset + limit - 1) \
         .execute()
 

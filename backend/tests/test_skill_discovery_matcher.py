@@ -42,6 +42,9 @@ class _FakeQuery:
         self._range = (start, end)
         return self
 
+    def order(self, *_args, **_kwargs):
+        return self
+
     def ilike(self, field, pattern):
         self._ilike.append((field, pattern))
         return self

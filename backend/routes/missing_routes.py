@@ -776,6 +776,7 @@ async def get_posts(
             .table("posts")
             .select(f"*, users({name_cols}, avatar_url), post_likes(user_id)")
             .order("created_at", desc=True)
+            .order("id")
             .range(offset, offset + limit - 1)
         )
         if user_guild_id:
