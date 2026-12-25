@@ -30,6 +30,7 @@ class _FakeQuery:
         self._in = []
         self._eq = []
         self._like = []
+        self._after = None
 
     def select(self, *_args, **_kwargs):
         return self
@@ -43,6 +44,10 @@ class _FakeQuery:
         return self
 
     def order(self, *_args, **_kwargs):
+        return self
+
+    def gt(self, field, value):
+        self._after = (field, value)
         return self
 
     def ilike(self, field, pattern):
@@ -79,6 +84,9 @@ class _FakeQuery:
                 row for row in rows
                 if str(row.get(field) or "").startswith(prefix)
             ]
+        if self._after is not None:
+            field, value = self._after
+            rows = [row for row in rows if row[field] > value]
         if self._range is not None:
             start, end = self._range
             rows = rows[start:end + 1]
@@ -113,6 +121,11 @@ def _service_mock(*, roles=None, context_rows=None):
         "domain_certifications": [],
         "career_context_items": context_rows,
     }
+
+    # Every row has an id, and the rows are already in its order.
+    for rows in tables.values():
+        for n, row in enumerate(rows):
+            row.setdefault("id", f"row-{n:04}")
 
     def table(name):
         return _FakeQuery(tables.get(name, []))
