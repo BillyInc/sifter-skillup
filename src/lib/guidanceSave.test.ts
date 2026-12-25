@@ -21,6 +21,7 @@ jest.mock("./careerCache", () => ({ ...jest.requireActual("./careerCache"), care
 import { ApiError } from "./errors";
 import { changeGuidancePath, clearedNotice, forProgramme, lookUpProgrammeName, markKept, newSnapshotId, sameChoices, sameProgramme, versionToReplace, withPageChanges, type GuidancePath } from "./guidanceSave";
 import { SessionChangedError } from "./onboardingDraft";
+import { hearPlan } from "./planTurns";
 
 const law = { id: "law", name: "Law" };
 const sociology = { id: "soc", name: "Sociology" };
@@ -39,6 +40,36 @@ beforeEach(() => {
     if (!mockRow.save(path, onto)) throw new ApiError("Changed", 409);
     return mockRow.read();
   });
+});
+
+describe("whatever shows the plan hears what it holds after a save", () => {
+  const listen = (owner: string, page = {}) => { const heard: unknown[] = []; const stop = hearPlan(owner, page, (path) => heard.push(path?.domains ?? null)); return { heard, stop, page }; };
+  const add = (options = {}) => change((stored) => ({ ...stored, domains: [{ id: "D1", name: "Education" }] }), options);
+
+  it("stored, held on this device, and not saved (then it asks)", async () => {
+    const { heard, stop } = listen("u1");
+    await add();
+    mockSave.mockResolvedValueOnce({ status: "pending", data: null });
+    await change((stored) => ({ ...stored, domains: [] }));
+    mockSave.mockResolvedValueOnce({ status: "error", data: null });
+    await change((stored) => ({ ...stored, domains: [] }));
+    mockToken = "u2";
+    await expect(add()).rejects.toThrow(SessionChangedError);
+    stop();
+    expect(heard).toEqual([[{ id: "D1", name: "Education" }], [], null, null]);
+  });
+
+  it("the student's plan and the staff member's own are told apart, and a page is not told about its own save", async () => {
+    const [staff, student, page] = [listen("u1"), listen("stu"), listen("stu")];
+    await add({ studentId: "stu", page: page.page });
+    [staff, student, page].forEach(({ stop }) => stop());
+    expect([staff.heard, student.heard, page.heard]).toEqual([[], [[{ id: "D1", name: "Education" }]], []]);
+  });
+});
+
+it("says that a refused read was refused", async () => {
+  mockRead.mockResolvedValueOnce({ status: "locked", data: null, meta: { notice: "Sign in again to save this." } });
+  expect(await change((stored) => stored)).toMatchObject({ status: "failed", refused: true, notice: "Sign in again to save this." });
 });
 
 describe("lookUpProgrammeName", () => {

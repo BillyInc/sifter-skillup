@@ -9,15 +9,18 @@ const WEB_ANCHOR_BOTTOM = 16;
 const TRAY_TOP_GAP = 8;
 
 type DockRenderer = () => ReactNode;
-/** How the key of the stored plan begins. */
+/** How the keys of the stored plan and of a programme page's plan begin. */
 export const STORED_PLAN = "stored-plan:";
+export const PROGRAMME_PLAN = "programme:";
 type PersistentLearningPlanDockValue = {
   register: (renderer: DockRenderer, activationKey: string) => void;
   dismiss: () => void;
   /** Whether this is what the dock was given last, so another page has not taken it since. */
   holds: (renderer: DockRenderer) => boolean;
-  /** Nothing is in the dock, or only the stored plan (StoredPlanTray). */
-  hasNoOtherPlan: () => boolean;
+  /** What was given last and its key. Null when nothing was. */
+  current: () => { renderer: DockRenderer; key: string } | null;
+  /** The tray in it is open. */
+  isOpen: () => boolean;
 };
 
 const PersistentLearningPlanDockContext = createContext<PersistentLearningPlanDockValue | null>(null);
@@ -27,7 +30,7 @@ const PersistentLearningPlanDockContext = createContext<PersistentLearningPlanDo
  * Screens can replace its current route content without tying the dock's
  * lifetime or viewport position to a particular detail page.
  */
-export function PersistentLearningPlanDockProvider({ children, viewportBottom, openViewportBottom = viewportBottom, viewportTop = 0, hidden = false, section }: {
+export function PersistentLearningPlanDockProvider({ children, viewportBottom, openViewportBottom = viewportBottom, viewportTop = 0, hidden = false, section, account }: {
   children: ReactNode;
   /** Distance from the bottom of the viewport, for a shell that knows what else sits there. */
   viewportBottom?: number;
@@ -39,6 +42,8 @@ export function PersistentLearningPlanDockProvider({ children, viewportBottom, o
   hidden?: boolean;
   /** The part of the app on screen, such as Explore or My World. */
   section?: string;
+  /** Who is signed in. What one account put here is never shown to another. */
+  account?: string;
 }) {
   const { width, height } = useWindowDimensions();
   const [renderer, setRenderer] = useState<DockRenderer | null>(null);
@@ -47,6 +52,18 @@ export function PersistentLearningPlanDockProvider({ children, viewportBottom, o
   const currentKey = useRef<string | null>(null);
   const dismissedKey = useRef<string | null>(null);
   const latest = useRef<DockRenderer | null>(null);
+  const open = useRef(false);
+  open.current = visible && trayOpen;
+  const [shownTo, setShownTo] = useState(account);
+  if (shownTo !== account) {
+    setShownTo(account);
+    // Before there was an account, this can be a page that is still open.
+    if (shownTo) {
+      setRenderer(null);
+      setVisible(false);
+      latest.current = currentKey.current = dismissedKey.current = null;
+    }
+  }
 
   const register = useCallback((nextRenderer: DockRenderer, activationKey: string) => {
     latest.current = nextRenderer;
@@ -66,9 +83,11 @@ export function PersistentLearningPlanDockProvider({ children, viewportBottom, o
 
   const holds = useCallback((candidate: DockRenderer) => latest.current === candidate, []);
 
-  const hasNoOtherPlan = useCallback(() => !currentKey.current || currentKey.current.startsWith(STORED_PLAN), []);
+  const current = useCallback(() => (latest.current && currentKey.current !== null ? { renderer: latest.current, key: currentKey.current } : null), []);
 
-  const value = useMemo(() => ({ register, dismiss, holds, hasNoOtherPlan }), [register, dismiss, holds, hasNoOtherPlan]);
+  const isOpen = useCallback(() => open.current, []);
+
+  const value = useMemo(() => ({ register, dismiss, holds, current, isOpen }), [register, dismiss, holds, current, isOpen]);
   const defaultBottom = width < 768 ? 82 : 16;
   // The web portal already sits this far above the viewport's edge.
   const anchor = Platform.OS === "web" ? WEB_ANCHOR_BOTTOM : 0;

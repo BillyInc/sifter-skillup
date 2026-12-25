@@ -90,13 +90,13 @@ it("shows the guided student's plan to staff, and never the staff member's own",
   expect(count()).toBeNull();
 });
 
-it("leaves the tray of the page before it, and takes over from another stored plan", async () => {
+it("takes the place of a programme page's tray, and of another stored plan", async () => {
   const view = render(page(<Other />));
   await flush();
   view.rerender(page(<><Other /><StoredPlanTray /></>));
   await flush();
-  expect(screen.getByText("The plan of another page")).toBeTruthy();
-  expect(mockOwn).not.toHaveBeenCalled();
+  expect(screen.queryByText("The plan of another page")).toBeNull();
+  expect(count()).toMatch(/with 6 /);
   view.unmount();
   const next = await open();
   mockPath = { ...FULL, roles: [] };
@@ -105,16 +105,21 @@ it("leaves the tray of the page before it, and takes over from another stored pl
   expect(count()).toMatch(/with 4 /);
 });
 
+it("leaves the tray of a session that saves nothing", async () => {
+  mockParams = { guidance_target: "provider_session" };
+  render(page(<><Other /><StoredPlanTray /></>));
+  await flush();
+  expect(screen.getByText("The plan of another page")).toBeTruthy();
+});
+
 it("an empty plan puts nothing in the dock", async () => {
   mockPath = {};
   await open();
   expect(count()).toBeNull();
 });
 
-it("a tray that the page itself puts there later stays when the plan changes", async () => {
-  const view = render(page(<StoredPlanTray />));
-  await flush();
-  view.rerender(page(<><StoredPlanTray /><Other /></>));
+it("a page that draws its own tray keeps it when the plan changes", async () => {
+  render(page(<><StoredPlanTray pageHasTray /><Other /></>));
   await flush();
   await act(async () => { await savePlan("u1", {}, true, async () => { mockPath = { ...FULL, roles: [] }; return { status: "real", path: mockPath }; }); });
   await flush();

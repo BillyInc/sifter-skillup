@@ -3,6 +3,7 @@
  * Each save reads the plan and then writes it, so two at once could leave the
  * earlier choice in the plan instead of the later one. An open page hears what
  * the plan holds when the last save is done, also when another page made it.
+ * `changeGuidancePath` calls `savePlan` itself, so no page can forget to.
  */
 import { whileChoosing } from "./careerCache";
 import type { GuidancePath } from "./guidanceSave";
@@ -14,7 +15,7 @@ interface Plan {
   running: number;
   /** Goes up when a save starts and when it ends: what was read before then may be out of date. */
   moment: number;
-  /** How many saves were stored. */
+  /** How many saves of a programme or a university were stored, by a page that names itself. */
   stored: number;
   listeners: Map<object, Hear>;
 }
@@ -36,7 +37,7 @@ export function hearPlan(owner: string, page: object, hear: Hear): () => void {
 }
 
 /** `mine`: the signed-in person's own plan, which the question before a sign-out names from the press on. */
-export function savePlan<T extends { status: string; path?: GuidancePath }>(owner: string, page: object, mine: boolean, save: () => Promise<T>): Promise<T> {
+export function savePlan<T extends { status: string; path?: GuidancePath }>(owner: string, page: object | undefined, mine: boolean, save: () => Promise<T>): Promise<T> {
   const plan = planOf(owner);
   plan.running += 1;
   plan.moment += 1;
@@ -44,7 +45,7 @@ export function savePlan<T extends { status: string; path?: GuidancePath }>(owne
   const done = (path?: GuidancePath) => {
     plan.running -= 1;
     plan.moment += 1;
-    if (path) plan.stored += 1;
+    if (path && page) plan.stored += 1;
     if (!plan.running) [...plan.listeners].forEach(([listener, hear]) => { if (listener !== page) hear(path); });
   };
   const ended = turn.then((result) => { done(result.path); return result; }, (error) => { done(); throw error; });

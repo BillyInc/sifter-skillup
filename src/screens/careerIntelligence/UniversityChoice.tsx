@@ -6,21 +6,38 @@ import { useEffect, useRef } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import { RouteButton } from "@/components/careerIntelligence/RouteButton";
+import type { GuidancePath } from "@/lib/guidanceSave";
 import { HELD_ON_DEVICE } from "@/lib/heldOnDevice";
 import { focusOn } from "@/screens/myworld/planUi";
 import { CompassFonts, Spacing, useTheme } from "@/theme";
 
-export type UniversityChoiceState = "open" | "saving" | "failed" | "held" | "chosen";
+/** `ask`: pressed, but not saved, because the page had not said yet what it replaces. */
+export type UniversityChoiceState = "open" | "ask" | "saving" | "failed" | "held" | "chosen";
 
 export const OPENING_SAVES_NOTHING = "Opening this page does not save this university.";
 export const CHOOSE_UNIVERSITY = "Choose this university";
 
-export function UniversityChoice({ state, university, programme, replaces, onChoose }: {
+const several = (list: unknown, word: string) => (Array.isArray(list) && list.length ? `${word}${list.length > 1 ? "s" : ""}` : "");
+
+/** What the plan is for now, when choosing here puts another programme in it, and what goes with the old one. */
+export function replacedProgramme(path: GuidancePath, programme: string): string {
+  const old = String(path.programme?.name ?? "");
+  const gone = [
+    path.university?.name ? "university" : "", several(path.domains, "field"), several(path.subgroups, "area"),
+    several(path.roles, "role"), several(path.learningFocus, "learning choice"),
+  ].filter(Boolean);
+  const list = gone.length > 1 ? `${gone.slice(0, -1).join(", ")} and ${gone.at(-1)}` : gone[0];
+  return `Your learning plan is for ${old} now, and ${programme} takes its place.${list ? ` The ${list} you chose with ${old} will be removed too.` : ""}`;
+}
+
+export function UniversityChoice({ state, university, programme, replaces, reason, onChoose }: {
   state: UniversityChoiceState;
   university: string;
   programme: string;
   /** What the plan has now, that this choice takes the place of. */
   replaces?: string;
+  /** Why it was not saved, when that is not the connection. */
+  reason?: string;
   onChoose: () => void;
 }) {
   const { colors } = useTheme();
@@ -49,8 +66,9 @@ export function UniversityChoice({ state, university, programme, replaces, onCho
   }
   return (
     <View style={styles.choice}>
-      <Text style={body}>{`${OPENING_SAVES_NOTHING} To add it to your learning plan with ${programme}, press “${CHOOSE_UNIVERSITY}”.${replaces ? ` ${replaces}` : ""}`}</Text>
-      {state === "failed" ? <Text accessibilityLiveRegion="polite" style={[styles.body, CompassFonts.body, { color: colors.textRole.primary }]}>This university is not saved yet. Check your connection and try again.</Text> : null}
+      {state === "saving" ? null : state === "ask" ? <Text accessibilityLiveRegion="polite" style={[styles.body, CompassFonts.body, { color: colors.textRole.primary }]}>{`Not saved yet. ${replaces ? `${replaces} ` : ""}If you want that, press “${CHOOSE_UNIVERSITY}” again.`}</Text>
+        : <Text style={body}>{`${OPENING_SAVES_NOTHING} To add it to your learning plan with ${programme}, press “${CHOOSE_UNIVERSITY}”.${replaces ? ` ${replaces}` : ""}`}</Text>}
+      {state === "failed" ? <Text accessibilityLiveRegion="polite" style={[styles.body, CompassFonts.body, { color: colors.textRole.primary }]}>{`This university is not saved yet. ${reason ?? "Check your connection and try again."}`}</Text> : null}
       <RouteButton
         label={state === "saving" ? "Saving…" : state === "failed" ? "Try again" : CHOOSE_UNIVERSITY}
         accessibilityLabel={state === "saving" ? `Saving ${university}…` : `${state === "failed" ? "Try again to choose" : "Choose"} this university: ${university}`}

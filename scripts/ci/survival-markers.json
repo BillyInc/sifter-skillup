@@ -843,6 +843,16 @@
     "why": "a field, area or role page shows the stored plan after a reload"
   },
   {
+    "file": "src/lib/guidanceSave.ts",
+    "contains": "return savePlan(owner, options.page, mine, () => changePath(options));",
+    "why": "every save of a learning plan is told to the trays that show it"
+  },
+  {
+    "file": "src/screens/careerIntelligence/useProgrammePlan.ts",
+    "contains": "useHearPlan(owner, mine, page, (path) => {",
+    "why": "a programme page behind another one keeps its tray true"
+  },
+  {
     "file": "src/screens/admin/programmeEvidence.ts",
     "contains": "rows.sort((a, b) => closeness(a) - closeness(b));",
     "why": "records of direct connections are listed first"

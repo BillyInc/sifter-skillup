@@ -13,14 +13,16 @@
  * - only the last press may end the choice;
  * - a read that started before or during a save is dropped, and the plan is read again after it;
  * - a second id of the programme (the JAMB lookup) looks again at the known plan;
- * - coming back to the page ends a choice that was not saved: the plan may have moved on.
+ * - coming back to the page ends a choice that was not saved: the plan may have moved on;
+ * - behind another page it goes on hearing what is saved there, because its tray can still be on screen.
  *
  * The page is mounted anew for another programme, student or account.
  */
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { useFocusEffect } from "expo-router";
 import type { GuidancePath } from "@/lib/guidanceSave";
-import { hearPlan, planState, savePlan } from "@/lib/planTurns";
+import { planState } from "@/lib/planTurns";
+import { useHearPlan } from "@/lib/useHearPlan";
 
 interface Options {
   /** Whose plan it is. Undefined when nothing on the page is saved. */
@@ -39,7 +41,6 @@ export function useProgrammePlan({ owner, mine, ready, has, read }: Options) {
   const [choice, setChoice] = useState<boolean | null>(null);
   const [shown, setShown] = useState(true);
   const page = useRef({}).current;
-  const isShown = useRef(true);
   const cameBack = useRef(false);
   const presses = useRef(0);
   const reads = useRef(0);
@@ -52,17 +53,15 @@ export function useProgrammePlan({ owner, mine, ready, has, read }: Options) {
   }, []);
 
   useFocusEffect(useCallback(() => {
-    isShown.current = true;
     setShown(true);
     return () => {
-      isShown.current = false;
       cameBack.current = true;
       setShown(false);
     };
   }, []));
 
   const readAgain = useCallback(() => {
-    if (!owner || !ready || !isShown.current) return;
+    if (!owner || !ready) return;
     const mineToAnswer = ++reads.current;
     const { moment, running } = planState(owner);
     if (running) return; // read again when the save is done
@@ -80,15 +79,11 @@ export function useProgrammePlan({ owner, mine, ready, has, read }: Options) {
     return () => { reads.current += 1; };
   }, [readAgain]));
 
-  useEffect(() => {
-    if (!owner) return;
-    return hearPlan(owner, page, (path) => {
-      if (!isShown.current) return; // it reads the plan when it is shown again
-      if (!path) return readAgain();
-      learn(path);
-      setChoice(null);
-    });
-  }, [learn, owner, page, readAgain]);
+  useHearPlan(owner, mine, page, (path) => {
+    if (!path) return readAgain();
+    learn(path);
+    setChoice(null);
+  });
 
   const press = (next: boolean | null) => {
     presses.current += 1;
@@ -110,6 +105,7 @@ export function useProgrammePlan({ owner, mine, ready, has, read }: Options) {
     settle: () => setChoice(null),
     learn,
     readAgain,
-    save: <T extends { status: string; path?: GuidancePath }>(run: () => Promise<T>) => savePlan(owner ?? "", page, mine, run),
+    /** For `changeGuidancePath`: this page's own saves are not told to itself. */
+    page,
   };
 }

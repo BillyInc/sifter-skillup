@@ -9,7 +9,9 @@ let mockRow = guidanceRow();
 let mockParams: Record<string, string> = {};
 let mockUser: any = { id: "u1", auth_provider: "email" };
 let mockBase = "/explore";
-let mockOutcomes: ("ok" | "failed" | "pending")[] = [];
+let mockOutcomes: ("ok" | "failed" | "pending" | "locked")[] = [];
+/** The plan could not be read yet, except by a save. */
+let mockUnread = false;
 let mockHold: (() => void)[] | null = null;
 let mockCanGoBack = true;
 let mockJsOn = true;
@@ -52,11 +54,12 @@ jest.mock("@/lib/careerData", () => {
     ...actual,
     careerData: {
       ...actual.careerData,
-      getGuidancePath: async () => real(mockRow.read()),
+      getGuidancePath: async (options?: { fresh?: boolean }) => (mockUnread && !options?.fresh ? new Promise(() => undefined) : real(mockRow.read())),
       saveGuidancePath: async ({ path, ...save }: { path: Record<string, any> }) => {
         if (mockHold) await new Promise<void>((go) => mockHold!.push(go));
         const outcome = mockOutcomes.shift() ?? "ok";
         if (outcome === "failed") return { status: "error", data: null, meta: { notice: "The server did not answer." } };
+        if (outcome === "locked") return { status: "locked", data: null, meta: { notice: "Sign in again to save this." } };
         if (outcome === "pending") return { status: "pending", data: { path }, meta: { notice: jest.requireActual("@/lib/heldOnDevice").HELD_ON_DEVICE } };
         return mockRow.save(path, save) ? real(mockRow.read()) : { status: "error", data: null, outOfDate: true };
       },
@@ -106,6 +109,7 @@ beforeEach(() => {
   mockBase = "/explore";
   mockOutcomes = [];
   mockHold = null;
+  mockUnread = false;
   mockCanGoBack = true;
   mockJsOn = true;
   [mockOpen, mockOpenField, mockFocus, mockBack, mockEvent].forEach((mock) => mock.mockClear());
@@ -149,6 +153,7 @@ it("says that it is saving, and a second press sends nothing more", async () => 
   await press(choose()!);
   const saving = screen.getByRole("button", { name: "Saving Test University…" });
   expect([inPlan(), tray().institutionContextLabel]).toEqual([false, undefined]);
+  expect(screen.queryByText(/press “Choose this university”/)).toBeNull();
   await press(saving);
   expect(mockHold).toHaveLength(1);
   mockHold.shift()!();
@@ -167,6 +172,63 @@ it("a choice that was not saved says so once, and can be tried again", async () 
   expect(inPlan()).toBe(true);
   expect(mockRow.stored.university.id).toBe("sch-1");
   expect(events()).toEqual(["selection_added institution sch-1"]);
+});
+
+it("a refused save does not blame the connection", async () => {
+  mockOutcomes = ["locked"];
+  await show("sch-1");
+  await press(choose()!);
+  expect(screen.getByText("This university is not saved yet. Sign in again to save this.")).toBeTruthy();
+  expect(screen.queryByText(/Check your connection/)).toBeNull();
+});
+
+describe("pressed before the plan is known", () => {
+  const ECONOMICS = { programme: { id: "eco", name: "Economics" }, university: { id: "sch-2", name: "Second University" }, domains: [{ id: "D1", name: "Education" }], roles: [{ id: "r1", name: "Teacher" }, { id: "r2", name: "Tutor" }] };
+  beforeEach(() => { mockUnread = true; });
+
+  it("asks first when it would replace another programme, and names what goes with it", async () => {
+    mockRow = guidanceRow(ECONOMICS);
+    await show("sch-1");
+    await press(choose()!);
+    expect([mockRow.writes, events()]).toEqual([0, []]);
+    expect(screen.getByText("Not saved yet. Your learning plan is for Economics now, and Sociology takes its place. The university, field and roles you chose with Economics will be removed too. If you want that, press “Choose this university” again.")).toBeTruthy();
+    await press(choose()!);
+    expect([mockRow.stored.programme.name, mockRow.stored.university.id, mockRow.stored.domains, inPlan()]).toEqual(["Sociology", "sch-1", undefined, true]);
+  });
+
+  it("asks first when it would replace another university", async () => {
+    mockRow = plan("sch-2");
+    await show("sch-1");
+    await press(choose()!);
+    expect(mockRow.writes).toBe(0);
+    expect(screen.getByText(/^Not saved yet\. Your learning plan has Second University now/)).toBeTruthy();
+    await press(choose()!);
+    expect(mockRow.stored.university.id).toBe("sch-1");
+  });
+
+  it("saves at once when nothing is replaced", async () => {
+    await show("sch-1");
+    await press(choose()!);
+    expect([mockRow.writes, inPlan()]).toEqual([1, true]);
+  });
+});
+
+it("a plan that has only a field is not called empty, and not said to have this programme", async () => {
+  mockRow = guidanceRow({ domains: [{ id: "D1", name: "Education" }] });
+  await show("sch-1");
+  const label = screen.UNSAFE_root.findAll((node: any) => typeof node.type === "function" && Boolean(node.props.d078Route)).map((node: any) => node.props.emptyLabel)[0];
+  expect(label).toBe("Sociology is not in your learning plan.");
+});
+
+it("the comparison of one account is not there for the next one on the same page", async () => {
+  await show();
+  await press(screen.getAllByText("Add to comparison")[0]);
+  expect(screen.getAllByText("Selected for comparison")).toHaveLength(1);
+  mockUser = { id: "u2", auth_provider: "email" };
+  resetHarness(jwt("u2"));
+  screen.rerender(page());
+  await flush();
+  expect(screen.queryAllByText("Selected for comparison")).toHaveLength(0);
 });
 
 it("the page's own Try again is still there for the programme", async () => {
@@ -218,7 +280,7 @@ it("names what the choice takes the place of, and records that change", async ()
   mockRow = guidanceRow({ programme: { id: "eco", name: "Economics" }, university: { id: "sch-2", name: "Second University" } });
   mockEvent.mockClear();
   await show("sch-1");
-  expect(screen.getByText(/Your learning plan is for Economics now, and Sociology takes its place\.$/)).toBeTruthy();
+  expect(screen.getByText(/Your learning plan is for Economics now, and Sociology takes its place\. The university you chose with Economics will be removed too\.$/)).toBeTruthy();
   await press(choose()!);
   expect(events()).toEqual(["selection_added institution sch-1"]);
 });
