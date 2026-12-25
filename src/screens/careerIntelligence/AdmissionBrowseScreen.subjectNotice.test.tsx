@@ -20,6 +20,7 @@ jest.mock("@/lib/startingPoint", () => ({
   getStartingPoint: (...args: unknown[]) => mockGetStartingPoint(...args),
   readStartingPoint: async (...args: unknown[]) => ({ profile: (await mockGetStartingPoint(...args)) ?? null, ...mockAnswer }),
   saveStartingPoint: jest.fn(),
+  startingPointOnDevice: async () => null,
 }));
 jest.mock("@/lib/onboardingDraft", () => ({
   clearOnboardingDraft: jest.fn(),

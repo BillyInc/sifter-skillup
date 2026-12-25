@@ -29,7 +29,6 @@ import {
   type NoteEntityType,
   type Subscription,
   type ProgrammeSearchResult,
-  type InstitutionType,
   type SavedEntityType,
   type SubscriptionTarget,
   type ElitePathwaySummary,
@@ -1156,19 +1155,14 @@ export const careerData = {
     }
   },
 
-  /** Search programmes by free text, optionally filtered by institution type. */
-  async searchProgrammes(
-    query: string,
-    institutionType?: InstitutionType,
-  ): Promise<DataState<ProgrammeSearchResult[]>> {
-    const params = new URLSearchParams();
-    if (query) params.set("q", query);
-    if (institutionType) params.set("institution_type", institutionType);
-    const qs = params.toString();
-    return liveRead(
-      `/api/career/programmes${qs ? `?${qs}` : ""}`,
+  /** Every programme by its name. */
+  async searchProgrammes(query: string): Promise<DataState<ProgrammeSearchResult[]>> {
+    // The search of the whole app, because only it also knows the names that JAMB alone lists.
+    const found = await liveRead<CareerSearchResult>(
+      `/api/career/search?q=${encodeURIComponent(query)}`,
       "We could not search programmes. Check your connection and try again.",
     );
+    return { ...found, data: found.data?.programmes ?? null };
   },
 
   /** Full programme detail incl. its domain links (with match types). */

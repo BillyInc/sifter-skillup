@@ -103,3 +103,60 @@ it("does not show the last collection's items in the next one", async () => {
   await act(async () => lists.c2(item("b", "From the second")));
   expect(document.body.textContent).toContain("From the second");
 });
+
+describe("a note that is being written", () => {
+  const ASKS = "Leave without saving?";
+  const write = async (text = "Ask about fees") => { await open(); await press("Add note to BSc Sociology"); typeNote(text); };
+  const typeNote = (text: string) => act(() => {
+    Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")!.set!.call(field(), text);
+    field()!.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  const reload = () => { const event = new Event("beforeunload", { cancelable: true }); window.dispatchEvent(event); return event.defaultPrevented; };
+
+  it.each([
+    ["Cancel", () => press("Cancel", sheet()!)],
+    ["Escape", escape],
+    ["a press beside it", () => press("Close dialog", sheet()!)],
+  ])("is not dropped by %s without asking", async (_name, close) => {
+    await write();
+    await close();
+    expect(sheet()!.textContent).toContain(`${ASKS}Your changes to this note are not saved.`);
+    expect(document.activeElement?.textContent).toBe("Keep editing");
+    await press("Keep editing");
+    expect(field()!.value).toBe("Ask about fees");
+    expect(document.activeElement).toBe(field());
+    await close();
+    await press("Leave without saving");
+    expect(sheet()).toBeNull();
+    expect(mockData.setNote).not.toHaveBeenCalled();
+    // Opened again, it is the saved note, and the question is gone.
+    await press("Add note to BSc Sociology");
+    expect(field()!.value).toBe("");
+  });
+
+  it("goes back to the text with Escape on the question", async () => {
+    await write();
+    await escape();
+    await escape();
+    expect(sheet()!.textContent).not.toContain(ASKS);
+    expect(field()!.value).toBe("Ask about fees");
+  });
+
+  it("closes at once when only spaces were added", async () => {
+    await write("  ");
+    await escape();
+    expect(sheet()).toBeNull();
+  });
+
+  it("makes the browser ask before the page is left, only while it is not saved", async () => {
+    await open();
+    await press("Add note to BSc Sociology");
+    expect(reload()).toBe(false);
+    typeNote("Ask about fees");
+    expect(reload()).toBe(true);
+    mockData.setNote.mockResolvedValue(real({ savedItemId: "s1", note: "Ask about fees" }));
+    await press("Save note", sheet()!);
+    expect(sheet()).toBeNull();
+    expect(reload()).toBe(false);
+  });
+});

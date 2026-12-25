@@ -741,5 +741,25 @@
     "file": "src/lib/programmeIntelligenceExport.ts",
     "contains": "if (!withReviewRows && isSourceReview(resource)) continue;",
     "why": "#504: records that are still being checked are exported for Sifter staff only"
+  },
+  {
+    "file": "src/components/onboarding/LiveSubjectMultiSelect.tsx",
+    "contains": "Also chosen, but not in the list below",
+    "why": "#506: every chosen subject is shown, also one that the list for the stream leaves out"
+  },
+  {
+    "file": "src/screens/MyWorldScreen.tsx",
+    "contains": "if (dirty) return setLeaving(true);",
+    "why": "#506: the note editor asks before it drops what was typed"
+  },
+  {
+    "file": "src/screens/myworld/CollectionsSection.tsx",
+    "contains": "if (dirty) return setLeaving(true);",
+    "why": "a note in a collection is not dropped without asking"
+  },
+  {
+    "file": "src/screens/careerIntelligence/AdmissionBrowseScreen.tsx",
+    "contains": ") : stageAwaited ? (",
+    "why": "JS1 is not shown the exam subjects while the account is being read"
   }
 ]

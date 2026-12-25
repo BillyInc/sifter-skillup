@@ -31,3 +31,10 @@ describe.each(reads)("%s", (_name, read) => {
     expect(await read()).toMatchObject(answer);
   });
 });
+
+it("a programme search also gives the names that only JAMB lists", async () => {
+  const programmes = [{ id: "p1", name: "Law" }, { id: "j1", name: "Civil Law" }];
+  mockRequest.mockResolvedValueOnce({ status: "real", data: { domains: [], roles: [], programmes } });
+  expect(await careerData.searchProgrammes("law & order")).toMatchObject({ status: "real", data: programmes });
+  expect(mockRequest).toHaveBeenLastCalledWith("/api/career/search?q=law%20%26%20order");
+});

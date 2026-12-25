@@ -87,6 +87,15 @@ export async function readStartingPoint(
   }
 }
 
+/** The copy this device kept of the account's answers. Older than the account's: a first guess, never the answer. */
+export async function startingPointOnDevice(userId: string): Promise<StartingPointProfile | null> {
+  try {
+    return JSON.parse((await AsyncStorage.getItem(keyFor(userId))) ?? "null") as StartingPointProfile | null;
+  } catch {
+    return null;
+  }
+}
+
 /** Least time between two re-sends of a held JS choice for one user. */
 export const PENDING_JS_RETRY_MIN_MS = 30_000;
 /** When each user's held JS choice was last re-sent (set once the guard passed). */
