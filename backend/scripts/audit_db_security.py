@@ -1,31 +1,31 @@
 #!/usr/bin/env python3
-"""Static database-security audit of the repository's SQL (stdlib only, read-only).
+"""Static check of the database access rules in the repository's SQL (stdlib only, read-only).
 
 Reads supabase-schema.sql, portfolio-schema.sql and backend/migration_*.sql, replays their
 statements in apply order and reports the FINAL state of every table, view and function in
 the ``skillup_dev`` schema:
 
-* tables / views that never get ``ENABLE ROW LEVEL SECURITY`` (tables only);
-* tables / views that never get ``REVOKE ALL ... FROM anon, authenticated`` after their last
-  GRANT (the repository has no schema-wide GRANT, so real exposure also depends on grants made
-  in the Supabase dashboard, which a static scan cannot see);
-* ``SECURITY DEFINER`` functions that anon / authenticated can still execute (Postgres grants
-  EXECUTE to PUBLIC on creation, so a function is exposed until a ``REVOKE ... FROM PUBLIC``).
+* tables whose row-level security setting is off;
+* server-only relations with no ``REVOKE ALL ... FROM anon, authenticated`` after their last GRANT;
+* tables that carry policies while their row-level security setting is off;
+* ``SECURITY DEFINER`` functions with no ``REVOKE ... FROM PUBLIC`` after their creation.
 
-It never connects to a database and never runs SQL. ``.sql.gz`` seed transports are skipped:
-they only load rows and define no tables.
+"Server-only" is every relation except those that carry a policy and those in
+``PUBLIC_KEY_READS``. It never connects to a database and never runs SQL, so it says what the
+files do, not what a live project holds: use docs/ops/rls-state-check-2026-11-27.sql for that.
+``.sql.gz`` seed transports are skipped: they only load rows and define no tables.
 
 Usage (from the repository root)::
 
     python backend/scripts/audit_db_security.py                  # table report
     python backend/scripts/audit_db_security.py --json           # machine readable
-    python backend/scripts/audit_db_security.py --emit-sql       # the hardening migration body
-    python backend/scripts/audit_db_security.py --strict         # exit 1 when findings remain
+    python backend/scripts/audit_db_security.py --emit-sql       # the access-rules migration body
+    python backend/scripts/audit_db_security.py --strict         # exit 1 when something is left
 
 Order matters: a REVOKE or ENABLE ROW LEVEL SECURITY seen before a table's (re)creation does
-not count, and a later GRANT undoes an earlier REVOKE. Dynamic SQL (``EXECUTE format(...)`` in
-a DO block) cannot be proven statically; tables named inside such blocks are reported as
-"unverified" instead of "lacking".
+not count, a later GRANT undoes an earlier REVOKE, and a dropped policy no longer counts.
+Dynamic SQL (``EXECUTE format(...)`` in a DO block) cannot be proven statically; tables named
+inside such blocks are reported as "unverified".
 """
 from __future__ import annotations
 
@@ -40,21 +40,20 @@ SCHEMA = "skillup_dev"
 ROLES = ("anon", "authenticated", "public")
 DIRECT_ROLES = ("anon", "authenticated")
 
-# Tables the application reaches with the anon key (a client that is NOT the service role), so
-# locking them down here would break a live code path. Each entry says where the access is.
-# Tables that carry any CREATE POLICY are also treated as designed for direct access.
-ANON_ACCESSED: dict[str, str] = {
-    "users": "backend db.get_client() (main.py, routes/missing_routes.py) and src/lib/supabase.ts",
-    "level_scores": "backend db.get_client() (main.py) and src/lib/supabase.ts",
-    "game_states": "backend db.get_client() (main.py)",
-    "posts": "backend db.get_client() (routes/missing_routes.py) and src/hooks/useCommunity.ts",
-    "post_likes": "backend db.get_client() embed in the posts query (routes/missing_routes.py)",
-    "post_reactions": "src/hooks/useCommunity.ts realtime subscription",
-    "notifications": "src/hooks/useCommunity.ts realtime subscription",
-    "dm_messages": "src/hooks/useCommunity.ts realtime subscription",
-    "guilds": "src/lib/supabase.ts",
-    "guild_members": "src/lib/supabase.ts",
+# Tables the backend reads with the public-key client (db.get_client()). They keep their grants.
+# Tables that carry a policy keep theirs too. Everything else is server-only.
+PUBLIC_KEY_READS: dict[str, str] = {
+    "posts": "community feed query (routes/missing_routes.py)",
+    "users": "author embed in the community feed query (routes/missing_routes.py)",
+    "post_likes": "embed in the community feed query (routes/missing_routes.py)",
 }
+
+# Server-only tables this scan does not see: the runner's own ledger (backend/migrate/ledger.sql)
+# and four that an older database may hold (supabase/guild_tables.sql and
+# supabase/skillup_new_tables.sql, which are not in the runbook's order). The migration skips a
+# table that does not exist.
+OPTIONAL_TABLES = (
+    "agg_sim_completions", "boss_sessions", "guild_challenges", "guild_messages", "schema_migrations")
 
 _ID = r'(?:"[^"]+"|[A-Za-z_][\w$]*)'
 _QNAME = rf"(?:{_ID}\s*\.\s*)?{_ID}"
@@ -75,7 +74,7 @@ class Table:
     rls: bool = False
     rls_unverified: bool = False
     revoke_unverified: bool = False
-    policies: int = 0
+    policies: set = field(default_factory=set)  # names of the policies that still exist
     state: dict = field(default_factory=lambda: {r: None for r in ROLES})  # revoked|granted|partial|None
 
 
@@ -307,11 +306,17 @@ class Analysis:
                 if re.search(r"\bDISABLE ROW LEVEL SECURITY\b", m.group(2), re.I):
                     t.rls = False
             return
-        m = re.match(rf"CREATE POLICY (?:{_ID}|\"[^\"]*\") ON ({_QNAME})", low, re.I)
+        m = re.match(rf"DROP POLICY (?:IF EXISTS )?({_ID}) ON ({_QNAME})", low, re.I)
         if m:
-            t = self.tables.get(_key(m.group(1)))
+            t = self.tables.get(_key(m.group(2)))
             if t:
-                t.policies += 1
+                t.policies.discard(m.group(1).strip('"').lower())
+            return
+        m = re.match(rf"CREATE POLICY ({_ID}) ON ({_QNAME})", low, re.I)
+        if m:
+            t = self.tables.get(_key(m.group(2)))
+            if t:
+                t.policies.add(m.group(1).strip('"').lower())
             for fn in self.functions.values():  # functions named in a policy need EXECUTE for the caller
                 if re.search(rf"\b{re.escape(fn.key.split('.')[-1])}\s*\(", low, re.I):
                     fn.in_policy = True
@@ -417,7 +422,7 @@ class Analysis:
         whose body runs ``format('ALTER TABLE ... ENABLE ROW LEVEL SECURITY ...')``,
         ``format('REVOKE ALL ON TABLE ... FROM <roles>')`` or
         ``format('REVOKE ALL ON FUNCTION %s FROM <roles>')``. Every other DO block that merely
-        mentions RLS or REVOKE leaves the tables it names "unverified" rather than "lacking"."""
+        mentions RLS or REVOKE leaves the tables it names "unverified"."""
         has_rls = bool(re.search(r"ROW LEVEL SECURITY", text, re.I))
         has_rev = bool(re.search(r"\bREVOKE\b", text, re.I))
         if not (has_rls or has_rev):
@@ -464,33 +469,38 @@ class Analysis:
 
     # -- results
     @staticmethod
-    def _excluded_reason(name: str, t: Table):
-        if name in ANON_ACCESSED:
-            return ANON_ACCESSED[name]
+    def _keeps_grants_reason(name: str, t: Table):
+        if name in PUBLIC_KEY_READS:
+            return PUBLIC_KEY_READS[name]
         if t.policies:
-            return f"has {t.policies} CREATE POLICY statement(s): designed for direct access"
+            return f"policies: {len(t.policies)}"
         return None
 
     def result(self):
         schema_tables = {k: t for k, t in self.tables.items() if k.startswith(SCHEMA + ".")}
-        lacking_rls, unverified_rls, lacking_revoke, unverified_revoke, excluded = [], [], [], [], {}
+        rls_off, unverified_rls, lacking_revoke, unverified_revoke = [], [], [], []
+        policy_rls_off, server_only, views, keeps_grants = [], [], [], {}
         for key, t in sorted(schema_tables.items()):
             name = key.split(".", 1)[1]
-            reason = self._excluded_reason(name, t)
-            revoked = all(t.state[r] == "revoked" for r in DIRECT_ROLES)
-            if reason and (not t.rls or not revoked):
-                excluded[name] = reason
+            reason = self._keeps_grants_reason(name, t)
+            if reason:
+                keeps_grants[name] = reason
+                if t.kind == "table" and not t.rls:
+                    (unverified_rls if t.rls_unverified else policy_rls_off).append(name)
                 continue
+            (server_only if t.kind == "table" else views).append(name)
             if t.kind == "table" and not t.rls:
-                (unverified_rls if t.rls_unverified else lacking_rls).append(name)
-            if not revoked:
+                (unverified_rls if t.rls_unverified else rls_off).append(name)
+            if not all(t.state[r] == "revoked" for r in DIRECT_ROLES):
                 (unverified_revoke if t.revoke_unverified else lacking_revoke).append(name)
-        exposed_fns = []
+        open_fns, closed_fns = [], []
         for key, fn in sorted(self.functions.items()):
             if not key.startswith(SCHEMA + ".") or not fn.definer:
                 continue
-            if fn.public_exec or any(fn.grants.values()):
-                exposed_fns.append({
+            if not (fn.public_exec or any(fn.grants.values())):
+                closed_fns.append(key.split(".", 1)[1])
+            else:
+                open_fns.append({
                     "name": key.split(".", 1)[1], "defined_in": fn.created_in,
                     "search_path_set": fn.search_path, "returns_trigger": fn.returns_trigger,
                     "used_in_policy": fn.in_policy,
@@ -501,12 +511,16 @@ class Analysis:
             "tables": sum(1 for t in schema_tables.values() if t.kind == "table"),
             "views": sum(1 for t in schema_tables.values() if t.kind == "view"),
             "functions_security_definer": sum(1 for k, f in self.functions.items() if k.startswith(SCHEMA + ".") and f.definer),
-            "tables_without_rls": lacking_rls,
+            "tables_rls_off": rls_off,
+            "tables_with_policies_rls_off": policy_rls_off,
             "tables_rls_unverified_dynamic_sql": unverified_rls,
-            "relations_without_revoke_anon_authenticated": lacking_revoke,
+            "relations_without_revoke": lacking_revoke,
             "relations_revoke_unverified_dynamic_sql": unverified_revoke,
-            "excluded_direct_access": excluded,
-            "security_definer_functions_executable_by_anon": exposed_fns,
+            "definer_functions_without_revoke": open_fns,
+            "server_only_tables": server_only,
+            "server_only_views": views,
+            "definer_functions_with_revoke": closed_fns,
+            "keeps_grants": keeps_grants,
             "default_privilege_statements": self.default_grants_info,
         }
 
@@ -521,8 +535,19 @@ def repo_root() -> Path:
 NON_FORWARD = {"migration_v2_down.sql", "migration_career_intelligence.sql"}
 
 
+def runbook_files(root: Path) -> list[Path]:
+    """Files the runbook's "New, empty database: complete order" applies by hand, in its order."""
+    book = root / "backend" / "MIGRATION_RUNBOOK.md"
+    text = book.read_text(encoding="utf-8") if book.exists() else ""
+    section = text.partition("### New, empty database: complete order")[2]
+    block = re.search(r"```text\n(.*?)```", section, re.S)
+    if not block:
+        return []
+    return [root / m for m in re.findall(r"^([\w./-]+\.sql)\b", block.group(1), re.M)]
+
+
 def ordered_files(root: Path, exclude=()):
-    """Apply order: base schemas, then manifest-ordered migrations, then the rest by name."""
+    """Apply order: base schemas, the runbook's by-hand files, the manifest, then the rest by name."""
     skip = set(exclude) | NON_FORWARD
     files = [root / n for n in ("supabase-schema.sql", "portfolio-schema.sql") if (root / n).exists()]
     backend = root / "backend"
@@ -535,15 +560,15 @@ def ordered_files(root: Path, exclude=()):
             ordered = [backend / e["path"] for e in data.get("entry", []) if str(e.get("path", "")).endswith(".sql")]
         except Exception:  # unreadable manifest: fall back to name order
             ordered = []
+    ordered = runbook_files(root) + ordered
     rest = sorted(set(backend.glob("migration_*.sql")) - set(ordered))
     seen = set(files)
     for p in ordered + rest:
         if p.exists() and p not in seen and p.name not in skip and not p.name.endswith("_down.sql"):
             files.append(p)
             seen.add(p)
-    # Convention: hardening migrations are applied after everything else (they only act on
-    # objects that already exist), so they are replayed last even though unordered files
-    # (migration_v2_*.sql) sort after them in the manifest.
+    # Access-rules migrations only act on objects that already exist and are applied after
+    # everything else, so they are replayed last, after files with no documented place too.
     files = [p for p in files if p.name not in skip]
     last = [p for p in files if p.name.startswith("migration_security_hardening_")]
     return [p for p in files if p not in last] + sorted(last)
@@ -555,68 +580,85 @@ def analyze(root: Path | None = None, exclude=()):
 
 
 # ----------------------------------------------------------------------------- SQL emit
+def _loop(comment: str, names, statements) -> str:
+    items = ",\n        ".join(f"'{x}'" for x in names)
+    body = "".join(f"            EXECUTE format('{st}', t);\n" for st in statements)
+    return (f"{comment}DO $$\nDECLARE\n    t text;\nBEGIN\n    FOREACH t IN ARRAY ARRAY[\n        {items}\n    ]\n"
+            "    LOOP\n        IF to_regclass('skillup_dev.' || quote_ident(t)) IS NOT NULL THEN\n"
+            f"{body}        END IF;\n    END LOOP;\nEND\n$$;\n")
+
+
+def _function_loop(comment: str, names, grant: bool) -> str:
+    items = ",\n        ".join(f"'{x}'" for x in names)
+    extra = "        EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO service_role', r.sig);\n" if grant else ""
+    return (f"{comment}DO $$\nDECLARE\n    r record;\nBEGIN\n"
+            "    FOR r IN\n        SELECT p.oid::regprocedure AS sig\n        FROM pg_proc p\n"
+            "        JOIN pg_namespace n ON n.oid = p.pronamespace\n"
+            "        WHERE n.nspname = 'skillup_dev'\n          AND p.prosecdef\n"
+            f"          AND p.proname = ANY (ARRAY[\n        {items}\n        ])\n    LOOP\n"
+            "        EXECUTE format('REVOKE ALL ON FUNCTION %s FROM PUBLIC, anon, authenticated', r.sig);\n"
+            f"{extra}    END LOOP;\nEND\n$$;\n")
+
+
 def emit_sql(res: dict) -> str:
-    fns = sorted({f["name"] for f in res["security_definer_functions_executable_by_anon"]
-                  if not f["used_in_policy"]})
-    tables = sorted(set(res["tables_without_rls"]))
-    revoke_only = sorted(set(res["relations_without_revoke_anon_authenticated"]) - set(tables))
-    q = lambda xs: ",\n        ".join(f"'{x}'" for x in xs)  # noqa: E731
+    """The migration body. It names every object it covers, including those whose own file
+    already sets the same rule, so the result does not depend on grants made in between."""
+    rls = "ALTER TABLE skillup_dev.%I ENABLE ROW LEVEL SECURITY"
+    revoke = "REVOKE ALL ON TABLE skillup_dev.%I FROM anon, authenticated"
     parts = [
-        "-- Part 1. SECURITY DEFINER functions: only the service role may call them.\n"
-        "-- Postgres grants EXECUTE to PUBLIC on creation, which anon and authenticated inherit.\n"
-        "-- Matches by name in pg_proc so overloads are covered and absent functions are skipped.\n"
-        "DO $$\nDECLARE\n    r record;\nBEGIN\n"
-        "    FOR r IN\n        SELECT p.oid::regprocedure AS sig\n        FROM pg_proc p\n"
-        "        JOIN pg_namespace n ON n.oid = p.pronamespace\n"
-        "        WHERE n.nspname = 'skillup_dev'\n          AND p.prosecdef\n"
-        "          AND p.proname = ANY (ARRAY[\n        " + q(fns) + "\n        ])\n    LOOP\n"
-        "        EXECUTE format('REVOKE ALL ON FUNCTION %s FROM PUBLIC, anon, authenticated', r.sig);\n"
-        "        EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO service_role', r.sig);\n"
-        "    END LOOP;\nEND\n$$;\n",
-        "-- Part 2. Tables with no row-level security: enable it (default deny) and close direct\n"
-        "-- access. The backend uses the service-role client, which bypasses RLS.\n"
-        "DO $$\nDECLARE\n    t text;\nBEGIN\n    FOREACH t IN ARRAY ARRAY[\n        " + q(tables) + "\n    ]\n    LOOP\n"
-        "        IF to_regclass('skillup_dev.' || quote_ident(t)) IS NOT NULL THEN\n"
-        "            EXECUTE format('ALTER TABLE skillup_dev.%I ENABLE ROW LEVEL SECURITY', t);\n"
-        "            EXECUTE format('REVOKE ALL ON TABLE skillup_dev.%I FROM anon, authenticated', t);\n"
-        "        END IF;\n    END LOOP;\nEND\n$$;\n",
-        "-- Part 3. Relations that already have RLS (or are views) but never revoke direct access.\n"
-        "DO $$\nDECLARE\n    t text;\nBEGIN\n    FOREACH t IN ARRAY ARRAY[\n        " + q(revoke_only) + "\n    ]\n    LOOP\n"
-        "        IF to_regclass('skillup_dev.' || quote_ident(t)) IS NOT NULL THEN\n"
-        "            EXECUTE format('REVOKE ALL ON TABLE skillup_dev.%I FROM anon, authenticated', t);\n"
-        "        END IF;\n    END LOOP;\nEND\n$$;\n",
+        _function_loop(
+            "-- Part 1. SECURITY DEFINER functions the backend calls: execute for service_role only.\n"
+            "-- Matched by name in pg_proc, so every signature is covered and absent ones are skipped.\n",
+            sorted(f["name"] for f in res["definer_functions_without_revoke"] if not f["used_in_policy"]), True),
+        _function_loop(
+            "-- Part 2. SECURITY DEFINER functions whose own file already sets this rule. Restated here;\n"
+            "-- their service_role grants are left as that file made them.\n",
+            res["definer_functions_with_revoke"], False),
+        _loop(
+            "-- Part 3. Server-only tables: row-level security on, no client grants. The backend uses\n"
+            "-- service_role, which is not subject to row-level security.\n",
+            sorted(set(res["server_only_tables"]) | set(OPTIONAL_TABLES)), [rls, revoke]),
+        _loop("-- Part 4. Server-only views: no client grants.\n", res["server_only_views"], [revoke]),
+        _loop(
+            "-- Part 5. Tables that already have policies: row-level security on. Their policies and\n"
+            "-- grants stay as they are.\n",
+            res["tables_with_policies_rls_off"], [rls]),
     ]
     # An empty list must still be a typed array, or the DO block fails to compile.
     return re.sub(r"ARRAY\[\s*\]", "ARRAY[]::text[]", "\n".join(parts))
 
 
+def remaining(res: dict) -> bool:
+    return bool(
+        res["tables_rls_off"] or res["tables_with_policies_rls_off"] or res["relations_without_revoke"]
+        or res["tables_rls_unverified_dynamic_sql"] or res["relations_revoke_unverified_dynamic_sql"]
+        or [f for f in res["definer_functions_without_revoke"] if not f["used_in_policy"]])
+
+
 def render_table(res: dict) -> str:
-    lines = [
-        f"schema {res['schema']}: {res['tables']} tables, {res['views']} views, "
-        f"{res['functions_security_definer']} SECURITY DEFINER functions; {res['files_scanned']} SQL files scanned",
-        "",
-        f"tables without ROW LEVEL SECURITY: {len(res['tables_without_rls'])}",
-    ]
-    lines += [f"  - {x}" for x in res["tables_without_rls"]]
-    lines += ["", f"relations without REVOKE for anon/authenticated: {len(res['relations_without_revoke_anon_authenticated'])}"]
-    lines += [f"  - {x}" for x in res["relations_without_revoke_anon_authenticated"]]
-    lines += ["", f"SECURITY DEFINER functions executable by anon/authenticated: {len(res['security_definer_functions_executable_by_anon'])}"]
-    lines += [f"  - {f['name']}  (defined in {f['defined_in']}, search_path set: {f['search_path_set']})"
-              for f in res["security_definer_functions_executable_by_anon"]]
-    lines += ["", f"excluded (reached with the anon key or carrying policies): {len(res['excluded_direct_access'])}"]
-    lines += [f"  - {k}: {v}" for k, v in res["excluded_direct_access"].items()]
-    if res["tables_rls_unverified_dynamic_sql"] or res["relations_revoke_unverified_dynamic_sql"]:
-        lines += ["", "unverified (named inside dynamic SQL, cannot be proven statically):"]
-        lines += [f"  - rls: {x}" for x in res["tables_rls_unverified_dynamic_sql"]]
-        lines += [f"  - revoke: {x}" for x in res["relations_revoke_unverified_dynamic_sql"]]
+    lines = [f"schema {res['schema']}: {res['tables']} tables, {res['views']} views, "
+             f"{res['functions_security_definer']} SECURITY DEFINER functions; {res['files_scanned']} SQL files scanned"]
+
+    def section(title, items):
+        lines.extend(["", f"{title}: {len(items)}", *(f"  - {x}" for x in items)])
+
+    section("server-only tables, row-level security off", res["tables_rls_off"])
+    section("server-only relations without a REVOKE", res["relations_without_revoke"])
+    section("tables with policies, row-level security off", res["tables_with_policies_rls_off"])
+    section("SECURITY DEFINER functions without a REVOKE",
+            [f"{f['name']} ({f['defined_in']})" for f in res["definer_functions_without_revoke"]])
+    section("keep their grants", [f"{k}: {v}" for k, v in res["keeps_grants"].items()])
+    section("unverified (named inside dynamic SQL)",
+            [f"rls: {x}" for x in res["tables_rls_unverified_dynamic_sql"]]
+            + [f"revoke: {x}" for x in res["relations_revoke_unverified_dynamic_sql"]])
     return "\n".join(lines)
 
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--json", action="store_true")
-    ap.add_argument("--emit-sql", action="store_true", help="print the migration body for the current findings")
-    ap.add_argument("--strict", action="store_true", help="exit 1 if any finding remains")
+    ap.add_argument("--emit-sql", action="store_true", help="print the access-rules migration body")
+    ap.add_argument("--strict", action="store_true", help="exit 1 if anything is left")
     ap.add_argument("--exclude", action="append", default=[], help="SQL file name to leave out of the scan")
     ap.add_argument("--root", default=None, help="repository root (default: the checkout containing this script)")
     args = ap.parse_args(argv)
@@ -627,9 +669,7 @@ def main(argv=None) -> int:
         print(json.dumps(res, indent=2, sort_keys=True))
     else:
         print(render_table(res))
-    bad = (res["tables_without_rls"] or res["relations_without_revoke_anon_authenticated"]
-           or [f for f in res["security_definer_functions_executable_by_anon"] if not f["used_in_policy"]])
-    return 1 if (args.strict and bad) else 0
+    return 1 if (args.strict and remaining(res)) else 0
 
 
 if __name__ == "__main__":

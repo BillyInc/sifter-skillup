@@ -1,76 +1,49 @@
 -- ============================================================================
--- migration_security_hardening_2026-11-21.sql
+-- migration_security_hardening_2026-11-21.sql: database access rules for skillup_dev
 -- PROPOSED, NOT APPLIED. Prepared for review; do not run until the owner approves.
--- Additive and idempotent: safe to re-run. No data is read, changed or deleted.
+-- Idempotent: safe to run again. No row is read, changed or deleted.
 -- ============================================================================
 --
--- Why
---   A static audit of every migration (backend/scripts/audit_db_security.py, which replays the
---   SQL in apply order) found, in schema skillup_dev:
---     * 10 SECURITY DEFINER functions that anon / authenticated can still execute
---       (migration_v2_atomic.sql, migration_v2_offline_idempotency.sql, migration_v2_offline_streak.sql).
---       Postgres grants EXECUTE to PUBLIC on creation and none of those files revokes it, so a
---       caller holding only the anon key could call increment_user_points / decrement_merch_credits
---       with arbitrary arguments (a negative amount adds credits).
---     * 69 tables with no ROW LEVEL SECURITY and no REVOKE for anon / authenticated.
---     * 30 more relations (tables that already have RLS, and views) with no REVOKE.
---   The repository contains no schema-wide GRANT, so whether anon can reach these today depends
---   on grants made in the Supabase dashboard, which a static scan cannot see. Revoking is safe
---   either way.
+-- Rule
+--   The application reaches its data through the FastAPI backend, which uses service_role.
+--   Tables, views and functions that only the backend uses belong to service_role alone.
+--   Many files already say so for the objects they create; this one says it once for all.
 --
 -- What it does
---   1. For each SECURITY DEFINER function listed: REVOKE ALL ... FROM PUBLIC, anon, authenticated and
---      GRANT EXECUTE ... TO service_role. Every caller in the repository uses the service-role
---      client (db.get_service_client().rpc(...)); there is no anon-key RPC caller.
---   2. For each table listed in part 2: ENABLE ROW LEVEL SECURITY (default deny) and
---      REVOKE ALL ... FROM anon, authenticated.
---   3. For the relations in part 3: REVOKE ALL ... FROM anon, authenticated.
---   Objects that do not exist in the target database are skipped (to_regclass / pg_proc checks).
---   The service role bypasses RLS, so the FastAPI backend is unaffected.
+--   1. and 2. SECURITY DEFINER functions: no execute for PUBLIC, anon or authenticated.
+--      The ones the backend calls are granted to service_role.
+--   3. Server-only tables: ENABLE ROW LEVEL SECURITY and REVOKE ALL FROM anon, authenticated.
+--   4. Server-only views: REVOKE ALL FROM anon, authenticated.
+--   5. Tables that already have policies: ENABLE ROW LEVEL SECURITY where a file left it off.
+--   An object that does not exist is skipped (to_regclass / pg_proc).
 --
--- Deliberately NOT touched (reached with the anon key, so locking them would break a live path):
---   users: backend db.get_client() (main.py, routes/missing_routes.py) and src/lib/supabase.ts
---   level_scores: backend db.get_client() (main.py) and src/lib/supabase.ts
---   game_states: backend db.get_client() (main.py)
---   posts: backend db.get_client() (routes/missing_routes.py) and src/hooks/useCommunity.ts
---   post_likes: backend db.get_client() embed in the posts query (routes/missing_routes.py)
---   post_reactions: src/hooks/useCommunity.ts realtime subscription
---   notifications: src/hooks/useCommunity.ts realtime subscription
---   dm_messages: src/hooks/useCommunity.ts realtime subscription
---   guilds: src/lib/supabase.ts
---   guild_members: src/lib/supabase.ts
---   plus 34 tables that carry their own CREATE POLICY statements and are therefore
---   designed for direct access: active_sessions, badges, bookmarks, career_areas_of_specialization, career_context_items, career_item_path_targets, career_item_relationships, career_role_area_routes, challenges, content_cache, feed_items, feedback, friends, interview_sessions, merchandise_items, merchandise_orders, notification_prefs, oauth_states, onboarding_drafts, portfolio_accounts, portfolio_artifacts, portfolio_items, portfolio_pushes, post_comments, push_tokens, starknet_transactions, track_subscriptions, transactions, user_badges, user_last_position, user_mfa_settings, user_seen_scenarios, withdrawals, xp_events.
+-- What it does not do
+--   It grants no table access to service_role: that is part of the project's API settings.
+--   Tables with policies, and the tables behind the community feed query (posts, users,
+--   post_likes), keep the grants they have. The list is printed by the script below.
 --
--- After applying, verify (all three queries should return no rows):
---   -- tables in the list without RLS
---   SELECT c.relname FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
---    WHERE n.nspname = 'skillup_dev' AND c.relkind = 'r' AND NOT c.relrowsecurity
---      AND c.relname = ANY (ARRAY[<part 2 names>]);
---   -- anon / authenticated can still execute a listed definer function
---   SELECT p.proname FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
---    WHERE n.nspname = 'skillup_dev' AND p.prosecdef
---      AND (has_function_privilege('anon', p.oid, 'EXECUTE') OR has_function_privilege('authenticated', p.oid, 'EXECUTE'))
---      AND p.proname = ANY (ARRAY[<part 1 names>]);
---   -- anon can still read a listed table
---   SELECT c.relname FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
---    WHERE n.nspname = 'skillup_dev' AND c.relkind IN ('r','v')
---      AND has_table_privilege('anon', c.oid, 'SELECT') AND c.relname = ANY (ARRAY[<part 2 and 3 names>]);
--- Then re-run: python backend/scripts/audit_db_security.py --strict
+-- When
+--   Last: after every other migration and seed. It acts on objects that already exist. Run it
+--   again after any file that recreates a view or changes a table's row-level security, such as
+--   supabase-schema.sql, migration_v2_atomic.sql or migration_student_pipeline_live.sql.
+--   The place is recorded in backend/MIGRATION_RUNBOOK.md and backend/migrate/manifest.toml.
 --
--- Rollback (this migration only removes access; nothing is deleted)
---   Re-grant what was revoked, for example:
---     GRANT EXECUTE ON FUNCTION skillup_dev.<name>(<args>) TO PUBLIC;
---     GRANT ALL ON TABLE skillup_dev.<name> TO anon, authenticated;
---     ALTER TABLE skillup_dev.<name> DISABLE ROW LEVEL SECURITY;
---   Only do this for a table the application is proven to read with the anon key.
+-- Source
+--   The body is printed by backend/scripts/audit_db_security.py:
+--     python backend/scripts/audit_db_security.py --exclude migration_security_hardening_2026-11-21.sql --emit-sql
+--
+-- After applying
+--   Run docs/ops/rls-state-check-2026-11-27.sql (read-only) and compare it with the lists here.
+--
+-- Rollback
+--   No data changes. Restore one object's earlier setting with GRANT ... TO <role> or
+--   ALTER TABLE ... DISABLE ROW LEVEL SECURITY, only when a caller is proven to need it.
 -- ============================================================================
 
 BEGIN;
 
--- Part 1. SECURITY DEFINER functions: only the service role may call them.
--- Postgres grants EXECUTE to PUBLIC on creation, which anon and authenticated inherit.
--- Matches by name in pg_proc so overloads are covered and absent functions are skipped.
+-- Part 1. SECURITY DEFINER functions the backend calls: execute for service_role only.
+-- Matched by name in pg_proc, so every signature is covered and absent ones are skipped.
 DO $$
 DECLARE
     r record;
@@ -100,8 +73,34 @@ BEGIN
 END
 $$;
 
--- Part 2. Tables with no row-level security: enable it (default deny) and close direct
--- access. The backend uses the service-role client, which bypasses RLS.
+-- Part 2. SECURITY DEFINER functions whose own file already sets this rule. Restated here;
+-- their service_role grants are left as that file made them.
+DO $$
+DECLARE
+    r record;
+BEGIN
+    FOR r IN
+        SELECT p.oid::regprocedure AS sig
+        FROM pg_proc p
+        JOIN pg_namespace n ON n.oid = p.pronamespace
+        WHERE n.nspname = 'skillup_dev'
+          AND p.prosecdef
+          AND p.proname = ANY (ARRAY[
+        'clear_learning_interest_snapshot_on_consent_change',
+        'get_learning_interest_analytics',
+        'get_learning_interest_filter_options',
+        'purge_expired_learning_interest_events',
+        'snapshot_learning_interest_affiliation_states',
+        'sync_learning_interest_active_selection'
+        ])
+    LOOP
+        EXECUTE format('REVOKE ALL ON FUNCTION %s FROM PUBLIC, anon, authenticated', r.sig);
+    END LOOP;
+END
+$$;
+
+-- Part 3. Server-only tables: row-level security on, no client grants. The backend uses
+-- service_role, which is not subject to row-level security.
 DO $$
 DECLARE
     t text;
@@ -109,9 +108,14 @@ BEGIN
     FOREACH t IN ARRAY ARRAY[
         'account_deletion_cooldowns',
         'admission_snapshot_version',
+        'agg_sim_completions',
         'analytics_events',
         'app_reviews',
+        'application_windows',
+        'auth_email_codes',
         'bookmark_folders',
+        'boss_sessions',
+        'bridge_plans',
         'career_guidance_foundations',
         'career_learning_resources',
         'career_role_families',
@@ -119,35 +123,70 @@ BEGIN
         'career_role_family_domains',
         'career_role_family_members',
         'challenge_participants',
+        'claim_codes',
+        'collection_items',
+        'collections',
         'computational_method_evidence',
         'computational_role_subgroup_links',
         'content_flags',
         'course_competitiveness',
+        'd078_role_item_contracts',
         'daily_xp_caps',
+        'dm_threads',
         'domain_certifications',
         'domain_demand_metrics',
         'domain_overlap',
         'domain_role_work_profiles',
         'domain_roles',
+        'domain_source_registry',
         'domain_subgroups',
         'domain_tools',
         'domains',
+        'elite_evidence_reviews',
+        'elite_pathways',
+        'elite_route_edges',
         'enrichment_version',
+        'entrepreneurship_domain_coverage',
+        'entrepreneurship_entitlement_config',
+        'entrepreneurship_evidence_registry',
+        'entrepreneurship_institution_engagement',
+        'entrepreneurship_role_evidence',
+        'entrepreneurship_roles',
+        'expert_profiles',
         'feed_interactions',
+        'follow_requests',
+        'follows',
         'friend_requests',
+        'guidance_report_paths',
+        'guild_challenges',
+        'guild_members',
+        'guild_messages',
+        'guilds',
+        'institution_member_invites',
+        'institution_members',
+        'institution_verification_submissions',
         'interview_questions',
+        'interview_sessions',
         'jamb_programme_domain',
         'jamb_programme_learning_resources',
         'jamb_programme_requirement_sources',
         'jamb_programmes',
+        'learning_interest_active_selections',
+        'learning_interest_events',
         'mapping_feedback',
+        'market_metric_sources',
+        'merchandise_orders',
         'national_jamb_floor',
+        'opportunities',
         'opportunity_subscriptions',
+        'organisations',
         'poll_votes',
         'portfolio_attributions',
         'post_hashtags',
         'post_polls',
+        'post_reactions',
         'post_reports',
+        'post_user_reactions',
         'programme_abilities',
         'programme_curriculum_outcomes',
         'programme_domain',
@@ -155,6 +194,8 @@ BEGIN
         'programme_mapping',
         'programme_role_score',
         'programme_school_cutoff',
+        'programme_subject_option_items',
+        'programme_subject_options',
         'programme_subject_requirements',
         'programme_subject_rule_records',
         'programme_theme_guidance',
@@ -163,19 +204,43 @@ BEGIN
         'project_members',
         'projects',
         'referrals',
+        'role_certifications',
         'role_demand_metrics',
         'saved_items',
+        'schema_migrations',
+        'scholarships',
         'school_aggregate_formula',
+        'school_class_subjects',
         'school_programme_requirement_exceptions',
         'school_programme_subject_option_items',
         'school_programme_subject_options',
         'school_programmes',
         'schools',
+        'search_aliases',
         'social_shares',
+        'starknet_transactions',
+        'student_affiliations',
+        'student_consent_requests',
+        'student_consents',
+        'student_entrepreneurship_preferences',
+        'student_merge_candidates',
+        'student_pathway_choices',
+        'student_provision_drafts',
+        'student_starting_points',
+        'student_subject_choices',
+        'student_subject_grade_sets',
+        'subject_catalog',
         'sync_log',
         'sync_meta',
+        'thread_participants',
+        'track_subscriptions',
+        'user_badges',
+        'user_blocks',
         'user_feedback',
-        'user_notes'
+        'user_mutes',
+        'user_notes',
+        'user_roles',
+        'xp_events'
     ]
     LOOP
         IF to_regclass('skillup_dev.' || quote_ident(t)) IS NOT NULL THEN
@@ -186,46 +251,45 @@ BEGIN
 END
 $$;
 
--- Part 3. Relations that already have RLS (or are views) but never revoke direct access.
+-- Part 4. Server-only views: no client grants.
 DO $$
 DECLARE
     t text;
 BEGIN
     FOREACH t IN ARRAY ARRAY[
-        'auth_email_codes',
-        'claim_codes',
-        'd078_role_item_contracts',
-        'dm_threads',
-        'entrepreneurship_domain_coverage',
-        'entrepreneurship_entitlement_config',
-        'entrepreneurship_evidence_registry',
-        'entrepreneurship_institution_engagement',
-        'entrepreneurship_role_evidence',
-        'entrepreneurship_roles',
-        'follow_requests',
-        'follows',
-        'guidance_report_paths',
-        'post_user_reactions',
-        'programme_subject_option_items',
-        'programme_subject_options',
-        'role_certifications',
-        'search_aliases',
-        'student_affiliations',
-        'student_consent_requests',
-        'student_consents',
-        'student_entrepreneurship_preferences',
-        'student_merge_candidates',
-        'student_provision_drafts',
-        'subject_catalog',
-        'thread_participants',
-        'user_blocks',
-        'user_mutes',
         'user_progress',
-        'v_cutoffs_by_jamb_programme'
+        'v_cutoffs_by_jamb_programme',
+        'v_jamb_programme_details',
+        'v_jamb_programme_domain_paths',
+        'v_school_jamb_programmes'
     ]
     LOOP
         IF to_regclass('skillup_dev.' || quote_ident(t)) IS NOT NULL THEN
             EXECUTE format('REVOKE ALL ON TABLE skillup_dev.%I FROM anon, authenticated', t);
+        END IF;
+    END LOOP;
+END
+$$;
+
+-- Part 5. Tables that already have policies: row-level security on. Their policies and
+-- grants stay as they are.
+DO $$
+DECLARE
+    t text;
+BEGIN
+    FOREACH t IN ARRAY ARRAY[
+        'badges',
+        'challenges',
+        'content_cache',
+        'feed_items',
+        'feedback',
+        'merchandise_items',
+        'notification_prefs',
+        'push_tokens'
+    ]
+    LOOP
+        IF to_regclass('skillup_dev.' || quote_ident(t)) IS NOT NULL THEN
+            EXECUTE format('ALTER TABLE skillup_dev.%I ENABLE ROW LEVEL SECURITY', t);
         END IF;
     END LOOP;
 END
