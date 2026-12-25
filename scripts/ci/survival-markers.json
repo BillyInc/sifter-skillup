@@ -676,10 +676,5 @@
     "file": "backend/routes/institutions_routes.py",
     "contains": ".eq(\"role\", invite[\"role\"])",
     "why": "an invitation is taken only with the role that was checked"
-  },
-  {
-    "file": "backend/routes/student_pipeline_routes.py",
-    "contains": "same = _same_university(svc)",
-    "why": "a university's courses and rules are read from every row that is the same university"
   }
 ]
