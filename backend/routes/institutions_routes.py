@@ -1608,6 +1608,9 @@ def _admin_evidence_state(row: dict, context_level: str) -> str:
     relationship_state = str(row.get("relationship_status") or "").strip().casefold()
     if relationship_state == "not_established" or data_state == "not_established":
         return "not_established"
+    if "excluded" in {data_state, str(row.get("claim_review_state") or "").strip().casefold()}:
+        # A reviewer has set it aside, so it is kept for the record only.
+        return "audit_only"
     if owner in {"audit_only", "role_aggregated", "review_only"}:
         return "audit_only"
     if link_state == "no_link":
@@ -3930,8 +3933,9 @@ async def get_programme_skill_coverage(
     except HTTPException:
         raise
     except Exception as exc:  # noqa: BLE001
+        # An empty list would say that this institution has no programmes.
         log.error("institutions curriculum skill coverage failed", error=str(exc))
-        return ResponseModel(data=[])
+        raise HTTPException(status_code=503, detail="Programme skill coverage could not be loaded. Please try again.") from exc
 
 
 @router.get("/{institution_id}/skills-gap", response_model=ResponseModel)

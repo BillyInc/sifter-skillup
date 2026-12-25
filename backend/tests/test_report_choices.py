@@ -1,5 +1,6 @@
 """A report names a university beside the programme it was chosen for, and suits who it is for."""
 import io
+import json
 import re
 import zipfile
 
@@ -120,8 +121,17 @@ def test_without_a_university_only_the_national_subjects_are_printed():
 def test_a_curriculum_programme_prints_the_subjects_of_its_own_jamb_programme(monkeypatch):
     monkeypatch.setitem(SUBJECTS, LIB_B, "Subjects of the second")
     assert "Subjects of the second" in report({"programme": {"id": "p-lib", "name": "Library Science"}})[1][0]
-    # Two programmes of the name and no record of which: neither is guessed at.
-    assert "UTME subjects" not in report({"programme": {"id": "p-x", "name": "Library Science"}})[1][0].replace("not", "")
+
+
+@pytest.mark.parametrize("programme", [{"id": "p-x", "name": "Library Science"}, {"name": "Library Science"}])
+def test_two_programmes_of_one_name_without_a_record_of_which_are_not_guessed_at(monkeypatch, programme):
+    monkeypatch.setitem(SUBJECTS, LIB_A, "Subjects of the first")
+    monkeypatch.setitem(SUBJECTS, LIB_B, "Subjects of the second")
+    full, texts = report({"programme": programme})
+    assert full["requirements"] == {} and full["universityRequirements"] == {}
+    for text in texts:
+        assert "Library Science" in text and "Subjects of the" not in text
+    assert "not available for this selection" in texts[0]
 
 
 def test_requirements_kept_with_the_route_are_not_replaced():
@@ -163,6 +173,65 @@ def test_the_reviewed_items_of_the_role_page_are_printed(pages):
         for name in ("Care planning", "Ward reading", "Chart", "Licence", "Hygiene"):
             assert name in text, name
         assert "Loose claim" not in text and "Draft claim" not in text and "Imported" not in text
+
+
+def test_an_area_prints_its_own_reviewed_items(pages):
+    """The key of the area page: the field, then the area's own code."""
+    pages["subgroup", "D001|sg:22"] = [item("Wound care"), item("Monitor", "tool")]
+    pages["subgroup", "D001|sg:32"] = [item("Of the other area")]
+    path = {"domains": [{"id": "D001", "name": "Care"}], "subgroups": [{"id": "sg-1", "name": "Hospital care", "domainId": "D001"}]}
+    full, texts = report(path, domain_subgroups=[
+        {"id": "sg-1", "domain_id": "d1", "label": "Hospital care", "isco_submajor": "22"},
+        {"id": "sg-2", "domain_id": "d1", "label": "Other care", "isco_submajor": "32"},
+    ])
+    [area] = full["domains"][0]["subgroups"]
+    assert area["skills"] == ["Wound care"] and [row["name"] for row in area["tools"]] == ["Monitor"]
+    for text in texts:
+        assert "Hospital care" in text and "Wound care" in text and "Of the other area" not in text
+
+
+def test_a_social_sciences_role_prints_the_reviewed_tasks_of_its_role_page(monkeypatch, pages):
+    asked = []
+    monkeypatch.setattr(career, "d078_role_context_items", lambda key: asked.append(key) or [
+        item("Plan an interview", itemKey="plan-an-interview"),
+    ])
+    pages["role", "D078|researcher"] = [item("Read a survey", itemKey="read-a-survey")]
+    full, texts = report(
+        {"domains": [{"id": "D078", "name": "Social Sciences"}], "roles": [{"id": "D078|researcher", "name": "Researcher", "domainId": "D078"}]},
+        domains=[{"id": "d78", "domain_key": "D078", "name": "Social Sciences", "data_state": "source_backed"}],
+        domain_roles=[{"id": "r78", "role_key": "D078|researcher", "role_name": "Researcher", "tier": "entry", "domain_id": "d78"}],
+    )
+    assert asked == ["D078|researcher"]
+    [role] = full["domains"][0]["roles"]
+    assert sorted(role["skills"]["essential"]) == ["Plan an interview", "Read a survey"]
+    assert all("Plan an interview" in text and "Read a survey" in text for text in texts)
+
+
+# ── A choice saved with the page codes of its source ─────────
+
+CODED = "MASS COMMUNICATION — P12, P13, P14"
+
+
+@pytest.mark.parametrize("learner", ["jamb", "graduate"])
+def test_an_older_choice_prints_without_page_codes(learner):
+    path = {
+        "programme": {"id": LAW, "name": CODED, "sourceLocator": "CCMAS — P12"},
+        "programmes": [{"programme": {"id": LAW, "name": CODED}, "university": OTHER}],
+        "university": OTHER,
+    }
+    saved = json.dumps(path)
+    full, texts = report(path, {"user_type": learner, "intended_jamb_programme_id": None, "intended_programme_name": CODED})
+    assert json.dumps(path) == saved
+    assert full["programme"]["name"] == "MASS COMMUNICATION" and full["programme"]["sourceLocator"] == "CCMAS — P12"
+    for text in texts:
+        assert "MASS COMMUNICATION" in text and "P12" not in text and "P14" not in text
+
+
+def test_the_learners_own_report_is_headed_without_page_codes(monkeypatch):
+    svc = service({"intended_programme_name": CODED, "intended_jamb_programme_id": None}, users=[{"id": "s1", "username": "ada_1"}])
+    monkeypatch.setattr(student, "_svc", lambda: svc)
+    monkeypatch.setattr(student, "_users", lambda: svc.table("users"))
+    assert student._current_guidance_report_context({"id": "s1"}).programme_name == "MASS COMMUNICATION"
 
 
 # ── Who the report is for ────────────────────────────────────

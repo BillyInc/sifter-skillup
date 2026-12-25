@@ -115,3 +115,47 @@ def test_an_undergraduate_finds_only_what_their_university_offers(client, monkey
 def test_the_curriculum_programmes_stay_when_the_jamb_list_cannot_be_read(client):
     client.broken = {"jamb_programmes"}
     assert "Economics" in names(found(client, "economics"))
+
+
+# ── Names that only JAMB lists take no place of the curriculum's ─
+
+def lost(client, term):
+    """Curriculum programmes with the word in their name that a search leaves out."""
+    listed = {career._plain_name(name) for name in names(found(client, term))}
+    own = {career._own_programme_name(row["name"]) for row in seeded()["programmes"] if term in row["name"].casefold()}
+    return sorted(name for name in own if career._plain_name(name) not in listed)
+
+
+@pytest.mark.parametrize("term, name", [("physics", "Medical Physics"), ("biology", "Microbiology")])
+def test_no_curriculum_programme_loses_its_place_to_a_jamb_name(client, term, name):
+    assert lost(client, term) == []
+    assert name.casefold() in [row.casefold() for row in names(found(client, term))]
+
+
+def test_a_wide_word_lists_at_most_twenty_of_each_register(client):
+    curriculum = {row["id"] for row in seeded()["programmes"]}
+    rows = [row["id"] in curriculum for row in found(client, "management")]
+    assert Counter(rows) == {True: 20, False: 20}
+
+
+def test_the_two_registers_are_one_list_with_the_closest_name_first(client):
+    rows = [career._plain_name(name) for name in names(found(client, "management"))]
+    begins = [name.startswith("management") for name in rows]
+    assert begins == sorted(begins, reverse=True) and True in begins and False in begins
+
+
+@pytest.mark.parametrize("typed", [
+    "Library-Science", "library  science", " library science ", "LIBRARY - SCIENCE", "library \u2013 science",
+])
+def test_spaces_and_hyphens_may_differ(client, typed):
+    assert names(found(client, typed), "id") == names(found(client, "library science"), "id") != []
+
+
+def test_words_apart_in_a_name_are_not_taken_for_the_name(client):
+    client.tables["programmes"] = [
+        {"id": key, "name": name, "institution_type": "university", "discipline": None}
+        for key, name in (("a", "Medical-Laboratory  Science"), ("b", "Medical and Laboratory Science"))
+    ]
+    client.tables["jamb_programmes"] = []
+    assert names(found(client, "medical laboratory"), "id") == ["a"]
+    assert names(found(client, "medical-laboratory science"), "id") == ["a"]
