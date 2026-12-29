@@ -1,0 +1,902 @@
+{
+  "programme": {
+    "id": "87c25d7f-86fb-5f4e-85f6-c0fd1fd4222e",
+    "name": "Sociology"
+  },
+  "university": {
+    "id": "26ce26b0-5eac-5286-b8b5-179e56a6b320",
+    "name": "University of Lagos"
+  },
+  "domains": [
+    {
+      "id": "D078",
+      "name": "Social Sciences"
+    }
+  ],
+  "learningPlanSnapshot": {
+    "snapshotId": "guided-d078-1798568620523",
+    "stacks": [],
+    "routeWarnings": [],
+    "d078SelectionsByRoute": {
+      "87c25d7f-86fb-5f4e-85f6-c0fd1fd4222e::D078": {
+        "methodIds": [
+          "domain-item:case-study-and-comparative-case-design"
+        ],
+        "combinationIds": [],
+        "componentMethodIds": {},
+        "areaId": "D078:psychology-social-behaviour",
+        "roleId": "role:D078:9:behavioural-scientist",
+        "addedItemIds": [],
+        "taskFamilyIdsByArea": {
+          "D078:psychology-social-behaviour": [
+            "area-task:d078-psychology-social-behaviour-group-identity-and-participation"
+          ]
+        }
+      }
+    },
+    "d078RouteStackIds": [
+      "d078-route-1"
+    ],
+    "d078ActiveStackId": "d078-route-1",
+    "dataVersion": "guided-experience-d078-v1",
+    "createdAt": "2026-12-29T18:23:40.523Z",
+    "updatedAt": "2026-12-29T18:23:40.523Z",
+    "share": {
+      "visibility": "private"
+    },
+    "reportPathContext": {
+      "programme": {
+        "id": "87c25d7f-86fb-5f4e-85f6-c0fd1fd4222e",
+        "name": "Sociology"
+      },
+      "domains": [
+        {
+          "id": "D078",
+          "name": "Social Sciences"
+        }
+      ]
+    }
+  },
+  "learningPlanSnapshots": [
+    {
+      "snapshotId": "guided-d078-1798568523309",
+      "stacks": [],
+      "routeWarnings": [],
+      "d078SelectionsByRoute": {
+        "87c25d7f-86fb-5f4e-85f6-c0fd1fd4222e::D078": {
+          "methodIds": [
+            "domain-item:archival-and-historical-research"
+          ],
+          "combinationIds": [],
+          "componentMethodIds": {},
+          "areaId": "D078:politics-governance-public-policy",
+          "roleId": "role:D078:10:political-scientist",
+          "addedItemIds": [],
+          "taskFamilyIdsByArea": {
+            "D078:politics-governance-public-policy": [
+              "area-task:d078-politics-governance-public-policy-institution-and-policy-analysis"
+            ]
+          }
+        }
+      },
+      "d078RouteStackIds": [
+        "d078-route-1"
+      ],
+      "d078ActiveStackId": "d078-route-1",
+      "dataVersion": "guided-experience-d078-v1",
+      "createdAt": "2026-12-29T18:22:03.308Z",
+      "updatedAt": "2026-12-29T18:22:03.308Z",
+      "share": {
+        "visibility": "private"
+      },
+      "reportPathContext": {
+        "programme": {
+          "id": "87c25d7f-86fb-5f4e-85f6-c0fd1fd4222e",
+          "name": "Sociology"
+        },
+        "domains": [
+          {
+            "id": "D078",
+            "name": "Social Sciences"
+          }
+        ]
+      }
+    },
+    {
+      "snapshotId": "guided-d078-1798568529684",
+      "stacks": [],
+      "routeWarnings": [],
+      "d078SelectionsByRoute": {
+        "87c25d7f-86fb-5f4e-85f6-c0fd1fd4222e::D078": {
+          "methodIds": [
+            "domain-item:case-study-and-comparative-case-design"
+          ],
+          "combinationIds": [],
+          "componentMethodIds": {},
+          "areaId": "D078:economics-applied-analysis",
+          "roleId": "role:D078:11:economic-adviser",
+          "addedItemIds": [],
+          "taskFamilyIdsByArea": {
+            "D078:economics-applied-analysis": [
+              "area-task:d078-econ-distribution-development-and-welfare"
+            ]
+          }
+        }
+      },
+      "d078RouteStackIds": [
+        "d078-route-1"
+      ],
+      "d078ActiveStackId": "d078-route-1",
+      "dataVersion": "guided-experience-d078-v1",
+      "createdAt": "2026-12-29T18:22:09.684Z",
+      "updatedAt": "2026-12-29T18:22:09.684Z",
+      "share": {
+        "visibility": "private"
+      },
+      "reportPathContext": {
+        "programme": {
+          "id": "87c25d7f-86fb-5f4e-85f6-c0fd1fd4222e",
+          "name": "Sociology"
+        },
+        "domains": [
+          {
+            "id": "D078",
+            "name": "Social Sciences"
+          }
+        ]
+      }
+    },
+    {
+      "snapshotId": "guided-d078-1798568536857",
+      "stacks": [],
+      "routeWarnings": [],
+      "d078SelectionsByRoute": {
+        "87c25d7f-86fb-5f4e-85f6-c0fd1fd4222e::D078": {
+          "methodIds": [
+            "domain-item:archival-and-historical-research"
+          ],
+          "combinationIds": [],
+          "componentMethodIds": {},
+          "areaId": "D078:human-geography-population",
+          "roleId": "role:D078:12:genealogist",
+          "addedItemIds": [],
+          "taskFamilyIdsByArea": {
+            "D078:human-geography-population": [
+              "area-task:d078-human-geography-population-population-change"
+            ]
+          }
+        }
+      },
+      "d078RouteStackIds": [
+        "d078-route-1"
+      ],
+      "d078ActiveStackId": "d078-route-1",
+      "dataVersion": "guided-experience-d078-v1",
+      "createdAt": "2026-12-29T18:22:16.857Z",
+      "updatedAt": "2026-12-29T18:22:16.857Z",
+      "share": {
+        "visibility": "private"
+      },
+      "reportPathContext": {
+        "programme": {
+          "id": "87c25d7f-86fb-5f4e-85f6-c0fd1fd4222e",
+          "name": "Sociology"
+        },
+        "domains": [
+          {
+            "id": "D078",
+            "name": "Social Sciences"
+          }
+        ]
+      }
+    },
+    {
+      "snapshotId": "guided-d078-1798568541257",
+      "stacks": [],
+      "routeWarnings": [],
+      "d078SelectionsByRoute": {
+        "87c25d7f-86fb-5f4e-85f6-c0fd1fd4222e::D078": {
+          "methodIds": [
+            "domain-item:archival-and-historical-research"
+          ],
+          "combinationIds": [],
+          "componentMethodIds": {},
+          "areaId": "D078:sociology-social-anthropology",
+          "roleId": "role:D078:15:thanatology-researcher",
+          "addedItemIds": [],
+          "taskFamilyIdsByArea": {
+            "D078:sociology-social-anthropology": [
+              "area-task:d078-sociology-social-anthropology-interpret-social-evidence"
+            ]
+          }
+        }
+      },
+      "d078RouteStackIds": [
+        "d078-route-1"
+      ],
+      "d078ActiveStackId": "d078-route-1",
+      "dataVersion": "guided-experience-d078-v1",
+      "createdAt": "2026-12-29T18:22:21.257Z",
+      "updatedAt": "2026-12-29T18:22:21.257Z",
+      "share": {
+        "visibility": "private"
+      },
+      "reportPathContext": {
+        "programme": {
+          "id": "87c25d7f-86fb-5f4e-85f6-c0fd1fd4222e",
+          "name": "Sociology"
+        },
+        "domains": [
+          {
+            "id": "D078",
+            "name": "Social Sciences"
+          }
+        ]
+      }
+    },
+    {
+      "snapshotId": "guided-d078-1798568545908",
+      "stacks": [],
+      "routeWarnings": [],
+      "d078SelectionsByRoute": {
+        "87c25d7f-86fb-5f4e-85f6-c0fd1fd4222e::D078": {
+          "methodIds": [
+            "domain-item:archival-and-historical-research"
+          ],
+          "combinationIds": [],
+          "componentMethodIds": {},
+          "areaId": "D078:economics-applied-analysis",
+          "roleId": "role:D078:16:economist",
+          "addedItemIds": [],
+          "taskFamilyIdsByArea": {
+            "D078:economics-applied-analysis": [
+              "area-task:d078-econ-official-statistics-sector-and-policy-analysis"
+            ]
+          }
+        }
+      },
+      "d078RouteStackIds": [
+        "d078-route-1"
+      ],
+      "d078ActiveStackId": "d078-route-1",
+      "dataVersion": "guided-experience-d078-v1",
+      "createdAt": "2026-12-29T18:22:25.908Z",
+      "updatedAt": "2026-12-29T18:22:25.908Z",
+      "share": {
+        "visibility": "private"
+      },
+      "reportPathContext": {
+        "programme": {
+          "id": "87c25d7f-86fb-5f4e-85f6-c0fd1fd4222e",
+          "name": "Sociology"
+        },
+        "domains": [
+          {
+            "id": "D078",
+            "name": "Social Sciences"
+          }
+        ]
+      }
+    },
+    {
+      "snapshotId": "guided-d078-1798568551017",
+      "stacks": [],
+      "routeWarnings": [],
+      "d078SelectionsByRoute": {
+        "87c25d7f-86fb-5f4e-85f6-c0fd1fd4222e::D078": {
+          "methodIds": [
+            "domain-item:case-study-and-comparative-case-design"
+          ],
+          "combinationIds": [],
+          "componentMethodIds": {},
+          "areaId": "D078:economics-applied-analysis",
+          "roleId": "role:D078:17:economic-development-coordinator",
+          "addedItemIds": [],
+          "taskFamilyIdsByArea": {
+            "D078:economics-applied-analysis": [
+              "area-task:d078-econ-distribution-development-and-welfare"
+            ]
+          }
+        }
+      },
+      "d078RouteStackIds": [
+        "d078-route-1"
+      ],
+      "d078ActiveStackId": "d078-route-1",
+      "dataVersion": "guided-experience-d078-v1",
+      "createdAt": "2026-12-29T18:22:31.017Z",
+      "updatedAt": "2026-12-29T18:22:31.017Z",
+      "share": {
+        "visibility": "private"
+      },
+      "reportPathContext": {
+        "programme": {
+          "id": "87c25d7f-86fb-5f4e-85f6-c0fd1fd4222e",
+          "name": "Sociology"
+        },
+        "domains": [
+          {
+            "id": "D078",
+            "name": "Social Sciences"
+          }
+        ]
+      }
+    },
+    {
+      "snapshotId": "guided-d078-1798568555148",
+      "stacks": [],
+      "routeWarnings": [],
+      "d078SelectionsByRoute": {
+        "87c25d7f-86fb-5f4e-85f6-c0fd1fd4222e::D078": {
+          "methodIds": [
+            "domain-item:archival-and-historical-research"
+          ],
+          "combinationIds": [],
+          "componentMethodIds": {},
+          "areaId": "D078:computational-digital-social-science",
+          "roleId": "role:D078:18:statistician",
+          "addedItemIds": [],
+          "taskFamilyIdsByArea": {
+            "D078:computational-digital-social-science": [
+              "area-task:d078-computational-digital-social-science-digital-trace-content-analysis"
+            ]
+          }
+        }
+      },
+      "d078RouteStackIds": [
+        "d078-route-1"
+      ],
+      "d078ActiveStackId": "d078-route-1",
+      "dataVersion": "guided-experience-d078-v1",
+      "createdAt": "2026-12-29T18:22:35.148Z",
+      "updatedAt": "2026-12-29T18:22:35.148Z",
+      "share": {
+        "visibility": "private"
+      },
+      "reportPathContext": {
+        "programme": {
+          "id": "87c25d7f-86fb-5f4e-85f6-c0fd1fd4222e",
+          "name": "Sociology"
+        },
+        "domains": [
+          {
+            "id": "D078",
+            "name": "Social Sciences"
+          }
+        ]
+      }
+    },
+    {
+      "snapshotId": "guided-d078-1798568560739",
+      "stacks": [],
+      "routeWarnings": [],
+      "d078SelectionsByRoute": {
+        "87c25d7f-86fb-5f4e-85f6-c0fd1fd4222e::D078": {
+          "methodIds": [
+            "domain-item:archival-and-historical-research"
+          ],
+          "combinationIds": [],
+          "componentMethodIds": {},
+          "areaId": "D078:sociology-social-anthropology",
+          "roleId": "role:D078:19:anthropologist",
+          "addedItemIds": [],
+          "taskFamilyIdsByArea": {
+            "D078:sociology-social-anthropology": [
+              "area-task:d078-social-anthro-secondary-and-documentary-research"
+            ]
+          }
+        }
+      },
+      "d078RouteStackIds": [
+        "d078-route-1"
+      ],
+      "d078ActiveStackId": "d078-route-1",
+      "dataVersion": "guided-experience-d078-v1",
+      "createdAt": "2026-12-29T18:22:40.739Z",
+      "updatedAt": "2026-12-29T18:22:40.739Z",
+      "share": {
+        "visibility": "private"
+      },
+      "reportPathContext": {
+        "programme": {
+          "id": "87c25d7f-86fb-5f4e-85f6-c0fd1fd4222e",
+          "name": "Sociology"
+        },
+        "domains": [
+          {
+            "id": "D078",
+            "name": "Social Sciences"
+          }
+        ]
+      }
+    },
+    {
+      "snapshotId": "guided-d078-1798568564918",
+      "stacks": [],
+      "routeWarnings": [],
+      "d078SelectionsByRoute": {
+        "87c25d7f-86fb-5f4e-85f6-c0fd1fd4222e::D078": {
+          "methodIds": [
+            "domain-item:archival-and-historical-research"
+          ],
+          "combinationIds": [],
+          "componentMethodIds": {},
+          "areaId": "D078:sociology-social-anthropology",
+          "roleId": "role:D078:1:criminologist",
+          "addedItemIds": [],
+          "taskFamilyIdsByArea": {
+            "D078:sociology-social-anthropology": [
+              "area-task:d078-sociology-social-anthropology-interpret-social-evidence"
+            ]
+          }
+        }
+      },
+      "d078RouteStackIds": [
+        "d078-route-1"
+      ],
+      "d078ActiveStackId": "d078-route-1",
+      "dataVersion": "guided-experience-d078-v1",
+      "createdAt": "2026-12-29T18:22:44.918Z",
+      "updatedAt": "2026-12-29T18:22:44.918Z",
+      "share": {
+        "visibility": "private"
+      },
+      "reportPathContext": {
+        "programme": {
+          "id": "87c25d7f-86fb-5f4e-85f6-c0fd1fd4222e",
+          "name": "Sociology"
+        },
+        "domains": [
+          {
+            "id": "D078",
+            "name": "Social Sciences"
+          }
+        ]
+      }
+    },
+    {
+      "snapshotId": "guided-d078-1798568570047",
+      "stacks": [],
+      "routeWarnings": [],
+      "d078SelectionsByRoute": {
+        "87c25d7f-86fb-5f4e-85f6-c0fd1fd4222e::D078": {
+          "methodIds": [
+            "domain-item:archival-and-historical-research"
+          ],
+          "combinationIds": [],
+          "componentMethodIds": {},
+          "areaId": "D078:economics-applied-analysis",
+          "roleId": "role:D078:21:tax-policy-analyst",
+          "addedItemIds": [],
+          "taskFamilyIdsByArea": {
+            "D078:economics-applied-analysis": [
+              "area-task:d078-econ-official-statistics-sector-and-policy-analysis"
+            ]
+          }
+        }
+      },
+      "d078RouteStackIds": [
+        "d078-route-1"
+      ],
+      "d078ActiveStackId": "d078-route-1",
+      "dataVersion": "guided-experience-d078-v1",
+      "createdAt": "2026-12-29T18:22:50.047Z",
+      "updatedAt": "2026-12-29T18:22:50.047Z",
+      "share": {
+        "visibility": "private"
+      },
+      "reportPathContext": {
+        "programme": {
+          "id": "87c25d7f-86fb-5f4e-85f6-c0fd1fd4222e",
+          "name": "Sociology"
+        },
+        "domains": [
+          {
+            "id": "D078",
+            "name": "Social Sciences"
+          }
+        ]
+      }
+    },
+    {
+      "snapshotId": "guided-d078-1798568574824",
+      "stacks": [],
+      "routeWarnings": [],
+      "d078SelectionsByRoute": {
+        "87c25d7f-86fb-5f4e-85f6-c0fd1fd4222e::D078": {
+          "methodIds": [
+            "domain-item:archival-and-historical-research"
+          ],
+          "combinationIds": [],
+          "componentMethodIds": {},
+          "areaId": "D078:human-geography-population",
+          "roleId": "role:D078:22:geographer",
+          "addedItemIds": [],
+          "taskFamilyIdsByArea": {
+            "D078:human-geography-population": [
+              "area-task:d078-human-geography-population-spatial-patterns"
+            ]
+          }
+        }
+      },
+      "d078RouteStackIds": [
+        "d078-route-1"
+      ],
+      "d078ActiveStackId": "d078-route-1",
+      "dataVersion": "guided-experience-d078-v1",
+      "createdAt": "2026-12-29T18:22:54.824Z",
+      "updatedAt": "2026-12-29T18:22:54.824Z",
+      "share": {
+        "visibility": "private"
+      },
+      "reportPathContext": {
+        "programme": {
+          "id": "87c25d7f-86fb-5f4e-85f6-c0fd1fd4222e",
+          "name": "Sociology"
+        },
+        "domains": [
+          {
+            "id": "D078",
+            "name": "Social Sciences"
+          }
+        ]
+      }
+    },
+    {
+      "snapshotId": "guided-d078-1798568581661",
+      "stacks": [],
+      "routeWarnings": [],
+      "d078SelectionsByRoute": {
+        "87c25d7f-86fb-5f4e-85f6-c0fd1fd4222e::D078": {
+          "methodIds": [
+            "domain-item:archival-and-historical-research"
+          ],
+          "combinationIds": [],
+          "componentMethodIds": {},
+          "areaId": "D078:human-geography-population",
+          "roleId": "role:D078:24:demographer",
+          "addedItemIds": [],
+          "taskFamilyIdsByArea": {
+            "D078:human-geography-population": [
+              "area-task:d078-human-geography-population-population-change"
+            ]
+          }
+        }
+      },
+      "d078RouteStackIds": [
+        "d078-route-1"
+      ],
+      "d078ActiveStackId": "d078-route-1",
+      "dataVersion": "guided-experience-d078-v1",
+      "createdAt": "2026-12-29T18:23:01.661Z",
+      "updatedAt": "2026-12-29T18:23:01.661Z",
+      "share": {
+        "visibility": "private"
+      },
+      "reportPathContext": {
+        "programme": {
+          "id": "87c25d7f-86fb-5f4e-85f6-c0fd1fd4222e",
+          "name": "Sociology"
+        },
+        "domains": [
+          {
+            "id": "D078",
+            "name": "Social Sciences"
+          }
+        ]
+      }
+    },
+    {
+      "snapshotId": "guided-d078-1798568586904",
+      "stacks": [],
+      "routeWarnings": [],
+      "d078SelectionsByRoute": {
+        "87c25d7f-86fb-5f4e-85f6-c0fd1fd4222e::D078": {
+          "methodIds": [
+            "domain-item:archival-and-historical-research"
+          ],
+          "combinationIds": [],
+          "componentMethodIds": {},
+          "areaId": "D078:sociology-social-anthropology",
+          "roleId": "role:D078:3:sociologist",
+          "addedItemIds": [],
+          "taskFamilyIdsByArea": {
+            "D078:sociology-social-anthropology": [
+              "area-task:d078-sociology-social-anthropology-interpret-social-evidence"
+            ]
+          }
+        }
+      },
+      "d078RouteStackIds": [
+        "d078-route-1"
+      ],
+      "d078ActiveStackId": "d078-route-1",
+      "dataVersion": "guided-experience-d078-v1",
+      "createdAt": "2026-12-29T18:23:06.904Z",
+      "updatedAt": "2026-12-29T18:23:06.904Z",
+      "share": {
+        "visibility": "private"
+      },
+      "reportPathContext": {
+        "programme": {
+          "id": "87c25d7f-86fb-5f4e-85f6-c0fd1fd4222e",
+          "name": "Sociology"
+        },
+        "domains": [
+          {
+            "id": "D078",
+            "name": "Social Sciences"
+          }
+        ]
+      }
+    },
+    {
+      "snapshotId": "guided-d078-1798568596196",
+      "stacks": [],
+      "routeWarnings": [],
+      "d078SelectionsByRoute": {
+        "87c25d7f-86fb-5f4e-85f6-c0fd1fd4222e::D078": {
+          "methodIds": [
+            "domain-item:d078-agent-based-modeling"
+          ],
+          "combinationIds": [],
+          "componentMethodIds": {},
+          "areaId": "D078:economics-applied-analysis",
+          "roleId": "role:D078:4:business-economics-researcher",
+          "addedItemIds": [],
+          "taskFamilyIdsByArea": {
+            "D078:economics-applied-analysis": [
+              "area-task:d078-econ-computational-economic-scenarios"
+            ]
+          }
+        }
+      },
+      "d078RouteStackIds": [
+        "d078-route-1"
+      ],
+      "d078ActiveStackId": "d078-route-1",
+      "dataVersion": "guided-experience-d078-v1",
+      "createdAt": "2026-12-29T18:23:16.196Z",
+      "updatedAt": "2026-12-29T18:23:16.196Z",
+      "share": {
+        "visibility": "private"
+      },
+      "reportPathContext": {
+        "programme": {
+          "id": "87c25d7f-86fb-5f4e-85f6-c0fd1fd4222e",
+          "name": "Sociology"
+        },
+        "domains": [
+          {
+            "id": "D078",
+            "name": "Social Sciences"
+          }
+        ]
+      }
+    },
+    {
+      "snapshotId": "guided-d078-1798568600572",
+      "stacks": [],
+      "routeWarnings": [],
+      "d078SelectionsByRoute": {
+        "87c25d7f-86fb-5f4e-85f6-c0fd1fd4222e::D078": {
+          "methodIds": [
+            "domain-item:archival-and-historical-research"
+          ],
+          "combinationIds": [],
+          "componentMethodIds": {},
+          "areaId": "D078:sociology-social-anthropology",
+          "roleId": "role:D078:5:media-scientist",
+          "addedItemIds": [],
+          "taskFamilyIdsByArea": {
+            "D078:sociology-social-anthropology": [
+              "area-task:d078-sociology-social-anthropology-interpret-social-evidence"
+            ]
+          }
+        }
+      },
+      "d078RouteStackIds": [
+        "d078-route-1"
+      ],
+      "d078ActiveStackId": "d078-route-1",
+      "dataVersion": "guided-experience-d078-v1",
+      "createdAt": "2026-12-29T18:23:20.572Z",
+      "updatedAt": "2026-12-29T18:23:20.572Z",
+      "share": {
+        "visibility": "private"
+      },
+      "reportPathContext": {
+        "programme": {
+          "id": "87c25d7f-86fb-5f4e-85f6-c0fd1fd4222e",
+          "name": "Sociology"
+        },
+        "domains": [
+          {
+            "id": "D078",
+            "name": "Social Sciences"
+          }
+        ]
+      }
+    },
+    {
+      "snapshotId": "guided-d078-1798568606379",
+      "stacks": [],
+      "routeWarnings": [],
+      "d078SelectionsByRoute": {
+        "87c25d7f-86fb-5f4e-85f6-c0fd1fd4222e::D078": {
+          "methodIds": [
+            "domain-item:archival-and-historical-research"
+          ],
+          "combinationIds": [],
+          "componentMethodIds": {},
+          "areaId": "D078:sociology-social-anthropology",
+          "roleId": "role:D078:6:archaeologist",
+          "addedItemIds": [],
+          "taskFamilyIdsByArea": {
+            "D078:sociology-social-anthropology": [
+              "area-task:d078-social-anthro-secondary-and-documentary-research"
+            ]
+          }
+        }
+      },
+      "d078RouteStackIds": [
+        "d078-route-1"
+      ],
+      "d078ActiveStackId": "d078-route-1",
+      "dataVersion": "guided-experience-d078-v1",
+      "createdAt": "2026-12-29T18:23:26.379Z",
+      "updatedAt": "2026-12-29T18:23:26.379Z",
+      "share": {
+        "visibility": "private"
+      },
+      "reportPathContext": {
+        "programme": {
+          "id": "87c25d7f-86fb-5f4e-85f6-c0fd1fd4222e",
+          "name": "Sociology"
+        },
+        "domains": [
+          {
+            "id": "D078",
+            "name": "Social Sciences"
+          }
+        ]
+      }
+    },
+    {
+      "snapshotId": "guided-d078-1798568611463",
+      "stacks": [],
+      "routeWarnings": [],
+      "d078SelectionsByRoute": {
+        "87c25d7f-86fb-5f4e-85f6-c0fd1fd4222e::D078": {
+          "methodIds": [
+            "domain-item:archival-and-historical-research"
+          ],
+          "combinationIds": [],
+          "componentMethodIds": {},
+          "areaId": "D078:politics-governance-public-policy",
+          "roleId": "role:D078:7:economic-policy-officer",
+          "addedItemIds": [],
+          "taskFamilyIdsByArea": {
+            "D078:politics-governance-public-policy": [
+              "area-task:d078-politics-governance-public-policy-policy-evidence-brief"
+            ]
+          }
+        }
+      },
+      "d078RouteStackIds": [
+        "d078-route-1"
+      ],
+      "d078ActiveStackId": "d078-route-1",
+      "dataVersion": "guided-experience-d078-v1",
+      "createdAt": "2026-12-29T18:23:31.463Z",
+      "updatedAt": "2026-12-29T18:23:31.463Z",
+      "share": {
+        "visibility": "private"
+      },
+      "reportPathContext": {
+        "programme": {
+          "id": "87c25d7f-86fb-5f4e-85f6-c0fd1fd4222e",
+          "name": "Sociology"
+        },
+        "domains": [
+          {
+            "id": "D078",
+            "name": "Social Sciences"
+          }
+        ]
+      }
+    },
+    {
+      "snapshotId": "guided-d078-1798568616184",
+      "stacks": [],
+      "routeWarnings": [],
+      "d078SelectionsByRoute": {
+        "87c25d7f-86fb-5f4e-85f6-c0fd1fd4222e::D078": {
+          "methodIds": [
+            "domain-item:archival-and-historical-research"
+          ],
+          "combinationIds": [],
+          "componentMethodIds": {},
+          "areaId": "D078:social-research-evaluation",
+          "roleId": "role:D078:8:social-work-researcher",
+          "addedItemIds": [],
+          "taskFamilyIdsByArea": {
+            "D078:social-research-evaluation": [
+              "area-task:d078-social-research-evaluation-design-social-study"
+            ]
+          }
+        }
+      },
+      "d078RouteStackIds": [
+        "d078-route-1"
+      ],
+      "d078ActiveStackId": "d078-route-1",
+      "dataVersion": "guided-experience-d078-v1",
+      "createdAt": "2026-12-29T18:23:36.184Z",
+      "updatedAt": "2026-12-29T18:23:36.184Z",
+      "share": {
+        "visibility": "private"
+      },
+      "reportPathContext": {
+        "programme": {
+          "id": "87c25d7f-86fb-5f4e-85f6-c0fd1fd4222e",
+          "name": "Sociology"
+        },
+        "domains": [
+          {
+            "id": "D078",
+            "name": "Social Sciences"
+          }
+        ]
+      }
+    },
+    {
+      "snapshotId": "guided-d078-1798568620523",
+      "stacks": [],
+      "routeWarnings": [],
+      "d078SelectionsByRoute": {
+        "87c25d7f-86fb-5f4e-85f6-c0fd1fd4222e::D078": {
+          "methodIds": [
+            "domain-item:case-study-and-comparative-case-design"
+          ],
+          "combinationIds": [],
+          "componentMethodIds": {},
+          "areaId": "D078:psychology-social-behaviour",
+          "roleId": "role:D078:9:behavioural-scientist",
+          "addedItemIds": [],
+          "taskFamilyIdsByArea": {
+            "D078:psychology-social-behaviour": [
+              "area-task:d078-psychology-social-behaviour-group-identity-and-participation"
+            ]
+          }
+        }
+      },
+      "d078RouteStackIds": [
+        "d078-route-1"
+      ],
+      "d078ActiveStackId": "d078-route-1",
+      "dataVersion": "guided-experience-d078-v1",
+      "createdAt": "2026-12-29T18:23:40.523Z",
+      "updatedAt": "2026-12-29T18:23:40.523Z",
+      "share": {
+        "visibility": "private"
+      },
+      "reportPathContext": {
+        "programme": {
+          "id": "87c25d7f-86fb-5f4e-85f6-c0fd1fd4222e",
+          "name": "Sociology"
+        },
+        "domains": [
+          {
+            "id": "D078",
+            "name": "Social Sciences"
+          }
+        ]
+      }
+    }
+  ],
+  "resume": {
+    "status": "in_progress",
+    "stage": "roles"
+  }
+}

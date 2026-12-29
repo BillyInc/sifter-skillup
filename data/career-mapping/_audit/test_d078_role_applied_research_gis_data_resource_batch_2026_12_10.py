@@ -45,6 +45,42 @@ def test_every_bundle_has_three_media_types_two_levels_and_nigerian_evidence() -
         assert all(link["locator"].strip() for link in target["resource_links"])
 
 
+def test_qualitative_research_targets_gain_free_advanced_book_with_software_caveat() -> None:
+    ledger = build_batch()
+    resources = _role_resource_catalog(_read_json(GRAPH_PATH))
+    for prior_path in OUTPUT_PATH.parent.glob("d078_role_resource_enrichment_*.json"):
+        if prior_path.resolve() != OUTPUT_PATH.resolve():
+            resources.update({
+                row["id"]: row
+                for row in _read_json(prior_path).get("resources") or []
+            })
+    resource = resources["d078-psych-nvivo-advanced-open-access-book"]
+    targets = {
+        target["target_id"]: target
+        for target in ledger["targets"]
+        if target["target_id"] in {
+            "role-item:110:conduct-qualitative-research-essential",
+            "role-item:84:conduct-qualitative-research-essential",
+        }
+    }
+
+    assert resource["mediaType"] == "book"
+    assert resource["learningLevel"] == "advanced"
+    assert resource["accessType"] == "free"
+    assert resource["url"].endswith("/content/pdf/10.1007/978-3-031-66014-6.pdf")
+    assert resource["sourceProvenance"]["access_terms"].startswith("Publisher-hosted full PDF is open access")
+    assert "NVivo itself is proprietary" in resource["sourceProvenance"]["access_terms"]
+    assert set(targets) == {
+        "role-item:110:conduct-qualitative-research-essential",
+        "role-item:84:conduct-qualitative-research-essential",
+    }
+    assert all(
+        any(link["resource_id"] == resource["id"] for link in target["resource_links"])
+        for target in targets.values()
+    )
+    assert all(target["quality_reviewed_on"] == "2026-12-29" for target in targets.values())
+
+
 def test_role_projection_preserves_owned_direct_links() -> None:
     graph = _read_json(GRAPH_PATH)
     apply_role_resource_enrichment(graph, OUTPUT_PATH)
@@ -73,5 +109,5 @@ def test_batch_closure_summary_matches_record_counts() -> None:
 
     assert summary["target_count"] == 15
     assert summary["resource_count"] == 7
-    assert summary["resource_attachment_count"] == 65
+    assert summary["resource_attachment_count"] == 67
     assert summary["status"] == "locally_prepared_not_live"

@@ -1,0 +1,59 @@
+{
+  "schema_version": 1,
+  "batch_id": "d078_domain_methods_resource_enrichment_2026_12_19_batch35",
+  "content_scope": "resource_links_only",
+  "target_count": 1,
+  "status": "locally_prepared_not_live",
+  "quality_review_status": "closed",
+  "merge_existing_resources": true,
+  "targets": [
+    {
+      "item_key": "r_statistical_computing",
+      "node_id": "domain-item:r-statistical-computing",
+      "item_name": "R for statistical computing and data analysis",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-19",
+      "nigeria_context_required": true,
+      "resource_ids": ["d078-b35-r-introduction-manual"]
+    }
+  ],
+  "resources": [
+    {
+      "id": "d078-b35-r-introduction-manual",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "An Introduction to R: current official manual",
+      "provider": "R Core Team / CRAN",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "beginner",
+      "sequenceOrder": 10,
+      "url": "https://cran.r-project.org/doc/manuals/r-release/R-intro.pdf",
+      "sourceUrl": "https://cran.r-project.org/doc/manuals/r-release/R-intro.html",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "cran-r-intro-current-release-4-6-2-2026",
+        "source_type": "official R Core Team manual, direct CRAN PDF",
+        "locator": "An Introduction to R, current release: sections 1.5-1.6 first use and sample session; Chapter 2 objects and vectors; section 6.3 data frames; section 7.1 reading data files; Chapter 11 statistical models.",
+        "access_terms": "Free direct CRAN PDF. R is free software. Chapter 11 explicitly assumes prior familiarity with statistical methodology; pair it with methods instruction rather than treating it as a statistics course.",
+        "accessed_on": "2026-12-19",
+        "verification_status": "official_cran_current_release_4_6_2_verified; first_use_data_frames_file_import_and_modeling_scope_checked"
+      }
+    }
+  ],
+  "item_resource_mappings": [
+    {
+      "node_id": "domain-item:r-statistical-computing",
+      "resources": [
+        {
+          "resource_id": "d078-b35-r-introduction-manual",
+          "locator": "Official current-release manual: sections 1.5-1.6 for starting and a sample session, Chapter 2 for core objects and vectors, section 6.3 for data frames, and section 7.1 for reading files. Chapter 11 provides model syntax but says statistical-method familiarity is assumed. Use after the existing R-for-data-science book and alongside the Nigerian NBS panel-data practice resource."
+        }
+      ]
+    }
+  ]
+}

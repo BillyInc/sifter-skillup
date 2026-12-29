@@ -41,33 +41,33 @@
     },
     {
       "target_id": "area-task:d078-econ-computational-economic-scenarios",
-      "target_name": "Explore economic mechanisms with computational and simulation models",
+      "target_name": "Explore how economic rules shape results in a computer model",
       "area_id": "D078:economics-applied-analysis",
       "quality_review_status": "closed",
-      "quality_reviewed_on": "2026-12-07",
+      "quality_reviewed_on": "2026-12-29",
       "nigeria_context_required": true,
       "resource_links": [
         {
-          "resource_id": "d078-b9-mesa-first-model",
-          "locator": "Boltzmann Wealth Model: define a model and agents, then extend the model through the tutorial sequence Target: Explore economic mechanisms with computational and simulation models."
-        },
-        {
-          "resource_id": "d078-b9-mesa-session1-video",
-          "locator": "Session 1: Introduction; first session of Agent-Based Models with Python: An Introduction to Mesa Target: Explore economic mechanisms with computational and simulation models."
-        },
-        {
           "resource_id": "d078-area-econ-core-doing-economics",
-          "locator": "Project index and access statement; projects provide stepwise data work in Excel, Google Sheets, R and Python, including difference-in-differences and Gini/Lorenz analysis. Target: Explore economic mechanisms with computational and simulation models."
+          "locator": "Project index and access statement; projects provide stepwise data work in Excel, Google Sheets, R and Python, including difference-in-differences and Gini/Lorenz analysis. Target: Explore how economic rules shape results in a computer model."
+        },
+        {
+          "resource_id": "d078-area-econ-noun-principles-macro",
+          "locator": "Course guide and Modules 1-7: macroeconomic concepts, national income accounting, money and banking, GDP components, aggregate demand/supply, government and the economy, and open-economy macroeconomics. Target: Explore how economic rules shape results in a computer model."
         },
         {
           "resource_id": "d078-area-econ-nbs-ghs-panel-data",
-          "locator": "Wave 5 catalog record; household, labour, income, expenditure, agriculture and community modules; panel/refresh design and survey documentation. Target: Explore economic mechanisms with computational and simulation models."
+          "locator": "Wave 5 catalog record; household, labour, income, expenditure, agriculture and community modules; panel/refresh design and survey documentation. Target: Explore how economic rules shape results in a computer model."
+        },
+        {
+          "resource_id": "d078-area-econ-core-inflation-simulator",
+          "locator": "Change the shock and central-bank policy settings, compare inflation, output and interest-rate responses, and use the built-in feedback questions to explain why different assumptions produce different paths. This is an interactive macroeconomic model, not an agent-based model. Target: Explore how economic rules shape results in a computer model."
         }
       ]
     },
     {
       "target_id": "area-task:d078-econ-construct-and-analyze-data",
-      "target_name": "Build and analyze economic evidence",
+      "target_name": "Prepare economic information and explain the results",
       "area_id": "D078:economics-applied-analysis",
       "quality_review_status": "closed",
       "quality_reviewed_on": "2026-12-07",
@@ -75,25 +75,29 @@
       "resource_links": [
         {
           "resource_id": "d078-area-econ-core-doing-economics",
-          "locator": "Project index and access statement; projects provide stepwise data work in Excel, Google Sheets, R and Python, including difference-in-differences and Gini/Lorenz analysis. Target: Build and analyze economic evidence."
+          "locator": "Project index and access statement; projects provide stepwise data work in Excel, Google Sheets, R and Python, including difference-in-differences and Gini/Lorenz analysis. Target: Prepare economic information and explain the results."
         },
         {
           "resource_id": "d078-b9-pandas-datacarpentry-socialsci",
-          "locator": "Episodes 8–13 on reading data with pandas, selecting rows/columns, aggregation, joining DataFrames, and wide/long formats Target: Build and analyze economic evidence."
+          "locator": "Episodes 8–13 on reading data with pandas, selecting rows/columns, aggregation, joining DataFrames, and wide/long formats Target: Prepare economic information and explain the results."
         },
         {
           "resource_id": "d078-b20-simple-regression-r-video",
-          "locator": "Whole video: fit a simple regression with lm, inspect model summary and residuals, produce confidence intervals and ANOVA output; linked practice dataset is available from the video page. Target: Build and analyze economic evidence."
+          "locator": "Whole video: fit a simple regression with lm, inspect model summary and residuals, produce confidence intervals and ANOVA output; linked practice dataset is available from the video page. Target: Prepare economic information and explain the results."
         },
         {
           "resource_id": "d078-area-econ-nbs-ghs-panel-data",
-          "locator": "Wave 5 catalog record; household, labour, income, expenditure, agriculture and community modules; panel/refresh design and survey documentation. Target: Build and analyze economic evidence."
+          "locator": "Wave 5 catalog record; household, labour, income, expenditure, agriculture and community modules; panel/refresh design and survey documentation. Target: Prepare economic information and explain the results."
+        },
+        {
+          "resource_id": "d078-b36-python-official-tutorial",
+          "locator": "The Python Tutorial introduction and sections 1-10: interpreter, syntax and control flow, data structures, modules, input/output, errors and exceptions, and classes. Target: Prepare economic information and explain the results."
         }
       ]
     },
     {
       "target_id": "area-task:d078-econ-distribution-development-and-welfare",
-      "target_name": "Analyze distribution, poverty, labour, and development outcomes",
+      "target_name": "Compare income, poverty, work, and development across groups",
       "area_id": "D078:economics-applied-analysis",
       "quality_review_status": "closed",
       "quality_reviewed_on": "2026-12-07",
@@ -101,19 +105,19 @@
       "resource_links": [
         {
           "resource_id": "d078-area-econ-core-doing-economics",
-          "locator": "Project index and access statement; projects provide stepwise data work in Excel, Google Sheets, R and Python, including difference-in-differences and Gini/Lorenz analysis. Target: Analyze distribution, poverty, labour, and development outcomes."
+          "locator": "Project index and access statement; projects provide stepwise data work in Excel, Google Sheets, R and Python, including difference-in-differences and Gini/Lorenz analysis. Target: Compare income, poverty, work, and development across groups."
         },
         {
           "resource_id": "d078-area-econ-core-inequality-python",
-          "locator": "Project 5.6 Python walk-through; Gini coefficient and Lorenz-curve analysis using income-distribution data. Target: Analyze distribution, poverty, labour, and development outcomes."
+          "locator": "Project 5.6 Python walk-through; Gini coefficient and Lorenz-curve analysis using income-distribution data. Target: Compare income, poverty, work, and development across groups."
         },
         {
           "resource_id": "d078-area-econ-nbs-ghs-panel-data",
-          "locator": "Wave 5 catalog record; household, labour, income, expenditure, agriculture and community modules; panel/refresh design and survey documentation. Target: Analyze distribution, poverty, labour, and development outcomes."
+          "locator": "Wave 5 catalog record; household, labour, income, expenditure, agriculture and community modules; panel/refresh design and survey documentation. Target: Compare income, poverty, work, and development across groups."
         },
         {
           "resource_id": "d078-area-econ-nbs-labour-survey-video",
-          "locator": "NBS-produced overview of the Labour Force and Living Standards Surveys and changes in NLFS methodology; useful before interpreting survey measures. Target: Analyze distribution, poverty, labour, and development outcomes."
+          "locator": "NBS-produced overview of the Labour Force and Living Standards Surveys and changes in NLFS methodology; useful before interpreting survey measures. Target: Compare income, poverty, work, and development across groups."
         }
       ]
     },
@@ -148,7 +152,7 @@
       "target_name": "Frame an economic question and select an explanatory lens",
       "area_id": "D078:economics-applied-analysis",
       "quality_review_status": "closed",
-      "quality_reviewed_on": "2026-12-07",
+      "quality_reviewed_on": "2026-12-29",
       "nigeria_context_required": true,
       "resource_links": [
         {
@@ -166,58 +170,82 @@
         {
           "resource_id": "d078-area-econ-nbs-labour-report",
           "locator": "Annual national/state labour-force estimates and indicator definitions; use report tables and methodology notes rather than treating headline unemployment as a complete labour-market measure. Target: Frame an economic question and select an explanatory lens."
+        },
+        {
+          "resource_id": "d078-area-econ-open-econometrics-question-lab",
+          "locator": "Start with the supplied worker-training example; specify population, outcome, observation unit and comparison, then distinguish descriptive, predictive and causal questions before estimating anything. Target: Frame an economic question and select an explanatory lens."
+        },
+        {
+          "resource_id": "d078-area-econ-mit-applied-econometrics",
+          "locator": "Use the graduate lecture notes and problem sets after undergraduate econometrics foundations to compare matching, IV, heterogeneous treatment effects, difference-in-differences and high-dimensional prediction; select methods only when the question and design support them. Target: Frame an economic question and select an explanatory lens."
         }
       ]
     },
     {
       "target_id": "area-task:d078-econ-official-statistics-sector-and-policy-analysis",
-      "target_name": "Interpret national accounts, labour, and public-finance statistics",
+      "target_name": "Use official figures to explain production, work, and government budgets",
       "area_id": "D078:economics-applied-analysis",
       "quality_review_status": "closed",
-      "quality_reviewed_on": "2026-12-07",
+      "quality_reviewed_on": "2026-12-29",
       "nigeria_context_required": true,
       "resource_links": [
         {
           "resource_id": "d078-area-econ-imf-gfsm-manual",
-          "locator": "GFSM 2014 chapters on the statistical framework, revenue, expense, assets/liabilities and fiscal analysis; use as a standard reference and note that the IMF has an active manual-update programme. Target: Interpret national accounts, labour, and public-finance statistics."
+          "locator": "GFSM 2014 chapters on the statistical framework, revenue, expense, assets/liabilities and fiscal analysis; use as a standard reference and note that the IMF has an active manual-update programme. Target: Use official figures to explain production, work, and government budgets."
         },
         {
           "resource_id": "d078-area-econ-un-sna-training",
-          "locator": "Course-material and training-resource index for users and compilers of national accounts; includes concepts, GDP compilation, price/volume measures and capacity building. Target: Interpret national accounts, labour, and public-finance statistics."
+          "locator": "Course-material and training-resource index for users and compilers of national accounts; includes concepts, GDP compilation, price/volume measures and capacity building. Target: Use official figures to explain production, work, and government budgets."
         },
         {
           "resource_id": "d078-area-econ-cbn-statistics",
-          "locator": "Links to GDP, inflation, exchange rates, money and credit, interest rates, reserves, public finance and statistical bulletins; follow the chosen series to its source and metadata. Target: Interpret national accounts, labour, and public-finance statistics."
+          "locator": "Links to GDP, inflation, exchange rates, money and credit, interest rates, reserves, public finance and statistical bulletins; follow the chosen series to its source and metadata. Target: Use official figures to explain production, work, and government budgets."
         },
         {
           "resource_id": "d078-area-econ-nbs-labour-report",
-          "locator": "Annual national/state labour-force estimates and indicator definitions; use report tables and methodology notes rather than treating headline unemployment as a complete labour-market measure. Target: Interpret national accounts, labour, and public-finance statistics."
+          "locator": "Annual national/state labour-force estimates and indicator definitions; use report tables and methodology notes rather than treating headline unemployment as a complete labour-market measure. Target: Use official figures to explain production, work, and government budgets."
+        },
+        {
+          "resource_id": "d078-area-econ-nbs-gdp-rebasing-faq",
+          "locator": "Read the GDP and GDP-growth definitions, the three calculation approaches and the rebasing explanation before interpreting sector shares or policy claims. The rebasing examples are historical and should not be presented as current estimates. Target: Use official figures to explain production, work, and government budgets."
         }
       ]
     },
     {
       "target_id": "area-task:d078-econ-policy-and-program-evaluation",
-      "target_name": "Evaluate economic or public-policy interventions",
+      "target_name": "Assess the results of an economic or public programme",
       "area_id": "D078:economics-applied-analysis",
       "quality_review_status": "closed",
-      "quality_reviewed_on": "2026-12-07",
+      "quality_reviewed_on": "2026-12-29",
       "nigeria_context_required": true,
       "resource_links": [
         {
           "resource_id": "d078-area-econ-dime-handbook",
-          "locator": "Chapters on empirical research planning, data management, analysis, reproducibility and publication; Appendix B indexes DIME Analytics tools and training resources. Target: Evaluate economic or public-policy interventions."
+          "locator": "Chapters on empirical research planning, data management, analysis, reproducibility and publication; Appendix B indexes DIME Analytics tools and training resources. Target: Assess the results of an economic or public programme."
         },
         {
           "resource_id": "d078-area-econ-core-sugar-tax-excel",
-          "locator": "Project 3.2, Working in Excel; treatment/control comparisons, summary tables and the Berkeley Store Price Survey, alongside the project’s difference-in-differences question. Target: Evaluate economic or public-policy interventions."
+          "locator": "Project 3.2, Working in Excel; treatment/control comparisons, summary tables and the Berkeley Store Price Survey, alongside the project’s difference-in-differences question. Target: Assess the results of an economic or public programme."
         },
         {
           "resource_id": "d078-area-econ-nbs-nlfs-data",
-          "locator": "NLFS catalog record NGA-NBS-NLFS-Q22024-v1.0; survey metadata, variables, sampling, documentation and microdata access entry point. Target: Evaluate economic or public-policy interventions."
+          "locator": "NLFS catalog record NGA-NBS-NLFS-Q22024-v1.0; survey metadata, variables, sampling, documentation and microdata access entry point. Target: Assess the results of an economic or public programme."
         },
         {
           "resource_id": "d078-area-econ-nbs-labour-survey-video",
-          "locator": "NBS-produced overview of the Labour Force and Living Standards Surveys and changes in NLFS methodology; useful before interpreting survey measures. Target: Evaluate economic or public-policy interventions."
+          "locator": "NBS-produced overview of the Labour Force and Living Standards Surveys and changes in NLFS methodology; useful before interpreting survey measures. Target: Assess the results of an economic or public programme."
+        },
+        {
+          "resource_id": "d078-area-econ-effect-causal-inference",
+          "locator": "Use Chapter 18 as an advanced causal-design reading after the CORE sugar-tax evaluation and DIME Analytics Handbook. It covers difference-in-differences design, implementation and modern concerns, with code examples across the book. For a Nigerian programme, define a credible intervention, outcome and comparison first; the NBS labour survey alone does not create an impact-evaluation design. Target: Assess the results of an economic or public programme."
+        },
+        {
+          "resource_id": "d078-area-econ-dime-did-guide",
+          "locator": "World Bank DIME Wiki guide to difference-in-differences: study the design, implementation and parallel-trends assumption, then inspect the suggested placebo and alternative-comparison checks. Apply only when programme data support suitable before/after and comparison observations; do not infer causal impact from an NBS survey change alone. Target: Assess the results of an economic or public programme."
+        },
+        {
+          "resource_id": "d078-area-econ-nship-impact-evaluation-report",
+          "locator": "Nigerian applied case study. Read the abstract, executive summary and methodology sections on the three-arm trial and difference-in-differences. Distinguish the randomized PBF-versus-DFF comparison from the matched-control-state comparison, and scrutinize the assumptions and limitations for each before judging the programme's results. Target: Assess the results of an economic or public programme."
         }
       ]
     },
@@ -226,7 +254,7 @@
       "target_name": "Analyze choices, markets, production, distribution, institutions and economic outcomes using conceptual and empirical approaches.",
       "area_id": "D078:economics-applied-analysis",
       "quality_review_status": "closed",
-      "quality_reviewed_on": "2026-12-07",
+      "quality_reviewed_on": "2026-12-29",
       "nigeria_context_required": true,
       "resource_links": [
         {
@@ -244,6 +272,14 @@
         {
           "resource_id": "d078-area-econ-core-data-video",
           "locator": "Official CORE Econ video discussing how tax records and other evidence inform economic analysis; use as a short orientation to empirical economics. Target: Analyze choices, markets, production, distribution, institutions and economic outcomes using conceptual and empirical approaches.."
+        },
+        {
+          "resource_id": "d078-area-econ-openeconometrics-research-report",
+          "locator": "Follow the complete lab from question and data workbook through model comparison, uncertainty, diagnostics and a bounded written conclusion; treat its synthetic school-tutoring data as practice, not Nigerian evidence. Target: Analyze choices, markets, production, distribution, institutions and economic outcomes using conceptual and empirical approaches."
+        },
+        {
+          "resource_id": "d078-area-econ-core-sugar-tax-excel",
+          "locator": "Project 3.2, Working in Excel; treatment/control comparisons, summary tables and the Berkeley Store Price Survey, alongside the project’s difference-in-differences question. Target: Analyze choices, markets, production, distribution, institutions and economic outcomes using conceptual and empirical approaches.."
         }
       ]
     },
@@ -252,7 +288,7 @@
       "target_name": "Assess an economic or public-policy intervention by defining the outcome and comparison, checking available evidence and explaining the strength and limits of any estimated effect.",
       "area_id": "D078:economics-applied-analysis",
       "quality_review_status": "closed",
-      "quality_reviewed_on": "2026-12-07",
+      "quality_reviewed_on": "2026-12-29",
       "nigeria_context_required": true,
       "resource_links": [
         {
@@ -270,6 +306,18 @@
         {
           "resource_id": "d078-area-econ-nbs-labour-survey-video",
           "locator": "NBS-produced overview of the Labour Force and Living Standards Surveys and changes in NLFS methodology; useful before interpreting survey measures. Target: Assess an economic or public-policy intervention by defining the outcome and comparison, checking available evidence and explaining the strength and limits of any estimated effect.."
+        },
+        {
+          "resource_id": "d078-area-econ-effect-causal-inference",
+          "locator": "Use Chapter 18 as an advanced causal-design reading after the CORE sugar-tax evaluation and DIME Analytics Handbook. It covers difference-in-differences design, implementation and modern concerns, with code examples across the book. For a Nigerian programme, define a credible intervention, outcome and comparison first; the NBS labour survey alone does not create an impact-evaluation design. Target: Assess an economic or public-policy intervention by defining the outcome and comparison, checking available evidence and explaining the strength and limits of any estimated effect."
+        },
+        {
+          "resource_id": "d078-area-econ-dime-did-guide",
+          "locator": "World Bank DIME Wiki guide to difference-in-differences: study the design, implementation and parallel-trends assumption, then inspect the suggested placebo and alternative-comparison checks. Apply only when programme data support suitable before/after and comparison observations; do not infer causal impact from an NBS survey change alone. Target: Assess an economic or public-policy intervention by defining the outcome and comparison, checking available evidence and explaining the strength and limits of any estimated effect."
+        },
+        {
+          "resource_id": "d078-area-econ-nship-impact-evaluation-report",
+          "locator": "Nigerian applied case study. Read the abstract, executive summary and methodology sections on the three-arm trial and difference-in-differences. Distinguish the randomized PBF-versus-DFF comparison from the matched-control-state comparison, and scrutinize the assumptions and limitations for each before judging the programme's results. Target: Assess an economic or public-policy intervention by defining the outcome and comparison, checking available evidence and explaining the strength and limits of any estimated effect."
         }
       ]
     },
@@ -296,6 +344,10 @@
         {
           "resource_id": "d078-area-econ-nbs-ghs-panel-data",
           "locator": "Wave 5 catalog record; household, labour, income, expenditure, agriculture and community modules; panel/refresh design and survey documentation. Target: Use economic concepts and suitable data to describe a pattern or estimate a relationship; explain measurement, assumptions, uncertainty and what the result can and cannot say about policy.."
+        },
+        {
+          "resource_id": "d078-b36-python-official-tutorial",
+          "locator": "The Python Tutorial introduction and sections 1-10: interpreter, syntax and control flow, data structures, modules, input/output, errors and exceptions, and classes. Target: Use economic concepts and suitable data to describe a pattern or estimate a relationship; explain measurement, assumptions, uncertainty and what the result can and cannot say about policy.."
         }
       ]
     },
@@ -304,7 +356,7 @@
       "target_name": "Describe economic conditions using appropriate indicators and data",
       "area_id": "D078:economics-applied-analysis",
       "quality_review_status": "closed",
-      "quality_reviewed_on": "2026-12-07",
+      "quality_reviewed_on": "2026-12-29",
       "nigeria_context_required": true,
       "resource_links": [
         {
@@ -322,6 +374,10 @@
         {
           "resource_id": "d078-area-econ-nbs-labour-report",
           "locator": "Annual national/state labour-force estimates and indicator definitions; use report tables and methodology notes rather than treating headline unemployment as a complete labour-market measure. Target: Describe economic conditions using appropriate indicators and data."
+        },
+        {
+          "resource_id": "d078-area-econ-nbs-gdp-rebasing-faq",
+          "locator": "Use the plain-language GDP, growth and national-accounts sections to learn what the indicator represents and what it omits; distinguish output growth from wider social development and check the reference period before making a current claim. Target: Describe economic conditions using appropriate indicators and data."
         }
       ]
     },
@@ -330,7 +386,7 @@
       "target_name": "Estimate and evaluate an economic relationship or intervention",
       "area_id": "D078:economics-applied-analysis",
       "quality_review_status": "closed",
-      "quality_reviewed_on": "2026-12-07",
+      "quality_reviewed_on": "2026-12-29",
       "nigeria_context_required": true,
       "resource_links": [
         {
@@ -352,12 +408,16 @@
         {
           "resource_id": "d078-area-econ-nbs-labour-survey-video",
           "locator": "NBS-produced overview of the Labour Force and Living Standards Surveys and changes in NLFS methodology; useful before interpreting survey measures. Target: Estimate and evaluate an economic relationship or intervention."
+        },
+        {
+          "resource_id": "d078-area-econ-mit-applied-econometrics",
+          "locator": "Use the graduate lecture notes and problem sets for advanced regression, matching, instrumental variables, heterogeneous effects and large-sample methods. The course is a stretch resource after econometric foundations, not a substitute for understanding the identification assumptions. Target: Estimate and evaluate an economic relationship or intervention."
         }
       ]
     },
     {
       "target_id": "area-task:econ-03",
-      "target_name": "Build a forecast or nowcast with uncertainty",
+      "target_name": "Estimate an economic measure for now or a future period",
       "area_id": "D078:economics-applied-analysis",
       "quality_review_status": "closed",
       "quality_reviewed_on": "2026-12-07",
@@ -365,25 +425,29 @@
       "resource_links": [
         {
           "resource_id": "d078-area-econ-fpp3",
-          "locator": "Open textbook contents on time-series patterns, decomposition, forecasting methods, accuracy, regression and dynamic regression; examples use R and selected Python material. Target: Build a forecast or nowcast with uncertainty."
+          "locator": "Open textbook contents on time-series patterns, decomposition, forecasting methods, accuracy, regression and dynamic regression; examples use R and selected Python material. Target: Estimate an economic measure for now or a future period."
         },
         {
           "resource_id": "d078-b17-eviews-tutorials",
-          "locator": "Tutorial 13 covers time-series estimation, lags, differences, seasonal patterns, serial-correlation tests, ARIMA and HAC standard errors; other tutorials include forecasting and regression. Target: Build a forecast or nowcast with uncertainty."
+          "locator": "Tutorial 13 covers time-series estimation, lags, differences, seasonal patterns, serial-correlation tests, ARIMA and HAC standard errors; other tutorials include forecasting and regression. Target: Estimate an economic measure for now or a future period."
         },
         {
           "resource_id": "d078-b17-eviews-demonstrations",
-          "locator": "EViews 14 demonstrations include JDemetra+ seasonal adjustment, Facebook Prophet, quantile ARDL, ARDL improvements and local-projection impulse responses. Target: Build a forecast or nowcast with uncertainty."
+          "locator": "EViews 14 demonstrations include JDemetra+ seasonal adjustment, Facebook Prophet, quantile ARDL, ARDL improvements and local-projection impulse responses. Target: Estimate an economic measure for now or a future period."
         },
         {
           "resource_id": "d078-area-econ-cbn-statistics",
-          "locator": "Links to GDP, inflation, exchange rates, money and credit, interest rates, reserves, public finance and statistical bulletins; follow the chosen series to its source and metadata. Target: Build a forecast or nowcast with uncertainty."
+          "locator": "Links to GDP, inflation, exchange rates, money and credit, interest rates, reserves, public finance and statistical bulletins; follow the chosen series to its source and metadata. Target: Estimate an economic measure for now or a future period."
+        },
+        {
+          "resource_id": "d078-b39-statsmodels-forecasting-notebook",
+          "locator": "Forecasting in statsmodels notebook: constructs and estimates an AR(1) SARIMAX model, produces out-of-sample point forecasts and forecast intervals, and discusses forecast horizons and time indexes. Target: Estimate an economic measure for now or a future period."
         }
       ]
     },
     {
       "target_id": "area-task:econ-04",
-      "target_name": "Use AI/ML to construct or enrich an economic measure, then validate inference",
+      "target_name": "Use computer tools to create and check economic measures from records",
       "area_id": "D078:economics-applied-analysis",
       "quality_review_status": "closed",
       "quality_reviewed_on": "2026-12-07",
@@ -391,19 +455,19 @@
       "resource_links": [
         {
           "resource_id": "d078-b26-llm-evaluation-primer",
-          "locator": "Checklist and worked appendix for LLM-assisted social-science text coding: define concepts, preregister prompts/settings, use human validation, inspect bias, stability, access and replication conditions. Target: Use AI/ML to construct or enrich an economic measure, then validate inference."
+          "locator": "Checklist and worked appendix for LLM-assisted social-science text coding: define concepts, preregister prompts/settings, use human validation, inspect bias, stability, access and replication conditions. Target: Use computer tools to create and check economic measures from records."
         },
         {
           "resource_id": "d078-b27-sklearn-cross-validation",
-          "locator": "Cross-validation guide: train/test separation, splitters, validation strategies and pitfalls including information leakage. Target: Use AI/ML to construct or enrich an economic measure, then validate inference."
+          "locator": "Cross-validation guide: train/test separation, splitters, validation strategies and pitfalls including information leakage. Target: Use computer tools to create and check economic measures from records."
         },
         {
           "resource_id": "d078-area-econ-nbs-ghs-panel-data",
-          "locator": "Wave 5 catalog record; household, labour, income, expenditure, agriculture and community modules; panel/refresh design and survey documentation. Target: Use AI/ML to construct or enrich an economic measure, then validate inference."
+          "locator": "Wave 5 catalog record; household, labour, income, expenditure, agriculture and community modules; panel/refresh design and survey documentation. Target: Use computer tools to create and check economic measures from records."
         },
         {
           "resource_id": "d078-area-econ-nbs-labour-survey-video",
-          "locator": "NBS-produced overview of the Labour Force and Living Standards Surveys and changes in NLFS methodology; useful before interpreting survey measures. Target: Use AI/ML to construct or enrich an economic measure, then validate inference."
+          "locator": "NBS-produced overview of the Labour Force and Living Standards Surveys and changes in NLFS methodology; useful before interpreting survey measures. Target: Use computer tools to create and check economic measures from records."
         }
       ]
     },
@@ -465,89 +529,101 @@
     },
     {
       "target_id": "area_enrichment_item:d078-econ-agent-based-modeling",
-      "target_name": "Agent-based economic modelling (Python/Mesa or another justified platform)",
+      "target_name": "Agent-based economic modelling: simulate decisions and interactions among households, firms or other actors",
       "area_id": "D078:economics-applied-analysis",
       "quality_review_status": "closed",
-      "quality_reviewed_on": "2026-12-07",
+      "quality_reviewed_on": "2026-12-29",
       "nigeria_context_required": true,
       "resource_links": [
         {
           "resource_id": "d078-b9-mesa-first-model",
-          "locator": "Boltzmann Wealth Model: define a model and agents, then extend the model through the tutorial sequence Target: Agent-based economic modelling (Python/Mesa or another justified platform)."
+          "locator": "Boltzmann Wealth Model: define a model and agents, then extend the model through the tutorial sequence Target: Agent-based economic modelling: simulate decisions and interactions among households, firms or other actors."
         },
         {
           "resource_id": "d078-b9-mesa-session1-video",
-          "locator": "Session 1: Introduction; first session of Agent-Based Models with Python: An Introduction to Mesa Target: Agent-based economic modelling (Python/Mesa or another justified platform)."
+          "locator": "Session 1: Introduction; first session of Agent-Based Models with Python: An Introduction to Mesa Target: Agent-based economic modelling: simulate decisions and interactions among households, firms or other actors."
         },
         {
           "resource_id": "d078-area-econ-core-doing-economics",
-          "locator": "Project index and access statement; projects provide stepwise data work in Excel, Google Sheets, R and Python, including difference-in-differences and Gini/Lorenz analysis. Target: Agent-based economic modelling (Python/Mesa or another justified platform)."
+          "locator": "Project index and access statement; projects provide stepwise data work in Excel, Google Sheets, R and Python, including difference-in-differences and Gini/Lorenz analysis. Target: Agent-based economic modelling: simulate decisions and interactions among households, firms or other actors."
         },
         {
           "resource_id": "d078-area-econ-nbs-ghs-panel-data",
-          "locator": "Wave 5 catalog record; household, labour, income, expenditure, agriculture and community modules; panel/refresh design and survey documentation. Target: Agent-based economic modelling (Python/Mesa or another justified platform)."
+          "locator": "Wave 5 catalog record; household, labour, income, expenditure, agriculture and community modules; panel/refresh design and survey documentation. Target: Agent-based economic modelling: simulate decisions and interactions among households, firms or other actors."
+        },
+        {
+          "resource_id": "d078-area-econ-mesa-data-collection",
+          "locator": "Extend Mesa’s Boltzmann wealth model by collecting model- and agent-level measures, including inequality, and exporting results for analysis; this is an intermediate coding step after the first-model tutorial. Target: Agent-based economic modelling: simulate decisions and interactions among households, firms or other actors."
         }
       ]
     },
     {
       "target_id": "area_enrichment_item:d078-econ-applied-econometrics",
-      "target_name": "Applied econometric analysis with assumptions and diagnostics",
+      "target_name": "Applied econometrics: estimate economic relationships and check what the results depend on",
       "area_id": "D078:economics-applied-analysis",
       "quality_review_status": "closed",
-      "quality_reviewed_on": "2026-12-07",
+      "quality_reviewed_on": "2026-12-29",
       "nigeria_context_required": true,
       "resource_links": [
         {
           "resource_id": "d078-area-econ-dime-handbook",
-          "locator": "Chapters on empirical research planning, data management, analysis, reproducibility and publication; Appendix B indexes DIME Analytics tools and training resources. Target: Applied econometric analysis with assumptions and diagnostics."
+          "locator": "Chapters on empirical research planning, data management, analysis, reproducibility and publication; Appendix B indexes DIME Analytics tools and training resources. Target: Applied econometrics: estimate economic relationships and check what the results depend on."
         },
         {
           "resource_id": "d078-area-econ-core-sugar-tax-excel",
-          "locator": "Project 3.2, Working in Excel; treatment/control comparisons, summary tables and the Berkeley Store Price Survey, alongside the project’s difference-in-differences question. Target: Applied econometric analysis with assumptions and diagnostics."
+          "locator": "Project 3.2, Working in Excel; treatment/control comparisons, summary tables and the Berkeley Store Price Survey, alongside the project’s difference-in-differences question. Target: Applied econometrics: estimate economic relationships and check what the results depend on."
         },
         {
           "resource_id": "d078-area-econ-nbs-nlfs-data",
-          "locator": "NLFS catalog record NGA-NBS-NLFS-Q22024-v1.0; survey metadata, variables, sampling, documentation and microdata access entry point. Target: Applied econometric analysis with assumptions and diagnostics."
+          "locator": "NLFS catalog record NGA-NBS-NLFS-Q22024-v1.0; survey metadata, variables, sampling, documentation and microdata access entry point. Target: Applied econometrics: estimate economic relationships and check what the results depend on."
         },
         {
           "resource_id": "d078-b20-simple-regression-r-video",
-          "locator": "Whole video: fit a simple regression with lm, inspect model summary and residuals, produce confidence intervals and ANOVA output; linked practice dataset is available from the video page. Target: Applied econometric analysis with assumptions and diagnostics."
+          "locator": "Whole video: fit a simple regression with lm, inspect model summary and residuals, produce confidence intervals and ANOVA output; linked practice dataset is available from the video page. Target: Applied econometrics: estimate economic relationships and check what the results depend on."
         },
         {
           "resource_id": "d078-area-econ-nbs-labour-survey-video",
-          "locator": "NBS-produced overview of the Labour Force and Living Standards Surveys and changes in NLFS methodology; useful before interpreting survey measures. Target: Applied econometric analysis with assumptions and diagnostics."
+          "locator": "NBS-produced overview of the Labour Force and Living Standards Surveys and changes in NLFS methodology; useful before interpreting survey measures. Target: Applied econometrics: estimate economic relationships and check what the results depend on."
+        },
+        {
+          "resource_id": "d078-area-econ-mit-applied-econometrics",
+          "locator": "Work through the graduate notes and problem sets on matching, IV, heterogeneous causal effects, difference-in-differences and high-dimensional prediction after the intermediate regression and evaluation materials. Check design assumptions before interpreting estimates. Target: Applied econometrics: estimate economic relationships and check what the results depend on."
         }
       ]
     },
     {
       "target_id": "area_enrichment_item:d078-econ-causal-evaluation",
-      "target_name": "Impact evaluation and causal-inference design",
+      "target_name": "Estimate whether a programme caused a change using a credible comparison",
       "area_id": "D078:economics-applied-analysis",
       "quality_review_status": "closed",
-      "quality_reviewed_on": "2026-12-07",
+      "quality_reviewed_on": "2026-12-29",
       "nigeria_context_required": true,
       "resource_links": [
         {
           "resource_id": "d078-area-econ-dime-handbook",
-          "locator": "Chapters on empirical research planning, data management, analysis, reproducibility and publication; Appendix B indexes DIME Analytics tools and training resources. Target: Impact evaluation and causal-inference design."
+          "locator": "Chapters on empirical research planning, data management, analysis, reproducibility and publication; Appendix B indexes DIME Analytics tools and training resources. Target: Estimate whether a programme caused a change using a credible comparison."
         },
         {
           "resource_id": "d078-area-econ-core-sugar-tax-excel",
-          "locator": "Project 3.2, Working in Excel; treatment/control comparisons, summary tables and the Berkeley Store Price Survey, alongside the project’s difference-in-differences question. Target: Impact evaluation and causal-inference design."
+          "locator": "Project 3.2, Working in Excel; treatment/control comparisons, summary tables and the Berkeley Store Price Survey, alongside the project’s difference-in-differences question. Target: Estimate whether a programme caused a change using a credible comparison."
         },
         {
           "resource_id": "d078-area-econ-nbs-nlfs-data",
-          "locator": "NLFS catalog record NGA-NBS-NLFS-Q22024-v1.0; survey metadata, variables, sampling, documentation and microdata access entry point. Target: Impact evaluation and causal-inference design."
+          "locator": "NLFS catalog record NGA-NBS-NLFS-Q22024-v1.0; survey metadata, variables, sampling, documentation and microdata access entry point. Target: Estimate whether a programme caused a change using a credible comparison."
         },
         {
           "resource_id": "d078-area-econ-core-data-video",
-          "locator": "Official CORE Econ video discussing how tax records and other evidence inform economic analysis; use as a short orientation to empirical economics. Target: Impact evaluation and causal-inference design."
+          "locator": "Official CORE Econ video discussing how tax records and other evidence inform economic analysis; use as a short orientation to empirical economics. Target: Estimate whether a programme caused a change using a credible comparison."
+        },
+        {
+          "resource_id": "d078-area-econ-mit-applied-econometrics",
+          "locator": "Use the graduate course’s matching, IV and treatment-effects materials as an advanced extension to the existing programme-evaluation sequence. Compare estimands and assumptions; do not treat a more complex estimator as a causal design by itself. Target: Estimate whether a programme caused a change using a credible comparison."
         }
       ]
     },
     {
       "target_id": "area_enrichment_item:d078-econ-causal-ml",
-      "target_name": "Machine learning for causal questions (double/debiased ML or heterogeneous effects when justified)",
+      "target_name": "Estimate whether a programme caused a change when many measured factors matter",
       "area_id": "D078:economics-applied-analysis",
       "quality_review_status": "closed",
       "quality_reviewed_on": "2026-12-07",
@@ -555,25 +631,25 @@
       "resource_links": [
         {
           "resource_id": "d078-area-econ-dime-handbook",
-          "locator": "Chapters on empirical research planning, data management, analysis, reproducibility and publication; Appendix B indexes DIME Analytics tools and training resources. Target: Machine learning for causal questions (double/debiased ML or heterogeneous effects when justified)."
+          "locator": "Chapters on empirical research planning, data management, analysis, reproducibility and publication; Appendix B indexes DIME Analytics tools and training resources. Target: Estimate whether a programme caused a change when many measured factors matter."
         },
         {
           "resource_id": "d078-b27-sklearn-cross-validation",
-          "locator": "Cross-validation guide: train/test separation, splitters, validation strategies and pitfalls including information leakage. Target: Machine learning for causal questions (double/debiased ML or heterogeneous effects when justified)."
+          "locator": "Cross-validation guide: train/test separation, splitters, validation strategies and pitfalls including information leakage. Target: Estimate whether a programme caused a change when many measured factors matter."
         },
         {
           "resource_id": "d078-b27-statquest-ml-intro",
-          "locator": "Video title and topic: introductory machine-learning concepts. Target: Machine learning for causal questions (double/debiased ML or heterogeneous effects when justified)."
+          "locator": "Video title and topic: introductory machine-learning concepts. Target: Estimate whether a programme caused a change when many measured factors matter."
         },
         {
           "resource_id": "d078-area-econ-nbs-ghs-panel-data",
-          "locator": "Wave 5 catalog record; household, labour, income, expenditure, agriculture and community modules; panel/refresh design and survey documentation. Target: Machine learning for causal questions (double/debiased ML or heterogeneous effects when justified)."
+          "locator": "Wave 5 catalog record; household, labour, income, expenditure, agriculture and community modules; panel/refresh design and survey documentation. Target: Estimate whether a programme caused a change when many measured factors matter."
         }
       ]
     },
     {
       "target_id": "area_enrichment_item:d078-econ-distributional-analysis",
-      "target_name": "Inequality, poverty, and distributional analysis",
+      "target_name": "Measure how income, poverty and access are spread across groups",
       "area_id": "D078:economics-applied-analysis",
       "quality_review_status": "closed",
       "quality_reviewed_on": "2026-12-07",
@@ -581,45 +657,53 @@
       "resource_links": [
         {
           "resource_id": "d078-area-econ-core-doing-economics",
-          "locator": "Project index and access statement; projects provide stepwise data work in Excel, Google Sheets, R and Python, including difference-in-differences and Gini/Lorenz analysis. Target: Inequality, poverty, and distributional analysis."
+          "locator": "Project index and access statement; projects provide stepwise data work in Excel, Google Sheets, R and Python, including difference-in-differences and Gini/Lorenz analysis. Target: Measure how income, poverty and access are spread across groups."
         },
         {
           "resource_id": "d078-area-econ-core-inequality-python",
-          "locator": "Project 5.6 Python walk-through; Gini coefficient and Lorenz-curve analysis using income-distribution data. Target: Inequality, poverty, and distributional analysis."
+          "locator": "Project 5.6 Python walk-through; Gini coefficient and Lorenz-curve analysis using income-distribution data. Target: Measure how income, poverty and access are spread across groups."
         },
         {
           "resource_id": "d078-area-econ-nbs-ghs-panel-data",
-          "locator": "Wave 5 catalog record; household, labour, income, expenditure, agriculture and community modules; panel/refresh design and survey documentation. Target: Inequality, poverty, and distributional analysis."
+          "locator": "Wave 5 catalog record; household, labour, income, expenditure, agriculture and community modules; panel/refresh design and survey documentation. Target: Measure how income, poverty and access are spread across groups."
         },
         {
           "resource_id": "d078-area-econ-nbs-labour-survey-video",
-          "locator": "NBS-produced overview of the Labour Force and Living Standards Surveys and changes in NLFS methodology; useful before interpreting survey measures. Target: Inequality, poverty, and distributional analysis."
+          "locator": "NBS-produced overview of the Labour Force and Living Standards Surveys and changes in NLFS methodology; useful before interpreting survey measures. Target: Measure how income, poverty and access are spread across groups."
         }
       ]
     },
     {
       "target_id": "area_enrichment_item:d078-econ-labour-statistics",
-      "target_name": "Labour-market measurement and interpretation",
+      "target_name": "Understand what official work statistics say about employment",
       "area_id": "D078:economics-applied-analysis",
       "quality_review_status": "closed",
-      "quality_reviewed_on": "2026-12-07",
+      "quality_reviewed_on": "2026-12-29",
       "nigeria_context_required": true,
       "resource_links": [
         {
           "resource_id": "d078-area-econ-nbs-labour-report",
-          "locator": "Annual national/state labour-force estimates and indicator definitions; use report tables and methodology notes rather than treating headline unemployment as a complete labour-market measure. Target: Labour-market measurement and interpretation."
+          "locator": "Annual national/state labour-force estimates and indicator definitions; use report tables and methodology notes rather than treating headline unemployment as a complete labour-market measure. Target: Understand what official work statistics say about employment."
         },
         {
           "resource_id": "d078-area-econ-nbs-nlfs-data",
-          "locator": "NLFS catalog record NGA-NBS-NLFS-Q22024-v1.0; survey metadata, variables, sampling, documentation and microdata access entry point. Target: Labour-market measurement and interpretation."
+          "locator": "NLFS catalog record NGA-NBS-NLFS-Q22024-v1.0; survey metadata, variables, sampling, documentation and microdata access entry point. Target: Understand what official work statistics say about employment."
         },
         {
           "resource_id": "d078-area-econ-nbs-labour-survey-video",
-          "locator": "NBS-produced overview of the Labour Force and Living Standards Surveys and changes in NLFS methodology; useful before interpreting survey measures. Target: Labour-market measurement and interpretation."
+          "locator": "NBS-produced overview of the Labour Force and Living Standards Surveys and changes in NLFS methodology; useful before interpreting survey measures. Target: Understand what official work statistics say about employment."
         },
         {
           "resource_id": "d078-area-econ-noun-principles-macro",
-          "locator": "Course guide and Modules 1-7: macroeconomic concepts, national income accounting, money and banking, GDP components, aggregate demand/supply, government and the economy, and open-economy macroeconomics. Target: Labour-market measurement and interpretation."
+          "locator": "Course guide and Modules 1-7: macroeconomic concepts, national income accounting, money and banking, GDP components, aggregate demand/supply, government and the economy, and open-economy macroeconomics. Target: Understand what official work statistics say about employment."
+        },
+        {
+          "resource_id": "d078-area-econ-ilo-lfs-variable-derivation",
+          "locator": "Study the ILO’s current model-LFS variable derivations, question maps, flow charts and reference syntax; adapt concepts and age limits to Nigerian standards rather than copying the model questionnaire unchanged. Pair with the Nigeria Labour Force Survey Q2 2024 report as a local indicator and survey-design case. Target: Understand what official work statistics say about employment."
+        },
+        {
+          "resource_id": "d078-area-econ-nbs-nlfs-q2-2024",
+          "locator": "Use the official Nigeria Labour Force Survey Q2 2024 report as a Nigerian worked reference: compare indicator definitions, disaggregations and the survey-design annex against the ILO derivation guide. Q2 2024 is the report’s reference period, not current data. Target: Understand what official work statistics say about employment."
         }
       ]
     },
@@ -651,7 +735,7 @@
     },
     {
       "target_id": "area_enrichment_item:d078-econ-national-accounts-measurement",
-      "target_name": "National-accounts concepts and indicator interpretation",
+      "target_name": "Understand how a country's production, income and spending are counted",
       "area_id": "D078:economics-applied-analysis",
       "quality_review_status": "closed",
       "quality_reviewed_on": "2026-12-07",
@@ -659,27 +743,23 @@
       "resource_links": [
         {
           "resource_id": "d078-area-econ-imf-gfsm-manual",
-          "locator": "GFSM 2014 chapters on the statistical framework, revenue, expense, assets/liabilities and fiscal analysis; use as a standard reference and note that the IMF has an active manual-update programme. Target: National-accounts concepts and indicator interpretation."
+          "locator": "GFSM 2014 chapters on the statistical framework, revenue, expense, assets/liabilities and fiscal analysis; use as a standard reference and note that the IMF has an active manual-update programme. Target: Understand how a country's production, income and spending are counted."
         },
         {
           "resource_id": "d078-area-econ-noun-principles-macro",
-          "locator": "Course guide and Modules 1-7: macroeconomic concepts, national income accounting, money and banking, GDP components, aggregate demand/supply, government and the economy, and open-economy macroeconomics. Target: National-accounts concepts and indicator interpretation."
+          "locator": "Course guide and Modules 1-7: macroeconomic concepts, national income accounting, money and banking, GDP components, aggregate demand/supply, government and the economy, and open-economy macroeconomics. Target: Understand how a country's production, income and spending are counted."
         },
         {
           "resource_id": "d078-area-econ-noun-advanced-macro",
-          "locator": "Course guide and modules on national-income measurement, two-, three- and four-sector accounting, macroeconomic modelling, inflation, unemployment and growth. Target: National-accounts concepts and indicator interpretation."
+          "locator": "Course guide and modules on national-income measurement, two-, three- and four-sector accounting, macroeconomic modelling, inflation, unemployment and growth. Target: Understand how a country's production, income and spending are counted."
         },
         {
-          "resource_id": "d078-area-econ-noun-national-income-video",
-          "locator": "Lesson listed under ECO 712 Advanced Macroeconomics: National Income Accounting, two-sector economy; listed duration 08:48. Target: National-accounts concepts and indicator interpretation."
-        },
-        {
-          "resource_id": "d078-area-econ-noun-measurement-video",
-          "locator": "ECO 712 lesson on methods of measuring national income; listed duration 05:37. Target: National-accounts concepts and indicator interpretation."
+          "resource_id": "d078-area-econ-nbs-gdp-rebasing-video",
+          "locator": "Official NBS Data Dive video on the data sources used in rebased Nigerian GDP estimates, including surveys and activity outside established sectors; use as a current Nigerian national-accounts context example, not as a substitute for a full national-accounts methods course. Target: Understand how a country's production, income and spending are counted."
         },
         {
           "resource_id": "d078-area-econ-cbn-statistics",
-          "locator": "Links to GDP, inflation, exchange rates, money and credit, interest rates, reserves, public finance and statistical bulletins; follow the chosen series to its source and metadata. Target: National-accounts concepts and indicator interpretation."
+          "locator": "Links to GDP, inflation, exchange rates, money and credit, interest rates, reserves, public finance and statistical bulletins; follow the chosen series to its source and metadata. Target: Understand how a country's production, income and spending are counted."
         }
       ]
     },
@@ -711,27 +791,31 @@
     },
     {
       "target_id": "area_enrichment_item:d078-econ-public-finance-statistics",
-      "target_name": "Public-finance statistics and fiscal analysis concepts",
+      "target_name": "Read government revenue, spending and debt statistics",
       "area_id": "D078:economics-applied-analysis",
       "quality_review_status": "closed",
-      "quality_reviewed_on": "2026-12-07",
+      "quality_reviewed_on": "2026-12-29",
       "nigeria_context_required": true,
       "resource_links": [
         {
           "resource_id": "d078-area-econ-imf-gfsm-manual",
-          "locator": "GFSM 2014 chapters on the statistical framework, revenue, expense, assets/liabilities and fiscal analysis; use as a standard reference and note that the IMF has an active manual-update programme. Target: Public-finance statistics and fiscal analysis concepts."
+          "locator": "GFSM 2014 chapters on the statistical framework, revenue, expense, assets/liabilities and fiscal analysis; use as a standard reference and note that the IMF has an active manual-update programme. Target: Read government revenue, spending and debt statistics."
         },
         {
           "resource_id": "d078-area-econ-imf-fiscal-video",
-          "locator": "Official IMF explainer introduces the GFS framework and its use in transparent, comparable fiscal statistics. Target: Public-finance statistics and fiscal analysis concepts."
+          "locator": "Official IMF explainer introduces the GFS framework and its use in transparent, comparable fiscal statistics. Target: Read government revenue, spending and debt statistics."
         },
         {
           "resource_id": "d078-area-econ-cbn-statistics",
-          "locator": "Links to GDP, inflation, exchange rates, money and credit, interest rates, reserves, public finance and statistical bulletins; follow the chosen series to its source and metadata. Target: Public-finance statistics and fiscal analysis concepts."
+          "locator": "Links to GDP, inflation, exchange rates, money and credit, interest rates, reserves, public finance and statistical bulletins; follow the chosen series to its source and metadata. Target: Read government revenue, spending and debt statistics."
         },
         {
           "resource_id": "d078-area-econ-noun-principles-macro",
-          "locator": "Course guide and Modules 1-7: macroeconomic concepts, national income accounting, money and banking, GDP components, aggregate demand/supply, government and the economy, and open-economy macroeconomics. Target: Public-finance statistics and fiscal analysis concepts."
+          "locator": "Course guide and Modules 1-7: macroeconomic concepts, national income accounting, money and banking, GDP components, aggregate demand/supply, government and the economy, and open-economy macroeconomics. Target: Read government revenue, spending and debt statistics."
+        },
+        {
+          "resource_id": "d078-area-econ-imf-gfs-statements-video",
+          "locator": "Follow the IMF explanation of the four integrated government-finance-statistics statements and distinguish fiscal statistics from ordinary financial accounting. Use the IMF manual and Nigerian CBN sources for definitions and local application. Target: Read government revenue, spending and debt statistics."
         }
       ]
     },
@@ -740,7 +824,7 @@
       "target_name": "Reproducible economic data analysis (R or Python; select a workflow)",
       "area_id": "D078:economics-applied-analysis",
       "quality_review_status": "closed",
-      "quality_reviewed_on": "2026-12-07",
+      "quality_reviewed_on": "2026-12-20",
       "nigeria_context_required": true,
       "resource_links": [
         {
@@ -758,12 +842,16 @@
         {
           "resource_id": "d078-area-econ-nbs-ghs-panel-data",
           "locator": "Wave 5 catalog record; household, labour, income, expenditure, agriculture and community modules; panel/refresh design and survey documentation. Target: Reproducible economic data analysis (R or Python; select a workflow)."
+        },
+        {
+          "resource_id": "d078-b36-python-official-tutorial",
+          "locator": "Official Python Tutorial, sections 1-10, for a general programmer moving into Python. It assumes prior programming knowledge, so use after the linked Data Carpentry course; follow with a reproducible NBS GHS panel-data exercise. Target: Reproducible economic data analysis (R or Python; select a workflow)."
         }
       ]
     },
     {
       "target_id": "area_enrichment_item:d078-econ-reproducible-research",
-      "target_name": "Reproducible research workflow and data documentation",
+      "target_name": "Save enough detail for someone else to rerun your analysis",
       "area_id": "D078:economics-applied-analysis",
       "quality_review_status": "closed",
       "quality_reviewed_on": "2026-12-07",
@@ -771,103 +859,135 @@
       "resource_links": [
         {
           "resource_id": "d078-area-econ-dime-handbook",
-          "locator": "Chapters on empirical research planning, data management, analysis, reproducibility and publication; Appendix B indexes DIME Analytics tools and training resources. Target: Reproducible research workflow and data documentation."
+          "locator": "Chapters on empirical research planning, data management, analysis, reproducibility and publication; Appendix B indexes DIME Analytics tools and training resources. Target: Save enough detail for someone else to rerun your analysis."
         },
         {
           "resource_id": "d078-area-econ-dime-wiki",
-          "locator": "Public DIME Wiki pages linked from the reproducible-research guidance; topics include data organization, cleaning, analysis and reproducibility tools. Target: Reproducible research workflow and data documentation."
+          "locator": "Public DIME Wiki pages linked from the reproducible-research guidance; topics include data organization, cleaning, analysis and reproducibility tools. Target: Save enough detail for someone else to rerun your analysis."
         },
         {
           "resource_id": "d078-area-econ-nbs-ghs-panel-data",
-          "locator": "Wave 5 catalog record; household, labour, income, expenditure, agriculture and community modules; panel/refresh design and survey documentation. Target: Reproducible research workflow and data documentation."
+          "locator": "Wave 5 catalog record; household, labour, income, expenditure, agriculture and community modules; panel/refresh design and survey documentation. Target: Save enough detail for someone else to rerun your analysis."
         },
         {
           "resource_id": "d078-area-econ-core-data-video",
-          "locator": "Official CORE Econ video discussing how tax records and other evidence inform economic analysis; use as a short orientation to empirical economics. Target: Reproducible research workflow and data documentation."
+          "locator": "Official CORE Econ video discussing how tax records and other evidence inform economic analysis; use as a short orientation to empirical economics. Target: Save enough detail for someone else to rerun your analysis."
         }
       ]
     },
     {
       "target_id": "area_enrichment_item:d078-econ-time-series-analysis-and-forecasting",
-      "target_name": "Econometric time-series analysis and forecasting",
+      "target_name": "Study economic changes over time and estimate what may happen next",
       "area_id": "D078:economics-applied-analysis",
       "quality_review_status": "closed",
-      "quality_reviewed_on": "2026-12-07",
+      "quality_reviewed_on": "2026-12-24",
       "nigeria_context_required": true,
       "resource_links": [
         {
           "resource_id": "d078-area-econ-fpp3",
-          "locator": "Open textbook contents on time-series patterns, decomposition, forecasting methods, accuracy, regression and dynamic regression; examples use R and selected Python material. Target: Econometric time-series analysis and forecasting."
+          "locator": "Open textbook contents on time-series patterns, decomposition, forecasting methods, accuracy, regression and dynamic regression; examples use R and selected Python material. Target: Study economic changes over time and estimate what may happen next."
         },
         {
           "resource_id": "d078-b17-eviews-tutorials",
-          "locator": "Tutorial 13 covers time-series estimation, lags, differences, seasonal patterns, serial-correlation tests, ARIMA and HAC standard errors; other tutorials include forecasting and regression. Target: Econometric time-series analysis and forecasting."
+          "locator": "Tutorial 13 covers time-series estimation, lags, differences, seasonal patterns, serial-correlation tests, ARIMA and HAC standard errors; other tutorials include forecasting and regression. Target: Study economic changes over time and estimate what may happen next."
         },
         {
           "resource_id": "d078-b17-eviews-demonstrations",
-          "locator": "EViews 14 demonstrations include JDemetra+ seasonal adjustment, Facebook Prophet, quantile ARDL, ARDL improvements and local-projection impulse responses. Target: Econometric time-series analysis and forecasting."
+          "locator": "EViews 14 demonstrations include JDemetra+ seasonal adjustment, Facebook Prophet, quantile ARDL, ARDL improvements and local-projection impulse responses. Target: Study economic changes over time and estimate what may happen next."
         },
         {
           "resource_id": "d078-area-econ-cbn-statistics",
-          "locator": "Links to GDP, inflation, exchange rates, money and credit, interest rates, reserves, public finance and statistical bulletins; follow the chosen series to its source and metadata. Target: Econometric time-series analysis and forecasting."
+          "locator": "Links to GDP, inflation, exchange rates, money and credit, interest rates, reserves, public finance and statistical bulletins; follow the chosen series to its source and metadata. Target: Study economic changes over time and estimate what may happen next."
+        },
+        {
+          "resource_id": "d078-b39-statsmodels-forecasting-notebook",
+          "locator": "Worked AR(1)-SARIMAX example using macroeconomic inflation data; model estimation, out-of-sample forecasts, forecast intervals and forecast horizons. Pair with the existing CBN series for Nigerian application. Target: Study economic changes over time and estimate what may happen next."
+        },
+        {
+          "resource_id": "d078-area-econ-eviews-time-series-regression-guide",
+          "locator": "EViews Help chapter gives background and EViews implementation for ARMA, ARIMA and ARFIMA time-series regression, including equation diagnostics. Pair with the open forecasting text and worked statsmodels notebook; EViews software access may require a licence. Target: Study economic changes over time and estimate what may happen next."
+        },
+        {
+          "resource_id": "d078-b45-stata-arima-video",
+          "locator": "Published in 2013, part 5 demonstrates fitting ARMA/ARIMA models with Stata's arima command; pair with the current Stata 19 manual for current options and diagnostics. Target: Study economic changes over time and estimate what may happen next."
+        },
+        {
+          "resource_id": "d078-b45-stata-time-series-manual",
+          "locator": "Release 19 manual: ARFIMA pp. 54-81, ARIMA/ARMAX pp. 87-120, lag-order selection pp. 121-125, forecast tools pp. 209-250, with command-level diagnostics and postestimation entries. Target: Study economic changes over time and estimate what may happen next."
+        },
+        {
+          "resource_id": "d078-b46-eviews-time-series-tutorial",
+          "locator": "Official EViews Time Series Estimation tutorial, Parts A-D: simple regressions; date dummies, trends and seasonality; serial correlation/ARMA; and heteroskedasticity/autocorrelation. Use its practice files if EViews access is available. Target: Study economic changes over time and estimate what may happen next."
+        },
+        {
+          "resource_id": "d078-b46-eviews-auto-arima-guide",
+          "locator": "Advanced official EViews Help chapter on automated ARIMA model selection and forecast averaging, with an England/Wales electricity-demand example; pair the procedure with Nigerian CBN series only after checking series definitions and transformations. Target: Study economic changes over time and estimate what may happen next."
         }
       ]
     },
     {
       "target_id": "area_enrichment_item:econ-a1",
-      "target_name": "Construct an economic measure from text or other unstructured evidence",
+      "target_name": "Create an economic measure from text or other records",
       "area_id": "D078:economics-applied-analysis",
       "quality_review_status": "closed",
-      "quality_reviewed_on": "2026-12-07",
+      "quality_reviewed_on": "2026-12-29",
       "nigeria_context_required": true,
       "resource_links": [
         {
           "resource_id": "d078-b26-text-mining-r-book",
-          "locator": "Book chapters cover tidy text, sentiment, tf-idf, n-grams, topic models and case studies; examples are in R and the site identifies its Creative Commons BY-NC-SA license. Target: Construct an economic measure from text or other unstructured evidence."
+          "locator": "Book chapters cover tidy text, sentiment, tf-idf, n-grams, topic models and case studies; examples are in R and the site identifies its Creative Commons BY-NC-SA license. Target: Create an economic measure from text or other records."
         },
         {
           "resource_id": "d078-b26-naijasenti-data",
-          "locator": "Repository README links manually annotated sentiment data, sentiment/emotion lexicons, unlabeled corpora and stop-word lists for Hausa, Igbo, Nigerian-Pidgin and Yorùbá; paper reports collection and annotation procedures. Target: Construct an economic measure from text or other unstructured evidence."
+          "locator": "Repository README links manually annotated sentiment data, sentiment/emotion lexicons, unlabeled corpora and stop-word lists for Hausa, Igbo, Nigerian-Pidgin and Yorùbá; paper reports collection and annotation procedures. Target: Create an economic measure from text or other records."
         },
         {
           "resource_id": "d078-method4-css-ukds-video",
-          "locator": "Full UK Data Service workshop recording, ‘How to become a computational social scientist’ (14 September 2026); event page describes the beginner-level agenda and slides. Target: Construct an economic measure from text or other unstructured evidence."
+          "locator": "Full UK Data Service workshop recording, ‘How to become a computational social scientist’ (14 September 2026); event page describes the beginner-level agenda and slides. Target: Create an economic measure from text or other records."
         },
         {
           "resource_id": "d078-area-econ-nbs-labour-report",
-          "locator": "Annual national/state labour-force estimates and indicator definitions; use report tables and methodology notes rather than treating headline unemployment as a complete labour-market measure. Target: Construct an economic measure from text or other unstructured evidence."
+          "locator": "Annual national/state labour-force estimates and indicator definitions; use report tables and methodology notes rather than treating headline unemployment as a complete labour-market measure. Target: Create an economic measure from text or other records."
+        },
+        {
+          "resource_id": "d078-area-econ-text-as-data-review",
+          "locator": "Read the advanced review for text representation, high-dimensional measurement, statistical methods and economics applications; pair it with the linked R/text-mining material and Nigerian text data, and make validation and language coverage explicit. Target: Create an economic measure from text or other records."
         }
       ]
     },
     {
       "target_id": "area_enrichment_item:econ-c1",
-      "target_name": "Economic inference and policy-claim discipline",
+      "target_name": "Judge what an economic study can conclude",
       "area_id": "D078:economics-applied-analysis",
       "quality_review_status": "closed",
-      "quality_reviewed_on": "2026-12-07",
+      "quality_reviewed_on": "2026-12-29",
       "nigeria_context_required": true,
       "resource_links": [
         {
           "resource_id": "d078-area-econ-dime-handbook",
-          "locator": "Chapters on empirical research planning, data management, analysis, reproducibility and publication; Appendix B indexes DIME Analytics tools and training resources. Target: Economic inference and policy-claim discipline."
+          "locator": "Chapters on empirical research planning, data management, analysis, reproducibility and publication; Appendix B indexes DIME Analytics tools and training resources. Target: Judge what an economic study can conclude."
         },
         {
           "resource_id": "d078-area-econ-core-sugar-tax-excel",
-          "locator": "Project 3.2, Working in Excel; treatment/control comparisons, summary tables and the Berkeley Store Price Survey, alongside the project’s difference-in-differences question. Target: Economic inference and policy-claim discipline."
+          "locator": "Project 3.2, Working in Excel; treatment/control comparisons, summary tables and the Berkeley Store Price Survey, alongside the project’s difference-in-differences question. Target: Judge what an economic study can conclude."
         },
         {
           "resource_id": "d078-area-econ-nbs-labour-report",
-          "locator": "Annual national/state labour-force estimates and indicator definitions; use report tables and methodology notes rather than treating headline unemployment as a complete labour-market measure. Target: Economic inference and policy-claim discipline."
+          "locator": "Annual national/state labour-force estimates and indicator definitions; use report tables and methodology notes rather than treating headline unemployment as a complete labour-market measure. Target: Judge what an economic study can conclude."
         },
         {
           "resource_id": "d078-area-econ-core-data-video",
-          "locator": "Official CORE Econ video discussing how tax records and other evidence inform economic analysis; use as a short orientation to empirical economics. Target: Economic inference and policy-claim discipline."
+          "locator": "Official CORE Econ video discussing how tax records and other evidence inform economic analysis; use as a short orientation to empirical economics. Target: Judge what an economic study can conclude."
+        },
+        {
+          "resource_id": "d078-area-econ-mit-applied-econometrics",
+          "locator": "Use the graduate notes and assignments on matching, IV, treatment effects and large-sample inference after core statistical inference. Focus on uncertainty and assumptions for the chosen estimand, not just model output. Target: Judge what an economic study can conclude."
         }
       ]
     },
     {
       "target_id": "area_enrichment_item:econ-c2",
-      "target_name": "Validate a generated measure and account for its possible error",
+      "target_name": "Check a computer-generated economic measure before using it",
       "area_id": "D078:economics-applied-analysis",
       "quality_review_status": "closed",
       "quality_reviewed_on": "2026-12-07",
@@ -875,19 +995,19 @@
       "resource_links": [
         {
           "resource_id": "d078-b26-llm-evaluation-primer",
-          "locator": "Checklist and worked appendix for LLM-assisted social-science text coding: define concepts, preregister prompts/settings, use human validation, inspect bias, stability, access and replication conditions. Target: Validate a generated measure and account for its possible error."
+          "locator": "Checklist and worked appendix for LLM-assisted social-science text coding: define concepts, preregister prompts/settings, use human validation, inspect bias, stability, access and replication conditions. Target: Check a computer-generated economic measure before using it."
         },
         {
           "resource_id": "d078-b27-sklearn-cross-validation",
-          "locator": "Cross-validation guide: train/test separation, splitters, validation strategies and pitfalls including information leakage. Target: Validate a generated measure and account for its possible error."
+          "locator": "Cross-validation guide: train/test separation, splitters, validation strategies and pitfalls including information leakage. Target: Check a computer-generated economic measure before using it."
         },
         {
           "resource_id": "d078-area-econ-nbs-ghs-panel-data",
-          "locator": "Wave 5 catalog record; household, labour, income, expenditure, agriculture and community modules; panel/refresh design and survey documentation. Target: Validate a generated measure and account for its possible error."
+          "locator": "Wave 5 catalog record; household, labour, income, expenditure, agriculture and community modules; panel/refresh design and survey documentation. Target: Check a computer-generated economic measure before using it."
         },
         {
           "resource_id": "d078-area-econ-nbs-labour-survey-video",
-          "locator": "NBS-produced overview of the Labour Force and Living Standards Surveys and changes in NLFS methodology; useful before interpreting survey measures. Target: Validate a generated measure and account for its possible error."
+          "locator": "NBS-produced overview of the Labour Force and Living Standards Surveys and changes in NLFS methodology; useful before interpreting survey measures. Target: Check a computer-generated economic measure before using it."
         }
       ]
     }
@@ -1050,55 +1170,29 @@
       }
     },
     {
-      "id": "d078-area-econ-noun-national-income-video",
+      "id": "d078-area-econ-nbs-gdp-rebasing-video",
       "domainId": "D078",
       "ownershipScope": "domain",
       "reviewStatus": "approved_guidance_v1",
       "resourceType": "skill_learning",
-      "targetName": "NOUN lesson video: National income accounting",
-      "provider": "National Open University of Nigeria Instructional Videos Library",
+      "targetName": "NBS Data Dive: Understanding GDP Rebasing (Part 2)",
+      "provider": "National Bureau of Statistics, Nigeria",
       "region": "nigeria",
-      "accessType": "dynamic",
-      "mediaType": "video",
-      "learningLevel": "beginner",
-      "sequenceOrder": 26,
-      "url": "https://videos.nou.edu.ng/node/5891",
-      "sourceUrl": "https://videos.nou.edu.ng/node/5891",
-      "sourceConfidence": "high",
-      "dataState": "source_backed",
-      "sourceProvenance": {
-        "source_id": "d078-area-econ-noun-national-income-video",
-        "source_type": "Nigerian university instructional video lesson",
-        "locator": "Lesson listed under ECO 712 Advanced Macroeconomics: National Income Accounting, two-sector economy; listed duration 08:48.",
-        "access_terms": "Public lesson page is linked from the NOUN video course index; sign-in, playback and charging requirements were not independently confirmed.",
-        "accessed_on": "2026-12-07",
-        "verification_status": "official_course_index_and_lesson_title_duration_checked_direct_playback_unverified"
-      }
-    },
-    {
-      "id": "d078-area-econ-noun-measurement-video",
-      "domainId": "D078",
-      "ownershipScope": "domain",
-      "reviewStatus": "approved_guidance_v1",
-      "resourceType": "skill_learning",
-      "targetName": "NOUN lesson video: Methods of measuring national income",
-      "provider": "National Open University of Nigeria Instructional Videos Library",
-      "region": "nigeria",
-      "accessType": "dynamic",
+      "accessType": "free",
       "mediaType": "video",
       "learningLevel": "intermediate",
-      "sequenceOrder": 27,
-      "url": "https://videos.nou.edu.ng/node/5893",
-      "sourceUrl": "https://videos.nou.edu.ng/node/5893",
+      "sequenceOrder": 30,
+      "url": "https://www.youtube.com/watch?v=_t3uK-YK4fY",
+      "sourceUrl": "https://www.youtube.com/watch?v=_t3uK-YK4fY",
       "sourceConfidence": "high",
       "dataState": "source_backed",
       "sourceProvenance": {
-        "source_id": "d078-area-econ-noun-measurement-video",
-        "source_type": "Nigerian university instructional video lesson",
-        "locator": "ECO 712 lesson on methods of measuring national income; listed duration 05:37.",
-        "access_terms": "Public lesson page is listed in the NOUN video library; sign-in, playback and charging requirements were not independently confirmed.",
-        "accessed_on": "2026-12-07",
-        "verification_status": "official_lesson_page_opened_and_title_checked_playback_unverified"
+        "source_id": "d078-area-econ-nbs-gdp-rebasing-video",
+        "source_type": "official Nigerian statistical-agency YouTube video",
+        "locator": "Official NBS Data Dive video on the data sources used in rebased Nigerian GDP estimates, including surveys and activity outside established sectors; use as a current Nigerian national-accounts context example, not as a substitute for a full national-accounts methods course.",
+        "access_terms": "Public NBS YouTube listing and description; playback and captions depend on YouTube availability.",
+        "accessed_on": "2026-12-29",
+        "verification_status": "official_nbs_channel_listing_and_video_description_checked_playback_not_independently_verified"
       }
     },
     {
@@ -1110,7 +1204,7 @@
       "targetName": "NBS Nigeria Labour Force Survey microdata and documentation",
       "provider": "National Bureau of Statistics, Nigeria",
       "region": "nigeria",
-      "accessType": "dynamic",
+      "accessType": "mixed",
       "mediaType": "dataset",
       "learningLevel": "intermediate",
       "sequenceOrder": 28,
@@ -1122,9 +1216,9 @@
         "source_id": "d078-area-econ-nbs-nlfs-data",
         "source_type": "official Nigerian microdata catalog record",
         "locator": "NLFS catalog record NGA-NBS-NLFS-Q22024-v1.0; survey metadata, variables, sampling, documentation and microdata access entry point.",
-        "access_terms": "Catalog requires user registration/login for microdata; confidentiality declaration and data-use conditions apply. The catalog page is public; data availability and conditions must be checked before analysis.",
+        "access_terms": "The official catalogue and study metadata are publicly viewable. The microdata route uses the NBS account workflow; the study record requires a confidentiality declaration and describes release of properly anonymized microdata under the Statistical Act. No fee is listed on the study page; follow the current NBS access workflow and terms.",
         "accessed_on": "2026-12-07",
-        "verification_status": "official_nbs_catalog_opened_and_access_gate_confidentiality_and_scope_checked"
+        "verification_status": "official_nbs_catalog_and_access_terms_rechecked_2026_12_26"
       }
     },
     {
@@ -1136,7 +1230,7 @@
       "targetName": "NBS General Household Survey Panel 2023-2024",
       "provider": "National Bureau of Statistics, Nigeria, with World Bank LSMS",
       "region": "nigeria",
-      "accessType": "dynamic",
+      "accessType": "mixed",
       "mediaType": "dataset",
       "learningLevel": "advanced",
       "sequenceOrder": 29,
@@ -1148,9 +1242,9 @@
         "source_id": "d078-area-econ-nbs-ghs-panel-data",
         "source_type": "official Nigerian household microdata catalog record",
         "locator": "Wave 5 catalog record; household, labour, income, expenditure, agriculture and community modules; panel/refresh design and survey documentation.",
-        "access_terms": "Public catalog entry; microdata access requires agreement to confidentiality and data-use conditions. Verify availability and permission before use.",
+        "access_terms": "The official catalogue and study documentation are publicly viewable. NBS identifies an edited, anonymized Wave 5 dataset for public distribution, but users must agree to confidentiality and data-use conditions before access. No fee is listed; follow the current portal workflow and cite the survey.",
         "accessed_on": "2026-12-07",
-        "verification_status": "official_nbs_catalog_opened_and_wave_scope_sampling_and_access_conditions_checked"
+        "verification_status": "official_nbs_catalog_and_access_terms_rechecked_2026_12_26"
       }
     },
     {
@@ -1388,6 +1482,32 @@
       }
     },
     {
+      "id": "d078-area-econ-eviews-time-series-regression-guide",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "EViews Help: Time Series Regression",
+      "provider": "EViews",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 45,
+      "url": "https://help.eviews.com/content/timeser-Time_Series_Regression.html",
+      "sourceUrl": "https://help.eviews.com/content/timeser-Time_Series_Regression.html",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-area-econ-eviews-time-series-regression-guide",
+        "source_type": "official EViews software-help chapter",
+        "locator": "Official help chapter explains and implements ARMA, ARIMA and ARFIMA specifications and equation diagnostics; related sections cover univariate series, VAR and state-space models.",
+        "access_terms": "Public help text is readable online; running EViews examples may require licensed software.",
+        "accessed_on": "2026-12-24",
+        "verification_status": "official_eviews_help_opened_scope_and_last_updated_date_checked"
+      }
+    },
+    {
       "id": "d078-area-econ-aea-ai-agents",
       "domainId": "D078",
       "ownershipScope": "domain",
@@ -1411,6 +1531,448 @@
         "access_terms": "Public AEA-hosted paper; the rapidly changing AI tooling described is a dated August 2025 update and needs current tool/version checks.",
         "accessed_on": "2026-12-07",
         "verification_status": "aea_hosted_pdf_opened_and_scope_examples_and_human_oversight_caveats_checked"
+      }
+    },
+    {
+      "id": "d078-area-econ-effect-causal-inference",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "The Effect: Chapter 18, Difference-in-Differences",
+      "provider": "Nick Huntington-Klein",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "book",
+      "learningLevel": "advanced",
+      "sequenceOrder": 42,
+      "url": "https://www.theeffectbook.net/ch-DifferenceinDifference.html",
+      "sourceUrl": "https://www.theeffectbook.net/ch-DifferenceinDifference.html",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-area-econ-effect-causal-inference",
+        "source_type": "open causal-inference textbook chapter",
+        "locator": "Direct chapter 18 page; covers difference-in-differences research design and implementation. The open textbook also has chapters on identification, event studies, instrumental variables and regression discontinuity, with R, Stata and Python examples.",
+        "access_terms": "Free full-text online chapter; the author describes the book as suitable for undergraduate and master's-level causality, observational-methods and applied-econometrics courses. Code examples may require the listed software.",
+        "accessed_on": "2026-12-29",
+        "verification_status": "official_open_textbook_chapter_and_author_level_guidance_checked"
+      }
+    },
+    {
+      "id": "d078-area-econ-dime-did-guide",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "DIME Wiki: Difference-in-Differences",
+      "provider": "World Bank Development Impact Evaluation (DIME)",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "webpage",
+      "learningLevel": "advanced",
+      "sequenceOrder": 44,
+      "url": "https://dimewiki.worldbank.org/Difference-in-Differences",
+      "sourceUrl": "https://dimewiki.worldbank.org/Difference-in-Differences",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-area-econ-dime-did-guide",
+        "source_type": "World Bank DIME Wiki methods guide",
+        "locator": "Method guide covers difference-in-differences design, implementation, the equal-trends assumption, placebo checks and alternative comparison groups.",
+        "access_terms": "Public World Bank DIME Wiki page; linked software commands and external implementations may have separate requirements.",
+        "accessed_on": "2026-12-29",
+        "verification_status": "official_dime_wiki_article_search_result_and_method_scope_checked_2026-12-29"
+      }
+    },
+    {
+      "id": "d078-area-econ-nship-impact-evaluation-report",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Impact Evaluation of Nigeria State Health Investment Project",
+      "provider": "World Bank and Government of Nigeria",
+      "region": "nigeria",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "advanced",
+      "sequenceOrder": 46,
+      "url": "https://documents.worldbank.org/curated/en/589301552969360031/pdf/NSHIP-IE-Report.pdf",
+      "sourceUrl": "https://documents.worldbank.org/curated/en/589301552969360031/pdf/NSHIP-IE-Report.pdf",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-area-econ-nship-impact-evaluation-report",
+        "source_type": "official World Bank-hosted Nigerian impact-evaluation report PDF",
+        "locator": "Read the abstract, executive summary and methodology sections: three-arm evaluation, randomized LGA assignment between performance-based and decentralized facility financing, matched control states, baseline/endline surveys and difference-in-differences. The contrasts have different assignment foundations and must not be described as equally randomized.",
+        "access_terms": "Publicly accessible report PDF; review the report's rights notice before reusing or redistributing its contents.",
+        "accessed_on": "2026-12-29",
+        "verification_status": "official_world_bank_pdf_opened_abstract_executive_summary_and_methods_checked"
+      }
+    },
+    {
+      "id": "d078-area-econ-core-inflation-simulator",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "CORE Econ interactive inflation and monetary-policy tool",
+      "provider": "CORE Econ",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "tutorial",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 27,
+      "url": "https://coreecon.github.io/voici/render/inflation.html",
+      "sourceUrl": "https://coreecon.github.io/voici/render/inflation.html",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-area-econ-core-inflation-simulator",
+        "source_type": "official interactive economics learning tool",
+        "locator": "Interactive supply-shock model: vary monetary-policy settings and inspect inflation, output, real interest rates and impulse responses; built-in questions provide feedback.",
+        "access_terms": "Free browser-based CORE Econ resource; requires a modern browser and internet access.",
+        "accessed_on": "2026-12-29",
+        "verification_status": "official_tool_and_learning_objectives_opened_2026-12-29"
+      }
+    },
+    {
+      "id": "d078-area-econ-mesa-data-collection",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Mesa tutorial: collecting data from an agent-based model",
+      "provider": "Mesa",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "tutorial",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 28,
+      "url": "https://mesa.readthedocs.io/stable/tutorials/5_collecting_data.html",
+      "sourceUrl": "https://mesa.readthedocs.io/stable/tutorials/5_collecting_data.html",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-area-econ-mesa-data-collection",
+        "source_type": "official Mesa documentation tutorial",
+        "locator": "Extend the Boltzmann wealth model with model- and agent-level data collection, a Gini measure and pandas exports for subsequent analysis.",
+        "access_terms": "Free open documentation; running the code requires Python and the listed Mesa, NumPy, pandas and visualization dependencies.",
+        "accessed_on": "2026-12-29",
+        "verification_status": "official_stable_tutorial_opened_and_code_scope_checked_2026-12-29"
+      }
+    },
+    {
+      "id": "d078-area-econ-open-econometrics-question-lab",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "OpenEconometrics Lab 01: The Economic Question Comes First",
+      "provider": "OpenEconometrics",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "tutorial",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 38,
+      "url": "https://openeconometrics.com/courses/econometrics/01-economic-question",
+      "sourceUrl": "https://openeconometrics.com/courses/econometrics/01-economic-question",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-area-econ-open-econometrics-question-lab",
+        "source_type": "open economics/econometrics teaching lab",
+        "locator": "Direct lab with synthetic workbook, Python analysis and lesson video; defines population, outcome, observation unit and comparison, and distinguishes descriptive, predictive and causal questions before regression.",
+        "access_terms": "Free under Apache 2.0; the linked lesson includes a workbook and software-specific Python lab, and playback depends on the host.",
+        "accessed_on": "2026-12-29",
+        "verification_status": "official_lab_index_and_full_lesson_search_extract_checked_2026-12-29"
+      }
+    },
+    {
+      "id": "d078-area-econ-mit-applied-econometrics",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "MIT OpenCourseWare 14.387: Applied Econometrics — Mostly Harmless Big Data",
+      "provider": "MIT OpenCourseWare",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "course",
+      "learningLevel": "expert",
+      "sequenceOrder": 60,
+      "url": "https://ocw.mit.edu/courses/14-387-applied-econometrics-mostly-harmless-big-data-fall-2014/",
+      "sourceUrl": "https://ocw.mit.edu/courses/14-387-applied-econometrics-mostly-harmless-big-data-fall-2014/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-area-econ-mit-applied-econometrics",
+        "source_type": "open graduate econometrics course",
+        "locator": "Graduate course with lecture and recitation notes, readings and problem sets covering regression, matching, instrumental variables, heterogeneous effects, difference-in-differences, inference and high-dimensional prediction.",
+        "access_terms": "Free openly shared course materials; the page is a course index linking the notes, readings and problem sets. No MIT credit or instructor feedback is included.",
+        "accessed_on": "2026-12-29",
+        "verification_status": "official_mit_course_level_and_material_types_checked_2026-12-29"
+      }
+    },
+    {
+      "id": "d078-area-econ-nbs-gdp-rebasing-faq",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "NBS: Frequently Asked Questions on Nigeria’s GDP Rebasing",
+      "provider": "National Bureau of Statistics, Nigeria",
+      "region": "nigeria",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "beginner",
+      "sequenceOrder": 8,
+      "url": "https://www.nigerianstat.gov.ng/pdfuploads/FAQ%20on%20Nigeria%20GDP%20Rebasing.pdf",
+      "sourceUrl": "https://www.nigerianstat.gov.ng/pdfuploads/FAQ%20on%20Nigeria%20GDP%20Rebasing.pdf",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-area-econ-nbs-gdp-rebasing-faq",
+        "source_type": "official Nigerian national-accounts learning document",
+        "locator": "Official plain-language definitions of GDP and GDP growth, the expenditure/income/production approaches, the difference between growth and development, and why national accounts are rebased.",
+        "access_terms": "Publicly accessible NBS PDF; historical rebasing examples must not be treated as current economic estimates.",
+        "accessed_on": "2026-12-29",
+        "verification_status": "official_nbs_pdf_opened_and_definitions_checked_2026-12-29"
+      }
+    },
+    {
+      "id": "d078-area-econ-nbs-nlfs-q2-2024",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "NBS Nigeria Labour Force Survey Report, 2024 Q2",
+      "provider": "National Bureau of Statistics, Nigeria",
+      "region": "nigeria",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "advanced",
+      "sequenceOrder": 62,
+      "url": "https://www.nigerianstat.gov.ng/pdfuploads/NLFS_Q2_2024.pdf",
+      "sourceUrl": "https://www.nigerianstat.gov.ng/pdfuploads/NLFS_Q2_2024.pdf",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-area-econ-nbs-nlfs-q2-2024",
+        "source_type": "official Nigerian labour-force survey report PDF",
+        "locator": "Official Nigerian application reference with labour-force, employment, informality, unemployment and underutilisation indicators, definitions and a survey-design annex; the report covers 2024 Q2.",
+        "access_terms": "Publicly accessible official report; its statistics describe 2024 Q2 and are not current-period estimates.",
+        "accessed_on": "2026-12-29",
+        "verification_status": "official_nbs_pdf_opened_title_reference_period_definitions_and_design_checked_2026-12-29"
+      }
+    },
+    {
+      "id": "d078-area-econ-ilo-lfs-variable-derivation",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "ILO Model Labour Force Survey: Variable Derivation Guide, 2024 Edition",
+      "provider": "International Labour Organization",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "advanced",
+      "sequenceOrder": 63,
+      "url": "https://www.ilo.org/sites/default/files/2026-07/LFSq_Rel1_Variable_Derivation_Guide.pdf",
+      "sourceUrl": "https://www.ilo.org/sites/default/files/2026-07/LFSq_Rel1_Variable_Derivation_Guide.pdf",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-area-econ-ilo-lfs-variable-derivation",
+        "source_type": "official ILO labour-statistics methods guide",
+        "locator": "Current model-LFS guide with international definitions, questionnaire mappings, flow charts and step-by-step reference syntax for employment, unemployment, underutilisation, informality and related variables.",
+        "access_terms": "Free public PDF; model syntax and questionnaire modules require adaptation to national standards, selected modules and local age limits.",
+        "accessed_on": "2026-12-29",
+        "verification_status": "official_ilo_pdf_opened_contents_and_derivation_scope_checked_2026-12-29"
+      }
+    },
+    {
+      "id": "d078-area-econ-imf-gfs-statements-video",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "IMF: The Main Government Finance Statistics Statements and Tables",
+      "provider": "IMF Institute Learning Channel",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "video",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 30,
+      "url": "https://www.youtube.com/watch?v=KhD_Pvgj6-o",
+      "sourceUrl": "https://www.youtube.com/watch?v=KhD_Pvgj6-o",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-area-econ-imf-gfs-statements-video",
+        "source_type": "official IMF Institute Learning Channel video",
+        "locator": "Explains the four core summary tables and balancing items in the integrated government-finance-statistics framework, including why statistical statements differ from ordinary financial accounting.",
+        "access_terms": "Free public YouTube video; playback, captions and availability depend on YouTube.",
+        "accessed_on": "2026-12-29",
+        "verification_status": "official_imf_channel_listing_and_video_description_checked_playback_not_independently_verified_2026-12-29"
+      }
+    },
+    {
+      "id": "d078-area-econ-text-as-data-review",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Text as Data: An Introduction to Economic Research Methods",
+      "provider": "Gentzkow, Kelly and Taddy; Journal of Economic Literature / Stanford-hosted PDF",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "advanced",
+      "sequenceOrder": 65,
+      "url": "https://web.stanford.edu/~gentzkow/research/text-as-data.pdf",
+      "sourceUrl": "https://web.stanford.edu/~gentzkow/research/text-as-data.pdf",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-area-econ-text-as-data-review",
+        "source_type": "peer-reviewed economics methods review",
+        "locator": "Advanced review of text representation, high-dimensional features, statistical methods and applications in economics; use as a method map before selecting a text-measurement workflow.",
+        "access_terms": "Free full-text PDF; methods are a review rather than a step-by-step coding course, and applications need validation and domain-specific language checks.",
+        "accessed_on": "2026-12-29",
+        "verification_status": "paper_pdf_opened_and_method_scope_checked_2026-12-29"
+      }
+    },
+    {
+      "id": "d078-area-econ-openeconometrics-research-report",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "OpenEconometrics Lab 20: From Research Question to Finished Report",
+      "provider": "OpenEconometrics",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "tutorial",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 27,
+      "url": "https://openeconometrics.com/courses/econometrics/20-research-report",
+      "sourceUrl": "https://openeconometrics.com/courses/econometrics/20-research-report",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-area-econ-openeconometrics-research-report",
+        "source_type": "open economics/econometrics teaching lab",
+        "locator": "Direct applied lab with a synthetic workbook and Python analysis: compare specifications, inspect residuals and uncertainty, and write conclusions that respect the evidence and limitations.",
+        "access_terms": "Free under Apache 2.0; the lab uses synthetic school-tutoring data and an included workbook/script, not Nigerian programme evidence.",
+        "accessed_on": "2026-12-29",
+        "verification_status": "official_lab_index_and_full_lesson_search_extract_checked_2026-12-29"
+      }
+    },
+    {
+      "id": "d078-b45-stata-arima-video",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Time series in Stata, part 5: Introduction to ARMA/ARIMA models",
+      "provider": "StataCorp LLC",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "video",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 48,
+      "url": "https://www.youtube.com/watch?v=8xt4q7KHfBs",
+      "sourceUrl": "https://www.youtube.com/watch?v=8xt4q7KHfBs",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "stata-time-series-arima-official-video",
+        "source_type": "official StataCorp instructional video",
+        "locator": "Published in 2013, part 5 demonstrates fitting ARMA/ARIMA models with Stata's arima command; pair with the current Stata 19 manual for current options and diagnostics.",
+        "access_terms": "Free public YouTube video; playback, captions and regional availability depend on YouTube. Published in 2013, so verify current options in the Stata 19 reference manual.",
+        "accessed_on": "2026-12-24",
+        "verification_status": "official_stata_video_title_and_description_checked_playback_not_independently_verified"
+      }
+    },
+    {
+      "id": "d078-b45-stata-time-series-manual",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Stata 19 Time-Series Reference Manual",
+      "provider": "StataCorp LLC / Stata Press",
+      "region": "global",
+      "accessType": "mixed",
+      "mediaType": "document",
+      "learningLevel": "advanced",
+      "sequenceOrder": 60,
+      "url": "https://www.stata.com/manuals/ts.pdf",
+      "sourceUrl": "https://www.stata.com/manuals/ts.pdf",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "stata-19-time-series-reference-manual",
+        "source_type": "official StataCorp software reference manual PDF",
+        "locator": "Release 19 manual: ARFIMA pp. 54-81, ARIMA/ARMAX pp. 87-120, lag-order selection pp. 121-125, forecast tools pp. 209-250, with command-level diagnostics and postestimation entries.",
+        "access_terms": "Publicly reachable PDF, but StataCorp copyright and license terms govern use and redistribution; do not redistribute. Running examples requires separately licensed Stata software.",
+        "accessed_on": "2026-12-24",
+        "verification_status": "official_release_19_pdf_opened_contents_and_copyright_license_notice_checked"
+      }
+    },
+    {
+      "id": "d078-b46-eviews-time-series-tutorial",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "EViews Tutorial: Time Series Estimation",
+      "provider": "EViews",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "tutorial",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 25,
+      "url": "https://www.eviews.com/Learning/timeseries.html",
+      "sourceUrl": "https://www.eviews.com/Learning/timeseries.html",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "eviews-time-series-estimation-tutorial",
+        "source_type": "official EViews software tutorial with practice data",
+        "locator": "Time Series Estimation, Parts A-D: simple time-series regressions; date dummies, trends and seasonality; serial correlation and ARMA modelling; heteroskedasticity and autocorrelation/HAC. Supporting data/workfiles and a time-series download package are listed.",
+        "access_terms": "Free public tutorial page and linked practice materials; running EViews workfiles requires separately licensed EViews software.",
+        "accessed_on": "2026-12-24",
+        "verification_status": "official_tutorial_page_and_four_part_scope_and_supporting_files_checked"
+      }
+    },
+    {
+      "id": "d078-b46-eviews-auto-arima-guide",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "EViews Help: Automatic ARIMA Forecasting",
+      "provider": "EViews",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "advanced",
+      "sequenceOrder": 55,
+      "url": "https://help.eviews.com/content/series-Automatic_ARIMA_Forecasting.html",
+      "sourceUrl": "https://help.eviews.com/content/series-Automatic_ARIMA_Forecasting.html",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "eviews-automatic-arima-forecasting-help",
+        "source_type": "official EViews software-help chapter with worked example",
+        "locator": "Automatic ARIMA Forecasting chapter covers model selection/forecast averaging, transformations, differencing, ARMA specification, forecast horizon and output; worked example uses monthly electricity demand from England and Wales.",
+        "access_terms": "Free public online help text; running the example or applying the procedure requires separately licensed EViews software.",
+        "accessed_on": "2026-12-24",
+        "verification_status": "official_help_chapter_and_method_sections_and_worked_example_checked"
       }
     }
   ]

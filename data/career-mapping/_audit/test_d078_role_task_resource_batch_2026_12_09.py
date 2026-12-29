@@ -75,6 +75,43 @@ class D078RoleTaskResourceBatchTests(unittest.TestCase):
             self.assertTrue(all(resource["roleId"] == target["role_ids"][0] for resource in resources))
             self.assertTrue(all(resource["sourceProvenance"]["locator"] for resource in resources))
 
+    def test_anthropologist_bundles_exclude_unverified_video_and_keep_free_method_video(self) -> None:
+        stale_id = "d078-area-noun-css132-ethnography-video"
+        free_video_id = "d078-b21-observation-ethnography-uva-intro"
+        for target_id in ("role-task:d078:anthropologist", "role:D078:19:anthropologist"):
+            target = next(row for row in self.ledger["targets"] if row["target_id"] == target_id)
+            linked_ids = {link["resource_id"] for link in target["resource_links"]}
+            self.assertNotIn(stale_id, linked_ids)
+            self.assertIn(free_video_id, linked_ids)
+        self.assertEqual(set(self.ledger["superseded_resource_ids_by_target"]), {
+            "role-task:d078:anthropologist",
+            "role:D078:19:anthropologist",
+        })
+
+    def test_genealogist_task_has_free_advanced_evidence_and_archival_resources(self) -> None:
+        target_id = "role-task:d078:genealogist"
+        target = next(row for row in self.ledger["targets"] if row["target_id"] == target_id)
+        linked_ids = {link["resource_id"] for link in target["resource_links"]}
+        resources = {resource["id"]: resource for resource in NEW_RESOURCES}
+
+        expected = {
+            "d078-role-bcg-genealogical-proof-standard": ("webpage", "advanced"),
+            "d078-role-archives-primary-sources-handbook": ("book", "advanced"),
+        }
+        for resource_id, expected_detail in expected.items():
+            self.assertIn(resource_id, linked_ids)
+            resource = resources[resource_id]
+            self.assertEqual((resource["mediaType"], resource["learningLevel"]), expected_detail)
+            self.assertEqual(resource["accessType"], "free")
+            self.assertTrue(resource["url"].startswith("https://"))
+
+        projected = self._apply_batch()
+        projected_target = next(node for node in projected["nodes"] if node["id"] == target_id)
+        self.assertEqual(
+            {resource["learningLevel"] for resource in projected_target["resources"]},
+            {"beginner", "intermediate", "advanced"},
+        )
+
     def test_new_direct_sources_are_all_attached(self) -> None:
         attached_ids = {
             link["resource_id"]

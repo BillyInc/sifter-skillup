@@ -99,20 +99,29 @@
       "nigeria_context_required": true,
       "resource_links": [
         {
+          "resource_id": "d078-role-ext-acs-author-lab",
+          "locator": "Start with the free on-demand modules on manuscript preparation, final submission, responding to reviewer/editor feedback and publication ethics.",
+          "sequence_order": 10
+        },
+        {
           "resource_id": "d078-role-manuscript-elsevier-review-course",
-          "locator": "Work through the structured module on writing constructive, section-by-section review feedback; free registration is required."
-        },
-        {
-          "resource_id": "d078-role-manuscript-elsevier-review-video",
-          "locator": "Use the video for review-article-specific criteria and compare those criteria with the assigned manuscript type."
-        },
-        {
-          "resource_id": "d078-role-manuscript-cope-reviewer-guidelines",
-          "locator": "Check confidentiality, conflicts, competence and constructive-comment ethics before making editorial suggestions."
+          "locator": "Work through the structured module on writing constructive, section-by-section review feedback; free registration is required.",
+          "sequence_order": 20
         },
         {
           "resource_id": "d078-role-manuscript-nigerian-communication-review-policy",
-          "locator": "Compare a Nigerian communication journal's editorial and peer-review rules; these apply to that journal, not universally."
+          "locator": "Compare a Nigerian communication journal's editorial and peer-review rules; these apply to that journal, not universally.",
+          "sequence_order": 30
+        },
+        {
+          "resource_id": "d078-role-manuscript-cope-reviewer-guidelines",
+          "locator": "Check confidentiality, conflicts, competence and constructive-comment ethics before making editorial suggestions.",
+          "sequence_order": 40
+        },
+        {
+          "resource_id": "d078-role-manuscript-elsevier-review-video",
+          "locator": "Use the video for review-article-specific criteria and compare those criteria with the assigned manuscript type.",
+          "sequence_order": 50
         }
       ]
     },
@@ -166,15 +175,23 @@
       "resource_links": [
         {
           "resource_id": "d078-role-literature-noun-eng113-courseware",
-          "locator": "Follow the introductory Nigerian literature units from oral tradition through written literature and colonial-era context."
+          "locator": "Follow the introductory Nigerian literature units from oral tradition through written literature and colonial-era context.",
+          "sequence_order": 10
         },
         {
           "resource_id": "d078-role-literature-noun-eng113-video-library",
-          "locator": "Watch the short NOUN lesson videos on oral forms, performance, history, colonialism and literary development."
+          "locator": "Watch the short NOUN lesson videos on oral forms, performance, history, colonialism and literary development.",
+          "sequence_order": 20
         },
         {
           "resource_id": "d078-role-literature-noun-eng114-course-overview",
-          "locator": "Use the follow-on course page to locate the intermediate Nigerian-literature units and related courseware."
+          "locator": "Use the follow-on course page to locate the intermediate Nigerian-literature units and related courseware.",
+          "sequence_order": 30
+        },
+        {
+          "resource_id": "d078-role-ext-noun-eng813-literary-theory",
+          "locator": "Read the postgraduate NOUN course across historical periods and critical traditions, especially sociological and African-literature criticism; treat it as an advanced critical-history supplement, not a standalone chronology of literary works.",
+          "sequence_order": 40
         }
       ]
     },
@@ -324,7 +341,7 @@
       "targetName": "How to Review a Manuscript: structured reviewer training",
       "provider": "Elsevier Researcher Academy",
       "region": "global",
-      "accessType": "dynamic",
+      "accessType": "mixed",
       "mediaType": "course",
       "learningLevel": "intermediate",
       "sequenceOrder": 824,
@@ -454,7 +471,7 @@
       "targetName": "ENG113 Introduction to Nigerian Literature I: lesson videos",
       "provider": "National Open University of Nigeria Instructional Videos Library",
       "region": "nigeria",
-      "accessType": "dynamic",
+      "accessType": "mixed",
       "mediaType": "video",
       "learningLevel": "beginner",
       "sequenceOrder": 829,
@@ -466,9 +483,9 @@
         "source_id": "d078-role-literature-noun-eng113-video-library",
         "source_type": "official Nigerian university instructional video course",
         "locator": "Course page lists short lessons on oral narrative, oral poetry, performance, Nigerian history and literature, colonialism and the development of Nigerian literature. Streaming availability and captions may vary; use with the courseware rather than as a standalone history.",
-        "access_terms": "Public course page with embedded lessons; playback, captions and any account requirements may vary. Do not rehost video files.",
-        "accessed_on": "2026-12-10",
-        "verification_status": "NOUN video-library page checked for course identity, lesson titles and Nigerian-context learning outcomes."
+        "access_terms": "The public course page lists Nigerian literature lessons, while individual NOUN lesson pages display a login gate. Registration is offered, but account eligibility and charges are not stated; do not describe playback as universally free. Do not rehost video files.",
+        "accessed_on": "2026-12-26",
+        "verification_status": "official_course_page_and_login_gated_lesson_pages_checked_registration_offered_fees_unstated"
       }
     },
     {
@@ -480,7 +497,7 @@
       "targetName": "ENG114 Introduction to Nigerian Literature II: course overview",
       "provider": "National Open University of Nigeria Digital Asset Management System",
       "region": "nigeria",
-      "accessType": "dynamic",
+      "accessType": "mixed",
       "mediaType": "webpage",
       "learningLevel": "intermediate",
       "sequenceOrder": 830,
@@ -492,9 +509,9 @@
         "source_id": "d078-role-literature-noun-eng114-course-overview",
         "source_type": "official Nigerian university course catalogue page",
         "locator": "Course overview for the follow-on study of Nigerian literature, useful for locating its units and relating literary periods to historical contexts. Course-page media may require browser scripting; use the linked NOUN courseware for sustained study.",
-        "access_terms": "Public catalogue page; page and media availability can change. NOUN's e-courseware terms apply to linked course materials.",
-        "accessed_on": "2026-12-10",
-        "verification_status": "NOUN Digital course page and its course identity checked; embedded-media access not independently verified."
+        "access_terms": "The public catalogue/video-course page lists Nigerian literature lessons, but individual lesson pages display a login gate. Registration is offered on the video library; account eligibility and charges are not stated. NOUN's e-courseware terms apply to linked course materials.",
+        "accessed_on": "2026-12-26",
+        "verification_status": "official_eng114_listing_and_login_gated_lesson_pages_checked_registration_offered_fees_unstated"
       }
     },
     {
@@ -599,6 +616,58 @@
         "access_terms": "Public YouTube lecture; playback and captions were not independently verified. Do not rehost.",
         "accessed_on": "2026-12-10",
         "verification_status": "Penn Museum video title, presenter description and Nigerian Benin focus checked; playback and captions not independently verified."
+      }
+    },
+    {
+      "id": "d078-role-ext-acs-author-lab",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "ACS Author Lab: free manuscript preparation and revision course",
+      "provider": "American Chemical Society",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "course",
+      "learningLevel": "beginner",
+      "sequenceOrder": 9000,
+      "url": "https://institute.acs.org/courses/acs-author-lab.html",
+      "sourceUrl": "https://institute.acs.org/courses/acs-author-lab.html",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-ext-acs-author-lab",
+        "source_type": "official free on-demand course",
+        "locator": "Course overview and modules on manuscript preparation, revision, journal choice and publication ethics.",
+        "access_terms": "Course page lists the on-demand course as free for members and non-members; registration or login is required.",
+        "accessed_on": "2026-12-29",
+        "verification_status": "Official ACS course page opened; price, duration and revision/ethics modules checked."
+      }
+    },
+    {
+      "id": "d078-role-ext-noun-eng813-literary-theory",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "ENG 813 Literary Theory and Practical Criticism: postgraduate NOUN courseware",
+      "provider": "National Open University of Nigeria",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "book",
+      "learningLevel": "expert",
+      "sequenceOrder": 9000,
+      "url": "https://nou.edu.ng/coursewarecontent/ENG%20813%20Literary%20Theory%20and%20Practical%20Criticism.pdf#page=1",
+      "sourceUrl": "https://nou.edu.ng/coursewarecontent/ENG%20813%20Literary%20Theory%20and%20Practical%20Criticism.pdf#page=1",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-ext-noun-eng813-literary-theory",
+        "source_type": "official Nigerian postgraduate courseware PDF",
+        "locator": "Course guide and Units 1–21: critical approaches across classical, medieval, Renaissance, neoclassical, Romantic, Victorian and modern periods, including sociological and African-literature criticism; it complements rather than replaces a chronological literary-history survey.",
+        "access_terms": "Publicly accessible NOUN courseware; no open-license claim is made, so use the link for personal study and do not redistribute the PDF.",
+        "accessed_on": "2026-12-29",
+        "verification_status": "Official NOUN PDF opened; postgraduate scope, 21-unit structure and historical/critical coverage checked."
       }
     }
   ]

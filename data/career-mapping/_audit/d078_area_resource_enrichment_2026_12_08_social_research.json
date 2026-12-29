@@ -14,9 +14,17 @@
       "target_name": "Design, conduct and interpret qualitative, quantitative and mixed-method research to answer social questions and evaluate programmes or policies.",
       "area_id": "D078:social-research-evaluation",
       "quality_review_status": "closed",
-      "quality_reviewed_on": "2026-12-08",
+      "quality_reviewed_on": "2026-12-29",
       "nigeria_context_required": true,
       "resource_links": [
+        {
+          "resource_id": "d078-area-sre-openlearn-reading-evidence",
+          "locator": "Level 1 Sociology sample: sections on quantitative and qualitative evidence, how social scientists collect and interpret it, and how to examine claims, evidence quality, bias and limits. This is not a complete fieldwork, survey-design or programme-evaluation course. Target: Design, conduct and interpret qualitative, quantitative and mixed-method research to answer social questions and evaluate programmes or policies.."
+        },
+        {
+          "resource_id": "d078-area-sre-unicef-evaluation-fundamentals-videos",
+          "locator": "Series 1 introduces evaluation logic, process and mixed-methods design. Series 2 covers evaluation scoping, inception, data collection, reporting, communication and use of results. The course page lists ten short video modules with transcripts; examples originate in East Asia and the Pacific and need adaptation for Nigeria. Target: Design, conduct and interpret qualitative, quantitative and mixed-method research to answer social questions and evaluate programmes or policies.."
+        },
         {
           "resource_id": "d078-domain-noun-css331-social-research",
           "locator": "Course guide pp.1-8; Unit 1, section 3.1, Meaning of Social Research Method (printed p.3); use the contents for design, sampling, ethics, analysis and reporting units. Target: Design, conduct and interpret qualitative, quantitative and mixed-method research to answer social questions and evaluate programmes or policies.."
@@ -41,7 +49,7 @@
     },
     {
       "target_id": "area-task:d078-social-research-evaluation-design-social-study",
-      "target_name": "Translate a social question into a feasible study design by defining purpose, population, evidence, sampling, method, ethics and the limits of the planned inference.",
+      "target_name": "Plan a study about people and society",
       "area_id": "D078:social-research-evaluation",
       "quality_review_status": "closed",
       "quality_reviewed_on": "2026-12-08",
@@ -67,12 +75,20 @@
     },
     {
       "target_id": "area-task:d078-social-research-evaluation-programme-evaluation",
-      "target_name": "Evaluate a programme by clarifying intended use and stakeholders, describing context and implementation, selecting credible evidence and methods, and reporting justified conclusions and limitations.",
+      "target_name": "Check what a programme does and what changes",
       "area_id": "D078:social-research-evaluation",
       "quality_review_status": "closed",
-      "quality_reviewed_on": "2026-12-08",
+      "quality_reviewed_on": "2026-12-29",
       "nigeria_context_required": true,
       "resource_links": [
+        {
+          "resource_id": "d078-area-sre-unicef-evaluation-fundamentals-videos",
+          "locator": "Series 1 introduces evaluation logic, process and mixed-methods design. Series 2 covers evaluation scoping, inception, data collection, reporting, communication and use of results. The course page lists ten short video modules with transcripts; examples originate in East Asia and the Pacific and need adaptation for Nigeria. Target: Evaluate a programme by clarifying intended use and stakeholders, describing context and implementation, selecting credible evidence and methods, and reporting justified conclusions and limitations.."
+        },
+        {
+          "resource_id": "d078-area-sre-jpal-elements-randomized-evaluation",
+          "locator": "High-level sequence covering theory of change, measurement and ethical, feasible evaluation design, with linked written resources, video lectures and case studies. The sequence focuses on randomized impact evaluation and is not a universal template for every social question. Target: Evaluate a programme by clarifying intended use and stakeholders, describing context and implementation, selecting credible evidence and methods, and reporting justified conclusions and limitations.."
+        },
         {
           "resource_id": "d078-method3-causal-unicef-videos",
           "locator": "Course overview, learning objectives and four video topics: building blocks, causal attribution, RCTs, and data collection and analysis. Target: Evaluate a programme by clarifying intended use and stakeholders, describing context and implementation, selecting credible evidence and methods, and reporting justified conclusions and limitations.."
@@ -100,7 +116,7 @@
       "target_name": "Social Research and Evaluation",
       "area_id": "D078:social-research-evaluation",
       "quality_review_status": "closed",
-      "quality_reviewed_on": "2026-12-08",
+      "quality_reviewed_on": "2026-12-29",
       "nigeria_context_required": true,
       "resource_links": [
         {
@@ -110,6 +126,14 @@
         {
           "resource_id": "d078-domain-openstax-research-methods",
           "locator": "Chapter 2, section 2.2, Research Methods. Target: Social Research and Evaluation."
+        },
+        {
+          "resource_id": "d078-area-sre-openlearn-reading-evidence",
+          "locator": "Level 1 Sociology sample: sections on quantitative and qualitative evidence, how social scientists collect and interpret it, and how to examine claims, evidence quality, bias and limits. This is not a complete fieldwork, survey-design or programme-evaluation course. Target: Social Research and Evaluation."
+        },
+        {
+          "resource_id": "d078-area-sre-unicef-evaluation-fundamentals-videos",
+          "locator": "Series 1 introduces evaluation logic, process and mixed-methods design. Series 2 covers evaluation scoping, inception, data collection, reporting, communication and use of results. The course page lists ten short video modules with transcripts; examples originate in East Asia and the Pacific and need adaptation for Nigeria. Target: Social Research and Evaluation."
         },
         {
           "resource_id": "d078-method3-causal-unicef-videos",
@@ -130,9 +154,17 @@
       "target_name": "Select evaluation questions, design and credible evidence",
       "area_id": "D078:social-research-evaluation",
       "quality_review_status": "closed",
-      "quality_reviewed_on": "2026-12-08",
+      "quality_reviewed_on": "2026-12-29",
       "nigeria_context_required": true,
       "resource_links": [
+        {
+          "resource_id": "d078-area-sre-unicef-evaluation-fundamentals-videos",
+          "locator": "Series 1 introduces evaluation logic, process and mixed-methods design. Series 2 covers evaluation scoping, inception, data collection, reporting, communication and use of results. The course page lists ten short video modules with transcripts; examples originate in East Asia and the Pacific and need adaptation for Nigeria. Target: Select evaluation questions, design and credible evidence."
+        },
+        {
+          "resource_id": "d078-area-sre-jpal-elements-randomized-evaluation",
+          "locator": "High-level sequence covering theory of change, measurement and ethical, feasible evaluation design, with linked written resources, video lectures and case studies. The sequence focuses on randomized impact evaluation and is not a universal template for every social question. Target: Select evaluation questions, design and credible evidence."
+        },
         {
           "resource_id": "d078-method3-causal-unicef-videos",
           "locator": "Course overview, learning objectives and four video topics: building blocks, causal attribution, RCTs, and data collection and analysis. Target: Select evaluation questions, design and credible evidence."
@@ -190,7 +222,7 @@
       "target_name": "KoboToolbox for electronic form collection",
       "area_id": "D078:social-research-evaluation",
       "quality_review_status": "closed",
-      "quality_reviewed_on": "2026-12-08",
+      "quality_reviewed_on": "2026-12-23",
       "nigeria_context_required": true,
       "resource_links": [
         {
@@ -216,6 +248,10 @@
         {
           "resource_id": "d078-cert-kobo-essentials",
           "locator": "11 modules; forms, question types, skip logic, validation, data collection, project management and data export; course-completion certificate Target: KoboToolbox for electronic form collection."
+        },
+        {
+          "resource_id": "d078-area-sre-kobo-webforms-guide",
+          "locator": "Web-form collection modes, sharing and access settings, drafts, offline browser use, queued submissions, and troubleshooting. Target: KoboToolbox for electronic form collection."
         }
       ]
     },
@@ -224,9 +260,13 @@
       "target_name": "Describe how a programme is expected to produce change",
       "area_id": "D078:social-research-evaluation",
       "quality_review_status": "closed",
-      "quality_reviewed_on": "2026-12-08",
+      "quality_reviewed_on": "2026-12-29",
       "nigeria_context_required": true,
       "resource_links": [
+        {
+          "resource_id": "d078-area-sre-jpal-elements-randomized-evaluation",
+          "locator": "High-level sequence covering theory of change, measurement and ethical, feasible evaluation design, with linked written resources, video lectures and case studies. The sequence focuses on randomized impact evaluation and is not a universal template for every social question. Target: Describe how a programme is expected to produce change."
+        },
         {
           "resource_id": "d078-method3-causal-unicef-videos",
           "locator": "Course overview, learning objectives and four video topics: building blocks, causal attribution, RCTs, and data collection and analysis. Target: Describe how a programme is expected to produce change."
@@ -254,9 +294,13 @@
       "target_name": "NVivo or Taguette for documented qualitative coding",
       "area_id": "D078:social-research-evaluation",
       "quality_review_status": "closed",
-      "quality_reviewed_on": "2026-12-08",
+      "quality_reviewed_on": "2026-12-29",
       "nigeria_context_required": true,
       "resource_links": [
+        {
+          "resource_id": "d078-b11-taguette-app",
+          "locator": "Official welcome page identifies Taguette as a web-based qualitative document-tagging tool, describes uploading documents, creating tag hierarchies and annotating passages, and links free registration. Target: NVivo or Taguette for documented qualitative coding."
+        },
         {
           "resource_id": "d078-method-taguette-guide",
           "locator": "Getting Started sections: open Taguette, start a project, add documents, create tags, highlight text and export. Target: NVivo or Taguette for documented qualitative coding."
@@ -278,6 +322,14 @@
           "locator": "Indexed chapter markers: 00:15 code concept; 01:41 project setup; 04:55 transcript coding; 11:43 code types; 13:09 code categorization. Target: NVivo or Taguette for documented qualitative coding."
         },
         {
+          "resource_id": "d078-b53-taguette-advanced-coding-workflow",
+          "locator": "Lesson 5, Parts 8-9, worked Taguette export, codebook iteration, reliability checks and audit trail. Target: NVivo or Taguette for documented qualitative coding."
+        },
+        {
+          "resource_id": "d078-b53-nvivo-matrix-query",
+          "locator": "Matrix coding query article describes cross-code/case queries, attribute conditions, Boolean/proximity operators, charting and saved result matrices. Target: NVivo or Taguette for documented qualitative coding."
+        },
+        {
           "resource_id": "d078-domain-noun-css331-social-research",
           "locator": "Course guide pp.1-8; Unit 1, section 3.1, Meaning of Social Research Method (printed p.3); use the contents for design, sampling, ethics, analysis and reporting units. Target: NVivo or Taguette for documented qualitative coding."
         }
@@ -285,7 +337,7 @@
     },
     {
       "target_id": "area_enrichment_item:d078-social-research-evaluation-quantitative-analysis-choice",
-      "target_name": "Use a quantitative analysis workflow only when the design supports it",
+      "target_name": "Analyze numerical results when the study plan supports it",
       "area_id": "D078:social-research-evaluation",
       "quality_review_status": "closed",
       "quality_reviewed_on": "2026-12-08",
@@ -293,29 +345,29 @@
       "resource_links": [
         {
           "resource_id": "d078-domain-noun-css331-social-research",
-          "locator": "Course guide pp.1-8; Unit 1, section 3.1, Meaning of Social Research Method (printed p.3); use the contents for design, sampling, ethics, analysis and reporting units. Target: Use a quantitative analysis workflow only when the design supports it."
+          "locator": "Course guide pp.1-8; Unit 1, section 3.1, Meaning of Social Research Method (printed p.3); use the contents for design, sampling, ethics, analysis and reporting units. Target: Analyze numerical results when the study plan supports it."
         },
         {
           "resource_id": "d078-b11-quant-openintro-ims",
-          "locator": "Second-edition online book; 32 interactive R tutorials and labs across data, exploratory analysis, regression, inference and modeling. Several labs list Jamovi among compatible software options. Target: Use a quantitative analysis workflow only when the design supports it."
+          "locator": "Second-edition online book; 32 interactive R tutorials and labs across data, exploratory analysis, regression, inference and modeling. Several labs list Jamovi among compatible software options. Target: Analyze numerical results when the study plan supports it."
         },
         {
           "resource_id": "d078-method3-causal-jpal-analysis",
-          "locator": "Data Analysis guide overview; sections and linked materials on estimating causal impact, Stata modules and EGAP methods guides. Target: Use a quantitative analysis workflow only when the design supports it."
+          "locator": "Data Analysis guide overview; sections and linked materials on estimating causal impact, Stata modules and EGAP methods guides. Target: Analyze numerical results when the study plan supports it."
         },
         {
           "resource_id": "d078-method-ukds-weights-video",
-          "locator": "Survey data learning hub, section Survey weights and complex samples; linked video 'Weights in social surveys'. Target: Use a quantitative analysis workflow only when the design supports it."
+          "locator": "Survey data learning hub, section Survey weights and complex samples; linked video 'Weights in social surveys'. Target: Analyze numerical results when the study plan supports it."
         },
         {
           "resource_id": "d078-method-nbs-time-use-catalog",
-          "locator": "NGA-NBS-NTUS-2024-v1.0 study record; associated methodology, study documentation, report and variables list. Target: Use a quantitative analysis workflow only when the design supports it."
+          "locator": "NGA-NBS-NTUS-2024-v1.0 study record; associated methodology, study documentation, report and variables list. Target: Analyze numerical results when the study plan supports it."
         }
       ]
     },
     {
       "target_id": "area_enrichment_item:d078-social-research-evaluation-research-ethics-data-stewardship",
-      "target_name": "Protect participants and handle research data responsibly",
+      "target_name": "Protect participants and handle research information responsibly",
       "area_id": "D078:social-research-evaluation",
       "quality_review_status": "closed",
       "quality_reviewed_on": "2026-12-08",
@@ -323,29 +375,29 @@
       "resource_links": [
         {
           "resource_id": "d078-b10-archive-noun-ethics-policy",
-          "locator": "Page 6: humanities research and archival, historical, online, and visual records can raise research ethics issues Target: Protect participants and handle research data responsibly."
+          "locator": "Page 6: humanities research and archival, historical, online, and visual records can raise research ethics issues Target: Protect participants and handle research information responsibly."
         },
         {
           "resource_id": "d078-cert-nhrec-ethics-training",
-          "locator": "Ethics training; online self-paced courses; access without login or registration; certification information Target: Protect participants and handle research data responsibly."
+          "locator": "Ethics training; online self-paced courses; access without login or registration; certification information Target: Protect participants and handle research information responsibly."
         },
         {
           "resource_id": "d078-domain-openstax-ethics",
-          "locator": "Chapter 2, section 2.3, Ethical Concerns. Target: Protect participants and handle research data responsibly."
+          "locator": "Chapter 2, section 2.3, Ethical Concerns. Target: Protect participants and handle research information responsibly."
         },
         {
           "resource_id": "d078-method5-ethics-leicester-video",
-          "locator": "University of Leicester video description: course scope and ethical appraisal framework for empirical social research and potential participants. Target: Protect participants and handle research data responsibly."
+          "locator": "University of Leicester video description: course scope and ethical appraisal framework for empirical social research and potential participants. Target: Protect participants and handle research information responsibly."
         },
         {
           "resource_id": "d078-method4-data-nbs-privacy-policy",
-          "locator": "Data Privacy Policy page sections on public-use files, licensed files, the National Data Archive, and on-site data-enclave access. Target: Protect participants and handle research data responsibly."
+          "locator": "Data Privacy Policy page sections on public-use files, licensed files, the National Data Archive, and on-site data-enclave access. Target: Protect participants and handle research information responsibly."
         }
       ]
     },
     {
       "target_id": "area_enrichment_item:d078-social-research-evaluation-sampling-and-measurement",
-      "target_name": "Sampling, measurement and representativeness",
+      "target_name": "Choose who or what to study and how to record it",
       "area_id": "D078:social-research-evaluation",
       "quality_review_status": "closed",
       "quality_reviewed_on": "2026-12-08",
@@ -353,23 +405,23 @@
       "resource_links": [
         {
           "resource_id": "d078-domain-noun-css331-social-research",
-          "locator": "Course guide pp.1-8; Unit 1, section 3.1, Meaning of Social Research Method (printed p.3); use the contents for design, sampling, ethics, analysis and reporting units. Target: Sampling, measurement and representativeness."
+          "locator": "Course guide pp.1-8; Unit 1, section 3.1, Meaning of Social Research Method (printed p.3); use the contents for design, sampling, ethics, analysis and reporting units. Target: Choose who or what to study and how to record it."
         },
         {
           "resource_id": "d078-b11-quant-openintro-ims",
-          "locator": "Second-edition online book; 32 interactive R tutorials and labs across data, exploratory analysis, regression, inference and modeling. Several labs list Jamovi among compatible software options. Target: Sampling, measurement and representativeness."
+          "locator": "Second-edition online book; 32 interactive R tutorials and labs across data, exploratory analysis, regression, inference and modeling. Several labs list Jamovi among compatible software options. Target: Choose who or what to study and how to record it."
         },
         {
           "resource_id": "d078-method-ukds-weights-video",
-          "locator": "Survey data learning hub, section Survey weights and complex samples; linked video 'Weights in social surveys'. Target: Sampling, measurement and representativeness."
+          "locator": "Survey data learning hub, section Survey weights and complex samples; linked video 'Weights in social surveys'. Target: Choose who or what to study and how to record it."
         },
         {
           "resource_id": "d078-method-nbs-time-use-methodology",
-          "locator": "Sections on sample design (printed p. 6), selection criteria (p. 7), survey instruments (p. 8) and fieldwork (pp. 9–12). Target: Sampling, measurement and representativeness."
+          "locator": "Sections on sample design (printed p. 6), selection criteria (p. 7), survey instruments (p. 8) and fieldwork (pp. 9–12). Target: Choose who or what to study and how to record it."
         },
         {
           "resource_id": "d078-method-nbs-time-use-diary-questionnaire",
-          "locator": "24-hour diary instrument for main and secondary activities, from 04:00 on the previous day through 03:59 on interview day. Target: Sampling, measurement and representativeness."
+          "locator": "24-hour diary instrument for main and secondary activities, from 04:00 on the previous day through 03:59 on interview day. Target: Choose who or what to study and how to record it."
         }
       ]
     },
@@ -378,7 +430,7 @@
       "target_name": "IBM SPSS for a justified social-data analysis",
       "area_id": "D078:social-research-evaluation",
       "quality_review_status": "closed",
-      "quality_reviewed_on": "2026-12-08",
+      "quality_reviewed_on": "2026-12-19",
       "nigeria_context_required": true,
       "resource_links": [
         {
@@ -400,6 +452,14 @@
         {
           "resource_id": "d078-method-nbs-time-use-catalog",
           "locator": "NGA-NBS-NTUS-2024-v1.0 study record; associated methodology, study documentation, report and variables list. Target: IBM SPSS for a justified social-data analysis."
+        },
+        {
+          "resource_id": "d078-b30-spss-chi-square-manual",
+          "locator": "Chi Square Test procedure: categorical-variable association, Pearson and likelihood-ratio chi-square, Fisher's exact test and Yates correction; data considerations, expected-frequency guidance, and menu workflow. Target: IBM SPSS for a justified social-data analysis."
+        },
+        {
+          "resource_id": "d078-b30-spss-ttest-reference",
+          "locator": "T-TEST command reference: one-sample tests against a specified value, independent-samples tests for separate groups, paired-samples tests for matched variables, syntax forms and command examples. Target: IBM SPSS for a justified social-data analysis."
         }
       ]
     },
@@ -408,9 +468,13 @@
       "target_name": "Turn findings into usable, transparent recommendations",
       "area_id": "D078:social-research-evaluation",
       "quality_review_status": "closed",
-      "quality_reviewed_on": "2026-12-08",
+      "quality_reviewed_on": "2026-12-29",
       "nigeria_context_required": true,
       "resource_links": [
+        {
+          "resource_id": "d078-area-sre-unicef-evaluation-fundamentals-videos",
+          "locator": "Series 1 introduces evaluation logic, process and mixed-methods design. Series 2 covers evaluation scoping, inception, data collection, reporting, communication and use of results. The course page lists ten short video modules with transcripts; examples originate in East Asia and the Pacific and need adaptation for Nigeria. Target: Turn findings into usable, transparent recommendations."
+        },
         {
           "resource_id": "d078-domain-noun-css331-social-research",
           "locator": "Course guide pp.1-8; Unit 1, section 3.1, Meaning of Social Research Method (printed p.3); use the contents for design, sampling, ethics, analysis and reporting units. Target: Turn findings into usable, transparent recommendations."
@@ -515,6 +579,111 @@
         "access_terms": "The resource page is free to view. IBM SPSS Statistics requires a trial or applicable paid/student/faculty license for continued software use; current access and eligibility terms are set by IBM.",
         "accessed_on": "2026-12-08",
         "verification_status": "official_IBM_resources_page_opened_and_getting_started_tutorials_videos_and_license_links_checked"
+      }
+    },
+    {
+      "id": "d078-area-sre-kobo-webforms-guide",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "KoboToolbox: collecting data using web forms",
+      "provider": "KoboToolbox Help Center",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "tutorial",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 153,
+      "url": "https://support.kobotoolbox.org/data_through_webforms.html",
+      "sourceUrl": "https://support.kobotoolbox.org/data_through_webforms.html",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "kobotoolbox-webforms-data-collection-guide-2026-12",
+        "source_type": "official KoboToolbox help-center guide",
+        "locator": "Web-form collection modes, sharing and access settings, drafts, offline browser use, queued submissions, and troubleshooting.",
+        "access_terms": "Free public documentation; the KoboToolbox Help Center page is licensed CC BY-NC 4.0. Link to the original documentation rather than rehosting it.",
+        "accessed_on": "2026-12-23",
+        "verification_status": "official_help_center_page_opened_web_collection_modes_drafts_offline_and_submission_workflow_checked"
+      }
+    },
+    {
+      "id": "d078-area-sre-openlearn-reading-evidence",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Reading evidence: a Level 1 sociology learning resource",
+      "provider": "The Open University / OpenLearn",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "course",
+      "learningLevel": "beginner",
+      "sequenceOrder": 154,
+      "url": "https://www.open.edu/openlearn/society-politics-law/sociology/reading-evidence/content-section-0",
+      "sourceUrl": "https://www.open.edu/openlearn/society-politics-law/sociology/reading-evidence/content-section-0",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "openlearn-reading-evidence-level-1-sociology",
+        "source_type": "Open University introductory sociology course",
+        "locator": "Level 1 Sociology sample: sections on quantitative and qualitative evidence, how social scientists collect and interpret it, and how to examine claims, evidence quality, bias and limits. This is not a complete fieldwork, survey-design or programme-evaluation course.",
+        "access_terms": "Free course page and on-page activities. Examples are UK-based; use the lessons on evidence critically and apply them with Nigerian sources and contexts.",
+        "accessed_on": "2026-12-29",
+        "verification_status": "official_OpenLearn_course_page_opened_and_Level_1_sociology_evidence_sections_checked"
+      }
+    },
+    {
+      "id": "d078-area-sre-unicef-evaluation-fundamentals-videos",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Evaluation Fundamentals: UNICEF East Asia and Pacific online course",
+      "provider": "UNICEF East Asia and Pacific / Agora",
+      "region": "asia_pacific",
+      "accessType": "mixed",
+      "delivery": "Public course information describes about 60 minutes of short video modules plus approximately 10 hours of readings. Joining the Agora activity may require an account; the page does not state a fee.",
+      "mediaType": "course",
+      "learningLevel": "beginner",
+      "sequenceOrder": 155,
+      "url": "https://agora.unicef.org/course/info.php?id=39906",
+      "sourceUrl": "https://agora.unicef.org/course/info.php?id=39906",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "unicef-eap-evaluation-fundamentals-course",
+        "source_type": "UNICEF online learning course",
+        "locator": "Series 1 introduces evaluation logic, process and mixed-methods design. Series 2 covers evaluation scoping, inception, data collection, reporting, communication and use of results. The course page lists ten short video modules with transcripts; examples originate in East Asia and the Pacific and need adaptation for Nigeria.",
+        "access_terms": "The public Agora course-information page is readable. Joining or viewing the activity may require an Agora account; no fee statement appears on the page, so confirm learner access before assignment.",
+        "accessed_on": "2026-12-29",
+        "verification_status": "official_UNICEF_Agora_course_page_opened_and_modules_audience_access_caveat_checked"
+      }
+    },
+    {
+      "id": "d078-area-sre-jpal-elements-randomized-evaluation",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "The elements of a randomized evaluation: J-PAL learning resources",
+      "provider": "Abdul Latif Jameel Poverty Action Lab",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "course",
+      "learningLevel": "beginner",
+      "sequenceOrder": 156,
+      "url": "https://www.povertyactionlab.org/resource/elements-randomized-evaluation",
+      "sourceUrl": "https://www.povertyactionlab.org/resource/elements-randomized-evaluation",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "jpal-elements-randomized-evaluation-learning-resource",
+        "source_type": "research-institute learning collection",
+        "locator": "High-level sequence covering theory of change, measurement and ethical, feasible evaluation design, with linked written resources, video lectures and case studies. The sequence focuses on randomized impact evaluation and is not a universal template for every social question.",
+        "access_terms": "The J-PAL learning page is publicly readable at no charge; confirm access and reuse terms for each linked item.",
+        "accessed_on": "2026-12-29",
+        "verification_status": "official_JPAL_learning_page_opened_and_theory_of_change_measurement_and_design_scope_checked"
       }
     }
   ]

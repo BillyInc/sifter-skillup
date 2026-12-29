@@ -1,0 +1,296 @@
+{
+  "programme": {
+    "id": "87c25d7f-86fb-5f4e-85f6-c0fd1fd4222e",
+    "name": "Sociology"
+  },
+  "university": {
+    "id": "26ce26b0-5eac-5286-b8b5-179e56a6b320",
+    "name": "University of Lagos"
+  },
+  "domains": [
+    {
+      "id": "D078",
+      "name": "Social Sciences"
+    }
+  ],
+  "learningPlanSnapshot": {
+    "snapshotId": "guided-d078-1798568500850",
+    "stacks": [],
+    "routeWarnings": [],
+    "d078SelectionsByRoute": {
+      "87c25d7f-86fb-5f4e-85f6-c0fd1fd4222e::D078": {
+        "methodIds": [
+          "domain-item:d078-interviews"
+        ],
+        "combinationIds": [],
+        "componentMethodIds": {},
+        "areaId": "D078:sociology-social-anthropology",
+        "addedItemIds": [],
+        "planAreaId": "D078:sociology-social-anthropology",
+        "taskFamilyIdsByArea": {}
+      }
+    },
+    "d078RouteStackIds": [
+      "d078-route-1"
+    ],
+    "d078ActiveStackId": "d078-route-1",
+    "dataVersion": "guided-experience-d078-v1",
+    "createdAt": "2026-12-29T18:21:40.850Z",
+    "updatedAt": "2026-12-29T18:21:40.850Z",
+    "share": {
+      "visibility": "private"
+    },
+    "reportPathContext": {
+      "programme": {
+        "id": "87c25d7f-86fb-5f4e-85f6-c0fd1fd4222e",
+        "name": "Sociology"
+      },
+      "domains": [
+        {
+          "id": "D078",
+          "name": "Social Sciences"
+        }
+      ]
+    }
+  },
+  "learningPlanSnapshots": [
+    {
+      "snapshotId": "guided-d078-1798568442908",
+      "stacks": [],
+      "routeWarnings": [],
+      "d078SelectionsByRoute": {
+        "87c25d7f-86fb-5f4e-85f6-c0fd1fd4222e::D078": {
+          "methodIds": [
+            "domain-item:d078-interviews"
+          ],
+          "combinationIds": [],
+          "componentMethodIds": {},
+          "addedItemIds": [],
+          "taskFamilyIdsByArea": {}
+        }
+      },
+      "d078RouteStackIds": [
+        "d078-route-1"
+      ],
+      "d078ActiveStackId": "d078-route-1",
+      "dataVersion": "guided-experience-d078-v1",
+      "createdAt": "2026-12-29T18:20:42.865Z",
+      "updatedAt": "2026-12-29T18:20:42.865Z",
+      "share": {
+        "visibility": "private"
+      },
+      "reportPathContext": {
+        "programme": {
+          "id": "87c25d7f-86fb-5f4e-85f6-c0fd1fd4222e",
+          "name": "Sociology"
+        },
+        "domains": [
+          {
+            "id": "D078",
+            "name": "Social Sciences"
+          }
+        ]
+      }
+    },
+    {
+      "snapshotId": "guided-d078-1798568458199",
+      "stacks": [],
+      "routeWarnings": [],
+      "d078SelectionsByRoute": {
+        "87c25d7f-86fb-5f4e-85f6-c0fd1fd4222e::D078": {
+          "methodIds": [
+            "domain-item:d078-interviews"
+          ],
+          "combinationIds": [],
+          "componentMethodIds": {},
+          "areaId": "D078:sociology-social-anthropology",
+          "addedItemIds": [],
+          "taskFamilyIdsByArea": {}
+        }
+      },
+      "d078RouteStackIds": [
+        "d078-route-1"
+      ],
+      "d078ActiveStackId": "d078-route-1",
+      "dataVersion": "guided-experience-d078-v1",
+      "createdAt": "2026-12-29T18:20:58.199Z",
+      "updatedAt": "2026-12-29T18:20:58.199Z",
+      "share": {
+        "visibility": "private"
+      },
+      "reportPathContext": {
+        "programme": {
+          "id": "87c25d7f-86fb-5f4e-85f6-c0fd1fd4222e",
+          "name": "Sociology"
+        },
+        "domains": [
+          {
+            "id": "D078",
+            "name": "Social Sciences"
+          }
+        ]
+      }
+    },
+    {
+      "snapshotId": "guided-d078-1798568459267",
+      "stacks": [],
+      "routeWarnings": [],
+      "d078SelectionsByRoute": {
+        "87c25d7f-86fb-5f4e-85f6-c0fd1fd4222e::D078": {
+          "methodIds": [
+            "domain-item:d078-interviews"
+          ],
+          "combinationIds": [],
+          "componentMethodIds": {},
+          "areaId": "D078:sociology-social-anthropology",
+          "addedItemIds": [],
+          "planAreaId": "D078:sociology-social-anthropology",
+          "taskFamilyIdsByArea": {}
+        }
+      },
+      "d078RouteStackIds": [
+        "d078-route-1"
+      ],
+      "d078ActiveStackId": "d078-route-1",
+      "dataVersion": "guided-experience-d078-v1",
+      "createdAt": "2026-12-29T18:20:59.267Z",
+      "updatedAt": "2026-12-29T18:20:59.267Z",
+      "share": {
+        "visibility": "private"
+      },
+      "reportPathContext": {
+        "programme": {
+          "id": "87c25d7f-86fb-5f4e-85f6-c0fd1fd4222e",
+          "name": "Sociology"
+        },
+        "domains": [
+          {
+            "id": "D078",
+            "name": "Social Sciences"
+          }
+        ]
+      }
+    },
+    {
+      "snapshotId": "guided-d078-1798568486108",
+      "stacks": [],
+      "routeWarnings": [],
+      "d078SelectionsByRoute": {
+        "87c25d7f-86fb-5f4e-85f6-c0fd1fd4222e::D078": {
+          "methodIds": [
+            "domain-item:d078-interviews"
+          ],
+          "combinationIds": [],
+          "componentMethodIds": {},
+          "addedItemIds": [],
+          "taskFamilyIdsByArea": {}
+        }
+      },
+      "d078RouteStackIds": [
+        "d078-route-1"
+      ],
+      "d078ActiveStackId": "d078-route-1",
+      "dataVersion": "guided-experience-d078-v1",
+      "createdAt": "2026-12-29T18:21:26.108Z",
+      "updatedAt": "2026-12-29T18:21:26.108Z",
+      "share": {
+        "visibility": "private"
+      },
+      "reportPathContext": {
+        "programme": {
+          "id": "87c25d7f-86fb-5f4e-85f6-c0fd1fd4222e",
+          "name": "Sociology"
+        },
+        "domains": [
+          {
+            "id": "D078",
+            "name": "Social Sciences"
+          }
+        ]
+      }
+    },
+    {
+      "snapshotId": "guided-d078-1798568500154",
+      "stacks": [],
+      "routeWarnings": [],
+      "d078SelectionsByRoute": {
+        "87c25d7f-86fb-5f4e-85f6-c0fd1fd4222e::D078": {
+          "methodIds": [
+            "domain-item:d078-interviews"
+          ],
+          "combinationIds": [],
+          "componentMethodIds": {},
+          "areaId": "D078:sociology-social-anthropology",
+          "addedItemIds": [],
+          "taskFamilyIdsByArea": {}
+        }
+      },
+      "d078RouteStackIds": [
+        "d078-route-1"
+      ],
+      "d078ActiveStackId": "d078-route-1",
+      "dataVersion": "guided-experience-d078-v1",
+      "createdAt": "2026-12-29T18:21:40.154Z",
+      "updatedAt": "2026-12-29T18:21:40.154Z",
+      "share": {
+        "visibility": "private"
+      },
+      "reportPathContext": {
+        "programme": {
+          "id": "87c25d7f-86fb-5f4e-85f6-c0fd1fd4222e",
+          "name": "Sociology"
+        },
+        "domains": [
+          {
+            "id": "D078",
+            "name": "Social Sciences"
+          }
+        ]
+      }
+    },
+    {
+      "snapshotId": "guided-d078-1798568500850",
+      "stacks": [],
+      "routeWarnings": [],
+      "d078SelectionsByRoute": {
+        "87c25d7f-86fb-5f4e-85f6-c0fd1fd4222e::D078": {
+          "methodIds": [
+            "domain-item:d078-interviews"
+          ],
+          "combinationIds": [],
+          "componentMethodIds": {},
+          "areaId": "D078:sociology-social-anthropology",
+          "addedItemIds": [],
+          "planAreaId": "D078:sociology-social-anthropology",
+          "taskFamilyIdsByArea": {}
+        }
+      },
+      "d078RouteStackIds": [
+        "d078-route-1"
+      ],
+      "d078ActiveStackId": "d078-route-1",
+      "dataVersion": "guided-experience-d078-v1",
+      "createdAt": "2026-12-29T18:21:40.850Z",
+      "updatedAt": "2026-12-29T18:21:40.850Z",
+      "share": {
+        "visibility": "private"
+      },
+      "reportPathContext": {
+        "programme": {
+          "id": "87c25d7f-86fb-5f4e-85f6-c0fd1fd4222e",
+          "name": "Sociology"
+        },
+        "domains": [
+          {
+            "id": "D078",
+            "name": "Social Sciences"
+          }
+        ]
+      }
+    }
+  ],
+  "resume": {
+    "status": "in_progress",
+    "stage": "subgroups"
+  }
+}

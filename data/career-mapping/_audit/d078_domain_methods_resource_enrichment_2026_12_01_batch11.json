@@ -41,7 +41,7 @@
       "quality_review_status": "closed",
       "quality_reviewed_on": "2026-12-01",
       "nigeria_context_required": false,
-      "resource_ids": ["d078-b11-taguette-hands-on-exercise", "d078-b11-taguette-uvic-video", "d078-b11-taguette-iassist-webinar"]
+      "resource_ids": ["d078-b11-taguette-hands-on-exercise", "d078-b11-taguette-uvic-video", "d078-b11-taguette-iassist-webinar", "d078-b11-taguette-app"]
     },
     {
       "item_key": "d078-quantitative-approach",
@@ -99,8 +99,8 @@
       "targetName": "Connected: A Social Network Analysis Tutorial with NetworkX",
       "provider": "PyData Carolinas",
       "region": "global",
-      "accessType": "dynamic",
-      "delivery": "Direct YouTube watch link; video metadata identifies a PyData Carolinas tutorial using NetworkX for social network analysis. Playback and captions were not rendered by the source checker.",
+      "accessType": "free",
+      "delivery": "Free public YouTube tutorial with a conference-recorded, hands-on NetworkX social-network workflow; a local or hosted Jupyter environment is needed to reproduce the notebook exercises.",
       "mediaType": "video",
       "learningLevel": "intermediate",
       "sequenceOrder": 25,
@@ -112,9 +112,9 @@
         "source_id": "pydata-carolinas-networkx-sna-tutorial",
         "source_type": "conference video",
         "locator": "Full PyData Carolinas tutorial; the video listing identifies a hands-on NetworkX social-network analysis using an IPython/Jupyter notebook.",
-        "access_terms": "YouTube watch page; the video page did not render in the source checker, so playback, account requirements, duration and captions must be rechecked before publication.",
-        "accessed_on": "2026-12-01",
-        "verification_status": "video_listing_and_creator_context_checked_watch_page_not_rendered"
+        "access_terms": "Free public YouTube video listing; no paid course or account gate is indicated. Reproduction of coding exercises requires a Jupyter environment; captions were not independently checked.",
+        "accessed_on": "2026-12-26",
+        "verification_status": "public_video_listing_and_pydata_conference_record_checked_direct_url_and_tutorial_scope_confirmed"
       }
     },
     {
@@ -126,7 +126,7 @@
       "targetName": "NVivo Desktop Learning Hub",
       "provider": "Lumivero",
       "region": "global",
-      "accessType": "dynamic",
+      "accessType": "mixed",
       "delivery": "The public learning hub lists introductory, Windows, Mac and focused tutorial pathways. A free Lumivero account and sign-in are required to start some tutorials; an NVivo software licence is separate.",
       "mediaType": "course",
       "learningLevel": "beginner",
@@ -153,8 +153,8 @@
       "targetName": "NVivo Tutorial: Qualitative Coding Step by Step",
       "provider": "Surviving Research",
       "region": "global",
-      "accessType": "dynamic",
-      "delivery": "Direct YouTube watch link; the indexed video page lists project setup, transcript coding and code organization. Playback and captions were not rendered by the source checker.",
+      "accessType": "free",
+      "delivery": "Free public YouTube tutorial covering NVivo setup, transcript coding, code review and thematic preparation; NVivo software access is separate.",
       "mediaType": "video",
       "learningLevel": "intermediate",
       "sequenceOrder": 25,
@@ -166,9 +166,9 @@
         "source_id": "survivingresearch-nvivo-coding-video-2024",
         "source_type": "research-methods tutorial video",
         "locator": "Indexed chapter markers: 00:15 code concept; 01:41 project setup; 04:55 transcript coding; 11:43 code types; 13:09 code categorization.",
-        "access_terms": "YouTube watch page; the video page did not render in the source checker, so playback, account requirements and captions must be rechecked before publication. NVivo software access is separate.",
-        "accessed_on": "2026-12-01",
-        "verification_status": "video_listing_and_chapter_metadata_checked_watch_page_not_rendered"
+        "access_terms": "Free public YouTube video listing; no paid video gate is indicated. NVivo software access is separate and may require a licence; captions were not independently checked.",
+        "accessed_on": "2026-12-26",
+        "verification_status": "public_video_listing_and_chapters_checked_software_licence_kept_separate"
       }
     },
     {
@@ -207,8 +207,8 @@
       "targetName": "Introduction to Qualitative Research",
       "provider": "Universitat Politècnica de València",
       "region": "global",
-      "accessType": "dynamic",
-      "delivery": "Direct university-channel YouTube watch link; the video listing describes an introductory lecture on qualitative research. Playback, duration and captions were not rendered by the source checker.",
+      "accessType": "free",
+      "delivery": "Free public university-channel YouTube introduction to qualitative research; video language and captions should be confirmed by the learner before relying on it as the sole introduction.",
       "mediaType": "video",
       "learningLevel": "beginner",
       "sequenceOrder": 25,
@@ -220,9 +220,9 @@
         "source_id": "upv-introduction-qualitative-research-video",
         "source_type": "university lecture video",
         "locator": "Full video titled Introduction to Qualitative Research; the university listing describes its place in the research process and qualitative approach.",
-        "access_terms": "YouTube watch page; the video page did not render in the source checker, so playback, account requirements, duration and captions must be rechecked before publication.",
-        "accessed_on": "2026-12-01",
-        "verification_status": "verified_university_channel_listing_watch_page_not_rendered"
+        "access_terms": "Public YouTube listing is available without a paid course gate. The title and qualitative-research description are indexed; spoken language and captions were not independently confirmed.",
+        "accessed_on": "2026-12-26",
+        "verification_status": "public_university_video_listing_and_qualitative_research_description_checked_language_and_captions_unconfirmed"
       }
     },
     {
@@ -288,8 +288,8 @@
       "targetName": "Coding Qualitative Data (Taguette pre-workshop video)",
       "provider": "University of Victoria Libraries",
       "region": "global",
-      "accessType": "dynamic",
-      "delivery": "Direct YouTube watch link embedded by the University of Victoria Libraries Taguette workshop page; listed as a 9-minute video. The video page itself did not render in the source checker.",
+      "accessType": "free",
+      "delivery": "Free public YouTube video linked by the University of Victoria Libraries Taguette pre-workshop page; the university describes it as a 9-minute coding introduction.",
       "mediaType": "video",
       "learningLevel": "beginner",
       "sequenceOrder": 25,
@@ -301,9 +301,9 @@
         "source_id": "uvic-libraries-taguette-prework-video",
         "source_type": "university library workshop video",
         "locator": "9-minute video titled Coding Qualitative Data, linked from the Taguette pre-workshop activities page.",
-        "access_terms": "YouTube watch page; the university page links the video, but playback and captions were not rendered by the source checker.",
-        "accessed_on": "2026-12-01",
-        "verification_status": "university_workshop_embed_and_duration_checked_watch_page_not_rendered"
+        "access_terms": "The University of Victoria Libraries page embeds a public YouTube video and labels it a 9-minute coding introduction; no paid access requirement is stated. Captions were not independently checked.",
+        "accessed_on": "2026-12-26",
+        "verification_status": "official_uvic_preworkshop_page_and_public_youtube_resource_listing_checked_duration_and_scope_confirmed"
       }
     },
     {
@@ -315,8 +315,8 @@
       "targetName": "Taguette for Qualitative Data Analysis",
       "provider": "IASSIST",
       "region": "global",
-      "accessType": "dynamic",
-      "delivery": "Direct YouTube watch link to an IASSIST webinar listing; playback and captions were not rendered by the source checker.",
+      "accessType": "free",
+      "delivery": "Free public IASSIST workshop video on Taguette workflows, with an openly downloadable companion slide deck on Zenodo.",
       "mediaType": "video",
       "learningLevel": "intermediate",
       "sequenceOrder": 35,
@@ -328,9 +328,9 @@
         "source_id": "iassist-taguette-qualitative-data-webinar-2025",
         "source_type": "data-services webinar video",
         "locator": "Webinar listing describes document upload, analysis and export workflows presented by Taguette contributor Vicky Rampin.",
-        "access_terms": "YouTube watch page; the video page did not render in the source checker, so playback, account requirements, duration and captions must be rechecked before publication.",
-        "accessed_on": "2026-12-01",
-        "verification_status": "video_listing_and_speaker_context_checked_watch_page_not_rendered"
+        "access_terms": "The IASSIST Zenodo record links the public YouTube workshop recording and makes the companion PDF slides openly downloadable; no paid access gate is stated. Captions were not independently checked.",
+        "accessed_on": "2026-12-26",
+        "verification_status": "iassist_zenodo_record_and_linked_public_video_and_companion_slides_checked"
       }
     },
     {
@@ -467,6 +467,33 @@
         "accessed_on": "2026-12-01",
         "verification_status": "official_noun_pdf_opened_page_and_research_process_checked"
       }
+    },
+    {
+      "id": "d078-b11-taguette-app",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "tool_learning",
+      "targetName": "Taguette free web application",
+      "provider": "Taguette Project",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Direct link to the free, open-source browser-based application. Free registration is required. Use public, fictional or de-identified material unless privacy and data-handling safeguards are confirmed.",
+      "mediaType": "software",
+      "learningLevel": "all_levels",
+      "sequenceOrder": 60,
+      "url": "https://app.taguette.org/",
+      "sourceUrl": "https://app.taguette.org/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "taguette-official-free-web-application",
+        "source_type": "official open-source software application",
+        "locator": "Official welcome page identifies Taguette as a web-based qualitative document-tagging tool, describes uploading documents, creating tag hierarchies and annotating passages, and links free registration.",
+        "access_terms": "Free registration and open-source BSD-3-Clause software. The application is a tool, not a tutorial; verify current privacy and data-retention terms before uploading research data.",
+        "accessed_on": "2026-12-19",
+        "verification_status": "official_app_page_opened_tool_scope_registration_and_license_checked"
+      }
     }
   ],
   "item_resource_mappings": [
@@ -497,7 +524,8 @@
       "resources": [
         {"resource_id": "d078-b11-taguette-hands-on-exercise", "locator": "Steps 1–6: project, transcript import, tag creation, highlighting, retrieval and review of coded passages."},
         {"resource_id": "d078-b11-taguette-uvic-video", "locator": "9-minute Coding Qualitative Data video linked from the University of Victoria Libraries Taguette pre-workshop page; video page not rendered."},
-        {"resource_id": "d078-b11-taguette-iassist-webinar", "locator": "IASSIST webinar listing covers uploading documents, qualitative analysis and exporting Taguette data; video page not rendered."}
+        {"resource_id": "d078-b11-taguette-iassist-webinar", "locator": "IASSIST webinar listing covers uploading documents, qualitative analysis and exporting Taguette data; video page not rendered."},
+        {"resource_id": "d078-b11-taguette-app", "locator": "Launch the free web app to start a Taguette project and code documents; pair it with the hands-on exercise and guides. Use non-sensitive practice material unless data safeguards are confirmed."}
       ]
     },
     {

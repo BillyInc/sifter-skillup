@@ -783,8 +783,8 @@ export function GuidedLearningTray({
             </View>) : <Text style={[styles.d078Meta, { color: colors.textRole.muted }]}>No additional items selected. The foundations and selected methods remain part of this route.</Text>}
           </View>
           {route.learningResources?.length ? <View style={styles.d078Section}>
-            <Text style={[styles.d078Heading, { color: colors.textRole.primary }]}>Field resources carried on this route</Text>
-            <LearningResourcesBlock resources={route.learningResources} title="Open or save these learning resources" />
+            <Text style={[styles.d078Heading, { color: colors.textRole.primary }]}>Learning resources carried on this route</Text>
+            <LearningResourcesBlock resources={route.learningResources} title="Open or save these learning resources" testID="d078-tray-learning-resources" />
           </View> : null}
         </View>;
         })}

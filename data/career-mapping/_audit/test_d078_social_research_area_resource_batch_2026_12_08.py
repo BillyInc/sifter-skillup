@@ -102,6 +102,53 @@ class D078SocialResearchAreaResourceBatchTests(unittest.TestCase):
         self.assertEqual(spss["accessType"], "mixed")
         self.assertIn("paid/student/faculty license", spss["sourceProvenance"]["access_terms"])
 
+    def test_finite_depth_gaps_receive_fitted_beginner_and_advanced_resources(self) -> None:
+        links_by_target = {
+            target["target_id"]: {link["resource_id"] for link in target["resource_links"]}
+            for target in self.ledger["targets"]
+        }
+        expected = {
+            "area:d078-social-research-evaluation": {
+                "d078-area-sre-openlearn-reading-evidence",
+                "d078-area-sre-unicef-evaluation-fundamentals-videos",
+            },
+            "area-task:d078-social-research-evaluation-core-task-family": {
+                "d078-area-sre-openlearn-reading-evidence",
+                "d078-area-sre-unicef-evaluation-fundamentals-videos",
+            },
+            "area-task:d078-social-research-evaluation-programme-evaluation": {
+                "d078-area-sre-unicef-evaluation-fundamentals-videos",
+                "d078-area-sre-jpal-elements-randomized-evaluation",
+            },
+            "area_enrichment_item:d078-social-research-evaluation-evaluation-design-and-evidence": {
+                "d078-area-sre-unicef-evaluation-fundamentals-videos",
+                "d078-area-sre-jpal-elements-randomized-evaluation",
+            },
+            "area_enrichment_item:d078-social-research-evaluation-programme-theory-and-logic": {
+                "d078-area-sre-jpal-elements-randomized-evaluation",
+            },
+            "area_enrichment_item:d078-social-research-evaluation-qualitative-coding-options": {
+                "d078-b53-taguette-advanced-coding-workflow",
+                "d078-b53-nvivo-matrix-query",
+            },
+            "area_enrichment_item:d078-social-research-evaluation-stakeholder-use-and-reporting": {
+                "d078-area-sre-unicef-evaluation-fundamentals-videos",
+            },
+        }
+        for target_id, expected_ids in expected.items():
+            self.assertTrue(expected_ids.issubset(links_by_target[target_id]), target_id)
+            target = next(item for item in self.ledger["targets"] if item["target_id"] == target_id)
+            self.assertEqual(target["quality_reviewed_on"], "2026-12-29")
+
+        by_id = {resource["id"]: resource for resource in NEW_RESOURCES}
+        self.assertEqual(by_id["d078-area-sre-openlearn-reading-evidence"]["learningLevel"], "beginner")
+        self.assertEqual(by_id["d078-area-sre-jpal-elements-randomized-evaluation"]["learningLevel"], "beginner")
+        unicef = by_id["d078-area-sre-unicef-evaluation-fundamentals-videos"]
+        self.assertEqual(unicef["learningLevel"], "beginner")
+        self.assertEqual(unicef["accessType"], "mixed")
+        self.assertIn("may require an Agora account", unicef["sourceProvenance"]["access_terms"])
+        self.assertIn("not a universal template", by_id["d078-area-sre-jpal-elements-randomized-evaluation"]["sourceProvenance"]["locator"])
+
     def test_area_task_family_visibility_and_selection_gates_remain_unchanged(self) -> None:
         graph = self._apply_batch()
         inventory = {target["target_id"]: target for target in self.area_inventory["targets"]}
@@ -120,6 +167,15 @@ class D078SocialResearchAreaResourceBatchTests(unittest.TestCase):
         projected = self._apply_batch(graph)
         self.assertEqual(node["label"], "Plan how to assess a programme")
         self.assertGreaterEqual(len(next(item for item in projected["nodes"] if item["id"] == target_id)["resources"]), 3)
+
+    def test_spss_quantitative_route_reuses_current_procedure_references(self) -> None:
+        target = next(
+            row for row in self.ledger["targets"]
+            if row["target_id"] == "area_enrichment_item:d078-social-research-evaluation-spss-quantitative-tool"
+        )
+        resource_ids = {link["resource_id"] for link in target["resource_links"]}
+        self.assertTrue({"d078-b30-spss-chi-square-manual", "d078-b30-spss-ttest-reference"}.issubset(resource_ids))
+        self.assertEqual(target["quality_reviewed_on"], "2026-12-19")
 
     def test_area_ownership_mismatch_blocks_target_closure(self) -> None:
         graph = self._graph()

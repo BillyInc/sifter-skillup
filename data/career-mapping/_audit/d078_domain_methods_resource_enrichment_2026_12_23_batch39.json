@@ -1,0 +1,136 @@
+{
+  "schema_version": 1,
+  "batch_id": "d078_domain_methods_resource_enrichment_2026_12_23_batch39",
+  "content_scope": "resource_links_only",
+  "target_count": 2,
+  "status": "locally_prepared_not_live",
+  "quality_review_status": "closed",
+  "merge_existing_resources": true,
+  "targets": [
+    {
+      "item_key": "d078-logistic-regression",
+      "node_id": "domain-item:d078-logistic-regression",
+      "item_name": "Logistic regression for binary outcomes",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-23",
+      "nigeria_context_required": false,
+      "resource_ids": ["d078-b39-statsmodels-logit-api"]
+    },
+    {
+      "item_key": "d078-statsmodels",
+      "node_id": "domain-item:d078-statsmodels",
+      "item_name": "statsmodels",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-23",
+      "nigeria_context_required": false,
+      "resource_ids": [
+        "d078-b39-statsmodels-user-guide",
+        "d078-b39-statsmodels-forecasting-notebook"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "id": "d078-b39-statsmodels-logit-api",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Official statsmodels 0.15.0 Logit model documentation",
+      "provider": "statsmodels developers",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "advanced",
+      "sequenceOrder": 70,
+      "url": "https://www.statsmodels.org/stable/generated/statsmodels.discrete.discrete_model.Logit.html",
+      "sourceUrl": "https://www.statsmodels.org/stable/generated/statsmodels.discrete.discrete_model.Logit.html",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "statsmodels-0-15-discrete-logit-api",
+        "source_type": "Official statsmodels 0.15.0 model API documentation",
+        "locator": "Logit Model class reference, including binary response and predictor inputs, offset, maximum-likelihood fitting, and prediction methods.",
+        "access_terms": "Free public HTML reference. This is technical API documentation, not a guided lesson; it assumes Python and prior logistic-regression knowledge.",
+        "accessed_on": "2026-12-23",
+        "verification_status": "official_0_15_0_class_page_opened_binary_logit_inputs_and_fit_predict_methods_checked"
+      }
+    },
+    {
+      "id": "d078-b39-statsmodels-user-guide",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Official statsmodels 0.15.0 User Guide",
+      "provider": "statsmodels developers",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "advanced",
+      "sequenceOrder": 40,
+      "url": "https://www.statsmodels.org/stable/user-guide.html",
+      "sourceUrl": "https://www.statsmodels.org/stable/user-guide.html",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "statsmodels-0-15-user-guide-index",
+        "source_type": "Official statsmodels 0.15.0 documentation index",
+        "locator": "Regression and Linear Models and Time Series Analysis sections; links to discrete response, AR/ARIMA, state-space, and vector autoregression documentation.",
+        "access_terms": "Free public HTML documentation index. It is a technical reference/navigation page rather than a stand-alone beginner lesson; Python and statistical-model knowledge are assumed.",
+        "accessed_on": "2026-12-23",
+        "verification_status": "official_0_15_0_user_guide_opened_sections_and_direct_topic_navigation_checked"
+      }
+    },
+    {
+      "id": "d078-b39-statsmodels-forecasting-notebook",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Forecasting in statsmodels: worked state-space example",
+      "provider": "statsmodels developers",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "tutorial",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 50,
+      "url": "https://www.statsmodels.org/stable/examples/notebooks/generated/statespace_forecasting.html",
+      "sourceUrl": "https://www.statsmodels.org/stable/examples/notebooks/generated/statespace_forecasting.html",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "statsmodels-0-15-state-space-forecasting-notebook",
+        "source_type": "Official statsmodels 0.15.0 worked example notebook",
+        "locator": "Forecasting in statsmodels notebook: constructs and estimates an AR(1) SARIMAX model, produces out-of-sample point forecasts and forecast intervals, and discusses forecast horizons and time indexes.",
+        "access_terms": "Free public rendered notebook. Requires working familiarity with Python, pandas, and time-series regression; examples use US macrodata, so pair with the existing Nigerian CBN series for local application.",
+        "accessed_on": "2026-12-23",
+        "verification_status": "official_0_15_0_notebook_opened_worked_ar1_sarimax_forecasts_and_intervals_checked"
+      }
+    }
+  ],
+  "item_resource_mappings": [
+    {
+      "node_id": "domain-item:d078-logistic-regression",
+      "resources": [
+        {
+          "resource_id": "d078-b39-statsmodels-logit-api",
+          "locator": "Logit Model class reference for binary outcomes: response and predictor design, offset, maximum-likelihood fitting, and prediction."
+        }
+      ]
+    },
+    {
+      "node_id": "domain-item:d078-statsmodels",
+      "resources": [
+        {
+          "resource_id": "d078-b39-statsmodels-user-guide",
+          "locator": "Regression and Linear Models and Time Series Analysis topic index, with direct navigation to discrete-response, AR/ARIMA, state-space, and vector autoregression material."
+        },
+        {
+          "resource_id": "d078-b39-statsmodels-forecasting-notebook",
+          "locator": "Worked AR(1)-SARIMAX example, estimation, out-of-sample forecasting, and forecast-interval sections; this is a method-specific example, not a full package tutorial."
+        }
+      ]
+    }
+  ]
+}

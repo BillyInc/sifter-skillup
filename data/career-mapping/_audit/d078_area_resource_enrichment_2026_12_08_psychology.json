@@ -7,48 +7,52 @@
   "status": "locally_prepared_not_live",
   "quality_review_status": "closed_for_this_bounded_batch",
   "merge_existing_resources": true,
-  "sources_reused_from": "D078_DOMAIN_LEARNING_RESOURCE_INVENTORY_2026_11_24.json",
+  "sources_reused_from": "D078_DOMAIN_LEARNING_RESOURCE_INVENTORY_2026_11_24.json plus domain-method batches 45 and 51",
   "targets": [
     {
       "target_id": "area-task:d078-psychology-social-behaviour-behavioural-insights-intervention",
-      "target_name": "Diagnose behavioural barriers and co-design, test and refine an intervention",
+      "target_name": "Find what shapes an action and design a fitting response",
       "area_id": "D078:psychology-social-behaviour",
       "quality_review_status": "closed",
-      "quality_reviewed_on": "2026-12-08",
+      "quality_reviewed_on": "2026-12-29",
       "nigeria_context_required": true,
       "resource_links": [
         {
+          "resource_id": "d078-psych-east-behavioural-insights-guide",
+          "locator": "Beginner entry to Easy, Attractive, Social and Timely principles; the later application section advises defining an observable outcome, understanding people and context, building an intervention, and testing, learning and adapting. It explicitly is not comprehensive: treat the framework as an idea-generating aid, not evidence that a proposed intervention works. Target: Find what shapes a behaviour and design a response with affected people."
+        },
+        {
           "resource_id": "d078-psych-nigeria-health-swap-sbcc-manual",
-          "locator": "Chapter 6, section 6.4.3, Social Behavioural Change Communications Strategy (PDF viewer around p. 183): audience segmentation, demand creation, health-service uptake and coordination across national and state implementation. Use as a dated programme-design example, not an evaluation result. Target: Diagnose behavioural barriers and co-design, test and refine an intervention."
+          "locator": "Chapter 6, section 6.4.3, Social Behavioural Change Communications Strategy (PDF viewer around p. 183): audience segmentation, demand creation, health-service uptake and coordination across national and state implementation. Use as a dated programme-design example, not an evaluation result. Target: Find what shapes a behaviour and design a response with affected people."
         },
         {
           "resource_id": "d078-psych-pic-nigeria-behavioural-insights-video",
-          "locator": "Policy Innovation Centre video listing for the 2026 Gender and Inclusion Summit session on improving access to credit and capital for women-owned businesses in Nigeria; use as an applied policy discussion and inspect its evidence and proposals critically. Target: Diagnose behavioural barriers and co-design, test and refine an intervention."
+          "locator": "Policy Innovation Centre video listing for the 2026 Gender and Inclusion Summit session on improving access to credit and capital for women-owned businesses in Nigeria; use as an applied policy discussion and inspect its evidence and proposals critically. Target: Find what shapes a behaviour and design a response with affected people."
         },
         {
           "resource_id": "d078-psych-pmi-nigeria-campaign-video",
-          "locator": "Video description identifies social and behaviour-change activities in 18 mass-distribution campaigns across 11 Nigerian states; use as an implementation case and ask what outcome measures and comparison evidence would be needed to evaluate impact. Target: Diagnose behavioural barriers and co-design, test and refine an intervention."
+          "locator": "Video description identifies social and behaviour-change activities in 18 mass-distribution campaigns across 11 Nigerian states; use as an implementation case and ask what outcome measures and comparison evidence would be needed to evaluate impact. Target: Find what shapes a behaviour and design a response with affected people."
         },
         {
           "resource_id": "d078-method3-causal-worldbank-handbook",
-          "locator": "Publication overview and handbook chapters on impact-evaluation design, randomization, matching, difference-in-differences, regression discontinuity and implementation. Target: Diagnose behavioural barriers and co-design, test and refine an intervention."
+          "locator": "Publication overview and handbook chapters on impact-evaluation design, randomization, matching, difference-in-differences, regression discontinuity and implementation. Target: Find what shapes a behaviour and design a response with affected people."
         },
         {
           "resource_id": "d078-method3-evaluation-magenta-book",
-          "locator": "Executive summary and chapters 1–4; section 2.2.1 on understanding an intervention and developing a theory of change; evaluation types and methods. Target: Diagnose behavioural barriers and co-design, test and refine an intervention."
+          "locator": "Executive summary and chapters 1–4; section 2.2.1 on understanding an intervention and developing a theory of change; evaluation types and methods. Target: Find what shapes a behaviour and design a response with affected people."
         },
         {
           "resource_id": "d078-b14-evaluation-unicef-case",
-          "locator": "PDF Exhibit 3.3, pp. 15-16: draft theory of change for UNICEF Nigeria training investments, including outcomes, assumptions and external influences. Target: Diagnose behavioural barriers and co-design, test and refine an intervention."
+          "locator": "PDF Exhibit 3.3, pp. 15-16: draft theory of change for UNICEF Nigeria training investments, including outcomes, assumptions and external influences. Target: Find what shapes a behaviour and design a response with affected people."
         }
       ]
     },
     {
       "target_id": "area-task:d078-psychology-social-behaviour-behavioural-research-design",
-      "target_name": "Study a defined behaviour or social-psychological process by selecting suitable measures and an observational, survey, interview or experimental design; evaluate reliability, validity and ethical limits.",
+      "target_name": "Design a study of behaviour",
       "area_id": "D078:psychology-social-behaviour",
       "quality_review_status": "closed",
-      "quality_reviewed_on": "2026-12-08",
+      "quality_reviewed_on": "2026-12-29",
       "nigeria_context_required": true,
       "resource_links": [
         {
@@ -74,12 +78,16 @@
         {
           "resource_id": "d078-b27-nbs-ghs-panel",
           "locator": "Catalogue record: study description, sampling, wave and documentation links; Get Microdata section for access route. Target: Study a defined behaviour or social-psychological process by selecting suitable measures and an observational, survey, interview or experimental design; evaluate reliability, validity and ethical limits.."
+        },
+        {
+          "resource_id": "d078-psych-experimentology-open-textbook",
+          "locator": "Advanced-undergraduate and graduate-level experimental workflow: theory, replication, ethics, estimation, inference, models, measurement, design, sampling, preregistration, data collection, project management, reporting and meta-analysis. It is an experimental-methods path, not a complete guide to observational, survey or qualitative designs; introductory statistics and some R familiarity make technical chapters easier. Target: Study a defined behaviour or social-psychological process by selecting suitable measures and an observational, survey, interview or experimental design; evaluate reliability, validity and ethical limits.."
         }
       ]
     },
     {
       "target_id": "area-task:d078-psychology-social-behaviour-conflict-context-analysis",
-      "target_name": "Analyse conflict dynamics and assess how an intervention interacts with them",
+      "target_name": "Map why tensions arise and how a programme could affect them",
       "area_id": "D078:psychology-social-behaviour",
       "quality_review_status": "closed",
       "quality_reviewed_on": "2026-12-08",
@@ -87,23 +95,27 @@
       "resource_links": [
         {
           "resource_id": "d078-psych-unsdg-conflict-sensitivity-guide",
-          "locator": "Executive summary and conflict-sensitive programming steps: understand context, analyse activity-context interaction, adapt/manage risks, leverage peacebuilding opportunities, and monitor/evaluate; use alongside local context evidence. Target: Analyse conflict dynamics and assess how an intervention interacts with them."
+          "locator": "Executive summary and conflict-sensitive programming steps: understand context, analyse activity-context interaction, adapt/manage risks, leverage peacebuilding opportunities, and monitor/evaluate; use alongside local context evidence. Target: Map why tensions arise and how a programme may affect them."
         },
         {
           "resource_id": "d078-psych-perl-conflict-sensitivity-video",
-          "locator": "PERL Nigeria video description frames how development programmes can unintentionally worsen conflict and introduces conflict-sensitive programming and Do No Harm questions. Target: Analyse conflict dynamics and assess how an intervention interacts with them."
+          "locator": "PERL Nigeria video description frames how development programmes can unintentionally worsen conflict and introduces conflict-sensitive programming and Do No Harm questions. Target: Map why tensions arise and how a programme may affect them."
         },
         {
           "resource_id": "d078-psych-nigeriawatch-database",
-          "locator": "Database FAQ explains event coverage and that reporting is based on analysis of ten national daily newspapers, supplemented by human-rights and police reports where available; use for event-pattern exploration and inspect source, coverage and reporting limits. Target: Analyse conflict dynamics and assess how an intervention interacts with them."
+          "locator": "Database FAQ explains event coverage and that reporting is based on analysis of ten national daily newspapers, supplemented by human-rights and police reports where available; use for event-pattern exploration and inspect source, coverage and reporting limits. Target: Map why tensions arise and how a programme may affect them."
         },
         {
           "resource_id": "d078-b27-nbs-ghs-panel",
-          "locator": "Catalogue record: study description, sampling, wave and documentation links; Get Microdata section for access route. Target: Analyse conflict dynamics and assess how an intervention interacts with them."
+          "locator": "Catalogue record: study description, sampling, wave and documentation links; Get Microdata section for access route. Target: Map why tensions arise and how a programme may affect them."
         },
         {
           "resource_id": "d078-psych-unn-psychology-course-modules",
-          "locator": "Psychology course descriptions include research variables, sampling and experimental designs, PSY 241 Introduction to Social Psychology, and PSY 242 Psychology of Ethnicity and Ethnic Groups with Nigeria-specific group-relations applications. Target: Analyse conflict dynamics and assess how an intervention interacts with them."
+          "locator": "Psychology course descriptions include research variables, sampling and experimental designs, PSY 241 Introduction to Social Psychology, and PSY 242 Psychology of Ethnicity and Ethnic Groups with Nigeria-specific group-relations applications. Target: Map why tensions arise and how a programme may affect them."
+        },
+        {
+          "resource_id": "d078-psych-drc-conflict-analysis-guidelines",
+          "locator": "Intermediate bridge from the introductory Do No Harm video to advanced conflict-analysis evidence: use its actor mapping and context-specific Dividers/Connectors categories, then move into causes, conflict dynamics, scenarios and recommendations. The guide recommends triangulation and validation; apply the framework to a specific Nigerian context only with current, locally verified sources. Target: Map why tensions arise and how a programme may affect them."
         }
       ]
     },
@@ -112,7 +124,7 @@
       "target_name": "Study social behaviour and interaction as a social-science subject. This area does not include clinical assessment, counselling, psychotherapy, diagnosis, psychological treatment or professional psychology licensure; those belong under the separate Psychology and Counselling domain (D064).",
       "area_id": "D078:psychology-social-behaviour",
       "quality_review_status": "closed",
-      "quality_reviewed_on": "2026-12-08",
+      "quality_reviewed_on": "2026-12-29",
       "nigeria_context_required": true,
       "resource_links": [
         {
@@ -134,12 +146,16 @@
         {
           "resource_id": "d078-psych-unn-psychology-course-modules",
           "locator": "Psychology course descriptions include research variables, sampling and experimental designs, PSY 241 Introduction to Social Psychology, and PSY 242 Psychology of Ethnicity and Ethnic Groups with Nigeria-specific group-relations applications. Target: Study social behaviour and interaction as a social-science subject. This area does not include clinical assessment, counselling, psychotherapy, diagnosis, psychological treatment or professional psychology licensure; those belong under the separate Psychology and Counselling domain (D064).."
+        },
+        {
+          "resource_id": "d078-psych-experimentology-open-textbook",
+          "locator": "Advanced-undergraduate and graduate-level experimental workflow: theory, replication, ethics, estimation, inference, models, measurement, design, sampling, preregistration, data collection, project management, reporting and meta-analysis. It is an experimental-methods path, not a complete guide to observational, survey or qualitative designs; introductory statistics and some R familiarity make technical chapters easier. Target: Study social behaviour and interaction as a social-science subject. This area does not include clinical assessment, counselling, psychotherapy, diagnosis, psychological treatment or professional psychology licensure; those belong under the separate Psychology and Counselling domain (D064).."
         }
       ]
     },
     {
       "target_id": "area-task:d078-psychology-social-behaviour-group-identity-and-participation",
-      "target_name": "Examine how identity, group membership, social context or institutions relate to attitudes and participation, comparing appropriate evidence and alternative explanations.",
+      "target_name": "Study how groups relate to participation",
       "area_id": "D078:psychology-social-behaviour",
       "quality_review_status": "closed",
       "quality_reviewed_on": "2026-12-08",
@@ -173,41 +189,45 @@
     },
     {
       "target_id": "area-task:d078-psychology-social-behaviour-qualitative-group-inquiry",
-      "target_name": "Use interviews, observation or documents to understand interaction",
+      "target_name": "Study interaction through interviews, observation or records",
       "area_id": "D078:psychology-social-behaviour",
       "quality_review_status": "closed",
-      "quality_reviewed_on": "2026-12-08",
+      "quality_reviewed_on": "2026-12-29",
       "nigeria_context_required": true,
       "resource_links": [
         {
           "resource_id": "d078-domain-noun-css331-social-research",
-          "locator": "Course guide pp.1-8; Unit 1, section 3.1, Meaning of Social Research Method (printed p.3); use the contents for design, sampling, ethics, analysis and reporting units. Target: Use interviews, observation or documents to understand interaction."
+          "locator": "Course guide pp.1-8; Unit 1, section 3.1, Meaning of Social Research Method (printed p.3); use the contents for design, sampling, ethics, analysis and reporting units. Target: Use interviews, group discussions, observation or documents to study interaction."
         },
         {
           "resource_id": "d078-method2-open-qualitative-textbook",
-          "locator": "Contents, chapters 12 (Focus Groups), 13 (Participant Observation), 14 (Deep Ethnography), 16 (Archival and Historical Research), and 17 (Content Analysis). Target: Use interviews, observation or documents to understand interaction."
+          "locator": "Contents, chapters 12 (Focus Groups), 13 (Participant Observation), 14 (Deep Ethnography), 16 (Archival and Historical Research), and 17 (Content Analysis). Target: Use interviews, group discussions, observation or documents to study interaction."
         },
         {
           "resource_id": "d078-method-openlearn-interviews",
-          "locator": "Course overview and sections 1.1 on when interviews are useful and 2.4 on recording, consent and practicalities. Target: Use interviews, observation or documents to understand interaction."
+          "locator": "Course overview and sections 1.1 on when interviews are useful and 2.4 on recording, consent and practicalities. Target: Use interviews, group discussions, observation or documents to study interaction."
         },
         {
           "resource_id": "d078-method2-sage-qualitative-video",
-          "locator": "Sections 13.2 Focus group in action, 13.3 How to be a good facilitator, and 13.4 Doing participant observation. Target: Use interviews, observation or documents to understand interaction."
+          "locator": "Sections 13.2 Focus group in action, 13.3 How to be a good facilitator, and 13.4 Doing participant observation. Target: Use interviews, group discussions, observation or documents to study interaction."
         },
         {
           "resource_id": "d078-b25-ipa-nigeria-case",
-          "locator": "Methods and study design: IPA with a feminist perspective; Nigerian health-system setting, purposive recruitment, semi-structured interviews, case-focused analysis and interpretation. Target: Use interviews, observation or documents to understand interaction."
+          "locator": "Methods and study design: IPA with a feminist perspective; Nigerian health-system setting, purposive recruitment, semi-structured interviews, case-focused analysis and interpretation. Target: Use interviews, group discussions, observation or documents to study interaction."
         },
         {
           "resource_id": "d078-b21-qual-research-ethics-noun",
-          "locator": "Approved 7 October 2024; section 8.1, human-subjects research in humanities, including interviews, focus groups, surveys and observations. Target: Use interviews, observation or documents to understand interaction."
+          "locator": "Approved 7 October 2024; section 8.1, human-subjects research in humanities, including interviews, focus groups, surveys and observations. Target: Use interviews, group discussions, observation or documents to study interaction."
+        },
+        {
+          "resource_id": "d078-psych-nvivo-advanced-open-access-book",
+          "locator": "Advanced extension after the introductory NVivo tutorials: project/data management, coding, case classifications, queries, matrices, visualisation and reporting. Chapter 15 treats focus-group transcripts as two linked analytic levels (group and participant) and demonstrates query choices; it supports analysis, not participant recruitment or moderation. Target: Use interviews, group discussions, observation or documents to study interaction."
         }
       ]
     },
     {
       "target_id": "area-task:d078-psychology-social-behaviour-quantitative-behavioural-analysis",
-      "target_name": "Analyse behavioural data when the question requires measurement",
+      "target_name": "Measure behaviour and compare number-based patterns",
       "area_id": "D078:psychology-social-behaviour",
       "quality_review_status": "closed",
       "quality_reviewed_on": "2026-12-08",
@@ -215,33 +235,33 @@
       "resource_links": [
         {
           "resource_id": "d078-method3-psychometrics-open-book",
-          "locator": "Book overview, chapter list and R tutorial guidance on score meaning, validity, reliability and psychometric analyses. Target: Analyse behavioural data when the question requires measurement."
+          "locator": "Book overview, chapter list and R tutorial guidance on score meaning, validity, reliability and psychometric analyses. Target: Measure behaviour and describe or compare numerical patterns."
         },
         {
           "resource_id": "d078-b24-psych-cran-package",
-          "locator": "Package overview, version/dependencies, official reference manual and Scoring scales with psych vignette. Target: Analyse behavioural data when the question requires measurement."
+          "locator": "Package overview, version/dependencies, official reference manual and Scoring scales with psych vignette. Target: Measure behaviour and describe or compare numerical patterns."
         },
         {
           "resource_id": "d078-b24-reliability-r-video",
-          "locator": "Video description identifies an R demonstration of internal reliability using Cronbach's alpha and McDonald's omega, with linked data/code and a separate assumptions resource. Target: Analyse behavioural data when the question requires measurement."
+          "locator": "Video description identifies an R demonstration of internal reliability using Cronbach's alpha and McDonald's omega, with linked data/code and a separate assumptions resource. Target: Measure behaviour and describe or compare numerical patterns."
         },
         {
           "resource_id": "d078-b15-uva-validity-reliability-video",
-          "locator": "Video 2.3, 'Criteria: validity and reliability'; description identifies reliability, construct validity, internal validity and external validity. Target: Analyse behavioural data when the question requires measurement."
+          "locator": "Video 2.3, 'Criteria: validity and reliability'; description identifies reliability, construct validity, internal validity and external validity. Target: Measure behaviour and describe or compare numerical patterns."
         },
         {
           "resource_id": "d078-b15-nbs-ghs-panel",
-          "locator": "Study catalogue: Wave 5, 2023-24; repeated household panel, nationally representative and representative across six geopolitical zones; the entry describes an edited, anonymized dataset for public distribution and provides a Get Microdata route. Target: Analyse behavioural data when the question requires measurement."
+          "locator": "Study catalogue: Wave 5, 2023-24; repeated household panel, nationally representative and representative across six geopolitical zones; the entry describes an edited, anonymized dataset for public distribution and provides a Get Microdata route. Target: Measure behaviour and describe or compare numerical patterns."
         },
         {
           "resource_id": "d078-method-nbs-time-use-methodology",
-          "locator": "Sections on sample design (printed p. 6), selection criteria (p. 7), survey instruments (p. 8) and fieldwork (pp. 9–12). Target: Analyse behavioural data when the question requires measurement."
+          "locator": "Sections on sample design (printed p. 6), selection criteria (p. 7), survey instruments (p. 8) and fieldwork (pp. 9–12). Target: Measure behaviour and describe or compare numerical patterns."
         }
       ]
     },
     {
       "target_id": "area-task:d078-social-behaviour-interaction-culturally-grounded-measure-adaptation",
-      "target_name": "Adapt and check social-behaviour measures across cultural or language groups",
+      "target_name": "Check a questionnaire or scale in a new language and setting",
       "area_id": "D078:psychology-social-behaviour",
       "quality_review_status": "closed",
       "quality_reviewed_on": "2026-12-08",
@@ -249,67 +269,71 @@
       "resource_links": [
         {
           "resource_id": "d078-psych-itc-test-adaptation-guidelines",
-          "locator": "Second-edition guideline sections for preconditions, test development, confirmation, administration, score interpretation and documentation when adapting tests across languages and cultures. Target: Adapt and check social-behaviour measures across cultural or language groups."
+          "locator": "Second-edition guideline sections for preconditions, test development, confirmation, administration, score interpretation and documentation when adapting tests across languages and cultures. Target: Check whether a questionnaire or scale works in a new language and setting."
         },
         {
           "resource_id": "d078-b24-nigeria-language-validation",
-          "locator": "Methods and results: simultaneous Hausa/Pidgin validation, item discrimination and language differences, and Cronbach alpha results for DSRS, CPSS and DBDRS measures. Target: Adapt and check social-behaviour measures across cultural or language groups."
+          "locator": "Methods and results: simultaneous Hausa/Pidgin validation, item discrimination and language differences, and Cronbach alpha results for DSRS, CPSS and DBDRS measures. Target: Check whether a questionnaire or scale works in a new language and setting."
         },
         {
           "resource_id": "d078-b14-measurement-questionnaire-course",
-          "locator": "Course details and modules: specification, operationalisation, design and testing; testing includes expert appraisal, cognitive interviews, behaviour coding and focus groups. Target: Adapt and check social-behaviour measures across cultural or language groups."
+          "locator": "Course details and modules: specification, operationalisation, design and testing; testing includes expert appraisal, cognitive interviews, behaviour coding and focus groups. Target: Check whether a questionnaire or scale works in a new language and setting."
         },
         {
           "resource_id": "d078-method3-measure-fsa-cognitive-testing",
-          "locator": "Questionnaire development and cognitive testing page; account of questionnaire drafting, cognitive interview procedure and testing new questions. Target: Adapt and check social-behaviour measures across cultural or language groups."
+          "locator": "Questionnaire development and cognitive testing page; account of questionnaire drafting, cognitive interview procedure and testing new questions. Target: Check whether a questionnaire or scale works in a new language and setting."
         },
         {
           "resource_id": "d078-method-nbs-time-use-household-questionnaire",
-          "locator": "Household Questionnaire sections: household members and care, household characteristics, agricultural household, and household earnings. Target: Adapt and check social-behaviour measures across cultural or language groups."
+          "locator": "Household Questionnaire sections: household members and care, household characteristics, agricultural household, and household earnings. Target: Check whether a questionnaire or scale works in a new language and setting."
         },
         {
           "resource_id": "d078-b14-measurement-ncrm-video",
-          "locator": "NCRM page, video 'Asking survey questions: identifying problems'; direct player begins at about 00:07 and discusses questionnaire assumptions and sources of measurement error. Target: Adapt and check social-behaviour measures across cultural or language groups."
+          "locator": "NCRM page, video 'Asking survey questions: identifying problems'; direct player begins at about 00:07 and discusses questionnaire assumptions and sources of measurement error. Target: Check whether a questionnaire or scale works in a new language and setting."
         }
       ]
     },
     {
       "target_id": "area-task:d078-social-behaviour-interaction-digital-trace-and-online-network-research",
-      "target_name": "Study social interaction through digital traces when ethically and methodologically appropriate",
+      "target_name": "Use online posts and connections to study social behaviour",
       "area_id": "D078:psychology-social-behaviour",
       "quality_review_status": "closed",
-      "quality_reviewed_on": "2026-12-08",
+      "quality_reviewed_on": "2026-12-29",
       "nigeria_context_required": true,
       "resource_links": [
         {
+          "resource_id": "d078-psych-digital-trace-introduction-video",
+          "locator": "One-hour conceptual introduction by social demographer Ridhi Kashyap: what digital trace data are and how social scientists can use them to ask research questions. Start here before the existing course on data quality, collection and ethics; it is not a scraping tutorial or a substitute for provenance and privacy review. Target: Use online posts and interactions to study social behaviour."
+        },
+        {
           "resource_id": "d078-method4-digital-course",
-          "locator": "Course overview and manual; lectures, labs and solutions on digital trace data quality, ethics and analysis. Target: Study social interaction through digital traces when ethically and methodologically appropriate."
+          "locator": "Course overview and manual; lectures, labs and solutions on digital trace data quality, ethics and analysis. Target: Use online posts and interactions to study social behaviour."
         },
         {
           "resource_id": "d078-method4-digital-aoir-guidelines",
-          "locator": "Internet Research: Ethical Guidelines 3.0, full report; framing of internet research as human interaction, contextual ethical decision-making and research lifecycle considerations. Target: Study social interaction through digital traces when ethically and methodologically appropriate."
+          "locator": "Internet Research: Ethical Guidelines 3.0, full report; framing of internet research as human interaction, contextual ethical decision-making and research lifecycle considerations. Target: Use online posts and interactions to study social behaviour."
         },
         {
           "resource_id": "d078-method4-digital-nigeria-law",
-          "locator": "Nigeria Data Protection Act 2023, sections 24–25 on processing principles and lawful basis; sections 39–40 on security, confidentiality, and personal-data breaches. Target: Study social interaction through digital traces when ethically and methodologically appropriate."
+          "locator": "Nigeria Data Protection Act 2023, sections 24–25 on processing principles and lawful basis; sections 39–40 on security, confidentiality, and personal-data breaches. Target: Use online posts and interactions to study social behaviour."
         },
         {
           "resource_id": "d078-b26-naijasenti-paper",
-          "locator": "Paper describes collection, filtering, processing, annotation and model evaluation for Hausa, Igbo, Nigerian-Pidgin and Yorùbá sentiment text, including code-mixed tweets. Target: Study social interaction through digital traces when ethically and methodologically appropriate."
+          "locator": "Paper describes collection, filtering, processing, annotation and model evaluation for Hausa, Igbo, Nigerian-Pidgin and Yorùbá sentiment text, including code-mixed tweets. Target: Use online posts and interactions to study social behaviour."
         },
         {
           "resource_id": "d078-b26-naijasenti-data",
-          "locator": "Repository README links manually annotated sentiment data, sentiment/emotion lexicons, unlabeled corpora and stop-word lists for Hausa, Igbo, Nigerian-Pidgin and Yorùbá; paper reports collection and annotation procedures. Target: Study social interaction through digital traces when ethically and methodologically appropriate."
+          "locator": "Repository README links manually annotated sentiment data, sentiment/emotion lexicons, unlabeled corpora and stop-word lists for Hausa, Igbo, Nigerian-Pidgin and Yorùbá; paper reports collection and annotation procedures. Target: Use online posts and interactions to study social behaviour."
         },
         {
           "resource_id": "d078-b9-sklearn-social-text-context",
-          "locator": "Workshop materials and Colab playground for selecting/representing text and building supervised text measurements; complementary social-science context, not a scikit-learn API course Target: Study social interaction through digital traces when ethically and methodologically appropriate."
+          "locator": "Workshop materials and Colab playground for selecting/representing text and building supervised text measurements; complementary social-science context, not a scikit-learn API course Target: Use online posts and interactions to study social behaviour."
         }
       ]
     },
     {
       "target_id": "area-task:d078-social-behaviour-interaction-human-in-the-loop-ai-qualitative-analysis",
-      "target_name": "Use language models as carefully checked assistants in qualitative analysis",
+      "target_name": "Use computer suggestions to organize research text, then check them",
       "area_id": "D078:psychology-social-behaviour",
       "quality_review_status": "closed",
       "quality_reviewed_on": "2026-12-08",
@@ -317,37 +341,37 @@
       "resource_links": [
         {
           "resource_id": "d078-psych-hitl-thematic-analysis-paper",
-          "locator": "ICLS 2025 paper, abstract and methods: six-stage hybrid human-in-the-loop thematic-analysis framework, human interpretation and decision-making, transparency, triangulation and an engineering-student motivation example. Target: Use language models as carefully checked assistants in qualitative analysis."
+          "locator": "ICLS 2025 paper, abstract and methods: six-stage hybrid human-in-the-loop thematic-analysis framework, human interpretation and decision-making, transparency, triangulation and an engineering-student motivation example. Target: Use computer-generated suggestions to organize research text, then check the source."
         },
         {
           "resource_id": "d078-psych-llm-qualitative-coding-guide",
-          "locator": "Methods and discussion sections present a human-led codebook workflow, model-specific fidelity checks, uncertain-case review and limits; the authors explicitly do not endorse automated coding universally and advise task-specific validation. Target: Use language models as carefully checked assistants in qualitative analysis."
+          "locator": "Methods and discussion sections present a human-led codebook workflow, model-specific fidelity checks, uncertain-case review and limits; the authors explicitly do not endorse automated coding universally and advise task-specific validation. Target: Use computer-generated suggestions to organize research text, then check the source."
         },
         {
           "resource_id": "d078-b26-llm-evaluation-primer",
-          "locator": "Checklist and worked appendix for LLM-assisted social-science text coding: define concepts, preregister prompts/settings, use human validation, inspect bias, stability, access and replication conditions. Target: Use language models as carefully checked assistants in qualitative analysis."
+          "locator": "Checklist and worked appendix for LLM-assisted social-science text coding: define concepts, preregister prompts/settings, use human validation, inspect bias, stability, access and replication conditions. Target: Use computer-generated suggestions to organize research text, then check the source."
         },
         {
           "resource_id": "d078-b11-taguette-hands-on-exercise",
-          "locator": "Steps 1–6: create a project, import interview text, create tags, highlight passages, retrieve coded passages, and review coding decisions; includes linked practice transcripts. Target: Use language models as carefully checked assistants in qualitative analysis."
+          "locator": "Steps 1–6: create a project, import interview text, create tags, highlight passages, retrieve coded passages, and review coding decisions; includes linked practice transcripts. Target: Use computer-generated suggestions to organize research text, then check the source."
         },
         {
           "resource_id": "d078-b11-taguette-uvic-video",
-          "locator": "9-minute video titled Coding Qualitative Data, linked from the Taguette pre-workshop activities page. Target: Use language models as carefully checked assistants in qualitative analysis."
+          "locator": "9-minute video titled Coding Qualitative Data, linked from the Taguette pre-workshop activities page. Target: Use computer-generated suggestions to organize research text, then check the source."
         },
         {
           "resource_id": "d078-b21-qual-research-ethics-noun",
-          "locator": "Approved 7 October 2024; section 8.1, human-subjects research in humanities, including interviews, focus groups, surveys and observations. Target: Use language models as carefully checked assistants in qualitative analysis."
+          "locator": "Approved 7 October 2024; section 8.1, human-subjects research in humanities, including interviews, focus groups, surveys and observations. Target: Use computer-generated suggestions to organize research text, then check the source."
         },
         {
           "resource_id": "d078-method4-digital-nigeria-law",
-          "locator": "Nigeria Data Protection Act 2023, sections 24–25 on processing principles and lawful basis; sections 39–40 on security, confidentiality, and personal-data breaches. Target: Use language models as carefully checked assistants in qualitative analysis."
+          "locator": "Nigeria Data Protection Act 2023, sections 24–25 on processing principles and lawful basis; sections 39–40 on security, confidentiality, and personal-data breaches. Target: Use computer-generated suggestions to organize research text, then check the source."
         }
       ]
     },
     {
       "target_id": "area-task:d078-social-behaviour-interaction-study-ai-mediated-social-behaviour-and-simulation",
-      "target_name": "Study AI-mediated interaction and test social-agent simulations as experiments",
+      "target_name": "Study how artificial intelligence shapes interaction or model a social process",
       "area_id": "D078:psychology-social-behaviour",
       "quality_review_status": "closed",
       "quality_reviewed_on": "2026-12-08",
@@ -355,27 +379,27 @@
       "resource_links": [
         {
           "resource_id": "d078-psych-openstax-social-psychology",
-          "locator": "Chapter 12, sections 12.1-12.7: social psychology, self-presentation, attitudes and persuasion, conformity and obedience, aggression, prosocial behaviour, attraction and relationships; use the free book contents to move across sections. Target: Study AI-mediated interaction and test social-agent simulations as experiments."
+          "locator": "Chapter 12, sections 12.1-12.7: social psychology, self-presentation, attitudes and persuasion, conformity and obedience, aggression, prosocial behaviour, attraction and relationships; use the free book contents to move across sections. Target: Study how computer systems shape social interaction or simulate social processes."
         },
         {
           "resource_id": "d078-psych-stanford-simulation-validation-video",
-          "locator": "Stanford seminar listing identifies replication strategies for LLM-based human simulation, including perturbation and iteration as robustness checks; the research talk describes risks to validity and robustness. Target: Study AI-mediated interaction and test social-agent simulations as experiments."
+          "locator": "Stanford seminar listing identifies replication strategies for LLM-based human simulation, including perturbation and iteration as robustness checks; the research talk describes risks to validity and robustness. Target: Study how computer systems shape social interaction or simulate social processes."
         },
         {
           "resource_id": "d078-psych-llm-social-simulation-validation-review",
-          "locator": "Review sections on empirical grounding, calibration, face-validity limitations, stochastic variation and reproducibility; use as a critique checklist for exploratory LLM-agent simulations and distinguish plausible text from validated social behaviour. Target: Study AI-mediated interaction and test social-agent simulations as experiments."
+          "locator": "Review sections on empirical grounding, calibration, face-validity limitations, stochastic variation and reproducibility; use as a critique checklist for exploratory LLM-agent simulations and distinguish plausible text from validated social behaviour. Target: Study how computer systems shape social interaction or simulate social processes."
         },
         {
           "resource_id": "d078-method4-abm-social-research-course",
-          "locator": "Course overview and block links; modelling language, tailoring models, statistical analysis, experimental design and documentation. Target: Study AI-mediated interaction and test social-agent simulations as experiments."
+          "locator": "Course overview and block links; modelling language, tailoring models, statistical analysis, experimental design and documentation. Target: Study how computer systems shape social interaction or simulate social processes."
         },
         {
           "resource_id": "d078-b27-lagos-abm-paper",
-          "locator": "Abstract and full-text PDF: Lagos agent-based MATSim scenario built from household travel-survey data; conference paper, not a Casevo implementation. Target: Study AI-mediated interaction and test social-agent simulations as experiments."
+          "locator": "Abstract and full-text PDF: Lagos agent-based MATSim scenario built from household travel-survey data; conference paper, not a Casevo implementation. Target: Study how computer systems shape social interaction or simulate social processes."
         },
         {
           "resource_id": "d078-method4-digital-aoir-guidelines",
-          "locator": "Internet Research: Ethical Guidelines 3.0, full report; framing of internet research as human interaction, contextual ethical decision-making and research lifecycle considerations. Target: Study AI-mediated interaction and test social-agent simulations as experiments."
+          "locator": "Internet Research: Ethical Guidelines 3.0, full report; framing of internet research as human interaction, contextual ethical decision-making and research lifecycle considerations. Target: Study how computer systems shape social interaction or simulate social processes."
         }
       ]
     },
@@ -456,9 +480,13 @@
       "target_name": "Assess coverage, provenance and ethical risk in digital social data",
       "area_id": "D078:psychology-social-behaviour",
       "quality_review_status": "closed",
-      "quality_reviewed_on": "2026-12-08",
+      "quality_reviewed_on": "2026-12-29",
       "nigeria_context_required": true,
       "resource_links": [
+        {
+          "resource_id": "d078-psych-digital-trace-introduction-video",
+          "locator": "One-hour conceptual introduction by social demographer Ridhi Kashyap: what digital trace data are and how social scientists can use them to ask research questions. Start here before the existing course on data quality, collection and ethics; it is not a scraping tutorial or a substitute for provenance and privacy review. Target: Assess coverage, provenance and ethical risk in digital social data."
+        },
         {
           "resource_id": "d078-method4-digital-course",
           "locator": "Course overview and manual; lectures, labs and solutions on digital trace data quality, ethics and analysis. Target: Assess coverage, provenance and ethical risk in digital social data."
@@ -487,7 +515,7 @@
     },
     {
       "target_id": "area_enrichment_item:d078-a04-competency-ethical-cultural-reflexivity",
-      "target_name": "Ethical, cultural and reflexive judgement",
+      "target_name": "Protect participants and reflect on researcher influence",
       "area_id": "D078:psychology-social-behaviour",
       "quality_review_status": "closed",
       "quality_reviewed_on": "2026-12-08",
@@ -495,27 +523,27 @@
       "resource_links": [
         {
           "resource_id": "d078-b21-qual-research-ethics-noun",
-          "locator": "Approved 7 October 2024; section 8.1, human-subjects research in humanities, including interviews, focus groups, surveys and observations. Target: Ethical, cultural and reflexive judgement."
+          "locator": "Approved 7 October 2024; section 8.1, human-subjects research in humanities, including interviews, focus groups, surveys and observations. Target: Protect participants and reflect on researcher influence."
         },
         {
           "resource_id": "d078-method4-digital-nigeria-law",
-          "locator": "Nigeria Data Protection Act 2023, sections 24–25 on processing principles and lawful basis; sections 39–40 on security, confidentiality, and personal-data breaches. Target: Ethical, cultural and reflexive judgement."
+          "locator": "Nigeria Data Protection Act 2023, sections 24–25 on processing principles and lawful basis; sections 39–40 on security, confidentiality, and personal-data breaches. Target: Protect participants and reflect on researcher influence."
         },
         {
           "resource_id": "d078-b14-openscience-unilag-policy",
-          "locator": "Section 17, printed pp. 28-29: open access to publicly funded primary data subject to confidentiality, anonymisation and access controls; data retention and secure storage requirements. Target: Ethical, cultural and reflexive judgement."
+          "locator": "Section 17, printed pp. 28-29: open access to publicly funded primary data subject to confidentiality, anonymisation and access controls; data retention and secure storage requirements. Target: Protect participants and reflect on researcher influence."
         },
         {
           "resource_id": "d078-b21-qual-ethics-uva",
-          "locator": "Module 6, lesson 6.4; consent, privacy, harm, exploitation, future research and ethical standpoints. Target: Ethical, cultural and reflexive judgement."
+          "locator": "Module 6, lesson 6.4; consent, privacy, harm, exploitation, future research and ethical standpoints. Target: Protect participants and reflect on researcher influence."
         },
         {
           "resource_id": "d078-method5-ethics-leicester-video",
-          "locator": "University of Leicester video description: course scope and ethical appraisal framework for empirical social research and potential participants. Target: Ethical, cultural and reflexive judgement."
+          "locator": "University of Leicester video description: course scope and ethical appraisal framework for empirical social research and potential participants. Target: Protect participants and reflect on researcher influence."
         },
         {
           "resource_id": "d078-psych-unn-psychology-course-modules",
-          "locator": "Psychology course descriptions include research variables, sampling and experimental designs, PSY 241 Introduction to Social Psychology, and PSY 242 Psychology of Ethnicity and Ethnic Groups with Nigeria-specific group-relations applications. Target: Ethical, cultural and reflexive judgement."
+          "locator": "Psychology course descriptions include research variables, sampling and experimental designs, PSY 241 Introduction to Social Psychology, and PSY 242 Psychology of Ethnicity and Ethnic Groups with Nigeria-specific group-relations applications. Target: Protect participants and reflect on researcher influence."
         }
       ]
     },
@@ -555,37 +583,41 @@
     },
     {
       "target_id": "area_enrichment_item:d078-a04-knowledge-behavioural-constructs",
-      "target_name": "Social-behavioural concepts and construct meaning",
+      "target_name": "Define the behaviour or idea you want to study",
       "area_id": "D078:psychology-social-behaviour",
       "quality_review_status": "closed",
-      "quality_reviewed_on": "2026-12-08",
+      "quality_reviewed_on": "2026-12-29",
       "nigeria_context_required": true,
       "resource_links": [
         {
           "resource_id": "d078-psych-noun-pad251-courseware",
-          "locator": "Course contents and Units 1-5, including social psychology, social cognition, social perception, attitudes, persuasion, stereotypes, prejudice, groups, social influence, behaviour modification and research; PDF viewer pp. 7-9 and relevant module sections. Target: Social-behavioural concepts and construct meaning."
+          "locator": "Course contents and Units 1-5, including social psychology, social cognition, social perception, attitudes, persuasion, stereotypes, prejudice, groups, social influence, behaviour modification and research; PDF viewer pp. 7-9 and relevant module sections. Target: Define the behaviour or idea you want to study."
         },
         {
           "resource_id": "d078-psych-openstax-social-psychology",
-          "locator": "Chapter 12, sections 12.1-12.7: social psychology, self-presentation, attitudes and persuasion, conformity and obedience, aggression, prosocial behaviour, attraction and relationships; use the free book contents to move across sections. Target: Social-behavioural concepts and construct meaning."
+          "locator": "Chapter 12, sections 12.1-12.7: social psychology, self-presentation, attitudes and persuasion, conformity and obedience, aggression, prosocial behaviour, attraction and relationships; use the free book contents to move across sections. Target: Define the behaviour or idea you want to study."
         },
         {
           "resource_id": "d078-psych-noba-introduction",
-          "locator": "Module sections on the scientific study of social influence, social context, attitudes, group processes and relations with sociology and political science. Target: Social-behavioural concepts and construct meaning."
+          "locator": "Module sections on the scientific study of social influence, social context, attitudes, group processes and relations with sociology and political science. Target: Define the behaviour or idea you want to study."
         },
         {
           "resource_id": "d078-psych-spsp-intro-video",
-          "locator": "OpenStax Psychology 2e Video Guide, Chapter 12, section 12.1, lists this SPSP professor-led introduction and suggests relating social-psychology principles to social media and behavioural economics. Target: Social-behavioural concepts and construct meaning."
+          "locator": "OpenStax Psychology 2e Video Guide, Chapter 12, section 12.1, lists this SPSP professor-led introduction and suggests relating social-psychology principles to social media and behavioural economics. Target: Define the behaviour or idea you want to study."
         },
         {
           "resource_id": "d078-psych-unn-psychology-course-modules",
-          "locator": "Psychology course descriptions include research variables, sampling and experimental designs, PSY 241 Introduction to Social Psychology, and PSY 242 Psychology of Ethnicity and Ethnic Groups with Nigeria-specific group-relations applications. Target: Social-behavioural concepts and construct meaning."
+          "locator": "Psychology course descriptions include research variables, sampling and experimental designs, PSY 241 Introduction to Social Psychology, and PSY 242 Psychology of Ethnicity and Ethnic Groups with Nigeria-specific group-relations applications. Target: Define the behaviour or idea you want to study."
+        },
+        {
+          "resource_id": "d078-psych-experimentology-open-textbook",
+          "locator": "Advanced-undergraduate and graduate-level experimental workflow: theory, replication, ethics, estimation, inference, models, measurement, design, sampling, preregistration, data collection, project management, reporting and meta-analysis. It is an experimental-methods path, not a complete guide to observational, survey or qualitative designs; introductory statistics and some R familiarity make technical chapters easier. Target: Define the behaviour or idea you want to study."
         }
       ]
     },
     {
       "target_id": "area_enrichment_item:d078-a04-knowledge-identity-groups-context",
-      "target_name": "Social identity, group processes and cultural context",
+      "target_name": "Study how group membership and setting relate to behaviour",
       "area_id": "D078:psychology-social-behaviour",
       "quality_review_status": "closed",
       "quality_reviewed_on": "2026-12-08",
@@ -593,67 +625,71 @@
       "resource_links": [
         {
           "resource_id": "d078-psych-noun-pad251-courseware",
-          "locator": "Course contents and Units 1-5, including social psychology, social cognition, social perception, attitudes, persuasion, stereotypes, prejudice, groups, social influence, behaviour modification and research; PDF viewer pp. 7-9 and relevant module sections. Target: Social identity, group processes and cultural context."
+          "locator": "Course contents and Units 1-5, including social psychology, social cognition, social perception, attitudes, persuasion, stereotypes, prejudice, groups, social influence, behaviour modification and research; PDF viewer pp. 7-9 and relevant module sections. Target: Study how group membership and setting relate to behaviour."
         },
         {
           "resource_id": "d078-psych-openstax-social-psychology",
-          "locator": "Chapter 12, sections 12.1-12.7: social psychology, self-presentation, attitudes and persuasion, conformity and obedience, aggression, prosocial behaviour, attraction and relationships; use the free book contents to move across sections. Target: Social identity, group processes and cultural context."
+          "locator": "Chapter 12, sections 12.1-12.7: social psychology, self-presentation, attitudes and persuasion, conformity and obedience, aggression, prosocial behaviour, attraction and relationships; use the free book contents to move across sections. Target: Study how group membership and setting relate to behaviour."
         },
         {
           "resource_id": "d078-psych-noba-introduction",
-          "locator": "Module sections on the scientific study of social influence, social context, attitudes, group processes and relations with sociology and political science. Target: Social identity, group processes and cultural context."
+          "locator": "Module sections on the scientific study of social influence, social context, attitudes, group processes and relations with sociology and political science. Target: Study how group membership and setting relate to behaviour."
         },
         {
           "resource_id": "d078-psych-unn-psychology-course-modules",
-          "locator": "Psychology course descriptions include research variables, sampling and experimental designs, PSY 241 Introduction to Social Psychology, and PSY 242 Psychology of Ethnicity and Ethnic Groups with Nigeria-specific group-relations applications. Target: Social identity, group processes and cultural context."
+          "locator": "Psychology course descriptions include research variables, sampling and experimental designs, PSY 241 Introduction to Social Psychology, and PSY 242 Psychology of Ethnicity and Ethnic Groups with Nigeria-specific group-relations applications. Target: Study how group membership and setting relate to behaviour."
         },
         {
           "resource_id": "d078-method-ndhs-2024-summary",
-          "locator": "Chapter 1, section 1.2 Sample Design (printed p. 1); Appendix B, Estimates of Sampling Errors (printed p. 645 onward). Target: Social identity, group processes and cultural context."
+          "locator": "Chapter 1, section 1.2 Sample Design (printed p. 1); Appendix B, Estimates of Sampling Errors (printed p. 645 onward). Target: Study how group membership and setting relate to behaviour."
         },
         {
           "resource_id": "d078-method-nbs-time-use-catalog",
-          "locator": "NGA-NBS-NTUS-2024-v1.0 study record; associated methodology, study documentation, report and variables list. Target: Social identity, group processes and cultural context."
+          "locator": "NGA-NBS-NTUS-2024-v1.0 study record; associated methodology, study documentation, report and variables list. Target: Study how group membership and setting relate to behaviour."
         }
       ]
     },
     {
       "target_id": "area_enrichment_item:d078-a04-method-behavioural-research-design",
-      "target_name": "Behavioural research design and measurement",
+      "target_name": "Plan how to study and measure behaviour",
       "area_id": "D078:psychology-social-behaviour",
       "quality_review_status": "closed",
-      "quality_reviewed_on": "2026-12-08",
+      "quality_reviewed_on": "2026-12-29",
       "nigeria_context_required": true,
       "resource_links": [
         {
           "resource_id": "d078-domain-noun-css331-social-research",
-          "locator": "Course guide pp.1-8; Unit 1, section 3.1, Meaning of Social Research Method (printed p.3); use the contents for design, sampling, ethics, analysis and reporting units. Target: Behavioural research design and measurement."
+          "locator": "Course guide pp.1-8; Unit 1, section 3.1, Meaning of Social Research Method (printed p.3); use the contents for design, sampling, ethics, analysis and reporting units. Target: Plan how to study and measure behaviour."
         },
         {
           "resource_id": "d078-method3-measure-openstax",
-          "locator": "Chapter 2.1, Approaches to Sociological Research; Ask a Question section on operational definitions, validity and reliability. Target: Behavioural research design and measurement."
+          "locator": "Chapter 2.1, Approaches to Sociological Research; Ask a Question section on operational definitions, validity and reliability. Target: Plan how to study and measure behaviour."
         },
         {
           "resource_id": "d078-psych-opensesame-beginner-tutorial",
-          "locator": "Step-by-step beginner tutorial builds a gaze-cuing experiment with practice and experimental phases, participant instructions, response collection and data output; use only with an ethically approved, low-risk class exercise. Target: Behavioural research design and measurement."
+          "locator": "Step-by-step beginner tutorial builds a gaze-cuing experiment with practice and experimental phases, participant instructions, response collection and data output; use only with an ethically approved, low-risk class exercise. Target: Plan how to study and measure behaviour."
         },
         {
           "resource_id": "d078-psych-psychopy-how-to-guides",
-          "locator": "Official tutorials include Stroop, lexical-decision, digit-span and n-back tasks; documentation explains Builder/Coder routes and experiment creation. These are task-building examples, not validated diagnostic tests. Target: Behavioural research design and measurement."
+          "locator": "Official tutorials include Stroop, lexical-decision, digit-span and n-back tasks; documentation explains Builder/Coder routes and experiment creation. These are task-building examples, not validated diagnostic tests. Target: Plan how to study and measure behaviour."
         },
         {
           "resource_id": "d078-method2-open-qualitative-textbook",
-          "locator": "Contents, chapters 12 (Focus Groups), 13 (Participant Observation), 14 (Deep Ethnography), 16 (Archival and Historical Research), and 17 (Content Analysis). Target: Behavioural research design and measurement."
+          "locator": "Contents, chapters 12 (Focus Groups), 13 (Participant Observation), 14 (Deep Ethnography), 16 (Archival and Historical Research), and 17 (Content Analysis). Target: Plan how to study and measure behaviour."
         },
         {
           "resource_id": "d078-b27-nbs-ghs-panel",
-          "locator": "Catalogue record: study description, sampling, wave and documentation links; Get Microdata section for access route. Target: Behavioural research design and measurement."
+          "locator": "Catalogue record: study description, sampling, wave and documentation links; Get Microdata section for access route. Target: Plan how to study and measure behaviour."
+        },
+        {
+          "resource_id": "d078-psych-experimentology-open-textbook",
+          "locator": "Advanced-undergraduate and graduate-level experimental workflow: theory, replication, ethics, estimation, inference, models, measurement, design, sampling, preregistration, data collection, project management, reporting and meta-analysis. It is an experimental-methods path, not a complete guide to observational, survey or qualitative designs; introductory statistics and some R familiarity make technical chapters easier. Target: Plan how to study and measure behaviour."
         }
       ]
     },
     {
       "target_id": "area_enrichment_item:d078-a04-method-comparative-mixed-analysis",
-      "target_name": "Comparative and mixed-method analysis of group patterns",
+      "target_name": "Compare group patterns and combine information when useful",
       "area_id": "D078:psychology-social-behaviour",
       "quality_review_status": "closed",
       "quality_reviewed_on": "2026-12-08",
@@ -661,27 +697,27 @@
       "resource_links": [
         {
           "resource_id": "d078-domain-noun-css331-social-research",
-          "locator": "Course guide pp.1-8; Unit 1, section 3.1, Meaning of Social Research Method (printed p.3); use the contents for design, sampling, ethics, analysis and reporting units. Target: Comparative and mixed-method analysis of group patterns."
+          "locator": "Course guide pp.1-8; Unit 1, section 3.1, Meaning of Social Research Method (printed p.3); use the contents for design, sampling, ethics, analysis and reporting units. Target: Compare group patterns and combine information when useful."
         },
         {
           "resource_id": "d078-b21-mixed-methods-uva-mixing",
-          "locator": "Module 6, lesson 6.2; four positions on mixing methods. Target: Comparative and mixed-method analysis of group patterns."
+          "locator": "Module 6, lesson 6.2; four positions on mixing methods. Target: Compare group patterns and combine information when useful."
         },
         {
           "resource_id": "d078-b21-mixed-methods-uva-design",
-          "locator": "Module 6, lesson 6.3; mixed-method typologies by function, sequence, priority and place in the research cycle. Target: Comparative and mixed-method analysis of group patterns."
+          "locator": "Module 6, lesson 6.3; mixed-method typologies by function, sequence, priority and place in the research cycle. Target: Compare group patterns and combine information when useful."
         },
         {
           "resource_id": "d078-method-ukds-survey-data",
-          "locator": "Module: Introduction to survey data; linked from Survey data learning hub under survey weights and complex samples. Target: Comparative and mixed-method analysis of group patterns."
+          "locator": "Module: Introduction to survey data; linked from Survey data learning hub under survey weights and complex samples. Target: Compare group patterns and combine information when useful."
         },
         {
           "resource_id": "d078-method-nbs-time-use-catalog",
-          "locator": "NGA-NBS-NTUS-2024-v1.0 study record; associated methodology, study documentation, report and variables list. Target: Comparative and mixed-method analysis of group patterns."
+          "locator": "NGA-NBS-NTUS-2024-v1.0 study record; associated methodology, study documentation, report and variables list. Target: Compare group patterns and combine information when useful."
         },
         {
           "resource_id": "d078-method2-nbs-ghs-panel",
-          "locator": "Study identification and Data Access sections; Wave 5 panel description, topics and data-use agreement requirements. Target: Comparative and mixed-method analysis of group patterns."
+          "locator": "Study identification and Data Access sections; Wave 5 panel description, topics and data-use agreement requirements. Target: Compare group patterns and combine information when useful."
         }
       ]
     },
@@ -724,9 +760,13 @@
       "target_name": "Digital-trace and online-interaction research",
       "area_id": "D078:psychology-social-behaviour",
       "quality_review_status": "closed",
-      "quality_reviewed_on": "2026-12-08",
+      "quality_reviewed_on": "2026-12-29",
       "nigeria_context_required": true,
       "resource_links": [
+        {
+          "resource_id": "d078-psych-digital-trace-introduction-video",
+          "locator": "One-hour conceptual introduction by social demographer Ridhi Kashyap: what digital trace data are and how social scientists can use them to ask research questions. Start here before the existing course on data quality, collection and ethics; it is not a scraping tutorial or a substitute for provenance and privacy review. Target: Digital-trace and online-interaction research."
+        },
         {
           "resource_id": "d078-method4-digital-course",
           "locator": "Course overview and manual; lectures, labs and solutions on digital trace data quality, ethics and analysis. Target: Digital-trace and online-interaction research."
@@ -860,7 +900,7 @@
       "target_name": "Qualitative interview, observation and document inquiry",
       "area_id": "D078:psychology-social-behaviour",
       "quality_review_status": "closed",
-      "quality_reviewed_on": "2026-12-08",
+      "quality_reviewed_on": "2026-12-29",
       "nigeria_context_required": true,
       "resource_links": [
         {
@@ -886,6 +926,10 @@
         {
           "resource_id": "d078-b21-qual-research-ethics-noun",
           "locator": "Approved 7 October 2024; section 8.1, human-subjects research in humanities, including interviews, focus groups, surveys and observations. Target: Qualitative interview, observation and document inquiry."
+        },
+        {
+          "resource_id": "d078-psych-nvivo-advanced-open-access-book",
+          "locator": "Advanced extension after the introductory NVivo tutorials: project/data management, coding, case classifications, queries, matrices, visualisation and reporting. Chapter 15 treats focus-group transcripts as two linked analytic levels (group and participant) and demonstrates query choices; it supports analysis, not participant recruitment or moderation. Target: Qualitative interview, observation and document inquiry."
         }
       ]
     },
@@ -996,9 +1040,13 @@
       "target_name": "NVivo or Taguette for qualitative coding",
       "area_id": "D078:psychology-social-behaviour",
       "quality_review_status": "closed",
-      "quality_reviewed_on": "2026-12-08",
+      "quality_reviewed_on": "2026-12-29",
       "nigeria_context_required": true,
       "resource_links": [
+        {
+          "resource_id": "d078-b11-taguette-app",
+          "locator": "Official welcome page identifies Taguette as a web-based qualitative document-tagging tool, describes uploading documents, creating tag hierarchies and annotating passages, and links free registration. Target: NVivo or Taguette for qualitative coding."
+        },
         {
           "resource_id": "d078-b11-nvivo-learning-hub",
           "locator": "Learning Hub sections: Introduction to NVivo Desktop; Core skills (Windows and Mac); Focused learning. The linked introduction page prompts users to log in or sign up for free. Target: NVivo or Taguette for qualitative coding."
@@ -1022,6 +1070,18 @@
         {
           "resource_id": "d078-b21-qual-research-ethics-noun",
           "locator": "Approved 7 October 2024; section 8.1, human-subjects research in humanities, including interviews, focus groups, surveys and observations. Target: NVivo or Taguette for qualitative coding."
+        },
+        {
+          "resource_id": "d078-b53-nvivo-matrix-query",
+          "locator": "Matrix coding query article describes cross-code/case queries, attribute conditions, Boolean/proximity operators, charting and saved result matrices. Target: NVivo or Taguette for qualitative coding."
+        },
+        {
+          "resource_id": "d078-b53-taguette-advanced-coding-workflow",
+          "locator": "Lesson 5, Parts 8-9, worked Taguette export, codebook iteration, reliability checks and audit trail. Target: NVivo or Taguette for qualitative coding."
+        },
+        {
+          "resource_id": "d078-psych-nvivo-advanced-open-access-book",
+          "locator": "Advanced extension after the introductory NVivo tutorials: project/data management, coding, case classifications, queries, matrices, visualisation and reporting. Chapter 15 treats focus-group transcripts as two linked analytic levels (group and participant) and demonstrates query choices; it supports analysis, not participant recruitment or moderation. Target: NVivo or Taguette for qualitative coding."
         }
       ]
     },
@@ -1030,7 +1090,7 @@
       "target_name": "R, Python, SPSS or Stata as analysis alternatives",
       "area_id": "D078:psychology-social-behaviour",
       "quality_review_status": "closed",
-      "quality_reviewed_on": "2026-12-08",
+      "quality_reviewed_on": "2026-12-29",
       "nigeria_context_required": true,
       "resource_links": [
         {
@@ -1056,6 +1116,22 @@
         {
           "resource_id": "d078-b27-nbs-ghs-panel",
           "locator": "Catalogue record: study description, sampling, wave and documentation links; Get Microdata section for access route. Target: R, Python, SPSS or Stata as analysis alternatives."
+        },
+        {
+          "resource_id": "d078-b39-statsmodels-user-guide",
+          "locator": "Regression and Linear Models and Time Series Analysis sections; links to discrete response, AR/ARIMA, state-space, and vector autoregression documentation. Target: R, Python, SPSS or Stata as analysis alternatives."
+        },
+        {
+          "resource_id": "d078-b31-probit-stata-manual",
+          "locator": "14-page probit command reference with quick-start examples, robust and cluster-robust standard errors, and complex-survey estimation. Target: R, Python, SPSS or Stata as analysis alternatives."
+        },
+        {
+          "resource_id": "d078-b48-spss-probit-manual",
+          "locator": "Chapter 1 Probit Regression, direct PDF page anchor: data considerations, assumptions, menu workflow, Probit/Logit choices and procedure options. Target: R, Python, SPSS or Stata as analysis alternatives."
+        },
+        {
+          "resource_id": "d078-method3-psychometrics-open-book",
+          "locator": "Book overview, chapter list and R tutorial guidance on score meaning, validity, reliability and psychometric analyses. Target: R, Python, SPSS or Stata as analysis alternatives."
         }
       ]
     },
@@ -1094,9 +1170,13 @@
       "target_name": "Evaluate and adapt a behaviourally informed intervention in context",
       "area_id": "D078:psychology-social-behaviour",
       "quality_review_status": "closed",
-      "quality_reviewed_on": "2026-12-08",
+      "quality_reviewed_on": "2026-12-29",
       "nigeria_context_required": true,
       "resource_links": [
+        {
+          "resource_id": "d078-psych-east-behavioural-insights-guide",
+          "locator": "Beginner entry to Easy, Attractive, Social and Timely principles; the later application section advises defining an observable outcome, understanding people and context, building an intervention, and testing, learning and adapting. It explicitly is not comprehensive: treat the framework as an idea-generating aid, not evidence that a proposed intervention works. Target: Evaluate and adapt a behaviourally informed intervention in context."
+        },
         {
           "resource_id": "d078-psych-nigeria-health-swap-sbcc-manual",
           "locator": "Chapter 6, section 6.4.3, Social Behavioural Change Communications Strategy (PDF viewer around p. 183): audience segmentation, demand creation, health-service uptake and coordination across national and state implementation. Use as a dated programme-design example, not an evaluation result. Target: Evaluate and adapt a behaviourally informed intervention in context."
@@ -1128,9 +1208,13 @@
       "target_name": "Behavioural insights diagnosis and intervention cycle",
       "area_id": "D078:psychology-social-behaviour",
       "quality_review_status": "closed",
-      "quality_reviewed_on": "2026-12-08",
+      "quality_reviewed_on": "2026-12-29",
       "nigeria_context_required": true,
       "resource_links": [
+        {
+          "resource_id": "d078-psych-east-behavioural-insights-guide",
+          "locator": "Beginner entry to Easy, Attractive, Social and Timely principles; the later application section advises defining an observable outcome, understanding people and context, building an intervention, and testing, learning and adapting. It explicitly is not comprehensive: treat the framework as an idea-generating aid, not evidence that a proposed intervention works. Target: Behavioural insights diagnosis and intervention cycle."
+        },
         {
           "resource_id": "d078-psych-nigeria-health-swap-sbcc-manual",
           "locator": "Chapter 6, section 6.4.3, Social Behavioural Change Communications Strategy (PDF viewer around p. 183): audience segmentation, demand creation, health-service uptake and coordination across national and state implementation. Use as a dated programme-design example, not an evaluation result. Target: Behavioural insights diagnosis and intervention cycle."
@@ -1162,7 +1246,7 @@
       "target_name": "Conflict and development context analysis",
       "area_id": "D078:psychology-social-behaviour",
       "quality_review_status": "closed",
-      "quality_reviewed_on": "2026-12-08",
+      "quality_reviewed_on": "2026-12-29",
       "nigeria_context_required": true,
       "resource_links": [
         {
@@ -1184,6 +1268,10 @@
         {
           "resource_id": "d078-method-nbs-time-use-catalog",
           "locator": "NGA-NBS-NTUS-2024-v1.0 study record; associated methodology, study documentation, report and variables list. Target: Conflict and development context analysis."
+        },
+        {
+          "resource_id": "d078-psych-drc-conflict-analysis-guidelines",
+          "locator": "Intermediate bridge from the introductory Do No Harm video to advanced conflict-analysis evidence: use its actor mapping and context-specific Dividers/Connectors categories, then move into causes, conflict dynamics, scenarios and recommendations. The guide recommends triangulation and validation; apply the framework to a specific Nigerian context only with current, locally verified sources. Target: Conflict and development context analysis."
         }
       ]
     },
@@ -1222,7 +1310,7 @@
       "target_name": "NVivo",
       "area_id": "D078:psychology-social-behaviour",
       "quality_review_status": "closed",
-      "quality_reviewed_on": "2026-12-08",
+      "quality_reviewed_on": "2026-12-29",
       "nigeria_context_required": true,
       "resource_links": [
         {
@@ -1242,6 +1330,14 @@
           "locator": "Steps 1–6: create a project, import interview text, create tags, highlight passages, retrieve coded passages, and review coding decisions; includes linked practice transcripts. Target: NVivo."
         },
         {
+          "resource_id": "d078-b53-nvivo-matrix-query",
+          "locator": "Matrix coding query article describes cross-code/case queries, attribute conditions, Boolean/proximity operators, charting and saved result matrices. Target: NVivo."
+        },
+        {
+          "resource_id": "d078-psych-nvivo-advanced-open-access-book",
+          "locator": "Advanced extension after the introductory NVivo tutorials: project/data management, coding, case classifications, queries, matrices, visualisation and reporting. Chapter 15 treats focus-group transcripts as two linked analytic levels (group and participant) and demonstrates query choices; it supports analysis, not participant recruitment or moderation. Target: NVivo."
+        },
+        {
           "resource_id": "d078-b25-ipa-nigeria-case",
           "locator": "Methods and study design: IPA with a feminist perspective; Nigerian health-system setting, purposive recruitment, semi-structured interviews, case-focused analysis and interpretation. Target: NVivo."
         }
@@ -1252,28 +1348,28 @@
       "target_name": "OpenSesame",
       "area_id": "D078:psychology-social-behaviour",
       "quality_review_status": "closed",
-      "quality_reviewed_on": "2026-12-08",
-      "nigeria_context_required": true,
+      "quality_reviewed_on": "2026-12-29",
+      "nigeria_context_required": false,
       "resource_links": [
+        {
+          "resource_id": "d078-b51-opensesame-download",
+          "locator": "Stable 4.1 release, Windows/macOS/Linux and advanced installation options. Target: OpenSesame."
+        },
         {
           "resource_id": "d078-psych-opensesame-beginner-tutorial",
           "locator": "Step-by-step beginner tutorial builds a gaze-cuing experiment with practice and experimental phases, participant instructions, response collection and data output; use only with an ethically approved, low-risk class exercise. Target: OpenSesame."
         },
         {
-          "resource_id": "d078-psych-psychopy-how-to-guides",
-          "locator": "Official tutorials include Stroop, lexical-decision, digit-span and n-back tasks; documentation explains Builder/Coder routes and experiment creation. These are task-building examples, not validated diagnostic tests. Target: OpenSesame."
+          "resource_id": "d078-b51-opensesame-beginner-experiment-video",
+          "locator": "Official tutorial captions the embed ‘Experimental logic and design’ and situates it in a beginner gaze-cuing experiment. Target: OpenSesame."
         },
         {
-          "resource_id": "d078-b27-ncrm-abm-video",
-          "locator": "NCRM record: introductory video for the social-research agent-based modelling course; covers building, validating and analysing models. Target: OpenSesame."
+          "resource_id": "d078-b51-opensesame-intermediate-python-tutorial",
+          "locator": "Hands-on visual-search task using Python scripting, variables, and experiment structure. Target: OpenSesame."
         },
         {
-          "resource_id": "d078-domain-noun-css331-social-research",
-          "locator": "Course guide pp.1-8; Unit 1, section 3.1, Meaning of Social Research Method (printed p.3); use the contents for design, sampling, ethics, analysis and reporting units. Target: OpenSesame."
-        },
-        {
-          "resource_id": "d078-method-nbs-time-use-catalog",
-          "locator": "NGA-NBS-NTUS-2024-v1.0 study record; associated methodology, study documentation, report and variables list. Target: OpenSesame."
+          "resource_id": "d078-psych-opensesame-advanced-attentional-blink-tutorial",
+          "locator": "Advanced worked experiment adds Python scripting, randomized rapid-serial-visual-presentation stimulus construction, counterbalancing and timing checks. Start after the gaze-cuing beginner tutorial and Python intermediate tutorial; treat this as an experiment-building example, not a validated assessment or a ready-to-run human-subject protocol. Target: OpenSesame."
         }
       ]
     },
@@ -1282,28 +1378,40 @@
       "target_name": "PsychoPy",
       "area_id": "D078:psychology-social-behaviour",
       "quality_review_status": "closed",
-      "quality_reviewed_on": "2026-12-08",
-      "nigeria_context_required": true,
+      "quality_reviewed_on": "2026-12-29",
+      "nigeria_context_required": false,
       "resource_links": [
+        {
+          "resource_id": "d078-b51-psychopy-download",
+          "locator": "OS-specific installation options and current stable Standalone release; page distinguishes Stable Standalone from beta PsychoPy Studio. Target: PsychoPy."
+        },
+        {
+          "resource_id": "d078-b51-psychopy-getting-started",
+          "locator": "Builder/Coder overview, first Builder task, Builder-to-Coder workflow, and next-step manual/API guidance. This documentation page is labeled v2026.1.0; compare interface-specific steps with the separately linked current installation page. Target: PsychoPy."
+        },
+        {
+          "resource_id": "d078-b51-psychopy-stroop-video",
+          "locator": "Approximately 15-minute build-from-scratch Stroop experiment; the official PsychoPy teaching page also points learners to its YouTube tutorials. Target: PsychoPy."
+        },
+        {
+          "resource_id": "d078-b51-psychopy-python-course",
+          "locator": "Two-week materials: Python fundamentals, data handling/visualisation, then PsychoPy Builder and Coder tutorials, exercises, and a from-scratch experiment. Target: PsychoPy."
+        },
+        {
+          "resource_id": "d078-b51-psychopy-builder-guide",
+          "locator": "Current Builder workflow, experiment construction, online browser/PsychoJS route, and linked tutorials/recipes. Target: PsychoPy."
+        },
+        {
+          "resource_id": "d078-b51-psychopy-learning-pathways",
+          "locator": "v2026.1.0 teaching index linking Builder videos, beginner/professional/specialist materials, open course resources, Coder courses, and experiment recipes. Cross-check version-specific instructions with the linked current installation page. Target: PsychoPy."
+        },
         {
           "resource_id": "d078-psych-psychopy-how-to-guides",
           "locator": "Official tutorials include Stroop, lexical-decision, digit-span and n-back tasks; documentation explains Builder/Coder routes and experiment creation. These are task-building examples, not validated diagnostic tests. Target: PsychoPy."
         },
         {
-          "resource_id": "d078-psych-opensesame-beginner-tutorial",
-          "locator": "Step-by-step beginner tutorial builds a gaze-cuing experiment with practice and experimental phases, participant instructions, response collection and data output; use only with an ethically approved, low-risk class exercise. Target: PsychoPy."
-        },
-        {
-          "resource_id": "d078-psych-noun-pad251-courseware",
-          "locator": "Course contents and Units 1-5, including social psychology, social cognition, social perception, attitudes, persuasion, stereotypes, prejudice, groups, social influence, behaviour modification and research; PDF viewer pp. 7-9 and relevant module sections. Target: PsychoPy."
-        },
-        {
-          "resource_id": "d078-b27-nbs-ghs-panel",
-          "locator": "Catalogue record: study description, sampling, wave and documentation links; Get Microdata section for access route. Target: PsychoPy."
-        },
-        {
-          "resource_id": "d078-b14-measurement-questionnaire-course",
-          "locator": "Course details and modules: specification, operationalisation, design and testing; testing includes expert appraisal, cognitive interviews, behaviour coding and focus groups. Target: PsychoPy."
+          "resource_id": "d078-psych-psychopy-advanced-online-workflows",
+          "locator": "Advanced extension covering automatic counterbalancing, participant information across sessions, multi-session and multiplayer designs, webcam-based eye/face tools and custom code components. Use after Builder/Coder foundations; webcam use requires informed consent, and online hosting or external services may have separate availability and costs. Target: PsychoPy."
         }
       ]
     },
@@ -1312,28 +1420,32 @@
       "target_name": "PsyToolkit",
       "area_id": "D078:psychology-social-behaviour",
       "quality_review_status": "closed",
-      "quality_reviewed_on": "2026-12-08",
-      "nigeria_context_required": true,
+      "quality_reviewed_on": "2026-12-29",
+      "nigeria_context_required": false,
       "resource_links": [
         {
-          "resource_id": "d078-psych-psytoolkit-experiment-library",
-          "locator": "Landing page links a library of browser-run cognitive experiments, questionnaire/experiment authoring guides, R introductions and video-supported project tutorials; library examples can be run for learning without treating the results as clinical assessments. Target: PsyToolkit."
+          "resource_id": "d078-b51-psytoolkit-web-platform",
+          "locator": "Current platform login/registration page for creating, managing, and running PsyToolkit studies. Target: PsyToolkit."
         },
         {
-          "resource_id": "d078-psych-opensesame-beginner-tutorial",
-          "locator": "Step-by-step beginner tutorial builds a gaze-cuing experiment with practice and experimental phases, participant instructions, response collection and data output; use only with an ethically approved, low-risk class exercise. Target: PsyToolkit."
+          "resource_id": "d078-b51-psytoolkit-experiment-library",
+          "locator": "More than 50 browser-runnable experiments with explanations, references, and reusable/downloadable code; page states demos need no login or other software. Target: PsyToolkit."
         },
         {
-          "resource_id": "d078-psych-psychopy-how-to-guides",
-          "locator": "Official tutorials include Stroop, lexical-decision, digit-span and n-back tasks; documentation explains Builder/Coder routes and experiment creation. These are task-building examples, not validated diagnostic tests. Target: PsyToolkit."
+          "resource_id": "d078-b51-psytoolkit-online-survey-video",
+          "locator": "The official About page labels this as a short video about online PsyToolkit surveys. Target: PsyToolkit."
         },
         {
-          "resource_id": "d078-b27-nbs-ghs-panel",
-          "locator": "Catalogue record: study description, sampling, wave and documentation links; Get Microdata section for access route. Target: PsyToolkit."
+          "resource_id": "d078-b51-psytoolkit-copy-experiment-video",
+          "locator": "Official video explains copying an experiment from the library into the learner's own account and changing it. Target: PsyToolkit."
         },
         {
-          "resource_id": "d078-psych-noun-pad251-courseware",
-          "locator": "Course contents and Units 1-5, including social psychology, social cognition, social perception, attitudes, persuasion, stereotypes, prejudice, groups, social influence, behaviour modification and research; PDF viewer pp. 7-9 and relevant module sections. Target: PsyToolkit."
+          "resource_id": "d078-psych-psytoolkit-experiment-scripting-reference",
+          "locator": "Use as an advanced feature map after the beginner platform and experiment-library walkthroughs: the official page documents conditional control, for/while loops, trial and condition ordering, randomization, stimulus/response handling, timing and data output. It is a capability overview, so pair it with the linked task-switching source-code example rather than treating this page alone as a programming course. Target: PsyToolkit."
+        },
+        {
+          "resource_id": "d078-psych-psytoolkit-task-switching-source-code",
+          "locator": "Inspect or run the task-switching demonstration, open/download its source code and examine how block type, task-switch/repeat status, correctness and response time are represented in the output. Use as an advanced code-reading and data-schema exercise after the experiment-library introduction; do not treat the demo as a validated diagnostic or a participant-ready study. Target: PsyToolkit."
         }
       ]
     },
@@ -1342,7 +1454,7 @@
       "target_name": "Python",
       "area_id": "D078:psychology-social-behaviour",
       "quality_review_status": "closed",
-      "quality_reviewed_on": "2026-12-08",
+      "quality_reviewed_on": "2026-12-20",
       "nigeria_context_required": true,
       "resource_links": [
         {
@@ -1364,6 +1476,10 @@
         {
           "resource_id": "d078-b27-nbs-ghs-panel",
           "locator": "Catalogue record: study description, sampling, wave and documentation links; Get Microdata section for access route. Target: Python."
+        },
+        {
+          "resource_id": "d078-b36-python-official-tutorial",
+          "locator": "Official Python Tutorial, sections 1-10, for a programmer new to Python; it assumes basic programming experience. Place after the linked Data Carpentry Python-for-social-science course, then use the Nigerian survey panel and social-text exercises to practise. Target: Python."
         }
       ]
     },
@@ -1372,7 +1488,7 @@
       "target_name": "R",
       "area_id": "D078:psychology-social-behaviour",
       "quality_review_status": "closed",
-      "quality_reviewed_on": "2026-12-08",
+      "quality_reviewed_on": "2026-12-19",
       "nigeria_context_required": true,
       "resource_links": [
         {
@@ -1385,7 +1501,7 @@
         },
         {
           "resource_id": "d078-b24-psych-reference-manual",
-          "locator": "Function documentation and examples for alpha(), omega(), scoreItems(), factor analysis and scale/reliability procedures. Target: R."
+          "locator": "Current package manual PDF; function entries include alpha(), omega(), scoreItems(), CFA and fa(). Target: R."
         },
         {
           "resource_id": "d078-method3-psychometrics-open-book",
@@ -1398,6 +1514,10 @@
         {
           "resource_id": "d078-b24-nigeria-language-validation",
           "locator": "Methods and results: simultaneous Hausa/Pidgin validation, item discrimination and language differences, and Cronbach alpha results for DSRS, CPSS and DBDRS measures. Target: R."
+        },
+        {
+          "resource_id": "d078-b35-r-introduction-manual",
+          "locator": "Official R manual: sections 1.5-1.6 for first use, Chapter 2 for objects, section 6.3 for data frames, section 7.1 for reading files, and Chapter 11 for model syntax. Chapter 11 presumes prior statistical methodology. Use these foundations before the psych-specific scoring vignette, reference manual and Nigerian validation application. Target: R."
         }
       ]
     },
@@ -1406,7 +1526,7 @@
       "target_name": "SPSS",
       "area_id": "D078:psychology-social-behaviour",
       "quality_review_status": "closed",
-      "quality_reviewed_on": "2026-12-08",
+      "quality_reviewed_on": "2026-12-19",
       "nigeria_context_required": true,
       "resource_links": [
         {
@@ -1428,6 +1548,14 @@
         {
           "resource_id": "d078-method3-psychometrics-open-guidelines",
           "locator": "Five-phase framework and 18-step process: preliminary review, item development, scale construction, evaluation and finalization; includes population and sample considerations. Target: SPSS."
+        },
+        {
+          "resource_id": "d078-b30-spss-chi-square-manual",
+          "locator": "Chi Square Test procedure: categorical-variable association, Pearson and likelihood-ratio chi-square, Fisher's exact test and Yates correction; data considerations, expected-frequency guidance, and menu workflow. Target: SPSS."
+        },
+        {
+          "resource_id": "d078-b30-spss-ttest-reference",
+          "locator": "T-TEST command reference: one-sample tests against a specified value, independent-samples tests for separate groups, paired-samples tests for matched variables, syntax forms and command examples. Target: SPSS."
         }
       ]
     },
@@ -1436,7 +1564,7 @@
       "target_name": "Stata",
       "area_id": "D078:psychology-social-behaviour",
       "quality_review_status": "closed",
-      "quality_reviewed_on": "2026-12-08",
+      "quality_reviewed_on": "2026-12-24",
       "nigeria_context_required": true,
       "resource_links": [
         {
@@ -1458,6 +1586,22 @@
         {
           "resource_id": "d078-method3-psychometrics-open-guidelines",
           "locator": "Five-phase framework and 18-step process: preliminary review, item development, scale construction, evaluation and finalization; includes population and sample considerations. Target: Stata."
+        },
+        {
+          "resource_id": "d078-b45-stata-basics-tutorial",
+          "locator": "Use the official worked beginner tasks for interface and command foundations before the existing start/import videos, then practise with the Nigeria GHS panel dataset. Target: Stata."
+        },
+        {
+          "resource_id": "d078-b45-stata-panel-webinar-video",
+          "locator": "StataCorp recording demonstrates linear and nonlinear panel models and dynamic panel estimation; pair with the already attached Nigeria General Household Survey Panel Wave 5. Running examples requires licensed Stata. Target: Stata."
+        },
+        {
+          "resource_id": "d078-b45-stata-arima-video",
+          "locator": "Official StataCorp ARMA/ARIMA walkthrough from 2013; use for the core workflow and verify current options in the Stata 19 manual. Target: Stata."
+        },
+        {
+          "resource_id": "d078-b45-stata-time-series-manual",
+          "locator": "Stata 19 reference sections on ARFIMA, ARIMA/ARMAX, lag selection, forecasts and diagnostics; advanced lookup rather than a first lesson. Running examples requires licensed Stata. Target: Stata."
         }
       ]
     },
@@ -1466,9 +1610,13 @@
       "target_name": "Taguette",
       "area_id": "D078:psychology-social-behaviour",
       "quality_review_status": "closed",
-      "quality_reviewed_on": "2026-12-08",
+      "quality_reviewed_on": "2026-12-29",
       "nigeria_context_required": true,
       "resource_links": [
+        {
+          "resource_id": "d078-b11-taguette-app",
+          "locator": "Official welcome page identifies Taguette as a web-based qualitative document-tagging tool, describes uploading documents, creating tag hierarchies and annotating passages, and links free registration. Target: Taguette."
+        },
         {
           "resource_id": "d078-method-taguette-guide",
           "locator": "Getting Started sections: open Taguette, start a project, add documents, create tags, highlight text and export. Target: Taguette."
@@ -1488,6 +1636,10 @@
         {
           "resource_id": "d078-b25-ipa-nigeria-case",
           "locator": "Methods and study design: IPA with a feminist perspective; Nigerian health-system setting, purposive recruitment, semi-structured interviews, case-focused analysis and interpretation. Target: Taguette."
+        },
+        {
+          "resource_id": "d078-b53-taguette-advanced-coding-workflow",
+          "locator": "Lesson 5, Parts 8-9, worked Taguette export, codebook iteration, reliability checks and audit trail. Target: Taguette."
         }
       ]
     }
@@ -1936,6 +2088,136 @@
       }
     },
     {
+      "id": "d078-psych-drc-conflict-analysis-guidelines",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Conflict Analysis Guidelines: context, actors, dynamics and conflict sensitivity",
+      "provider": "Danish Refugee Council",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 55,
+      "url": "https://pro.drc.ngo/media/ls2omgvy/conflict-analysis-guidelines-public-version.pdf#page=14",
+      "sourceUrl": "https://pro.drc.ngo/media/ls2omgvy/conflict-analysis-guidelines-public-version.pdf#page=14",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "drc-conflict-analysis-guidelines-public-version",
+        "source_type": "humanitarian conflict-analysis practice guide",
+        "locator": "Intermediate bridge from the introductory Do No Harm video to advanced conflict-analysis evidence: use its actor mapping and context-specific Dividers/Connectors categories, then move into causes, conflict dynamics, scenarios and recommendations. The guide recommends triangulation and validation; apply the framework to a specific Nigerian context only with current, locally verified sources.",
+        "access_terms": "Free public PDF access. Copyright and reuse terms apply; link to the publisher instead of rehosting. It is practice guidance, not Nigerian law, security advice or a substitute for local consultation.",
+        "accessed_on": "2026-12-29",
+        "verification_status": "official_DRC_public_guidelines_opened_actor_analysis_dividers_connectors_triangulation_and_recommendations_checked"
+      }
+    },
+    {
+      "id": "d078-psych-opensesame-advanced-attentional-blink-tutorial",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Build an Attentional-Blink Experiment (OpenSesame advanced tutorial)",
+      "provider": "OpenSesame / Centre for Cognitive Science, University of Groningen",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "tutorial",
+      "learningLevel": "advanced",
+      "sequenceOrder": 85,
+      "url": "https://osdoc.cogsci.nl/4.1/tutorials/advanced/",
+      "sourceUrl": "https://osdoc.cogsci.nl/4.1/tutorials/advanced/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "opensesame-official-advanced-attentional-blink-tutorial",
+        "source_type": "official open-source experiment-builder tutorial",
+        "locator": "Advanced worked experiment adds Python scripting, randomized rapid-serial-visual-presentation stimulus construction, counterbalancing and timing checks. Start after the gaze-cuing beginner tutorial and Python intermediate tutorial; treat this as an experiment-building example, not a validated assessment or a ready-to-run human-subject protocol.",
+        "access_terms": "Free official documentation and open-source software. Any participant study still requires appropriate ethics review, consent and timing validation on the target hardware.",
+        "accessed_on": "2026-12-29",
+        "verification_status": "official_OpenSesame_advanced_tutorial_opened_scripting_counterbalancing_and_timing_sections_checked"
+      }
+    },
+    {
+      "id": "d078-psych-psychopy-advanced-online-workflows",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Advanced Features for Online Experiments (PsychoPy)",
+      "provider": "PsychoPy project",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "tutorial",
+      "learningLevel": "advanced",
+      "sequenceOrder": 85,
+      "url": "https://devdocs.psychopy.org/online/advanced-features-online.html",
+      "sourceUrl": "https://devdocs.psychopy.org/online/advanced-features-online.html",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "psychopy-official-advanced-online-experiment-workflows",
+        "source_type": "official experiment-builder and online-research documentation",
+        "locator": "Advanced extension covering automatic counterbalancing, participant information across sessions, multi-session and multiplayer designs, webcam-based eye/face tools and custom code components. Use after Builder/Coder foundations; webcam use requires informed consent, and online hosting or external services may have separate availability and costs.",
+        "access_terms": "Free public documentation. PsychoPy is open source; Pavlovia hosting and third-party services may have separate terms, limits or fees. This is an implementation guide, not ethics approval or a claim that online measures are valid for every population/device.",
+        "accessed_on": "2026-12-29",
+        "verification_status": "official_PsychoPy_advanced_online_docs_opened_counterbalancing_multisession_and_custom_code_scope_checked"
+      }
+    },
+    {
+      "id": "d078-psych-psytoolkit-experiment-scripting-reference",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "PsyToolkit experiment scripting: control flow, loops, randomization and data output",
+      "provider": "PsyToolkit",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "advanced",
+      "sequenceOrder": 80,
+      "url": "https://www.psytoolkit.org/features.html",
+      "sourceUrl": "https://www.psytoolkit.org/features.html",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "psytoolkit-official-experiment-scripting-feature-reference",
+        "source_type": "official experiment-software documentation",
+        "locator": "Use as an advanced feature map after the beginner platform and experiment-library walkthroughs: the official page documents conditional control, for/while loops, trial and condition ordering, randomization, stimulus/response handling, timing and data output. It is a capability overview, so pair it with the linked task-switching source-code example rather than treating this page alone as a programming course.",
+        "access_terms": "Free public documentation. PsyToolkit describes online and offline experiment workflows; account, data-storage and service terms should be checked before real participant collection.",
+        "accessed_on": "2026-12-29",
+        "verification_status": "official_PsyToolkit_features_page_opened_script_control_loops_randomization_and_data_output_checked"
+      }
+    },
+    {
+      "id": "d078-psych-psytoolkit-task-switching-source-code",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Task-Switching Experiment: runnable example, source code and data-output guide (PsyToolkit)",
+      "provider": "PsyToolkit",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "tutorial",
+      "learningLevel": "advanced",
+      "sequenceOrder": 85,
+      "url": "https://us.psytoolkit.org/experiment-library/taskswitching.html",
+      "sourceUrl": "https://us.psytoolkit.org/experiment-library/taskswitching.html",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "psytoolkit-official-task-switching-source-code-and-data-guide",
+        "source_type": "official cognitive-experiment example and source-code tutorial",
+        "locator": "Inspect or run the task-switching demonstration, open/download its source code and examine how block type, task-switch/repeat status, correctness and response time are represented in the output. Use as an advanced code-reading and data-schema exercise after the experiment-library introduction; do not treat the demo as a validated diagnostic or a participant-ready study.",
+        "access_terms": "Free public demonstration, source-code page and downloadable example. Reuse and research-service terms still apply; any participant study requires independent design, ethics and data-protection review.",
+        "accessed_on": "2026-12-29",
+        "verification_status": "official_PsyToolkit_task_switching_page_opened_demo_code_download_and_output_columns_checked"
+      }
+    },
+    {
       "id": "d078-psych-opensesame-beginner-tutorial",
       "domainId": "D078",
       "ownershipScope": "domain",
@@ -1947,7 +2229,7 @@
       "accessType": "free",
       "mediaType": "tutorial",
       "learningLevel": "beginner",
-      "sequenceOrder": 317,
+      "sequenceOrder": 322,
       "url": "https://osdoc.cogsci.nl/4.1/tutorials/beginner/",
       "sourceUrl": "https://osdoc.cogsci.nl/4.1/tutorials/beginner/",
       "sourceConfidence": "high",
@@ -1973,7 +2255,7 @@
       "accessType": "free",
       "mediaType": "tutorial",
       "learningLevel": "beginner",
-      "sequenceOrder": 318,
+      "sequenceOrder": 323,
       "url": "https://devdocs.psychopy.org/tutorials/index.html",
       "sourceUrl": "https://devdocs.psychopy.org/tutorials/index.html",
       "sourceConfidence": "high",
@@ -1999,7 +2281,7 @@
       "accessType": "mixed",
       "mediaType": "tutorial",
       "learningLevel": "beginner",
-      "sequenceOrder": 319,
+      "sequenceOrder": 324,
       "url": "https://www.limesurvey.org/manual/",
       "sourceUrl": "https://www.limesurvey.org/manual/",
       "sourceConfidence": "high",
@@ -2014,29 +2296,549 @@
       }
     },
     {
-      "id": "d078-psych-psytoolkit-experiment-library",
+      "id": "d078-psych-experimentology-open-textbook",
       "domainId": "D078",
       "ownershipScope": "domain",
       "reviewStatus": "approved_guidance_v1",
       "resourceType": "skill_learning",
-      "targetName": "PsyToolkit experiment library, questionnaires and tutorials",
-      "provider": "PsyToolkit",
+      "targetName": "Experimentology: An Open Science Approach to Experimental Psychology Methods",
+      "provider": "Stanford University / MIT Press",
       "region": "global",
-      "accessType": "mixed",
-      "mediaType": "tutorial",
-      "learningLevel": "beginner",
-      "sequenceOrder": 320,
-      "url": "https://psytoolkit.org/",
-      "sourceUrl": "https://psytoolkit.org/",
+      "accessType": "free",
+      "mediaType": "book",
+      "learningLevel": "advanced",
+      "sequenceOrder": 85,
+      "url": "https://experimentology.io/",
+      "sourceUrl": "https://experimentology.io/",
       "sourceConfidence": "high",
       "dataState": "source_backed",
       "sourceProvenance": {
-        "source_id": "psytoolkit-official-experiment-library-and-learning-guides",
-        "source_type": "official psychology-experiment and survey learning platform",
-        "locator": "Landing page links a library of browser-run cognitive experiments, questionnaire/experiment authoring guides, R introductions and video-supported project tutorials; library examples can be run for learning without treating the results as clinical assessments.",
-        "access_terms": "The site describes a free account for some documentation and functions; registration is required for some content. Confirm current terms before creating a study or collecting participant data.",
-        "accessed_on": "2026-12-08",
-        "verification_status": "official_PsyToolkit_homepage_opened_experiment_library_tutorials_and_registration_limitations_checked"
+        "source_id": "experimentology-open-science-experimental-psychology-methods-2025",
+        "source_type": "open-access university-published methods textbook",
+        "locator": "Advanced-undergraduate and graduate-level experimental workflow: theory, replication, ethics, estimation, inference, models, measurement, design, sampling, preregistration, data collection, project management, reporting and meta-analysis. It is an experimental-methods path, not a complete guide to observational, survey or qualitative designs; introductory statistics and some R familiarity make technical chapters easier.",
+        "access_terms": "Full web textbook is free to read and licensed CC BY-NC 4.0. R is used in examples; the book is not Nigeria-specific population evidence.",
+        "accessed_on": "2026-12-29",
+        "verification_status": "official_Experimentology_site_opened_updated_2026_11_09_chapters_audience_scope_and_license_checked"
+      }
+    },
+    {
+      "id": "d078-psych-digital-trace-introduction-video",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Digital Trace Data Introduction (SICSS / Oxford lecture)",
+      "provider": "Summer Institute in Computational Social Science / University of Oxford",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "video",
+      "learningLevel": "beginner",
+      "sequenceOrder": 5,
+      "url": "https://www.youtube.com/watch?v=eQ1BarWTRxo",
+      "sourceUrl": "https://www.youtube.com/watch?v=eQ1BarWTRxo",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "sicss-oxford-ridhi-kashyap-digital-trace-data-introduction-2022",
+        "source_type": "university summer-institute introductory lecture",
+        "locator": "One-hour conceptual introduction by social demographer Ridhi Kashyap: what digital trace data are and how social scientists can use them to ask research questions. Start here before the existing course on data quality, collection and ethics; it is not a scraping tutorial or a substitute for provenance and privacy review.",
+        "access_terms": "Public YouTube lecture is free to view. The official SICSS page lists a 1:00:36 duration; playback, captions and current platform conditions should be checked by the learner.",
+        "accessed_on": "2026-12-29",
+        "verification_status": "official_SICSS_Oxford_lecture_page_and_public_YouTube_listing_checked_for_speaker_scope_and_duration"
+      }
+    },
+    {
+      "id": "d078-psych-east-behavioural-insights-guide",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "EAST: Four Simple Ways to Apply Behavioural Insights",
+      "provider": "The Behavioural Insights Team",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "beginner",
+      "sequenceOrder": 5,
+      "url": "https://behaviorchange.hee.nhs.uk/downloads/toolkit/BIT-Publication-EAST_FA_WEB%2818%29.pdf",
+      "sourceUrl": "https://behaviorchange.hee.nhs.uk/downloads/toolkit/BIT-Publication-EAST_FA_WEB%2818%29.pdf",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "behavioural-insights-team-east-framework-policy-guide",
+        "source_type": "behavioural-insights practice guide",
+        "locator": "Beginner entry to Easy, Attractive, Social and Timely principles; the later application section advises defining an observable outcome, understanding people and context, building an intervention, and testing, learning and adapting. It explicitly is not comprehensive: treat the framework as an idea-generating aid, not evidence that a proposed intervention works.",
+        "access_terms": "The hosted PDF is free to read. Copyright is reserved by the Behavioural Insights Team; link to it rather than rehosting or reproducing. Its examples are not Nigerian outcome evidence, so adapt only after local context research and evaluation.",
+        "accessed_on": "2026-12-29",
+        "verification_status": "public_hosted_EAST_PDF_opened_principles_context_testing_noncomprehensive_scope_and_rights_notice_checked"
+      }
+    },
+    {
+      "id": "d078-psych-nvivo-advanced-open-access-book",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Doing Qualitative Data Analysis with NVivo",
+      "provider": "Dimitri Mortelmans / Springer Nature",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "book",
+      "learningLevel": "advanced",
+      "sequenceOrder": 85,
+      "url": "https://link.springer.com/content/pdf/10.1007/978-3-031-66014-6.pdf",
+      "sourceUrl": "https://link.springer.com/content/pdf/10.1007/978-3-031-66014-6.pdf",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "mortelmans-doing-qualitative-data-analysis-with-nvivo-open-access-2025",
+        "source_type": "open-access social-science methods textbook",
+        "locator": "Advanced extension after the introductory NVivo tutorials: project/data management, coding, case classifications, queries, matrices, visualisation and reporting. Chapter 15 treats focus-group transcripts as two linked analytic levels (group and participant) and demonstrates query choices; it supports analysis, not participant recruitment or moderation.",
+        "access_terms": "Publisher-hosted full PDF is open access under CC BY 4.0. Reading is free; NVivo itself is proprietary and may require institutional, trial or paid access. Check third-party image notices before reuse.",
+        "accessed_on": "2026-12-29",
+        "verification_status": "Springer_book_and_focus_group_chapter_search_results_checked_for_full_open_access_direct_PDF_advanced_topics_and_CC_BY_4_0"
+      }
+    },
+    {
+      "id": "d078-b45-stata-basics-tutorial",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Introduction to Stata basics: worked beginner tasks",
+      "provider": "StataCorp LLC",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "tutorial",
+      "learningLevel": "beginner",
+      "sequenceOrder": 5,
+      "url": "https://www.stata.com/links/stata-basics/",
+      "sourceUrl": "https://www.stata.com/links/stata-basics/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "stata-official-basics-worked-task-tutorials",
+        "source_type": "official software-vendor beginner tutorial collection",
+        "locator": "Worked task pages on getting started, importing/exporting data, data management, visualization, regression and logistic regression; pages show command syntax, common options and interpretation.",
+        "access_terms": "Free public webpages; running Stata examples requires access to Stata software, which is separately licensed.",
+        "accessed_on": "2026-12-24",
+        "verification_status": "official_stata_basics_page_opened_scope_and_worked_example_promise_checked"
+      }
+    },
+    {
+      "id": "d078-b45-stata-panel-webinar-video",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Panel-data analysis using Stata: recorded webinar",
+      "provider": "StataCorp LLC",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "video",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 40,
+      "url": "https://www.stata.com/training/webinar_series/panel-data/pdweb.mp4",
+      "sourceUrl": "https://www.stata.com/training/webinar_series/panel-data/pdweb.mp4",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "stata-panel-data-webinar-recording",
+        "source_type": "official StataCorp webinar recording",
+        "locator": "Recording linked by the Stata webinar-series page for panel-data analysis; the official webinar description covers linear and nonlinear panel models and dynamic panel-data estimation.",
+        "access_terms": "Free direct MP4 linked from StataCorp's webinar-series page; browser playback/download support varies. Running demonstrations requires separately licensed Stata software.",
+        "accessed_on": "2026-12-24",
+        "verification_status": "official_webinar_description_and_recording_link_opened_direct_mp4_playback_not_independently_verified"
+      }
+    },
+    {
+      "id": "d078-b45-stata-arima-video",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Time series in Stata, part 5: Introduction to ARMA/ARIMA models",
+      "provider": "StataCorp LLC",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "video",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 48,
+      "url": "https://www.youtube.com/watch?v=8xt4q7KHfBs",
+      "sourceUrl": "https://www.youtube.com/watch?v=8xt4q7KHfBs",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "stata-time-series-arima-official-video",
+        "source_type": "official StataCorp instructional video",
+        "locator": "Published in 2013, part 5 demonstrates fitting ARMA/ARIMA models with Stata's arima command; pair with the current Stata 19 manual for current options and diagnostics.",
+        "access_terms": "Free public YouTube video; playback, captions and regional availability depend on YouTube. Published in 2013, so verify current options in the Stata 19 reference manual.",
+        "accessed_on": "2026-12-24",
+        "verification_status": "official_stata_video_title_and_description_checked_playback_not_independently_verified"
+      }
+    },
+    {
+      "id": "d078-b45-stata-time-series-manual",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Stata 19 Time-Series Reference Manual",
+      "provider": "StataCorp LLC / Stata Press",
+      "region": "global",
+      "accessType": "mixed",
+      "mediaType": "document",
+      "learningLevel": "advanced",
+      "sequenceOrder": 60,
+      "url": "https://www.stata.com/manuals/ts.pdf",
+      "sourceUrl": "https://www.stata.com/manuals/ts.pdf",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "stata-19-time-series-reference-manual",
+        "source_type": "official StataCorp software reference manual PDF",
+        "locator": "Release 19 manual: ARFIMA pp. 54-81, ARIMA/ARMAX pp. 87-120, lag-order selection pp. 121-125, forecast tools pp. 209-250, with command-level diagnostics and postestimation entries.",
+        "access_terms": "Publicly reachable PDF, but StataCorp copyright and license terms govern use and redistribution; do not redistribute. Running examples requires separately licensed Stata software.",
+        "accessed_on": "2026-12-24",
+        "verification_status": "official_release_19_pdf_opened_contents_and_copyright_license_notice_checked"
+      }
+    },
+    {
+      "id": "d078-b51-psytoolkit-web-platform",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "PsyToolkit 3.7.8 web platform for experiment and survey authoring",
+      "provider": "PsyToolkit",
+      "region": "global",
+      "accessType": "mixed",
+      "mediaType": "software",
+      "learningLevel": "beginner",
+      "sequenceOrder": 5,
+      "url": "https://www.psytoolkit.org/c/3.7.8/",
+      "sourceUrl": "https://www.psytoolkit.org/c/3.7.8/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "psytoolkit-3-7-8-official-web-platform",
+        "source_type": "official PsyToolkit account and web-authoring entry",
+        "locator": "Current platform login/registration page for creating, managing, and running PsyToolkit studies.",
+        "access_terms": "Free account registration; PsyToolkit states that university students and researchers may use the platform free, while users outside universities may need to request a license.",
+        "accessed_on": "2026-12-25",
+        "verification_status": "official_3_7_8_platform_page_opened_and_free_account_and_license_boundary_checked"
+      }
+    },
+    {
+      "id": "d078-b51-psytoolkit-experiment-library",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "PsyToolkit experiment library: run and adapt cognitive task examples",
+      "provider": "PsyToolkit",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "tutorial",
+      "learningLevel": "beginner",
+      "sequenceOrder": 10,
+      "url": "https://www.psytoolkit.org/experiment-library/",
+      "sourceUrl": "https://www.psytoolkit.org/experiment-library/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "psytoolkit-official-experiment-library-2026-12-25",
+        "source_type": "official PsyToolkit experiment library",
+        "locator": "More than 50 browser-runnable experiments with explanations, references, and reusable/downloadable code; page states demos need no login or other software.",
+        "access_terms": "Free to browse and run demonstrations; authoring in a PsyToolkit account requires free registration. The platform is free for university students and researchers; other users may need a license.",
+        "accessed_on": "2026-12-25",
+        "verification_status": "official_library_page_opened_and_demo_login_and_code_scope_checked"
+      }
+    },
+    {
+      "id": "d078-b51-psytoolkit-online-survey-video",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "PsyToolkit: short introduction to online surveys",
+      "provider": "PsyToolkit",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "video",
+      "learningLevel": "beginner",
+      "sequenceOrder": 15,
+      "url": "https://www.youtube.com/watch?v=nK9rID5V0XI",
+      "sourceUrl": "https://www.youtube.com/watch?v=nK9rID5V0XI",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "psytoolkit-official-online-survey-video",
+        "source_type": "official video linked by the PsyToolkit About page",
+        "locator": "The official About page labels this as a short video about online PsyToolkit surveys.",
+        "access_terms": "Free public YouTube video; creating surveys or collecting data may require account registration and review of current platform/privacy terms.",
+        "accessed_on": "2026-12-25",
+        "verification_status": "official_about_page_link_opened_and_video_purpose_checked"
+      }
+    },
+    {
+      "id": "d078-b51-psytoolkit-copy-experiment-video",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "PsyToolkit: copy and adapt an experiment-library example",
+      "provider": "PsyToolkit",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "video",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 25,
+      "url": "https://www.youtube.com/watch?v=VIf-UuLbi3Y",
+      "sourceUrl": "https://www.youtube.com/watch?v=VIf-UuLbi3Y",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "psytoolkit-official-copy-library-video",
+        "source_type": "PsyToolkit YouTube tutorial",
+        "locator": "Official video explains copying an experiment from the library into the learner's own account and changing it.",
+        "access_terms": "Free public video; a free PsyToolkit account is needed to copy and edit examples in the online authoring environment.",
+        "accessed_on": "2026-12-25",
+        "verification_status": "official_psytoolkit_video_page_opened_and_copy_adapt_scope_checked"
+      }
+    },
+    {
+      "id": "d078-b51-opensesame-beginner-experiment-video",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "OpenSesame beginner tutorial video: experimental logic and design",
+      "provider": "OpenSesame documentation",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "video",
+      "learningLevel": "beginner",
+      "sequenceOrder": 10,
+      "url": "https://www.youtube.com/watch?v=aWvibRH6D4E",
+      "sourceUrl": "https://www.youtube.com/watch?v=aWvibRH6D4E",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "opensesame-official-beginner-tutorial-embedded-video",
+        "source_type": "video embedded in official OpenSesame 4.1 beginner tutorial",
+        "locator": "Official tutorial captions the embed ‘Experimental logic and design’ and situates it in a beginner gaze-cuing experiment.",
+        "access_terms": "Free public video; pair with the free official tutorial and check current software version before following interface steps.",
+        "accessed_on": "2026-12-25",
+        "verification_status": "official_beginner_tutorial_opened_and_embedded_video_role_checked"
+      }
+    },
+    {
+      "id": "d078-b51-opensesame-download",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "OpenSesame 4.1: official free software download and installation",
+      "provider": "OpenSesame documentation",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "software",
+      "learningLevel": "beginner",
+      "sequenceOrder": 5,
+      "url": "https://osdoc.cogsci.nl/download/",
+      "sourceUrl": "https://osdoc.cogsci.nl/download/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "opensesame-4-1-official-download-and-installation",
+        "source_type": "official OpenSesame documentation download page",
+        "locator": "Stable 4.1 release, Windows/macOS/Linux and advanced installation options.",
+        "access_terms": "Free software; the official OpenSesame 4.1 documentation identifies the software as GPLv3. Optional AI-copilot services may have separate subscription terms.",
+        "accessed_on": "2026-12-25",
+        "verification_status": "official_download_page_opened_and_stable_version_license_and_optional_paid_service_checked"
+      }
+    },
+    {
+      "id": "d078-b51-opensesame-intermediate-python-tutorial",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "OpenSesame intermediate Python visual-search tutorial",
+      "provider": "OpenSesame documentation",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "tutorial",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 30,
+      "url": "https://osdoc.cogsci.nl/4.1/tutorials/intermediate/",
+      "sourceUrl": "https://osdoc.cogsci.nl/4.1/tutorials/intermediate/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "opensesame-4-1-intermediate-python-visual-search-tutorial",
+        "source_type": "official OpenSesame 4.1 intermediate tutorial",
+        "locator": "Hands-on visual-search task using Python scripting, variables, and experiment structure.",
+        "access_terms": "Free public documentation. Basic programming concepts are assumed; Python scripts do not run in OSWeb online experiments, which require JavaScript.",
+        "accessed_on": "2026-12-25",
+        "verification_status": "official_intermediate_tutorial_opened_and_python_osweb_boundary_checked"
+      }
+    },
+    {
+      "id": "d078-b51-psychopy-getting-started",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "PsychoPy 2026.1.0 Getting Started guide",
+      "provider": "Open Science Tools / PsychoPy",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "tutorial",
+      "learningLevel": "beginner",
+      "sequenceOrder": 10,
+      "url": "https://devdocs.psychopy.org/gettingStarted.html",
+      "sourceUrl": "https://devdocs.psychopy.org/gettingStarted.html",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "psychopy-2026-1-getting-started-official",
+        "source_type": "official PsychoPy v2026.1.0 getting-started documentation",
+        "locator": "Builder/Coder overview, first Builder task, Builder-to-Coder workflow, and next-step manual/API guidance. This documentation page is labeled v2026.1.0; compare interface-specific steps with the separately linked current installation page.",
+        "access_terms": "Free public documentation; PsychoPy is free/open-source software. The linked installation page now lists stable 2026.2.5. Online study hosting and participant recruitment may involve separate service terms or costs.",
+        "accessed_on": "2026-12-25",
+        "verification_status": "official_2026_1_0_guide_opened_and_builder_coder_sequence_checked"
+      }
+    },
+    {
+      "id": "d078-b51-psychopy-stroop-video",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Build your first PsychoPy experiment: Stroop task video",
+      "provider": "PsychoPy",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "video",
+      "learningLevel": "beginner",
+      "sequenceOrder": 20,
+      "url": "https://www.youtube.com/watch?v=VV6qhuQgsiI",
+      "sourceUrl": "https://www.youtube.com/watch?v=VV6qhuQgsiI",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "psychopy-channel-build-first-stroop-video",
+        "source_type": "PsychoPy YouTube channel tutorial",
+        "locator": "Approximately 15-minute build-from-scratch Stroop experiment; the official PsychoPy teaching page also points learners to its YouTube tutorials.",
+        "access_terms": "Free public YouTube video. Recorded in 2012; interface details may differ from current PsychoPy, so use current documentation for steps and terminology.",
+        "accessed_on": "2026-12-25",
+        "verification_status": "official_channel_video_search_result_and_official_teaching_index_checked"
+      }
+    },
+    {
+      "id": "d078-b51-psychopy-download",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "PsychoPy 2026.2.5: official stable installation page",
+      "provider": "Open Science Tools / PsychoPy",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "software",
+      "learningLevel": "beginner",
+      "sequenceOrder": 5,
+      "url": "https://psychopy.org/download.html",
+      "sourceUrl": "https://psychopy.org/download.html",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "psychopy-2026-2-5-official-installation",
+        "source_type": "official PsychoPy installation page",
+        "locator": "OS-specific installation options and current stable Standalone release; page distinguishes Stable Standalone from beta PsychoPy Studio.",
+        "access_terms": "PsychoPy is distributed under GPL-3.0. Pavlovia hosting, participant recruitment, and third-party services may have separate terms or costs.",
+        "accessed_on": "2026-12-25",
+        "verification_status": "official_installation_page_opened_stable_vs_beta_and_license_checked"
+      }
+    },
+    {
+      "id": "d078-b51-psychopy-python-course",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "University of Amsterdam open Python and PsychoPy course",
+      "provider": "University of Amsterdam Research Master Psychology / Lukas Snoek",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "course",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 30,
+      "url": "https://lukas-snoek.com/introPy/",
+      "sourceUrl": "https://lukas-snoek.com/introPy/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "uva-intropy-python-psychopy-course",
+        "source_type": "open University of Amsterdam Research Master course materials",
+        "locator": "Two-week materials: Python fundamentals, data handling/visualisation, then PsychoPy Builder and Coder tutorials, exercises, and a from-scratch experiment.",
+        "access_terms": "Free public course materials. Assumes general programming concepts (variables, conditionals, loops, functions); Python itself is not required. The course's original assessment rules do not apply to independent learners.",
+        "accessed_on": "2026-12-25",
+        "verification_status": "course_site_opened_and_prerequisite_builder_coder_curriculum_checked"
+      }
+    },
+    {
+      "id": "d078-b51-psychopy-builder-guide",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "PsychoPy Builder: official GUI and online experiment guide",
+      "provider": "Open Science Tools / PsychoPy",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 40,
+      "url": "https://psychopy.org/builder/",
+      "sourceUrl": "https://psychopy.org/builder/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "psychopy-official-builder-docs",
+        "source_type": "official PsychoPy Builder documentation",
+        "locator": "Current Builder workflow, experiment construction, online browser/PsychoJS route, and linked tutorials/recipes.",
+        "access_terms": "Free public documentation. Check current online compatibility and Pavlovia hosting terms before deployment; local Builder use is not equivalent to online hosting.",
+        "accessed_on": "2026-12-25",
+        "verification_status": "official_builder_docs_opened_and_online_deployment_caveat_checked"
+      }
+    },
+    {
+      "id": "d078-b51-psychopy-learning-pathways",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "PsychoPy official learning paths: Builder, professional, specialist, and Coder",
+      "provider": "Open Science Tools / PsychoPy",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "webpage",
+      "learningLevel": "all_levels",
+      "sequenceOrder": 50,
+      "url": "https://devdocs.psychopy.org/teaching/index.html",
+      "sourceUrl": "https://devdocs.psychopy.org/teaching/index.html",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "psychopy-official-teaching-resources-2026-1",
+        "source_type": "official PsychoPy v2026.1.0 teaching and learning index",
+        "locator": "v2026.1.0 teaching index linking Builder videos, beginner/professional/specialist materials, open course resources, Coder courses, and experiment recipes. Cross-check version-specific instructions with the linked current installation page.",
+        "access_terms": "Free public index; linked third-party courses and hosting platforms may have their own access terms. The index is a v2026.1.0 documentation snapshot.",
+        "accessed_on": "2026-12-25",
+        "verification_status": "official_learning_index_opened_and_levelled_material_links_checked"
       }
     }
   ]

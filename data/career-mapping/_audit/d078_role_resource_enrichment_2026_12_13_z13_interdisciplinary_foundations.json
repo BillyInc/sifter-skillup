@@ -4,6 +4,14 @@
   "content_scope": "resource_links_only",
   "status": "locally_prepared_not_live",
   "quality_review_status": "closed",
+  "superseded_resource_ids_by_target": {
+    "role-item:14:anthropology-optional": [
+      "d078-area-noun-css132-ethnography-video"
+    ],
+    "role-item:38:politics-optional": [
+      "d078-area-noun-css132-ethnography-video"
+    ]
+  },
   "target_count": 8,
   "target_count_by_source_node_kind": {
     "role_item_candidate": 8
@@ -40,7 +48,7 @@
         "D078:sociology-social-anthropology"
       ],
       "quality_review_status": "closed",
-      "quality_reviewed_on": "2026-12-13",
+      "quality_reviewed_on": "2026-12-29",
       "nigeria_context_required": true,
       "resource_links": [
         {
@@ -54,6 +62,10 @@
         {
           "resource_id": "d078-b23-ncrm-sna-basics-video",
           "locator": "Watch a social-network-analysis introduction before interpreting measures."
+        },
+        {
+          "resource_id": "d078-area-sna-glasgow-intermediate-r-tutorial",
+          "locator": "Practise network measures and visualisation in R; basic R knowledge is assumed."
         },
         {
           "resource_id": "d078-network-networkx-centrality-docs",
@@ -152,12 +164,12 @@
         "D078:psychology-social-behaviour"
       ],
       "quality_review_status": "closed",
-      "quality_reviewed_on": "2026-12-13",
+      "quality_reviewed_on": "2026-12-29",
       "nigeria_context_required": true,
       "resource_links": [
         {
-          "resource_id": "d078-area-noun-css132-ethnography-video",
-          "locator": "Start with NOUN's Nigeria-focused ethnography lesson video."
+          "resource_id": "d078-b21-observation-ethnography-uva-intro",
+          "locator": "Start with the free university lesson on ethnography and observation; pair it with the Nigerian NOUN course guide."
         },
         {
           "resource_id": "d078-area-noun-css132-ethnography-pdf",
@@ -199,24 +211,34 @@
       "nigeria_context_required": true,
       "resource_links": [
         {
-          "resource_id": "d078-role-ipsa-political-science-introduction-video",
-          "locator": "Begin with IPSA's overview of the discipline, subfields and careers."
-        },
-        {
           "resource_id": "d078-area-pol-openstax-political-science-textbook",
-          "locator": "Read the open text's systematic study of politics and evidence."
+          "locator": "Read the open text's systematic study of politics and evidence.",
+          "sequence_order": 10
         },
         {
-          "resource_id": "d078-area-pol-noun-pol111-elements-political-science",
-          "locator": "Ground introductory concepts in NOUN's Nigerian political-science courseware."
+          "resource_id": "d078-role-ipsa-political-science-introduction-video",
+          "locator": "Begin with IPSA's overview of the discipline, subfields and careers.",
+          "sequence_order": 20
         },
         {
           "resource_id": "d078-area-pol-comparative-government-oer-textbook",
-          "locator": "Compare political institutions and regimes across cases."
+          "locator": "Compare political institutions and regimes across cases.",
+          "sequence_order": 30
+        },
+        {
+          "resource_id": "d078-area-pol-noun-pol111-elements-political-science",
+          "locator": "Ground introductory concepts in NOUN's Nigerian political-science courseware.",
+          "sequence_order": 40
         },
         {
           "resource_id": "d078-area-pol-ogp-ai-public-sector-impact-webinar",
-          "locator": "Examine an applied public-sector governance case through the OGP webinar."
+          "locator": "Examine an applied public-sector governance case through the OGP webinar.",
+          "sequence_order": 50
+        },
+        {
+          "resource_id": "d078-role-ext-mit-comparative-politics-grad",
+          "locator": "Use the graduate readings and assignments to examine institutions, political development and comparative research; distinguish Middle East case evidence from Nigerian contexts.",
+          "sequence_order": 60
         }
       ]
     },
@@ -230,13 +252,9 @@
         "D078:sociology-social-anthropology"
       ],
       "quality_review_status": "closed",
-      "quality_reviewed_on": "2026-12-13",
+      "quality_reviewed_on": "2026-12-29",
       "nigeria_context_required": true,
       "resource_links": [
-        {
-          "resource_id": "d078-area-noun-css132-ethnography-video",
-          "locator": "Observe how political organisation appears within Nigerian social and cultural life."
-        },
         {
           "resource_id": "d078-area-noun-css132-ethnography-pdf",
           "locator": "Use the Nigeria ethnography guide's material on socio-political organisation."
@@ -256,6 +274,10 @@
         {
           "resource_id": "d078-area-pol-ogp-ai-public-sector-impact-webinar",
           "locator": "Extend to applied governance and public-sector decision-making."
+        },
+        {
+          "resource_id": "d078-role-northwestern-empirical-methods-political-science",
+          "locator": "Advance to political-science inference and research methods; practise with Nigerian questions and data."
         }
       ]
     },
@@ -276,24 +298,34 @@
       "nigeria_context_required": true,
       "resource_links": [
         {
-          "resource_id": "d078-domain-openlearn-social-world-video",
-          "locator": "Start with an introductory video on how social sciences examine social life."
+          "resource_id": "d078-domain-openlearn-social-sciences-course",
+          "locator": "Work through social-science questions and interdisciplinary perspectives.",
+          "sequence_order": 10
         },
         {
-          "resource_id": "d078-domain-openlearn-social-sciences-course",
-          "locator": "Work through social-science questions and interdisciplinary perspectives."
+          "resource_id": "d078-domain-openlearn-social-world-video",
+          "locator": "Start with an introductory video on how social sciences examine social life.",
+          "sequence_order": 20
         },
         {
           "resource_id": "d078-domain-openstax-sociology-intro",
-          "locator": "Use sociology as one concrete example of a social-science discipline."
+          "locator": "Use sociology as one concrete example of a social-science discipline.",
+          "sequence_order": 30
         },
         {
           "resource_id": "d078-domain-nuc-social-sciences-ccmas",
-          "locator": "Compare the Nigerian NUC curriculum structure across social-science disciplines."
+          "locator": "Compare the Nigerian NUC curriculum structure across social-science disciplines.",
+          "sequence_order": 40
+        },
+        {
+          "resource_id": "d078-role-ext-openlearn-social-science",
+          "locator": "Complete the Level 2 course sections on participation, public debate and how social-science concepts shape social worlds; connect the ideas to the Nigerian curriculum links already attached.",
+          "sequence_order": 50
         },
         {
           "resource_id": "d078-domain-openlearn-social-science-advanced",
-          "locator": "Advance to theoretical debates about the social in social science."
+          "locator": "Advance to theoretical debates about the social in social science.",
+          "sequence_order": 60
         }
       ]
     },
@@ -314,24 +346,34 @@
       "nigeria_context_required": true,
       "resource_links": [
         {
-          "resource_id": "d078-role-ipsa-political-science-introduction-video",
-          "locator": "Begin with a concise discipline overview and questions about political life."
-        },
-        {
           "resource_id": "d078-area-pol-openstax-political-science-textbook",
-          "locator": "Study power, institutions and systematic political analysis in an open text."
+          "locator": "Study power, institutions and systematic political analysis in an open text.",
+          "sequence_order": 10
         },
         {
-          "resource_id": "d078-area-pol-noun-pol111-elements-political-science",
-          "locator": "Anchor political concepts in Nigerian courseware and institutions."
+          "resource_id": "d078-role-ipsa-political-science-introduction-video",
+          "locator": "Begin with a concise discipline overview and questions about political life.",
+          "sequence_order": 20
         },
         {
           "resource_id": "d078-area-pol-comparative-government-oer-textbook",
-          "locator": "Apply comparative concepts to distinguish institutions and political systems."
+          "locator": "Apply comparative concepts to distinguish institutions and political systems.",
+          "sequence_order": 30
+        },
+        {
+          "resource_id": "d078-area-pol-noun-pol111-elements-political-science",
+          "locator": "Anchor political concepts in Nigerian courseware and institutions.",
+          "sequence_order": 40
         },
         {
           "resource_id": "d078-area-pol-ogp-ai-public-sector-impact-webinar",
-          "locator": "Connect politics to contemporary governance and public-sector policy decisions."
+          "locator": "Connect politics to contemporary governance and public-sector policy decisions.",
+          "sequence_order": 50
+        },
+        {
+          "resource_id": "d078-role-ext-mit-comparative-politics-grad",
+          "locator": "Work through graduate comparative-politics readings and assignments on institutions, development, movements and regime change; use these cases to sharpen questions, not to stand in for Nigeria evidence.",
+          "sequence_order": 60
         }
       ]
     }
@@ -595,6 +637,84 @@
         "access_terms": "Free public YouTube video subject to player availability and platform terms; published in 2014, so use for discipline basics rather than current facts.",
         "accessed_on": "2026-12-13",
         "verification_status": "IPSA page identifies the video, Professor Sukkary and its introduction to political science, subdisciplines and career options."
+      }
+    },
+    {
+      "id": "d078-role-northwestern-empirical-methods-political-science",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Empirical Methods in Political Science: An Introduction (open textbook)",
+      "provider": "Northwestern University Libraries; Jean Clipperton, editor",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "book",
+      "learningLevel": "advanced",
+      "sequenceOrder": 310,
+      "url": "https://emps.northwestern.pub/Clipperton_EMPS.pdf",
+      "sourceUrl": "https://emps.northwestern.pub/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-northwestern-empirical-methods-political-science",
+        "source_type": "university-published open textbook in political-science research methods",
+        "locator": "Chapters 6-11: surveys, experiments, large/small-N, game theory, networks and machine learning; adapt examples to Nigerian evidence.",
+        "access_terms": "Free direct PDF under CC BY-NC 4.0; link to the original and follow its noncommercial reuse terms.",
+        "accessed_on": "2026-12-13",
+        "verification_status": "Official Northwestern University Libraries book page, contents and CC BY-NC 4.0 license checked; direct PDF opened."
+      }
+    },
+    {
+      "id": "d078-role-ext-mit-comparative-politics-grad",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Comparative Politics and International Relations of the Middle East: graduate materials",
+      "provider": "MIT OpenCourseWare, Department of Political Science",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "course",
+      "learningLevel": "advanced",
+      "sequenceOrder": 9000,
+      "url": "https://ocw.mit.edu/courses/17-568-comparative-politics-and-international-relations-of-the-middle-east-spring-2017/",
+      "sourceUrl": "https://ocw.mit.edu/courses/17-568-comparative-politics-and-international-relations-of-the-middle-east-spring-2017/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-ext-mit-comparative-politics-grad",
+        "source_type": "official open graduate political-science course",
+        "locator": "Use the graduate readings and assignments on political development, institutions, social movements, authoritarianism, democratization and comparative research approaches; treat the Middle East cases as comparative examples, not Nigerian evidence.",
+        "access_terms": "MIT OpenCourseWare materials are free to access; third-party readings may have separate rights. Regional cases are Middle East-focused.",
+        "accessed_on": "2026-12-29",
+        "verification_status": "Official MIT OCW page opened; graduate level, political-science scope and course content checked."
+      }
+    },
+    {
+      "id": "d078-role-ext-openlearn-social-science",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Social Science and Participation: OpenLearn Level 2 course",
+      "provider": "The Open University",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "course",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 9000,
+      "url": "https://www.open.edu/openlearn/society-politics-law/social-science-and-participation/content-section-0",
+      "sourceUrl": "https://www.open.edu/openlearn/society-politics-law/social-science-and-participation/content-section-0",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-ext-openlearn-social-science",
+        "source_type": "free open university course",
+        "locator": "Study the course sections on measuring/evaluating participation, public debate, poverty and how social-science descriptions shape social worlds; use it as an intermediate bridge, with Nigerian cases supplied by linked local materials.",
+        "access_terms": "Course content can be started without signing up; account is optional for progress tracking and a free statement of participation.",
+        "accessed_on": "2026-12-29",
+        "verification_status": "Official OpenLearn page opened; intermediate level, free access and learning outcomes checked."
       }
     }
   ]

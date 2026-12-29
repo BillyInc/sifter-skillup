@@ -495,8 +495,8 @@
       "targetName": "Nigeria Time Use Survey 2024: Dataset and study documentation",
       "provider": "National Bureau of Statistics Nigeria / UN Women",
       "region": "nigeria",
-      "accessType": "dynamic",
-      "delivery": "Official microdata catalogue with documentation and report; registration or data-use approval may apply to the anonymized microdata.",
+      "accessType": "mixed",
+      "delivery": "Public official catalogue and study documents; accessing the anonymized microdata requires a free NBS account and the current data-use conditions.",
       "mediaType": "dataset",
       "learningLevel": "advanced",
       "sequenceOrder": 45,
@@ -508,10 +508,10 @@
         "source_id": "nbs-nigeria-time-use-survey-2024-catalogue",
         "source_type": "official Nigerian microdata catalogue",
         "locator": "NGA-NBS-NTUS-2024-v1.0 study record; associated methodology, study documentation, report and variables list.",
-        "access_terms": "Public catalogue and documents are linked without charge; anonymized data access may require account, application or acceptance of data-use conditions.",
+        "access_terms": "The official catalogue and related study documents are publicly viewable. The Get Microdata page requires login and explicitly offers free account registration; the dataset is not available anonymously. Follow current NBS terms and cite the survey.",
         "scope_note": "Official Nigeria Time Use Survey example; availability of microdata depends on current catalogue permissions and technical access.",
-        "accessed_on": "2026-11-28",
-        "verification_status": "official_catalog_sampling_frame_design_and_weighting_sections_checked; microdata_access_conditions_not_exhaustively_tested"
+        "accessed_on": "2026-12-26",
+        "verification_status": "official_nbs_catalog_and_free_account_gate_verified_2026_12_26"
       }
     },
     {
@@ -523,7 +523,7 @@
       "targetName": "Nigeria General Household Survey-Panel Wave 5: sampling and weighting study record",
       "provider": "National Bureau of Statistics Nigeria / The World Bank",
       "region": "nigeria",
-      "accessType": "dynamic",
+      "accessType": "mixed",
       "delivery": "Free official study record and documentation; microdata access may require an account or data-use approval.",
       "mediaType": "dataset",
       "learningLevel": "advanced",
@@ -536,9 +536,9 @@
         "source_id": "nbs-ghs-panel-wave5-sampling-weighting-record",
         "source_type": "official Nigerian household-survey study record",
         "locator": "Sampling Procedure, Deviations from the Sample Design, Response Rate and Weighting sections; includes refresh and long-panel components and separate cross-sectional and longitudinal weights.",
-        "access_terms": "The catalogue record is public. Microdata access may require registration and acceptance of the catalogue's current data-use conditions.",
-        "accessed_on": "2026-11-28",
-        "verification_status": "official_nbs_catalog_sections_opened_and_checked; microdata_download_not_tested"
+        "access_terms": "The official catalogue and sampling/weighting documentation are publicly viewable. NBS describes the anonymized Wave 5 data as public-distribution data, while requiring users to agree to confidentiality and data-use conditions before access. No fee is listed; follow the current NBS portal workflow.",
+        "accessed_on": "2026-12-26",
+        "verification_status": "official_nbs_catalog_and_access_terms_rechecked_2026_12_26"
       }
     },
     {

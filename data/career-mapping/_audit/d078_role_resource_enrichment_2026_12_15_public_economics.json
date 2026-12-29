@@ -1,0 +1,1072 @@
+{
+  "schema_version": 1,
+  "batch_id": "D078_ROLE_RESOURCE_ENRICHMENT_2026_12_15_PUBLIC_ECONOMICS",
+  "content_scope": "resource_links_only",
+  "status": "locally_prepared_not_live",
+  "quality_review_status": "closed",
+  "target_count": 5,
+  "target_count_by_source_node_kind": {
+    "role_item_candidate": 5
+  },
+  "resource_standard": {
+    "minimum_links_per_target": 10,
+    "minimum_distinct_media_types": 4,
+    "minimum_distinct_learning_levels": 4,
+    "required_learning_levels": [
+      "beginner",
+      "intermediate",
+      "advanced",
+      "expert"
+    ],
+    "sequence_order": "explicit per target, beginner to expert; shared resources receive target-specific order",
+    "nigeria_context_required": true
+  },
+  "resources": [
+    {
+      "id": "d078-public-econ-worldbank-finding-fraud-video",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Finding Fraud: technology for public-administration fraud prevention and detection",
+      "provider": "World Bank",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "video",
+      "learningLevel": "beginner",
+      "sequenceOrder": 10,
+      "url": "https://www.worldbank.org/en/news/video/2021/04/14/finding-fraud",
+      "sourceUrl": "https://www.worldbank.org/en/news/video/2021/04/14/finding-fraud",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-public-econ-worldbank-finding-fraud-video",
+        "source_type": "World Bank public video",
+        "locator": "Finding Fraud: technology for public-administration fraud prevention and detection",
+        "access_terms": "Free public video. Comparative examples do not establish Nigerian investigative powers or law.",
+        "accessed_on": "2026-12-15",
+        "verification_status": "Official video page and description checked; recorded 2021-02-04."
+      }
+    },
+    {
+      "id": "d078-public-econ-nptel-business-analytics-course",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Business Analytics for Management Decision: NPTEL course",
+      "provider": "NPTEL / IIT Roorkee",
+      "region": "global",
+      "accessType": "mixed",
+      "mediaType": "course",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 20,
+      "url": "https://nptel.ac.in/courses/110105089",
+      "sourceUrl": "https://nptel.ac.in/courses/110105089",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-public-econ-nptel-business-analytics-course",
+        "source_type": "NPTEL course page",
+        "locator": "Business Analytics for Management Decision: NPTEL course",
+        "access_terms": "Course learning materials are free; an optional proctored examination and certificate may be paid. Platform access may require an account.",
+        "accessed_on": "2026-12-15",
+        "verification_status": "Official NPTEL course page opened; course scope and free-learning versus paid-certificate distinction checked."
+      }
+    },
+    {
+      "id": "d078-public-econ-microsoft-fraud-r-tutorial",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Tutorial: use R to create, evaluate and score a fraud-detection model",
+      "provider": "Microsoft Learn / Microsoft Fabric",
+      "region": "global",
+      "accessType": "mixed",
+      "mediaType": "practice",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 30,
+      "url": "https://learn.microsoft.com/en-us/fabric/data-science/r-fraud-detection",
+      "sourceUrl": "https://learn.microsoft.com/en-us/fabric/data-science/r-fraud-detection",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-public-econ-microsoft-fraud-r-tutorial",
+        "source_type": "Microsoft Learn applied tutorial",
+        "locator": "Tutorial: use R to create, evaluate and score a fraud-detection model",
+        "access_terms": "Tutorial is publicly readable, but hands-on execution requires a Fabric workspace and sign-in; a free trial may be available. Its example data and model are instructional, not Nigerian fraud evidence.",
+        "accessed_on": "2026-12-15",
+        "verification_status": "Official tutorial page and prerequisites checked; execution requires a Fabric subscription or trial."
+      }
+    },
+    {
+      "id": "d078-public-econ-nptel-data-mining-video",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Business Analytics: Data Mining lecture",
+      "provider": "NPTEL / IIT Roorkee",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "video",
+      "learningLevel": "advanced",
+      "sequenceOrder": 40,
+      "url": "https://nptel.ac.in/courses/110105089/lesson/66180",
+      "sourceUrl": "https://nptel.ac.in/courses/110105089/lesson/66180",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-public-econ-nptel-data-mining-video",
+        "source_type": "NPTEL lecture page",
+        "locator": "Business Analytics: Data Mining lecture",
+        "access_terms": "Free NPTEL lesson page; platform account prompts may vary. Methods must be validated against the actual data and decision context.",
+        "accessed_on": "2026-12-15",
+        "verification_status": "Official lesson locator and course association checked."
+      }
+    },
+    {
+      "id": "d078-public-econ-gao-fraud-framework",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "A Framework for Managing Fraud Risks in Federal Programs",
+      "provider": "U.S. Government Accountability Office",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "advanced",
+      "sequenceOrder": 50,
+      "url": "https://www.gao.gov/assets/gao-15-593sp.pdf#page=27",
+      "sourceUrl": "https://www.gao.gov/assets/gao-15-593sp.pdf#page=27",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-public-econ-gao-fraud-framework",
+        "source_type": "GAO framework PDF",
+        "locator": "A Framework for Managing Fraud Risks in Federal Programs",
+        "access_terms": "Free public U.S. government framework; use comparatively, not as Nigerian law or an authorization to investigate.",
+        "accessed_on": "2026-12-15",
+        "verification_status": "Official 61-page GAO PDF opened; fraud-risk assessment, prevention, detection and response material checked."
+      }
+    },
+    {
+      "id": "d078-public-econ-oecd-analytics-integrity",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Analytics for Integrity: data-driven fraud and corruption risk assessment",
+      "provider": "Organisation for Economic Co-operation and Development",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "expert",
+      "sequenceOrder": 60,
+      "url": "https://www.oecd.org/content/dam/oecd/en/publications/reports/2019/03/analytics-for-integrity_5c60482e/b354a27e-en.pdf#page=33",
+      "sourceUrl": "https://www.oecd.org/content/dam/oecd/en/publications/reports/2019/03/analytics-for-integrity_5c60482e/b354a27e-en.pdf#page=33",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-public-econ-oecd-analytics-integrity",
+        "source_type": "OECD report PDF",
+        "locator": "Analytics for Integrity: data-driven fraud and corruption risk assessment",
+        "access_terms": "Free report; attribution is required for reuse. Comparative methods do not prove a flagged transaction is fraudulent.",
+        "accessed_on": "2026-12-15",
+        "verification_status": "Official PDF opened; title, analytics-for-integrity scope and reuse attribution terms checked."
+      }
+    },
+    {
+      "id": "d078-public-econ-oaugf-2024-vol1",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Auditor-General for the Federation Annual Report 2024: non-compliance and internal-control weaknesses, Volume I",
+      "provider": "Office of the Auditor-General for the Federation, Nigeria",
+      "region": "nigeria",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "expert",
+      "sequenceOrder": 70,
+      "url": "https://www.oaugf.ng/images/downloads/AuGF_Annual_Report_2024_Vol_1.pdf#page=1",
+      "sourceUrl": "https://www.oaugf.ng/images/downloads/AuGF_Annual_Report_2024_Vol_1.pdf#page=1",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-public-econ-oaugf-2024-vol1",
+        "source_type": "official Auditor-General report PDF",
+        "locator": "Auditor-General for the Federation Annual Report 2024: non-compliance and internal-control weaknesses, Volume I",
+        "access_terms": "Free official Nigerian federal audit report. Audit observations and control weaknesses are not automatically findings of fraud; use the report's stated period, evidence and recommendations.",
+        "accessed_on": "2026-12-15",
+        "verification_status": "Official OAuGF report title, year ended 2024 and report contents checked against the official PDF."
+      }
+    },
+    {
+      "id": "d078-public-econ-openstax-financial-statement-analysis",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Introduction to Business 2e: analyzing financial statements",
+      "provider": "OpenStax / Rice University",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "book",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 80,
+      "url": "https://openstax.org/books/introduction-business-2e/pages/14-7-analyzing-financial-statements",
+      "sourceUrl": "https://openstax.org/books/introduction-business-2e/pages/14-7-analyzing-financial-statements",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-public-econ-openstax-financial-statement-analysis",
+        "source_type": "OpenStax textbook section",
+        "locator": "Introduction to Business 2e: analyzing financial statements",
+        "access_terms": "Free open textbook section; examples are introductory and do not replace issuer-specific research or professional investment advice.",
+        "accessed_on": "2026-12-15",
+        "verification_status": "Official OpenStax section opened; financial-statement analysis content and open-access format checked."
+      }
+    },
+    {
+      "id": "d078-public-econ-cfa-financial-analysis-2026",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Financial Analysis Techniques: 2026 refresher reading",
+      "provider": "CFA Institute",
+      "region": "global",
+      "accessType": "mixed",
+      "mediaType": "webpage",
+      "learningLevel": "expert",
+      "sequenceOrder": 90,
+      "url": "https://www.cfainstitute.org/insights/professional-learning/refresher-readings/2026/financial-analysis-techniques",
+      "sourceUrl": "https://www.cfainstitute.org/insights/professional-learning/refresher-readings/2026/financial-analysis-techniques",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-public-econ-cfa-financial-analysis-2026",
+        "source_type": "CFA Institute professional learning page",
+        "locator": "Financial Analysis Techniques: 2026 refresher reading",
+        "access_terms": "Public page and introductory content are free; the full reading is in the CFA Learning Ecosystem and may require sign-in or enrollment.",
+        "accessed_on": "2026-12-15",
+        "verification_status": "Official CFA Institute page checked; public introduction and sign-in boundary for full reading recorded."
+      }
+    },
+    {
+      "id": "d078-public-econ-ngx-x-compliance",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "NGX X-Compliance: listed-company disclosure and compliance reports",
+      "provider": "Nigerian Exchange Limited",
+      "region": "nigeria",
+      "accessType": "free",
+      "mediaType": "webpage",
+      "learningLevel": "advanced",
+      "sequenceOrder": 100,
+      "url": "https://www.ngxgroup.com/exchange/trade/investor-protection-education/x-compliance-report/",
+      "sourceUrl": "https://www.ngxgroup.com/exchange/trade/investor-protection-education/x-compliance-report/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-public-econ-ngx-x-compliance",
+        "source_type": "official Nigerian Exchange disclosure page",
+        "locator": "NGX X-Compliance: listed-company disclosure and compliance reports",
+        "access_terms": "Free public NGX disclosure resource. Reports change over time; record the issuer, reporting period and retrieval date, and do not treat a disclosure flag as an investment recommendation.",
+        "accessed_on": "2026-12-15",
+        "verification_status": "Official NGX page checked; it describes disclosure filings, compliance information and current report downloads."
+      }
+    },
+    {
+      "id": "d078-public-econ-ngx-x-factbook",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "NGX X-Factbook: Nigerian listed-company and market data",
+      "provider": "Nigerian Exchange Group",
+      "region": "nigeria",
+      "accessType": "free",
+      "mediaType": "dataset",
+      "learningLevel": "expert",
+      "sequenceOrder": 110,
+      "url": "https://ngxgroup.com/exchange/data/x-factbook/",
+      "sourceUrl": "https://ngxgroup.com/exchange/data/x-factbook/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-public-econ-ngx-x-factbook",
+        "source_type": "official Nigerian Exchange data portal",
+        "locator": "NGX X-Factbook: Nigerian listed-company and market data",
+        "access_terms": "Public market data and company profiles; check each series' period, units, revisions and permitted reuse before analysis.",
+        "accessed_on": "2026-12-15",
+        "verification_status": "Official NGX X-Factbook page checked; market-data and listed-company profile scope recorded."
+      }
+    },
+    {
+      "id": "d078-public-econ-openlearn-excel-analysis",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Data analysis and visualisations in Excel: free OpenLearn course",
+      "provider": "The Open University OpenLearn",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "course",
+      "learningLevel": "beginner",
+      "sequenceOrder": 120,
+      "url": "https://www.open.edu/openlearn/science-maths-technology/data-analysis-visualisations-excel/content-section-0",
+      "sourceUrl": "https://www.open.edu/openlearn/science-maths-technology/data-analysis-visualisations-excel/content-section-0",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-public-econ-openlearn-excel-analysis",
+        "source_type": "Open University OpenLearn course",
+        "locator": "Data analysis and visualisations in Excel: free OpenLearn course",
+        "access_terms": "Free OpenLearn course; spreadsheet examples teach descriptive analysis and visualisation, not causal inference.",
+        "accessed_on": "2026-12-15",
+        "verification_status": "Official OpenLearn course page checked; free access and Excel data-analysis scope recorded."
+      }
+    },
+    {
+      "id": "d078-public-econ-nptel-data-visualization-video",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Business Analytics: data visualisation lecture",
+      "provider": "NPTEL / IIT Roorkee",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "video",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 130,
+      "url": "https://nptel.ac.in/courses/110105089/lesson/66150",
+      "sourceUrl": "https://nptel.ac.in/courses/110105089/lesson/66150",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-public-econ-nptel-data-visualization-video",
+        "source_type": "NPTEL lecture page",
+        "locator": "Business Analytics: data visualisation lecture",
+        "access_terms": "Free NPTEL lesson page; interpret charts with the source, units, population and period visible.",
+        "accessed_on": "2026-12-15",
+        "verification_status": "Official lesson locator and course association checked."
+      }
+    },
+    {
+      "id": "d078-public-econ-r4ds",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "R for Data Science 2e: import, transform, visualize and model data",
+      "provider": "Hadley Wickham, Mine Çetinkaya-Rundel and Garrett Grolemund",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "book",
+      "learningLevel": "advanced",
+      "sequenceOrder": 140,
+      "url": "https://r4ds.hadley.nz/",
+      "sourceUrl": "https://r4ds.hadley.nz/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-public-econ-r4ds",
+        "source_type": "open data-science textbook",
+        "locator": "R for Data Science 2e: import, transform, visualize and model data",
+        "access_terms": "Free online book under CC BY-NC-ND 3.0; code and examples are for learning and require adaptation to the dataset and research question.",
+        "accessed_on": "2026-12-15",
+        "verification_status": "Official book site opened; second-edition coverage and stated reuse license checked."
+      }
+    },
+    {
+      "id": "d078-public-econ-nptel-regression-video",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Business Analytics: simple regression lecture",
+      "provider": "NPTEL / IIT Roorkee",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "video",
+      "learningLevel": "advanced",
+      "sequenceOrder": 150,
+      "url": "https://nptel.ac.in/courses/110105089/lesson/66167",
+      "sourceUrl": "https://nptel.ac.in/courses/110105089/lesson/66167",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-public-econ-nptel-regression-video",
+        "source_type": "NPTEL lecture page",
+        "locator": "Business Analytics: simple regression lecture",
+        "access_terms": "Free NPTEL lesson page; regression association is not causal evidence without a suitable identification design.",
+        "accessed_on": "2026-12-15",
+        "verification_status": "Official lesson locator and course association checked."
+      }
+    },
+    {
+      "id": "d078-public-econ-ictd-property-tax-learning",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Property taxation: ICTD learning materials",
+      "provider": "International Centre for Tax and Development",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "tutorial",
+      "learningLevel": "beginner",
+      "sequenceOrder": 160,
+      "url": "https://ictd.ac/learn-with-us/property-taxation/",
+      "sourceUrl": "https://ictd.ac/learn-with-us/property-taxation/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-public-econ-ictd-property-tax-learning",
+        "source_type": "ICTD property-tax learning page",
+        "locator": "Property taxation: ICTD learning materials",
+        "access_terms": "Free learning page with property-tax concepts and activities; examples are comparative and not Nigerian legal advice.",
+        "accessed_on": "2026-12-15",
+        "verification_status": "Official ICTD learning page opened; property-tax education scope recorded."
+      }
+    },
+    {
+      "id": "d078-public-econ-worldbank-municipal-finances",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Municipal Finances: A Handbook for Local Governments",
+      "provider": "World Bank",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "book",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 170,
+      "url": "https://documents1.worldbank.org/curated/en/403951468180872451/pdf/Municipal-finances-a-handbook-for-local-governments.pdf#page=194",
+      "sourceUrl": "https://documents1.worldbank.org/curated/en/403951468180872451/pdf/Municipal-finances-a-handbook-for-local-governments.pdf#page=194",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-public-econ-worldbank-municipal-finances",
+        "source_type": "World Bank handbook PDF",
+        "locator": "Municipal Finances: A Handbook for Local Governments",
+        "access_terms": "Free public handbook; the cited fiscal-cadastre material is comparative and does not establish Nigerian state tax rates or parcel rights.",
+        "accessed_on": "2026-12-15",
+        "verification_status": "Official handbook PDF and fiscal-cadastre locator checked."
+      }
+    },
+    {
+      "id": "d078-public-econ-ictd-valuation-webinar",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Property valuation and taxation: ICTD practitioner webinar",
+      "provider": "International Centre for Tax and Development",
+      "region": "africa",
+      "accessType": "free",
+      "mediaType": "video",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 180,
+      "url": "https://www.youtube.com/watch?v=FM8A618Nz_c",
+      "sourceUrl": "https://www.youtube.com/watch?v=FM8A618Nz_c",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-public-econ-ictd-valuation-webinar",
+        "source_type": "ICTD public webinar video",
+        "locator": "Property valuation and taxation: ICTD practitioner webinar",
+        "access_terms": "Free public webinar; cases from African cities illustrate administrative trade-offs and are not a substitute for local valuation law or professional surveying training.",
+        "accessed_on": "2026-12-15",
+        "verification_status": "ICTD webinar page and video locator checked; African property-tax valuation examples recorded."
+      }
+    },
+    {
+      "id": "d078-public-econ-lagos-egis",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Lagos State eGIS land and property information portal",
+      "provider": "Lagos State Government",
+      "region": "nigeria",
+      "accessType": "mixed",
+      "mediaType": "software",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 190,
+      "url": "https://landonline.lagosstate.gov.ng/",
+      "sourceUrl": "https://landonline.lagosstate.gov.ng/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-public-econ-lagos-egis",
+        "source_type": "official Lagos State eGIS portal",
+        "locator": "Lagos State eGIS land and property information portal",
+        "access_terms": "Public property-search and GIS information is available; initiating transactions and some property functions require a registered or authenticated account. Applies only to Lagos State.",
+        "accessed_on": "2026-12-15",
+        "verification_status": "Official portal checked; property search, GIS information, assessments and account requirements recorded."
+      }
+    },
+    {
+      "id": "d078-public-econ-osgof-cadastral-surveys",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Cadastral and legal surveys: federal survey mandate and services",
+      "provider": "Office of the Surveyor-General of the Federation, Nigeria",
+      "region": "nigeria",
+      "accessType": "free",
+      "mediaType": "webpage",
+      "learningLevel": "advanced",
+      "sequenceOrder": 200,
+      "url": "https://osgof.gov.ng/cadastral-legal-surveys/",
+      "sourceUrl": "https://osgof.gov.ng/cadastral-legal-surveys/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-public-econ-osgof-cadastral-surveys",
+        "source_type": "official Nigerian survey-office page",
+        "locator": "Cadastral and legal surveys: federal survey mandate and services",
+        "access_terms": "Free official description of federal cadastral and legal-survey functions; it is not a property-tax rule, survey licence or authority to certify a parcel.",
+        "accessed_on": "2026-12-15",
+        "verification_status": "Official OSGOF page opened; cadastral and legal-survey scope checked."
+      }
+    },
+    {
+      "id": "d078-public-econ-ictd-kaduna-property-tax-diagnostic",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Diagnostic Assessment of Property Tax in Nigeria: Kaduna State",
+      "provider": "International Centre for Tax and Development",
+      "region": "nigeria",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "advanced",
+      "sequenceOrder": 210,
+      "url": "https://ictd.ac/publication/diagnostic-assessment-of-property-tax-in-nigeria-the-case-of-kaduna-state/",
+      "sourceUrl": "https://ictd.ac/publication/diagnostic-assessment-of-property-tax-in-nigeria-the-case-of-kaduna-state/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-public-econ-ictd-kaduna-property-tax-diagnostic",
+        "source_type": "ICTD Nigerian property-tax diagnostic",
+        "locator": "Diagnostic Assessment of Property Tax in Nigeria: Kaduna State",
+        "access_terms": "Free research publication about Kaduna State; state-specific findings must not be generalized to all Nigerian jurisdictions.",
+        "accessed_on": "2026-12-15",
+        "verification_status": "Official ICTD publication page checked; Kaduna-specific scope and download locator recorded."
+      }
+    },
+    {
+      "id": "d078-public-econ-ictd-ekiti-property-tax-diagnostic",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Diagnostic Assessment of Property Tax in Nigeria: Ekiti State",
+      "provider": "International Centre for Tax and Development",
+      "region": "nigeria",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "advanced",
+      "sequenceOrder": 220,
+      "url": "https://ictd.ac/publication/diagnostic-assessment-of-property-tax-in-nigeria-the-case-of-ekiti-state/",
+      "sourceUrl": "https://ictd.ac/publication/diagnostic-assessment-of-property-tax-in-nigeria-the-case-of-ekiti-state/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-public-econ-ictd-ekiti-property-tax-diagnostic",
+        "source_type": "ICTD Nigerian property-tax diagnostic",
+        "locator": "Diagnostic Assessment of Property Tax in Nigeria: Ekiti State",
+        "access_terms": "Free research publication about Ekiti State; its findings are time- and state-specific, not a national tax rule.",
+        "accessed_on": "2026-12-15",
+        "verification_status": "Official ICTD publication page checked; Ekiti-specific scope and download locator recorded."
+      }
+    },
+    {
+      "id": "d078-public-econ-worldbank-property-tax-diagnostic",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Property Tax Diagnostic Manual",
+      "provider": "World Bank",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "expert",
+      "sequenceOrder": 230,
+      "url": "https://ppp.worldbank.org/sites/default/files/2022-03/150373.pdf#page=77",
+      "sourceUrl": "https://ppp.worldbank.org/sites/default/files/2022-03/150373.pdf#page=77",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-public-econ-worldbank-property-tax-diagnostic",
+        "source_type": "World Bank diagnostic manual PDF",
+        "locator": "Property Tax Diagnostic Manual",
+        "access_terms": "Free public diagnostic manual; comparative system-design material, not Nigerian legislation or a professional property valuation credential.",
+        "accessed_on": "2026-12-15",
+        "verification_status": "Official manual PDF and property-tax diagnostic locator checked."
+      }
+    },
+    {
+      "id": "d078-public-econ-ictd-cadaster-first-paper",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Building Comprehensive Property Tax Systems: Cadaster-First or Property-Tax-First?",
+      "provider": "International Centre for Tax and Development",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "expert",
+      "sequenceOrder": 240,
+      "url": "https://ictd.ac/publication/building-comprehensive-property-tax-systems-in-lower-income-countries-cadaster-first-vs-property-tax-first-approaches/",
+      "sourceUrl": "https://ictd.ac/publication/building-comprehensive-property-tax-systems-in-lower-income-countries-cadaster-first-vs-property-tax-first-approaches/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-public-econ-ictd-cadaster-first-paper",
+        "source_type": "ICTD property-tax working paper",
+        "locator": "Building Comprehensive Property Tax Systems: Cadaster-First or Property-Tax-First?",
+        "access_terms": "Free working-paper page; the comparative lower-income-country analysis informs options but does not determine the law or implementation in any Nigerian state.",
+        "accessed_on": "2026-12-15",
+        "verification_status": "Official ICTD publication page checked; 2025 comparative study scope and download locator recorded."
+      }
+    },
+    {
+      "id": "d078-public-econ-lagos-land-use-charge-law-index",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Lagos State Law Reform Commission: Land Use Charge Law 2020 index entry",
+      "provider": "Lagos State Law Reform Commission",
+      "region": "nigeria",
+      "accessType": "free",
+      "mediaType": "webpage",
+      "learningLevel": "expert",
+      "sequenceOrder": 250,
+      "url": "https://www.lawrecom.lg.gov.ng/laws.php?page=19",
+      "sourceUrl": "https://www.lawrecom.lg.gov.ng/laws.php?page=19",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-public-econ-lagos-land-use-charge-law-index",
+        "source_type": "official Lagos State law index",
+        "locator": "Lagos State Law Reform Commission: Land Use Charge Law 2020 index entry",
+        "access_terms": "Free official law-index page; applies to Lagos State only. Follow the current primary text and amendments before relying on any provision; this index entry is not a nationwide rule.",
+        "accessed_on": "2026-12-15",
+        "verification_status": "Official LRC index checked; Land Use Charge Law 2020 listing located, with primary-text link requiring page navigation."
+      }
+    },
+    {
+      "id": "d078-public-econ-nbs-public-finance-statistics",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Public Finance Statistics: Nigerian government revenue and expenditure concepts",
+      "provider": "National Bureau of Statistics, Nigeria",
+      "region": "nigeria",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "advanced",
+      "sequenceOrder": 260,
+      "url": "https://nigerianstat.gov.ng/pdfuploads/PUBLIC%20FINANCE.pdf#page=1",
+      "sourceUrl": "https://nigerianstat.gov.ng/pdfuploads/PUBLIC%20FINANCE.pdf#page=1",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-public-econ-nbs-public-finance-statistics",
+        "source_type": "official Nigerian public-finance statistics PDF",
+        "locator": "Public Finance Statistics: Nigerian government revenue and expenditure concepts",
+        "access_terms": "Free Nigerian public-finance statistical reference; check publication date, definitions and current series before comparing figures.",
+        "accessed_on": "2026-12-15",
+        "verification_status": "Official NBS PDF opened; Nigerian revenue, expenditure and government-tier definitions checked."
+      }
+    },
+    {
+      "id": "d078-public-econ-oaugf-2024-vol2",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Auditor-General for the Federation Annual Report 2024: non-compliance and internal-control weaknesses, Volume II",
+      "provider": "Office of the Auditor-General for the Federation, Nigeria",
+      "region": "nigeria",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "expert",
+      "sequenceOrder": 270,
+      "url": "https://www.oaugf.ng/images/downloads/AuGF_Annual_Report_2024_Vol_2.pdf#page=1",
+      "sourceUrl": "https://www.oaugf.ng/images/downloads/AuGF_Annual_Report_2024_Vol_2.pdf#page=1",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-public-econ-oaugf-2024-vol2",
+        "source_type": "official Auditor-General report PDF",
+        "locator": "Auditor-General for the Federation Annual Report 2024: non-compliance and internal-control weaknesses, Volume II",
+        "access_terms": "Free official Nigerian federal audit report. Audit observations are not automatically findings of fraud; interpret each issue using the report's period, evidence, management response and recommendations.",
+        "accessed_on": "2026-12-15",
+        "verification_status": "Official OAuGF report title and 2024 reporting period checked against the official PDF."
+      }
+    }
+  ],
+  "targets": [
+    {
+      "target_id": "role-item:129:fraud-detection-optional",
+      "target_name": "fraud detection",
+      "role_ids": [
+        "role:D078:21:tax-policy-analyst"
+      ],
+      "area_ids": [
+        "D078:economics-applied-analysis",
+        "D078:politics-governance-public-policy"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-15",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-public-econ-worldbank-finding-fraud-video",
+          "sequence_order": 10,
+          "locator": "World Bank introductory video on technology used to prevent and detect public-administration fraud."
+        },
+        {
+          "resource_id": "d078-role-pf-noun-pad407-public-finance",
+          "sequence_order": 20,
+          "locator": "NOUN PAD407: public-finance foundations and Nigerian public-resource management."
+        },
+        {
+          "resource_id": "d078-role-pf-openstax-financial-accounting",
+          "sequence_order": 30,
+          "locator": "OpenStax: introductory financial-accounting concepts and transaction records."
+        },
+        {
+          "resource_id": "d078-public-econ-nptel-business-analytics-course",
+          "sequence_order": 40,
+          "locator": "NPTEL course: structured business-analytics foundations and management applications."
+        },
+        {
+          "resource_id": "d078-public-econ-microsoft-fraud-r-tutorial",
+          "sequence_order": 50,
+          "locator": "Microsoft tutorial: reproduce a fraud-model workflow; account and Fabric workspace may be required."
+        },
+        {
+          "resource_id": "d078-role-pf-frc-internal-control-assurance-guidance",
+          "sequence_order": 60,
+          "locator": "FRC Nigeria guidance: internal-control assurance context; not an investigative mandate."
+        },
+        {
+          "resource_id": "d078-public-econ-nptel-data-mining-video",
+          "sequence_order": 70,
+          "locator": "NPTEL lesson: data-mining techniques used in applied analytics."
+        },
+        {
+          "resource_id": "d078-public-econ-gao-fraud-framework",
+          "sequence_order": 80,
+          "locator": "GAO framework: fraud-risk assessment, prevention, detection and response; comparative U.S. source."
+        },
+        {
+          "resource_id": "d078-public-econ-oecd-analytics-integrity",
+          "sequence_order": 90,
+          "locator": "OECD report: data analytics for integrity and fraud-risk assessment; findings require validation."
+        },
+        {
+          "resource_id": "d078-public-econ-oaugf-2024-vol1",
+          "sequence_order": 100,
+          "locator": "OAuGF 2024 Volume I: Nigerian audit and internal-control findings; not every observation is fraud."
+        }
+      ]
+    },
+    {
+      "target_id": "role-item:130:fundamental-analysis-optional",
+      "target_name": "fundamental analysis",
+      "role_ids": [
+        "role:D078:4:business-economics-researcher"
+      ],
+      "area_ids": [
+        "D078:economics-applied-analysis"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-15",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-role-finance-sec-investor-education",
+          "sequence_order": 10,
+          "locator": "SEC Nigeria investor-education materials and market terminology."
+        },
+        {
+          "resource_id": "d078-role-finance-sec-investment-basics",
+          "sequence_order": 20,
+          "locator": "SEC Nigeria investment-basics index; use current regulator notices for changing matters."
+        },
+        {
+          "resource_id": "d078-role-finance-openstax-ratio-analysis",
+          "sequence_order": 30,
+          "locator": "OpenStax: introductory financial-health and ratio analysis."
+        },
+        {
+          "resource_id": "d078-public-econ-openstax-financial-statement-analysis",
+          "sequence_order": 40,
+          "locator": "OpenStax: compare financial statements and understand common analysis limits."
+        },
+        {
+          "resource_id": "d078-role-finance-openstax-stock-markets",
+          "sequence_order": 50,
+          "locator": "OpenStax: stock markets, valuation approaches and stock-price analysis."
+        },
+        {
+          "resource_id": "d078-role-finance-cfi-three-statement-video",
+          "sequence_order": 60,
+          "locator": "CFI video: link income statements, balance sheets and cash-flow forecasts."
+        },
+        {
+          "resource_id": "d078-role-finance-ngx-investor-education-video",
+          "sequence_order": 70,
+          "locator": "NGX investor-education webinar: Nigerian market context; not a buy/sell recommendation."
+        },
+        {
+          "resource_id": "d078-role-finance-noun-financial-system",
+          "sequence_order": 80,
+          "locator": "NOUN ECO724: advanced Nigerian financial-system and market structure context."
+        },
+        {
+          "resource_id": "d078-public-econ-ngx-x-compliance",
+          "sequence_order": 90,
+          "locator": "NGX X-Compliance: issuer filings and compliance disclosures; record report date and issuer."
+        },
+        {
+          "resource_id": "d078-public-econ-cfa-financial-analysis-2026",
+          "sequence_order": 100,
+          "locator": "CFA Institute expert reading; full content may require sign-in or enrollment."
+        },
+        {
+          "resource_id": "d078-public-econ-ngx-x-factbook",
+          "sequence_order": 110,
+          "locator": "NGX X-Factbook: Nigerian listed-company profiles and market data for source-based analysis."
+        }
+      ]
+    },
+    {
+      "target_id": "role-item:75:business-analytics-optional",
+      "target_name": "business analytics",
+      "role_ids": [
+        "role:D078:4:business-economics-researcher"
+      ],
+      "area_ids": [
+        "D078:economics-applied-analysis"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-15",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-public-econ-openlearn-excel-analysis",
+          "sequence_order": 10,
+          "locator": "OpenLearn free course: introductory data analysis and visualisation in Excel."
+        },
+        {
+          "resource_id": "d078-public-econ-nptel-business-analytics-course",
+          "sequence_order": 20,
+          "locator": "NPTEL course: management analytics concepts, tools and applications."
+        },
+        {
+          "resource_id": "d078-public-econ-nptel-data-visualization-video",
+          "sequence_order": 30,
+          "locator": "NPTEL lesson: visualise data and communicate patterns clearly."
+        },
+        {
+          "resource_id": "d078-role-finance-openstax-statistical-analysis",
+          "sequence_order": 40,
+          "locator": "OpenStax: statistical analysis foundations with financial-data examples."
+        },
+        {
+          "resource_id": "d078-excel-microsoft-pivottables-reference",
+          "sequence_order": 50,
+          "locator": "Microsoft reference: PivotTables and business-intelligence tools for summarising data."
+        },
+        {
+          "resource_id": "d078-public-econ-r4ds",
+          "sequence_order": 60,
+          "locator": "Open book: reproducible data import, transformation, visualisation and modelling in R."
+        },
+        {
+          "resource_id": "d078-public-econ-nptel-regression-video",
+          "sequence_order": 70,
+          "locator": "NPTEL lesson: simple regression; association alone does not establish causation."
+        },
+        {
+          "resource_id": "d078-public-econ-nptel-data-mining-video",
+          "sequence_order": 80,
+          "locator": "NPTEL lesson: data-mining approaches and modelling considerations."
+        },
+        {
+          "resource_id": "d078-area-econ-cbn-statistics",
+          "sequence_order": 90,
+          "locator": "CBN statistical series: Nigerian macroeconomic data; check series definitions and revisions."
+        },
+        {
+          "resource_id": "d078-public-econ-ngx-x-factbook",
+          "sequence_order": 100,
+          "locator": "NGX X-Factbook: Nigerian company and market data for applied analysis."
+        },
+        {
+          "resource_id": "d078-method5-nigeria-dpa",
+          "sequence_order": 110,
+          "locator": "Nigeria Data Protection Act: expert context when work uses personal data."
+        }
+      ]
+    },
+    {
+      "target_id": "role-item:76:cadastral-taxation-essential",
+      "target_name": "cadastral taxation",
+      "role_ids": [
+        "role:D078:21:tax-policy-analyst"
+      ],
+      "area_ids": [
+        "D078:economics-applied-analysis",
+        "D078:politics-governance-public-policy"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-15",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-public-econ-ictd-property-tax-learning",
+          "sequence_order": 10,
+          "locator": "ICTD introductory learning materials on property-tax systems."
+        },
+        {
+          "resource_id": "d078-role-pf-noun-eco440-tax-fiscal-policy",
+          "sequence_order": 20,
+          "locator": "NOUN ECO440: Nigerian taxation and fiscal-policy foundations."
+        },
+        {
+          "resource_id": "d078-public-econ-worldbank-municipal-finances",
+          "sequence_order": 30,
+          "locator": "World Bank handbook: local-government finance and fiscal-cadastre concepts."
+        },
+        {
+          "resource_id": "d078-public-econ-ictd-valuation-webinar",
+          "sequence_order": 40,
+          "locator": "ICTD video: African property-valuation and tax-administration examples."
+        },
+        {
+          "resource_id": "d078-public-econ-lagos-egis",
+          "sequence_order": 50,
+          "locator": "Lagos eGIS: explore local property-search and assessment information; account may be needed."
+        },
+        {
+          "resource_id": "d078-public-econ-osgof-cadastral-surveys",
+          "sequence_order": 60,
+          "locator": "OSGOF: Nigerian federal cadastral and legal-survey functions; not a survey licence."
+        },
+        {
+          "resource_id": "d078-public-econ-ictd-kaduna-property-tax-diagnostic",
+          "sequence_order": 70,
+          "locator": "ICTD diagnostic: Kaduna State property-tax context; not a national rule."
+        },
+        {
+          "resource_id": "d078-public-econ-ictd-ekiti-property-tax-diagnostic",
+          "sequence_order": 80,
+          "locator": "ICTD diagnostic: Ekiti State property-tax context; not a national rule."
+        },
+        {
+          "resource_id": "d078-public-econ-worldbank-property-tax-diagnostic",
+          "sequence_order": 90,
+          "locator": "World Bank expert manual: diagnose property-tax system design and administration."
+        },
+        {
+          "resource_id": "d078-public-econ-ictd-cadaster-first-paper",
+          "sequence_order": 100,
+          "locator": "ICTD comparative paper: cadaster-first and property-tax-first system choices."
+        },
+        {
+          "resource_id": "d078-public-econ-lagos-land-use-charge-law-index",
+          "sequence_order": 110,
+          "locator": "Lagos law index: Land Use Charge Law 2020 listing; Lagos only, verify current primary text."
+        }
+      ]
+    },
+    {
+      "target_id": "role-item:99:inspect-government-expenditures-optional",
+      "target_name": "inspect government expenditures",
+      "role_ids": [
+        "role:D078:11:economic-adviser"
+      ],
+      "area_ids": [
+        "D078:economics-applied-analysis"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-15",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-role-pf-noun-pad407-public-finance",
+          "sequence_order": 10,
+          "locator": "NOUN PAD407: introductory public-financial-management courseware."
+        },
+        {
+          "resource_id": "d078-area-pol-budget-office-faq-budget-monitoring",
+          "sequence_order": 20,
+          "locator": "Nigeria Budget Info: budget process and monitoring FAQs."
+        },
+        {
+          "resource_id": "d078-area-econ-imf-fiscal-video",
+          "sequence_order": 30,
+          "locator": "IMF introductory video: government-finance statistics concepts."
+        },
+        {
+          "resource_id": "d078-role-pf-budget-office-expenditure-economics",
+          "sequence_order": 40,
+          "locator": "Budget Office: Nigerian expenditure-economics and budget-cycle functions."
+        },
+        {
+          "resource_id": "d078-area-pol-plac-nigeria-appropriation-process-video",
+          "sequence_order": 50,
+          "locator": "PLAC video: Nigeria's appropriation process and legislative budget context."
+        },
+        {
+          "resource_id": "d078-public-econ-nbs-public-finance-statistics",
+          "sequence_order": 60,
+          "locator": "NBS public-finance reference: Nigerian revenue and expenditure definitions."
+        },
+        {
+          "resource_id": "d078-area-econ-imf-gfsm-manual",
+          "sequence_order": 70,
+          "locator": "IMF Government Finance Statistics Manual: advanced classification reference."
+        },
+        {
+          "resource_id": "d078-area-pol-nilds-legislative-oversight-manual",
+          "sequence_order": 80,
+          "locator": "NILDS legislative-oversight manual: public-service and budget scrutiny."
+        },
+        {
+          "resource_id": "d078-public-econ-oaugf-2024-vol1",
+          "sequence_order": 90,
+          "locator": "OAuGF 2024 Volume I: Nigerian audit observations and internal-control findings."
+        },
+        {
+          "resource_id": "d078-public-econ-oaugf-2024-vol2",
+          "sequence_order": 100,
+          "locator": "OAuGF 2024 Volume II: detailed Nigerian federal audit observations."
+        }
+      ]
+    }
+  ]
+}

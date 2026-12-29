@@ -6,6 +6,7 @@ from build_d078_role_spatial_urban_planning_resource_batch_2026_12_12 import (
     TARGET_LINKS,
     build_batch,
 )
+from export_d078_method_aware_ui_data_2026_10_19 import _is_student_learning_resource
 from d078_area_resource_enrichment import _read_json
 from d078_role_resource_enrichment import (
     GRAPH_PATH,
@@ -13,6 +14,7 @@ from d078_role_resource_enrichment import (
     apply_role_resource_enrichment,
     role_resource_closure_summary,
 )
+from sync_d078_role_resource_batch_to_ui_projection import UI_PROJECTION_PATH, project_role_resource_batch
 
 
 def test_batch_closes_only_the_two_open_spatial_and_urban_planning_items() -> None:
@@ -72,6 +74,15 @@ def test_spatial_bundle_teaches_map_methods_and_urban_planning_in_context() -> N
 
     assert {"d078-spatial-ucdavis-tutorial", "d078-spatial-qgis-training-manual", "d078-spatial-cessda-video"}.issubset(spatial_ids)
     assert {"d078-role-plan-noun-ehs413-urban-sustainable-development", "d078-role-plan-nigeria-nudp-revised-2023", "d078-role-plan-unhabitat-compact-cities-video"}.issubset(urban_ids)
+    assert {
+        "d078-b52-human-geography-qgis-download",
+        "d078-b52-human-geography-qgis-training-manual-44",
+        "d078-b52-human-geography-qgis-user-guide-44",
+    }.issubset(urban_ids)
+    assert "d078-area-human-geography-arcgis-spatial-analyst" not in urban_ids
+    assert ledger["superseded_resource_ids_by_target"]["role-item:50:urban-planning-optional"] == [
+        "d078-area-human-geography-arcgis-spatial-analyst"
+    ]
 
 
 def test_projection_preserves_role_ownership_and_typed_resources() -> None:
@@ -84,6 +95,20 @@ def test_projection_preserves_role_ownership_and_typed_resources() -> None:
         assert len(projected) >= 3
         assert all(resource["ownershipScope"] == "role" for resource in projected)
         assert all(resource["mediaType"] in {"book", "document", "video", "tutorial", "software"} for resource in projected)
+
+
+def test_role_projection_refreshes_the_typed_resource_metadata_gate() -> None:
+    ui_projection = _read_json(UI_PROJECTION_PATH)
+    graph = _read_json(GRAPH_PATH)
+    projected = project_role_resource_batch(ui_projection, graph, OUTPUT_PATH)
+    actual_count = sum(
+        _is_student_learning_resource(resource)
+        for node in projected["nodes_by_id"].values()
+        for resource in node.get("resources", [])
+    )
+
+    assert projected["learning_resource_metadata_gate"]["typed_student_resource_records"] == actual_count
+    assert projected["learning_resource_metadata_gate"]["open_candidate_count"] == 0
 
 
 def test_batch_summary_counts_all_direct_resources_and_attachments() -> None:

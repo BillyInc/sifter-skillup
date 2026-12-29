@@ -537,9 +537,9 @@ describe("DegreeSkills programme preview", () => {
     render(<ThemeProvider><DegreeSkills curriculumContract={curriculumContract} resources={resources} /></ThemeProvider>);
     fireEvent.press(screen.getByRole("button", { name: "Open Research and evidence" }));
 
-    expect(screen.getByText("Video")).toBeTruthy();
-    expect(screen.getByText("Book")).toBeTruthy();
-    expect(screen.getByText("Document")).toBeTruthy();
+    expect(screen.getByText("Videos")).toBeTruthy();
+    expect(screen.getByText("Books")).toBeTruthy();
+    expect(screen.getByText("Docs")).toBeTruthy();
     expect(screen.getByText("Beginner")).toBeTruthy();
     expect(screen.getByText("Intermediate")).toBeTruthy();
     expect(screen.getByText("Advanced")).toBeTruthy();

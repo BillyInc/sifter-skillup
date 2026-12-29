@@ -180,7 +180,7 @@
       "targetName": "Nigeria General Household Survey, Panel 2023-2024, Wave 5",
       "provider": "National Bureau of Statistics, Nigeria",
       "region": "nigeria",
-      "accessType": "dynamic",
+      "accessType": "mixed",
       "delivery": "NBS study catalogue with microdata access route.",
       "mediaType": "dataset",
       "learningLevel": "intermediate",
@@ -193,9 +193,9 @@
         "source_id": "nbs-nigeria-ghs-panel-wave5-2023-24-catalog",
         "source_type": "official National Bureau of Statistics microdata catalogue entry",
         "locator": "Study catalogue: Wave 5, 2023-24; repeated household panel, nationally representative and representative across six geopolitical zones; the entry describes an edited, anonymized dataset for public distribution and provides a Get Microdata route.",
-        "access_terms": "The catalogue is public. Microdata access runs through the NBS portal, which displays registration/login; any request, eligibility or download conditions must be confirmed there. Direct file access was not tested.",
-        "accessed_on": "2026-12-02",
-        "verification_status": "official_nbs_catalog_opened_study_metadata_and_distribution_status_checked_microdata_download_not_tested"
+        "access_terms": "The official catalogue and study documentation are publicly viewable. NBS identifies an edited, anonymized Wave 5 dataset for public distribution, but users must agree to confidentiality and data-use conditions before access. No fee is listed; follow the current portal workflow and cite the survey.",
+        "accessed_on": "2026-12-26",
+        "verification_status": "official_nbs_catalog_and_access_terms_rechecked_2026_12_26"
       }
     },
     {

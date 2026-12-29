@@ -1,0 +1,77 @@
+{
+  "schema_version": 1,
+  "batch_id": "d078_domain_methods_resource_enrichment_2026_12_19_batch34",
+  "content_scope": "resource_links_only",
+  "target_count": 2,
+  "status": "locally_prepared_not_live",
+  "quality_review_status": "closed",
+  "merge_existing_resources": true,
+  "targets": [
+    {
+      "item_key": "d078-confirmatory-factor-analysis",
+      "node_id": "domain-item:d078-confirmatory-factor-analysis",
+      "item_name": "Confirmatory factor analysis (CFA)",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-19",
+      "nigeria_context_required": false,
+      "resource_ids": ["d078-b24-psych-reference-manual"]
+    },
+    {
+      "item_key": "d078-exploratory-factor-analysis",
+      "node_id": "domain-item:d078-exploratory-factor-analysis",
+      "item_name": "Exploratory factor analysis (EFA)",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-19",
+      "nigeria_context_required": false,
+      "resource_ids": ["d078-b24-psych-reference-manual"]
+    }
+  ],
+  "resources": [
+    {
+      "id": "d078-b24-psych-reference-manual",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Official psych package reference manual",
+      "provider": "CRAN psych / William Revelle",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "advanced",
+      "sequenceOrder": 45,
+      "url": "https://cran.r-project.org/web/packages/psych/psych.pdf#page=1",
+      "sourceUrl": "https://cran.r-project.org/web/packages/psych/psych.pdf#page=1",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "cran-psych-official-reference-manual-2-6-9-2026",
+        "source_type": "official CRAN reference-manual PDF for psych 2.6.9",
+        "locator": "Current package manual PDF; function entries include alpha(), omega(), scoreItems(), CFA and fa().",
+        "access_terms": "Free direct CRAN PDF. R and the psych package are required to run the examples.",
+        "accessed_on": "2026-12-19",
+        "verification_status": "cran_index_confirms_2_6_9; direct_pdf_scope_for_reliability_cfa_and_efa_checked"
+      }
+    }
+  ],
+  "item_resource_mappings": [
+    {
+      "node_id": "domain-item:d078-confirmatory-factor-analysis",
+      "resources": [
+        {
+          "resource_id": "d078-b24-psych-reference-manual",
+          "locator": "Current psych 2.6.9 PDF manual, CFA section (printed page 51): the psych CFA is explicitly a limited non-iterative option; the manual points to lavaan::cfa for many CFA applications and describes the psych model's loading limits. Use this as advanced package documentation alongside the existing lavaan tutorial, not as a general CFA standard."
+        }
+      ]
+    },
+    {
+      "node_id": "domain-item:d078-exploratory-factor-analysis",
+      "resources": [
+        {
+          "resource_id": "d078-b24-psych-reference-manual",
+          "locator": "Current psych 2.6.9 PDF manual, fa() entry (printed page 145): extraction-method arguments, function behavior and runnable R examples. Use as advanced implementation reference alongside the existing Penn State tutorial and applied chapter."
+        }
+      ]
+    }
+  ]
+}

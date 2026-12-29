@@ -12,6 +12,7 @@ from d078_area_resource_enrichment import (
     DOMAIN_INVENTORY_PATH,
     _assert_resource_links_only,
     _domain_resource_catalog,
+    _merge_resource_records,
     _read_json,
     _validate_resource,
 )
@@ -161,6 +162,10 @@ def apply_role_resource_enrichment(
     used_new_resource_ids: set[str] = set()
     for target in ledger_targets:
         target_id = str(target.get("target_id") or "")
+        superseded_resource_ids = {
+            str(resource_id)
+            for resource_id in (ledger.get("superseded_resource_ids_by_target") or {}).get(target_id, [])
+        }
         expected = inventory_by_id[target_id]
         node = nodes_by_id.get(target_id)
         if node is None or node_counts.get(target_id) != 1:
@@ -181,8 +186,12 @@ def apply_role_resource_enrichment(
         resource_ids = [str(ref.get("resource_id") or "") for ref in refs]
         if len(resource_ids) != len(set(resource_ids)):
             raise ValueError(f"D078 role target repeats a resource reference: {target_id}")
+        if superseded_resource_ids & set(resource_ids):
+            raise ValueError(f"D078 role target reuses a resource marked superseded: {target_id}")
         target_resources = []
         locators_by_id: dict[str, str] = {}
+        sequence_orders_by_id: dict[str, int] = {}
+        explicit_sequence_orders = []
         for ref in refs:
             resource_id = str(ref.get("resource_id") or "")
             locator = str(ref.get("locator") or "").strip()
@@ -194,8 +203,24 @@ def apply_role_resource_enrichment(
             _validate_resource(resource_id, resource)
             target_resources.append(resource)
             locators_by_id[resource_id] = locator
+            if "sequence_order" in ref:
+                sequence_order = ref.get("sequence_order")
+                if type(sequence_order) is not int or sequence_order < 1:
+                    raise ValueError(f"D078 role link sequence_order must be a positive integer: {target_id}/{resource_id}")
+                sequence_orders_by_id[resource_id] = sequence_order
+                explicit_sequence_orders.append(sequence_order)
+            else:
+                sequence_orders_by_id[resource_id] = int(resource["sequenceOrder"])
             if resource_id in new_resource_ids:
                 used_new_resource_ids.add(resource_id)
+
+        if explicit_sequence_orders and len(explicit_sequence_orders) != len(refs):
+            raise ValueError(f"D078 role target cannot mix explicit and fallback learning order: {target_id}")
+        if explicit_sequence_orders and (
+            len(explicit_sequence_orders) != len(set(explicit_sequence_orders))
+            or explicit_sequence_orders != sorted(explicit_sequence_orders)
+        ):
+            raise ValueError(f"D078 role link sequence_order must be unique and beginner-to-expert ordered: {target_id}")
 
         if len({resource.get("mediaType") for resource in target_resources}) < 3:
             raise ValueError(f"D078 role target needs at least three learning-resource media types: {target_id}")
@@ -208,7 +233,10 @@ def apply_role_resource_enrichment(
 
         role_id = expected.get("role_id")
         projected = []
-        for resource in sorted(target_resources, key=lambda row: (row["sequenceOrder"], row["id"])):
+        for resource in sorted(
+            target_resources,
+            key=lambda row: (sequence_orders_by_id[str(row["id"])], row["id"]),
+        ):
             resource_id = str(resource["id"])
             source_target = str(resource.get("targetName") or resource.get("title") or resource_id)
             source_type = {
@@ -220,6 +248,7 @@ def apply_role_resource_enrichment(
             }.get(node.get("item_type"), "skill_learning"))
             projected.append({
                 **resource,
+                "sequenceOrder": sequence_orders_by_id[resource_id],
                 "ownershipScope": "role",
                 "roleId": role_id,
                 "resourceType": source_type,
@@ -230,21 +259,18 @@ def apply_role_resource_enrichment(
                 },
             })
 
-        existing_resources = node.get("resources") or []
-        merged = {str(row["id"]): row for row in existing_resources if isinstance(row, dict) and row.get("id")}
-        unkeyed = [row for row in existing_resources if not isinstance(row, dict) or not row.get("id")]
-        for resource in projected:
-            resource_id = str(resource["id"])
-            existing = merged.get(resource_id)
-            if existing and existing.get("url") != resource.get("url"):
-                raise ValueError(f"Conflicting D078 role resource URL for reused ID: {resource_id}")
-            merged[resource_id] = resource
-        node["resources"] = sorted(
-            [*unkeyed, *merged.values()],
-            key=lambda row: (row.get("sequenceOrder", 0), row.get("id", "")),
-        )
+        existing_resources = [
+            row for row in node.get("resources") or []
+            if not isinstance(row, dict) or not row.get("id") or str(row["id"]) not in superseded_resource_ids
+        ]
+        node["resources"] = _merge_resource_records(existing_resources, projected)
         node["learning_resource_ids"] = list(dict.fromkeys([
-            *(node.get("learning_resource_ids") or []), *resource_ids,
+            *[
+                str(resource_id)
+                for resource_id in (node.get("learning_resource_ids") or [])
+                if str(resource_id) not in superseded_resource_ids
+            ],
+            *resource_ids,
         ]))
     if used_new_resource_ids != new_resource_ids:
         unused = sorted(new_resource_ids - used_new_resource_ids)

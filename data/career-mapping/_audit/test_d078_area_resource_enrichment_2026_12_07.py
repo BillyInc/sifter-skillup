@@ -20,10 +20,12 @@ from d078_area_resource_enrichment import (
     DOMAIN_INVENTORY_PATH,
     LEDGER_PATH,
     _read_json,
+    _merge_resource_records,
     apply_area_resource_enrichment,
     area_resource_closure_summary,
 )
 from build_d078_sociology_area_resource_batch_2026_12_07 import build_batch
+from sync_d078_area_resource_batch_to_ui_projection import project_area_resource_batch
 
 
 class D078SociologyAreaResourceEnrichmentTests(unittest.TestCase):
@@ -51,7 +53,12 @@ class D078SociologyAreaResourceEnrichmentTests(unittest.TestCase):
             "nodes": nodes,
         }
 
-    def _apply_batch(self, ledger: dict | None = None, domain_inventory: dict | None = None) -> dict:
+    def _apply_batch(
+        self,
+        ledger: dict | None = None,
+        domain_inventory: dict | None = None,
+        graph: dict | None = None,
+    ) -> dict:
         with tempfile.TemporaryDirectory() as temp_dir:
             temp = Path(temp_dir)
             ledger_path = temp / "ledger.json"
@@ -61,7 +68,7 @@ class D078SociologyAreaResourceEnrichmentTests(unittest.TestCase):
             area_path.write_text(json.dumps(self.area_inventory), encoding="utf-8")
             domain_path.write_text(json.dumps(domain_inventory or self.domain_inventory), encoding="utf-8")
             return apply_area_resource_enrichment(
-                self._graph(), ledger_path, area_path, domain_path,
+                graph or self._graph(), ledger_path, area_path, domain_path,
             )
 
     def test_closes_all_frozen_sociology_targets_with_located_varied_links(self) -> None:
@@ -84,6 +91,25 @@ class D078SociologyAreaResourceEnrichmentTests(unittest.TestCase):
             for resource in node["resources"]:
                 self.assertIn(target["target_name"], resource["sourceProvenance"]["locator"])
 
+    def test_merge_prefers_typed_same_url_and_keeps_unmatched_source_references(self) -> None:
+        typed = {
+            "id": "verified-guide",
+            "url": "https://example.org/guide",
+            "mediaType": "tutorial",
+            "learningLevel": "beginner",
+            "sequenceOrder": 10,
+        }
+        unrelated = {"url": "https://example.org/other", "source": "source_reference"}
+        merged = _merge_resource_records(
+            [
+                {"url": typed["url"], "source": "source_reference"},
+                unrelated,
+            ],
+            [typed],
+        )
+        self.assertEqual([resource.get("id") for resource in merged if isinstance(resource, dict)], [None, "verified-guide"])
+        self.assertEqual(merged[0], unrelated)
+
     def test_tools_use_the_student_visible_tool_resource_type(self) -> None:
         graph = self._apply_batch()
         inventory_by_id = {target["target_id"]: target for target in self.area_inventory["targets"]}
@@ -104,6 +130,48 @@ class D078SociologyAreaResourceEnrichmentTests(unittest.TestCase):
                 continue
             self.assertEqual(projected_by_id[target_id]["student_visible"], target["student_visible"])
             self.assertEqual(projected_by_id[target_id]["student_selectable"], target["student_selectable"])
+
+    def test_superseded_target_resources_are_removed_even_when_domain_owned(self) -> None:
+        target_id = "area-task:d078-social-anthro-fieldwork-and-community-evidence"
+        stale_id = "d078-area-noun-css132-ethnography-video"
+        graph = self._graph()
+        node = next(node for node in graph["nodes"] if node["id"] == target_id)
+        node["resources"] = [{"id": stale_id, "ownershipScope": "domain"}]
+        node["learning_resource_ids"] = [stale_id]
+
+        projected = self._apply_batch(graph=graph)
+        projected_node = next(node for node in projected["nodes"] if node["id"] == target_id)
+
+        self.assertNotIn(stale_id, {resource["id"] for resource in projected_node["resources"]})
+        self.assertNotIn(stale_id, projected_node["learning_resource_ids"])
+
+    def test_area_projection_sync_preserves_unrelated_role_nodes(self) -> None:
+        stale_id = "d078-area-noun-css132-ethnography-video"
+        graph = self._graph()
+        area_node = next(
+            node for node in graph["nodes"]
+            if node["id"] == "area-task:d078-social-anthro-fieldwork-and-community-evidence"
+        )
+        area_node["resources"] = [{"id": stale_id, "ownershipScope": "domain"}]
+        area_node["learning_resource_ids"] = [stale_id]
+        role_node = {"id": "role:D078:test-role", "resources": [{"id": "role-resource"}]}
+        projection = {
+            "nodes_by_id": {node["id"]: node for node in graph["nodes"]},
+            "learning_resource_metadata_gate": {},
+        }
+        projection["nodes_by_id"][role_node["id"]] = role_node
+
+        with tempfile.TemporaryDirectory() as directory:
+            ledger_path = Path(directory) / "sociology.json"
+            ledger_path.write_text(json.dumps(self.ledger), encoding="utf-8")
+            summary = project_area_resource_batch(projection, ledger_path)
+
+        projected_area_node = projection["nodes_by_id"][area_node["id"]]
+        self.assertNotIn(stale_id, {resource["id"] for resource in projected_area_node["resources"]})
+        self.assertIn("role-resource", {
+            resource["id"] for resource in projection["nodes_by_id"][role_node["id"]]["resources"]
+        })
+        self.assertEqual(summary["superseded_resource_placements_removed"], 1)
 
     def test_sociology_links_are_directly_usable_and_the_batch_is_local_only(self) -> None:
         self.assertEqual(self.ledger["status"], "locally_prepared_not_live")

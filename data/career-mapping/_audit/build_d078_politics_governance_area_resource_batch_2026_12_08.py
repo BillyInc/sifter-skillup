@@ -16,6 +16,22 @@ from d078_area_resource_enrichment import (
 OUTPUT_PATH = AUDIT_DIR / "d078_area_resource_enrichment_2026_12_08_politics_governance.json"
 AREA_ID = "D078:politics-governance-public-policy"
 REVIEW_DATE = "2026-12-08"
+TARGET_REVIEW_DATES = {
+    "area_enrichment_item:d078-a03-competency-ai-transparency-and-impact": "2026-12-29",
+    "area_enrichment_item:d078-a03-competency-evaluation-judgement": "2026-12-29",
+    "area_enrichment_item:d078-a03-competency-review-auditability": "2026-12-29",
+    "area_enrichment_item:d078-a03-knowledge-institutions-policy": "2026-12-29",
+    "area_enrichment_item:d078-a03-method-evaluate-ai-public-intervention": "2026-12-29",
+    "area_enrichment_item:d078-a03-method-programme-evaluation": "2026-12-29",
+    "area_enrichment_item:d078-a03-method-survey-sampling": "2026-12-29",
+    "area_enrichment_item:d078-a03-tool-kobotoolbox-survey": "2026-12-23",
+    "area-task:d078-politics-governance-public-policy-ai-supported-policy-evidence-synthesis": "2026-12-29",
+    "area-task:d078-politics-governance-public-policy-evaluate-ai-enabled-public-interventions": "2026-12-29",
+    "area-task:d078-politics-governance-public-policy-institution-and-policy-analysis": "2026-12-29",
+    "area-task:d078-politics-governance-public-policy-monitoring-evaluation": "2026-12-29",
+    "area-task:d078-politics-governance-public-policy-political-survey-opinion": "2026-12-29",
+    "area-task:d078-politics-governance-public-policy-responsible-ai-assisted-opinion-survey-workflow": "2026-12-29",
+}
 
 
 def _new_resource(
@@ -33,6 +49,8 @@ def _new_resource(
     verification_status: str,
     access_type: str = "free",
     confidence: str = "high",
+    accessed_on: str = REVIEW_DATE,
+    source_url: str | None = None,
 ) -> dict[str, Any]:
     return {
         "id": resource_id,
@@ -48,7 +66,7 @@ def _new_resource(
         "learningLevel": level,
         "sequenceOrder": 300 + len(NEW_RESOURCES),
         "url": url,
-        "sourceUrl": url,
+        "sourceUrl": source_url or url,
         "sourceConfidence": confidence,
         "dataState": "source_backed",
         "sourceProvenance": {
@@ -56,7 +74,7 @@ def _new_resource(
             "source_type": source_type,
             "locator": locator,
             "access_terms": access_terms,
-            "accessed_on": REVIEW_DATE,
+            "accessed_on": accessed_on,
             "verification_status": verification_status,
         },
     }
@@ -130,10 +148,10 @@ NEW_RESOURCES.extend([
         "https://budgetoffice.gov.ng/imonitor/",
         "nigeria-budget-office-imonitor-portal",
         "official public budget-monitoring portal",
-        "I-Monitor Portal landing page and links to share/view project stories; the page states that learners can track project implementation and report discrepancies.",
-        "The portal landing page is publicly accessible. Posting, account and current service availability may depend on the live portal; it is a practice interface, not a substitute for verifying project evidence.",
-        "official_Budget_Office_portal_opened_and_current_portal_functions_checked",
-        access_type="dynamic",
+        "I-Monitor landing page, View Shared Stories and Share Your Story: public project-monitoring stories and a report form. The visible archive shows 2018 submissions; use it as a historical citizen-monitoring example, not a current project-status API.",
+        "Public landing, archive and report-form pages are free to view. The form asks for name, email, location and project details; no subscription or login was shown. Check current privacy terms and service availability before submitting personal information.",
+        "official_Budget_Office_landing_view_stories_and_public_report_form_opened_and_dated_archive_checked_2026-12-29",
+        accessed_on="2026-12-29",
     ),
     _new_resource(
         "d078-area-pol-budget-office-faq-budget-monitoring",
@@ -353,8 +371,196 @@ NEW_RESOURCES.extend([
         confidence="medium",
     ),
 ])
+NEW_RESOURCES.append(_new_resource(
+    "d078-area-pol-kobo-deployment-guide",
+    "KoboToolbox: deploying and testing forms for data collection",
+    "KoboToolbox Help Center",
+    "global",
+    "document",
+    "advanced",
+    "https://support.kobotoolbox.org/deploy_form_new_project.html",
+    "kobotoolbox-deploy-form-testing-guide-2026-12",
+    "official KoboToolbox help-center guide",
+    "Deploy/redeploy workflow and pre-launch checklist: preview the form, submit test data, test the actual browser/KoboCollect collection mode, and avoid unsafe structural changes once collection begins.",
+    "Free public documentation; the KoboToolbox Help Center page is licensed CC BY-NC 4.0. Link to the original documentation rather than rehosting it.",
+    "official_help_center_page_opened_deployment_testing_redeployment_and_data_structure_cautions_checked",
+    accessed_on="2026-12-23",
+))
+NEW_RESOURCES.extend([
+    _new_resource(
+        "d078-area-pol-unicef-impact-evaluation-basics-video",
+        "Building Blocks of Impact Evaluation (UNICEF Innocenti video)",
+        "UNICEF Office of Research – Innocenti",
+        "global",
+        "video",
+        "beginner",
+        "https://www.youtube.com/watch?v=hAvvCOrfgBI",
+        "unicef-innocenti-building-blocks-impact-evaluation-video",
+        "official UNICEF impact-evaluation lesson video",
+        "The Building Blocks video introduces key elements and planning stages for evaluating a programme or policy. Pair it with the UNICEF methodological briefs for design choices and limitations; the short video alone does not establish causal impact.",
+        "Free public YouTube listing. Playback, captions and runtime were not independently verified; the UNICEF Agora course page identifies this as one of four beginner-oriented impact-evaluation lessons.",
+        "UNICEF_Agora_course_scope_and_learning_objectives_checked_and_official_Innocenti_video_metadata_reviewed_player_not_independently_verified",
+        confidence="medium",
+        accessed_on="2026-12-29",
+    ),
+    _new_resource(
+        "d078-area-pol-lisa-survey-fundamentals-video",
+        "Survey Fundamentals (University of Colorado Boulder LISA video)",
+        "University of Colorado Boulder, Laboratory for Interdisciplinary Statistical Analysis",
+        "global",
+        "video",
+        "beginner",
+        "https://vimeo.com/50324436",
+        "colorado-lisa-designing-surveys-section-2",
+        "university short-course video on survey fundamentals",
+        "Section 2 of the LISA Designing Surveys short course. Use it as a foundation before the linked materials on political question wording, sampling, weights and AI-assisted survey work; it is not a complete political-polling manual.",
+        "Free public Vimeo video linked from the University of Colorado Boulder course page. Player playback, captions and runtime were not independently verified.",
+        "official_Colorado_Boulder_course_page_and_section_2_title_and_course_scope_checked_direct_player_not_independently_verified",
+        confidence="medium",
+        accessed_on="2026-12-29",
+    ),
+    _new_resource(
+        "d078-area-pol-aapor-generative-ai-survey-practice",
+        "Best Practices for Using Generative AI for Survey Research",
+        "American Association for Public Opinion Research / Child Trends",
+        "global",
+        "webpage",
+        "intermediate",
+        "https://aapor.org/newsletters/best-practices-for-using-generative-ai-for-survey-research/",
+        "aapor-generative-ai-survey-research-best-practices-2024",
+        "professional association guidance for AI-assisted survey research",
+        "Covers AI use across literature review, questionnaire design, interviewing, open-ended coding and writing, with checks for transparency, efficacy, validation and research-participant risk. Apply as methodological guidance, not as Nigerian law or proof that an AI-produced response is valid.",
+        "Free public webpage. AAPOR guidance is US professional-association material and does not replace Nigerian data-protection, ethics-review or polling requirements.",
+        "official_AAPOR_page_opened_and_survey_pipeline_transparency_validation_and_ethics_sections_checked",
+        accessed_on="2026-12-29",
+    ),
+    _new_resource(
+        "d078-area-pol-noun-pad710-public-policy-analysis",
+        "PAD 710: Public Policy Analysis (NOUN courseware)",
+        "National Open University of Nigeria",
+        "nigeria",
+        "document",
+        "advanced",
+        "https://nou.edu.ng/coursewarecontent/PAD%20710%20_docx.pdf#page=34",
+        "noun-pad710-public-policy-analysis-courseware",
+        "official Nigerian university public-policy courseware PDF",
+        "Use the study-unit list and units on policy nature/scope, policy-making and decision-making, bureaucracy, policy actors and the policy environment. This higher-level courseware gives a Nigeria-oriented institutional and policy-process treatment; it is a learning source, not a current statement of Nigerian law.",
+        "Free public PDF hosted by NOUN. Link to the original courseware; no reuse licence is asserted.",
+        "official_NOUN_PDF_opened_and_study_units_policy_actors_bureaucracy_and_policy_process_sections_checked",
+        accessed_on="2026-12-29",
+    ),
+    _new_resource(
+        "d078-area-pol-systematic-mapping-methods-course",
+        "Systematic Mapping Methods Course (#ESTraining)",
+        "Evidence Synthesis Training / Neal Haddaway",
+        "global",
+        "course",
+        "intermediate",
+        "https://systematicmappingmethods.github.io/",
+        "free-open-systematic-mapping-methods-course",
+        "open educational evidence-synthesis methods course",
+        "Modules cover mapping questions, study metadata and coding, synthesis, reporting and stakeholder engagement. The course states that learners should already have a basic understanding of evidence synthesis; use it to move from introductory review concepts toward a structured policy-evidence map.",
+        "Course materials are free to access. The site states a CC BY-NC-ND 4.0 licence; link to the original and do not rehost or adapt the course materials.",
+        "course_modules_prerequisite_free_access_and_license_statement_opened_and_checked",
+        accessed_on="2026-12-29",
+    ),
+])
+NEW_RESOURCES.extend([
+    _new_resource(
+        "d078-area-pol-turing-explain-ai-decisions-video",
+        "Explaining decisions made with AI (The Alan Turing Institute and ICO video)",
+        "The Alan Turing Institute / Information Commissioner's Office",
+        "global",
+        "video",
+        "beginner",
+        "https://www.youtube.com/watch?v=uHhU9c2P_8w",
+        "turing-ico-explaining-decisions-made-with-ai-video",
+        "official introductory explainable-AI video",
+        "Beginner introduction to why people affected by AI-assisted decisions need to understand how and why the decisions are made. Use it to ground transparency and explanation before the linked public-sector standard and impact-evaluation materials; it is UK guidance, not Nigerian law.",
+        "Free to watch on YouTube. No reuse licence is stated for the video; link to the original. The accompanying Turing/ICO guidance is UK-specific and should not be represented as Nigerian law.",
+        "official_Turing_project_page_and_direct_video_listing_checked_for_introductory_explainability_scope",
+        accessed_on="2026-12-29",
+        source_url="https://www.turing.ac.uk/news/project-explain",
+    ),
+    _new_resource(
+        "d078-area-pol-ai-audits-intro-webinar",
+        "Trust But Verify: Using AI Audits to Guide Responsible Government Tech",
+        "National Civic League / Civic Tech Field Guide",
+        "global",
+        "video",
+        "beginner",
+        "https://www.youtube.com/watch?v=GK6kJ418oqY",
+        "national-civic-league-intro-ai-audits-webinar",
+        "introductory public-sector AI audit webinar",
+        "Introductory public-sector audit walkthrough: why AI audits matter, a public-sector case, selecting a system, stakeholder mapping and developing recommendations. Use as a first audit process overview, then apply the linked Nigerian AI strategy and documentation/evidence resources; the case is not Nigerian.",
+        "Free to watch on YouTube and linked from the National Civic League webinar page. No reuse licence is stated; link to the original video. The case and institutional context are US-based, not Nigerian.",
+        "National_Civic_League_event_page_and_Civic_Tech_Field_Guide_listing_checked_for_introductory_audit_scope_and_direct_video",
+        accessed_on="2026-12-29",
+        source_url="https://www.nationalcivicleague.org/videos/trust-but-verify-using-ai-audits-to-guide-responsible-government-tech/",
+    ),
+    _new_resource(
+        "d078-area-pol-ies-logic-model-intro-video",
+        "What is a Logic Model? (REL Central Program Evaluation Toolkit)",
+        "Institute of Education Sciences / Regional Educational Laboratory Central",
+        "global",
+        "video",
+        "beginner",
+        "https://www.youtube.com/watch?v=zxkWpBqNFp4",
+        "ies-rel-central-program-evaluation-toolkit-module1-chapter1-video",
+        "official program-evaluation instructional video",
+        "Beginner video on logic-model components and how they support evaluation planning. Use as a first step in an intervention evaluation, then connect the model's activities and outcomes to the AI-specific Magenta and OGP materials already linked here. The examples are US education-focused, not Nigerian evidence.",
+        "Free to watch on YouTube and linked from the IES Program Evaluation Toolkit. No reuse licence is stated for the video; link to the original. Its examples do not establish Nigerian programme effects.",
+        "official_IES_toolkit_page_and_direct_video_checked_for_logic_model_learning_objective_and_free_access",
+        accessed_on="2026-12-29",
+        source_url="https://nces.ed.gov/use-work/resource-library/resource/tooltoolkit/program-evaluation-toolkit",
+    ),
+    _new_resource(
+        "d078-area-pol-ies-evaluation-results-interpretation-video",
+        "From Results to Interpretation to Recommendations (REL Central)",
+        "Institute of Education Sciences / Regional Educational Laboratory Central",
+        "global",
+        "video",
+        "beginner",
+        "https://www.youtube.com/watch?v=6zTuO7_cLOE",
+        "ies-rel-central-program-evaluation-toolkit-module7-chapter3-video",
+        "official evaluation-results interpretation instructional video",
+        "Beginner video using a framework to interpret analysis results, generate implications and make recommendations. Apply it alongside the linked Nigeria-specific survey and programme sources; its toolkit examples are US education-focused and are not Nigerian findings.",
+        "Free to watch on YouTube and linked from the IES Program Evaluation Toolkit. No reuse licence is stated for the video; link to the original.",
+        "official_IES_toolkit_chapter_and_direct_video_checked_for_interpretation_implications_and_recommendation_scope",
+        accessed_on="2026-12-29",
+        source_url="https://nces.ed.gov/use-work/resource-library/resource/tooltoolkit/program-evaluation-toolkit",
+    ),
+    _new_resource(
+        "d078-area-pol-ies-introduction-to-sampling-video",
+        "An Introduction to Sampling (REL Central Program Evaluation Toolkit)",
+        "Institute of Education Sciences / Regional Educational Laboratory Central",
+        "global",
+        "video",
+        "beginner",
+        "https://www.youtube.com/watch?v=PZnmcEH9Wh0",
+        "ies-rel-central-program-evaluation-toolkit-module4-chapter1-video",
+        "official introductory sampling instructional video",
+        "Beginner video introducing sampling and how it can support evaluation questions. Continue with the linked survey-weighting and Nigerian NBS methods resources for sampling frames, representativeness and country-specific practice; this US education example is not Nigerian evidence.",
+        "Free to watch on YouTube and linked from the IES Program Evaluation Toolkit. No reuse licence is stated for the video; link to the original.",
+        "official_IES_toolkit_chapter_and_direct_video_checked_for_sampling_introductory_scope",
+        accessed_on="2026-12-29",
+        source_url="https://nces.ed.gov/use-work/resource-library/resource/tooltoolkit/program-evaluation-toolkit",
+    ),
+])
 for sequence_order, resource in enumerate(NEW_RESOURCES, start=301):
     resource["sequenceOrder"] = sequence_order
+
+BEGINNER_RESOURCE_SEQUENCE = {
+    "d078-area-pol-turing-explain-ai-decisions-video": 1,
+    "d078-area-pol-ai-audits-intro-webinar": 1,
+    "d078-area-pol-ies-logic-model-intro-video": 1,
+    "d078-area-pol-unicef-impact-evaluation-basics-video": 2,
+    "d078-area-pol-ies-evaluation-results-interpretation-video": 1,
+    "d078-area-pol-ies-introduction-to-sampling-video": 1,
+}
+for resource in NEW_RESOURCES:
+    if resource["id"] in BEGINNER_RESOURCE_SEQUENCE:
+        resource["sequenceOrder"] = BEGINNER_RESOURCE_SEQUENCE[resource["id"]]
 
 
 TARGET_RESOURCES = {
@@ -372,6 +578,7 @@ TARGET_RESOURCES = {
         "d078-area-pol-ogp-ai-public-sector-impact-webinar",
         "d078-area-pol-uk-magenta-ai-impact-evaluation",
         "d078-method4-digital-aoir-guidelines",
+        "d078-area-pol-turing-explain-ai-decisions-video",
     ],
     "area_enrichment_item:d078-a03-competency-evaluation-judgement": [
         "d078-method3-evaluation-magenta-book",
@@ -379,6 +586,7 @@ TARGET_RESOURCES = {
         "d078-method3-causal-worldbank-handbook",
         "d078-method4-appraisal-nigeria-survey",
         "d078-method-nbs-time-use-methodology",
+        "d078-area-pol-ies-evaluation-results-interpretation-video",
     ],
     "area_enrichment_item:d078-a03-competency-review-auditability": [
         "d078-area-pol-uk-algorithmic-transparency-standard-hub",
@@ -386,6 +594,7 @@ TARGET_RESOURCES = {
         "d078-b26-codebook-llms-paper",
         "d078-area-pol-nigeria-national-ai-strategy-2024-draft",
         "d078-b26-naijasenti-data",
+        "d078-area-pol-ai-audits-intro-webinar",
     ],
     "area_enrichment_item:d078-a03-knowledge-institutions-policy": [
         "d078-area-pol-noun-pol111-elements-political-science",
@@ -394,6 +603,7 @@ TARGET_RESOURCES = {
         "d078-area-pol-stanford-solving-public-policy-problems-course",
         "d078-area-pol-lse-public-policy-definition-video",
         "d078-area-pol-budget-office-faq-budget-monitoring",
+        "d078-area-pol-noun-pad710-public-policy-analysis",
     ],
     "area_enrichment_item:d078-a03-method-ai-assisted-evidence-synthesis": [
         "d078-method4-appraisal-campbell-course",
@@ -408,6 +618,8 @@ TARGET_RESOURCES = {
         "d078-area-pol-nigeria-national-ai-strategy-2024-draft",
         "d078-method3-causal-unicef-videos",
         "d078-method2-nbs-ghs-panel",
+        "d078-area-pol-ies-logic-model-intro-video",
+        "d078-area-pol-unicef-impact-evaluation-basics-video",
     ],
     "area_enrichment_item:d078-a03-method-policy-evidence-review": [
         "d078-method4-appraisal-campbell-course",
@@ -437,6 +649,8 @@ TARGET_RESOURCES = {
         "d078-method3-causal-worldbank-handbook",
         "d078-area-pol-stanford-policy-evaluation-video",
         "d078-method4-appraisal-nigeria-survey",
+        "d078-area-pol-ies-logic-model-intro-video",
+        "d078-area-pol-unicef-impact-evaluation-basics-video",
     ],
     "area_enrichment_item:d078-a03-method-survey-sampling": [
         "d078-method-pew-question-guide",
@@ -444,6 +658,7 @@ TARGET_RESOURCES = {
         "d078-method-ukds-weights-video",
         "d078-method-nbs-time-use-methodology",
         "d078-method-nbs-time-use-catalog",
+        "d078-area-pol-ies-introduction-to-sampling-video",
     ],
     "area_enrichment_item:d078-a03-skill-policy-brief-writing": [
         "d078-method4-communication-reading-guide",
@@ -473,6 +688,7 @@ TARGET_RESOURCES = {
         "d078-method-kobo-xlsform-guide",
         "d078-cert-kobo-essentials",
         "d078-method-nbs-time-use-household-questionnaire",
+        "d078-area-pol-kobo-deployment-guide",
     ],
     "area_enrichment_item:d078-a03-tool-rayyan-screening": [
         "d078-area-pol-rayyan-official-getting-started-help",
@@ -543,6 +759,7 @@ TARGET_RESOURCES = {
         "d078-method4-appraisal-campbell-course",
         "d078-area-pol-nigeria-national-ai-strategy-2024-draft",
         "d078-method4-appraisal-nigeria-survey",
+        "d078-area-pol-systematic-mapping-methods-course",
     ],
     "area-task:d078-politics-governance-public-policy-citizen-participation-process": [
         "d078-area-pol-oecd-citizen-participation-guidelines",
@@ -573,6 +790,7 @@ TARGET_RESOURCES = {
         "d078-method3-causal-unicef-videos",
         "d078-method3-causal-worldbank-handbook",
         "d078-method4-appraisal-nigeria-survey",
+        "d078-area-pol-unicef-impact-evaluation-basics-video",
     ],
     "area-task:d078-politics-governance-public-policy-institution-and-policy-analysis": [
         "d078-area-pol-noun-pol111-elements-political-science",
@@ -581,6 +799,7 @@ TARGET_RESOURCES = {
         "d078-area-pol-stanford-solving-public-policy-problems-course",
         "d078-area-pol-lse-public-policy-definition-video",
         "d078-area-pol-budget-office-faq-budget-monitoring",
+        "d078-area-pol-noun-pad710-public-policy-analysis",
     ],
     "area-task:d078-politics-governance-public-policy-legislative-community-scorecard-oversight": [
         "d078-area-pol-nilds-legislative-oversight-manual",
@@ -595,6 +814,7 @@ TARGET_RESOURCES = {
         "d078-method3-evaluation-magenta-book",
         "d078-area-pol-stanford-policy-evaluation-video",
         "d078-method4-appraisal-nigeria-survey",
+        "d078-area-pol-unicef-impact-evaluation-basics-video",
     ],
     "area-task:d078-politics-governance-public-policy-policy-evidence-brief": [
         "d078-method4-communication-reading-guide",
@@ -609,6 +829,7 @@ TARGET_RESOURCES = {
         "d078-method-ukds-weights-video",
         "d078-method-nbs-time-use-methodology",
         "d078-method4-appraisal-nigeria-survey",
+        "d078-area-pol-lisa-survey-fundamentals-video",
     ],
     "area-task:d078-politics-governance-public-policy-regulatory-impact-assessment": [
         "d078-area-pol-oecd-regulatory-impact-assessment",
@@ -623,6 +844,8 @@ TARGET_RESOURCES = {
         "d078-b26-codebook-llms-paper",
         "d078-method-pew-question-guide",
         "d078-method-nbs-time-use-methodology",
+        "d078-area-pol-lisa-survey-fundamentals-video",
+        "d078-area-pol-aapor-generative-ai-survey-practice",
     ],
     "area-task:d078-politics-governance-public-policy-strategic-foresight-and-policy-scenarios": [
         "d078-method5-scenario-gov-toolkit",
@@ -675,7 +898,7 @@ def build_batch() -> dict[str, Any]:
             "target_name": target_name,
             "area_id": AREA_ID,
             "quality_review_status": "closed",
-            "quality_reviewed_on": REVIEW_DATE,
+            "quality_reviewed_on": TARGET_REVIEW_DATES.get(target_id, REVIEW_DATE),
             "nigeria_context_required": True,
             "resource_links": links,
         })

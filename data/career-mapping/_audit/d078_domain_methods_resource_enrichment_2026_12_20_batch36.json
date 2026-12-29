@@ -1,0 +1,59 @@
+{
+  "schema_version": 1,
+  "batch_id": "d078_domain_methods_resource_enrichment_2026_12_20_batch36",
+  "content_scope": "resource_links_only",
+  "target_count": 1,
+  "status": "locally_prepared_not_live",
+  "quality_review_status": "closed",
+  "merge_existing_resources": true,
+  "targets": [
+    {
+      "item_key": "python",
+      "node_id": "domain-item:d078-python",
+      "item_name": "Python",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-20",
+      "nigeria_context_required": false,
+      "resource_ids": ["d078-b36-python-official-tutorial"]
+    }
+  ],
+  "resources": [
+    {
+      "id": "d078-b36-python-official-tutorial",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "The Python Tutorial: official Python 3 documentation",
+      "provider": "Python Software Foundation",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "tutorial",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 40,
+      "url": "https://docs.python.org/3/tutorial/",
+      "sourceUrl": "https://docs.python.org/3/tutorial/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "python-software-foundation-official-tutorial-current-2026-12-20",
+        "source_type": "official Python Software Foundation documentation",
+        "locator": "The Python Tutorial introduction and sections 1-10: interpreter, syntax and control flow, data structures, modules, input/output, errors and exceptions, and classes.",
+        "access_terms": "Free official documentation. The tutorial is for programmers new to Python, not people new to programming; it assumes basic programming knowledge. Use after beginner programming materials and alongside a real social-science dataset.",
+        "accessed_on": "2026-12-20",
+        "verification_status": "official_python_docs_opened_current_tutorial_scope_and_prior_programming_assumption_checked"
+      }
+    }
+  ],
+  "item_resource_mappings": [
+    {
+      "node_id": "domain-item:d078-python",
+      "resources": [
+        {
+          "resource_id": "d078-b36-python-official-tutorial",
+          "locator": "Official Python tutorial sections 1-10 for interpreter use, syntax, control flow, data structures, modules, input/output, and exceptions. This is not a first programming course: use after Python for Everybody or the Data Carpentry Python material, then practise on a Nigerian survey dataset."
+        }
+      ]
+    }
+  ]
+}

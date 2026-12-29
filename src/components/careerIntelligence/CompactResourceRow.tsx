@@ -34,7 +34,8 @@ export function CompactResourceRow({ resource, contextLevel, onSave, saved = fal
   const title = resource.targetName || resource.provider;
   const saveFitsInline = Boolean(onSave && savePlacement === "inline");
   const access = resource.accessType === "free" ? "Free to access"
-    : resource.accessType === "paid" ? "Paid; check provider" : "Check current details";
+    : resource.accessType === "paid" ? "Paid; check provider"
+      : resource.accessType === "mixed" ? "Free and paid options" : "Check current details";
   return (
     <View testID="compact-resource-row-container" style={styles.container}>
       <View testID="compact-resource-row-line" style={[styles.row, { borderColor: colors.borderRole.subtle, backgroundColor: colors.surface.subtle }]}>

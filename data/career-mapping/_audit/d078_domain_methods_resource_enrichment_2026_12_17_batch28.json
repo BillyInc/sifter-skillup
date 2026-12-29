@@ -1,0 +1,92 @@
+{
+  "schema_version": "2026-12-17.d078-domain-method-resource-enrichment.v1",
+  "batch_id": "d078-domain-method-sequence-depth-boschloo-2026-12-17",
+  "content_scope": "resource_links_only",
+  "target_count": 1,
+  "status": "locally_prepared_not_live",
+  "quality_review_status": "closed",
+  "merge_existing_resources": true,
+  "targets": [
+    {
+      "item_key": "d078-boschloo-exact-test",
+      "node_id": "domain-item:d078-boschloo-exact-test",
+      "item_name": "Boschloo's unconditional exact test for 2×2 tables",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-17",
+      "nigeria_context_required": false,
+      "resource_ids": [
+        "d078-b28-boschloo-video",
+        "d078-b28-scipy-boschloo-reference"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "id": "d078-b28-boschloo-video",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "2×2 contingency tables: Fisher's and Boschloo's exact tests",
+      "provider": "Statistik Verstehen",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "video",
+      "learningLevel": "beginner",
+      "sequenceOrder": 5,
+      "url": "https://www.youtube.com/watch?v=Epa-7wW0_bs",
+      "sourceUrl": "https://www.youtube.com/watch?v=Epa-7wW0_bs",
+      "sourceConfidence": "medium",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "statistik-verstehen-boschloo-exact-tests-video",
+        "source_type": "statistics teaching video",
+        "locator": "Video title and description: 2×2 contingency tables; Fisher versus Boschloo exact tests; an R worked example using the Lady Tasting Tea table.",
+        "access_terms": "Free public YouTube listing; playback, captions and runtime were not independently verified.",
+        "accessed_on": "2026-12-17",
+        "verification_status": "YouTube search metadata for title, publisher, topic and worked example checked; direct player unavailable to the web verifier."
+      }
+    },
+    {
+      "id": "d078-b28-scipy-boschloo-reference",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "SciPy reference: Boschloo exact test and a worked 2×2 example",
+      "provider": "SciPy project",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "advanced",
+      "sequenceOrder": 20,
+      "url": "https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.boschloo_exact.html",
+      "sourceUrl": "https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.boschloo_exact.html",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "scipy-boschloo-exact-test-reference",
+        "source_type": "official SciPy API documentation",
+        "locator": "Notes: test purpose, 2×2 table assumptions, alternatives and two-sided convention; Examples: employee-attitudes table and scipy.stats.boschloo_exact call.",
+        "access_terms": "Free public documentation; the example requires Python and SciPy to execute.",
+        "accessed_on": "2026-12-23",
+        "verification_status": "Official SciPy v1.18.0 Boschloo page opened; exact-test description, null alternatives, two-sided convention, Notes and worked Python example checked."
+      }
+    }
+  ],
+  "item_resource_mappings": [
+    {
+      "node_id": "domain-item:d078-boschloo-exact-test",
+      "resources": [
+        {
+          "resource_id": "d078-b28-boschloo-video",
+          "locator": "Video title and description: 2×2 contingency tables, Fisher versus Boschloo exact tests, and an R worked example."
+        },
+        {
+          "resource_id": "d078-b28-scipy-boschloo-reference",
+          "locator": "Official notes and example: 2×2 table, hypothesis alternatives, two-sided convention and SciPy call."
+        }
+      ]
+    }
+  ]
+}

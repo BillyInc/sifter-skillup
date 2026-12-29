@@ -57,6 +57,53 @@ def test_nigerian_courseware_and_free_access_caveats_are_preserved() -> None:
     assert "not Nigerian-specific" in resources["d078-role-cec-sociology-of-religion-video"]["sourceProvenance"]["access_terms"]
 
 
+def test_interdisciplinary_items_do_not_reuse_unverified_noun_video() -> None:
+    ledger = build_batch()
+    targets = {target["target_id"]: target for target in ledger["targets"]}
+    stale_id = "d078-area-noun-css132-ethnography-video"
+
+    anthropology_ids = {link["resource_id"] for link in targets["role-item:14:anthropology-optional"]["resource_links"]}
+    politics_ids = {link["resource_id"] for link in targets["role-item:38:politics-optional"]["resource_links"]}
+
+    assert stale_id not in anthropology_ids | politics_ids
+    assert "d078-b21-observation-ethnography-uva-intro" in anthropology_ids
+    assert "d078-role-ipsa-political-science-introduction-video" in politics_ids
+    assert set(ledger["superseded_resource_ids_by_target"]) == {
+        "role-item:14:anthropology-optional",
+        "role-item:38:politics-optional",
+    }
+
+
+def test_politics_optional_bundle_has_free_advanced_methods_text() -> None:
+    ledger = build_batch()
+    target = next(row for row in ledger["targets"] if row["target_id"] == "role-item:38:politics-optional")
+    resource = next(
+        row for row in ledger["resources"]
+        if row["id"] == "d078-role-northwestern-empirical-methods-political-science"
+    )
+    linked_ids = {link["resource_id"] for link in target["resource_links"]}
+
+    assert resource["mediaType"] == "book"
+    assert resource["learningLevel"] == "advanced"
+    assert resource["accessType"] == "free"
+    assert "CC BY-NC 4.0" in resource["sourceProvenance"]["access_terms"]
+    assert resource["id"] in linked_ids
+
+
+def test_sociology_sna_bundle_has_intermediate_r_tutorial() -> None:
+    ledger = build_batch()
+    target = next(row for row in ledger["targets"] if row["target_id"] == "role-item:4:social-network-analysis-optional")
+    linked_ids = [link["resource_id"] for link in target["resource_links"]]
+    assert "d078-area-sna-glasgow-intermediate-r-tutorial" in linked_ids
+    resource_catalog = _role_resource_catalog(_read_json(GRAPH_PATH))
+    for prior_path in OUTPUT_PATH.parent.glob("d078_role_resource_enrichment_*.json"):
+        if prior_path.resolve() != OUTPUT_PATH.resolve():
+            resource_catalog.update({row["id"]: row for row in _read_json(prior_path).get("resources") or []})
+    resource = resource_catalog["d078-area-sna-glasgow-intermediate-r-tutorial"]
+    assert resource["mediaType"] == "tutorial"
+    assert resource["learningLevel"] == "intermediate"
+
+
 def test_projection_preserves_role_ownership_order_and_media_labels() -> None:
     graph = _read_json(GRAPH_PATH)
     apply_role_resource_enrichment(graph, OUTPUT_PATH)

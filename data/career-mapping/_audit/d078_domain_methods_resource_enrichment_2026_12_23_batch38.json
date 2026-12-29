@@ -1,0 +1,180 @@
+{
+  "schema_version": 1,
+  "batch_id": "d078_domain_methods_resource_enrichment_2026_12_23_batch38",
+  "content_scope": "resource_links_only",
+  "target_count": 3,
+  "status": "locally_prepared_not_live",
+  "quality_review_status": "closed",
+  "merge_existing_resources": true,
+  "targets": [
+    {
+      "item_key": "d078-count-regression",
+      "node_id": "domain-item:d078-count-regression",
+      "item_name": "Count regression: Poisson and negative binomial models",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-23",
+      "nigeria_context_required": false,
+      "resource_ids": [
+        "d078-b38-statsmodels-poisson-api",
+        "d078-b38-statsmodels-negative-binomial-api"
+      ]
+    },
+    {
+      "item_key": "d078-multinomial-logistic-regression",
+      "node_id": "domain-item:d078-multinomial-logistic-regression",
+      "item_name": "Multinomial logistic regression for unordered categorical outcomes",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-23",
+      "nigeria_context_required": false,
+      "resource_ids": ["d078-b38-statsmodels-mnlogit-api"]
+    },
+    {
+      "item_key": "d078-ordinal-regression",
+      "node_id": "domain-item:d078-ordinal-regression",
+      "item_name": "Ordinal regression for ordered categorical outcomes",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-23",
+      "nigeria_context_required": false,
+      "resource_ids": ["d078-b38-statsmodels-ordered-model-api"]
+    }
+  ],
+  "resources": [
+    {
+      "id": "d078-b38-statsmodels-poisson-api",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Official statsmodels 0.15.0 Poisson model documentation",
+      "provider": "statsmodels developers",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "advanced",
+      "sequenceOrder": 40,
+      "url": "https://www.statsmodels.org/stable/generated/statsmodels.discrete.discrete_model.Poisson.html",
+      "sourceUrl": "https://www.statsmodels.org/stable/generated/statsmodels.discrete.discrete_model.Poisson.html",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "statsmodels-0-15-discrete-poisson-api",
+        "source_type": "Official statsmodels 0.15.0 model API documentation",
+        "locator": "Poisson Model class reference, including response, predictors, exposure/offset parameters, fitting and prediction methods.",
+        "access_terms": "Free public HTML reference. This is technical API documentation, not a guided lesson; it assumes Python and prior regression-model knowledge.",
+        "accessed_on": "2026-12-23",
+        "verification_status": "official_0_15_0_class_page_opened_model_type_parameters_and_fit_methods_checked"
+      }
+    },
+    {
+      "id": "d078-b38-statsmodels-negative-binomial-api",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Official statsmodels 0.15.0 Negative Binomial model documentation",
+      "provider": "statsmodels developers",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "advanced",
+      "sequenceOrder": 40,
+      "url": "https://www.statsmodels.org/stable/generated/statsmodels.discrete.discrete_model.NegativeBinomial.html",
+      "sourceUrl": "https://www.statsmodels.org/stable/generated/statsmodels.discrete.discrete_model.NegativeBinomial.html",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "statsmodels-0-15-discrete-negative-binomial-api",
+        "source_type": "Official statsmodels 0.15.0 model API documentation",
+        "locator": "Negative Binomial Model class reference; includes NB1, NB2 and geometric log-likelihood options and exposure/offset parameters.",
+        "access_terms": "Free public HTML reference. This is technical API documentation, not a guided lesson; it assumes Python and prior regression-model knowledge.",
+        "accessed_on": "2026-12-23",
+        "verification_status": "official_0_15_0_class_page_opened_model_type_variance_options_and_fit_methods_checked"
+      }
+    },
+    {
+      "id": "d078-b38-statsmodels-mnlogit-api",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Official statsmodels 0.15.0 MNLogit model documentation",
+      "provider": "statsmodels developers",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "advanced",
+      "sequenceOrder": 50,
+      "url": "https://www.statsmodels.org/stable/generated/statsmodels.discrete.discrete_model.MNLogit.html",
+      "sourceUrl": "https://www.statsmodels.org/stable/generated/statsmodels.discrete.discrete_model.MNLogit.html",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "statsmodels-0-15-discrete-mnlogit-api",
+        "source_type": "Official statsmodels 0.15.0 model API documentation",
+        "locator": "Multinomial Logit Model class reference; covers categorical response handling, the exogenous design, the explicit intercept requirement, maximum-likelihood fitting and prediction.",
+        "access_terms": "Free public HTML reference. This is technical API documentation, not a guided lesson; it assumes Python and prior regression-model knowledge.",
+        "accessed_on": "2026-12-23",
+        "verification_status": "official_0_15_0_class_page_opened_nominal_model_response_and_design_parameters_checked"
+      }
+    },
+    {
+      "id": "d078-b38-statsmodels-ordered-model-api",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Official statsmodels 0.15.0 OrderedModel documentation",
+      "provider": "statsmodels developers",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "advanced",
+      "sequenceOrder": 60,
+      "url": "https://www.statsmodels.org/stable/generated/statsmodels.miscmodels.ordinal_model.OrderedModel.html",
+      "sourceUrl": "https://www.statsmodels.org/stable/generated/statsmodels.miscmodels.ordinal_model.OrderedModel.html",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "statsmodels-0-15-ordered-model-api",
+        "source_type": "Official statsmodels 0.15.0 model API documentation",
+        "locator": "OrderedModel class reference; covers ordered categorical outcomes, latent-variable thresholds, logit/probit distributions, category ordering, and the no-intercept requirement.",
+        "access_terms": "Free public HTML reference. This is technical API documentation, not a guided lesson; it assumes Python and prior regression-model knowledge.",
+        "accessed_on": "2026-12-23",
+        "verification_status": "official_0_15_0_class_page_opened_ordered_outcome_thresholds_link_functions_and_design_constraints_checked"
+      }
+    }
+  ],
+  "item_resource_mappings": [
+    {
+      "node_id": "domain-item:d078-count-regression",
+      "resources": [
+        {
+          "resource_id": "d078-b38-statsmodels-poisson-api",
+          "locator": "Poisson Model class reference: count response, predictor design, exposure and offset inputs, plus maximum-likelihood fit and prediction methods."
+        },
+        {
+          "resource_id": "d078-b38-statsmodels-negative-binomial-api",
+          "locator": "Negative Binomial Model class reference: compare NB1, NB2 and geometric variance specifications; inspect exposure/offset inputs and maximum-likelihood fitting."
+        }
+      ]
+    },
+    {
+      "node_id": "domain-item:d078-multinomial-logistic-regression",
+      "resources": [
+        {
+          "resource_id": "d078-b38-statsmodels-mnlogit-api",
+          "locator": "MNLogit class reference for an unordered categorical response: category encoding, the predictor matrix, adding an intercept, maximum-likelihood fitting and prediction."
+        }
+      ]
+    },
+    {
+      "node_id": "domain-item:d078-ordinal-regression",
+      "resources": [
+        {
+          "resource_id": "d078-b38-statsmodels-ordered-model-api",
+          "locator": "OrderedModel reference for ordered response levels: latent-variable thresholds, logit/probit links, explicit category ordering, and the requirement not to add an intercept."
+        }
+      ]
+    }
+  ]
+}

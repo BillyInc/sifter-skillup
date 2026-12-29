@@ -158,6 +158,7 @@ TARGET_LINKS: dict[str, list[tuple[str, str]]] = {
         ("d078-method2-sage-qualitative-video", "Watch the method-focused video as an intermediate guide to qualitative analysis; check the linked chapter for context."),
         ("d078-b21-qual-research-ethics-noun", "Apply the Nigerian university policy's consent and data-protection requirements to interview or record-based work."),
         ("d078-area-noun-css132-ethnography-pdf", "Use the Nigerian ethnography courseware as a local example, while distinguishing oral testimony from documentary evidence."),
+        ("d078-psych-nvivo-advanced-open-access-book", "For advanced genealogical oral-history and documentary analysis, use the chapters on thematic coding, classifications, querying and reporting to maintain an auditable evidence trail. NVivo is separate software; do not treat this book as proof of a family relationship."),
     ],
     "role-item:12:statistics-optional": [
         ("d078-role-applied-openintro-statistics-book", "Study introductory concepts and exercises, then work through Nigerian social-science examples."),
@@ -229,6 +230,7 @@ TARGET_LINKS: dict[str, list[tuple[str, str]]] = {
         ("d078-method2-sage-qualitative-video", "Watch the intermediate video on qualitative analysis, then document the coding and interpretation steps."),
         ("d078-b21-qual-research-ethics-noun", "Apply the Nigerian ethics policy before collecting or storing oral-history materials."),
         ("d078-area-noun-css132-ethnography-pdf", "Use Nigerian ethnography courseware as a regional example, not a universal description of Nigerian communities."),
+        ("d078-psych-nvivo-advanced-open-access-book", "For advanced qualitative analysis, work from thematic coding through case classification, querying and reporting, documenting how each interpretation is supported. NVivo is separate software; the free book does not include a licence."),
     ],
     "role-item:85:conduct-research-interview-essential": [
         ("d078-method-openlearn-interviews", "Plan an interview and practise a question route with the introductory course."),
@@ -236,6 +238,11 @@ TARGET_LINKS: dict[str, list[tuple[str, str]]] = {
         ("d078-b10-interviews-noun-ethics", "Check Nigerian consent and confidentiality requirements before recording or retaining testimony."),
         ("d078-role-family-customary-court-records-ifla", "Use the Nigerian archive case to plan source triangulation and distinguish testimony from dated court records."),
     ],
+}
+
+TARGET_REVIEWED_ON = {
+    "role-item:110:conduct-qualitative-research-essential": "2026-12-29",
+    "role-item:84:conduct-qualitative-research-essential": "2026-12-29",
 }
 
 
@@ -292,7 +299,7 @@ def build_batch() -> dict[str, Any]:
             "role_ids": expected["role_ids"],
             "area_ids": expected["area_ids"],
             "quality_review_status": "closed",
-            "quality_reviewed_on": ACCESS_DATE,
+            "quality_reviewed_on": TARGET_REVIEWED_ON.get(target_id, ACCESS_DATE),
             "nigeria_context_required": True,
             "resource_links": [
                 {"resource_id": resource_id, "locator": locator}

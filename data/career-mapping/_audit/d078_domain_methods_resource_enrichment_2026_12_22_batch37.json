@@ -1,0 +1,95 @@
+{
+  "schema_version": 1,
+  "batch_id": "d078_domain_methods_resource_enrichment_2026_12_22_batch37",
+  "content_scope": "resource_links_only",
+  "target_count": 3,
+  "status": "locally_prepared_not_live",
+  "quality_review_status": "closed",
+  "merge_existing_resources": true,
+  "targets": [
+    {
+      "item_key": "d078-kruskal-wallis-test",
+      "node_id": "domain-item:d078-kruskal-wallis-test",
+      "item_name": "Kruskal\u2013Wallis rank test for independent groups",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-22",
+      "nigeria_context_required": false,
+      "resource_ids": ["d078-b37-jasp-statistical-analysis-student-guide-2025"]
+    },
+    {
+      "item_key": "d078-friedman-test",
+      "node_id": "domain-item:d078-friedman-test",
+      "item_name": "Friedman rank test for matched or blocked groups",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-22",
+      "nigeria_context_required": false,
+      "resource_ids": ["d078-b37-jasp-statistical-analysis-student-guide-2025"]
+    },
+    {
+      "item_key": "d078-wilcoxon-rank-tests",
+      "node_id": "domain-item:d078-wilcoxon-rank-tests",
+      "item_name": "Wilcoxon rank-sum and signed-rank tests",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-22",
+      "nigeria_context_required": true,
+      "resource_ids": ["d078-b37-jasp-statistical-analysis-student-guide-2025"]
+    }
+  ],
+  "resources": [
+    {
+      "id": "d078-b37-jasp-statistical-analysis-student-guide-2025",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Statistical Analysis in JASP: A Guide for Students (7th edition, 2025)",
+      "provider": "Professor Mark A. Goss-Sampson / JASP",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 60,
+      "url": "https://jasp-stats.org/wp-content/uploads/2025/07/Statistical-Analysis-in-JASP-A-guide-for-students-2025.pdf",
+      "sourceUrl": "https://jasp-stats.org/wp-content/uploads/2025/07/Statistical-Analysis-in-JASP-A-guide-for-students-2025.pdf",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "jasp-goss-sampson-statistical-analysis-students-2025-v0-19-3",
+        "source_type": "JASP-hosted statistical analysis guide by Professor Mark A. Goss-Sampson",
+        "locator": "The 2025 seventh edition includes direct worked chapters for Kruskal-Wallis, Friedman repeated-measures, Mann-Whitney U, and Wilcoxon signed-rank tests; each target below has its own page-level locator.",
+        "access_terms": "Free-to-access direct PDF. The copyright page lists CC BY 4.0 and also says all rights reserved with reuse restrictions; link to the hosted copy and do not redistribute the PDF pending clarification.",
+        "accessed_on": "2026-12-22",
+        "verification_status": "official_jasp_hosted_2025_pdf_opened_version_and_item_specific_chapters_verified"
+      }
+    }
+  ],
+  "item_resource_mappings": [
+    {
+      "node_id": "domain-item:d078-kruskal-wallis-test",
+      "resources": [
+        {
+          "resource_id": "d078-b37-jasp-statistical-analysis-student-guide-2025",
+          "locator": "Printed pp. 100\u2013101: the Kruskal-Wallis rank test for two or more independent groups, its omnibus interpretation, assumption checks, and Dunn post-hoc comparisons. Do not infer which groups differ from the omnibus result alone."
+        }
+      ]
+    },
+    {
+      "node_id": "domain-item:d078-friedman-test",
+      "resources": [
+        {
+          "resource_id": "d078-b37-jasp-statistical-analysis-student-guide-2025",
+          "locator": "Printed pp. 109\u2013110: Friedman as a one-way repeated-measures rank test for matched conditions, including ordinal data and Conover post-hoc comparisons after a significant omnibus test."
+        }
+      ]
+    },
+    {
+      "node_id": "domain-item:d078-wilcoxon-rank-tests",
+      "resources": [
+        {
+          "resource_id": "d078-b37-jasp-statistical-analysis-student-guide-2025",
+          "locator": "Printed pp. 61\u201362 cover Mann-Whitney U for two independent groups (the rank-sum case); pp. 67\u201368 cover Wilcoxon signed-rank for paired/related observations. Choose by study design; these are not interchangeable."
+        }
+      ]
+    }
+  ]
+}

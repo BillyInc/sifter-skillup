@@ -1,0 +1,61 @@
+{
+  "schema_version": 1,
+  "batch_id": "d078_domain_methods_resource_enrichment_2026_12_24_batch42",
+  "content_scope": "resource_links_only",
+  "target_count": 1,
+  "status": "locally_prepared_not_live",
+  "quality_review_status": "closed",
+  "merge_existing_resources": true,
+  "targets": [
+    {
+      "item_key": "d078-supervised-machine-learning",
+      "node_id": "domain-item:d078-supervised-machine-learning",
+      "item_name": "Supervised machine learning for social-research prediction and classification",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-24",
+      "nigeria_context_required": false,
+      "resource_ids": [
+        "d078-b42-sklearn-supervised-guide"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "id": "d078-b42-sklearn-supervised-guide",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Official scikit-learn User Guide: supervised learning and model evaluation",
+      "provider": "scikit-learn developers",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "advanced",
+      "sequenceOrder": 70,
+      "url": "https://scikit-learn.org/stable/user_guide.html",
+      "sourceUrl": "https://scikit-learn.org/stable/user_guide.html",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "scikit-learn-1-10-user-guide-supervised-evaluation",
+        "source_type": "Official scikit-learn 1.10.0 User Guide",
+        "locator": "Sections 1, Supervised learning; 3, Model selection and evaluation; 12, Common pitfalls and recommended practices; and 14, Choosing the right estimator. Use for estimator families and evaluation cautions after the direct Getting Started and cross-validation materials.",
+        "access_terms": "Free public HTML technical guide. The page is the official reference itself, not a separate index into a paid product. It assumes basic machine-learning practice and is an advanced reference, not a beginner lesson.",
+        "accessed_on": "2026-12-24",
+        "verification_status": "official_scikit_learn_1_10_user_guide_opened_supervised_models_evaluation_pitfalls_and_estimator_choice_sections_checked"
+      }
+    }
+  ],
+  "item_resource_mappings": [
+    {
+      "node_id": "domain-item:d078-supervised-machine-learning",
+      "resources": [
+        {
+          "resource_id": "d078-b42-sklearn-supervised-guide",
+          "locator": "Sections 1, Supervised learning; 3, Model selection and evaluation; 12, Common pitfalls and recommended practices; and 14, Choosing the right estimator. Use for estimator families and evaluation cautions after the direct Getting Started and cross-validation materials."
+        }
+      ]
+    }
+  ]
+}

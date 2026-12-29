@@ -59,15 +59,15 @@ export function learningResourceSequenceOrder(resource: LearningResourceDescript
 
 export function learningResourceMediaLabel(resource: LearningResourceDescriptor): string {
   const labels: Record<LearningResourceMediaType, string> = {
-    book: "Book",
-    document: "Document",
-    video: "Video",
-    course: "Course",
-    tutorial: "Tutorial",
+    book: "Books",
+    document: "Docs",
+    video: "Videos",
+    course: "Courses",
+    tutorial: "Tutorials",
     practice: "Practice",
-    dataset: "Dataset",
+    dataset: "Datasets",
     software: "Software",
-    webpage: "Web page",
+    webpage: "Web pages",
   };
   return labels[learningResourceMediaType(resource)];
 }

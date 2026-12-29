@@ -1,0 +1,317 @@
+{
+  "schema_version": "2026-12-17.d078-domain-method-resource-enrichment.v1",
+  "batch_id": "d078-domain-resource-sequence-and-metadata-batch30-2026-12-17",
+  "content_scope": "resource_links_only",
+  "target_count": 6,
+  "status": "locally_prepared_not_live",
+  "quality_review_status": "closed",
+  "merge_existing_resources": true,
+  "targets": [
+    {
+      "item_key": "d078-chi-square-tests",
+      "node_id": "domain-item:d078-chi-square-tests",
+      "item_name": "Chi-square tests for categorical counts and association",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-19",
+      "nigeria_context_required": false,
+      "resource_ids": ["d078-b30-r-chisq-test-reference", "d078-b30-spss-chi-square-manual"]
+    },
+    {
+      "item_key": "d078-confirmatory-factor-analysis",
+      "node_id": "domain-item:d078-confirmatory-factor-analysis",
+      "item_name": "Confirmatory factor analysis (CFA)",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-17",
+      "nigeria_context_required": false,
+      "resource_ids": ["d078-b30-lavaan-cfa-tutorial", "d078-b30-cfa-best-practices"]
+    },
+    {
+      "item_key": "d078-nvivo-tool",
+      "node_id": "domain-item:d078-nvivo-tool",
+      "item_name": "NVivo for organizing and coding substantial qualitative material",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-17",
+      "nigeria_context_required": false,
+      "resource_ids": ["d078-b30-nvivo-coding-guide"]
+    },
+    {
+      "item_key": "d078-odd-agent-model-documentation",
+      "node_id": "domain-item:d078-odd-agent-model-documentation",
+      "item_name": "ODD protocol for documenting agent-based models",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-17",
+      "nigeria_context_required": false,
+      "resource_ids": ["d078-b30-ncrm-abm-intro-video", "d078-b30-odd-original-paper"]
+    },
+    {
+      "item_key": "d078-spss-tool",
+      "node_id": "domain-item:d078-spss-tool",
+      "item_name": "SPSS for statistical analysis when the project calls for it",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-19",
+      "nigeria_context_required": false,
+      "resource_ids": ["d078-b30-spss-chi-square-manual", "d078-b30-spss-ttest-reference"]
+    },
+    {
+      "item_key": "d078-t-tests",
+      "node_id": "domain-item:d078-t-tests",
+      "item_name": "One-sample, independent-samples and paired t-tests",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-19",
+      "nigeria_context_required": false,
+      "resource_ids": ["d078-b30-spss-ttest-reference"]
+    }
+  ],
+  "resources": [
+    {
+      "id": "d078-b30-r-chisq-test-reference",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "R stats: Pearson chi-squared test for count data",
+      "provider": "R Project",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "software",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 30,
+      "url": "https://stat.ethz.ch/R-manual/R-devel/library/stats/html/chisq.test.html",
+      "sourceUrl": "https://stat.ethz.ch/R-manual/R-devel/library/stats/html/chisq.test.html",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "r-project-stats-chisq-test-reference",
+        "source_type": "official R function reference",
+        "locator": "R Documentation for chisq.test: contingency-table association and goodness-of-fit tests, continuity correction, expected counts, Monte Carlo p-values, outputs and worked examples.",
+        "access_terms": "Public R documentation; R and the stats package are freely available.",
+        "accessed_on": "2026-12-17",
+        "verification_status": "official_document_opened; scope_and_examples_checked"
+      }
+    },
+    {
+      "id": "d078-b30-lavaan-cfa-tutorial",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "lavaan: a CFA example with model syntax, estimation and fit evaluation",
+      "provider": "lavaan project",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "tutorial",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 30,
+      "url": "https://lavaan.ugent.be/tutorial/cfa.html",
+      "sourceUrl": "https://lavaan.ugent.be/tutorial/cfa.html",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "lavaan-official-cfa-tutorial",
+        "source_type": "official statistical-software tutorial",
+        "locator": "CFA example: latent-variable model specification, fitting with cfa(), model summary, fit measures and parameter estimates using the built-in Holzinger-Swineford dataset.",
+        "access_terms": "Public tutorial. R and lavaan are free to use; the example dataset is included with lavaan.",
+        "accessed_on": "2026-12-17",
+        "verification_status": "official_tutorial_opened; CFA_workflow_and_fit_output_checked"
+      }
+    },
+    {
+      "id": "d078-b30-cfa-best-practices",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Best practices for confirmatory factor analysis: JASP and lavaan tutorial",
+      "provider": "Pablo Rogers",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "tutorial",
+      "learningLevel": "advanced",
+      "sequenceOrder": 40,
+      "url": "https://phdpablo.github.io/cfa-brm/",
+      "sourceUrl": "https://phdpablo.github.io/cfa-brm/",
+      "sourceConfidence": "medium",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "rogers-cfa-best-practices-tutorial-2024",
+        "source_type": "open academic tutorial and reproducible code supplement",
+        "locator": "Sections 3-10: data preparation, four-factor, bifactor and second-order CFA model specification, estimation, evaluation, model comparison and post-hoc power; includes R/lavaan code.",
+        "access_terms": "Public tutorial and code supplement. The worked example uses WHOQOL-BREF data from a Brazilian sample; it is a methods example, not Nigerian evidence.",
+        "accessed_on": "2026-12-17",
+        "verification_status": "tutorial_opened; contents_and_code_scope_checked; brazilian_sample_context_noted"
+      }
+    },
+    {
+      "id": "d078-b30-nvivo-coding-guide",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "NVivo Desktop: coding content, files and queries",
+      "provider": "Lumivero NVivo Support",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "tutorial",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 30,
+      "url": "https://community.lumivero.com/s/article/NV15Win-Content-coding-coding?language=en_US",
+      "sourceUrl": "https://community.lumivero.com/s/article/NV15Win-Content-coding-coding?language=en_US",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "lumivero-nvivo-15-coding-help",
+        "source_type": "official product help tutorial",
+        "locator": "NVivo 15 Windows coding help: selected content, whole-file coding, queries, autocoding, coding on, team consistency and related manual-coding techniques.",
+        "access_terms": "The help page is public. NVivo software features and access depend on the user's current plan and platform; this page is specifically for Windows.",
+        "accessed_on": "2026-12-17",
+        "verification_status": "official_help_page_opened; coding_workflows_and_platform_scope_checked"
+      }
+    },
+    {
+      "id": "d078-b30-ncrm-abm-intro-video",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Introduction to agent-based modelling: foundation for ODD documentation",
+      "provider": "National Centre for Research Methods",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "video",
+      "learningLevel": "beginner",
+      "sequenceOrder": 5,
+      "url": "https://www.youtube.com/watch?v=8qfv_Blf3_s",
+      "sourceUrl": "https://www.youtube.com/watch?v=8qfv_Blf3_s",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "ncrm-introduction-to-agent-based-modelling-video",
+        "source_type": "university research-methods video",
+        "locator": "NCRM introduction to agent-based modelling by André Grow; use as the conceptual prerequisite before the ODD-specific article and documentation video.",
+        "access_terms": "Free to view on the NCRM YouTube channel; YouTube playback and captions may depend on current regional/platform availability.",
+        "accessed_on": "2026-12-17",
+        "verification_status": "NCRM_video_title_author_and_introductory_scope_confirmed_from_official_search_result"
+      }
+    },
+    {
+      "id": "d078-b30-odd-original-paper",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "A standard protocol for describing individual-based and agent-based models (original ODD paper)",
+      "provider": "Helmholtz Centre for Environmental Research (UFZ)",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 5,
+      "url": "https://www.ufz.de/export/data/2/100065_GrimmODD.pdf",
+      "sourceUrl": "https://www.ufz.de/export/data/2/100065_GrimmODD.pdf",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "ufz-hosted-grimm-odd-original-paper-2006",
+        "source_type": "open-access journal article PDF hosted by the authors' research institute",
+        "locator": "Original ODD paper, 12-page PDF: seven protocol elements, the Overview/Design concepts/Details structure, worked example and discussion of model documentation and reproducibility.",
+        "access_terms": "Direct PDF is publicly accessible from UFZ. The article retains its publisher copyright notice; free access is not an open-license claim.",
+        "accessed_on": "2026-12-17",
+        "verification_status": "official_UFZ_link_and_direct_PDF_opened; article_scope_and_direct_access_checked"
+      }
+    },
+    {
+      "id": "d078-b30-spss-chi-square-manual",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "IBM SPSS Statistics 32: Chi-square test procedure",
+      "provider": "IBM Documentation",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 90,
+      "url": "https://www.ibm.com/docs/en/spss-statistics/32.0.0?topic=features-chi-square-test",
+      "sourceUrl": "https://www.ibm.com/docs/en/spss-statistics/32.0.0?topic=features-chi-square-test",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "ibm-spss32-chi-square-test-procedure",
+        "source_type": "official current statistical-software procedure documentation",
+        "locator": "Chi Square Test procedure: categorical-variable association, Pearson and likelihood-ratio chi-square, Fisher's exact test and Yates correction; data considerations, expected-frequency guidance, and menu workflow.",
+        "access_terms": "IBM's procedure documentation is publicly accessible. Running the procedure requires IBM SPSS Statistics Base Edition or applicable institutional access.",
+        "accessed_on": "2026-12-19",
+        "verification_status": "official_IBM_Statistics_32_page_opened; procedure_scope_assumptions_and_menu_steps_checked"
+      }
+    },
+    {
+      "id": "d078-b30-spss-ttest-reference",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "IBM SPSS Statistics 32 command reference: T-TEST",
+      "provider": "IBM Documentation",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "advanced",
+      "sequenceOrder": 100,
+      "url": "https://www.ibm.com/docs/en/spss-statistics/32.0.0?topic=reference-t-test",
+      "sourceUrl": "https://www.ibm.com/docs/en/spss-statistics/32.0.0?topic=reference-t-test",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "ibm-spss32-command-reference-ttest",
+        "source_type": "official current statistical-software command reference",
+        "locator": "T-TEST command reference: one-sample tests against a specified value, independent-samples tests for separate groups, paired-samples tests for matched variables, syntax forms and command examples.",
+        "access_terms": "IBM's command-reference page is publicly accessible. T-TEST is available in Statistics Base Edition; running SPSS requires an applicable license or institutional access.",
+        "accessed_on": "2026-12-19",
+        "verification_status": "official_IBM_Statistics_32_command_reference_content_checked; test_types_and_syntax_scope_confirmed"
+      }
+    }
+  ],
+  "item_resource_mappings": [
+    {
+      "node_id": "domain-item:d078-chi-square-tests",
+      "resources": [
+        {"resource_id": "d078-b30-r-chisq-test-reference", "locator": "R stats chisq.test documentation and worked examples for count-data contingency-table association and goodness-of-fit tests."},
+        {"resource_id": "d078-b30-spss-chi-square-manual", "locator": "IBM SPSS Statistics 32 Chi Square Test procedure for association between categorical variables, including available test statistics, expected-frequency considerations and menu workflow; Statistics Base license is required to run it."}
+      ]
+    },
+    {
+      "node_id": "domain-item:d078-confirmatory-factor-analysis",
+      "resources": [
+        {"resource_id": "d078-b30-lavaan-cfa-tutorial", "locator": "Official CFA example covering model syntax, fitting, fit measures and output."},
+        {"resource_id": "d078-b30-cfa-best-practices", "locator": "Advanced worked CFA tutorial with model evaluation, comparison and reproducible R/lavaan code; example uses Brazilian WHOQOL-BREF data."}
+      ]
+    },
+    {
+      "node_id": "domain-item:d078-nvivo-tool",
+      "resources": [
+        {"resource_id": "d078-b30-nvivo-coding-guide", "locator": "Official NVivo 15 Windows help page covering coding content and files, queries, autocoding and team consistency."}
+      ]
+    },
+    {
+      "node_id": "domain-item:d078-odd-agent-model-documentation",
+      "resources": [
+        {"resource_id": "d078-b30-ncrm-abm-intro-video", "locator": "Begin with the NCRM introduction to agent-based modelling; it is background to, not instruction in, the ODD protocol."},
+        {"resource_id": "d078-b30-odd-original-paper", "locator": "Original protocol paper explaining the seven ODD elements and the Overview/Design concepts/Details sequence."}
+      ]
+    },
+    {
+      "node_id": "domain-item:d078-spss-tool",
+      "resources": [
+        {"resource_id": "d078-b30-spss-chi-square-manual", "locator": "IBM SPSS Statistics 32 Chi Square Test procedure: categorical association, available test statistics, expected-frequency considerations and menu workflow."},
+        {"resource_id": "d078-b30-spss-ttest-reference", "locator": "IBM SPSS Statistics 32 T-TEST command reference: one-sample, independent-samples and paired-samples syntax and examples."}
+      ]
+    },
+    {
+      "node_id": "domain-item:d078-t-tests",
+      "resources": [
+        {"resource_id": "d078-b30-spss-ttest-reference", "locator": "IBM SPSS Statistics 32 T-TEST reference: one-sample, independent-samples and paired-samples syntax; Statistics Base license required to run the software."}
+      ]
+    }
+  ]
+}

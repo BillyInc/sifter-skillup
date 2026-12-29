@@ -37,7 +37,7 @@
         "D078:sociology-social-anthropology"
       ],
       "quality_review_status": "closed",
-      "quality_reviewed_on": "2026-12-12",
+      "quality_reviewed_on": "2026-12-26",
       "nigeria_context_required": true,
       "resource_links": [
         {
@@ -85,9 +85,21 @@
         "D078:human-geography-population"
       ],
       "quality_review_status": "closed",
-      "quality_reviewed_on": "2026-12-12",
+      "quality_reviewed_on": "2026-12-26",
       "nigeria_context_required": true,
       "resource_links": [
+        {
+          "resource_id": "d078-b52-human-geography-qgis-download",
+          "locator": "Use free QGIS as a no-cost alternative for comparable spatial-analysis practice."
+        },
+        {
+          "resource_id": "d078-b52-human-geography-qgis-training-manual-44",
+          "locator": "Follow the free exercises from mapping basics through spatial analysis."
+        },
+        {
+          "resource_id": "d078-b52-human-geography-qgis-user-guide-44",
+          "locator": "Use the raster-data and processing sections for the equivalent open workflow."
+        },
         {
           "resource_id": "d078-role-plan-noun-tpm105-practical-geography",
           "locator": "Build map and settlement-pattern reading skills before planning decisions."
@@ -111,10 +123,6 @@
         {
           "resource_id": "d078-role-plan-unhabitat-compact-cities-video",
           "locator": "Explore city-region planning, planned extensions and compact connected growth."
-        },
-        {
-          "resource_id": "d078-area-human-geography-arcgis-spatial-analyst",
-          "locator": "Optional spatial-analysis software extension; ArcGIS licensing may be paid or institution-dependent."
         },
         {
           "resource_id": "d078-role-plan-plac-nigerian-urban-regional-planning-act",
@@ -306,5 +314,10 @@
         "verification_status": "PLAC Laws of Nigeria page opened; statutory title/date, plan tiers and disclaimer-worthy hosting/status limitations recorded."
       }
     }
-  ]
+  ],
+  "superseded_resource_ids_by_target": {
+    "role-item:50:urban-planning-optional": [
+      "d078-area-human-geography-arcgis-spatial-analyst"
+    ]
+  }
 }

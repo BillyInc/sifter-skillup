@@ -62,6 +62,8 @@ def _resource(
     access_terms: str,
     verification: str,
     confidence: str = "high",
+    region: str = "nigeria",
+    source_url: str | None = None,
 ) -> dict[str, Any]:
     return {
         "id": resource_id,
@@ -71,13 +73,13 @@ def _resource(
         "resourceType": "skill_learning",
         "targetName": title,
         "provider": provider,
-        "region": "nigeria",
+        "region": region,
         "accessType": access_type,
         "mediaType": media_type,
         "learningLevel": level,
         "sequenceOrder": order,
         "url": url,
-        "sourceUrl": url,
+        "sourceUrl": source_url or url,
         "sourceConfidence": confidence,
         "dataState": "source_backed",
         "sourceProvenance": {
@@ -182,6 +184,31 @@ NEW_RESOURCES = [
         "official_National_Archives_of_Nigeria_portal_opened_holdings_and_research_sections_checked_access_conditions_vary",
         "medium",
     ),
+    _resource(
+        "d078-role-bcg-genealogical-proof-standard",
+        "Genealogical Proof Standard and professional research standards",
+        "Board for Certification of Genealogists",
+        "https://bcgcertification.org/ethics-and-standards",
+        "webpage", "advanced", 610,
+        "Apply the five-part proof standard: exhaustive research, citations, analysis/correlation, conflict resolution and a written conclusion.",
+        "professional genealogical research standards and evidence-analysis guide", "free",
+        "Free public standards page; apply the evidence framework, not US-specific legal rules, to Nigerian records and contexts.",
+        "Official BCG standards page opened; research, evidence-reasoning, proof and ethics sections checked.",
+        region="global",
+    ),
+    _resource(
+        "d078-role-archives-primary-sources-handbook",
+        "Archives & Primary Sources Handbook (open textbook)",
+        "New Prairie Press, Kansas State University Libraries; editors V. L. Denison, S. K. Kearns, R. Leimkuehler and I. Rogova",
+        "https://www.fulcrum.org/downloads/6w924g26x",
+        "book", "advanced", 611,
+        "Use the finding-aids, personal-records and primary-source analysis chapters; adapt archival workflows to Nigerian repositories and holdings.",
+        "peer-reviewed open-access archival research handbook", "free",
+        "Free direct PDF under CC BY-NC-SA 4.0; preserve attribution and ShareAlike terms for any permitted noncommercial adaptation.",
+        "Publisher PDF opened; contents, open-access description and CC BY-NC-SA 4.0 license checked.",
+        region="global",
+        source_url="https://newprairiepress.org/ebooks/55/",
+    ),
 ]
 
 
@@ -194,6 +221,24 @@ NEW_RESOURCE_AREAS = {
     "d078-role-noun-pad810-policy-courseware": {AREA_IDS["politics"], AREA_IDS["economics"]},
     "d078-role-unn-sociology-anthropology-modules": {AREA_IDS["sociology"], AREA_IDS["psychology"]},
     "d078-role-national-archives-research-portal": {AREA_IDS["human_geography"], AREA_IDS["sociology"]},
+    "d078-role-bcg-genealogical-proof-standard": {AREA_IDS["human_geography"], AREA_IDS["sociology"]},
+    "d078-role-archives-primary-sources-handbook": {AREA_IDS["human_geography"], AREA_IDS["sociology"]},
+}
+
+EXCLUDED_RESOURCE_IDS_BY_TARGET = {
+    "role:D078:19:anthropologist": {"d078-area-noun-css132-ethnography-video"},
+    "role-task:d078:anthropologist": {"d078-area-noun-css132-ethnography-video"},
+}
+REQUIRED_RESOURCE_IDS_BY_TARGET = {
+    "role:D078:19:anthropologist": {"d078-b21-observation-ethnography-uva-intro"},
+    "role-task:d078:anthropologist": {"d078-b21-observation-ethnography-uva-intro"},
+    "role-task:d078:genealogist": {
+        "d078-b10-archive-udc-primary-source-video",
+        "d078-b10-archive-noun-ethics-policy",
+        "d078-role-national-archives-research-portal",
+        "d078-role-bcg-genealogical-proof-standard",
+        "d078-role-archives-primary-sources-handbook",
+    },
 }
 
 
@@ -235,6 +280,9 @@ def _pick_resources(target: dict[str, Any], area_pool: dict[str, list[dict[str, 
         if NEW_RESOURCE_AREAS[resource["id"]] & area_ids:
             candidates.setdefault(str(resource["id"]), resource)
 
+    excluded_ids = EXCLUDED_RESOURCE_IDS_BY_TARGET.get(str(target["target_id"]), set())
+    candidates = {resource_id: resource for resource_id, resource in candidates.items() if resource_id not in excluded_ids}
+
     ranked = sorted(
         candidates.values(),
         key=lambda resource: (
@@ -243,8 +291,10 @@ def _pick_resources(target: dict[str, Any], area_pool: dict[str, list[dict[str, 
             str(resource.get("id") or ""),
         ),
     )
-    selected: list[dict[str, Any]] = []
-    selected_ids: set[str] = set()
+    selected_ids = REQUIRED_RESOURCE_IDS_BY_TARGET.get(str(target["target_id"]), set())
+    if not selected_ids.issubset(candidates):
+        raise ValueError(f"Required role resources are missing for {target['target_id']}: {sorted(selected_ids - set(candidates))}")
+    selected: list[dict[str, Any]] = [candidates[resource_id] for resource_id in sorted(selected_ids)]
 
     def add_best(predicate) -> None:
         for resource in ranked:
@@ -254,13 +304,16 @@ def _pick_resources(target: dict[str, Any], area_pool: dict[str, list[dict[str, 
                 selected_ids.add(resource_id)
                 return
 
-    add_best(lambda resource: resource.get("region") == "nigeria")
+    if len(selected) < 5:
+        add_best(lambda resource: resource.get("region") == "nigeria")
     for _ in range(3):
+        if len(selected) >= 5:
+            break
         existing_media = {resource.get("mediaType") for resource in selected}
         if len(existing_media) >= 3:
             break
         add_best(lambda resource: resource.get("mediaType") not in existing_media)
-    if len({resource.get("learningLevel") for resource in selected}) < 2:
+    if len(selected) < 5 and len({resource.get("learningLevel") for resource in selected}) < 2:
         existing_levels = {resource.get("learningLevel") for resource in selected}
         add_best(lambda resource: resource.get("learningLevel") not in existing_levels)
     for resource in ranked:
@@ -310,7 +363,11 @@ def build_batch() -> dict[str, Any]:
             "role_ids": target["role_ids"],
             "area_ids": target["area_ids"],
             "quality_review_status": "closed",
-            "quality_reviewed_on": "2026-12-09",
+            "quality_reviewed_on": (
+                "2026-12-29"
+                if target["target_id"] in EXCLUDED_RESOURCE_IDS_BY_TARGET
+                else "2026-12-09"
+            ),
             "nigeria_context_required": True,
             "resource_links": [
                 {
@@ -332,6 +389,10 @@ def build_batch() -> dict[str, Any]:
         "content_scope": "resource_links_only",
         "status": "locally_prepared_not_live",
         "quality_review_status": "closed",
+        "superseded_resource_ids_by_target": {
+            target_id: sorted(resource_ids)
+            for target_id, resource_ids in EXCLUDED_RESOURCE_IDS_BY_TARGET.items()
+        },
         "target_count": len(ledger_targets),
         "target_count_by_source_node_kind": dict(sorted(counts_by_kind.items())),
         "resource_standard": {

@@ -1,0 +1,1024 @@
+{
+  "generatedAt": "2026-12-29T18:23:40.656Z",
+  "browser": "Edg/159.0.4402.78",
+  "origin": "http://127.0.0.1:5173",
+  "scope": "bounded role-introduction resource acceptance; not the full D078 route suite",
+  "fixtureMode": "isolated local browser fixture from the canonical D078 graph and reviewed Sociology curriculum contract",
+  "liveApiVerified": false,
+  "liveApiBlocker": "This harness intercepts API responses with isolated fixture data and does not verify the live API or database.",
+  "checklistSummary": {
+    "status": "passed",
+    "passed": 19,
+    "expected": 19,
+    "unmockedApiCallCount": 0
+  },
+  "checklist": [
+    {
+      "id": 1,
+      "name": "Role introduction explains the role with a directly openable video",
+      "result": "PASS",
+      "evidence": {
+        "role": "political scientist",
+        "methodId": "domain-item:archival-and-historical-research",
+        "areaId": "D078:politics-governance-public-policy",
+        "taskFamilyId": "area-task:d078-politics-governance-public-policy-institution-and-policy-analysis",
+        "resource": "political scientist: Defining Public Policy (LSE video)",
+        "mediaType": "video",
+        "learningLevel": "beginner",
+        "directOpenActionVisible": true
+      }
+    },
+    {
+      "id": 2,
+      "name": "Role introduction explains the role with a directly openable video",
+      "result": "PASS",
+      "evidence": {
+        "role": "economic adviser",
+        "methodId": "domain-item:case-study-and-comparative-case-design",
+        "areaId": "D078:economics-applied-analysis",
+        "taskFamilyId": "area-task:d078-econ-distribution-development-and-welfare",
+        "resource": "economic adviser: Piketty and Heckman: why economics needs data",
+        "mediaType": "video",
+        "learningLevel": "beginner",
+        "directOpenActionVisible": true
+      }
+    },
+    {
+      "id": 3,
+      "name": "Role introduction explains the role with a directly openable video",
+      "result": "PASS",
+      "evidence": {
+        "role": "genealogist",
+        "methodId": "domain-item:archival-and-historical-research",
+        "areaId": "D078:human-geography-population",
+        "taskFamilyId": "area-task:d078-human-geography-population-population-change",
+        "resource": "genealogist: Ten Steps to Streamlining Your Genealogical Research",
+        "mediaType": "video",
+        "learningLevel": "beginner",
+        "directOpenActionVisible": true
+      }
+    },
+    {
+      "id": 4,
+      "name": "Role introduction explains the role with a directly openable video",
+      "result": "PASS",
+      "evidence": {
+        "role": "thanatology researcher",
+        "methodId": "domain-item:archival-and-historical-research",
+        "areaId": "D078:sociology-social-anthropology",
+        "taskFamilyId": "area-task:d078-sociology-social-anthropology-interpret-social-evidence",
+        "resource": "thanatology researcher: Introduction 1: What Is Thanatology?",
+        "mediaType": "video",
+        "learningLevel": "beginner",
+        "directOpenActionVisible": true
+      }
+    },
+    {
+      "id": 5,
+      "name": "Role introduction explains the role with a directly openable video",
+      "result": "PASS",
+      "evidence": {
+        "role": "economist",
+        "methodId": "domain-item:archival-and-historical-research",
+        "areaId": "D078:economics-applied-analysis",
+        "taskFamilyId": "area-task:d078-econ-official-statistics-sector-and-policy-analysis",
+        "resource": "economist: Piketty and Heckman: why economics needs data",
+        "mediaType": "video",
+        "learningLevel": "beginner",
+        "directOpenActionVisible": true
+      }
+    },
+    {
+      "id": 6,
+      "name": "Role introduction explains the role with a directly openable video",
+      "result": "PASS",
+      "evidence": {
+        "role": "economic development coordinator",
+        "methodId": "domain-item:case-study-and-comparative-case-design",
+        "areaId": "D078:economics-applied-analysis",
+        "taskFamilyId": "area-task:d078-econ-distribution-development-and-welfare",
+        "resource": "economic development coordinator: Local Economic Development Course: rural markets and value-chain examples",
+        "mediaType": "video",
+        "learningLevel": "beginner",
+        "directOpenActionVisible": true
+      }
+    },
+    {
+      "id": 7,
+      "name": "Role introduction explains the role with a directly openable video",
+      "result": "PASS",
+      "evidence": {
+        "role": "statistician",
+        "methodId": "domain-item:archival-and-historical-research",
+        "areaId": "D078:computational-digital-social-science",
+        "taskFamilyId": "area-task:d078-computational-digital-social-science-digital-trace-content-analysis",
+        "resource": "statistician: Longitudinal Data Analysis Using R: Introduction to Panel Data",
+        "mediaType": "video",
+        "learningLevel": "intermediate",
+        "directOpenActionVisible": true
+      }
+    },
+    {
+      "id": 8,
+      "name": "Role introduction explains the role with a directly openable video",
+      "result": "PASS",
+      "evidence": {
+        "role": "anthropologist",
+        "methodId": "domain-item:archival-and-historical-research",
+        "areaId": "D078:sociology-social-anthropology",
+        "taskFamilyId": "area-task:d078-social-anthro-secondary-and-documentary-research",
+        "resource": "anthropologist: Ethnography and observation — UvA Qualitative Methods 2.1",
+        "mediaType": "video",
+        "learningLevel": "beginner",
+        "directOpenActionVisible": true
+      }
+    },
+    {
+      "id": 9,
+      "name": "Role introduction explains the role with a directly openable video",
+      "result": "PASS",
+      "evidence": {
+        "role": "criminologist",
+        "methodId": "domain-item:archival-and-historical-research",
+        "areaId": "D078:sociology-social-anthropology",
+        "taskFamilyId": "area-task:d078-sociology-social-anthropology-interpret-social-evidence",
+        "resource": "criminologist: CSS 211: The Sociology of Crime and Delinquency (NOUN instructional-video listing)",
+        "mediaType": "video",
+        "learningLevel": "beginner",
+        "directOpenActionVisible": true
+      }
+    },
+    {
+      "id": 10,
+      "name": "Role introduction explains the role with a directly openable video",
+      "result": "PASS",
+      "evidence": {
+        "role": "tax policy analyst",
+        "methodId": "domain-item:archival-and-historical-research",
+        "areaId": "D078:economics-applied-analysis",
+        "taskFamilyId": "area-task:d078-econ-official-statistics-sector-and-policy-analysis",
+        "resource": "tax policy analyst: Understanding Tax Policy and Tax Laws and their Impact on Revenue Mobilization (Part 1)",
+        "mediaType": "video",
+        "learningLevel": "beginner",
+        "directOpenActionVisible": true
+      }
+    },
+    {
+      "id": 11,
+      "name": "Role introduction explains the role with a directly openable video",
+      "result": "PASS",
+      "evidence": {
+        "role": "geographer",
+        "methodId": "domain-item:archival-and-historical-research",
+        "areaId": "D078:human-geography-population",
+        "taskFamilyId": "area-task:d078-human-geography-population-spatial-patterns",
+        "resource": "geographer: Spatial analysis and mapping with suitable social data — CESSDA QGIS workshop for social scientists",
+        "mediaType": "video",
+        "learningLevel": "beginner",
+        "directOpenActionVisible": true
+      }
+    },
+    {
+      "id": 12,
+      "name": "Role introduction explains the role with a directly openable video",
+      "result": "PASS",
+      "evidence": {
+        "role": "demographer",
+        "methodId": "domain-item:archival-and-historical-research",
+        "areaId": "D078:human-geography-population",
+        "taskFamilyId": "area-task:d078-human-geography-population-population-change",
+        "resource": "demographer: What Is Demography All About?",
+        "mediaType": "video",
+        "learningLevel": "beginner",
+        "directOpenActionVisible": true
+      }
+    },
+    {
+      "id": 13,
+      "name": "Role introduction explains the role with a directly openable video",
+      "result": "PASS",
+      "evidence": {
+        "role": "sociologist",
+        "methodId": "domain-item:archival-and-historical-research",
+        "areaId": "D078:sociology-social-anthropology",
+        "taskFamilyId": "area-task:d078-sociology-social-anthropology-interpret-social-evidence",
+        "resource": "sociologist: Sociologists on Sociology",
+        "mediaType": "video",
+        "learningLevel": "beginner",
+        "directOpenActionVisible": true
+      }
+    },
+    {
+      "id": 14,
+      "name": "Role introduction explains the role with a directly openable video",
+      "result": "PASS",
+      "evidence": {
+        "role": "business economics researcher",
+        "methodId": "domain-item:d078-agent-based-modeling",
+        "areaId": "D078:economics-applied-analysis",
+        "taskFamilyId": "area-task:d078-econ-computational-economic-scenarios",
+        "resource": "business economics researcher: Piketty and Heckman: why economics needs data",
+        "mediaType": "video",
+        "learningLevel": "beginner",
+        "directOpenActionVisible": true
+      }
+    },
+    {
+      "id": 15,
+      "name": "Role introduction explains the role with a directly openable video",
+      "result": "PASS",
+      "evidence": {
+        "role": "media scientist",
+        "methodId": "domain-item:archival-and-historical-research",
+        "areaId": "D078:sociology-social-anthropology",
+        "taskFamilyId": "area-task:d078-sociology-social-anthropology-interpret-social-evidence",
+        "resource": "media scientist: Introduction to Media Studies: MEDIAST 10",
+        "mediaType": "video",
+        "learningLevel": "beginner",
+        "directOpenActionVisible": true
+      }
+    },
+    {
+      "id": 16,
+      "name": "Role introduction explains the role with a directly openable video",
+      "result": "PASS",
+      "evidence": {
+        "role": "archaeologist",
+        "methodId": "domain-item:archival-and-historical-research",
+        "areaId": "D078:sociology-social-anthropology",
+        "taskFamilyId": "area-task:d078-social-anthro-secondary-and-documentary-research",
+        "resource": "archaeologist: Analyzing Primary Sources and Archives: manuscript analysis",
+        "mediaType": "video",
+        "learningLevel": "beginner",
+        "directOpenActionVisible": true
+      }
+    },
+    {
+      "id": 17,
+      "name": "Role introduction explains the role with a directly openable video",
+      "result": "PASS",
+      "evidence": {
+        "role": "economic policy officer",
+        "methodId": "domain-item:archival-and-historical-research",
+        "areaId": "D078:politics-governance-public-policy",
+        "taskFamilyId": "area-task:d078-politics-governance-public-policy-policy-evidence-brief",
+        "resource": "economic policy officer: Defining Public Policy (LSE video)",
+        "mediaType": "video",
+        "learningLevel": "beginner",
+        "directOpenActionVisible": true
+      }
+    },
+    {
+      "id": 18,
+      "name": "Role introduction explains the role with a directly openable video",
+      "result": "PASS",
+      "evidence": {
+        "role": "social work researcher",
+        "methodId": "domain-item:archival-and-historical-research",
+        "areaId": "D078:social-research-evaluation",
+        "taskFamilyId": "area-task:d078-social-research-evaluation-design-social-study",
+        "resource": "social work researcher: Social Work Research",
+        "mediaType": "video",
+        "learningLevel": "beginner",
+        "directOpenActionVisible": true
+      }
+    },
+    {
+      "id": 19,
+      "name": "Role introduction explains the role with a directly openable video",
+      "result": "PASS",
+      "evidence": {
+        "role": "behavioural scientist",
+        "methodId": "domain-item:case-study-and-comparative-case-design",
+        "areaId": "D078:psychology-social-behaviour",
+        "taskFamilyId": "area-task:d078-psychology-social-behaviour-group-identity-and-participation",
+        "resource": "behavioural scientist: PAD251: Introduction to Social Psychology (NOUN instructional-video listing)",
+        "mediaType": "video",
+        "learningLevel": "beginner",
+        "directOpenActionVisible": true
+      }
+    }
+  ],
+  "screenshots": [
+    "role-resource-focused-sociologist-intro-video.png"
+  ],
+  "apiRequestsIntercepted": [
+    {
+      "method": "OPTIONS",
+      "path": "/api/users/me"
+    },
+    {
+      "method": "GET",
+      "path": "/api/users/me"
+    },
+    {
+      "method": "OPTIONS",
+      "path": "/api/career/saved"
+    },
+    {
+      "method": "OPTIONS",
+      "path": "/api/career/roles/D078%7Cpolitical-scientist"
+    },
+    {
+      "method": "GET",
+      "path": "/api/career/saved"
+    },
+    {
+      "method": "GET",
+      "path": "/api/career/roles/D078%7Cpolitical-scientist"
+    },
+    {
+      "method": "GET",
+      "path": "/api/career/saved"
+    },
+    {
+      "method": "OPTIONS",
+      "path": "/api/student/guidance-path"
+    },
+    {
+      "method": "GET",
+      "path": "/api/student/guidance-path"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/student/guidance-path"
+    },
+    {
+      "method": "OPTIONS",
+      "path": "/api/users/me"
+    },
+    {
+      "method": "GET",
+      "path": "/api/users/me"
+    },
+    {
+      "method": "OPTIONS",
+      "path": "/api/career/saved"
+    },
+    {
+      "method": "OPTIONS",
+      "path": "/api/career/roles/D078%7Ceconomic-adviser"
+    },
+    {
+      "method": "GET",
+      "path": "/api/career/saved"
+    },
+    {
+      "method": "GET",
+      "path": "/api/career/roles/D078%7Ceconomic-adviser"
+    },
+    {
+      "method": "GET",
+      "path": "/api/career/saved"
+    },
+    {
+      "method": "OPTIONS",
+      "path": "/api/student/guidance-path"
+    },
+    {
+      "method": "GET",
+      "path": "/api/student/guidance-path"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/student/guidance-path"
+    },
+    {
+      "method": "OPTIONS",
+      "path": "/api/users/me"
+    },
+    {
+      "method": "GET",
+      "path": "/api/users/me"
+    },
+    {
+      "method": "OPTIONS",
+      "path": "/api/career/saved"
+    },
+    {
+      "method": "OPTIONS",
+      "path": "/api/career/roles/D078%7Cgenealogist"
+    },
+    {
+      "method": "GET",
+      "path": "/api/career/saved"
+    },
+    {
+      "method": "GET",
+      "path": "/api/career/roles/D078%7Cgenealogist"
+    },
+    {
+      "method": "GET",
+      "path": "/api/career/saved"
+    },
+    {
+      "method": "OPTIONS",
+      "path": "/api/student/guidance-path"
+    },
+    {
+      "method": "GET",
+      "path": "/api/student/guidance-path"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/student/guidance-path"
+    },
+    {
+      "method": "OPTIONS",
+      "path": "/api/users/me"
+    },
+    {
+      "method": "GET",
+      "path": "/api/users/me"
+    },
+    {
+      "method": "OPTIONS",
+      "path": "/api/career/saved"
+    },
+    {
+      "method": "OPTIONS",
+      "path": "/api/career/roles/D078%7Cthanatology-researcher"
+    },
+    {
+      "method": "GET",
+      "path": "/api/career/saved"
+    },
+    {
+      "method": "GET",
+      "path": "/api/career/roles/D078%7Cthanatology-researcher"
+    },
+    {
+      "method": "GET",
+      "path": "/api/career/saved"
+    },
+    {
+      "method": "OPTIONS",
+      "path": "/api/student/guidance-path"
+    },
+    {
+      "method": "GET",
+      "path": "/api/student/guidance-path"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/student/guidance-path"
+    },
+    {
+      "method": "GET",
+      "path": "/api/users/me"
+    },
+    {
+      "method": "GET",
+      "path": "/api/career/saved"
+    },
+    {
+      "method": "OPTIONS",
+      "path": "/api/career/roles/D078%7Ceconomist"
+    },
+    {
+      "method": "GET",
+      "path": "/api/career/roles/D078%7Ceconomist"
+    },
+    {
+      "method": "OPTIONS",
+      "path": "/api/career/saved"
+    },
+    {
+      "method": "GET",
+      "path": "/api/student/guidance-path"
+    },
+    {
+      "method": "GET",
+      "path": "/api/career/saved"
+    },
+    {
+      "method": "OPTIONS",
+      "path": "/api/student/guidance-path"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/student/guidance-path"
+    },
+    {
+      "method": "OPTIONS",
+      "path": "/api/users/me"
+    },
+    {
+      "method": "GET",
+      "path": "/api/users/me"
+    },
+    {
+      "method": "GET",
+      "path": "/api/career/saved"
+    },
+    {
+      "method": "OPTIONS",
+      "path": "/api/career/roles/D078%7Ceconomic-development-coordinator"
+    },
+    {
+      "method": "GET",
+      "path": "/api/career/roles/D078%7Ceconomic-development-coordinator"
+    },
+    {
+      "method": "GET",
+      "path": "/api/career/saved"
+    },
+    {
+      "method": "GET",
+      "path": "/api/student/guidance-path"
+    },
+    {
+      "method": "OPTIONS",
+      "path": "/api/student/guidance-path"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/student/guidance-path"
+    },
+    {
+      "method": "OPTIONS",
+      "path": "/api/users/me"
+    },
+    {
+      "method": "GET",
+      "path": "/api/users/me"
+    },
+    {
+      "method": "OPTIONS",
+      "path": "/api/career/saved"
+    },
+    {
+      "method": "OPTIONS",
+      "path": "/api/career/roles/D078%7Cstatistician"
+    },
+    {
+      "method": "GET",
+      "path": "/api/career/saved"
+    },
+    {
+      "method": "GET",
+      "path": "/api/career/roles/D078%7Cstatistician"
+    },
+    {
+      "method": "GET",
+      "path": "/api/career/saved"
+    },
+    {
+      "method": "GET",
+      "path": "/api/student/guidance-path"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/student/guidance-path"
+    },
+    {
+      "method": "GET",
+      "path": "/api/users/me"
+    },
+    {
+      "method": "OPTIONS",
+      "path": "/api/career/saved"
+    },
+    {
+      "method": "OPTIONS",
+      "path": "/api/career/roles/D078%7Canthropologist"
+    },
+    {
+      "method": "GET",
+      "path": "/api/career/saved"
+    },
+    {
+      "method": "GET",
+      "path": "/api/career/roles/D078%7Canthropologist"
+    },
+    {
+      "method": "GET",
+      "path": "/api/career/saved"
+    },
+    {
+      "method": "OPTIONS",
+      "path": "/api/student/guidance-path"
+    },
+    {
+      "method": "GET",
+      "path": "/api/student/guidance-path"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/student/guidance-path"
+    },
+    {
+      "method": "OPTIONS",
+      "path": "/api/users/me"
+    },
+    {
+      "method": "GET",
+      "path": "/api/users/me"
+    },
+    {
+      "method": "GET",
+      "path": "/api/career/saved"
+    },
+    {
+      "method": "OPTIONS",
+      "path": "/api/career/roles/D078%7Ccriminologist"
+    },
+    {
+      "method": "GET",
+      "path": "/api/career/roles/D078%7Ccriminologist"
+    },
+    {
+      "method": "OPTIONS",
+      "path": "/api/career/saved"
+    },
+    {
+      "method": "GET",
+      "path": "/api/student/guidance-path"
+    },
+    {
+      "method": "GET",
+      "path": "/api/career/saved"
+    },
+    {
+      "method": "OPTIONS",
+      "path": "/api/student/guidance-path"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/student/guidance-path"
+    },
+    {
+      "method": "GET",
+      "path": "/api/users/me"
+    },
+    {
+      "method": "GET",
+      "path": "/api/career/saved"
+    },
+    {
+      "method": "OPTIONS",
+      "path": "/api/career/roles/D078%7Ctax-policy-analyst"
+    },
+    {
+      "method": "GET",
+      "path": "/api/career/roles/D078%7Ctax-policy-analyst"
+    },
+    {
+      "method": "GET",
+      "path": "/api/career/saved"
+    },
+    {
+      "method": "GET",
+      "path": "/api/student/guidance-path"
+    },
+    {
+      "method": "OPTIONS",
+      "path": "/api/student/guidance-path"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/student/guidance-path"
+    },
+    {
+      "method": "OPTIONS",
+      "path": "/api/users/me"
+    },
+    {
+      "method": "GET",
+      "path": "/api/users/me"
+    },
+    {
+      "method": "OPTIONS",
+      "path": "/api/career/saved"
+    },
+    {
+      "method": "OPTIONS",
+      "path": "/api/career/roles/D078%7Cgeographer"
+    },
+    {
+      "method": "GET",
+      "path": "/api/career/saved"
+    },
+    {
+      "method": "GET",
+      "path": "/api/career/roles/D078%7Cgeographer"
+    },
+    {
+      "method": "GET",
+      "path": "/api/career/saved"
+    },
+    {
+      "method": "GET",
+      "path": "/api/student/guidance-path"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/student/guidance-path"
+    },
+    {
+      "method": "OPTIONS",
+      "path": "/api/users/me"
+    },
+    {
+      "method": "GET",
+      "path": "/api/users/me"
+    },
+    {
+      "method": "OPTIONS",
+      "path": "/api/career/saved"
+    },
+    {
+      "method": "OPTIONS",
+      "path": "/api/career/roles/D078%7Cdemographer"
+    },
+    {
+      "method": "GET",
+      "path": "/api/career/saved"
+    },
+    {
+      "method": "GET",
+      "path": "/api/career/roles/D078%7Cdemographer"
+    },
+    {
+      "method": "GET",
+      "path": "/api/career/saved"
+    },
+    {
+      "method": "OPTIONS",
+      "path": "/api/student/guidance-path"
+    },
+    {
+      "method": "GET",
+      "path": "/api/student/guidance-path"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/student/guidance-path"
+    },
+    {
+      "method": "OPTIONS",
+      "path": "/api/users/me"
+    },
+    {
+      "method": "GET",
+      "path": "/api/users/me"
+    },
+    {
+      "method": "GET",
+      "path": "/api/career/saved"
+    },
+    {
+      "method": "OPTIONS",
+      "path": "/api/career/roles/D078%7Csociologist"
+    },
+    {
+      "method": "GET",
+      "path": "/api/career/roles/D078%7Csociologist"
+    },
+    {
+      "method": "OPTIONS",
+      "path": "/api/career/saved"
+    },
+    {
+      "method": "OPTIONS",
+      "path": "/api/student/guidance-path"
+    },
+    {
+      "method": "GET",
+      "path": "/api/career/saved"
+    },
+    {
+      "method": "GET",
+      "path": "/api/student/guidance-path"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/student/guidance-path"
+    },
+    {
+      "method": "OPTIONS",
+      "path": "/api/users/me"
+    },
+    {
+      "method": "GET",
+      "path": "/api/users/me"
+    },
+    {
+      "method": "OPTIONS",
+      "path": "/api/career/saved"
+    },
+    {
+      "method": "OPTIONS",
+      "path": "/api/career/roles/D078%7Cbusiness-economics-researcher"
+    },
+    {
+      "method": "GET",
+      "path": "/api/career/saved"
+    },
+    {
+      "method": "GET",
+      "path": "/api/career/roles/D078%7Cbusiness-economics-researcher"
+    },
+    {
+      "method": "GET",
+      "path": "/api/career/saved"
+    },
+    {
+      "method": "OPTIONS",
+      "path": "/api/student/guidance-path"
+    },
+    {
+      "method": "GET",
+      "path": "/api/student/guidance-path"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/student/guidance-path"
+    },
+    {
+      "method": "GET",
+      "path": "/api/users/me"
+    },
+    {
+      "method": "GET",
+      "path": "/api/career/saved"
+    },
+    {
+      "method": "OPTIONS",
+      "path": "/api/career/roles/D078%7Cmedia-scientist"
+    },
+    {
+      "method": "GET",
+      "path": "/api/career/roles/D078%7Cmedia-scientist"
+    },
+    {
+      "method": "OPTIONS",
+      "path": "/api/career/saved"
+    },
+    {
+      "method": "GET",
+      "path": "/api/student/guidance-path"
+    },
+    {
+      "method": "GET",
+      "path": "/api/career/saved"
+    },
+    {
+      "method": "OPTIONS",
+      "path": "/api/student/guidance-path"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/student/guidance-path"
+    },
+    {
+      "method": "OPTIONS",
+      "path": "/api/users/me"
+    },
+    {
+      "method": "GET",
+      "path": "/api/users/me"
+    },
+    {
+      "method": "GET",
+      "path": "/api/career/saved"
+    },
+    {
+      "method": "OPTIONS",
+      "path": "/api/career/roles/D078%7Carchaeologist"
+    },
+    {
+      "method": "GET",
+      "path": "/api/career/roles/D078%7Carchaeologist"
+    },
+    {
+      "method": "OPTIONS",
+      "path": "/api/career/saved"
+    },
+    {
+      "method": "GET",
+      "path": "/api/student/guidance-path"
+    },
+    {
+      "method": "GET",
+      "path": "/api/career/saved"
+    },
+    {
+      "method": "OPTIONS",
+      "path": "/api/student/guidance-path"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/student/guidance-path"
+    },
+    {
+      "method": "OPTIONS",
+      "path": "/api/users/me"
+    },
+    {
+      "method": "GET",
+      "path": "/api/users/me"
+    },
+    {
+      "method": "GET",
+      "path": "/api/career/saved"
+    },
+    {
+      "method": "OPTIONS",
+      "path": "/api/career/roles/D078%7Ceconomic-policy-officer"
+    },
+    {
+      "method": "GET",
+      "path": "/api/career/roles/D078%7Ceconomic-policy-officer"
+    },
+    {
+      "method": "GET",
+      "path": "/api/career/saved"
+    },
+    {
+      "method": "GET",
+      "path": "/api/student/guidance-path"
+    },
+    {
+      "method": "OPTIONS",
+      "path": "/api/student/guidance-path"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/student/guidance-path"
+    },
+    {
+      "method": "OPTIONS",
+      "path": "/api/users/me"
+    },
+    {
+      "method": "GET",
+      "path": "/api/users/me"
+    },
+    {
+      "method": "OPTIONS",
+      "path": "/api/career/saved"
+    },
+    {
+      "method": "OPTIONS",
+      "path": "/api/career/roles/D078%7Csocial-work-researcher"
+    },
+    {
+      "method": "GET",
+      "path": "/api/career/saved"
+    },
+    {
+      "method": "GET",
+      "path": "/api/career/roles/D078%7Csocial-work-researcher"
+    },
+    {
+      "method": "GET",
+      "path": "/api/career/saved"
+    },
+    {
+      "method": "GET",
+      "path": "/api/student/guidance-path"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/student/guidance-path"
+    },
+    {
+      "method": "GET",
+      "path": "/api/users/me"
+    },
+    {
+      "method": "GET",
+      "path": "/api/career/saved"
+    },
+    {
+      "method": "OPTIONS",
+      "path": "/api/career/roles/D078%7Cbehavioural-scientist"
+    },
+    {
+      "method": "GET",
+      "path": "/api/career/roles/D078%7Cbehavioural-scientist"
+    },
+    {
+      "method": "OPTIONS",
+      "path": "/api/career/saved"
+    },
+    {
+      "method": "OPTIONS",
+      "path": "/api/student/guidance-path"
+    },
+    {
+      "method": "GET",
+      "path": "/api/career/saved"
+    },
+    {
+      "method": "GET",
+      "path": "/api/student/guidance-path"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/student/guidance-path"
+    }
+  ],
+  "unmockedApiCalls": []
+}

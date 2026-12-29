@@ -15,6 +15,39 @@ from d078_area_resource_enrichment import (
 
 OUTPUT_PATH = AUDIT_DIR / "d078_area_resource_enrichment_2026_12_07_sociology.json"
 SOCIETY_AREA_ID = "D078:sociology-social-anthropology"
+SUPPLEMENTAL_RESOURCE_LEDGER_PATHS = [
+    AUDIT_DIR / "d078_area_resource_enrichment_2026_12_08_psychology.json",
+]
+SUPPLEMENTAL_RESOURCE_IDS = {
+    "d078-psych-digital-trace-introduction-video",
+    "d078-psych-nvivo-advanced-open-access-book",
+}
+SUPERSEDED_RESOURCE_IDS_BY_TARGET = {
+    "area-task:d078-social-anthro-fieldwork-and-community-evidence": [
+        "d078-area-noun-css132-ethnography-video",
+    ],
+    "area-task:soc-01": ["d078-area-noun-css132-ethnography-video"],
+    "area_enrichment_item:d078-soc-ethnographic-fieldwork": [
+        "d078-area-noun-css132-ethnography-video",
+    ],
+}
+
+TARGET_DEPTH_REVIEW_IDS = {
+    "area_enrichment_item:d078-soc-digital-trace-ethics",
+    "area_enrichment_item:d078-soc-document-analysis",
+    "area_enrichment_item:d078-soc-ethnographic-fieldwork",
+    "area_enrichment_item:d078-soc-interview-focusgroup",
+    "area_enrichment_item:d078-soc-secondary-qual-analysis",
+    "area_enrichment_item:d078-soc-survey-analysis-r",
+    "area_enrichment_item:d078-soc-thematic-analysis",
+    "area-task:d078-social-anthro-design-bounded-inquiry",
+    "area-task:d078-social-anthro-fieldwork-and-community-evidence",
+    "area-task:d078-social-anthro-secondary-and-documentary-research",
+    "area-task:d078-sociology-social-anthropology-core-task-family",
+    "area-task:d078-sociology-social-anthropology-interpret-social-evidence",
+    "area-task:d078-sociology-social-anthropology-qualitative-interview",
+    "area-task:soc-01",
+}
 
 TARGET_GROUPS = {
     "area:d078-sociology-social-anthropology": "sociology_foundation",
@@ -53,6 +86,22 @@ TARGET_GROUPS = {
     "area-task:soc-06": "ai_survey_drafting",
 }
 
+TARGET_RESOURCE_ADDITIONS = {
+    "area_enrichment_item:d078-soc-kobo-survey-field": ["d078-area-soc-kobocollect-field-guide"],
+    "area_enrichment_item:d078-soc-caqdas-taguette-nvivo": [
+        "d078-b11-taguette-app",
+        "d078-b11-nvivo-learning-hub",
+        "d078-b11-nvivo-coding-video",
+    ],
+    "area_enrichment_item:d078-soc-quant-text-r": [
+        "d078-b19-nltk-intro-book",
+        "d078-b44-spacy-linguistic-features",
+        "d078-b26-quanteda-quickstart",
+        "d078-b26-quanteda-cran",
+        "d078-b26-quanteda-tutorials",
+    ],
+}
+
 GROUP_RESOURCES = {
     "sociology_foundation": [
         "d078-domain-noun-css111-intro-sociology",
@@ -60,25 +109,28 @@ GROUP_RESOURCES = {
         "d078-domain-openstax-sociology-intro",
         "d078-domain-openlearn-social-world-video",
         "d078-domain-noun-css331-social-research",
+        "d078-area-soc-open-qualitative-research-practical-guide",
     ],
     "research_design": [
         "d078-domain-noun-css331-social-research",
         "d078-domain-openstax-research-methods",
         "d078-method5-rq-upv-video",
         "d078-b11-question-noun-des311",
+        "d078-area-soc-open-qualitative-research-practical-guide",
     ],
     "fieldwork": [
         "d078-area-noun-css132-ethnography-pdf",
-        "d078-area-noun-css132-ethnography-video",
         "d078-b21-observation-ethnography-uva-intro",
         "d078-method2-open-qualitative-textbook",
         "d078-b21-qual-research-ethics-noun",
+        "d078-area-soc-open-qualitative-research-practical-guide",
     ],
     "interviews": [
         "d078-method-openlearn-interviews",
         "d078-b10-interviews-yale-basics-video",
         "d078-method-noun-css331",
         "d078-b10-interviews-noun-ethics",
+        "d078-area-soc-open-qualitative-research-practical-guide",
     ],
     "qualitative_mixed": [
         "d078-b11-qualitative-noun-des311",
@@ -87,6 +139,7 @@ GROUP_RESOURCES = {
         "d078-b21-mixed-methods-uva-design",
         "d078-method-nih-mixed-methods",
         "d078-b21-qual-research-ethics-noun",
+        "d078-area-soc-open-qualitative-research-practical-guide",
     ],
     "secondary_qualitative": [
         "d078-method2-ukds-secondary-guide",
@@ -95,6 +148,8 @@ GROUP_RESOURCES = {
         "d078-method2-open-qualitative-textbook",
         "d078-b11-qualitative-noun-des311",
         "d078-b21-qual-research-ethics-noun",
+        "d078-area-soc-open-qualitative-research-practical-guide",
+        "d078-psych-nvivo-advanced-open-access-book",
     ],
     "documentary": [
         "d078-b21-document-analysis-bowen-pdf",
@@ -103,6 +158,7 @@ GROUP_RESOURCES = {
         "d078-method2-ukds-secondary-guide",
         "d078-method2-ukds-secondary-video",
         "d078-area-noun-css132-ethnography-pdf",
+        "d078-area-soc-open-qualitative-research-practical-guide",
     ],
     "survey_design": [
         "d078-area-aapor-survey-best-practices-pdf",
@@ -118,6 +174,8 @@ GROUP_RESOURCES = {
         "d078-method-nbs-time-use-diary-questionnaire",
         "d078-method-ukds-survey-data",
         "d078-b12-secondary-nbs-method-video",
+        "d078-area-soc-r-for-data-science",
+        "d078-area-soc-r-survey-weights-video",
     ],
     "computational_text": [
         "d078-method4-css-ukds-video",
@@ -154,6 +212,8 @@ GROUP_RESOURCES = {
         "d078-area-acm-human-ai-thematic-analysis-video",
         "d078-b26-llm-evaluation-primer",
         "d078-b21-qual-research-ethics-noun",
+        "d078-area-soc-open-qualitative-research-practical-guide",
+        "d078-psych-nvivo-advanced-open-access-book",
     ],
     "ai_qualitative_analysis": [
         "d078-area-acm-human-ai-thematic-analysis-video",
@@ -183,6 +243,8 @@ GROUP_RESOURCES = {
         "d078-method4-digital-webscraping-ethics",
         "d078-method4-digital-course",
         "d078-method4-nigeria-gaid-2025",
+        "d078-area-soc-data-ethics-introduction-video",
+        "d078-psych-digital-trace-introduction-video",
     ],
     "interpretation": [
         "d078-method-ukds-qualitative-data",
@@ -190,6 +252,7 @@ GROUP_RESOURCES = {
         "d078-b21-observation-field-notes",
         "d078-area-noun-css132-ethnography-pdf",
         "d078-b21-qual-research-ethics-noun",
+        "d078-area-soc-open-qualitative-research-practical-guide",
     ],
 }
 
@@ -221,29 +284,29 @@ NEW_RESOURCES = [
         },
     },
     {
-        "id": "d078-area-noun-css132-ethnography-video",
+        "id": "d078-area-soc-kobocollect-field-guide",
         "domainId": "D078",
         "ownershipScope": "domain",
         "reviewStatus": "approved_guidance_v1",
         "resourceType": "skill_learning",
-        "targetName": "NOUN CSS 132 lesson video: Ethnography",
-        "provider": "National Open University of Nigeria Instructional Videos Library",
-        "region": "nigeria",
-        "accessType": "dynamic",
-        "mediaType": "video",
-        "learningLevel": "beginner",
-        "sequenceOrder": 10,
-        "url": "https://videos.nou.edu.ng/node/1836",
-        "sourceUrl": "https://videos.nou.edu.ng/node/1836",
+        "targetName": "KoboCollect field collection: Android and offline workflow",
+        "provider": "KoboToolbox Help Center",
+        "region": "global",
+        "accessType": "free",
+        "mediaType": "tutorial",
+        "learningLevel": "intermediate",
+        "sequenceOrder": 80,
+        "url": "https://support.kobotoolbox.org/data_collection_kobocollect.html",
+        "sourceUrl": "https://support.kobotoolbox.org/data_collection_kobocollect.html",
         "sourceConfidence": "high",
         "dataState": "source_backed",
         "sourceProvenance": {
-            "source_id": "noun-css132-ethnography-lesson-video",
-            "source_type": "Nigerian university instructional video listing",
-            "locator": "CSS132 lesson Ethnography (listed duration 06:05); the same lesson page lists socio-cultural views, Nigerian peoples, social structure and intergroup relations.",
-            "access_terms": "Direct lesson page with a Vimeo embed. The NOUN video site displays login/register links; account and playback requirements or charges were not established. Kept as dynamic-access optional resource, not represented as confirmed free playback.",
-            "accessed_on": "2026-12-07",
-            "verification_status": "official_lesson_page_and_duration_checked_playback_and_account_terms_unverified",
+            "source_id": "kobotoolbox-kobocollect-offline-guide-2026-12",
+            "source_type": "official KoboToolbox help-center guide",
+            "locator": "KoboCollect Android field workflow: download deployed forms, complete/save/finalize submissions offline, send queued forms, update instruments, and clear device-held data safely after upload.",
+            "access_terms": "Free public documentation; the KoboToolbox Help Center page is licensed CC BY-NC 4.0. KoboCollect is described by KoboToolbox as a free open-source Android app. Link to the original documentation rather than rehosting it.",
+            "accessed_on": "2026-12-23",
+            "verification_status": "official_help_center_page_opened_android_offline_collection_submission_sync_and_device_data_workflow_checked",
         },
     },
     {
@@ -350,6 +413,110 @@ NEW_RESOURCES = [
             "verification_status": "publisher_article_opened_publication_and_license_checked",
         },
     },
+    {
+        "id": "d078-area-soc-open-qualitative-research-practical-guide",
+        "domainId": "D078",
+        "ownershipScope": "domain",
+        "reviewStatus": "approved_guidance_v1",
+        "resourceType": "skill_learning",
+        "targetName": "Qualitative Research: A Practical Guide for Researchers and Practitioners (open textbook)",
+        "provider": "Monash University / Council of Australian University Librarians OER Collective",
+        "region": "global",
+        "accessType": "free",
+        "mediaType": "book",
+        "learningLevel": "advanced",
+        "sequenceOrder": 85,
+        "url": "https://oercollective.caul.edu.au/qualitative-research/open/download?type=print_pdf#page=2",
+        "sourceUrl": "https://oercollective.caul.edu.au/qualitative-research/",
+        "sourceConfidence": "high",
+        "dataState": "source_backed",
+        "sourceProvenance": {
+            "source_id": "caul-oer-qualitative-research-practical-guide-2023",
+            "source_type": "peer-reviewed open educational research-methods textbook",
+            "locator": "Advanced applied extension across research design, ethnography, mixed methods, interviews, focus groups, participant observation, social media research, coding/content/thematic/discourse/narrative analysis, rigor, positionality, triangulation, ethics, privacy, data access and communicating findings. It is written for health and social-care practice; transfer the methods thoughtfully rather than importing its local examples or treating it as Nigerian ethics guidance.",
+            "access_terms": "Free direct full-PDF access. Licensed CC BY-NC 4.0 except where otherwise noted; link to the publisher's OER copy and retain attribution. Some examples concern Australian health/social care and should not be treated as Nigerian context evidence.",
+            "accessed_on": "2026-12-29",
+            "verification_status": "publisher_OER_PDF_opened_contents_scope_and_CC_BY_NC_4_0_license_checked",
+        },
+    },
+    {
+        "id": "d078-area-soc-r-for-data-science",
+        "domainId": "D078",
+        "ownershipScope": "domain",
+        "reviewStatus": "approved_guidance_v1",
+        "resourceType": "skill_learning",
+        "targetName": "R for Data Science, Second Edition (free online book)",
+        "provider": "Hadley Wickham, Mine Çetinkaya-Rundel and Garrett Grolemund / Posit Open Source",
+        "region": "global",
+        "accessType": "free",
+        "mediaType": "book",
+        "learningLevel": "beginner",
+        "sequenceOrder": 5,
+        "url": "https://r4ds.hadley.nz/",
+        "sourceUrl": "https://opensource.posit.co/resources/books/r-for-data-science/",
+        "sourceConfidence": "high",
+        "dataState": "source_backed",
+        "sourceProvenance": {
+            "source_id": "r-for-data-science-second-edition-official-free-book",
+            "source_type": "official free online programming and data-analysis textbook",
+            "locator": "Start with the data-science workflow and R foundations, then import, tidy, transform, visualize and communicate data. The publisher says it assumes no prior programming experience; complete this foundation before the target's survey-design-weight methods and package-specific survey analysis. It does not teach complex survey inference by itself.",
+            "access_terms": "The full second-edition book is free to read online. R and the main tidyverse tools are open source; software installation and computer access are needed to execute the exercises. Link to the original book rather than mirroring its text.",
+            "accessed_on": "2026-12-29",
+            "verification_status": "Posit_official_book_page_opened_free_online_access_no_programming_prerequisite_and_coverage_checked",
+        },
+    },
+    {
+        "id": "d078-area-soc-r-survey-weights-video",
+        "domainId": "D078",
+        "ownershipScope": "domain",
+        "reviewStatus": "approved_guidance_v1",
+        "resourceType": "skill_learning",
+        "targetName": "R tutorial: What survey weights are and why they matter",
+        "provider": "Statistics Learning Centre",
+        "region": "global",
+        "accessType": "free",
+        "mediaType": "video",
+        "learningLevel": "intermediate",
+        "sequenceOrder": 50,
+        "url": "https://www.youtube.com/watch?v=8iMV7ei61IM",
+        "sourceUrl": "https://www.youtube.com/watch?v=8iMV7ei61IM",
+        "sourceConfidence": "medium",
+        "dataState": "source_backed",
+        "sourceProvenance": {
+            "source_id": "statistics-learning-centre-r-survey-weights-video",
+            "source_type": "survey-methods teaching video",
+            "locator": "Explains what a survey weight represents and why weighted estimates differ from treating sample observations as equally representative; use after the R for Data Science beginner book and before the current NBS survey methodology and questionnaire resources. It is a conceptual introduction, not instruction in the survey package or a substitute for strata, cluster, finite-population and variance-design details.",
+            "access_terms": "Public YouTube video is free to view; playback, captions and current platform conditions were not independently verified. Its worked example is not Nigerian survey evidence.",
+            "accessed_on": "2026-12-29",
+            "verification_status": "YouTube_listing_title_and_description_checked_weight_concept_and_limits_recorded_player_not_independently_verified",
+        },
+    },
+    {
+        "id": "d078-area-soc-data-ethics-introduction-video",
+        "domainId": "D078",
+        "ownershipScope": "domain",
+        "reviewStatus": "approved_guidance_v1",
+        "resourceType": "skill_learning",
+        "targetName": "Data Ethics: An Introduction (Statistics Canada video)",
+        "provider": "Statistics Canada",
+        "region": "global",
+        "accessType": "free",
+        "mediaType": "video",
+        "learningLevel": "beginner",
+        "sequenceOrder": 5,
+        "url": "https://www.statcan.gc.ca/en/wtc/data-literacy/catalogue/892000062022001",
+        "sourceUrl": "https://www.statcan.gc.ca/en/wtc/data-literacy/catalogue/892000062022001",
+        "sourceConfidence": "high",
+        "dataState": "source_backed",
+        "sourceProvenance": {
+            "source_id": "statistics-canada-data-ethics-introduction-video-2022",
+            "source_type": "national statistics agency data-literacy video and transcript",
+            "locator": "Beginner 10:54 video introduces data ethics across the data journey and six principles, including privacy/security, transparency/accountability, data quality and fairness/do no harm; use as a first orientation before the linked Nigerian law, Association of Internet Researchers guidance and Nigeria GAID source. Canadian principles/examples do not define Nigerian law or institutional ethics requirements.",
+            "access_terms": "Free public video and transcript on the Statistics Canada page. Examples and institutional principles are Canadian; apply Nigerian data-protection law, local community context and the relevant research ethics committee requirements separately.",
+            "accessed_on": "2026-12-29",
+            "verification_status": "official_Statistics_Canada_page_and_transcript_opened_beginner_length_principles_and_scope_checked",
+        },
+    },
 ]
 
 
@@ -369,13 +536,27 @@ def build_batch() -> dict[str, Any]:
         raise ValueError(f"Sociology target map is stale; missing mappings={missing}; stale IDs={stale}")
 
     domain_resources = _domain_resource_catalog(domain_inventory)
+    supplemental_catalog = {}
+    for ledger_path in SUPPLEMENTAL_RESOURCE_LEDGER_PATHS:
+        supplemental = _read_json(ledger_path)
+        supplemental_catalog.update({
+            resource["id"]: resource
+            for resource in supplemental.get("resources") or []
+            if resource.get("id") in SUPPLEMENTAL_RESOURCE_IDS
+        })
+    missing_supplemental = SUPPLEMENTAL_RESOURCE_IDS - set(supplemental_catalog)
+    if missing_supplemental:
+        raise ValueError(f"Supplemental source records are missing: {sorted(missing_supplemental)}")
     new_resources = {resource["id"]: resource for resource in NEW_RESOURCES}
-    resource_catalog = {**domain_resources, **new_resources}
+    resource_catalog = {**domain_resources, **supplemental_catalog, **new_resources}
     targets = []
     used_resource_ids = set()
     for target_id, inventory_target in sorted(sociology_targets.items()):
         group = TARGET_GROUPS[target_id]
-        resource_ids = GROUP_RESOURCES[group]
+        resource_ids = [
+            *GROUP_RESOURCES[group],
+            *TARGET_RESOURCE_ADDITIONS.get(target_id, []),
+        ]
         links = []
         for resource_id in resource_ids:
             resource = resource_catalog.get(resource_id)
@@ -392,7 +573,16 @@ def build_batch() -> dict[str, Any]:
             "target_name": inventory_target["target_name"],
             "area_id": SOCIETY_AREA_ID,
             "quality_review_status": "closed",
-            "quality_reviewed_on": "2026-12-07",
+            "quality_reviewed_on": (
+                "2026-12-29" if target_id in TARGET_DEPTH_REVIEW_IDS
+                else
+                "2026-12-25" if target_id in {
+                    "area_enrichment_item:d078-soc-caqdas-taguette-nvivo",
+                    "area_enrichment_item:d078-soc-quant-text-r",
+                }
+                else "2026-12-24" if target_id in TARGET_RESOURCE_ADDITIONS
+                else "2026-12-07"
+            ),
             "nigeria_context_required": True,
             "resource_links": links,
         })
@@ -409,10 +599,12 @@ def build_batch() -> dict[str, Any]:
         "target_count": len(targets),
         "status": "locally_prepared_not_live",
         "quality_review_status": "closed_for_this_bounded_batch",
+        "superseded_resource_ids_by_target": SUPERSEDED_RESOURCE_IDS_BY_TARGET,
         "merge_existing_resources": True,
         "sources_reused_from": "D078_DOMAIN_LEARNING_RESOURCE_INVENTORY_2026_11_24.json",
         "targets": targets,
-        "resources": NEW_RESOURCES,
+        "resources": [*NEW_RESOURCES, *supplemental_catalog.values()],
+        "supplemental_sources_reused_from": [str(path.relative_to(path.parents[3])).replace("\\", "/") for path in SUPPLEMENTAL_RESOURCE_LEDGER_PATHS],
     }
 
 

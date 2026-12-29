@@ -1,0 +1,95 @@
+{
+  "schema_version": 1,
+  "batch_id": "d078_domain_methods_resource_enrichment_2026_12_19_batch33",
+  "content_scope": "resource_links_only",
+  "target_count": 3,
+  "status": "locally_prepared_not_live",
+  "quality_review_status": "closed",
+  "merge_existing_resources": true,
+  "targets": [
+    {
+      "item_key": "d078-pearson-correlation",
+      "node_id": "domain-item:d078-pearson-correlation",
+      "item_name": "Pearson product-moment correlation",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-19",
+      "nigeria_context_required": false,
+      "resource_ids": ["d078-b33-r-stats-correlation-manual"]
+    },
+    {
+      "item_key": "d078-spearman-rank-correlation",
+      "node_id": "domain-item:d078-spearman-rank-correlation",
+      "item_name": "Spearman rank correlation",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-19",
+      "nigeria_context_required": false,
+      "resource_ids": ["d078-b33-r-stats-correlation-manual"]
+    },
+    {
+      "item_key": "d078-kendall-rank-correlation",
+      "node_id": "domain-item:d078-kendall-rank-correlation",
+      "item_name": "Kendall rank correlation",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-19",
+      "nigeria_context_required": false,
+      "resource_ids": ["d078-b33-r-stats-correlation-manual"]
+    }
+  ],
+  "resources": [
+    {
+      "id": "d078-b33-r-stats-correlation-manual",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "R stats::cor() reference for Pearson, Spearman and Kendall",
+      "provider": "R Core Team",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "advanced",
+      "sequenceOrder": 60,
+      "url": "https://stat.ethz.ch/R-manual/R-patched/library/stats/html/cor.html",
+      "sourceUrl": "https://stat.ethz.ch/R-manual/R-patched/library/stats/html/cor.html",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "r-stats-patched-cor-manual-4-6-2",
+        "source_type": "official R stats-package reference documentation",
+        "locator": "The R-patched 4.6.2 manual documents Pearson, Kendall and Spearman coefficient selection; ordered/rank data; missing-observation handling; Kendall tau-b with ties; and runnable examples. It points to cor.test for tests and confidence intervals.",
+        "access_terms": "Free public HTML documentation from the R project. The manual tracks the patched R release; users should check compatibility with their installed R version.",
+        "accessed_on": "2026-12-19",
+        "verification_status": "official_R_patched_stats_manual_opened_methods_missing_data_ties_examples_and_version_checked"
+      }
+    }
+  ],
+  "item_resource_mappings": [
+    {
+      "node_id": "domain-item:d078-pearson-correlation",
+      "resources": [
+        {
+          "resource_id": "d078-b33-r-stats-correlation-manual",
+          "locator": "Read the method argument and examples for Pearson's default coefficient, vector/matrix inputs and missing-data options. Use cor.test separately when reporting a test or confidence interval."
+        }
+      ]
+    },
+    {
+      "node_id": "domain-item:d078-spearman-rank-correlation",
+      "resources": [
+        {
+          "resource_id": "d078-b33-r-stats-correlation-manual",
+          "locator": "Read the rank-based Spearman rho details, ordered-data note, missing-data options and the runnable method='spearman' example; compare with the existing worked Spearman materials."
+        }
+      ]
+    },
+    {
+      "node_id": "domain-item:d078-kendall-rank-correlation",
+      "resources": [
+        {
+          "resource_id": "d078-b33-r-stats-correlation-manual",
+          "locator": "Read the Kendall method details, tau-b handling when ties occur, missing-data options and the runnable method='kendall' example; use cor.test for inferential testing."
+        }
+      ]
+    }
+  ]
+}

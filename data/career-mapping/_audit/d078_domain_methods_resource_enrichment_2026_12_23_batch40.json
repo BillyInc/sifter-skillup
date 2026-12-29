@@ -1,0 +1,61 @@
+{
+  "schema_version": 1,
+  "batch_id": "d078_domain_methods_resource_enrichment_2026_12_23_batch40",
+  "content_scope": "resource_links_only",
+  "target_count": 1,
+  "status": "locally_prepared_not_live",
+  "quality_review_status": "closed",
+  "merge_existing_resources": true,
+  "targets": [
+    {
+      "item_key": "d078-barnard-exact-test",
+      "node_id": "domain-item:d078-barnard-exact-test",
+      "item_name": "Barnard's unconditional exact test for 2×2 tables",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-23",
+      "nigeria_context_required": false,
+      "resource_ids": [
+        "d078-b40-scipy-barnard-reference"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "id": "d078-b40-scipy-barnard-reference",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Official SciPy Barnard exact-test documentation",
+      "provider": "SciPy developers",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "advanced",
+      "sequenceOrder": 20,
+      "url": "https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.barnard_exact.html",
+      "sourceUrl": "https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.barnard_exact.html",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "scipy-1-18-barnard-exact-api",
+        "source_type": "Official SciPy v1.18.0 API documentation",
+        "locator": "API synopsis and parameter definitions; Notes on the 2×2 unconditional exact test, pooled/unpooled Wald statistic, alternative hypotheses and nuisance parameter; worked vaccine-example call and interpretation.",
+        "access_terms": "Free public HTML technical documentation. It assumes prior knowledge of exact tests and Python/SciPy; use after the beginner video and intermediate worked notes.",
+        "accessed_on": "2026-12-23",
+        "verification_status": "official_scipy_v1_18_0_barnard_page_opened_api_notes_alternatives_and_worked_example_checked"
+      }
+    }
+  ],
+  "item_resource_mappings": [
+    {
+      "node_id": "domain-item:d078-barnard-exact-test",
+      "resources": [
+        {
+          "resource_id": "d078-b40-scipy-barnard-reference",
+          "locator": "API synopsis and parameter definitions; Notes on the 2×2 unconditional exact test, pooled/unpooled Wald statistic, alternative hypotheses and nuisance parameter; worked vaccine-example call and interpretation."
+        }
+      ]
+    }
+  ]
+}

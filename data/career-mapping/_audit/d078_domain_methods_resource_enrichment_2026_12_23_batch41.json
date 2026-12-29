@@ -1,0 +1,61 @@
+{
+  "schema_version": 1,
+  "batch_id": "d078_domain_methods_resource_enrichment_2026_12_23_batch41",
+  "content_scope": "resource_links_only",
+  "target_count": 1,
+  "status": "locally_prepared_not_live",
+  "quality_review_status": "closed",
+  "merge_existing_resources": true,
+  "targets": [
+    {
+      "item_key": "d078-exploratory-factor-analysis",
+      "node_id": "domain-item:d078-exploratory-factor-analysis",
+      "item_name": "Exploratory factor analysis (EFA)",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-24",
+      "nigeria_context_required": false,
+      "resource_ids": [
+        "d078-b41-r-factanal-api"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "id": "d078-b41-r-factanal-api",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Official R factanal maximum-likelihood EFA documentation",
+      "provider": "R Core Team",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "advanced",
+      "sequenceOrder": 40,
+      "url": "https://stat.ethz.ch/R-manual/R-devel/library/stats/html/factanal.html",
+      "sourceUrl": "https://stat.ethz.ch/R-manual/R-devel/library/stats/html/factanal.html",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "r-stats-factanal-ml-reference",
+        "source_type": "Official R stats package reference documentation",
+        "locator": "Description and Usage; Details on the maximum-likelihood factor-analysis model, rotation and estimation; Value section on loadings, uniquenesses, fit statistics and scores; Note on Heywood cases.",
+        "access_terms": "Free public HTML documentation. Advanced method and software reference; assumes prior factor-analysis concepts and R experience. This documents an exploratory maximum-likelihood estimator, not confirmatory factor analysis or scale-reliability estimation.",
+        "accessed_on": "2026-12-23",
+        "verification_status": "official_r_stats_factanal_page_opened_ml_factor_analysis_scope_model_rotation_fit_and_heywood_note_checked"
+      }
+    }
+  ],
+  "item_resource_mappings": [
+    {
+      "node_id": "domain-item:d078-exploratory-factor-analysis",
+      "resources": [
+        {
+          "resource_id": "d078-b41-r-factanal-api",
+          "locator": "Description and Usage; Details on the maximum-likelihood factor-analysis model, rotation and estimation; Value section on loadings, uniquenesses, fit statistics and scores; Note on Heywood cases."
+        }
+      ]
+    }
+  ]
+}

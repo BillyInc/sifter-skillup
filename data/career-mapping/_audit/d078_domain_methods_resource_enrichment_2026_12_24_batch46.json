@@ -1,0 +1,92 @@
+{
+  "schema_version": 1,
+  "batch_id": "d078_domain_methods_resource_enrichment_2026_12_24_batch46",
+  "content_scope": "resource_links_only",
+  "target_count": 1,
+  "status": "locally_prepared_not_live",
+  "quality_review_status": "closed",
+  "merge_existing_resources": true,
+  "targets": [
+    {
+      "item_key": "d078-eviews-tool",
+      "node_id": "domain-item:d078-eviews-tool",
+      "item_name": "EViews for econometric time-series analysis",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-24",
+      "nigeria_context_required": false,
+      "resource_ids": [
+        "d078-b46-eviews-time-series-tutorial",
+        "d078-b46-eviews-auto-arima-guide"
+      ]
+    }
+  ],
+  "item_resource_mappings": [
+    {
+      "node_id": "domain-item:d078-eviews-tool",
+      "resources": [
+        {
+          "resource_id": "d078-b46-eviews-time-series-tutorial",
+          "locator": "Official EViews Time Series Estimation tutorial, Parts A-D: simple regressions; date dummies, trends and seasonality; serial correlation and ARMA modelling; and heteroskedasticity/autocorrelation. The tutorial page lists supporting workfiles/data and a practice download package."
+        },
+        {
+          "resource_id": "d078-b46-eviews-auto-arima-guide",
+          "locator": "Official worked Automatic ARIMA Forecasting chapter: transformations and differencing, ARMA-order selection, information criteria, forecast averaging, and an example forecasting monthly electricity demand. Use after the time-series tutorial; the example is not Nigerian data."
+        }
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "id": "d078-b46-eviews-time-series-tutorial",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "EViews Tutorial: Time Series Estimation",
+      "provider": "EViews",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "tutorial",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 25,
+      "url": "https://www.eviews.com/Learning/timeseries.html",
+      "sourceUrl": "https://www.eviews.com/Learning/timeseries.html",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "eviews-time-series-estimation-tutorial",
+        "source_type": "official EViews software tutorial with practice data",
+        "locator": "Time Series Estimation, Parts A-D: simple time-series regressions; date dummies, trends and seasonality; serial correlation and ARMA modelling; heteroskedasticity and autocorrelation/HAC. Supporting data/workfiles and a time-series download package are listed.",
+        "access_terms": "Free public tutorial page and linked practice materials; running EViews workfiles requires separately licensed EViews software.",
+        "accessed_on": "2026-12-24",
+        "verification_status": "official_tutorial_page_and_four_part_scope_and_supporting_files_checked"
+      }
+    },
+    {
+      "id": "d078-b46-eviews-auto-arima-guide",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "EViews Help: Automatic ARIMA Forecasting",
+      "provider": "EViews",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "advanced",
+      "sequenceOrder": 55,
+      "url": "https://help.eviews.com/content/series-Automatic_ARIMA_Forecasting.html",
+      "sourceUrl": "https://help.eviews.com/content/series-Automatic_ARIMA_Forecasting.html",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "eviews-automatic-arima-forecasting-help",
+        "source_type": "official EViews software-help chapter with worked example",
+        "locator": "Automatic ARIMA Forecasting chapter covers model selection/forecast averaging, transformations, differencing, ARMA specification, forecast horizon and output; worked example uses monthly electricity demand from England and Wales.",
+        "access_terms": "Free public online help text; running the example or applying the procedure requires separately licensed EViews software.",
+        "accessed_on": "2026-12-24",
+        "verification_status": "official_help_chapter_and_method_sections_and_worked_example_checked"
+      }
+    }
+  ]
+}

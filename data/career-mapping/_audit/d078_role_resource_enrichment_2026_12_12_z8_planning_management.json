@@ -150,24 +150,39 @@
       "nigeria_context_required": true,
       "resource_links": [
         {
-          "resource_id": "d078-role-plan-noun-bus427-policy-strategy",
-          "locator": "Use the policy units and self-assessment questions as the Nigeria-based foundation."
+          "resource_id": "d078-role-plan-openstax-organizing",
+          "locator": "Relate policies to structure, delegation and managerial responsibility.",
+          "sequence_order": 10
         },
         {
           "resource_id": "d078-role-plan-openstax-planning",
-          "locator": "Connect organizational objectives to policies, procedures and resource plans."
-        },
-        {
-          "resource_id": "d078-role-plan-openstax-organizing",
-          "locator": "Relate policies to structure, delegation and managerial responsibility."
+          "locator": "Connect organizational objectives to policies, procedures and resource plans.",
+          "sequence_order": 20
         },
         {
           "resource_id": "d078-role-plan-saylor-bus208-management",
-          "locator": "Follow a free structured course on management decisions and organizational practice."
+          "locator": "Follow a free structured course on management decisions and organizational practice.",
+          "sequence_order": 30
+        },
+        {
+          "resource_id": "d078-role-ext-uw-policy-checklist",
+          "locator": "Use the checklist to test policy scope, authority, consultation, compliance review, approval and communication; adapt it to Nigerian governance and law.",
+          "sequence_order": 40
         },
         {
           "resource_id": "d078-role-plan-hbr-strategy-video",
-          "locator": "Distinguish policy choices from the plans and budgets used to implement them."
+          "locator": "Distinguish policy choices from the plans and budgets used to implement them.",
+          "sequence_order": 50
+        },
+        {
+          "resource_id": "d078-role-plan-noun-bus427-policy-strategy",
+          "locator": "Use the policy units and self-assessment questions as the Nigeria-based foundation.",
+          "sequence_order": 60
+        },
+        {
+          "resource_id": "d078-role-ext-saylor-strategic-management",
+          "locator": "Use the advanced capstone to formulate, implement and monitor strategy, then translate those management decisions into policy choices for the target organisation.",
+          "sequence_order": 70
         }
       ]
     },
@@ -334,24 +349,39 @@
       "nigeria_context_required": true,
       "resource_links": [
         {
-          "resource_id": "d078-role-plan-noun-bus427-policy-strategy",
-          "locator": "Read the Nigeria-based policy units and strategy-formulation materials."
+          "resource_id": "d078-role-plan-openstax-organizing",
+          "locator": "Relate policy ownership to organizational structure and delegated authority.",
+          "sequence_order": 10
         },
         {
           "resource_id": "d078-role-plan-openstax-planning",
-          "locator": "Connect objectives to policies, procedures and operational plans."
-        },
-        {
-          "resource_id": "d078-role-plan-openstax-organizing",
-          "locator": "Relate policy ownership to organizational structure and delegated authority."
+          "locator": "Connect objectives to policies, procedures and operational plans.",
+          "sequence_order": 20
         },
         {
           "resource_id": "d078-role-plan-saylor-bus208-management",
-          "locator": "Use the free course to study management decisions and organizational practice."
+          "locator": "Use the free course to study management decisions and organizational practice.",
+          "sequence_order": 30
+        },
+        {
+          "resource_id": "d078-role-ext-uw-policy-checklist",
+          "locator": "Use the checklist as a practical policy drafting/revision aid; verify applicable Nigerian statutory authority and approval pathways separately.",
+          "sequence_order": 40
         },
         {
           "resource_id": "d078-role-plan-hbr-strategy-video",
-          "locator": "Reflect on the difference between strategic choices and implementation plans."
+          "locator": "Reflect on the difference between strategic choices and implementation plans.",
+          "sequence_order": 50
+        },
+        {
+          "resource_id": "d078-role-plan-noun-bus427-policy-strategy",
+          "locator": "Read the Nigeria-based policy units and strategy-formulation materials.",
+          "sequence_order": 60
+        },
+        {
+          "resource_id": "d078-role-ext-saylor-strategic-management",
+          "locator": "Use the advanced management capstone to develop, implement and monitor strategy, then connect it to organisational policy decisions and the target’s Nigerian courseware.",
+          "sequence_order": 70
         }
       ]
     },
@@ -405,28 +435,39 @@
       "nigeria_context_required": true,
       "resource_links": [
         {
-          "resource_id": "d078-role-plan-pm4ngos-program-dpro-guide",
-          "locator": "Use the program-management guide to coordinate strategy and component projects."
-        },
-        {
-          "resource_id": "d078-role-plan-pm4ngos-project-dpro-guide",
-          "locator": "Apply project-level tools within the wider programme framework."
+          "resource_id": "d078-role-ext-pmdpro-starter",
+          "locator": "Begin with the project model and starter tools; watch the short animations and practise with the logical framework, budget, risk register and implementation-plan templates.",
+          "sequence_order": 10
         },
         {
           "resource_id": "d078-role-plan-noun-crd407-project-pme",
-          "locator": "Study Nigerian project planning, logframes, implementation and evaluation units."
-        },
-        {
-          "resource_id": "d078-role-plan-national-me-policy",
-          "locator": "Ground monitoring and evaluation in Nigeria's public-investment framework."
+          "locator": "Study Nigerian project planning, logframes, implementation and evaluation units.",
+          "sequence_order": 20
         },
         {
           "resource_id": "d078-role-plan-perl-nigeria-meal-video",
-          "locator": "See how M&E departments and tools operate in Nigerian government institutions."
+          "locator": "See how M&E departments and tools operate in Nigerian government institutions.",
+          "sequence_order": 30
+        },
+        {
+          "resource_id": "d078-role-plan-pm4ngos-project-dpro-guide",
+          "locator": "Apply project-level tools within the wider programme framework.",
+          "sequence_order": 40
+        },
+        {
+          "resource_id": "d078-role-plan-national-me-policy",
+          "locator": "Ground monitoring and evaluation in Nigeria's public-investment framework.",
+          "sequence_order": 50
         },
         {
           "resource_id": "d078-role-plan-openlearn-project-management-course",
-          "locator": "Extend project appraisal, risk and life-cycle knowledge through the free course."
+          "locator": "Extend project appraisal, risk and life-cycle knowledge through the free course.",
+          "sequence_order": 60
+        },
+        {
+          "resource_id": "d078-role-plan-pm4ngos-program-dpro-guide",
+          "locator": "Use the program-management guide to coordinate strategy and component projects.",
+          "sequence_order": 70
         }
       ]
     },
@@ -911,6 +952,84 @@
         "access_terms": "Public policy dated August 2022; the Ministry reported in October 2026 that review work for the 2027–2032 period is being prepared.",
         "accessed_on": "2026-12-12",
         "verification_status": "Official Ministry-hosted PDF opened; policy date, federal/subnational scope and planned review announcement checked."
+      }
+    },
+    {
+      "id": "d078-role-ext-pmdpro-starter",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Project DPro Starter: programme and project-management toolset",
+      "provider": "PM4NGOs / LINGOs / Plan International / Humanitarian Leadership Academy",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "course",
+      "learningLevel": "beginner",
+      "sequenceOrder": 9000,
+      "url": "https://pmdprostarter.org/",
+      "sourceUrl": "https://pmdprostarter.org/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-ext-pmdpro-starter",
+        "source_type": "open project-management learning toolkit",
+        "locator": "Start with the project model, then use the problem tree, logical framework, budget, risk register and implementation-plan tools; each tool has an explanation, template, short animation and slides.",
+        "access_terms": "Materials are freely available and may be adapted for non-commercial use with attribution; this starter toolkit is not a paid Project DPro certification.",
+        "accessed_on": "2026-12-29",
+        "verification_status": "Project DPro Starter page opened; tool list, video/template format and reuse terms checked."
+      }
+    },
+    {
+      "id": "d078-role-ext-saylor-strategic-management",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Strategic Management: free Saylor BUS501 capstone course",
+      "provider": "Saylor University",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "course",
+      "learningLevel": "advanced",
+      "sequenceOrder": 9000,
+      "url": "https://learn.saylor.org/course/bus501",
+      "sourceUrl": "https://learn.saylor.org/course/bus501",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-ext-saylor-strategic-management",
+        "source_type": "free open management course",
+        "locator": "Use the capstone sequence on mission, internal/external analysis, strategy formulation, implementation, monitoring and revision; translate the business cases to public/social-sector policy settings.",
+        "access_terms": "Course materials and certificate are listed as free; course materials are generally CC BY 3.0 except third-party items.",
+        "accessed_on": "2026-12-29",
+        "verification_status": "Official Saylor course page opened; guest access, course scope, duration and licensing note checked."
+      }
+    },
+    {
+      "id": "d078-role-ext-uw-policy-checklist",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Policy Development and Revision Checklist",
+      "provider": "UW–Madison Policy Library",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 9000,
+      "url": "https://development.policy.wisc.edu/checklist-for-policy-development-and-revision/",
+      "sourceUrl": "https://development.policy.wisc.edu/checklist-for-policy-development-and-revision/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-ext-uw-policy-checklist",
+        "source_type": "official university policy-development checklist",
+        "locator": "Work through policy-versus-procedure scope, authority, stakeholder consultation, compliance review, approval and communication; adapt governance steps and law to the Nigerian organisation.",
+        "access_terms": "Publicly accessible university guidance; it describes UW–Madison’s process and is not Nigerian law or an authoritative policy template for another institution.",
+        "accessed_on": "2026-12-29",
+        "verification_status": "Official UW–Madison checklist page opened; policy-development stages and jurisdiction limits checked."
       }
     }
   ]

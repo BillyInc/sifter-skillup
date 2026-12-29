@@ -39,20 +39,29 @@
       "nigeria_context_required": true,
       "resource_links": [
         {
-          "resource_id": "d078-role-socialwork-noun-des311-action-research",
-          "locator": "Start with NOUN's Nigeria-focused action-research definition and participant involvement."
-        },
-        {
           "resource_id": "d078-method3-par-reading-toolkit",
-          "locator": "Use the community-based participatory action-research toolkit to plan practical inquiry."
+          "locator": "Use the community-based participatory action-research toolkit to plan practical inquiry.",
+          "sequence_order": 10
         },
         {
-          "resource_id": "d078-role-socialwork-scientific-inquiry-book",
-          "locator": "Advance through social-work research design and Chapter 15.3 on action research."
+          "resource_id": "d078-role-socialwork-noun-des311-action-research",
+          "locator": "Start with NOUN's Nigeria-focused action-research definition and participant involvement.",
+          "sequence_order": 20
         },
         {
           "resource_id": "d078-b14-par-ncrm-video",
-          "locator": "Watch the intermediate participatory data-gathering demonstration and adapt its group exercise locally."
+          "locator": "Watch the intermediate participatory data-gathering demonstration and adapt its group exercise locally.",
+          "sequence_order": 30
+        },
+        {
+          "resource_id": "d078-role-socialwork-scientific-inquiry-book",
+          "locator": "Advance through social-work research design and Chapter 15.3 on action research.",
+          "sequence_order": 40
+        },
+        {
+          "resource_id": "d078-role-ext-reading-par-toolkit",
+          "locator": "Use the eight-stage toolkit to plan a community-led inquiry from topic selection through data collection, feedback and action; adapt consent and ethics to Nigerian review requirements.",
+          "sequence_order": 50
         }
       ]
     },
@@ -70,30 +79,40 @@
       "nigeria_context_required": true,
       "resource_links": [
         {
-          "resource_id": "d078-role-socialwork-openlearn-law",
-          "locator": "Compare how law, values and accountability interact; the course uses UK law, not Nigerian statutes."
+          "resource_id": "d078-role-ext-unicef-child-protection",
+          "locator": "Take the 30-minute beginner course to orient to child-protection programming, then read the target’s Nigerian Child’s Rights Act and applicable state-level provisions; do not treat the course as legal advice.",
+          "sequence_order": 10
         },
         {
           "resource_id": "d078-role-socialwork-ifsw-africa-regulation-webinar",
-          "locator": "Hear the Nigeria-focused professional-regulation discussion, dated March 2025."
-        },
-        {
-          "resource_id": "d078-role-socialwork-nigeria-council-act",
-          "locator": "Read the Nigerian Council Act itself and verify current rules from the Council or official Gazette."
-        },
-        {
-          "resource_id": "d078-role-socialwork-nigeria-alternative-care-guidelines",
-          "locator": "Apply the Nigerian child-alternative-care guideline only to its stated legal and service scope."
+          "locator": "Hear the Nigeria-focused professional-regulation discussion, dated March 2025.",
+          "sequence_order": 20
         },
         {
           "resource_id": "d078-role-socialwork-ifsw-ethics",
-          "locator": "Use the international ethical framework while identifying the current Nigerian code separately."
+          "locator": "Use the international ethical framework while identifying the current Nigerian code separately.",
+          "sequence_order": 30
+        },
+        {
+          "resource_id": "d078-role-socialwork-openlearn-law",
+          "locator": "Compare how law, values and accountability interact; the course uses UK law, not Nigerian statutes.",
+          "sequence_order": 40
+        },
+        {
+          "resource_id": "d078-role-socialwork-nigeria-alternative-care-guidelines",
+          "locator": "Apply the Nigerian child-alternative-care guideline only to its stated legal and service scope.",
+          "sequence_order": 50
+        },
+        {
+          "resource_id": "d078-role-socialwork-nigeria-council-act",
+          "locator": "Read the Nigerian Council Act itself and verify current rules from the Council or official Gazette.",
+          "sequence_order": 60
         }
       ]
     },
     {
       "target_id": "role-item:172:meet-standards-of-practice-in-social-services-essential",
-      "target_name": "meet standards of practice in social services",
+      "target_name": "Follow service rules and participant safeguards in social-service research",
       "role_ids": [
         "role:D078:8:social-work-researcher"
       ],
@@ -700,6 +719,58 @@
         "access_terms": "Free direct ZIP download; extract the tools before use. The framework is field-test humanitarian guidance, not a Nigerian statutory standard.",
         "accessed_on": "2026-12-12",
         "verification_status": "The Alliance resource page lists the 662.73 KB English package, version 1 dated 23 August 2019, and describes its system-quality purpose and tools."
+      }
+    },
+    {
+      "id": "d078-role-ext-unicef-child-protection",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Introduction to Child Protection: UNICEF Agora short course",
+      "provider": "UNICEF Agora",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "course",
+      "learningLevel": "beginner",
+      "sequenceOrder": 9000,
+      "url": "https://agora.unicef.org/course/info.php?id=915",
+      "sourceUrl": "https://agora.unicef.org/course/info.php?id=915",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-ext-unicef-child-protection",
+        "source_type": "official free short course",
+        "locator": "A 30-minute self-paced module introduces child-protection risks, UNICEF programming and evidence; pair it with the linked Nigerian Child’s Rights Act and relevant state law.",
+        "access_terms": "Course is listed as open to anyone and no fee is stated; Agora login may be required. It is an introductory child-protection resource, not Nigerian legal advice or a full survey of social-sector statutes.",
+        "accessed_on": "2026-12-29",
+        "verification_status": "Official UNICEF Agora page opened; audience, duration, course sections and login state checked."
+      }
+    },
+    {
+      "id": "d078-role-ext-reading-par-toolkit",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Participatory Action Research: eight-stage community research toolkit",
+      "provider": "University of Reading Community-based Research",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "advanced",
+      "sequenceOrder": 9000,
+      "url": "https://research.reading.ac.uk/community-based-research/wp-content/uploads/sites/114/2023/06/PAR-Toolkit-v10.pdf#page=8",
+      "sourceUrl": "https://research.reading.ac.uk/community-based-research/wp-content/uploads/sites/114/2023/06/PAR-Toolkit-v10.pdf#page=8",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-ext-reading-par-toolkit",
+        "source_type": "open participatory-research practice toolkit PDF",
+        "locator": "Use the eight-stage framework for topic selection, team-building, recruitment, data collection/analysis, feedback and action; treat it as a reflective guide rather than a mandatory recipe and adapt ethics/consent to Nigerian review requirements.",
+        "access_terms": "Toolkit is freely posted and licensed CC BY-NC-SA 4.0; the official PDF endpoint did not render in the checker, but the official University of Reading source record and search excerpt confirmed its contents and license.",
+        "accessed_on": "2026-12-29",
+        "verification_status": "Official University of Reading search result verified the toolkit, eight stages and CC BY-NC-SA terms; PDF retrieval was unavailable in the checker."
       }
     }
   ]

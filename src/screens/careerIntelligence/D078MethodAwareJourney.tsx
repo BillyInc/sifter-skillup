@@ -19,6 +19,7 @@ import type { DomainRoleSummary } from "@/types/career";
 import type { ProgrammeDomainConnection } from "@/types/career";
 import type { CareerLearningResource, DataState } from "@/types/career";
 import { LearningResourcesBlock } from "@/components/careerIntelligence/LearningResourcesBlock";
+import { sociologyCurriculumConnectionForArea } from "@/components/careerIntelligence/d078SociologyAreaCurriculumMap";
 import { D078RelationshipPanel } from "@/components/careerIntelligence/D078RelationshipPanel";
 import { isStudentResource, resourcesForItem } from "@/components/careerIntelligence/resourceLinks";
 import { studentFacingCopy } from "@/lib/studentExplanation";
@@ -330,7 +331,6 @@ function D078DomainOverviewStep({
   const { colors } = useTheme();
   const overviewNode = d078Node("domain:D078") as (NonNullable<ReturnType<typeof d078Node>> & {
     description?: string;
-    resources?: CareerLearningResource[];
   }) | undefined;
   const orientation = overviewNode?.student_orientation as {
     whatItStudies?: string;
@@ -344,7 +344,8 @@ function D078DomainOverviewStep({
   const transition = graph.programme_transition as Record<string, unknown>;
   const definition = displayText(overviewNode?.description, terms);
   const overview = displayText(transition.domain_overview ?? overviewNode?.overview, terms);
-  const learningResources = (overviewNode?.resources ?? []).filter((resource) => isStudentResource(resource, "domain"));
+  const definitionResources = d078DomainIntroductionResources(D078_DOMAIN_DEFINITION_TARGET_ID);
+  const learningResources = d078DomainIntroductionResources(D078_DOMAIN_OVERVIEW_TARGET_ID);
 
   return <Animated.View style={styles.page}>
     <RouteButton label="Back to Social Sciences domain" onPress={onBack} variant="secondary" style={styles.hugSecondaryAction} />
@@ -389,6 +390,7 @@ function D078DomainOverviewStep({
         <Text accessibilityRole="header" style={[styles.detailHeading, { color: colors.textRole.primary }, CompassFonts.bodySemibold]}>Where Sociology fits</Text>
         <Text style={[styles.body, { color: colors.textRole.secondary }]}>{displayText(orientation.whereProgrammeFits, terms)}</Text>
       </View> : null}
+      {definitionResources.length ? <LearningResourcesBlock resources={definitionResources} title="Learning resources for the domain definition" presentation="compact" contextLevel="domain" /> : null}
       {learningResources.length ? <LearningResourcesBlock resources={learningResources} title="Learning resources for this field" presentation="compact" contextLevel="domain" /> : null}
       <RouteButton label={continueLabel} onPress={onContinue} variant="primary" style={styles.hugSecondaryAction} />
     </View>
@@ -842,7 +844,7 @@ export function D078AreaResults({ projection, onOpenArea, headingRef }: {
 
   return <View style={styles.section}>
     <Text ref={headingRef} accessibilityRole="header" style={[styles.sectionTitle, { color: colors.textRole.primary }, CompassFonts.displayBold]}>Areas for what you selected</Text>
-    <Text style={[styles.body, { color: colors.textRole.secondary }]}>The selected method or design always provides a route into its supported areas. Domain learning you selected can bring linked areas and work contexts forward; it never removes the general method route or makes an optional item compulsory.</Text>
+    <Text style={[styles.body, { color: colors.textRole.secondary }]}>Your research method (planned way to answer a question) or named combined design (plan for how methods work together) keeps all its supported areas open. Choosing another learning item here can add related groups of work (sets of tasks) and roles; it cannot remove an area or make an optional item (one you can skip) required.</Text>
     <View style={styles.areaCardList}>{renderedAreas.map((area) => {
       const transition = areaAnimations.current.get(area.areaId);
       const exiting = Boolean(transition?.exiting);
@@ -987,9 +989,40 @@ function d078SnapshotKey(programmeId?: string): string {
   return `${programmeId || "programme-not-selected"}::D078`;
 }
 
+const D078_DOMAIN_DEFINITION_TARGET_ID = "D078:domain-definition:001";
+const D078_DOMAIN_OVERVIEW_TARGET_ID = "D078:domain-overview:001";
+
+function d078DomainIntroductionResources(targetId: string): CareerLearningResource[] {
+  const domainNode = d078Node("domain:D078") as (NonNullable<ReturnType<typeof d078Node>> & {
+    learningResourceBundles?: Array<{
+      targetId?: string;
+      resources?: CareerLearningResource[];
+    }>;
+  }) | undefined;
+  const bundle = domainNode?.learningResourceBundles?.find((candidate) => candidate.targetId === targetId);
+  return (bundle?.resources ?? []).filter((resource) => isStudentResource(resource, "domain"));
+}
+
 function d078TrayContext(selection: D078Selection, projection: D078Projection, programmeName?: string, context: GuidanceRouteContext = {}, stackId?: string, active?: boolean): D078TrayContext {
-  const domainIntroductionResources = (d078Node("domain:D078")?.resources as CareerLearningResource[] | undefined)
-    ?.filter((resource) => isStudentResource(resource, "domain")) ?? [];
+  const domainIntroductionResources = [
+    ...d078DomainIntroductionResources(D078_DOMAIN_DEFINITION_TARGET_ID),
+    ...d078DomainIntroductionResources(D078_DOMAIN_OVERVIEW_TARGET_ID),
+  ];
+  const isSociologyProgramme = context.programmeId === "programme:social-sciences:sociology"
+    || (!context.programmeId && programmeName?.trim().toLocaleLowerCase() === "sociology");
+  const programmeResources = isSociologyProgramme
+    ? ((d078Node("programme:social-sciences:sociology")?.resources as CareerLearningResource[] | undefined)
+      ?.filter((resource) => isStudentResource(resource, "programme")) ?? [])
+    : [];
+  const programmeThemeResources = isSociologyProgramme
+    ? ((graph.programme_transition.programme_theme_ids as string[] | undefined) ?? [])
+      .flatMap((themeId) => {
+        const resources = d078Node(themeId)?.resources;
+        return Array.isArray(resources)
+          ? (resources as CareerLearningResource[]).filter((resource) => isStudentResource(resource, "programme"))
+          : [];
+      })
+    : [];
   const choices: D078TrayChoice[] = [
     ...projection.methods.filter((method) => selection.methodIds.includes(method.id)).map((method) => ({ id: method.id, label: method.label, kind: "method" as const })),
     ...projection.combinations.filter((combo) => selection.combinationIds.includes(combo.id)).map((combo) => ({ id: combo.id, label: combo.label, kind: "combination" as const })),
@@ -1034,11 +1067,23 @@ function d078TrayContext(selection: D078Selection, projection: D078Projection, p
         ? (resources as CareerLearningResource[]).filter((resource) => isStudentResource(resource, "subgroup"))
         : [];
     }));
+  const selectedAreaResources = selection.planAreaId
+    ? (Object.values(graph.nodes_by_id).find((node) => node.kind === "area_of_specialization" && node.area_id === selection.planAreaId)?.resources as CareerLearningResource[] | undefined)
+      ?.filter((resource) => isStudentResource(resource, "subgroup")) ?? []
+    : [];
+  const selectedRoleResources = selection.planRoleId
+    ? (d078Node(selection.planRoleId)?.resources as CareerLearningResource[] | undefined)
+      ?.filter((resource) => isStudentResource(resource, "role")) ?? []
+    : [];
   const learningResources = Array.from(new Map([
+    ...programmeResources,
     ...(selection.domainInPlan ? domainIntroductionResources : []),
+    ...(selection.domainInPlan ? programmeThemeResources : []),
     ...selectedItemResources,
     ...selectedMethodResources,
     ...selectedTaskResources,
+    ...selectedAreaResources,
+    ...selectedRoleResources,
   ].map((resource) => [`${resource.url}|${resource.sourceProvenance?.locator ?? ""}`, resource])).values());
   return {
     stackId,
@@ -1538,10 +1583,11 @@ export function D078MethodAwareJourney({ domainKey, programmeName, programmeConn
   } | undefined;
   const domainOverviewTerms = new Set<string>();
   const domainDefinition = displayText(overviewNode?.description, domainOverviewTerms);
-  const domainIntroductionResources = (overviewNode?.resources ?? [])
-    .filter((resource) => isStudentResource(resource, "domain"));
+  const domainDefinitionResources = d078DomainIntroductionResources(D078_DOMAIN_DEFINITION_TARGET_ID);
+  const domainIntroductionResources = d078DomainIntroductionResources(D078_DOMAIN_OVERVIEW_TARGET_ID);
   const societyKnowledge = d078Node("runtime-item:domain:d078:d078-society-and-social-world-knowledge");
   const programmeThemes = programmeConnection?.programmeCurriculumThemes ?? [];
+  const isSociologyProgramme = programmeConnection?.programmeId === "programme:social-sciences:sociology";
   const matchedThemeIds = new Set((graph.programme_transition.evidence_matched_theme_ids as string[] | undefined) ?? []);
   const matchedThemeKeys = new Set([...matchedThemeIds].map((id) => id.split(":").at(-1)?.toLocaleLowerCase()).filter((id): id is string => Boolean(id)));
   const graphMatchedOutcomeKeys = new Set(((graph.programme_transition.matched_transfer_outcome_ids as string[] | undefined) ?? [])
@@ -1584,12 +1630,12 @@ export function D078MethodAwareJourney({ domainKey, programmeName, programmeConn
   ])]);
   const selectedDesign = projection.combinations.find((combo) => combo.selected);
   const emptyText = projection.hiddenBecause === "choose_combination_design"
-    ? "Your methods match more than one named combined research design. Choose the design that fits your question before the app shows areas, roles or downstream learning."
+    ? "Your selected methods fit more than one reviewed plan for using them together. Choose the plan that best fits your question before viewing areas, roles and later learning."
     : projection.hiddenBecause === "complete_combination_design"
-      ? "Your method selection is part of a larger named design. Add the missing method or remove a selection; the app will not merge incomplete routes."
+      ? "Your selected methods are part of a larger reviewed plan. Add the missing method or remove a selection; unfinished plans do not open combined routes."
       : projection.hiddenBecause === "unsupported_method_combination"
-        ? "There is no reviewed combined research design for this exact set of methods yet. Remove a method to continue with one supported route."
-        : "Choose one or more ways to investigate. Areas and roles appear only for the methods or named design you select.";
+        ? "No reviewed plan combines this exact set of methods yet. Remove a method to continue with one supported route."
+        : "Choose one or more research methods. Areas and roles appear only when a method or reviewed combination supports them.";
   const updateSelection = (next: D078Selection) => {
     selectionTouched.current = true;
     setSelection(next);
@@ -1673,6 +1719,7 @@ export function D078MethodAwareJourney({ domainKey, programmeName, programmeConn
           <Text accessibilityRole="header" style={[styles.detailHeading, { color: colors.textRole.primary }, CompassFonts.bodySemibold]}>Where Sociology fits</Text>
           <Text style={[styles.body, { color: colors.textRole.secondary }]}>{displayText(domainOrientation.whereProgrammeFits, domainOverviewTerms)}</Text>
         </View> : null}
+        {domainDefinitionResources.length ? <LearningResourcesBlock resources={domainDefinitionResources} title="Learning resources for the domain definition" presentation="compact" contextLevel="domain" /> : null}
         {domainIntroductionResources.length ? <LearningResourcesBlock resources={domainIntroductionResources} title="Learning resources for this field" presentation="compact" contextLevel="domain" /> : null}
       </View>
     </View>
@@ -1684,10 +1731,21 @@ export function D078MethodAwareJourney({ domainKey, programmeName, programmeConn
         <Text style={[styles.detailHeading, { color: colors.textRole.primary }, CompassFonts.bodySemibold]}>What your programme covers</Text>
         <Text style={[styles.body, { color: colors.textRole.secondary }]}>Your programme brings together themes from its courses. They remain part of your degree context; they are not extra field requirements.</Text>
         {programmeThemes.length ? <RouteButton accessibilityLabel={themesExpanded ? "Hide programme themes" : `See all ${programmeThemes.length} programme themes`} label={themesExpanded ? "Hide programme themes" : `See all ${programmeThemes.length} programme themes`} expanded={themesExpanded} onPress={() => setThemesExpanded((value) => !value)} variant="secondary" style={styles.accordionButton} /> : null}
-        {themesExpanded ? programmeThemes.map((theme) => <View key={theme.themeKey} style={[styles.themeRow, { borderColor: colors.borderRole.subtle, backgroundColor: colors.surface.raised }]}>
-          <Text style={[styles.detailHeading, { color: colors.textRole.primary }, CompassFonts.bodySemibold]}>{displayText(theme.title, domainOverviewTerms)}</Text>
-          <Text style={[styles.body, { color: colors.textRole.secondary }]}>{displayText(theme.summary || theme.narration, domainOverviewTerms)}</Text>
-        </View>) : null}
+        {themesExpanded ? programmeThemes.map((theme) => {
+          const resources = isSociologyProgramme
+            ? (d078Node(`programme-theme:sociology:${theme.themeKey}`)?.resources as CareerLearningResource[] | undefined) ?? []
+            : [];
+          return <View key={theme.themeKey} style={[styles.themeRow, { borderColor: colors.borderRole.subtle, backgroundColor: colors.surface.raised }]}>
+            <Text style={[styles.detailHeading, { color: colors.textRole.primary }, CompassFonts.bodySemibold]}>{displayText(theme.title, domainOverviewTerms)}</Text>
+            <Text style={[styles.body, { color: colors.textRole.secondary }]}>{displayText(theme.summary || theme.narration, domainOverviewTerms)}</Text>
+            {resources.length ? <LearningResourcesBlock
+              resources={resources}
+              title={`Learning resources for ${displayText(theme.title, domainOverviewTerms)}`}
+              presentation="compact"
+              contextLevel="programme"
+            /> : null}
+          </View>;
+        }) : null}
       </View>
       <View style={styles.detailSection}>
         <Text style={[styles.detailHeading, { color: colors.textRole.primary }, CompassFonts.bodySemibold]}>What carries into this field</Text>
@@ -1714,7 +1772,7 @@ export function D078MethodAwareJourney({ domainKey, programmeName, programmeConn
     />
     {hasSelectedMethod ? <View style={styles.section} testID="d078-intermediate-learning-layers">
       <Text style={[styles.sectionTitle, { color: colors.textRole.primary }, CompassFonts.displayBold]}>Preparation for your selected method</Text>
-      <Text style={[styles.body, { color: colors.textRole.secondary }]}>These field-wide knowledge and research-practice options appear here only when the evidence connects them to your selected method or named design. They are shown in that route’s context—not as a checklist for every student. You can continue without selecting a useful option unless its stated condition applies to your project.</Text>
+      <Text style={[styles.body, { color: colors.textRole.secondary }]}>The extra knowledge and research options below appear only when the records connect them to the method or plan you chose. They are for that path, not a checklist for everyone. You can skip an optional choice unless its stated condition applies to your project.</Text>
       {layer2Ids.length ? <View style={styles.learningLayer}>
         <Text style={[styles.detailHeading, { color: colors.textRole.primary }, CompassFonts.bodySemibold]}>Field-wide knowledge and useful learning</Text>
         <ItemLane title={selectedDesign ? `Useful for ${selectedDesign.label}` : "Useful for the method you selected"} ids={layer2Ids} selection={selection} onToggle={toggleItem} resources={domainResources} stageChoiceIds={domainStageChoiceIds} />
@@ -1732,7 +1790,7 @@ export function D078MethodAwareJourney({ domainKey, programmeName, programmeConn
     {projection.hiddenBecause ? <Text accessibilityLiveRegion="polite" style={[styles.empty, { color: colors.textRole.secondary, borderColor: colors.borderRole.subtle, backgroundColor: colors.surface.subtle }]}>{emptyText}</Text> : <Animated.View style={{ opacity: resultOpacity, transform: [{ translateY: d078MotionOffset(reducedMotion, 8) ? resultOffset : 0 }] }}>
       <View accessibilityLiveRegion="polite" style={styles.section}>
         {selectedDesign ? <View style={[styles.combinedDesignCard, { borderColor: colors.accentRole.action, backgroundColor: colors.surface.subtle }]} testID="d078-selected-combined-design">
-          <Text style={[styles.sectionTitle, { color: colors.textRole.primary }, CompassFonts.displayBold]}>Your combined research design</Text>
+          <Text style={[styles.sectionTitle, { color: colors.textRole.primary }, CompassFonts.displayBold]}>How your chosen methods work together</Text>
           <Text accessibilityRole="header" style={[styles.itemTitle, { color: colors.textRole.primary }, CompassFonts.bodySemibold]}>{displayLabel(selectedDesign.label)}</Text>
           {selectedDesign.whyCombine ? <View style={styles.detailSection}><Text style={[styles.detailHeading, { color: colors.textRole.primary }, CompassFonts.bodySemibold]}>Why these methods fit together</Text><Text style={[styles.body, { color: colors.textRole.secondary }]}>{displayText(selectedDesign.whyCombine)}</Text></View> : null}
           {selectedDesign.howUsed ? <View style={styles.detailSection}><Text style={[styles.detailHeading, { color: colors.textRole.primary }, CompassFonts.bodySemibold]}>How the work proceeds</Text><Text style={[styles.body, { color: colors.textRole.secondary }]}>{displayText(selectedDesign.howUsed)}</Text></View> : null}
@@ -1741,7 +1799,7 @@ export function D078MethodAwareJourney({ domainKey, programmeName, programmeConn
           {selectedDesign.limits ? <View style={styles.detailSection}><Text style={[styles.detailHeading, { color: colors.textRole.primary }, CompassFonts.bodySemibold]}>Keep in mind</Text><Text style={[styles.body, { color: colors.textRole.secondary }]}>{displayText(selectedDesign.limits)}</Text></View> : null}
         </View> : <View style={styles.section}>
           <Text style={[styles.sectionTitle, { color: colors.textRole.primary }, CompassFonts.displayBold]}>Your selected method route</Text>
-          <Text style={[styles.body, { color: colors.textRole.secondary }]}>Your method choice determines which areas, roles and further learning are supported. If you selected more than one method, choose the named design above before a combined route can appear.</Text>
+          <Text style={[styles.body, { color: colors.textRole.secondary }]}>Your chosen method determines which areas, roles and next learning are supported. If you chose more than one method, select the reviewed plan that connects them before a combined route appears.</Text>
         </View>}
         <ItemLane title="Needed for what you selected" ids={neededDomainIds} selection={selection} onToggle={toggleItem} resources={domainResources} stageChoiceIds={domainStageChoiceIds} />
         <ItemLane title="Use when this condition applies" ids={conditionalDomainIds} selection={selection} onToggle={toggleItem} resources={domainResources} stageChoiceIds={domainStageChoiceIds} />
@@ -1753,7 +1811,7 @@ export function D078MethodAwareJourney({ domainKey, programmeName, programmeConn
   </Animated.View></D078RelationshipNavigationProvider>;
 }
 
-export function D078AreaRoute({ domainKey, areaId, initialSelection, initialRouteStacks, roles, guidanceContext, returnToFieldOnBack = false, domainOverviewAlreadyPresented = true, areaResources = [], domainResources = [] }: {
+export function D078AreaRoute({ domainKey, areaId, initialSelection, initialRouteStacks, roles, guidanceContext, programmeConnection, returnToFieldOnBack = false, domainOverviewAlreadyPresented = true, areaResources = [], domainResources = [] }: {
   domainKey: string;
   areaId: string;
   initialSelection: D078Selection;
@@ -1764,6 +1822,7 @@ export function D078AreaRoute({ domainKey, areaId, initialSelection, initialRout
   domainOverviewAlreadyPresented?: boolean;
   areaResources?: CareerLearningResource[];
   domainResources?: CareerLearningResource[];
+  programmeConnection?: ProgrammeDomainConnection | null;
 }) {
   const { colors } = useTheme();
   const { width } = useWindowDimensions();
@@ -1841,7 +1900,7 @@ export function D078AreaRoute({ domainKey, areaId, initialSelection, initialRout
   />;
   if (!area) return <D078RelationshipNavigationProvider><Animated.View style={[styles.page, stageEntry.entryStyle]}>
     <Text ref={stageEntry.titleRef} accessibilityRole="header" style={[styles.title, { color: colors.textRole.primary }, CompassFonts.displayBold]}>This area is not in your selected route</Text>
-      <Text style={[styles.body, { color: colors.textRole.secondary }]}>Choose a method or named combined research design on the field page to see the areas it supports.</Text>
+      <Text style={[styles.body, { color: colors.textRole.secondary }]}>Choose a method or a reviewed plan for using methods together on the domain page; then you’ll see the areas connected to that choice.</Text>
     <RouteButton label="Back to Social Sciences domain" onPress={returnToField} variant="primary" style={primaryActionStyle} />
   </Animated.View></D078RelationshipNavigationProvider>;
   const visibleAreaMethodContributions = area.methodContributions.filter((contribution) =>
@@ -1913,6 +1972,23 @@ export function D078AreaRoute({ domainKey, areaId, initialSelection, initialRout
   // Keep tools in the same selected work-focus context as the contribution
   // cards. Contributions without a task-family link remain general area tools.
   const areaStageChoiceIds = areaItemIds;
+  const sociologyCurriculum = sociologyCurriculumConnectionForArea(normalizedAreaId, programmeConnection);
+  const curriculumLearningItems = [...new Set((sociologyCurriculum?.courses ?? [])
+    .flatMap((course) => course.outcomes.flatMap((outcome) => outcome.additionalLearningItemIds)))]
+    .map((id) => {
+      const node = d078Node(id);
+      const resources = Array.isArray(node?.resources)
+        ? (node.resources as CareerLearningResource[]).filter((resource) => isStudentResource(resource, "subgroup"))
+        : [];
+      return {
+        id,
+        label: node?.label,
+        studentVisible: node?.student_visible === true && node?.approval !== "unapproved",
+        lane: requirementLane(node),
+        resources,
+      };
+    })
+    .filter((item): item is { id: string; label: string; studentVisible: true; lane: "needed" | "useful" | "optional" | "conditional"; resources: CareerLearningResource[] } => Boolean(item.label && item.studentVisible));
   const selectedAreaStageIds = areaStageChoiceIds.filter((id) => selection.addedItemIds.includes(id));
   const methodContributionToolIdsForSelection = visibleAreaMethodContributions
     .filter((contribution) => contribution.itemIds.some((id) => selectedAreaStageIds.includes(id)))
@@ -2034,7 +2110,7 @@ export function D078AreaRoute({ domainKey, areaId, initialSelection, initialRout
     /> : null}
     <View style={[styles.handoff, { borderColor: colors.borderRole.subtle, backgroundColor: colors.surface.subtle }]}>
       <Text accessibilityRole="header" style={[styles.detailHeading, { color: colors.textRole.primary }, CompassFonts.bodySemibold]}>Carried forward from Social Sciences</Text>
-      <Text style={[styles.body, { color: colors.textRole.secondary }]}>This area builds on the field foundations and the method or named design you selected. The domain choices below are shown here only when you selected them and the graph links them to this area. They are context carried forward—not repeated area requirements.</Text>
+      <Text style={[styles.body, { color: colors.textRole.secondary }]}>This area builds on the shared social-science foundations and the method or reviewed plan you chose. The domain learning below appears only when your choice connects to this area. These items carry over from your domain path; they are not additional area requirements.</Text>
       <Text style={[styles.detailHeading, { color: colors.textRole.primary }, CompassFonts.bodySemibold]}>Field foundations</Text>
       <Text style={[styles.body, { color: colors.textRole.secondary }]}>{projection.foundations.map((item) => item.label).join(" · ")}</Text>
       <Text style={[styles.detailHeading, { color: colors.textRole.primary }, CompassFonts.bodySemibold]}>Methods and designs selected</Text>
@@ -2044,6 +2120,61 @@ export function D078AreaRoute({ domainKey, areaId, initialSelection, initialRout
         ? inheritedDomainItemIds.map((id) => <Text key={id} style={[styles.body, { color: colors.textRole.secondary }]}>• {d078Node(id)?.label ?? id}</Text>)
         : <Text style={[styles.body, { color: colors.textRole.secondary }]}>No optional domain item is selected for this area. Your foundations and selected method or design still carry forward.</Text>}
     </View>
+    {sociologyCurriculum ? <View style={[styles.areaContext, { borderColor: colors.borderRole.subtle, backgroundColor: colors.surface.subtle }]}>
+      <Text accessibilityRole="header" style={[styles.detailHeading, { color: colors.textRole.primary }, CompassFonts.bodySemibold]}>Where Sociology curriculum connects to {area.label}</Text>
+      <Text style={[styles.body, { color: colors.textRole.secondary }]}>{sociologyCurriculum.application}</Text>
+      <Text style={[styles.compactContextCopy, { color: colors.textRole.secondary }]}>This inline explanation connects course content and exact recorded outcomes to relevant work in this area. It is not a separate route or a curriculum-link selection, and it does not prove personal mastery. Additional applied items and resources are learning opportunities.</Text>
+      <Text style={[styles.meta, { color: colors.textRole.muted }]}>Source: National Universities Commission. 2023 Core Curriculum and Minimum Academic Standards for Nigerian Social Sciences; Bachelor of Science in Sociology.</Text>
+      {sociologyCurriculum.courses.map((course) => <View key={course.courseCode} style={[styles.detailSection, { borderColor: colors.borderRole.subtle, backgroundColor: colors.surface.raised }]}>
+        <Text accessibilityRole="header" style={[styles.detailHeading, { color: colors.textRole.primary }, CompassFonts.bodySemibold]}>{`${course.courseCode} — ${displayText(course.courseTitle, areaOverviewTerms)}`}</Text>
+        <Text style={[styles.body, { color: colors.textRole.secondary }]}>{displayText(course.curriculumContext, areaOverviewTerms)}</Text>
+        {course.outcomes.map((link) => <View key={link.outcomeId} style={styles.detailSection}>
+          <Text style={[styles.meta, { color: colors.textRole.muted }]}>Recorded course outcome</Text>
+          <Text style={[styles.body, { color: colors.textRole.secondary }]}>{displayText(link.outcome.studentText, areaOverviewTerms)}</Text>
+          <Text style={[styles.meta, { color: colors.textRole.muted }]}>How this outcome applies to {area.label}</Text>
+          <Text style={[styles.body, { color: colors.textRole.secondary }]}>{link.connection}</Text>
+          {link.taskFamilyIds.some((id) => area.taskFamilyIds.includes(id)) ? <View style={styles.detailSection}>
+            <Text style={[styles.meta, { color: colors.textRole.muted }]}>Related work focus in this area</Text>
+            {link.taskFamilyIds.filter((id) => area.taskFamilyIds.includes(id)).map((id) => <Text key={id} style={[styles.body, { color: colors.textRole.secondary }]}>• {d078Node(id)?.label ?? id}</Text>)}
+          </View> : null}
+          {link.additionalLearningItemIds.some((id) => curriculumLearningItems.some((item) => item.id === id)) ? <View style={styles.detailSection}>
+            <Text style={[styles.meta, { color: colors.textRole.muted }]}>Additional applied learning connected to this area</Text>
+            {link.additionalLearningItemIds.filter((id) => curriculumLearningItems.some((item) => item.id === id)).map((id) => {
+              const item = d078Node(id);
+              const lane = requirementLane(item);
+              const laneLabel = lane === "needed" ? "needed for this selected route" : lane === "conditional" ? "conditional for this route" : lane === "optional" ? "optional" : "useful for this route";
+              return <Text key={id} style={[styles.body, { color: colors.textRole.secondary }]}>• {item?.label ?? id} — {areaItemIds.includes(id) ? laneLabel : "additional learning; choose the related work focus to add it to your tray"}</Text>;
+            })}
+          </View> : null}
+        </View>)}
+      </View>)}
+    </View> : null}
+    {sociologyCurriculum && curriculumLearningItems.length ? <View style={[styles.areaContext, { borderColor: colors.borderRole.subtle, backgroundColor: colors.surface.subtle }]}>
+      <Text accessibilityRole="header" style={[styles.detailHeading, { color: colors.textRole.primary }, CompassFonts.bodySemibold]}>Learning resources for the added skills</Text>
+      {curriculumLearningItems.map((item) => <View key={item.id} style={styles.detailSection}>
+        <Text style={[styles.meta, { color: colors.textRole.muted }]}>{item.label}</Text>
+        {item.resources.length ? <>
+          <LearningResourcesBlock
+            resources={item.resources}
+            title={`Resources for ${item.label}`}
+            presentation="compact"
+            contextLevel="subgroup"
+          />
+          {areaItemIds.includes(item.id) ? (() => {
+            const inLearningTray = selection.addedItemIds.includes(item.id);
+            return <RouteButton
+              label={inLearningTray ? "Added to learning tray" : "Add this additional learning item to tray"}
+              accessibilityLabel={inLearningTray ? `${item.label} is in the learning tray with its resources` : `Add ${item.label} to the learning tray with its resources`}
+              selected={inLearningTray}
+              disabled={inLearningTray}
+              onPress={() => { if (!inLearningTray) addItem(item.id); }}
+              variant={inLearningTray ? "selected" : "secondary"}
+              style={styles.accordionButton}
+            />;
+          })() : null}
+        </> : <Text style={[styles.meta, { color: colors.textRole.muted }]}>No approved learning links are available for this item yet.</Text>}
+      </View>)}
+    </View> : null}
     {areaFoundations.length ? <View style={styles.section}>
       <Text accessibilityRole="header" style={[styles.sectionTitle, { color: colors.textRole.primary }, CompassFonts.displayBold]}>Area-specific starting point</Text>
       <Text style={[styles.summary, { color: colors.textRole.secondary }]}>This area has a source-backed foundation before its work-context choices. It is recommended and selectable, but you can skip it and continue; it is not a progression blocker.</Text>
@@ -2052,8 +2183,8 @@ export function D078AreaRoute({ domainKey, areaId, initialSelection, initialRout
       </ProgressiveReveal> : null)}
     </View> : null}
     {area.taskFamilyIds.length || area.methodContributions.length ? <View style={[styles.areaContext, { borderColor: colors.borderRole.subtle, backgroundColor: colors.surface.subtle }]}>
-      <Text accessibilityRole="header" style={[styles.detailHeading, { color: colors.textRole.primary }, CompassFonts.bodySemibold]}>Work contexts reached by your selected method or design</Text>
-      <Text style={[styles.body, { color: colors.textRole.secondary }]}>These work contexts connect your selected method or design to the work done in this area. Choose one or more, unless an earlier domain choice has already brought a context into this area. The choice identifies which area learning and role paths fit your route; the learning items themselves remain optional. Without a selected or carried-forward context, you can still explore the area and its foundations, but family-specific learning and roles stay hidden because no general route to them is established.</Text>
+      <Text accessibilityRole="header" style={[styles.detailHeading, { color: colors.textRole.primary }, CompassFonts.bodySemibold]}>Choose a kind of work to explore</Text>
+      <Text style={[styles.body, { color: colors.textRole.secondary }]}>These sets group related tasks linked to your method or design. A research method is a planned way to answer a question; a combined design shows how methods work together. Choose one or more to see related learning and roles; an earlier choice may already be selected. You can read the area overview and foundation first. Cards label learning as needed, useful, optional or conditional (only in its stated situation).</Text>
       {visibleTaskFamilyIds.map((id) => {
         const familyNode = d078Node(id);
         const familyResources = familyNode?.student_visible === true && Array.isArray(familyNode.resources)
@@ -2260,7 +2391,7 @@ export function D078RoleRoute({ areaId, roleId, roleName, roleKey, initialSelect
   if (!visible || !resolvedRoleId || !areaId) return <D078RelationshipNavigationProvider><Animated.View style={[styles.page, stageEntry.entryStyle]}>
     <Text ref={stageEntry.titleRef} accessibilityRole="header" style={[styles.title, { color: colors.textRole.primary }, CompassFonts.displayBold]}>This role is not in your selected route</Text>
     <Text style={[styles.body, { color: colors.textRole.secondary }]}>{areaId
-      ? "Return to the area and choose a role connected to your selected method or named combined research design."
+      ? "Return to the area and choose a role connected to your method or reviewed plan for using methods together."
       : "Roles appear after you choose a method, open one of its areas, and choose a type of work with a reviewed connection to the role."}</Text>
     <RouteButton label={areaId ? "Back to area" : "Back to Social Sciences domain"} onPress={() => returnToArea()} variant="primary" style={primaryActionStyle} />
   </Animated.View></D078RelationshipNavigationProvider>;

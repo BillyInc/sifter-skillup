@@ -569,21 +569,21 @@
       "targetName": "National Library of Nigeria Repository: Family History collection",
       "provider": "National Library of Nigeria",
       "region": "nigeria",
-      "accessType": "dynamic",
+      "accessType": "free",
       "mediaType": "webpage",
       "learningLevel": "intermediate",
       "sequenceOrder": 806,
-      "url": "https://nigeriareposit.nln.gov.ng/communities/45ee6605-b3bf-4a03-9619-1d6309cf747c",
-      "sourceUrl": "https://nigeriareposit.nln.gov.ng/communities/45ee6605-b3bf-4a03-9619-1d6309cf747c",
+      "url": "https://nigeriareposit.nln.gov.ng/collections/a8498c43-c98a-4455-98b6-9f2709b4a841",
+      "sourceUrl": "https://nigeriareposit.nln.gov.ng/collections/a8498c43-c98a-4455-98b6-9f2709b4a841",
       "sourceConfidence": "medium",
       "dataState": "source_backed",
       "sourceProvenance": {
         "source_id": "d078-role-history-nln-family-history-collection",
         "source_type": "official national-library digital repository collection",
         "locator": "Family History category is described by the National Repository as historical information about Nigerians based on personal narration. Treat individual entries as leads; verify provenance and corroborate claims with other records.",
-        "access_terms": "The public repository category list is visible; the direct collection endpoint did not render in the external verifier. Record-level access, sign-in and fees were not verified and may vary.",
-        "accessed_on": "2026-12-10",
-        "verification_status": "National Library category description and direct collection link checked; collection endpoint and record access remain unverified."
+        "access_terms": "The National Library of Nigeria's direct Family History collection page is publicly viewable and marks its five listed records 'Item Open Access'; no account or fee gate is stated for those records.",
+        "accessed_on": "2026-12-26",
+        "verification_status": "official_repository_collection_page_and_five_open_access_record_labels_checked"
       }
     },
     {

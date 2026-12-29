@@ -5,6 +5,8 @@ import re
 from pathlib import Path
 from typing import Any
 
+from d078_area_resource_enrichment import _merge_resource_records
+
 LEDGER_PATH = Path(__file__).with_name("d078_domain_methods_resource_enrichment_2026_11_20.json")
 ALLOWED_MEDIA = {"book", "document", "video", "course", "tutorial", "practice", "dataset", "software", "webpage"}
 ALLOWED_LEVELS = {"beginner", "intermediate", "advanced", "expert", "all_levels"}
@@ -176,8 +178,9 @@ def apply_domain_methods_resource_enrichment(
             raise ValueError(f"D078 method resource has invalid media or learning level: {resource_id}")
         if resource.get("accessType") not in allowed_access:
             raise ValueError(f"D078 method resource has invalid access state: {resource_id}")
-        if not resource.get("sequenceOrder"):
-            raise ValueError(f"D078 method resource needs sequence order: {resource_id}")
+        sequence_order = resource.get("sequenceOrder")
+        if type(sequence_order) is not int or sequence_order < 1:
+            raise ValueError(f"D078 method resource needs a positive sequence order: {resource_id}")
         if not isinstance(provenance, dict) or not all(provenance.get(field) for field in (
             "source_id", "source_type", "locator", "access_terms", "accessed_on", "verification_status",
         )):
@@ -240,24 +243,9 @@ def apply_domain_methods_resource_enrichment(
             }
             for resource in item_resources
         ]
-        unkeyed_existing_resources = [
-            resource for resource in existing_resources
-            if not isinstance(resource, dict) or not resource.get("id")
-        ] if ledger.get("merge_existing_resources") is True else []
-        merged_resources = {
-            str(resource["id"]): resource
-            for resource in existing_resources if ledger.get("merge_existing_resources") is True
-            if isinstance(resource, dict) and resource.get("id")
-        }
-        for resource in projected_resources:
-            resource_id = str(resource["id"])
-            existing = merged_resources.get(resource_id)
-            if existing and existing.get("url") != resource.get("url"):
-                raise ValueError(f"Conflicting D078 resource URL for reused ID: {resource_id}")
-            merged_resources[resource_id] = resource
-        node["resources"] = sorted(
-            [*unkeyed_existing_resources, *merged_resources.values()],
-            key=lambda resource: (resource.get("sequenceOrder", 0), resource.get("id", "")),
+        node["resources"] = _merge_resource_records(
+            existing_resources if ledger.get("merge_existing_resources") is True else [],
+            projected_resources,
         )
         node["learning_resource_ids"] = list(dict.fromkeys([
             *(node.get("learning_resource_ids") or []),

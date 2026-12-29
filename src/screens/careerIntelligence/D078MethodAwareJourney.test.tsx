@@ -6,8 +6,9 @@ jest.mock("react-native-safe-area-context", () => ({
 }));
 import React, { useState } from "react";
 import { AccessibilityInfo, Dimensions, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react-native";
 import { API } from "@/lib/api";
+import { careerData } from "@/lib/careerData";
 import { ThemeProvider } from "@/theme";
 import { PersistentLearningPlanDockProvider } from "@/components/careerIntelligence/PersistentLearningPlanDock";
 import { pending, real } from "@/types/career";
@@ -302,6 +303,47 @@ describe("D078 method-aware journey UI acceptance", () => {
     fireEvent.press(screen.getByRole("button", { name: "See 1 matched course outcomes" }));
     const courseTitle = screen.getByText("Introduction to Sociology");
     expect(StyleSheet.flatten(courseTitle.props.style)).toMatchObject({ fontSize: 16, lineHeight: 22 });
+  });
+
+  it("renders approved resource bundles inside the matching Sociology programme themes", () => {
+    const themeKey = "ideas";
+    const themeResources = d078Node(`programme-theme:sociology:${themeKey}`)?.resources as CareerLearningResource[] | undefined;
+    expect(themeResources?.length).toBeGreaterThan(0);
+    const programmeConnection = {
+      programmeId: "programme:social-sciences:sociology",
+      programmeName: "Sociology",
+      relationship: "direct",
+      explanation: "Your Sociology studies connect to this field.",
+      curriculumAvailable: true,
+      programmeCurriculumThemes: [{
+        themeKey,
+        title: "Ideas and foundations",
+        summary: "Core sociological ideas.",
+        narration: "Learn key sociological ideas.",
+        connectionExplanation: "This theme is part of Sociology.",
+        directTransferEvidenceStatus: "matched",
+        matchedCourseCodes: [],
+        matchedOutcomeIds: [],
+        courseAnchors: [],
+        matchedCourseAnchors: [],
+        programmeOutcomes: [],
+        transferableEvidence: [],
+      }],
+    } as any;
+
+    render(<ThemeProvider><PersistentLearningPlanDockProvider><D078MethodAwareJourney
+      domainKey="D078"
+      programmeName="Sociology"
+      programmeConnection={programmeConnection}
+      guidanceContext={{ domainId: "D078", programmeId: "programme:social-sciences:sociology" }}
+    /></PersistentLearningPlanDockProvider></ThemeProvider>);
+
+    fireEvent.press(screen.getByRole("button", { name: "See all 1 programme themes" }));
+    expect(screen.getByText("Learning resources for Ideas and foundations")).toBeTruthy();
+    fireEvent.press(screen.getByRole("button", { name: `See all ${themeResources!.length} resources` }));
+    expect(screen.getAllByText("Videos").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Docs").length).toBeGreaterThan(0);
+    expect(screen.getAllByRole("button", { name: /Save/ }).length).toBeGreaterThan(0);
   });
 
   it("uses full-screen journey stages without a non-actionable side rail", () => {
@@ -691,11 +733,88 @@ describe("D078 method-aware journey UI acceptance", () => {
 
     expect(screen.getByText("Learning resources for Sociology and Social Anthropology")).toBeTruthy();
     expect(screen.getByText("Learning resources for this work focus")).toBeTruthy();
-    expect(screen.getAllByText("Document").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("Video").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Docs").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Videos").length).toBeGreaterThan(0);
     expect(screen.getAllByRole("button", { name: /Save/ }).length).toBeGreaterThan(0);
     fireEvent.press(screen.getByRole("button", { name: "Expand learning plan tray" }));
     expect(screen.getAllByText(familyResource!.targetName).length).toBeGreaterThan(0);
+  });
+
+  it("keeps course-to-area explanation inline and grounded in the exact course", () => {
+    const areaId = "D078:human-geography-population";
+    const programmeConnection = {
+      programmeId: "programme:social-sciences:sociology",
+      programmeCurriculumThemes: [{
+        themeKey: "an_unrelated_theme_key",
+        title: "Presentation grouping only",
+        summary: "Theme membership must not determine the area connection.",
+        narration: "",
+        courseAnchors: [],
+        matchedCourseAnchors: [],
+        programmeOutcomes: [{
+          outcomeId: "programme-outcome:sociology:SOC 403:2",
+          courseCode: "SOC 403",
+          courseTitle: "Regional Ethnography",
+          studentText: "Identify the data types used in sociological explanations and assess an empirical approach.",
+          courseSummary: "Regional ethnography includes cultural regions of Africa and historical population migration.",
+        }],
+      }],
+    } as any;
+    const selection = selectD078Area(toggleD078Method(INITIAL_D078_SELECTION, SPATIAL_ANALYSIS), areaId);
+
+    render(<ThemeProvider><D078AreaRoute
+      domainKey="D078"
+      areaId={areaId}
+      initialSelection={selection}
+      roles={[]}
+      guidanceContext={{ domainId: "D078", areaId, programmeId: "programme:social-sciences:sociology" }}
+      programmeConnection={programmeConnection}
+      domainOverviewAlreadyPresented
+    /></ThemeProvider>);
+
+    expect(screen.getByText("Where Sociology curriculum connects to Human Geography and Population Studies")).toBeTruthy();
+    expect(screen.getByText(/SOC 403 — Regional Ethnography/)).toBeTruthy();
+    expect(screen.queryByText(/SOC 102 — Social Structure/)).toBeNull();
+    expect(screen.queryByRole("button", { name: /SOC 403|recorded course outcome|curriculum link/i })).toBeNull();
+  });
+
+  it("renders course content and its exact outcome in the Human Geography area map", () => {
+    const areaId = "D078:human-geography-population";
+    const programmeConnection = {
+      programmeId: "programme:social-sciences:sociology",
+      programmeCurriculumThemes: [{
+        themeKey: "an_unrelated_theme_key",
+        title: "Presentation grouping only",
+        summary: "Theme membership must not determine the area connection.",
+        narration: "",
+        courseAnchors: [],
+        matchedCourseAnchors: [],
+        programmeOutcomes: [{
+          outcomeId: "programme-outcome:sociology:SOC 403:2",
+          courseCode: "SOC 403",
+          courseTitle: "Regional Ethnography",
+          studentText: "Identify the data types used in sociological explanations and assess an empirical approach.",
+          courseSummary: "Regional ethnography includes cultural regions of Africa and historical population migration.",
+        }],
+      }],
+    } as any;
+    const selection = selectD078Area(toggleD078Method(INITIAL_D078_SELECTION, SPATIAL_ANALYSIS), areaId);
+
+    render(<ThemeProvider><D078AreaRoute
+      domainKey="D078"
+      areaId={areaId}
+      initialSelection={selection}
+      roles={[]}
+      guidanceContext={{ domainId: "D078", areaId, programmeId: "programme:social-sciences:sociology" }}
+      programmeConnection={programmeConnection}
+      domainOverviewAlreadyPresented
+    /></ThemeProvider>);
+
+    expect(screen.getByText(/population measurement, projection and geospatial tools are additional learning/)).toBeTruthy();
+    expect(screen.getAllByText(/SOC 403.*Regional Ethnography/).length).toBeGreaterThan(0);
+    expect(screen.getByText(/Regional Ethnography includes cultural regions of Africa and population migration in history/)).toBeTruthy();
+    expect(screen.getByText("Identify the data types used in sociological explanations and assess an empirical approach.")).toBeTruthy();
+    expect(screen.getAllByText(/not demographic analysis/).length).toBeGreaterThan(0);
   });
 
   it("renders Human Geography resources with media badges and save controls", () => {
@@ -710,27 +829,82 @@ describe("D078 method-aware journey UI acceptance", () => {
     /></PersistentLearningPlanDockProvider></ThemeProvider>);
 
     expect(screen.getByText("Learning resources for Human Geography and Population Studies")).toBeTruthy();
-    expect(screen.getAllByText("Video").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("Dataset").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("Tutorial").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Videos").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Datasets").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Tutorials").length).toBeGreaterThan(0);
     expect(screen.getAllByRole("button", { name: /Save/ }).length).toBeGreaterThan(0);
     expect(screen.queryByText("Examine people, place, migration, settlement, population change and spatial patterns in social and economic life.")).toBeNull();
+  });
+
+  it("carries added course-mapped learning resources into the D078 tray", () => {
+    const areaId = "D078:human-geography-population";
+    const itemId = "area_enrichment_item:d078-human-geography-population-demographic-estimation-projection";
+    const item = d078Node(itemId) as { label?: string; resources?: CareerLearningResource[] } | undefined;
+    const resource = item?.resources?.[0];
+    expect(item?.label).toBeTruthy();
+    expect(resource?.targetName).toBeTruthy();
+    const programmeConnection = {
+      programmeId: "programme:social-sciences:sociology",
+      programmeCurriculumThemes: [{
+        themeKey: "presentation_only",
+        title: "Presentation grouping only",
+        summary: "Theme membership must not determine the area connection.",
+        narration: "",
+        courseAnchors: [],
+        matchedCourseAnchors: [],
+        programmeOutcomes: [{
+          outcomeId: "programme-outcome:sociology:SOC 403:2",
+          courseCode: "SOC 403",
+          courseTitle: "Regional Ethnography",
+          studentText: "Identify the data types used in sociological explanations and assess an empirical approach.",
+          courseSummary: "Regional ethnography includes population migration in history.",
+        }],
+      }],
+    } as any;
+    const selection = focusAreaFamily(
+      selectD078Area(toggleD078Method(INITIAL_D078_SELECTION, SPATIAL_ANALYSIS), areaId),
+      areaId,
+      "area-task:d078-human-geography-population-population-change",
+    );
+    expect(projectD078Route(selection).areaItemIdsByArea[areaId]).toContain(itemId);
+    render(<ThemeProvider><PersistentLearningPlanDockProvider><D078AreaRoute
+      domainKey="D078"
+      areaId={areaId}
+      initialSelection={selection}
+      roles={[]}
+      guidanceContext={{ domainId: "D078", areaId, programmeId: "programme:social-sciences:sociology" }}
+      programmeConnection={programmeConnection}
+      domainOverviewAlreadyPresented
+    /></PersistentLearningPlanDockProvider></ThemeProvider>);
+
+    fireEvent.press(screen.getByRole("button", { name: `Add ${item!.label} to the learning tray with its resources` }));
+    fireEvent.press(screen.getByRole("button", { name: "Expand learning plan tray" }));
+
+    expect(screen.getByText("Learning resources carried on this route")).toBeTruthy();
+    expect(screen.getAllByText(resource!.targetName!).length).toBeGreaterThan(0);
   });
 
   it("keeps Build out of the domain learning flow", () => {
     const rendered = render(<ThemeProvider><D078MethodAwareJourney domainKey="D078" programmeName="Sociology" guidanceContext={{ domainId: "D078" }} /></ThemeProvider>);
     expect(rendered.queryByTestId("d078-build-domain-entry")).toBeNull();
     expect(screen.getByText("Knowledge of society and the social world")).toBeTruthy();
-    expect(screen.getByText("What this domain means")).toBeTruthy();
+    expect(screen.getByText("What the social sciences study")).toBeTruthy();
     expect(screen.getAllByText(/What are the social sciences/).length).toBeGreaterThan(0);
-    expect(screen.getByText("Ordered learning resources for this field")).toBeTruthy();
-    expect(screen.getByText("Video")).toBeTruthy();
+    expect(screen.getByText("Learning resources for this field")).toBeTruthy();
+    fireEvent.press(screen.getByRole("button", { name: "See all 12 resources" }));
+    expect(screen.getAllByText("Videos").length).toBeGreaterThan(0);
     expect(screen.getAllByRole("button", { name: /Save/ }).length).toBeGreaterThan(0);
     expect(screen.queryByText("Sources for this field overview")).toBeNull();
     expect(screen.queryByText("What this path does not establish")).toBeNull();
   });
 
   it("carries the reviewed domain resource bundle into the learning tray", () => {
+    const domainBundles = d078Node("domain:D078")?.learningResourceBundles as Array<{
+      targetId: string;
+      resources: CareerLearningResource[];
+    }> | undefined;
+    const domainResource = domainBundles?.find((bundle) => bundle.targetId === "D078:domain-overview:001")?.resources[0];
+    expect(domainResource).toBeTruthy();
     const initialSelection = { ...toggleD078Method(INITIAL_D078_SELECTION, INTERVIEWS), domainInPlan: true };
     render(<ThemeProvider><PersistentLearningPlanDockProvider><D078MethodAwareJourney
       domainKey="D078"
@@ -741,8 +915,54 @@ describe("D078 method-aware journey UI acceptance", () => {
 
     fireEvent.press(screen.getByRole("button", { name: "Expand learning plan tray" }));
 
-    expect(screen.getByText("Field resources carried on this route")).toBeTruthy();
+    expect(screen.getByText("Learning resources carried on this route")).toBeTruthy();
     expect(screen.getByText("Open or save these learning resources")).toBeTruthy();
+    expect(screen.getAllByText(domainResource!.targetName).length).toBeGreaterThan(0);
+  });
+
+  it("carries Sociology programme resources into the saveable learning tray", async () => {
+    const programmeResource = (d078Node("programme:social-sciences:sociology")?.resources as CareerLearningResource[] | undefined)?.[0];
+    expect(programmeResource).toBeTruthy();
+    const getSavedItems = jest.spyOn(careerData, "getSavedItems").mockResolvedValue(real([]));
+    const saveItem = jest.spyOn(careerData, "saveItem").mockResolvedValue(real({
+      id: "saved-sociology-programme-resource",
+      entityType: "resource",
+      entityId: programmeResource!.url,
+      label: programmeResource!.targetName,
+      createdAt: "2026-12-25T00:00:00.000Z",
+    }));
+    const initialSelection = { ...toggleD078Method(INITIAL_D078_SELECTION, INTERVIEWS), domainInPlan: true };
+    const rendered = render(<ThemeProvider><PersistentLearningPlanDockProvider><D078MethodAwareJourney
+      domainKey="D078"
+      programmeName="Sociology"
+      guidanceContext={{ domainId: "D078", programmeId: "programme:social-sciences:sociology" }}
+      initialSelection={initialSelection}
+    /></PersistentLearningPlanDockProvider></ThemeProvider>);
+
+    fireEvent.press(screen.getByRole("button", { name: "Expand learning plan tray" }));
+
+    expect(screen.getByText("Open or save these learning resources")).toBeTruthy();
+    const trayResources = within(screen.getByTestId("d078-tray-learning-resources"));
+    const resourceExpansionButtons = trayResources.getAllByRole("button", { name: /^See all \d+ resources$/ });
+    fireEvent.press(resourceExpansionButtons[0]);
+    expect(screen.getAllByText(/OpenStax: Introduction to Sociology 3e/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/NOUN CSS 111: Introduction to Sociology course manual/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Videos").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Books").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Docs").length).toBeGreaterThan(0);
+    const saveButtons = screen.getAllByRole("button", { name: "Save resource" });
+    expect(saveButtons.length).toBeGreaterThan(0);
+    fireEvent.press(saveButtons[0]);
+    await waitFor(() => expect(saveItem).toHaveBeenCalledWith(
+      "resource",
+      expect.any(String),
+      expect.any(String),
+    ));
+    expect(screen.getByText("Saved to My World")).toBeTruthy();
+
+    rendered.unmount();
+    getSavedItems.mockRestore();
+    saveItem.mockRestore();
   });
 
   it("carries selected domain-item resources into the learning tray", () => {
@@ -761,18 +981,92 @@ describe("D078 method-aware journey UI acceptance", () => {
     expect(screen.getAllByText(/CESSDA QGIS workshop for social scientists/).length).toBeGreaterThan(0);
   });
 
+  it("carries explicitly selected area and role resources into the learning tray", () => {
+    const area = d078Node("area:d078-sociology-social-anthropology")!;
+    const role = d078Node("role:D078:3:sociologist")!;
+    const areaResources = area.resources as CareerLearningResource[];
+    const roleResources = role.resources as CareerLearningResource[];
+    const areaResource = areaResources.find((resource) => resource.ownershipScope === "subgroup")!;
+    const roleResource = roleResources.find((resource) => resource.ownershipScope === "role")!;
+    const initialSelection = {
+      ...toggleD078Method(INITIAL_D078_SELECTION, INTERVIEWS),
+      planAreaId: area.area_id,
+      planRoleId: role.id,
+    };
+    render(<ThemeProvider><PersistentLearningPlanDockProvider><D078MethodAwareJourney
+      domainKey="D078"
+      programmeName="Sociology"
+      guidanceContext={{ domainId: "D078", programmeId: "programme:social-sciences:sociology" }}
+      initialSelection={initialSelection}
+    /></PersistentLearningPlanDockProvider></ThemeProvider>);
+
+    fireEvent.press(screen.getByRole("button", { name: "Expand learning plan tray" }));
+
+    const trayResources = within(screen.getByTestId("d078-tray-learning-resources"));
+    trayResources.queryAllByRole("button", { name: /^See all \d+ resources$/ }).forEach((button) => fireEvent.press(button));
+    expect(trayResources.getByText(areaResource.targetName)).toBeTruthy();
+    expect(trayResources.getByText(roleResource.targetName)).toBeTruthy();
+  });
+
   it("shows the spatial item's ordered resource bundle with media labels and My World save controls", () => {
     const item = d078Node(SPATIAL_ANALYSIS)!;
     render(<ThemeProvider><ItemCard id={SPATIAL_ANALYSIS} selection={INITIAL_D078_SELECTION} contextLevel="domain" /></ThemeProvider>);
 
     fireEvent.press(screen.getByRole("button", { name: `See more about ${item.label}` }));
 
-    expect(screen.getByText("How this relates to your Sociology curriculum")).toBeTruthy();
     expect(screen.getAllByText(/CESSDA QGIS workshop for social scientists/).length).toBeGreaterThan(0);
-    expect(screen.getAllByText("Video").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Videos").length).toBeGreaterThan(0);
     fireEvent.press(screen.getByRole("button", { name: "See all 9 resources" }));
-    expect(screen.getAllByText("Book").length).toBeGreaterThan(0);
-    expect(screen.getAllByRole("button", { name: "Save resource" }).length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Books").length).toBeGreaterThan(0);
+    expect(screen.getAllByRole("button", { name: /Save Spatial analysis and mapping with suitable social data/ }).length).toBeGreaterThan(0);
+  });
+
+  it("shows batch-49 Moran and LISA resources with exact media labels and save controls", () => {
+    const itemId = "domain-item:d078-spatial-autocorrelation-moran-lisa";
+    const item = d078Node(itemId)!;
+    render(<ThemeProvider><ItemCard id={itemId} selection={INITIAL_D078_SELECTION} contextLevel="domain" /></ThemeProvider>);
+
+    fireEvent.press(screen.getByRole("button", { name: `See more about ${item.label}` }));
+    fireEvent.press(screen.getByRole("button", { name: "See all 9 resources" }));
+    expect(screen.getAllByText(/Stata Spatial Autoregressive Models manual: Moran's residual-correlation test/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/PySAL esda user guide: Global Spatial Autocorrelation with Moran's I/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Docs").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Tutorials").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Web pages").length).toBeGreaterThan(0);
+    expect(screen.getAllByRole("button", { name: /Save Spatial autocorrelation: Moran's I and local indicators/ }).length).toBeGreaterThan(0);
+  });
+
+  it.each([
+    [
+      "area_tool_option:d078-a04-tool-psytoolkit",
+      ["Software", "Tutorials", "Videos"],
+      [/PsyToolkit experiment library: run and adapt cognitive task examples/, /PsyToolkit: short introduction to online surveys/],
+    ],
+    [
+      "area_tool_option:d078-a04-tool-opensesame",
+      ["Software", "Tutorials", "Videos"],
+      [/OpenSesame 4\.1: official free software download/, /OpenSesame beginner tutorial video/, /OpenSesame intermediate Python visual-search tutorial/],
+    ],
+    [
+      "area_tool_option:d078-a04-tool-psychopy",
+      ["Software", "Tutorials", "Videos", "Courses", "Docs", "Web pages"],
+      [/PsychoPy 2026\.2\.5: official stable installation page/, /Build your first PsychoPy experiment/, /University of Amsterdam open Python and PsychoPy course/],
+    ],
+  ])("shows the progressive, tool-specific learning bundle for %s", (itemId, mediaLabels, resourceTitles) => {
+    const item = d078Node(itemId as string)!;
+    render(<ThemeProvider><ItemCard id={itemId as string} selection={INITIAL_D078_SELECTION} contextLevel="subgroup" /></ThemeProvider>);
+
+    fireEvent.press(screen.getByRole("button", { name: `See more about ${item.label}` }));
+    const expandResources = screen.queryByRole("button", { name: /^See all \d+ resources$/ });
+    if (expandResources) fireEvent.press(expandResources);
+
+    for (const label of mediaLabels as string[]) {
+      expect(screen.getAllByText(label).length).toBeGreaterThan(0);
+    }
+    for (const title of resourceTitles as RegExp[]) {
+      expect(screen.getAllByText(title).length).toBeGreaterThan(0);
+    }
+    expect(screen.getAllByRole("button", { name: /^Save / }).length).toBeGreaterThan(0);
   });
 
   it("shows method-specific resources with type labels and carries them into the saveable plan tray", () => {
@@ -787,9 +1081,10 @@ describe("D078 method-aware journey UI acceptance", () => {
 
     fireEvent.press(screen.getByRole("button", { name: `See more about ${item.label}` }));
     expect(screen.getAllByText(/Interviews: OpenLearn/).length).toBeGreaterThan(0);
-    expect(screen.getAllByText("Course").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("Document").length).toBeGreaterThan(0);
-    expect(screen.getAllByRole("button", { name: "Save resource" }).length).toBeGreaterThan(0);
+    fireEvent.press(screen.getByRole("button", { name: "See all 11 resources" }));
+    expect(screen.getAllByText("Courses").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Docs").length).toBeGreaterThan(0);
+    expect(screen.getAllByRole("button", { name: /^Save / }).length).toBeGreaterThan(0);
 
     fireEvent.press(screen.getByRole("button", { name: "Expand learning plan tray" }));
     expect(screen.getByText("Open or save these learning resources")).toBeTruthy();
@@ -808,8 +1103,8 @@ describe("D078 method-aware journey UI acceptance", () => {
 
     fireEvent.press(screen.getAllByRole("button", { name: `See more about ${item.label}` })[0]);
     expect(screen.getAllByText(/Archival and historical research:.*National Archives of Nigeria/).length).toBeGreaterThan(0);
-    expect(screen.getAllByText("Video").length).toBeGreaterThan(0);
-    expect(screen.getAllByRole("button", { name: "Save resource" }).length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Videos").length).toBeGreaterThan(0);
+    expect(screen.getAllByRole("button", { name: /^Save / }).length).toBeGreaterThan(0);
 
     fireEvent.press(screen.getByRole("button", { name: "Expand learning plan tray" }));
     expect(screen.getByText("Open or save these learning resources")).toBeTruthy();
@@ -828,8 +1123,8 @@ describe("D078 method-aware journey UI acceptance", () => {
 
     fireEvent.press(screen.getAllByRole("button", { name: `See more about ${item.label}` })[0]);
     expect(screen.getAllByText(/Experiments, quasi-experiments and causal inference:.*J-PAL 101x/).length).toBeGreaterThan(0);
-    expect(screen.getAllByText("Course").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("Video").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Courses").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Videos").length).toBeGreaterThan(0);
     expect(screen.getAllByRole("button", { name: "Save resource" }).length).toBeGreaterThan(0);
 
     fireEvent.press(screen.getByRole("button", { name: "Expand learning plan tray" }));
@@ -840,29 +1135,33 @@ describe("D078 method-aware journey UI acceptance", () => {
   it("shows fourth-batch data-care resources with source types and My World save controls", () => {
     const itemId = "domain-item:d078-care-for-research-data";
     const item = d078Node(itemId)!;
+    const resources = (item.resources ?? []) as CareerLearningResource[];
     render(<ThemeProvider><ItemCard id={itemId} selection={INITIAL_D078_SELECTION} contextLevel="domain" /></ThemeProvider>);
 
     fireEvent.press(screen.getByRole("button", { name: `See more about ${item.label}` }));
+    fireEvent.press(screen.getByRole("button", { name: `See all ${resources.length} resources` }));
     expect(screen.getAllByText(/Introduction to Research Data Management/).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/Nigeria Data Protection Act 2023/).length).toBeGreaterThan(0);
-    expect(screen.getAllByText("Video").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("Document").length).toBeGreaterThan(0);
-    expect(screen.getAllByRole("button", { name: "Save resource" }).length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Videos").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Docs").length).toBeGreaterThan(0);
+    expect(screen.getAllByRole("button", { name: /^Save / }).length).toBeGreaterThan(0);
   });
 
   it("shows fifth-batch research-ethics resources with Nigerian references and save controls", () => {
     const itemId = "domain-item:d078-responsible-research";
     const item = d078Node(itemId)!;
+    const resources = (item.resources ?? []) as CareerLearningResource[];
     render(<ThemeProvider><ItemCard id={itemId} selection={INITIAL_D078_SELECTION} contextLevel="domain" /></ThemeProvider>);
 
     fireEvent.press(screen.getByRole("button", { name: `See more about ${item.label}` }));
+    fireEvent.press(screen.getByRole("button", { name: `See all ${resources.length} resources` }));
     expect(screen.getAllByText(/Becoming an Ethical Researcher/).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/Nigeria Data Protection Act 2023/).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/National Code for Health Research Ethics/).length).toBeGreaterThan(0);
-    expect(screen.getAllByText("Video").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("Course").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("Document").length).toBeGreaterThan(0);
-    expect(screen.getAllByRole("button", { name: "Save resource" }).length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Videos").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Courses").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Docs").length).toBeGreaterThan(0);
+    expect(screen.getAllByRole("button", { name: /^Save / }).length).toBeGreaterThan(0);
   });
 
   it("lets the learner select and remove the pre-method society knowledge item", () => {
@@ -1548,9 +1847,9 @@ describe("D078 method-aware journey UI acceptance", () => {
     fireEvent.press(screen.getByRole("button", { name: "See more about genealogy" }));
     expect(screen.getByText("Learning resources for this item")).toBeTruthy();
     fireEvent.press(screen.getByRole("button", { name: "See all 5 resources" }));
-    expect(screen.getAllByText("Document").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("Video").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("Web page").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Docs").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Videos").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Web pages").length).toBeGreaterThan(0);
     expect(screen.getAllByRole("button", { name: /Save genealogy:/ }).length).toBeGreaterThan(0);
   });
 
@@ -1575,10 +1874,10 @@ describe("D078 method-aware journey UI acceptance", () => {
 
     fireEvent.press(screen.getByRole("button", { name: "See more about environmental economics" }));
     fireEvent.press(screen.getByRole("button", { name: "See all 8 resources" }));
-    expect(screen.getAllByText("Book").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("Course").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("Video").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("Document").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Books").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Courses").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Videos").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Docs").length).toBeGreaterThan(0);
     expect(screen.getAllByText("Software").length).toBeGreaterThan(0);
     expect(screen.getAllByRole("button", { name: /Save environmental economics:/ }).length).toBeGreaterThan(0);
   });
@@ -1604,13 +1903,13 @@ describe("D078 method-aware journey UI acceptance", () => {
 
     fireEvent.press(screen.getByRole("button", { name: "See more about cartography" }));
     fireEvent.press(screen.getByRole("button", { name: "See all 10 resources" }));
-    expect(screen.getAllByText("Book").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("Course").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("Video").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("Document").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Books").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Courses").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Videos").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Docs").length).toBeGreaterThan(0);
     expect(screen.getAllByText("Software").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("Dataset").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("Tutorial").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Datasets").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Tutorials").length).toBeGreaterThan(0);
     expect(screen.getAllByRole("button", { name: /Save cartography:/ }).length).toBeGreaterThan(0);
   });
 
@@ -1644,11 +1943,198 @@ describe("D078 method-aware journey UI acceptance", () => {
     fireEvent.press(screen.getByRole("button", { name: /See more about legal studies/i }));
     expect(screen.getByText("Learning resources for this item")).toBeTruthy();
     fireEvent.press(screen.getByRole("button", { name: "See all 10 resources" }));
-    expect(screen.getAllByText("Book").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("Document").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("Video").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("Web page").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Books").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Docs").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Videos").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Web pages").length).toBeGreaterThan(0);
     expect(screen.getAllByRole("button", { name: /Save legal studies:/i }).length).toBeGreaterThan(0);
+  });
+
+  it("renders all political and international role-item bundles with direct links and My World saves", async () => {
+    const targetIds = [
+      "role-item:118:european-political-studies-optional",
+      "role-item:89:european-political-studies-optional",
+      "role-item:25:european-integration-optional",
+      "role-item:126:foreign-affairs-optional",
+      "role-item:148:international-security-studies-optional",
+      "role-item:87:political-campaigning-optional",
+    ];
+    const getSavedItems = jest.spyOn(careerData, "getSavedItems").mockResolvedValue(real([]));
+
+    for (const itemId of targetIds) {
+      const item = d078Node(itemId)!;
+      const resources = (item.resources ?? []) as CareerLearningResource[];
+      expect(resources).toHaveLength(10);
+      expect(resources.map((resource) => resource.sequenceOrder)).toEqual(
+        [...resources].map((resource) => resource.sequenceOrder).sort((left, right) => left! - right!),
+      );
+
+      const rendered = render(<ThemeProvider><ItemCard
+        id={itemId}
+        selection={{
+          ...INITIAL_D078_SELECTION,
+          areaId: "D078:politics-governance-public-policy",
+          roleId: "role:D078:10:political-scientist",
+        }}
+        roleItem
+        resources={[]}
+        contextLevel="role"
+      /></ThemeProvider>);
+
+      fireEvent.press(screen.getByRole("button", { name: /See more about/i }));
+      fireEvent.press(screen.getByRole("button", { name: "See all 10 resources" }));
+      expect(screen.getAllByRole("button", { name: /^Open$/i }).length).toBeGreaterThan(0);
+      expect(screen.getAllByRole("button", { name: /^Save/i }).length).toBeGreaterThan(0);
+      for (const mediaType of new Set(resources.map((resource) => learningResourceMediaLabel(resource)))) {
+        expect(screen.getAllByText(mediaType).length).toBeGreaterThan(0);
+      }
+      rendered.unmount();
+    }
+
+    const selectedItem = d078Node("role-item:87:political-campaigning-optional")!;
+    const selectedResource = (selectedItem.resources as CareerLearningResource[])[0];
+    const saveItem = jest.spyOn(careerData, "saveItem").mockResolvedValue(real({
+      id: "saved-political-campaign-resource",
+      entityType: "resource",
+      entityId: selectedResource.url,
+      label: selectedResource.targetName,
+      createdAt: "2026-12-14T00:00:00.000Z",
+    }));
+    const rendered = render(<ThemeProvider><ItemCard
+      id="role-item:87:political-campaigning-optional"
+      selection={{
+        ...INITIAL_D078_SELECTION,
+        areaId: "D078:politics-governance-public-policy",
+        roleId: "role:D078:10:political-scientist",
+      }}
+      roleItem
+      resources={[]}
+      contextLevel="role"
+    /></ThemeProvider>);
+
+    fireEvent.press(screen.getByRole("button", { name: /See more about/i }));
+    fireEvent.press(screen.getByRole("button", { name: "See all 10 resources" }));
+    fireEvent.press(screen.getAllByRole("button", { name: /^Save/i })[0]);
+    await waitFor(() => expect(saveItem).toHaveBeenCalledWith(
+      "resource",
+      expect.any(String),
+      expect.any(String),
+    ));
+    expect(screen.getByText("Saved to My World")).toBeTruthy();
+
+    rendered.unmount();
+    getSavedItems.mockRestore();
+    saveItem.mockRestore();
+  });
+
+  it("renders science and human-sciences bundles with ordered types and saves to My World", async () => {
+    const targetRoles = [
+      ["role-item:102:genomics-essential", "role:D078:12:genealogist"],
+      ["role-item:132:genomics-essential", "role:D078:12:genealogist"],
+      ["role-item:111:interpret-pedigree-charts-essential", "role:D078:12:genealogist"],
+      ["role-item:152:interpret-pedigree-charts-essential", "role:D078:12:genealogist"],
+      ["role-item:117:ethics-optional", "role:D078:15:thanatology-researcher"],
+      ["role-item:121:experimental-psychology-optional", "role:D078:9:behavioural-scientist"],
+      ["role-item:128:forensic-psychiatry-essential", "role:D078:1:criminologist"],
+      ["role-item:83:conduct-psychological-research-optional", "role:D078:15:thanatology-researcher"],
+      ["role-item:34:osteology-optional", "role:D078:6:archaeologist"],
+      ["role-item:135:geological-time-scale-optional", "role:D078:6:archaeologist"],
+      ["role-item:86:conservation-techniques-optional", "role:D078:6:archaeologist"],
+      ["role-item:136:geology-optional", "role:D078:22:geographer"],
+      ["role-item:62:applied-zoology-optional", "role:D078:9:behavioural-scientist"],
+      ["role-item:70:biology-essential", "role:D078:9:behavioural-scientist"],
+      ["role-item:71:biology-optional", "role:D078:15:thanatology-researcher"],
+    ] as const;
+    const getSavedItems = jest.spyOn(careerData, "getSavedItems").mockResolvedValue(real([]));
+
+    for (const [itemId, roleId] of targetRoles) {
+      const item = d078Node(itemId)!;
+      const resources = (item.resources ?? []) as CareerLearningResource[];
+      expect(resources).toHaveLength(10);
+      expect(resources.map((resource) => resource.sequenceOrder)).toEqual(
+        [...resources].map((resource) => resource.sequenceOrder).sort((left, right) => left! - right!),
+      );
+      expect(new Set(resources.map((resource) => resource.mediaType)).size).toBeGreaterThanOrEqual(4);
+      expect(new Set(resources.map((resource) => resource.learningLevel))).toEqual(
+        new Set(["beginner", "intermediate", "advanced", "expert"]),
+      );
+
+      const rendered = render(<ThemeProvider><ItemCard
+        id={itemId}
+        selection={{ ...INITIAL_D078_SELECTION, roleId }}
+        roleItem
+        resources={[]}
+        contextLevel="role"
+      /></ThemeProvider>);
+
+      fireEvent.press(screen.getByRole("button", { name: /See more about/i }));
+      fireEvent.press(screen.getByRole("button", { name: "See all 10 resources" }));
+      expect(screen.getAllByRole("button", { name: /^Open$/i }).length).toBeGreaterThan(0);
+      expect(screen.getAllByRole("button", { name: /^Save/i }).length).toBeGreaterThan(0);
+      for (const mediaType of new Set(resources.map((resource) => learningResourceMediaLabel(resource)))) {
+        expect(screen.getAllByText(mediaType).length).toBeGreaterThan(0);
+      }
+      rendered.unmount();
+    }
+
+    const selectedItem = d078Node("role-item:102:genomics-essential")!;
+    const selectedResource = (selectedItem.resources as CareerLearningResource[])[0];
+    const saveItem = jest.spyOn(careerData, "saveItem").mockResolvedValue(real({
+      id: "saved-genomics-resource",
+      entityType: "resource",
+      entityId: selectedResource.url,
+      label: selectedResource.targetName,
+      createdAt: "2026-12-14T00:00:00.000Z",
+    }));
+    const rendered = render(<ThemeProvider><ItemCard
+      id="role-item:102:genomics-essential"
+      selection={{ ...INITIAL_D078_SELECTION, roleId: "role:D078:12:genealogist" }}
+      roleItem
+      resources={[]}
+      contextLevel="role"
+    /></ThemeProvider>);
+
+    fireEvent.press(screen.getByRole("button", { name: /See more about/i }));
+    fireEvent.press(screen.getByRole("button", { name: "See all 10 resources" }));
+    fireEvent.press(screen.getAllByRole("button", { name: /^Save/i })[0]);
+    await waitFor(() => expect(saveItem).toHaveBeenCalledWith(
+      "resource",
+      expect.any(String),
+      expect.any(String),
+    ));
+    expect(screen.getByText("Saved to My World")).toBeTruthy();
+
+    rendered.unmount();
+    getSavedItems.mockRestore();
+    saveItem.mockRestore();
+  });
+
+  it("carries a selected political role-item bundle into the D078 learning tray", () => {
+    const areaId = "D078:politics-governance-public-policy";
+    const roleId = "role:D078:10:political-scientist";
+    const itemId = "role-item:87:political-campaigning-optional";
+    let selection = focusFamilyForRole(toggleD078Method(INITIAL_D078_SELECTION, INTERVIEWS), areaId, roleId);
+    selection = selectD078Role(selectD078Area(selection, areaId), roleId);
+    expect(projectD078Route(selection).roleItemIds).toContain(itemId);
+    selection = toggleD078AddedItem(selection, itemId);
+    expect(selection.addedItemIds).toContain(itemId);
+
+    render(<ThemeProvider><PersistentLearningPlanDockProvider><D078RoleRoute
+      areaId={areaId}
+      roleId={roleId}
+      roleName="Political Scientist"
+      roleKey="D078|Political Scientist"
+      initialSelection={selection}
+      roles={[]}
+      guidanceContext={{ domainId: "D078", areaId, roleId }}
+    /></PersistentLearningPlanDockProvider></ThemeProvider>);
+
+    fireEvent.press(screen.getByRole("button", { name: "Expand learning plan tray" }));
+    expect(screen.getByText("Open or save these learning resources")).toBeTruthy();
+    fireEvent.press(screen.getByRole("button", { name: "See all 26 resources" }));
+    expect(screen.getAllByText(/Political campaigning: Regulations and Guidelines for Political Parties/i).length).toBeGreaterThan(0);
+      expect(screen.getAllByText("Docs").length).toBeGreaterThan(0);
+    expect(screen.getAllByRole("button", { name: /^Save/i }).length).toBeGreaterThan(0);
   });
 
   it("returns from a role to the method picker with the complete prior role route available for Undo", () => {

@@ -11,37 +11,41 @@
   "targets": [
     {
       "target_id": "area-task:d078-politics-governance-public-policy-ai-supported-policy-evidence-synthesis",
-      "target_name": "Use AI assistance cautiously when reviewing policy evidence",
+      "target_name": "Find and compare studies for a policy question",
       "area_id": "D078:politics-governance-public-policy",
       "quality_review_status": "closed",
-      "quality_reviewed_on": "2026-12-08",
+      "quality_reviewed_on": "2026-12-29",
       "nigeria_context_required": true,
       "resource_links": [
         {
           "resource_id": "d078-area-pol-rayyan-official-getting-started-help",
-          "locator": "Getting Started: create a review, import records, detect duplicates, screen titles/abstracts and full texts, extract data and export; use the plan table to identify free versus paid features. Target: Use AI assistance cautiously when reviewing policy evidence."
+          "locator": "Getting Started: create a review, import records, detect duplicates, screen titles/abstracts and full texts, extract data and export; use the plan table to identify free versus paid features. Target: Review policy research with carefully checked computer assistance."
         },
         {
           "resource_id": "d078-area-pol-rayyan-systematic-review-video",
-          "locator": "Video description and chapter list: set up a review, detect duplicates, screen titles/abstracts and full texts, and consider data extraction; the creator discusses workflow benefits and limitations. Target: Use AI assistance cautiously when reviewing policy evidence."
+          "locator": "Video description and chapter list: set up a review, detect duplicates, screen titles/abstracts and full texts, and consider data extraction; the creator discusses workflow benefits and limitations. Target: Review policy research with carefully checked computer assistance."
         },
         {
           "resource_id": "d078-method4-appraisal-campbell-course",
-          "locator": "OLI course page, modules 1–40: problem formulation, searching, screening, coding and critical appraisal, synthesis, meta-analysis, and reporting. Target: Use AI assistance cautiously when reviewing policy evidence."
+          "locator": "OLI course page, modules 1–40: problem formulation, searching, screening, coding and critical appraisal, synthesis, meta-analysis, and reporting. Target: Review policy research with carefully checked computer assistance."
         },
         {
           "resource_id": "d078-area-pol-nigeria-national-ai-strategy-2024-draft",
-          "locator": "Pillar 4, AI ethics and assessment framework, and Pillar 5, AI governance, accountability, transparency and risk management (printed pp. 39-43; PDF viewer pp. 40-44). The document visibly carries DRAFT markings; use it as a Nigerian policy-source example, not as proof of enacted or current binding law. Target: Use AI assistance cautiously when reviewing policy evidence."
+          "locator": "Pillar 4, AI ethics and assessment framework, and Pillar 5, AI governance, accountability, transparency and risk management (printed pp. 39-43; PDF viewer pp. 40-44). The document visibly carries DRAFT markings; use it as a Nigerian policy-source example, not as proof of enacted or current binding law. Target: Review policy research with carefully checked computer assistance."
         },
         {
           "resource_id": "d078-method4-appraisal-nigeria-survey",
-          "locator": "Methodological Annex, Main Survey sample design and weighting procedure; replacement sample notes and coverage limitations. Target: Use AI assistance cautiously when reviewing policy evidence."
+          "locator": "Methodological Annex, Main Survey sample design and weighting procedure; replacement sample notes and coverage limitations. Target: Review policy research with carefully checked computer assistance."
+        },
+        {
+          "resource_id": "d078-area-pol-systematic-mapping-methods-course",
+          "locator": "Modules cover mapping questions, study metadata and coding, synthesis, reporting and stakeholder engagement. The course states that learners should already have a basic understanding of evidence synthesis; use it to move from introductory review concepts toward a structured policy-evidence map. Target: Review policy research with carefully checked computer assistance."
         }
       ]
     },
     {
       "target_id": "area-task:d078-politics-governance-public-policy-citizen-participation-process",
-      "target_name": "Design a decision-linked citizen participation process",
+      "target_name": "Plan how people can influence an open public decision",
       "area_id": "D078:politics-governance-public-policy",
       "quality_review_status": "closed",
       "quality_reviewed_on": "2026-12-08",
@@ -49,29 +53,29 @@
       "resource_links": [
         {
           "resource_id": "d078-area-pol-oecd-citizen-participation-guidelines",
-          "locator": "Full report: principles and step-by-step participation-process design, including when to use different participation methods, inclusion, integrity, evaluation and feedback to participants. Target: Design a decision-linked citizen participation process."
+          "locator": "Full report: principles and step-by-step participation-process design, including when to use different participation methods, inclusion, integrity, evaluation and feedback to participants. Target: Plan how citizens can influence an open public decision."
         },
         {
           "resource_id": "d078-method2-openlearn-participation",
-          "locator": "Content section 3, social scientists entering everyday settings and participant observation; includes examples and explanatory material. Target: Design a decision-linked citizen participation process."
+          "locator": "Content section 3, social scientists entering everyday settings and participant observation; includes examples and explanatory material. Target: Plan how citizens can influence an open public decision."
         },
         {
           "resource_id": "d078-area-pol-alma-nigeria-rmnca-s-scorecard-video",
-          "locator": "Video and description: Nigerian use of RMNCAH scorecards to make health data visible across all 36 states and support action, accountability and advocacy; see the page's video player. Target: Design a decision-linked citizen participation process."
+          "locator": "Video and description: Nigerian use of RMNCAH scorecards to make health data visible across all 36 states and support action, accountability and advocacy; see the page's video player. Target: Plan how citizens can influence an open public decision."
         },
         {
           "resource_id": "d078-area-pol-nilds-legislative-oversight-manual",
-          "locator": "Printed pp. 50-57 (PDF viewer approximately pp. 58-65), section 5.12: community scorecard rationale, features, six stages, participation, input-tracking matrix, community scoring and interface meeting; also see the manual contents for other oversight approaches. Target: Design a decision-linked citizen participation process."
+          "locator": "Printed pp. 50-57 (PDF viewer approximately pp. 58-65), section 5.12: community scorecard rationale, features, six stages, participation, input-tracking matrix, community scoring and interface meeting; also see the manual contents for other oversight approaches. Target: Plan how citizens can influence an open public decision."
         },
         {
           "resource_id": "d078-area-pol-budget-office-imonitor-portal",
-          "locator": "I-Monitor Portal landing page and links to share/view project stories; the page states that learners can track project implementation and report discrepancies. Target: Design a decision-linked citizen participation process."
+          "locator": "I-Monitor landing page, View Shared Stories and Share Your Story: public project-monitoring stories and a report form. The visible archive shows 2018 submissions; use it as a historical citizen-monitoring example, not a current project-status API. Target: Plan how citizens can influence an open public decision."
         }
       ]
     },
     {
       "target_id": "area-task:d078-politics-governance-public-policy-computational-policy-text-analysis",
-      "target_name": "Analyse policy and political text as data when the question warrants it",
+      "target_name": "Compare patterns in policy documents and speeches",
       "area_id": "D078:politics-governance-public-policy",
       "quality_review_status": "closed",
       "quality_reviewed_on": "2026-12-08",
@@ -79,23 +83,23 @@
       "resource_links": [
         {
           "resource_id": "d078-b9-sklearn-social-text-context",
-          "locator": "Workshop materials and Colab playground for selecting/representing text and building supervised text measurements; complementary social-science context, not a scikit-learn API course Target: Analyse policy and political text as data when the question warrants it."
+          "locator": "Workshop materials and Colab playground for selecting/representing text and building supervised text measurements; complementary social-science context, not a scikit-learn API course Target: Compare patterns in policy documents and speeches with computer tools."
         },
         {
           "resource_id": "d078-b26-text-analysis-basics-video",
-          "locator": "Video description identifies an introduction to character encoding, GREP, and importing/cleaning text; description also links slides and annotated code. Target: Analyse policy and political text as data when the question warrants it."
+          "locator": "Video description identifies an introduction to character encoding, GREP, and importing/cleaning text; description also links slides and annotated code. Target: Compare patterns in policy documents and speeches with computer tools."
         },
         {
           "resource_id": "d078-b26-naijasenti-paper",
-          "locator": "Paper describes collection, filtering, processing, annotation and model evaluation for Hausa, Igbo, Nigerian-Pidgin and Yorùbá sentiment text, including code-mixed tweets. Target: Analyse policy and political text as data when the question warrants it."
+          "locator": "Paper describes collection, filtering, processing, annotation and model evaluation for Hausa, Igbo, Nigerian-Pidgin and Yorùbá sentiment text, including code-mixed tweets. Target: Compare patterns in policy documents and speeches with computer tools."
         },
         {
           "resource_id": "d078-b26-naijasenti-data",
-          "locator": "Repository README links manually annotated sentiment data, sentiment/emotion lexicons, unlabeled corpora and stop-word lists for Hausa, Igbo, Nigerian-Pidgin and Yorùbá; paper reports collection and annotation procedures. Target: Analyse policy and political text as data when the question warrants it."
+          "locator": "Repository README links manually annotated sentiment data, sentiment/emotion lexicons, unlabeled corpora and stop-word lists for Hausa, Igbo, Nigerian-Pidgin and Yorùbá; paper reports collection and annotation procedures. Target: Compare patterns in policy documents and speeches with computer tools."
         },
         {
           "resource_id": "d078-b26-codebook-llms-paper",
-          "locator": "Five-stage framework: prepare codebook, test basic model behavior, evaluate zero-shot accuracy, analyze errors and fine-tune; illustrates with human-coded political texts and datasets. Target: Analyse policy and political text as data when the question warrants it."
+          "locator": "Five-stage framework: prepare codebook, test basic model behavior, evaluate zero-shot accuracy, analyze errors and fine-tune; illustrates with human-coded political texts and datasets. Target: Compare patterns in policy documents and speeches with computer tools."
         }
       ]
     },
@@ -135,75 +139,83 @@
     },
     {
       "target_id": "area-task:d078-politics-governance-public-policy-evaluate-ai-enabled-public-interventions",
-      "target_name": "Evaluate AI-enabled policies and public services",
+      "target_name": "Check the effects of a public service using artificial intelligence",
       "area_id": "D078:politics-governance-public-policy",
       "quality_review_status": "closed",
-      "quality_reviewed_on": "2026-12-08",
+      "quality_reviewed_on": "2026-12-29",
       "nigeria_context_required": true,
       "resource_links": [
         {
           "resource_id": "d078-area-pol-uk-magenta-ai-impact-evaluation",
-          "locator": "Sections 1-2 and linked annexes: select an evaluation approach, articulate theory of change and baseline, consider evolving systems, heterogeneity, public attitudes and AI-specific evaluation challenges. Target: Evaluate AI-enabled policies and public services."
+          "locator": "Sections 1-2 and linked annexes: select an evaluation approach, articulate theory of change and baseline, consider evolving systems, heterogeneity, public attitudes and AI-specific evaluation challenges. Target: Evaluate a policy or public service that uses artificial intelligence."
         },
         {
           "resource_id": "d078-area-pol-ogp-ai-public-sector-impact-webinar",
-          "locator": "Webinar dated 5 February 2026, section Assessing the Impact of AI in the Public Sector: recording link and key takeaways on human-rights-based impact assessment, lifecycle review and accountability. The page also documents Nigeria's NITDA/civil-society digital-governance collaboration. Target: Evaluate AI-enabled policies and public services."
+          "locator": "Webinar dated 5 February 2026, section Assessing the Impact of AI in the Public Sector: recording link and key takeaways on human-rights-based impact assessment, lifecycle review and accountability. The page also documents Nigeria's NITDA/civil-society digital-governance collaboration. Target: Evaluate a policy or public service that uses artificial intelligence."
         },
         {
           "resource_id": "d078-area-pol-nigeria-national-ai-strategy-2024-draft",
-          "locator": "Pillar 4, AI ethics and assessment framework, and Pillar 5, AI governance, accountability, transparency and risk management (printed pp. 39-43; PDF viewer pp. 40-44). The document visibly carries DRAFT markings; use it as a Nigerian policy-source example, not as proof of enacted or current binding law. Target: Evaluate AI-enabled policies and public services."
+          "locator": "Pillar 4, AI ethics and assessment framework, and Pillar 5, AI governance, accountability, transparency and risk management (printed pp. 39-43; PDF viewer pp. 40-44). The document visibly carries DRAFT markings; use it as a Nigerian policy-source example, not as proof of enacted or current binding law. Target: Evaluate a policy or public service that uses artificial intelligence."
         },
         {
           "resource_id": "d078-method3-causal-unicef-videos",
-          "locator": "Course overview, learning objectives and four video topics: building blocks, causal attribution, RCTs, and data collection and analysis. Target: Evaluate AI-enabled policies and public services."
+          "locator": "Course overview, learning objectives and four video topics: building blocks, causal attribution, RCTs, and data collection and analysis. Target: Evaluate a policy or public service that uses artificial intelligence."
         },
         {
           "resource_id": "d078-method3-causal-worldbank-handbook",
-          "locator": "Publication overview and handbook chapters on impact-evaluation design, randomization, matching, difference-in-differences, regression discontinuity and implementation. Target: Evaluate AI-enabled policies and public services."
+          "locator": "Publication overview and handbook chapters on impact-evaluation design, randomization, matching, difference-in-differences, regression discontinuity and implementation. Target: Evaluate a policy or public service that uses artificial intelligence."
         },
         {
           "resource_id": "d078-method4-appraisal-nigeria-survey",
-          "locator": "Methodological Annex, Main Survey sample design and weighting procedure; replacement sample notes and coverage limitations. Target: Evaluate AI-enabled policies and public services."
+          "locator": "Methodological Annex, Main Survey sample design and weighting procedure; replacement sample notes and coverage limitations. Target: Evaluate a policy or public service that uses artificial intelligence."
+        },
+        {
+          "resource_id": "d078-area-pol-unicef-impact-evaluation-basics-video",
+          "locator": "The Building Blocks video introduces key elements and planning stages for evaluating a programme or policy. Pair it with the UNICEF methodological briefs for design choices and limitations; the short video alone does not establish causal impact. Target: Evaluate a policy or public service that uses artificial intelligence."
         }
       ]
     },
     {
       "target_id": "area-task:d078-politics-governance-public-policy-institution-and-policy-analysis",
-      "target_name": "Understand institutions, authority and policy processes",
+      "target_name": "Trace who decides and who puts a policy into practice",
       "area_id": "D078:politics-governance-public-policy",
       "quality_review_status": "closed",
-      "quality_reviewed_on": "2026-12-08",
+      "quality_reviewed_on": "2026-12-29",
       "nigeria_context_required": true,
       "resource_links": [
         {
           "resource_id": "d078-area-pol-noun-pol111-elements-political-science",
-          "locator": "Course guide and Module 1, including the course aims, political-science concepts and subfields; the contents also lead to public policy, political methodology, political institutions and Nigeria-relevant applications. Target: Understand institutions, authority and policy processes."
+          "locator": "Course guide and Module 1, including the course aims, political-science concepts and subfields; the contents also lead to public policy, political methodology, political institutions and Nigeria-relevant applications. Target: Understand who makes and carries out policy decisions."
         },
         {
           "resource_id": "d078-area-pol-openstax-political-science-textbook",
-          "locator": "Section 1.3, Political Science: The Systematic Study of Politics; follow the free book contents for institutions, political behaviour, policy and international relations. Target: Understand institutions, authority and policy processes."
+          "locator": "Section 1.3, Political Science: The Systematic Study of Politics; follow the free book contents for institutions, political behaviour, policy and international relations. Target: Understand who makes and carries out policy decisions."
         },
         {
           "resource_id": "d078-area-pol-comparative-government-oer-textbook",
-          "locator": "Book preface and contents: thematic chapters pair comparative-government concepts with country case studies; use the chapter contents for institutions, political systems and comparative method. Target: Understand institutions, authority and policy processes."
+          "locator": "Book preface and contents: thematic chapters pair comparative-government concepts with country case studies; use the chapter contents for institutions, political systems and comparative method. Target: Understand who makes and carries out policy decisions."
         },
         {
           "resource_id": "d078-area-pol-stanford-solving-public-policy-problems-course",
-          "locator": "Course overview and six modules: problem-solving framework, public-sector cases, policy change and evaluation; module pages provide free mini-lectures and case material for learners in different countries. Target: Understand institutions, authority and policy processes."
+          "locator": "Course overview and six modules: problem-solving framework, public-sector cases, policy change and evaluation; module pages provide free mini-lectures and case material for learners in different countries. Target: Understand who makes and carries out policy decisions."
         },
         {
           "resource_id": "d078-area-pol-lse-public-policy-definition-video",
-          "locator": "LSE Public Policy Analysis course video in which course convenor Daniel Berliner introduces core facets of public policy and policy decision-making; source metadata describes the lecture topic. Target: Understand institutions, authority and policy processes."
+          "locator": "LSE Public Policy Analysis course video in which course convenor Daniel Berliner introduces core facets of public policy and policy decision-making; source metadata describes the lecture topic. Target: Understand who makes and carries out policy decisions."
         },
         {
           "resource_id": "d078-area-pol-budget-office-faq-budget-monitoring",
-          "locator": "FAQ sections on budget preparation, citizen participation, capital/recurrent spending and monitoring allocations against expenditure and completed projects. Target: Understand institutions, authority and policy processes."
+          "locator": "FAQ sections on budget preparation, citizen participation, capital/recurrent spending and monitoring allocations against expenditure and completed projects. Target: Understand who makes and carries out policy decisions."
+        },
+        {
+          "resource_id": "d078-area-pol-noun-pad710-public-policy-analysis",
+          "locator": "Use the study-unit list and units on policy nature/scope, policy-making and decision-making, bureaucracy, policy actors and the policy environment. This higher-level courseware gives a Nigeria-oriented institutional and policy-process treatment; it is a learning source, not a current statement of Nigerian law. Target: Understand who makes and carries out policy decisions."
         }
       ]
     },
     {
       "target_id": "area-task:d078-politics-governance-public-policy-legislative-community-scorecard-oversight",
-      "target_name": "Use community evidence and public records in local service oversight",
+      "target_name": "Use community accounts and service records to review local services",
       "area_id": "D078:politics-governance-public-policy",
       "quality_review_status": "closed",
       "quality_reviewed_on": "2026-12-08",
@@ -211,59 +223,63 @@
       "resource_links": [
         {
           "resource_id": "d078-area-pol-nilds-legislative-oversight-manual",
-          "locator": "Printed pp. 50-57 (PDF viewer approximately pp. 58-65), section 5.12: community scorecard rationale, features, six stages, participation, input-tracking matrix, community scoring and interface meeting; also see the manual contents for other oversight approaches. Target: Use community evidence and public records in local service oversight."
+          "locator": "Printed pp. 50-57 (PDF viewer approximately pp. 58-65), section 5.12: community scorecard rationale, features, six stages, participation, input-tracking matrix, community scoring and interface meeting; also see the manual contents for other oversight approaches. Target: Use community accounts and public records to check local services."
         },
         {
           "resource_id": "d078-area-pol-alma-nigeria-rmnca-s-scorecard-video",
-          "locator": "Video and description: Nigerian use of RMNCAH scorecards to make health data visible across all 36 states and support action, accountability and advocacy; see the page's video player. Target: Use community evidence and public records in local service oversight."
+          "locator": "Video and description: Nigerian use of RMNCAH scorecards to make health data visible across all 36 states and support action, accountability and advocacy; see the page's video player. Target: Use community accounts and public records to check local services."
         },
         {
           "resource_id": "d078-area-pol-budget-office-imonitor-portal",
-          "locator": "I-Monitor Portal landing page and links to share/view project stories; the page states that learners can track project implementation and report discrepancies. Target: Use community evidence and public records in local service oversight."
+          "locator": "I-Monitor landing page, View Shared Stories and Share Your Story: public project-monitoring stories and a report form. The visible archive shows 2018 submissions; use it as a historical citizen-monitoring example, not a current project-status API. Target: Use community accounts and public records to check local services."
         },
         {
           "resource_id": "d078-area-pol-budget-office-faq-budget-monitoring",
-          "locator": "FAQ sections on budget preparation, citizen participation, capital/recurrent spending and monitoring allocations against expenditure and completed projects. Target: Use community evidence and public records in local service oversight."
+          "locator": "FAQ sections on budget preparation, citizen participation, capital/recurrent spending and monitoring allocations against expenditure and completed projects. Target: Use community accounts and public records to check local services."
         },
         {
           "resource_id": "d078-area-pol-plac-nigeria-appropriation-process-video",
-          "locator": "Video description: House Public Accounts Committee Chair Bamidele Salam discusses Nigeria's 2026 appropriation process and legislative review/monitoring. Use as a dated public-finance example, not a timeless or current-year budget guide. Target: Use community evidence and public records in local service oversight."
+          "locator": "Video description: House Public Accounts Committee Chair Bamidele Salam discusses Nigeria's 2026 appropriation process and legislative review/monitoring. Use as a dated public-finance example, not a timeless or current-year budget guide. Target: Use community accounts and public records to check local services."
         }
       ]
     },
     {
       "target_id": "area-task:d078-politics-governance-public-policy-monitoring-evaluation",
-      "target_name": "Monitor and evaluate programmes or public interventions",
+      "target_name": "Track programme delivery and examine its results",
       "area_id": "D078:politics-governance-public-policy",
       "quality_review_status": "closed",
-      "quality_reviewed_on": "2026-12-08",
+      "quality_reviewed_on": "2026-12-29",
       "nigeria_context_required": true,
       "resource_links": [
         {
           "resource_id": "d078-method3-causal-unicef-videos",
-          "locator": "Course overview, learning objectives and four video topics: building blocks, causal attribution, RCTs, and data collection and analysis. Target: Monitor and evaluate programmes or public interventions."
+          "locator": "Course overview, learning objectives and four video topics: building blocks, causal attribution, RCTs, and data collection and analysis. Target: Track programme delivery and examine its results."
         },
         {
           "resource_id": "d078-method3-causal-worldbank-handbook",
-          "locator": "Publication overview and handbook chapters on impact-evaluation design, randomization, matching, difference-in-differences, regression discontinuity and implementation. Target: Monitor and evaluate programmes or public interventions."
+          "locator": "Publication overview and handbook chapters on impact-evaluation design, randomization, matching, difference-in-differences, regression discontinuity and implementation. Target: Track programme delivery and examine its results."
         },
         {
           "resource_id": "d078-method3-evaluation-magenta-book",
-          "locator": "Executive summary and chapters 1–4; section 2.2.1 on understanding an intervention and developing a theory of change; evaluation types and methods. Target: Monitor and evaluate programmes or public interventions."
+          "locator": "Executive summary and chapters 1–4; section 2.2.1 on understanding an intervention and developing a theory of change; evaluation types and methods. Target: Track programme delivery and examine its results."
         },
         {
           "resource_id": "d078-area-pol-stanford-policy-evaluation-video",
-          "locator": "Module 2 videos on unpacking a public problem, tracing its causes, selecting intervention points and interpreting a randomized evaluation of a health-delivery programme in Bihar, India; the page links the full lecture playlist. Target: Monitor and evaluate programmes or public interventions."
+          "locator": "Module 2 videos on unpacking a public problem, tracing its causes, selecting intervention points and interpreting a randomized evaluation of a health-delivery programme in Bihar, India; the page links the full lecture playlist. Target: Track programme delivery and examine its results."
         },
         {
           "resource_id": "d078-method4-appraisal-nigeria-survey",
-          "locator": "Methodological Annex, Main Survey sample design and weighting procedure; replacement sample notes and coverage limitations. Target: Monitor and evaluate programmes or public interventions."
+          "locator": "Methodological Annex, Main Survey sample design and weighting procedure; replacement sample notes and coverage limitations. Target: Track programme delivery and examine its results."
+        },
+        {
+          "resource_id": "d078-area-pol-unicef-impact-evaluation-basics-video",
+          "locator": "The Building Blocks video introduces key elements and planning stages for evaluating a programme or policy. Pair it with the UNICEF methodological briefs for design choices and limitations; the short video alone does not establish causal impact. Target: Track programme delivery and examine its results."
         }
       ]
     },
     {
       "target_id": "area-task:d078-politics-governance-public-policy-policy-evidence-brief",
-      "target_name": "Turn a governance or public-policy question into a bounded evidence review: identify institutions and affected groups, compare evidence and options, then state a reasoned finding with uncertainty and trade-offs.",
+      "target_name": "Compare information for a public decision",
       "area_id": "D078:politics-governance-public-policy",
       "quality_review_status": "closed",
       "quality_reviewed_on": "2026-12-08",
@@ -293,10 +309,10 @@
     },
     {
       "target_id": "area-task:d078-politics-governance-public-policy-political-survey-opinion",
-      "target_name": "Design or interpret a political-opinion survey by defining the target population, question wording, sampling and mode, and explaining how nonresponse and measurement affect conclusions.",
+      "target_name": "Ask planned questions about public views",
       "area_id": "D078:politics-governance-public-policy",
       "quality_review_status": "closed",
-      "quality_reviewed_on": "2026-12-08",
+      "quality_reviewed_on": "2026-12-29",
       "nigeria_context_required": true,
       "resource_links": [
         {
@@ -318,12 +334,16 @@
         {
           "resource_id": "d078-method4-appraisal-nigeria-survey",
           "locator": "Methodological Annex, Main Survey sample design and weighting procedure; replacement sample notes and coverage limitations. Target: Design or interpret a political-opinion survey by defining the target population, question wording, sampling and mode, and explaining how nonresponse and measurement affect conclusions.."
+        },
+        {
+          "resource_id": "d078-area-pol-lisa-survey-fundamentals-video",
+          "locator": "Section 2 of the LISA Designing Surveys short course. Use it as a foundation before the linked materials on political question wording, sampling, weights and AI-assisted survey work; it is not a complete political-polling manual. Target: Design or interpret a political-opinion survey by defining the target population, question wording, sampling and mode, and explaining how nonresponse and measurement affect conclusions.."
         }
       ]
     },
     {
       "target_id": "area-task:d078-politics-governance-public-policy-regulatory-impact-assessment",
-      "target_name": "Assess proposed or existing regulation against feasible alternatives",
+      "target_name": "Compare the likely effects of proposed or existing rules",
       "area_id": "D078:politics-governance-public-policy",
       "quality_review_status": "closed",
       "quality_reviewed_on": "2026-12-08",
@@ -331,23 +351,23 @@
       "resource_links": [
         {
           "resource_id": "d078-area-pol-oecd-regulatory-impact-assessment",
-          "locator": "Best-practice-principles section: assess problem and objectives, compare feasible alternatives and impacts, consult affected parties, and connect analysis with implementation, monitoring and review. Target: Assess proposed or existing regulation against feasible alternatives."
+          "locator": "Best-practice-principles section: assess problem and objectives, compare feasible alternatives and impacts, consult affected parties, and connect analysis with implementation, monitoring and review. Target: Compare the likely effects of proposed or existing rules."
         },
         {
           "resource_id": "d078-area-pol-nsib-investigation-rulemaking-ria-handbook",
-          "locator": "Chapter 6, printed pp. 51-52 (PDF viewer pp. 52-53): NSIB purpose, RIA scope, comparison with non-regulatory alternatives, anticipated benefits and costs, and RIA form. This describes NSIB's own rulemaking procedure and must not be generalized as a whole-of-government Nigerian RIA standard. Target: Assess proposed or existing regulation against feasible alternatives."
+          "locator": "Chapter 6, printed pp. 51-52 (PDF viewer pp. 52-53): NSIB purpose, RIA scope, comparison with non-regulatory alternatives, anticipated benefits and costs, and RIA form. This describes NSIB's own rulemaking procedure and must not be generalized as a whole-of-government Nigerian RIA standard. Target: Compare the likely effects of proposed or existing rules."
         },
         {
           "resource_id": "d078-area-pol-stanford-solving-public-policy-problems-course",
-          "locator": "Course overview and six modules: problem-solving framework, public-sector cases, policy change and evaluation; module pages provide free mini-lectures and case material for learners in different countries. Target: Assess proposed or existing regulation against feasible alternatives."
+          "locator": "Course overview and six modules: problem-solving framework, public-sector cases, policy change and evaluation; module pages provide free mini-lectures and case material for learners in different countries. Target: Compare the likely effects of proposed or existing rules."
         },
         {
           "resource_id": "d078-area-pol-lse-public-policy-definition-video",
-          "locator": "LSE Public Policy Analysis course video in which course convenor Daniel Berliner introduces core facets of public policy and policy decision-making; source metadata describes the lecture topic. Target: Assess proposed or existing regulation against feasible alternatives."
+          "locator": "LSE Public Policy Analysis course video in which course convenor Daniel Berliner introduces core facets of public policy and policy decision-making; source metadata describes the lecture topic. Target: Compare the likely effects of proposed or existing rules."
         },
         {
           "resource_id": "d078-area-pol-budget-office-faq-budget-monitoring",
-          "locator": "FAQ sections on budget preparation, citizen participation, capital/recurrent spending and monitoring allocations against expenditure and completed projects. Target: Assess proposed or existing regulation against feasible alternatives."
+          "locator": "FAQ sections on budget preparation, citizen participation, capital/recurrent spending and monitoring allocations against expenditure and completed projects. Target: Compare the likely effects of proposed or existing rules."
         }
       ]
     },
@@ -356,7 +376,7 @@
       "target_name": "Use and check AI assistance in political and public-policy surveys",
       "area_id": "D078:politics-governance-public-policy",
       "quality_review_status": "closed",
-      "quality_reviewed_on": "2026-12-08",
+      "quality_reviewed_on": "2026-12-29",
       "nigeria_context_required": true,
       "resource_links": [
         {
@@ -378,12 +398,20 @@
         {
           "resource_id": "d078-method-nbs-time-use-methodology",
           "locator": "Sections on sample design (printed p. 6), selection criteria (p. 7), survey instruments (p. 8) and fieldwork (pp. 9–12). Target: Use and check AI assistance in political and public-policy surveys."
+        },
+        {
+          "resource_id": "d078-area-pol-lisa-survey-fundamentals-video",
+          "locator": "Section 2 of the LISA Designing Surveys short course. Use it as a foundation before the linked materials on political question wording, sampling, weights and AI-assisted survey work; it is not a complete political-polling manual. Target: Use and check AI assistance in political and public-policy surveys."
+        },
+        {
+          "resource_id": "d078-area-pol-aapor-generative-ai-survey-practice",
+          "locator": "Covers AI use across literature review, questionnaire design, interviewing, open-ended coding and writing, with checks for transparency, efficacy, validation and research-participant risk. Apply as methodological guidance, not as Nigerian law or proof that an AI-produced response is valid. Target: Use and check AI assistance in political and public-policy surveys."
         }
       ]
     },
     {
       "target_id": "area-task:d078-politics-governance-public-policy-strategic-foresight-and-policy-scenarios",
-      "target_name": "Explore plausible futures and stress-test policy choices",
+      "target_name": "Consider possible futures and test policy plans against them",
       "area_id": "D078:politics-governance-public-policy",
       "quality_review_status": "closed",
       "quality_reviewed_on": "2026-12-08",
@@ -391,23 +419,23 @@
       "resource_links": [
         {
           "resource_id": "d078-method5-scenario-gov-toolkit",
-          "locator": "The Futures Toolkit HTML, Scenarios section: uses, scenario narratives, stakeholder participation, workshop requirements and cautions. Target: Explore plausible futures and stress-test policy choices."
+          "locator": "The Futures Toolkit HTML, Scenarios section: uses, scenario narratives, stakeholder participation, workshop requirements and cautions. Target: Consider possible futures and test policy plans against them."
         },
         {
           "resource_id": "d078-method5-scenario-tudelft-course",
-          "locator": "Exploring the future module videos: rationale, main steps, worked steps 1-3 and steps 4-7; course page states videos explain the method and its execution. Target: Explore plausible futures and stress-test policy choices."
+          "locator": "Exploring the future module videos: rationale, main steps, worked steps 1-3 and steps 4-7; course page states videos explain the method and its execution. Target: Consider possible futures and test policy plans against them."
         },
         {
           "resource_id": "d078-method5-scenario-finland-video",
-          "locator": "EU Foresight and Futures Research Methods Toolkit 06 video description: participatory scenarios and structured uncertainties. Target: Explore plausible futures and stress-test policy choices."
+          "locator": "EU Foresight and Futures Research Methods Toolkit 06 video description: participatory scenarios and structured uncertainties. Target: Consider possible futures and test policy plans against them."
         },
         {
           "resource_id": "d078-method5-scenario-oecd-toolkit",
-          "locator": "Part 1 methodology and five sequential modules, including scenario construction and policy/strategy stress-testing. Target: Explore plausible futures and stress-test policy choices."
+          "locator": "Part 1 methodology and five sequential modules, including scenario construction and policy/strategy stress-testing. Target: Consider possible futures and test policy plans against them."
         },
         {
           "resource_id": "d078-method5-scenario-nigeria2050",
-          "locator": "Nigeria 2050 Scenarios Building Brief 2026; scenario workshop process, participant perspectives and four plausible future stories. Target: Explore plausible futures and stress-test policy choices."
+          "locator": "Nigeria 2050 Scenarios Building Brief 2026; scenario workshop process, participant perspectives and four plausible future stories. Target: Consider possible futures and test policy plans against them."
         }
       ]
     },
@@ -450,7 +478,7 @@
       "target_name": "Explain an algorithm-assisted public decision and its limits",
       "area_id": "D078:politics-governance-public-policy",
       "quality_review_status": "closed",
-      "quality_reviewed_on": "2026-12-08",
+      "quality_reviewed_on": "2026-12-29",
       "nigeria_context_required": true,
       "resource_links": [
         {
@@ -472,36 +500,44 @@
         {
           "resource_id": "d078-method4-digital-aoir-guidelines",
           "locator": "Internet Research: Ethical Guidelines 3.0, full report; framing of internet research as human interaction, contextual ethical decision-making and research lifecycle considerations. Target: Explain an algorithm-assisted public decision and its limits."
+        },
+        {
+          "resource_id": "d078-area-pol-turing-explain-ai-decisions-video",
+          "locator": "Beginner introduction to why people affected by AI-assisted decisions need to understand how and why the decisions are made. Use it to ground transparency and explanation before the linked public-sector standard and impact-evaluation materials; it is UK guidance, not Nigerian law. Target: Explain an algorithm-assisted public decision and its limits."
         }
       ]
     },
     {
       "target_id": "area_enrichment_item:d078-a03-competency-evaluation-judgement",
-      "target_name": "Context-sensitive evaluation judgement",
+      "target_name": "Interpret programme findings in their real-world setting",
       "area_id": "D078:politics-governance-public-policy",
       "quality_review_status": "closed",
-      "quality_reviewed_on": "2026-12-08",
+      "quality_reviewed_on": "2026-12-29",
       "nigeria_context_required": true,
       "resource_links": [
         {
           "resource_id": "d078-method3-evaluation-magenta-book",
-          "locator": "Executive summary and chapters 1–4; section 2.2.1 on understanding an intervention and developing a theory of change; evaluation types and methods. Target: Context-sensitive evaluation judgement."
+          "locator": "Executive summary and chapters 1–4; section 2.2.1 on understanding an intervention and developing a theory of change; evaluation types and methods. Target: Interpret programme findings in their real-world setting."
         },
         {
           "resource_id": "d078-method3-causal-unicef-videos",
-          "locator": "Course overview, learning objectives and four video topics: building blocks, causal attribution, RCTs, and data collection and analysis. Target: Context-sensitive evaluation judgement."
+          "locator": "Course overview, learning objectives and four video topics: building blocks, causal attribution, RCTs, and data collection and analysis. Target: Interpret programme findings in their real-world setting."
         },
         {
           "resource_id": "d078-method3-causal-worldbank-handbook",
-          "locator": "Publication overview and handbook chapters on impact-evaluation design, randomization, matching, difference-in-differences, regression discontinuity and implementation. Target: Context-sensitive evaluation judgement."
+          "locator": "Publication overview and handbook chapters on impact-evaluation design, randomization, matching, difference-in-differences, regression discontinuity and implementation. Target: Interpret programme findings in their real-world setting."
         },
         {
           "resource_id": "d078-method4-appraisal-nigeria-survey",
-          "locator": "Methodological Annex, Main Survey sample design and weighting procedure; replacement sample notes and coverage limitations. Target: Context-sensitive evaluation judgement."
+          "locator": "Methodological Annex, Main Survey sample design and weighting procedure; replacement sample notes and coverage limitations. Target: Interpret programme findings in their real-world setting."
         },
         {
           "resource_id": "d078-method-nbs-time-use-methodology",
-          "locator": "Sections on sample design (printed p. 6), selection criteria (p. 7), survey instruments (p. 8) and fieldwork (pp. 9–12). Target: Context-sensitive evaluation judgement."
+          "locator": "Sections on sample design (printed p. 6), selection criteria (p. 7), survey instruments (p. 8) and fieldwork (pp. 9–12). Target: Interpret programme findings in their real-world setting."
+        },
+        {
+          "resource_id": "d078-area-pol-ies-evaluation-results-interpretation-video",
+          "locator": "Beginner video using a framework to interpret analysis results, generate implications and make recommendations. Apply it alongside the linked Nigeria-specific survey and programme sources; its toolkit examples are US education-focused and are not Nigerian findings. Target: Interpret programme findings in their real-world setting."
         }
       ]
     },
@@ -510,7 +546,7 @@
       "target_name": "Verify and document AI-assisted review decisions",
       "area_id": "D078:politics-governance-public-policy",
       "quality_review_status": "closed",
-      "quality_reviewed_on": "2026-12-08",
+      "quality_reviewed_on": "2026-12-29",
       "nigeria_context_required": true,
       "resource_links": [
         {
@@ -532,40 +568,48 @@
         {
           "resource_id": "d078-b26-naijasenti-data",
           "locator": "Repository README links manually annotated sentiment data, sentiment/emotion lexicons, unlabeled corpora and stop-word lists for Hausa, Igbo, Nigerian-Pidgin and Yorùbá; paper reports collection and annotation procedures. Target: Verify and document AI-assisted review decisions."
+        },
+        {
+          "resource_id": "d078-area-pol-ai-audits-intro-webinar",
+          "locator": "Introductory public-sector audit walkthrough: why AI audits matter, a public-sector case, selecting a system, stakeholder mapping and developing recommendations. Use as a first audit process overview, then apply the linked Nigerian AI strategy and documentation/evidence resources; the case is not Nigerian. Target: Verify and document AI-assisted review decisions."
         }
       ]
     },
     {
       "target_id": "area_enrichment_item:d078-a03-knowledge-institutions-policy",
-      "target_name": "Political institutions, public authority and policy process",
+      "target_name": "Map who makes, carries out and is affected by public decisions",
       "area_id": "D078:politics-governance-public-policy",
       "quality_review_status": "closed",
-      "quality_reviewed_on": "2026-12-08",
+      "quality_reviewed_on": "2026-12-29",
       "nigeria_context_required": true,
       "resource_links": [
         {
           "resource_id": "d078-area-pol-noun-pol111-elements-political-science",
-          "locator": "Course guide and Module 1, including the course aims, political-science concepts and subfields; the contents also lead to public policy, political methodology, political institutions and Nigeria-relevant applications. Target: Political institutions, public authority and policy process."
+          "locator": "Course guide and Module 1, including the course aims, political-science concepts and subfields; the contents also lead to public policy, political methodology, political institutions and Nigeria-relevant applications. Target: Map who makes, carries out and is affected by public decisions."
         },
         {
           "resource_id": "d078-area-pol-openstax-political-science-textbook",
-          "locator": "Section 1.3, Political Science: The Systematic Study of Politics; follow the free book contents for institutions, political behaviour, policy and international relations. Target: Political institutions, public authority and policy process."
+          "locator": "Section 1.3, Political Science: The Systematic Study of Politics; follow the free book contents for institutions, political behaviour, policy and international relations. Target: Map who makes, carries out and is affected by public decisions."
         },
         {
           "resource_id": "d078-area-pol-comparative-government-oer-textbook",
-          "locator": "Book preface and contents: thematic chapters pair comparative-government concepts with country case studies; use the chapter contents for institutions, political systems and comparative method. Target: Political institutions, public authority and policy process."
+          "locator": "Book preface and contents: thematic chapters pair comparative-government concepts with country case studies; use the chapter contents for institutions, political systems and comparative method. Target: Map who makes, carries out and is affected by public decisions."
         },
         {
           "resource_id": "d078-area-pol-stanford-solving-public-policy-problems-course",
-          "locator": "Course overview and six modules: problem-solving framework, public-sector cases, policy change and evaluation; module pages provide free mini-lectures and case material for learners in different countries. Target: Political institutions, public authority and policy process."
+          "locator": "Course overview and six modules: problem-solving framework, public-sector cases, policy change and evaluation; module pages provide free mini-lectures and case material for learners in different countries. Target: Map who makes, carries out and is affected by public decisions."
         },
         {
           "resource_id": "d078-area-pol-lse-public-policy-definition-video",
-          "locator": "LSE Public Policy Analysis course video in which course convenor Daniel Berliner introduces core facets of public policy and policy decision-making; source metadata describes the lecture topic. Target: Political institutions, public authority and policy process."
+          "locator": "LSE Public Policy Analysis course video in which course convenor Daniel Berliner introduces core facets of public policy and policy decision-making; source metadata describes the lecture topic. Target: Map who makes, carries out and is affected by public decisions."
         },
         {
           "resource_id": "d078-area-pol-budget-office-faq-budget-monitoring",
-          "locator": "FAQ sections on budget preparation, citizen participation, capital/recurrent spending and monitoring allocations against expenditure and completed projects. Target: Political institutions, public authority and policy process."
+          "locator": "FAQ sections on budget preparation, citizen participation, capital/recurrent spending and monitoring allocations against expenditure and completed projects. Target: Map who makes, carries out and is affected by public decisions."
+        },
+        {
+          "resource_id": "d078-area-pol-noun-pad710-public-policy-analysis",
+          "locator": "Use the study-unit list and units on policy nature/scope, policy-making and decision-making, bureaucracy, policy actors and the policy environment. This higher-level courseware gives a Nigeria-oriented institutional and policy-process treatment; it is a learning source, not a current statement of Nigerian law. Target: Map who makes, carries out and is affected by public decisions."
         }
       ]
     },
@@ -604,7 +648,7 @@
       "target_name": "Impact evaluation of AI-enabled public interventions",
       "area_id": "D078:politics-governance-public-policy",
       "quality_review_status": "closed",
-      "quality_reviewed_on": "2026-12-08",
+      "quality_reviewed_on": "2026-12-29",
       "nigeria_context_required": true,
       "resource_links": [
         {
@@ -626,12 +670,20 @@
         {
           "resource_id": "d078-method2-nbs-ghs-panel",
           "locator": "Study identification and Data Access sections; Wave 5 panel description, topics and data-use agreement requirements. Target: Impact evaluation of AI-enabled public interventions."
+        },
+        {
+          "resource_id": "d078-area-pol-ies-logic-model-intro-video",
+          "locator": "Beginner video on logic-model components and how they support evaluation planning. Use as a first step in an intervention evaluation, then connect the model's activities and outcomes to the AI-specific Magenta and OGP materials already linked here. The examples are US education-focused, not Nigerian evidence. Target: Impact evaluation of AI-enabled public interventions."
+        },
+        {
+          "resource_id": "d078-area-pol-unicef-impact-evaluation-basics-video",
+          "locator": "The Building Blocks video introduces key elements and planning stages for evaluating a programme or policy. Pair it with the UNICEF methodological briefs for design choices and limitations; the short video alone does not establish causal impact. Target: Impact evaluation of AI-enabled public interventions."
         }
       ]
     },
     {
       "target_id": "area_enrichment_item:d078-a03-method-policy-evidence-review",
-      "target_name": "Policy evidence review and options appraisal",
+      "target_name": "Compare possible public actions using relevant information",
       "area_id": "D078:politics-governance-public-policy",
       "quality_review_status": "closed",
       "quality_reviewed_on": "2026-12-08",
@@ -639,27 +691,27 @@
       "resource_links": [
         {
           "resource_id": "d078-method4-appraisal-campbell-course",
-          "locator": "OLI course page, modules 1–40: problem formulation, searching, screening, coding and critical appraisal, synthesis, meta-analysis, and reporting. Target: Policy evidence review and options appraisal."
+          "locator": "OLI course page, modules 1–40: problem formulation, searching, screening, coding and critical appraisal, synthesis, meta-analysis, and reporting. Target: Compare possible public actions using relevant information."
         },
         {
           "resource_id": "d078-method4-appraisal-campbell-video",
-          "locator": "Full 39:29 recording, ‘Searching and reporting in Campbell Collaboration systematic reviews’, Webinar 10 (2023 series). Target: Policy evidence review and options appraisal."
+          "locator": "Full 39:29 recording, ‘Searching and reporting in Campbell Collaboration systematic reviews’, Webinar 10 (2023 series). Target: Compare possible public actions using relevant information."
         },
         {
           "resource_id": "d078-method4-communication-reading-guide",
-          "locator": "Guide sections on key messages, audience, policy context, evidence, implications and communication choices. Target: Policy evidence review and options appraisal."
+          "locator": "Guide sections on key messages, audience, policy context, evidence, implications and communication choices. Target: Compare possible public actions using relevant information."
         },
         {
           "resource_id": "d078-method4-communication-toolkit",
-          "locator": "Direct PDF, contents pages 4–21; section 6 ‘How to write a brief’ and Appendix 1 policy-brief template. Target: Policy evidence review and options appraisal."
+          "locator": "Direct PDF, contents pages 4–21; section 6 ‘How to write a brief’ and Appendix 1 policy-brief template. Target: Compare possible public actions using relevant information."
         },
         {
           "resource_id": "d078-area-pol-stanford-solving-public-policy-problems-course",
-          "locator": "Course overview and six modules: problem-solving framework, public-sector cases, policy change and evaluation; module pages provide free mini-lectures and case material for learners in different countries. Target: Policy evidence review and options appraisal."
+          "locator": "Course overview and six modules: problem-solving framework, public-sector cases, policy change and evaluation; module pages provide free mini-lectures and case material for learners in different countries. Target: Compare possible public actions using relevant information."
         },
         {
           "resource_id": "d078-method4-appraisal-nigeria-survey",
-          "locator": "Methodological Annex, Main Survey sample design and weighting procedure; replacement sample notes and coverage limitations. Target: Policy evidence review and options appraisal."
+          "locator": "Methodological Annex, Main Survey sample design and weighting procedure; replacement sample notes and coverage limitations. Target: Compare possible public actions using relevant information."
         }
       ]
     },
@@ -725,67 +777,79 @@
     },
     {
       "target_id": "area_enrichment_item:d078-a03-method-programme-evaluation",
-      "target_name": "Programme evaluation and theory of change",
+      "target_name": "Assess a programme and map how it is expected to create change",
       "area_id": "D078:politics-governance-public-policy",
       "quality_review_status": "closed",
-      "quality_reviewed_on": "2026-12-08",
+      "quality_reviewed_on": "2026-12-29",
       "nigeria_context_required": true,
       "resource_links": [
         {
           "resource_id": "d078-method3-evaluation-magenta-book",
-          "locator": "Executive summary and chapters 1–4; section 2.2.1 on understanding an intervention and developing a theory of change; evaluation types and methods. Target: Programme evaluation and theory of change."
+          "locator": "Executive summary and chapters 1–4; section 2.2.1 on understanding an intervention and developing a theory of change; evaluation types and methods. Target: Assess a programme and map how it is expected to create change."
         },
         {
           "resource_id": "d078-method3-causal-unicef-videos",
-          "locator": "Course overview, learning objectives and four video topics: building blocks, causal attribution, RCTs, and data collection and analysis. Target: Programme evaluation and theory of change."
+          "locator": "Course overview, learning objectives and four video topics: building blocks, causal attribution, RCTs, and data collection and analysis. Target: Assess a programme and map how it is expected to create change."
         },
         {
           "resource_id": "d078-method3-causal-worldbank-handbook",
-          "locator": "Publication overview and handbook chapters on impact-evaluation design, randomization, matching, difference-in-differences, regression discontinuity and implementation. Target: Programme evaluation and theory of change."
+          "locator": "Publication overview and handbook chapters on impact-evaluation design, randomization, matching, difference-in-differences, regression discontinuity and implementation. Target: Assess a programme and map how it is expected to create change."
         },
         {
           "resource_id": "d078-area-pol-stanford-policy-evaluation-video",
-          "locator": "Module 2 videos on unpacking a public problem, tracing its causes, selecting intervention points and interpreting a randomized evaluation of a health-delivery programme in Bihar, India; the page links the full lecture playlist. Target: Programme evaluation and theory of change."
+          "locator": "Module 2 videos on unpacking a public problem, tracing its causes, selecting intervention points and interpreting a randomized evaluation of a health-delivery programme in Bihar, India; the page links the full lecture playlist. Target: Assess a programme and map how it is expected to create change."
         },
         {
           "resource_id": "d078-method4-appraisal-nigeria-survey",
-          "locator": "Methodological Annex, Main Survey sample design and weighting procedure; replacement sample notes and coverage limitations. Target: Programme evaluation and theory of change."
+          "locator": "Methodological Annex, Main Survey sample design and weighting procedure; replacement sample notes and coverage limitations. Target: Assess a programme and map how it is expected to create change."
+        },
+        {
+          "resource_id": "d078-area-pol-ies-logic-model-intro-video",
+          "locator": "Beginner video on logic-model components and how they support evaluation planning. Use as a first step in an intervention evaluation, then connect the model's activities and outcomes to the AI-specific Magenta and OGP materials already linked here. The examples are US education-focused, not Nigerian evidence. Target: Assess a programme and map how it is expected to create change."
+        },
+        {
+          "resource_id": "d078-area-pol-unicef-impact-evaluation-basics-video",
+          "locator": "The Building Blocks video introduces key elements and planning stages for evaluating a programme or policy. Pair it with the UNICEF methodological briefs for design choices and limitations; the short video alone does not establish causal impact. Target: Assess a programme and map how it is expected to create change."
         }
       ]
     },
     {
       "target_id": "area_enrichment_item:d078-a03-method-survey-sampling",
-      "target_name": "Survey design, sampling and measurement",
+      "target_name": "Design a survey with clear questions and a sound coverage plan",
       "area_id": "D078:politics-governance-public-policy",
       "quality_review_status": "closed",
-      "quality_reviewed_on": "2026-12-08",
+      "quality_reviewed_on": "2026-12-29",
       "nigeria_context_required": true,
       "resource_links": [
         {
           "resource_id": "d078-method-pew-question-guide",
-          "locator": "Headings: Question development, Question wording, Pretesting and Questionnaire design. Target: Survey design, sampling and measurement."
+          "locator": "Headings: Question development, Question wording, Pretesting and Questionnaire design. Target: Design a survey with clear questions and a sound coverage plan."
         },
         {
           "resource_id": "d078-method-ukds-survey-data",
-          "locator": "Module: Introduction to survey data; linked from Survey data learning hub under survey weights and complex samples. Target: Survey design, sampling and measurement."
+          "locator": "Module: Introduction to survey data; linked from Survey data learning hub under survey weights and complex samples. Target: Design a survey with clear questions and a sound coverage plan."
         },
         {
           "resource_id": "d078-method-ukds-weights-video",
-          "locator": "Survey data learning hub, section Survey weights and complex samples; linked video 'Weights in social surveys'. Target: Survey design, sampling and measurement."
+          "locator": "Survey data learning hub, section Survey weights and complex samples; linked video 'Weights in social surveys'. Target: Design a survey with clear questions and a sound coverage plan."
         },
         {
           "resource_id": "d078-method-nbs-time-use-methodology",
-          "locator": "Sections on sample design (printed p. 6), selection criteria (p. 7), survey instruments (p. 8) and fieldwork (pp. 9–12). Target: Survey design, sampling and measurement."
+          "locator": "Sections on sample design (printed p. 6), selection criteria (p. 7), survey instruments (p. 8) and fieldwork (pp. 9–12). Target: Design a survey with clear questions and a sound coverage plan."
         },
         {
           "resource_id": "d078-method-nbs-time-use-catalog",
-          "locator": "NGA-NBS-NTUS-2024-v1.0 study record; associated methodology, study documentation, report and variables list. Target: Survey design, sampling and measurement."
+          "locator": "NGA-NBS-NTUS-2024-v1.0 study record; associated methodology, study documentation, report and variables list. Target: Design a survey with clear questions and a sound coverage plan."
+        },
+        {
+          "resource_id": "d078-area-pol-ies-introduction-to-sampling-video",
+          "locator": "Beginner video introducing sampling and how it can support evaluation questions. Continue with the linked survey-weighting and Nigerian NBS methods resources for sampling frames, representativeness and country-specific practice; this US education example is not Nigerian evidence. Target: Design a survey with clear questions and a sound coverage plan."
         }
       ]
     },
     {
       "target_id": "area_enrichment_item:d078-a03-skill-policy-brief-writing",
-      "target_name": "Policy brief and evidence communication",
+      "target_name": "Write a short decision note about a public issue",
       "area_id": "D078:politics-governance-public-policy",
       "quality_review_status": "closed",
       "quality_reviewed_on": "2026-12-08",
@@ -793,29 +857,29 @@
       "resource_links": [
         {
           "resource_id": "d078-method4-communication-reading-guide",
-          "locator": "Guide sections on key messages, audience, policy context, evidence, implications and communication choices. Target: Policy brief and evidence communication."
+          "locator": "Guide sections on key messages, audience, policy context, evidence, implications and communication choices. Target: Write a short decision note about a public issue."
         },
         {
           "resource_id": "d078-method4-communication-video",
-          "locator": "Video description on audience, structure and writing an effective policy brief for decision-makers and think tanks. Target: Policy brief and evidence communication."
+          "locator": "Video description on audience, structure and writing an effective policy brief for decision-makers and think tanks. Target: Write a short decision note about a public issue."
         },
         {
           "resource_id": "d078-method4-communication-toolkit",
-          "locator": "Direct PDF, contents pages 4–21; section 6 ‘How to write a brief’ and Appendix 1 policy-brief template. Target: Policy brief and evidence communication."
+          "locator": "Direct PDF, contents pages 4–21; section 6 ‘How to write a brief’ and Appendix 1 policy-brief template. Target: Write a short decision note about a public issue."
         },
         {
           "resource_id": "d078-method4-communication-policy-brief-guide",
-          "locator": "Writing a Policy Brief page; purpose, brief structure and accessible template download. Target: Policy brief and evidence communication."
+          "locator": "Writing a Policy Brief page; purpose, brief structure and accessible template download. Target: Write a short decision note about a public issue."
         },
         {
           "resource_id": "d078-area-pol-nilds-legislative-oversight-manual",
-          "locator": "Printed pp. 50-57 (PDF viewer approximately pp. 58-65), section 5.12: community scorecard rationale, features, six stages, participation, input-tracking matrix, community scoring and interface meeting; also see the manual contents for other oversight approaches. Target: Policy brief and evidence communication."
+          "locator": "Printed pp. 50-57 (PDF viewer approximately pp. 58-65), section 5.12: community scorecard rationale, features, six stages, participation, input-tracking matrix, community scoring and interface meeting; also see the manual contents for other oversight approaches. Target: Write a short decision note about a public issue."
         }
       ]
     },
     {
       "target_id": "area_enrichment_item:d078-a03-skill-stakeholder-mapping",
-      "target_name": "Stakeholder and affected-group mapping",
+      "target_name": "Map who decides, implements or is affected by a policy",
       "area_id": "D078:politics-governance-public-policy",
       "quality_review_status": "closed",
       "quality_reviewed_on": "2026-12-08",
@@ -823,23 +887,23 @@
       "resource_links": [
         {
           "resource_id": "d078-area-pol-oecd-citizen-participation-guidelines",
-          "locator": "Full report: principles and step-by-step participation-process design, including when to use different participation methods, inclusion, integrity, evaluation and feedback to participants. Target: Stakeholder and affected-group mapping."
+          "locator": "Full report: principles and step-by-step participation-process design, including when to use different participation methods, inclusion, integrity, evaluation and feedback to participants. Target: Map who decides, implements or is affected by a policy."
         },
         {
           "resource_id": "d078-method2-openlearn-participation",
-          "locator": "Content section 3, social scientists entering everyday settings and participant observation; includes examples and explanatory material. Target: Stakeholder and affected-group mapping."
+          "locator": "Content section 3, social scientists entering everyday settings and participant observation; includes examples and explanatory material. Target: Map who decides, implements or is affected by a policy."
         },
         {
           "resource_id": "d078-area-pol-nilds-legislative-oversight-manual",
-          "locator": "Printed pp. 50-57 (PDF viewer approximately pp. 58-65), section 5.12: community scorecard rationale, features, six stages, participation, input-tracking matrix, community scoring and interface meeting; also see the manual contents for other oversight approaches. Target: Stakeholder and affected-group mapping."
+          "locator": "Printed pp. 50-57 (PDF viewer approximately pp. 58-65), section 5.12: community scorecard rationale, features, six stages, participation, input-tracking matrix, community scoring and interface meeting; also see the manual contents for other oversight approaches. Target: Map who decides, implements or is affected by a policy."
         },
         {
           "resource_id": "d078-area-pol-ogp-ai-public-sector-impact-webinar",
-          "locator": "Webinar dated 5 February 2026, section Assessing the Impact of AI in the Public Sector: recording link and key takeaways on human-rights-based impact assessment, lifecycle review and accountability. The page also documents Nigeria's NITDA/civil-society digital-governance collaboration. Target: Stakeholder and affected-group mapping."
+          "locator": "Webinar dated 5 February 2026, section Assessing the Impact of AI in the Public Sector: recording link and key takeaways on human-rights-based impact assessment, lifecycle review and accountability. The page also documents Nigeria's NITDA/civil-society digital-governance collaboration. Target: Map who decides, implements or is affected by a policy."
         },
         {
           "resource_id": "d078-area-pol-budget-office-imonitor-portal",
-          "locator": "I-Monitor Portal landing page and links to share/view project stories; the page states that learners can track project implementation and report discrepancies. Target: Stakeholder and affected-group mapping."
+          "locator": "I-Monitor landing page, View Shared Stories and Share Your Story: public project-monitoring stories and a report form. The visible archive shows 2018 submissions; use it as a historical citizen-monitoring example, not a current project-status API. Target: Map who decides, implements or is affected by a policy."
         }
       ]
     },
@@ -878,7 +942,7 @@
       "target_name": "KoboToolbox for field survey collection",
       "area_id": "D078:politics-governance-public-policy",
       "quality_review_status": "closed",
-      "quality_reviewed_on": "2026-12-08",
+      "quality_reviewed_on": "2026-12-23",
       "nigeria_context_required": true,
       "resource_links": [
         {
@@ -904,6 +968,10 @@
         {
           "resource_id": "d078-method-nbs-time-use-household-questionnaire",
           "locator": "Household Questionnaire sections: household members and care, household characteristics, agricultural household, and household earnings. Target: KoboToolbox for field survey collection."
+        },
+        {
+          "resource_id": "d078-area-pol-kobo-deployment-guide",
+          "locator": "Deploy/redeploy workflow and pre-launch checklist: preview the form, submit test data, test the actual browser/KoboCollect collection mode, and avoid unsafe structural changes once collection begins. Target: KoboToolbox for field survey collection."
         }
       ]
     },
@@ -963,7 +1031,7 @@
         },
         {
           "resource_id": "d078-area-pol-budget-office-imonitor-portal",
-          "locator": "I-Monitor Portal landing page and links to share/view project stories; the page states that learners can track project implementation and report discrepancies. Target: Plan inclusive participation and close the feedback loop."
+          "locator": "I-Monitor landing page, View Shared Stories and Share Your Story: public project-monitoring stories and a report form. The visible archive shows 2018 submissions; use it as a historical citizen-monitoring example, not a current project-status API. Target: Plan inclusive participation and close the feedback loop."
         }
       ]
     },
@@ -1045,7 +1113,7 @@
         },
         {
           "resource_id": "d078-area-pol-budget-office-imonitor-portal",
-          "locator": "I-Monitor Portal landing page and links to share/view project stories; the page states that learners can track project implementation and report discrepancies. Target: Community scorecard and social-accountability monitoring."
+          "locator": "I-Monitor landing page, View Shared Stories and Share Your Story: public project-monitoring stories and a report form. The visible archive shows 2018 submissions; use it as a historical citizen-monitoring example, not a current project-status API. Target: Community scorecard and social-accountability monitoring."
         },
         {
           "resource_id": "d078-area-pol-budget-office-faq-budget-monitoring",
@@ -1127,7 +1195,7 @@
       "resource_links": [
         {
           "resource_id": "d078-area-pol-budget-office-imonitor-portal",
-          "locator": "I-Monitor Portal landing page and links to share/view project stories; the page states that learners can track project implementation and report discrepancies. Target: Track public-service commitments against documentary and community evidence."
+          "locator": "I-Monitor landing page, View Shared Stories and Share Your Story: public project-monitoring stories and a report form. The visible archive shows 2018 submissions; use it as a historical citizen-monitoring example, not a current project-status API. Target: Track public-service commitments against documentary and community evidence."
         },
         {
           "resource_id": "d078-area-pol-budget-office-faq-budget-monitoring",
@@ -1157,7 +1225,7 @@
       "resource_links": [
         {
           "resource_id": "d078-area-pol-budget-office-imonitor-portal",
-          "locator": "I-Monitor Portal landing page and links to share/view project stories; the page states that learners can track project implementation and report discrepancies. Target: Nigeria Budget Office I-Monitor project-feedback portal."
+          "locator": "I-Monitor landing page, View Shared Stories and Share Your Story: public project-monitoring stories and a report form. The visible archive shows 2018 submissions; use it as a historical citizen-monitoring example, not a current project-status API. Target: Nigeria Budget Office I-Monitor project-feedback portal."
         },
         {
           "resource_id": "d078-area-pol-budget-office-faq-budget-monitoring",
@@ -1292,7 +1360,7 @@
       "targetName": "Nigeria Budget Office I-Monitor Portal",
       "provider": "Budget Office of the Federation, Federal Republic of Nigeria",
       "region": "nigeria",
-      "accessType": "dynamic",
+      "accessType": "free",
       "mediaType": "webpage",
       "learningLevel": "intermediate",
       "sequenceOrder": 305,
@@ -1303,10 +1371,10 @@
       "sourceProvenance": {
         "source_id": "nigeria-budget-office-imonitor-portal",
         "source_type": "official public budget-monitoring portal",
-        "locator": "I-Monitor Portal landing page and links to share/view project stories; the page states that learners can track project implementation and report discrepancies.",
-        "access_terms": "The portal landing page is publicly accessible. Posting, account and current service availability may depend on the live portal; it is a practice interface, not a substitute for verifying project evidence.",
-        "accessed_on": "2026-12-08",
-        "verification_status": "official_Budget_Office_portal_opened_and_current_portal_functions_checked"
+        "locator": "I-Monitor landing page, View Shared Stories and Share Your Story: public project-monitoring stories and a report form. The visible archive shows 2018 submissions; use it as a historical citizen-monitoring example, not a current project-status API.",
+        "access_terms": "Public landing, archive and report-form pages are free to view. The form asks for name, email, location and project details; no subscription or login was shown. Check current privacy terms and service availability before submitting personal information.",
+        "accessed_on": "2026-12-29",
+        "verification_status": "official_Budget_Office_landing_view_stories_and_public_report_form_opened_and_dated_archive_checked_2026-12-29"
       }
     },
     {
@@ -1697,6 +1765,292 @@
         "access_terms": "Public YouTube listing; playback, runtime and captions were not independently verified. Content concerns the 2026 appropriation cycle and can become outdated.",
         "accessed_on": "2026-12-08",
         "verification_status": "YouTube_title_description_speaker_affiliation_and_2026_budget_scope_checked_player_not_independently_verified"
+      }
+    },
+    {
+      "id": "d078-area-pol-kobo-deployment-guide",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "KoboToolbox: deploying and testing forms for data collection",
+      "provider": "KoboToolbox Help Center",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "advanced",
+      "sequenceOrder": 321,
+      "url": "https://support.kobotoolbox.org/deploy_form_new_project.html",
+      "sourceUrl": "https://support.kobotoolbox.org/deploy_form_new_project.html",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "kobotoolbox-deploy-form-testing-guide-2026-12",
+        "source_type": "official KoboToolbox help-center guide",
+        "locator": "Deploy/redeploy workflow and pre-launch checklist: preview the form, submit test data, test the actual browser/KoboCollect collection mode, and avoid unsafe structural changes once collection begins.",
+        "access_terms": "Free public documentation; the KoboToolbox Help Center page is licensed CC BY-NC 4.0. Link to the original documentation rather than rehosting it.",
+        "accessed_on": "2026-12-23",
+        "verification_status": "official_help_center_page_opened_deployment_testing_redeployment_and_data_structure_cautions_checked"
+      }
+    },
+    {
+      "id": "d078-area-pol-unicef-impact-evaluation-basics-video",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Building Blocks of Impact Evaluation (UNICEF Innocenti video)",
+      "provider": "UNICEF Office of Research – Innocenti",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "video",
+      "learningLevel": "beginner",
+      "sequenceOrder": 2,
+      "url": "https://www.youtube.com/watch?v=hAvvCOrfgBI",
+      "sourceUrl": "https://www.youtube.com/watch?v=hAvvCOrfgBI",
+      "sourceConfidence": "medium",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "unicef-innocenti-building-blocks-impact-evaluation-video",
+        "source_type": "official UNICEF impact-evaluation lesson video",
+        "locator": "The Building Blocks video introduces key elements and planning stages for evaluating a programme or policy. Pair it with the UNICEF methodological briefs for design choices and limitations; the short video alone does not establish causal impact.",
+        "access_terms": "Free public YouTube listing. Playback, captions and runtime were not independently verified; the UNICEF Agora course page identifies this as one of four beginner-oriented impact-evaluation lessons.",
+        "accessed_on": "2026-12-29",
+        "verification_status": "UNICEF_Agora_course_scope_and_learning_objectives_checked_and_official_Innocenti_video_metadata_reviewed_player_not_independently_verified"
+      }
+    },
+    {
+      "id": "d078-area-pol-lisa-survey-fundamentals-video",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Survey Fundamentals (University of Colorado Boulder LISA video)",
+      "provider": "University of Colorado Boulder, Laboratory for Interdisciplinary Statistical Analysis",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "video",
+      "learningLevel": "beginner",
+      "sequenceOrder": 323,
+      "url": "https://vimeo.com/50324436",
+      "sourceUrl": "https://vimeo.com/50324436",
+      "sourceConfidence": "medium",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "colorado-lisa-designing-surveys-section-2",
+        "source_type": "university short-course video on survey fundamentals",
+        "locator": "Section 2 of the LISA Designing Surveys short course. Use it as a foundation before the linked materials on political question wording, sampling, weights and AI-assisted survey work; it is not a complete political-polling manual.",
+        "access_terms": "Free public Vimeo video linked from the University of Colorado Boulder course page. Player playback, captions and runtime were not independently verified.",
+        "accessed_on": "2026-12-29",
+        "verification_status": "official_Colorado_Boulder_course_page_and_section_2_title_and_course_scope_checked_direct_player_not_independently_verified"
+      }
+    },
+    {
+      "id": "d078-area-pol-aapor-generative-ai-survey-practice",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Best Practices for Using Generative AI for Survey Research",
+      "provider": "American Association for Public Opinion Research / Child Trends",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "webpage",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 324,
+      "url": "https://aapor.org/newsletters/best-practices-for-using-generative-ai-for-survey-research/",
+      "sourceUrl": "https://aapor.org/newsletters/best-practices-for-using-generative-ai-for-survey-research/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "aapor-generative-ai-survey-research-best-practices-2024",
+        "source_type": "professional association guidance for AI-assisted survey research",
+        "locator": "Covers AI use across literature review, questionnaire design, interviewing, open-ended coding and writing, with checks for transparency, efficacy, validation and research-participant risk. Apply as methodological guidance, not as Nigerian law or proof that an AI-produced response is valid.",
+        "access_terms": "Free public webpage. AAPOR guidance is US professional-association material and does not replace Nigerian data-protection, ethics-review or polling requirements.",
+        "accessed_on": "2026-12-29",
+        "verification_status": "official_AAPOR_page_opened_and_survey_pipeline_transparency_validation_and_ethics_sections_checked"
+      }
+    },
+    {
+      "id": "d078-area-pol-noun-pad710-public-policy-analysis",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "PAD 710: Public Policy Analysis (NOUN courseware)",
+      "provider": "National Open University of Nigeria",
+      "region": "nigeria",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "advanced",
+      "sequenceOrder": 325,
+      "url": "https://nou.edu.ng/coursewarecontent/PAD%20710%20_docx.pdf#page=34",
+      "sourceUrl": "https://nou.edu.ng/coursewarecontent/PAD%20710%20_docx.pdf#page=34",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "noun-pad710-public-policy-analysis-courseware",
+        "source_type": "official Nigerian university public-policy courseware PDF",
+        "locator": "Use the study-unit list and units on policy nature/scope, policy-making and decision-making, bureaucracy, policy actors and the policy environment. This higher-level courseware gives a Nigeria-oriented institutional and policy-process treatment; it is a learning source, not a current statement of Nigerian law.",
+        "access_terms": "Free public PDF hosted by NOUN. Link to the original courseware; no reuse licence is asserted.",
+        "accessed_on": "2026-12-29",
+        "verification_status": "official_NOUN_PDF_opened_and_study_units_policy_actors_bureaucracy_and_policy_process_sections_checked"
+      }
+    },
+    {
+      "id": "d078-area-pol-systematic-mapping-methods-course",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Systematic Mapping Methods Course (#ESTraining)",
+      "provider": "Evidence Synthesis Training / Neal Haddaway",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "course",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 326,
+      "url": "https://systematicmappingmethods.github.io/",
+      "sourceUrl": "https://systematicmappingmethods.github.io/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "free-open-systematic-mapping-methods-course",
+        "source_type": "open educational evidence-synthesis methods course",
+        "locator": "Modules cover mapping questions, study metadata and coding, synthesis, reporting and stakeholder engagement. The course states that learners should already have a basic understanding of evidence synthesis; use it to move from introductory review concepts toward a structured policy-evidence map.",
+        "access_terms": "Course materials are free to access. The site states a CC BY-NC-ND 4.0 licence; link to the original and do not rehost or adapt the course materials.",
+        "accessed_on": "2026-12-29",
+        "verification_status": "course_modules_prerequisite_free_access_and_license_statement_opened_and_checked"
+      }
+    },
+    {
+      "id": "d078-area-pol-turing-explain-ai-decisions-video",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Explaining decisions made with AI (The Alan Turing Institute and ICO video)",
+      "provider": "The Alan Turing Institute / Information Commissioner's Office",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "video",
+      "learningLevel": "beginner",
+      "sequenceOrder": 1,
+      "url": "https://www.youtube.com/watch?v=uHhU9c2P_8w",
+      "sourceUrl": "https://www.turing.ac.uk/news/project-explain",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "turing-ico-explaining-decisions-made-with-ai-video",
+        "source_type": "official introductory explainable-AI video",
+        "locator": "Beginner introduction to why people affected by AI-assisted decisions need to understand how and why the decisions are made. Use it to ground transparency and explanation before the linked public-sector standard and impact-evaluation materials; it is UK guidance, not Nigerian law.",
+        "access_terms": "Free to watch on YouTube. No reuse licence is stated for the video; link to the original. The accompanying Turing/ICO guidance is UK-specific and should not be represented as Nigerian law.",
+        "accessed_on": "2026-12-29",
+        "verification_status": "official_Turing_project_page_and_direct_video_listing_checked_for_introductory_explainability_scope"
+      }
+    },
+    {
+      "id": "d078-area-pol-ai-audits-intro-webinar",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Trust But Verify: Using AI Audits to Guide Responsible Government Tech",
+      "provider": "National Civic League / Civic Tech Field Guide",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "video",
+      "learningLevel": "beginner",
+      "sequenceOrder": 1,
+      "url": "https://www.youtube.com/watch?v=GK6kJ418oqY",
+      "sourceUrl": "https://www.nationalcivicleague.org/videos/trust-but-verify-using-ai-audits-to-guide-responsible-government-tech/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "national-civic-league-intro-ai-audits-webinar",
+        "source_type": "introductory public-sector AI audit webinar",
+        "locator": "Introductory public-sector audit walkthrough: why AI audits matter, a public-sector case, selecting a system, stakeholder mapping and developing recommendations. Use as a first audit process overview, then apply the linked Nigerian AI strategy and documentation/evidence resources; the case is not Nigerian.",
+        "access_terms": "Free to watch on YouTube and linked from the National Civic League webinar page. No reuse licence is stated; link to the original video. The case and institutional context are US-based, not Nigerian.",
+        "accessed_on": "2026-12-29",
+        "verification_status": "National_Civic_League_event_page_and_Civic_Tech_Field_Guide_listing_checked_for_introductory_audit_scope_and_direct_video"
+      }
+    },
+    {
+      "id": "d078-area-pol-ies-logic-model-intro-video",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "What is a Logic Model? (REL Central Program Evaluation Toolkit)",
+      "provider": "Institute of Education Sciences / Regional Educational Laboratory Central",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "video",
+      "learningLevel": "beginner",
+      "sequenceOrder": 1,
+      "url": "https://www.youtube.com/watch?v=zxkWpBqNFp4",
+      "sourceUrl": "https://nces.ed.gov/use-work/resource-library/resource/tooltoolkit/program-evaluation-toolkit",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "ies-rel-central-program-evaluation-toolkit-module1-chapter1-video",
+        "source_type": "official program-evaluation instructional video",
+        "locator": "Beginner video on logic-model components and how they support evaluation planning. Use as a first step in an intervention evaluation, then connect the model's activities and outcomes to the AI-specific Magenta and OGP materials already linked here. The examples are US education-focused, not Nigerian evidence.",
+        "access_terms": "Free to watch on YouTube and linked from the IES Program Evaluation Toolkit. No reuse licence is stated for the video; link to the original. Its examples do not establish Nigerian programme effects.",
+        "accessed_on": "2026-12-29",
+        "verification_status": "official_IES_toolkit_page_and_direct_video_checked_for_logic_model_learning_objective_and_free_access"
+      }
+    },
+    {
+      "id": "d078-area-pol-ies-evaluation-results-interpretation-video",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "From Results to Interpretation to Recommendations (REL Central)",
+      "provider": "Institute of Education Sciences / Regional Educational Laboratory Central",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "video",
+      "learningLevel": "beginner",
+      "sequenceOrder": 1,
+      "url": "https://www.youtube.com/watch?v=6zTuO7_cLOE",
+      "sourceUrl": "https://nces.ed.gov/use-work/resource-library/resource/tooltoolkit/program-evaluation-toolkit",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "ies-rel-central-program-evaluation-toolkit-module7-chapter3-video",
+        "source_type": "official evaluation-results interpretation instructional video",
+        "locator": "Beginner video using a framework to interpret analysis results, generate implications and make recommendations. Apply it alongside the linked Nigeria-specific survey and programme sources; its toolkit examples are US education-focused and are not Nigerian findings.",
+        "access_terms": "Free to watch on YouTube and linked from the IES Program Evaluation Toolkit. No reuse licence is stated for the video; link to the original.",
+        "accessed_on": "2026-12-29",
+        "verification_status": "official_IES_toolkit_chapter_and_direct_video_checked_for_interpretation_implications_and_recommendation_scope"
+      }
+    },
+    {
+      "id": "d078-area-pol-ies-introduction-to-sampling-video",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "An Introduction to Sampling (REL Central Program Evaluation Toolkit)",
+      "provider": "Institute of Education Sciences / Regional Educational Laboratory Central",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "video",
+      "learningLevel": "beginner",
+      "sequenceOrder": 1,
+      "url": "https://www.youtube.com/watch?v=PZnmcEH9Wh0",
+      "sourceUrl": "https://nces.ed.gov/use-work/resource-library/resource/tooltoolkit/program-evaluation-toolkit",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "ies-rel-central-program-evaluation-toolkit-module4-chapter1-video",
+        "source_type": "official introductory sampling instructional video",
+        "locator": "Beginner video introducing sampling and how it can support evaluation questions. Continue with the linked survey-weighting and Nigerian NBS methods resources for sampling frames, representativeness and country-specific practice; this US education example is not Nigerian evidence.",
+        "access_terms": "Free to watch on YouTube and linked from the IES Program Evaluation Toolkit. No reuse licence is stated for the video; link to the original.",
+        "accessed_on": "2026-12-29",
+        "verification_status": "official_IES_toolkit_chapter_and_direct_video_checked_for_sampling_introductory_scope"
       }
     }
   ]

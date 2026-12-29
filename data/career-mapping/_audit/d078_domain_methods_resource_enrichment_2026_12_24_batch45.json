@@ -1,0 +1,154 @@
+{
+  "schema_version": 1,
+  "batch_id": "d078_domain_methods_resource_enrichment_2026_12_24_batch45",
+  "content_scope": "resource_links_only",
+  "target_count": 1,
+  "status": "locally_prepared_not_live",
+  "quality_review_status": "closed",
+  "merge_existing_resources": true,
+  "targets": [
+    {
+      "item_key": "stata-quantitative-social-science-workflow",
+      "node_id": "domain-item:stata-quantitative-social-science-workflow",
+      "item_name": "Stata for quantitative social-science workflows",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-24",
+      "nigeria_context_required": true,
+      "resource_ids": [
+        "d078-b45-stata-basics-tutorial",
+        "d078-b45-stata-panel-webinar-video",
+        "d078-b45-stata-arima-video",
+        "d078-b45-stata-time-series-manual"
+      ]
+    }
+  ],
+  "item_resource_mappings": [
+    {
+      "node_id": "domain-item:stata-quantitative-social-science-workflow",
+      "resources": [
+        {
+          "resource_id": "d078-b45-stata-basics-tutorial",
+          "locator": "Beginner task pages for getting started, importing/exporting data, data management, graphs and regression; each uses worked command syntax and interprets output. Place before the existing Stata start/import videos and the Nigeria GHS panel exercise."
+        },
+        {
+          "resource_id": "d078-b45-stata-panel-webinar-video",
+          "locator": "StataCorp webinar recording on linear and nonlinear panel models and dynamic panel estimation. Pair with the existing Nigeria General Household Survey Panel Wave 5 resource; access to Stata for running examples may require a licence."
+        },
+        {
+          "resource_id": "d078-b45-stata-arima-video",
+          "locator": "StataCorp video, Time series in Stata part 5, demonstrates fitting ARMA/ARIMA models with arima. The video dates from 2013; use it for the core workflow and check current syntax/options in the linked Stata 19 manual."
+        },
+        {
+          "resource_id": "d078-b45-stata-time-series-manual",
+          "locator": "Stata 19 Time-Series Reference Manual: ARFIMA pp. 54-81, ARIMA/ARMAX pp. 87-120, lag-order selection pp. 121-125, forecasting commands pp. 209-250, and diagnostics. Advanced command reference; examples require Stata software access."
+        }
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "id": "d078-b45-stata-basics-tutorial",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Introduction to Stata basics: worked beginner tasks",
+      "provider": "StataCorp LLC",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "tutorial",
+      "learningLevel": "beginner",
+      "sequenceOrder": 5,
+      "url": "https://www.stata.com/links/stata-basics/",
+      "sourceUrl": "https://www.stata.com/links/stata-basics/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "stata-official-basics-worked-task-tutorials",
+        "source_type": "official software-vendor beginner tutorial collection",
+        "locator": "Worked task pages on getting started, importing/exporting data, data management, visualization, regression and logistic regression; pages show command syntax, common options and interpretation.",
+        "access_terms": "Free public webpages; running Stata examples requires access to Stata software, which is separately licensed.",
+        "accessed_on": "2026-12-24",
+        "verification_status": "official_stata_basics_page_opened_scope_and_worked_example_promise_checked"
+      }
+    },
+    {
+      "id": "d078-b45-stata-panel-webinar-video",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Panel-data analysis using Stata: recorded webinar",
+      "provider": "StataCorp LLC",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "video",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 40,
+      "url": "https://www.stata.com/training/webinar_series/panel-data/pdweb.mp4",
+      "sourceUrl": "https://www.stata.com/training/webinar_series/panel-data/pdweb.mp4",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "stata-panel-data-webinar-recording",
+        "source_type": "official StataCorp webinar recording",
+        "locator": "Recording linked by the Stata webinar-series page for panel-data analysis; the official webinar description covers linear and nonlinear panel models and dynamic panel-data estimation.",
+        "access_terms": "Free direct MP4 linked from StataCorp's webinar-series page; browser playback/download support varies. Running demonstrations requires separately licensed Stata software.",
+        "accessed_on": "2026-12-24",
+        "verification_status": "official_webinar_description_and_recording_link_opened_direct_mp4_playback_not_independently_verified"
+      }
+    },
+    {
+      "id": "d078-b45-stata-arima-video",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Time series in Stata, part 5: Introduction to ARMA/ARIMA models",
+      "provider": "StataCorp LLC",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "video",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 48,
+      "url": "https://www.youtube.com/watch?v=8xt4q7KHfBs",
+      "sourceUrl": "https://www.youtube.com/watch?v=8xt4q7KHfBs",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "stata-time-series-arima-official-video",
+        "source_type": "official StataCorp instructional video",
+        "locator": "Published in 2013, part 5 demonstrates fitting ARMA/ARIMA models with Stata's arima command; pair with the current Stata 19 manual for current options and diagnostics.",
+        "access_terms": "Free public YouTube video; playback, captions and regional availability depend on YouTube. Published in 2013, so verify current options in the Stata 19 reference manual.",
+        "accessed_on": "2026-12-24",
+        "verification_status": "official_stata_video_title_and_description_checked_playback_not_independently_verified"
+      }
+    },
+    {
+      "id": "d078-b45-stata-time-series-manual",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Stata 19 Time-Series Reference Manual",
+      "provider": "StataCorp LLC / Stata Press",
+      "region": "global",
+      "accessType": "mixed",
+      "mediaType": "document",
+      "learningLevel": "advanced",
+      "sequenceOrder": 60,
+      "url": "https://www.stata.com/manuals/ts.pdf",
+      "sourceUrl": "https://www.stata.com/manuals/ts.pdf",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "stata-19-time-series-reference-manual",
+        "source_type": "official StataCorp software reference manual PDF",
+        "locator": "Release 19 manual: ARFIMA pp. 54-81, ARIMA/ARMAX pp. 87-120, lag-order selection pp. 121-125, forecast tools pp. 209-250, with command-level diagnostics and postestimation entries.",
+        "access_terms": "Publicly reachable PDF, but StataCorp copyright and license terms govern use and redistribution; do not redistribute. Running examples requires separately licensed Stata software.",
+        "accessed_on": "2026-12-24",
+        "verification_status": "official_release_19_pdf_opened_contents_and_copyright_license_notice_checked"
+      }
+    }
+  ]
+}
