@@ -52,7 +52,7 @@ def test_legal_acceptance_rejects_stale_document(client, auth_header, mock_db):
 
 def test_legal_acceptance_preserves_existing_settings(client, auth_header, mock_db):
     _login_as(mock_db, {"id": "test-user-123", "settings": {"theme": "light"}})
-    service = mock_db.get_client.return_value
+    service = mock_db.get_service_client.return_value
     updated = {"id": "test-user-123", "settings": {"theme": "light"}}
     service.table.return_value.select.return_value.eq.return_value.limit.return_value.execute.return_value = MagicMock(
         data=[updated]

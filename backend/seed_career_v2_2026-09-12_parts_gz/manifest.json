@@ -107,13 +107,23 @@
     },
     {
       "path": "part-021.sql.gz",
-      "bytes": 6844739,
-      "sha256": "772893a5111b45c6ec0ac0ce6bd1a7404fbd03e7a338b1d909606825084c027f"
+      "bytes": 6675102,
+      "sha256": "30812003d2130ee26333a95acfaf8e9616e328db71e162401f77aeb5c1bf87fa",
+      "correction": {
+        "by": "_repair_career_seed_transport.py",
+        "role_tool_rows_without_a_seeded_role": 40,
+        "jamb_names_set_to_catalogue_spelling": 0
+      }
     },
     {
       "path": "part-022.sql.gz",
-      "bytes": 987189,
-      "sha256": "a6b34d114210179389db70ea5984e970b1e6149e8317788e13740f26dc40ff35"
+      "bytes": 964265,
+      "sha256": "29328709c5e5ebeb38e03ec737831e60c1d19f808b675c6cc1cc87973f1d2a5b",
+      "correction": {
+        "by": "_repair_career_seed_transport.py",
+        "role_tool_rows_without_a_seeded_role": 0,
+        "jamb_names_set_to_catalogue_spelling": 2
+      }
     }
   ],
   "apply_order": "numeric filename order; each part is one transaction"

@@ -21,6 +21,7 @@ import {
   Spacing,
   useTheme,
 } from "../../theme";
+import { a11yState, a11yToggle } from "../onboarding/a11y";
 
 // ── SifterTextInput ────────────────────────────────────────────
 // Standalone text input with semantic tokens, focus ring, error, disabled, label.
@@ -135,6 +136,9 @@ export function SifterSelect({
       ) : null}
       <TouchableOpacity
         activeOpacity={0.78}
+        accessibilityRole="button"
+        accessibilityLabel={[label, selected?.label ?? placeholder].filter(Boolean).join(": ")}
+        {...a11yState({ expanded: open, disabled })}
         onPress={() => !disabled && setOpen(true)}
         disabled={disabled}
         style={[
@@ -162,6 +166,7 @@ export function SifterSelect({
         <TouchableOpacity
           style={styles.selectOverlay}
           activeOpacity={1}
+          accessible={false}
           onPress={() => setOpen(false)}
         >
           <View
@@ -180,6 +185,8 @@ export function SifterSelect({
                   <TouchableOpacity
                     key={opt.value}
                     activeOpacity={0.75}
+                    accessibilityRole="button"
+                    {...a11yToggle(isActive)}
                     onPress={() => { onSelect(opt.value); setOpen(false); }}
                     style={[
                       styles.selectOption,
@@ -257,6 +264,8 @@ export function ChipSelect({
             <TouchableOpacity
               key={opt.value}
               activeOpacity={0.75}
+              accessibilityRole="button"
+              {...a11yToggle(active)}
               onPress={() => toggle(opt.value)}
               style={[
                 styles.chipOption,

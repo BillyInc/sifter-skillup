@@ -16,10 +16,10 @@ const mockParams = {
   olevel_subjects: "English Language,Mathematics,Biology,Chemistry,Physics",
 };
 
-jest.mock("expo-router", () => ({ useLocalSearchParams: () => mockParams, useRouter: () => mockRouter }));
+jest.mock("expo-router", () => ({ useFocusEffect: (run: () => void) => require("react").useEffect(run, [run]), useLocalSearchParams: () => mockParams, useRouter: () => mockRouter }));
 jest.mock("@/lib/careerData", () => ({ careerData: { getProgrammesBySubjects: (...args: unknown[]) => mockGetProgrammesBySubjects(...args) } }));
 jest.mock("@/lib/api", () => ({ API: {} }));
-jest.mock("@/lib/startingPoint", () => ({ getStartingPoint: jest.fn(), saveStartingPoint: jest.fn() }));
+jest.mock("@/lib/startingPoint", () => ({ getStartingPoint: jest.fn(), readStartingPoint: jest.fn(), saveStartingPoint: jest.fn() }));
 jest.mock("@/lib/onboardingDraft", () => ({ clearOnboardingDraft: jest.fn() }));
 jest.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: null, refreshUser: jest.fn() }) }));
 jest.mock("@/components/careerIntelligence", () => ({ invalidateGuidancePathCache: jest.fn() }));
@@ -93,6 +93,23 @@ describe("AdmissionBrowseScreen subject-match programme rows", () => {
     }));
   });
 
+  it("does not point to a programme name box that is not on the subjects screen", async () => {
+    mockGetProgrammesBySubjects.mockResolvedValueOnce({ status: "real", data: [], meta: {} });
+    const ui = render(<AdmissionBrowseScreen />);
+    await waitFor(() => expect(ui.getByText("None of the stored programme rules accept this subject combination. You can change a subject and try again.")).toBeTruthy());
+    expect(ui.queryByText(/programme name above/)).toBeNull();
+  });
+
+  it("the shared actionBtn style (Find, Search, Continue, See this programme) is a 44px target", () => {
+    // The Continue button needs the full subject-selection flow to render, so the
+    // shared style that carries the rule is checked directly.
+    const source = require("fs").readFileSync(require("path").join(__dirname, "AdmissionBrowseScreen.tsx"), "utf8") as string;
+    const block = /actionBtn: \{([\s\S]*?)\n  \},/.exec(source)?.[1] ?? "";
+    expect(block).toMatch(/minHeight: 44/);
+    // and the Continue button really uses that style
+    expect(source).toMatch(/accessibilityLabel="Continue"[\s\S]{0,400}styles\.actionBtn/);
+  });
+
   it("uses the exact offered programme name without exposing its university before programme selection", async () => {
     mockGetProgrammesBySubjects.mockResolvedValueOnce({
       status: "real",
@@ -129,5 +146,26 @@ describe("AdmissionBrowseScreen subject-match programme rows", () => {
       subjectMatchScopeApplied: true,
       subjectMatchSchoolIds: ["uni-ilorin"],
     }));
+  });
+
+  it("labels each row with its grade check and never hides a row", async () => {
+    mockGetProgrammesBySubjects.mockResolvedValueOnce({
+      status: "real",
+      data: ["met", "not_met", "unknown"].map((status, n) => ({
+        id: `p${n}`, jambProgrammeId: `p${n}`, jambName: `Programme ${n}`,
+        matchedSubjectCount: 5, matchedSubjects: [], matchBasis: "olevel",
+        eligibilityStatus: status === "not_met" ? "olevel_grade_not_met" : undefined,
+        gradeCheck: { status, conditions: [{ kind: "credit_subject", status, required: "r", note: `Reason ${status}.` }] },
+      })),
+      meta: {},
+    });
+    const ui = render(<AdmissionBrowseScreen />);
+    await waitFor(() => expect(ui.getByText("Programme 2")).toBeTruthy());
+    expect(ui.getByText("Programme 0")).toBeTruthy();
+    expect(ui.getByText("Programme 1")).toBeTruthy();
+    expect(ui.getByText("Grades meet this requirement")).toBeTruthy();
+    expect(ui.getAllByText("Grades may not meet this requirement").length).toBeGreaterThan(0);
+    expect(ui.getByText("Add your grade to check")).toBeTruthy();
+    expect(ui.getByText(/a grade you entered may not meet this requirement/)).toBeTruthy();
   });
 });

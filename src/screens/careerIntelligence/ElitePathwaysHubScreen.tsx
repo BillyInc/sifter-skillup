@@ -1,9 +1,9 @@
 import React from "react";
 import PathwaysHubScreen from "./PathwaysHubScreen";
 
-/** Compatibility wrapper: elite route evidence is part of Target path. */
+/** /explore/elite: the published pathways, above the role finder. */
 export function ElitePathwaysHubScreen() {
-  return <PathwaysHubScreen initialSection="target" requirementFocus="elite" />;
+  return <PathwaysHubScreen requirementFocus="elite" />;
 }
 
 export default ElitePathwaysHubScreen;

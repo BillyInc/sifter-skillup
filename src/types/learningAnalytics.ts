@@ -31,6 +31,15 @@ export interface LearningInterestAnalytics {
   activity_window: { since: string; until: string };
   learners_who_added: number;
   learners_who_removed: number;
+  /**
+   * Additive denominators. Exact (no suppression). `null` or absent means
+   * "not computed": platform-wide view without a school facet, an older
+   * server, or a failed read. Never a stand-in zero.
+   *  - affiliated_learners: non-deleted student accounts affiliated with the scope's school today.
+   *  - opted_in_learners: the subset with a current analytics opt-in today.
+   */
+  affiliated_learners?: number | null;
+  opted_in_learners?: number | null;
   currently_selected_learners: number;
   currently_selected_contexts: number;
   currently_selected_route_patterns: number;

@@ -1,7 +1,9 @@
 import React, { useEffect, useState } from "react";
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { a11yState, SpacePressable } from "@/components/onboarding/a11y";
 import { useTheme, Brand, CompassFonts, FontSize, Radius, Spacing } from "../theme";
 import { useAuth } from "@/hooks/useAuth";
+import { useSignOutWarning } from "@/hooks/useSignOutWarning";
 import { API } from "../lib/api";
 import { isCurrentLegalAcceptance, PRIVACY_VERSION, TERMS_VERSION } from "../lib/legal";
 import { SifterButton } from "./ui";
@@ -20,9 +22,12 @@ export default function LegalAcceptanceGate() {
   const [busy, setBusy] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [asked, setAsked] = useState(false);
+  const { warning, mayLeave } = useSignOutWarning(visible && asked);
   const [page, setPage] = useState<"terms" | "privacy" | null>(null);
 
   useEffect(() => {
+    setAsked(false);
     const shouldCheck = Boolean(user?.id && user.auth_provider !== "guest");
     if (!shouldCheck) {
       setVisible(false);
@@ -59,15 +64,21 @@ export default function LegalAcceptanceGate() {
     }
   };
 
-  const leave = async () => {
+  // Escape or the device's Back button closes the layer without asking to sign
+  // out, so that keeps unsent work; the button below says "Sign out".
+  const leave = async (options?: { preserveLocalUserState: boolean }) => {
     if (leaving) return;
     setLeaving(true);
     setError(null);
     try {
+      if (!options?.preserveLocalUserState) {
+        setAsked(true);
+        if (!(await mayLeave())) return;
+      }
       // This is the only safe dismissal: the account remains protected, but
       // the user can always return to sign-in instead of being trapped behind
       // a non-dismissible modal.
-      await signOut();
+      await signOut(options);
       setVisible(false);
     } finally {
       setLeaving(false);
@@ -91,7 +102,7 @@ export default function LegalAcceptanceGate() {
 
   return (
     <>
-      <Modal visible transparent animationType="fade" onRequestClose={leave}>
+      <Modal visible transparent animationType="fade" onRequestClose={() => void leave({ preserveLocalUserState: true })}>
         <View style={styles.backdrop}>
           <View style={[styles.card, { backgroundColor: colors.surface.raised, borderColor: colors.borderRole.subtle }]}>
             <ScrollView contentContainerStyle={styles.body}>
@@ -111,27 +122,28 @@ export default function LegalAcceptanceGate() {
                   ? "Both documents read. Tap the agreement line to accept."
                   : "Tap the agreement line to read the Terms and Privacy Policy."}
             </Text>
-            <Pressable onPress={openOrAcceptAgreement} style={[styles.checkRow, { opacity: documentsRead ? 1 : 0.75 }]} accessibilityRole="checkbox" accessibilityState={{ checked }}>
+            <SpacePressable onPress={openOrAcceptAgreement} style={[styles.checkRow, { opacity: documentsRead ? 1 : 0.75 }]} accessibilityRole="checkbox" {...a11yState({ checked })}>
               <View style={[styles.checkbox, { borderColor: checked ? Brand.primary : colors.borderRole.subtle, backgroundColor: checked ? Brand.primary : "transparent" }]}>
                 {checked ? <Text style={styles.tick}>✓</Text> : null}
               </View>
               <Text style={[styles.copy, { color: colors.textRole.secondary }, CompassFonts.body]}>I have read and agree to the current Terms and Privacy Policy.</Text>
-            </Pressable>
+            </SpacePressable>
             {checked ? (
               <View style={{ gap: Spacing.xs }}>
-              <Pressable onPress={() => setAnalytics((value) => !value)} style={styles.checkRow} accessibilityRole="checkbox" accessibilityState={{ checked: analytics }}>
+              <SpacePressable onPress={() => setAnalytics((value) => !value)} style={styles.checkRow} accessibilityRole="checkbox" {...a11yState({ checked: analytics })}>
               <View style={[styles.checkbox, { borderColor: analytics ? Brand.primary : colors.borderRole.subtle, backgroundColor: analytics ? Brand.primary : "transparent" }]}>
                 {analytics ? <Text style={styles.tick}>✓</Text> : null}
                 </View>
                 <Text style={[styles.copy, { color: colors.textRole.secondary }, CompassFonts.body]}>Allow optional aggregate learning-interest analytics.</Text>
-              </Pressable>
+              </SpacePressable>
               <Text style={[styles.analyticsHint, { color: colors.textRole.muted }, CompassFonts.body]}>We count the programmes, domains, areas, roles, methods, tools and other choices you explicitly add or remove, and keep a private current-choice snapshot while your consent is valid. An account link helps count unique learners and honour withdrawal or deletion; authorised dashboards show aggregate counts, not names or individual histories. Small-group counts may still make a choice inferable. Your saved plan works even if you decline.</Text>
               </View>
             ) : null}
             {error ? <Text style={[styles.copy, { color: colors.accentRole.danger }, CompassFonts.body]}>{error}</Text> : null}
             <SifterButton label={busy ? "Saving..." : "Accept and continue"} onPress={accept} disabled={!checked || !documentsRead || busy || leaving} loading={busy} variant="track" color={Brand.primary} size="lg" fullWidth />
+            {warning ? <Text testID="sign-out-warning" accessibilityRole="alert" style={[styles.copy, { color: colors.accentRole.danger }, CompassFonts.body]}>{warning}</Text> : null}
             <Pressable
-              onPress={leave}
+              onPress={() => void leave()}
               // Signing out must remain available even if the acceptance
               // request is stalled or the backend is unavailable.
               disabled={leaving}

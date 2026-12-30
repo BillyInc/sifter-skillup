@@ -14,7 +14,11 @@ import { GuidanceReportButton } from "./GuidanceReportButton";
 import { relationshipRecords, sequenceGuidanceText } from "./ContextRelationshipSheet";
 import { learningPlanRouteKey, type LearningPlanRoute } from "@/lib/guidedLearningPlan";
 import { studentContextSections, studentFacingCopy, studentOutputCopy, studentResourceRationale } from "@/lib/studentExplanation";
+import { placeInResource } from "@/lib/resourceTitle";
 import { useExploreNav } from "@/lib/exploreNav";
+
+/** Optional fields some resource candidates carry; the union of candidate literals does not always declare them. */
+type ResourceExtras = { locator?: string | null; rationale?: string | null };
 
 const ITEM_TYPE_LABEL: Record<CareerContextItem["itemType"], string> = {
   skill: "Skill", tool: "Tool", competency: "Competency", certification: "Certification or qualification",
@@ -62,6 +66,13 @@ function itemResources(resources: CareerLearningResource[] | undefined, item: Ca
       && isStudentResource(resource, item.contextLevel)
       && (target === name || target.startsWith(`${name} `) || target.startsWith(`${name}:`));
   });
+}
+
+/** A related resource is usually named after the item itself, which would give every link the same
+ * accessible name ("Open NVivo"). Name it by its provider instead so each destination is distinguishable. */
+function relatedResourceTitle(resource: Pick<CareerLearningResource, "targetName" | "provider">, itemName: string): string {
+  const target = resource.targetName?.trim() ?? "";
+  return !target || target.toLowerCase() === itemName.trim().toLowerCase() ? resource.provider || target : target;
 }
 
 function resourceButtonLabel(resource: { mediaType?: string | null; delivery?: string | null; title?: string | null; kind?: string | null; resourceType?: string | null }, itemName: string): string {
@@ -147,7 +158,8 @@ export function explainResourceRationale(
 
   const use = studentSections(item.contextualUse).meaning || studentCopy(item.contextualUse);
   const locatorValue = item.linkSourceReference?.locator;
-  const locator = typeof locatorValue === "string" ? studentCopy(locatorValue) : "";
+  // The locator is an exact citation: keep it verbatim so glossary definitions are never inserted into it.
+  const locator = placeInResource(locatorValue)?.replace(/\s+/g, " ") ?? "";
   const rationale = `This resource is included to help you learn or review ${cleanReason.replace(/[.!?]+$/, "")}.`;
   const routeContext = use
     ? "It supports the work explained above, but may cover only part of that work."
@@ -166,6 +178,25 @@ function isStudentItem(item: CareerContextItem, resources?: CareerLearningResour
     && item.claimReviewState === "approved"
     && item.linkState === "linked"
     && Boolean(studentItemLinkUrl(item, resource));
+}
+
+type ListedItemFilter = {
+  resources?: CareerLearningResource[];
+  contextLevel?: CareerContextItem["contextLevel"];
+  itemScope?: "shared-foundation" | "learning-options";
+  itemTypes?: CareerContextItem["itemType"][];
+};
+
+function isListedItem(item: CareerContextItem, { resources, contextLevel, itemScope, itemTypes }: ListedItemFilter): boolean {
+  return isStudentItem(item, resources)
+    && (!contextLevel || (item.contextLevel === contextLevel && item.guidanceOwner === contextLevel))
+    && (!itemScope || matchesItemScope(item, contextLevel, itemScope))
+    && (!itemTypes?.length || itemTypes.includes(item.itemType));
+}
+
+/** Whether a list with these filters has anything to show, so a parent can hide an empty section. */
+export function hasContextualItems({ items, ...filter }: ListedItemFilter & { items?: CareerContextItem[] }): boolean {
+  return (items ?? []).some((item) => isListedItem(item, filter));
 }
 
 /**
@@ -213,15 +244,12 @@ export function ContextualItemList({ items, itemTypes, title = "Your preparation
   const ordered = useMemo(() => {
     const seen = new Set<string>();
       const filtered = [...(items ?? [])]
-      .filter((item) => isStudentItem(item, resources)
-        && (!contextLevel || (item.contextLevel === contextLevel && item.guidanceOwner === contextLevel))
-        && (!itemScope || matchesItemScope(item, contextLevel, itemScope))
+      .filter((item) => isListedItem(item, { resources, contextLevel, itemScope, itemTypes })
         && (!sequenceBand || item.sequenceBand === sequenceBand)
         && (!(item.contextLevel === "domain" && itemScope === "learning-options" && learningRoute?.areaId)
           || (item.pathTargets ?? []).some((target) => (target.targetLevel === "subgroup" && target.targetKey === learningRoute.areaId) || (target.targetLevel === "role" && (routeRoleIds ?? []).includes(target.targetKey))))
         && (!(item.contextLevel === "domain" && itemScope === "learning-options" && learningRoute?.roleId)
           || (item.pathTargets ?? []).some((target) => target.targetLevel === "role" && target.targetKey === learningRoute.roleId))
-        && (!itemTypes?.length || itemTypes.includes(item.itemType))
         && !excluded.has(item.name.trim().toLowerCase()))
       .filter((item) => {
         const key = `${item.itemType}:${item.itemKey.trim().toLowerCase() || item.name.trim().toLowerCase()}`;
@@ -292,7 +320,7 @@ export function ContextualItemList({ items, itemTypes, title = "Your preparation
        const hasDistinctRoleContext = Boolean(learningRoute?.roleId && roleName && roleContext && roleContext.toLocaleLowerCase() !== contextualUse.toLocaleLowerCase());
        const resourceCandidates = [
          ...(url ? [{ key: `primary:${url}`, url, label: resourceButtonLabel({ mediaType: item.linkMediaType, title: item.linkTitle, kind: item.linkKind }, item.name), title: item.linkTitle || `Learning resource for ${item.name}`, mediaType: item.linkMediaType, learningLevel: item.linkLearningLevel, sequenceOrder: item.linkSequenceOrder, access: item.linkAccess, kind: item.linkKind, locator: typeof item.linkEvidence?.locator === "string" ? item.linkEvidence.locator : undefined }] : []),
-         ...relatedResources.map((candidate) => ({ key: candidate.id, url: candidate.url, label: resourceButtonLabel({ mediaType: candidate.mediaType, delivery: candidate.delivery, title: candidate.targetName, resourceType: candidate.resourceType }, item.name), title: candidate.provider, mediaType: candidate.mediaType, learningLevel: candidate.learningLevel, sequenceOrder: candidate.sequenceOrder, access: candidate.accessType === "free" ? "Free to access" : candidate.accessType === "mixed" ? "Free and paid options" : candidate.accessType === "paid" ? "Paid; check provider" : "Check current access", delivery: candidate.delivery, resourceType: candidate.resourceType, locator: candidate.description })),
+         ...relatedResources.map((candidate) => ({ key: candidate.id, url: candidate.url, label: resourceButtonLabel({ mediaType: candidate.mediaType, delivery: candidate.delivery, title: relatedResourceTitle(candidate, item.name), resourceType: candidate.resourceType }, item.name), title: candidate.provider, mediaType: candidate.mediaType, learningLevel: candidate.learningLevel, sequenceOrder: candidate.sequenceOrder, access: candidate.accessType === "free" ? "Free to access" : candidate.accessType === "mixed" ? "Free and paid options" : candidate.accessType === "paid" ? "Paid; check provider" : "Check current access", delivery: candidate.delivery, resourceType: candidate.resourceType, rationale: candidate.description })),
          ...(item.additionalLearningLinks ?? []).map((candidate) => ({ key: `additional:${candidate.url}`, url: candidate.url, label: resourceButtonLabel({ mediaType: candidate.mediaType, title: candidate.title, kind: candidate.kind }, item.name), title: candidate.title, mediaType: candidate.mediaType, learningLevel: candidate.learningLevel, sequenceOrder: candidate.sequenceOrder, access: candidate.access, kind: candidate.kind, locator: candidate.locator, rationale: candidate.rationale })),
        ].filter((link) => /^https:\/\//i.test(link.url));
        const resourceButtons = sortLearningResources(resourceCandidates.filter((link, index, all) => all.findIndex((candidate) => candidate.url === link.url) === index));
@@ -381,6 +409,21 @@ export function ContextualItemList({ items, itemTypes, title = "Your preparation
                 const target = ordered.find((candidate) => candidate.itemKey === relationship.targetItemKey);
                 if (target) { setRelationshipReturn({ key, name: item.name }); setExpanded(true); setOpenKey(`${target.contextKey}:${target.itemType}:${target.itemKey}`); }
               }}><Text style={[styles.more, { color: colors.accentRole.action }]}>See {relationship.target}</Text></TouchableOpacity> : null}
+              {!relationship.targetItemKey && relationship.targetRouteKey && relationship.targetRouteLevel && learningRoute?.domainId ? <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Open ${relationship.targetRouteLevel === "subgroup" ? "area" : "role"}: ${relationship.target}`} onPress={() => {
+                // Area and role targets leave this list for their own route page. Keep the
+                // current route as history so the learner can come back to this item.
+                const routeContext = {
+                  programmeId: learningRoute.programmeId,
+                  domainId: learningRoute.domainId,
+                  ...(relationship.targetRouteLevel === "subgroup"
+                    ? { areaId: relationship.targetRouteKey }
+                    : { areaId: learningRoute.areaId, roleId: relationship.targetRouteKey }),
+                  focused: true,
+                  preserveHistory: true,
+                };
+                if (relationship.targetRouteLevel === "subgroup") exploreNav.subgroup(router, learningRoute.domainId!, relationship.targetRouteKey!, routeContext);
+                else exploreNav.role(router, relationship.targetRouteKey!, routeContext);
+              }}><Text style={[styles.more, { color: colors.accentRole.action }]}>Open {relationship.targetRouteLevel === "subgroup" ? "area" : "role"}: {relationship.target}</Text></TouchableOpacity> : null}
             </View>)}
           </View> : null}
           {learningFocus && relationshipRecords(item, learningRoute).some((relationship) => relationship.label === "Choose one") ? <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Compare alternatives for ${item.name}`} onPress={() => exploreNav.guided(router, { programmeId: learningRoute?.programmeId, domainId: learningRoute?.domainId, areaId: learningRoute?.areaId, roleId: learningRoute?.roleId, focused: true, openTray: true })} style={styles.actionButton}>
@@ -405,13 +448,13 @@ export function ContextualItemList({ items, itemTypes, title = "Your preparation
             <Text style={[styles.detailLabel, { color: colors.textRole.primary }, CompassFonts.bodySemibold]}>Learn more about {item.name}</Text>
             {resourceButtons.map((link) => <View key={link.key} style={[styles.resourceEntry, { borderColor: colors.borderRole.subtle, backgroundColor: colors.surface.subtle }]}>
               <View style={styles.resourceEntryMeta}><LearningResourceBadge resource={link} /><Text style={[styles.resourceAccess, { color: colors.textRole.muted }]}>{link.access || "Check the provider's current access terms."}</Text></View>
-              {link.locator ? <Text style={[styles.resourceLocator, { color: colors.textRole.secondary }]}>Where to start: {link.locator}</Text> : null}
-              {link.rationale ? <Text style={[styles.resourceLocator, { color: colors.textRole.secondary }]}>{link.rationale}</Text> : null}
+              {placeInResource((link as ResourceExtras).locator) ? <Text style={[styles.resourceLocator, { color: colors.textRole.secondary }]}>Where to start: {placeInResource((link as ResourceExtras).locator)}</Text> : null}
+              {(link as ResourceExtras).rationale ? <Text style={[styles.resourceLocator, { color: colors.textRole.secondary }]}>{(link as ResourceExtras).rationale}</Text> : null}
               <View style={styles.resourceEntryActions}>
                 <ExternalLinkGuard
                   url={link.url}
                   label={link.label}
-                  description={link.rationale || `Open this ${link.mediaType || "learning"} resource for ${item.name}.`}
+                  description={(link as ResourceExtras).rationale || `Open this ${link.mediaType || "learning"} resource for ${item.name}.`}
                   style={styles.resourceButton}
                   textStyle={[styles.resourceLinkText, { color: colors.accentRole.action }]}
                 />

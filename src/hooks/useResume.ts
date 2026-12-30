@@ -11,6 +11,7 @@
  */
 
 import { useCallback, useEffect, useState } from 'react';
+import { useAuth } from './useAuth';
 import { enqueueWrite, saveLastPosition, getLastPosition } from '../lib/offlineStorage';
 
 export interface LastPosition {
@@ -32,6 +33,8 @@ export interface LastPosition {
 }
 
 export function useResume() {
+  // The account acting now: queued position writes are replayed only for it.
+  const userId = useAuth().user?.id;
   const [lastPosition,       setLastPosition]       = useState<LastPosition | null>(null);
   const [loadedFromStorage,  setLoadedFromStorage]  = useState(false);
 
@@ -54,8 +57,8 @@ export function useResume() {
     await saveLastPosition(full);
 
     // 2. Enqueue server sync (non-blocking)
-    enqueueWrite('/api/users/last-position', 'POST', { position: full }, 'high').catch(() => {});
-  }, []);
+    enqueueWrite('/api/users/last-position', 'POST', { position: full }, 'high', userId).catch(() => {});
+  }, [userId]);
 
   /**
    * Clear position when starting fresh or completing a full track.
@@ -63,8 +66,8 @@ export function useResume() {
   const clearPosition = useCallback(async () => {
     setLastPosition(null);
     await saveLastPosition(null);
-    enqueueWrite('/api/users/last-position', 'DELETE', {}, 'normal').catch(() => {});
-  }, []);
+    enqueueWrite('/api/users/last-position', 'DELETE', {}, 'normal', userId).catch(() => {});
+  }, [userId]);
 
   const hasPosition = loadedFromStorage && lastPosition !== null;
 

@@ -243,6 +243,20 @@ def is_transaction_control(statement: str) -> bool:
     return without_comments.strip().upper() in {"BEGIN;", "COMMIT;"}
 
 
+def pack_sql(source: Path, output: Path) -> None:
+    """Write one generated seed as a reproducible .sql.gz transport.
+
+    The committed seeds use CRLF line endings, so the same endings are written
+    on every platform and an unchanged row keeps the same bytes.
+    """
+    lines = source.read_bytes().replace(b"\r\n", b"\n")
+    with output.open("wb") as raw, gzip.GzipFile(
+        filename="", mode="wb", fileobj=raw, compresslevel=9, mtime=0
+    ) as handle:
+        handle.write(lines.replace(b"\n", b"\r\n"))
+    print(f"packed {output} ({output.stat().st_size} bytes, {sha256_file(output)})")
+
+
 def split_sql(source: Path, output_dir: Path, max_bytes: int, compressed: bool = False) -> None:
     output_dir.mkdir(parents=True, exist_ok=True)
     statements = [statement for statement in generated_sql_statements(source) if not is_transaction_control(statement)]
@@ -428,6 +442,11 @@ def main() -> None:
         sub.add_argument("manifest", type=Path)
         sub.add_argument("output", type=Path)
         sub.set_defaults(handler=handler)
+
+    sub = subparsers.add_parser("pack-sql", help="write one generated seed as a .sql.gz transport")
+    sub.add_argument("manifest", metavar="source", type=Path)
+    sub.add_argument("output", type=Path)
+    sub.set_defaults(handler=pack_sql)
 
     args = parser.parse_args()
     if args.command.startswith("split-"):

@@ -30,6 +30,12 @@ SAMPLE_USER = {
 }
 
 
+@pytest.fixture(autouse=True)
+def _points_on(monkeypatch):
+    """Points are paused by default; these cover them switched on."""
+    monkeypatch.setattr(offline_sync.settings, "POINTS_ENABLED", True)
+
+
 def _now_iso(offset_seconds: int = 0) -> str:
     return (datetime.now(timezone.utc) + timedelta(seconds=offset_seconds)).isoformat()
 
@@ -538,6 +544,8 @@ class TestCompleteLevelReplay:
         assert observed, "complete-level must call the capped grant RPC"
         for req in observed:
             assert req <= offline_sync.MAX_XP_PER_ITEM
+        # One row per person and level: playing it again replaces the score.
+        assert sc.table.return_value.upsert.call_args.kwargs["on_conflict"] == "user_id,level"
 
 
 class TestStreakCheck:
@@ -545,6 +553,11 @@ class TestStreakCheck:
     Regression tests for the streak-check fixes: server-side date, bonus only
     on a real advance, capped + idempotent payment, fail-closed on bad dates.
     """
+
+    @pytest.fixture(autouse=True)
+    def _streaks_on(self, monkeypatch):
+        """Streaks are paused by default; these cover them switched on."""
+        monkeypatch.setattr(offline_sync.settings, "STREAKS_ENABLED", True)
 
     def _streak_item(self, item_id, date=None):
         body = {} if date is None else {"date": date}

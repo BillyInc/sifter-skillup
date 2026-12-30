@@ -29,6 +29,7 @@ import { xpEngine, type XPSnapshot } from '@/lib/XPEngine';
 import { resolveTrackContext } from '@/lib/trackContext';
 // Home links to the fourth destination; it must call it whatever the nav calls it.
 import { WORLD_NAV } from '@/lib/worldNav';
+import { featureFlags } from '@/lib/featureFlags';
 import {
   GRID_GAP,
   WebCard,
@@ -495,7 +496,7 @@ export default function HomeScreen() {
               </WebCard>
               <WebCard title="Signals" accentBar accentColor={colors.accentRole.success}>
                 <WebListRow icon="MAP" title="Explore guidance" sub="Programmes, universities, domains, and roles" onPress={() => go('/(tabs)/explore')} />
-                {!isGuest ? <WebListRow icon="WORLD" title={WORLD_NAV.label} sub="Saved programmes, domains, roles, and notes" badge={WORLD_NAV.label === 'Saved' ? undefined : 'Saved'} badgeColor={accentColor} onPress={() => go('/(tabs)/myworld')} /> : null}
+                {!isGuest ? <WebListRow icon="WORLD" title={WORLD_NAV.label} sub="Saved programmes, domains, roles, and notes" badge={featureFlags.myWorldLive ? 'Saved' : undefined} badgeColor={accentColor} onPress={() => go('/(tabs)/myworld')} /> : null}
               </WebCard>
             </WebCol>
           </WebRow> : null}

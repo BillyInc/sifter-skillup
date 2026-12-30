@@ -22,11 +22,13 @@ describe('ErrorBoundary', () => {
   });
 
   it('renders fallback on error', () => {
-    const { getByText } = render(
+    const { getByText, queryByText } = render(
       <ErrorBoundary>
         <ProblemChild />
       </ErrorBoundary>
     );
     expect(getByText('Something went wrong')).toBeTruthy();
+    // The error's own text is for the log, not the screen.
+    expect(queryByText(/Test error/)).toBeNull();
   });
 });

@@ -28,8 +28,8 @@ export interface PdfExportButtonProps {
   title?: string;
   /** Custom export handler. When provided it fully owns the export. */
   onExport?: () => void;
-  /** Authenticated document endpoint for the full guidance report. */
-  documentPath?: string;
+  /** Authenticated document endpoint for the full guidance report. A function may answer null after saying why not. */
+  documentPath?: string | (() => Promise<string | null>);
   style?: StyleProp<ViewStyle>;
 }
 
@@ -59,7 +59,9 @@ export function PdfExportButton({
       return;
     }
     if (documentPath) {
-      void openStudentDocument(documentPath).then((opened) => {
+      const path = typeof documentPath === "string" ? documentPath : await documentPath();
+      if (!path) return;
+      void openStudentDocument(path).then((opened) => {
         showHint(opened
           ? "Your report is ready to print or save."
           : "Create an account and confirm your guidance path before printing.");

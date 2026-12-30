@@ -122,6 +122,8 @@ steps:
       # host key would be stronger but needs another secret.
       - ssh-keyscan -H "$SERVER_HOST" > ~/.ssh/known_hosts 2>/dev/null
       - export SSH="ssh -i $HOME/.ssh/deploy_key -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$HOME/.ssh/known_hosts"
+      # The API also reads data files kept outside backend/; add them to what is sent.
+      - sh scripts/copy-server-data.sh backend
       # .env is excluded: it is seeded once and never overwritten, exactly as
       # the GitHub workflow does. --delete would otherwise remove it.
       #

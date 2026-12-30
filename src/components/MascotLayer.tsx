@@ -30,6 +30,7 @@ import {
   Dimensions, Modal, Platform,
 } from 'react-native';
 import { Colors, Spacing, Radius, FontSize } from '../theme';
+import { streaksEnabled } from '../lib/streaks';
 
 const { width: W } = Dimensions.get('window');
 
@@ -163,7 +164,9 @@ const SPEECH: Record<MascotEvent, (m: MascotDef, v: Record<string,string>) => st
 };
 
 function getSpeech(event: MascotEvent, mascot: MascotDef, vars: Record<string,string>): string {
-  const pool = SPEECH[event]?.(mascot, vars) ?? ['Keep going.'];
+  const lines = SPEECH[event]?.(mascot, vars) ?? ['Keep going.'];
+  // "Day N" is a streak count, so it is left out while streaks are paused.
+  const pool = event === 'daily_return' && !streaksEnabled() ? lines.filter(line => !line.startsWith('Day ')) : lines;
   return pool[Math.floor(Math.random() * pool.length)];
 }
 
@@ -320,7 +323,7 @@ const md = StyleSheet.create({
 // ── Main export ────────────────────────────────────────────────────────────────
 
 export default function MascotLayer({ visible, event, trackId, userName, streakDays, xpEarned, labTitle, labPreview, onDismiss }: Props) {
-  if (!visible) return null;
+  if (!visible || (event === 'streak_milestone' && !streaksEnabled())) return null;
   const mascot = getMascot(trackId, event);
   const speech = getSpeech(event, mascot, { name: userName ?? 'You', streak: String(streakDays ?? 0), lab: labTitle ?? '' });
 

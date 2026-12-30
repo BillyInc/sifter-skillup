@@ -7,6 +7,7 @@
  *   3. LEARN MODULE   → Step-by-step Git concepts (what is a repo, commit, push, README)
  */
 
+import { openExternalUrl } from "@/lib/safeUrl";
 import React, { useState, useEffect, useCallback } from 'react';
 import {
   View, Text, StyleSheet, ScrollView, TouchableOpacity,
@@ -17,6 +18,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Spacing, Radius, FontSize, FontWeight, Shadow, webContainer, useTheme, type ColorPalette } from '@/theme';
 import { API } from '@/lib/api';
 import { useAuth } from '@/hooks/useAuth';
+import { getOwnPublicName } from '@/lib/publicName';
 import DisclaimerFooter from '@/components/DisclaimerFooter';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -587,7 +589,7 @@ function ConnectedView({
           <TouchableOpacity
             key={repo.name}
             style={styles.repoRow}
-            onPress={() => Linking.openURL(repo.url)}
+            onPress={() => { void openExternalUrl(repo.url); }}
             activeOpacity={0.7}
           >
             <View style={{ flex: 1 }}>
@@ -615,7 +617,8 @@ function ConnectedView({
 // Portfolio file builder — generates real Python files from user's progress
 // ─────────────────────────────────────────────────────────────────────────────
 function buildPortfolioFiles(user: any): Array<{ path: string; content: string }> {
-  const name = user?.username ?? 'Sifter Student';
+  // Written into files pushed to a (possibly public) repo: never the legal-name `username`.
+  const name = getOwnPublicName(user);
   const date = new Date().toISOString().split('T')[0];
 
   const readme = `# Quant Finance Portfolio — ${name}
@@ -1039,7 +1042,7 @@ export default function GitHubScreen() {
     setConnectLoading(true);
     try {
       const { url } = await API.githubAuthUrl();
-      await Linking.openURL(url);
+      if (!(await openExternalUrl(url))) throw new Error("This link could not be opened.");
       // Poll for connection after returning from browser
       setTimeout(loadStatus, 3000);
       setTimeout(loadStatus, 8000);

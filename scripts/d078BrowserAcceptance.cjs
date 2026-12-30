@@ -271,7 +271,7 @@ function responseFor(request) {
     account_type: "student",
     onboarding_completed: true,
   });
-  if (url.pathname === "/api/student/starting-point" && method === "GET") return okState(null);
+  if (url.pathname === "/api/student/starting-point" && method === "GET") return okState({ userType: "student", programmeName: "Sociology" });
   if (url.pathname === "/api/analytics/learning-interest/event" && method === "POST") return okState({ recorded: true });
   if (url.pathname === "/api/career/saved" && method === "GET") return okState(savedItems);
   if (url.pathname === "/api/career/notes" && method === "GET") return okState([]);

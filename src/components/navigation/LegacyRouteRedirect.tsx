@@ -23,9 +23,10 @@ export function LegacyRouteRedirect() {
   const [profileReady, setProfileReady] = React.useState(false);
 
   React.useEffect(() => {
-    if (!user?.id) {
+    // Only an admin has an organisation to ask the server about.
+    if (!user?.id || !hydrated || !isAdminAccount(accountType)) {
       setProfile(null);
-      setProfileReady(true);
+      setProfileReady(!user?.id || hydrated);
       return;
     }
 
@@ -49,7 +50,7 @@ export function LegacyRouteRedirect() {
     return () => {
       active = false;
     };
-  }, [user?.id]);
+  }, [accountType, hydrated, user?.id]);
 
   const targetHref = React.useMemo(() => {
     if (loading || (user && (!hydrated || !profileReady))) return null;

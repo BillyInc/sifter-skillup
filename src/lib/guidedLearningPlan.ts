@@ -77,7 +77,7 @@ export interface LearningPlanResourceLink {
   access?: string | null;
   kind?: string | null;
   rationale?: string | null;
-  mediaType?: "book" | "document" | "video" | "course" | "tutorial" | "dataset" | "software" | "webpage" | null;
+  mediaType?: "book" | "document" | "video" | "course" | "tutorial" | "practice" | "dataset" | "software" | "webpage" | null;
   learningLevel?: "beginner" | "intermediate" | "advanced" | "expert" | "all_levels" | null;
   sequenceOrder?: number | null;
 }
@@ -337,7 +337,7 @@ function uniqueRouteValues(routes: LearningPlanRoute[], key: keyof LearningPlanR
   return [...new Set(routes.map((route) => route[key]).filter((value): value is string => Boolean(value)))];
 }
 
-function multiRouteWarnings(routes: LearningPlanRoute[]): LearningPlanRouteWarning[] {
+export function multiRouteWarnings(routes: LearningPlanRoute[]): LearningPlanRouteWarning[] {
   const routeKeys = routes.map(learningPlanRouteKey);
   const warnings: LearningPlanRouteWarning[] = [];
   if (routes.length > 1) warnings.push({

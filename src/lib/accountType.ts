@@ -48,6 +48,37 @@ export function isAdminAccount(t: AccountType | undefined | null): boolean {
   return t === "educator" || t === "institution_admin";
 }
 
+export type AdminRouteDecision =
+  | { kind: "loading" }
+  | { kind: "allow" }
+  | { kind: "redirect"; href: string };
+
+/**
+ * The one rule set for entering the admin side, shared by the native admin
+ * layout and the web shell. It is a UI gate only: the server still enforces
+ * access on every admin endpoint. Hrefs use the native route syntax.
+ */
+export function adminRouteDecision(input: {
+  user?: (RoutedUser & { is_internal_staff?: boolean | null }) | null;
+  loading: boolean;
+  hydrated: boolean;
+  accountType: AccountType;
+}): AdminRouteDecision {
+  const { user, loading, hydrated, accountType } = input;
+  if (loading || (user && !hydrated)) return { kind: "loading" };
+  if (!user) return { kind: "redirect", href: "/(auth)/sign-in" };
+  if (needsLegacyTypeSelection(user)) {
+    return { kind: "redirect", href: "/(auth)/onboarding?restart=1" };
+  }
+  if (user.auth_provider !== "guest" && (!user.onboarding_completed || accountType === "pending")) {
+    return { kind: "redirect", href: "/(auth)/onboarding" };
+  }
+  if (!isAdminAccount(accountType) && user.is_internal_staff !== true) {
+    return { kind: "redirect", href: "/(tabs)/home" };
+  }
+  return { kind: "allow" };
+}
+
 export async function getLocalAccountType(userId?: string | null): Promise<AccountType | null> {
   try {
     const raw = await AsyncStorage.getItem(keyFor(userId));

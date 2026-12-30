@@ -6,6 +6,7 @@ import socket
 import urllib.parse
 import urllib.request
 
+from fastapi import HTTPException
 from supabase import create_client, Client
 from supabase.lib.client_options import SyncClientOptions
 from config import settings
@@ -60,6 +61,14 @@ def _install_debug_dns_fallback() -> None:
     socket.getaddrinfo = getaddrinfo
     _dns_fallback_installed = True
 
+
+def require_saved(result):
+    """Return the rows a write changed. A write that changed none is not a save."""
+    if not result.data:
+        raise HTTPException(status_code=503, detail="Your change was not saved. Please try again.")
+    return result.data
+
+
 class Database:
     _anon_client: Client = None
     _service_client: Client = None
@@ -68,6 +77,13 @@ class Database:
         return SyncClientOptions(schema=settings.SUPABASE_SCHEMA)
 
     def get_client(self) -> Client:
+        """Public-key client: shared, publicly readable content only.
+
+        LevelUp signs people in itself, so the database never sees who is asking
+        and its "own rows" rules refuse this key. A person's rows are read and
+        written with ``get_service_client`` and an explicit filter on the
+        signed-in person's id.
+        """
         if not self._anon_client:
             _install_debug_dns_fallback()
             self._anon_client = create_client(

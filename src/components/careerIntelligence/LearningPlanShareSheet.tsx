@@ -8,6 +8,7 @@ import {
   type LearningPlanSharePlatform,
   type LearningPlanShareInput,
 } from "@/lib/learningPlanShare";
+import { a11yToggle } from "@/components/onboarding/a11y";
 
 const PLATFORMS: Array<{ id: LearningPlanSharePlatform; label: string; note: string }> = [
   { id: "whatsapp", label: "WhatsApp", note: "A short, forwardable message." },
@@ -66,7 +67,7 @@ export function LearningPlanShareSheet({
               <TouchableOpacity
                 key={entry.id}
                 accessibilityRole="button"
-                accessibilityState={{ selected: platform === entry.id }}
+                {...a11yToggle(platform === entry.id)}
                 onPress={() => setPlatform(entry.id)}
                 style={[styles.platformButton, {
                   borderColor: platform === entry.id ? colors.accentRole.action : colors.borderRole.subtle,

@@ -17,10 +17,12 @@
  * Sections, per §6.0:
  *   - Header: school name, school type, admin role
  *   - Student counts (aggregate) + domains represented
- *   - Intelligence alerts
- *   - Two panels side by side (stacking narrow): Guidance workflow, and
- *     Guidance market intelligence with [View all →]
- *   - Your students' interests (aggregate, no PII) with [Open Students →]
+ *   - Students by stage, from the same response. JS1-JS3 rows only for a
+ *     write-role seat in a secondary school, and only when the server sent them
+ *   - Guidance signals (one line while there are none) and one line for
+ *     job-market data, which has no source yet
+ *   - Hand-off to the Knowledge library for programme lookup
+ *   - Your students' interests (aggregate, no PII) with a link to the accounts
  */
 import React, { useEffect, useState } from "react";
 import {
@@ -41,45 +43,39 @@ import {
   webContainer,
 } from "@/theme";
 import { adminData } from "@/lib/adminData";
-import { adminNav, type Nav } from "@/lib/adminNav";
+import { ADMIN_NAV_LABELS, adminNav, type Nav } from "@/lib/adminNav";
+import { canManageStudents, seatRoleLabel } from "@/lib/adminSeat";
 import { getEducatorProfile } from "@/lib/educatorProfile";
 import { useAuth } from "@/hooks/useAuth";
+import { canSeeJsStageCounts, withoutJsStageRows } from "@/lib/jsStageIntelligence";
 import type { DataState } from "../../types/career";
 import type {
   EducatorProfile,
   InstitutionSummary,
   IntelligenceAlert,
+  StudentIntelligenceSummary,
 } from "../../types/institution";
 import { AdminShell } from "./AdminShell";
 import { StatCard } from "./StatCard";
 import { ComingSoonPanel } from "./ComingSoonPanel";
+import { ClosedOrganizationNotice, isClosedOrganization } from "@/components/admin/ClosedOrganizationNotice";
+import { AdminWorkbench } from "@/components/admin/AdminWorkbench";
+import { StudentStageTable } from "@/components/admin/StudentStageTable";
 import { IntelligenceAlerts } from "./IntelligenceAlerts";
+import { SMALL_NUMBERS_NOTE, STUDENT_KPI_DEFINITIONS, studentKpis } from "@/lib/kpiDenominators";
 
 /**
- * Field-level view of the `getStudentIntelligenceSummary()` payload. Its
- * canonical type (`StudentIntelligenceSummary`) is referenced by adminData.ts
- * but does not yet exist in src/types/institution.ts, which this screen does
- * not own. Every field is optional and read defensively, so nothing renders
- * unless the payload carries it.
- *
- * TODO(types): import the canonical `StudentIntelligenceSummary` once it lands
- * in src/types/institution.ts and delete this local shape.
+ * The payload is the canonical `StudentIntelligenceSummary`. This screen used
+ * to read a hand-written shape through an unchecked cast, and four field names
+ * did not match what the API sends (provisioned / unclaimedProvisioned /
+ * domainName / domainId vs provisionedByYou / unclaimedCodes / label /
+ * domainKey), so those figures rendered blank. `domainsRepresented` is not in
+ * the payload at all; it stays optional and the card shows "—" until the API
+ * supplies it, rather than a number derived from something else.
  */
-interface LearnerDomainShareView {
-  domainId?: string;
-  domainName?: string;
-  pct?: number;
-  /** Points above/below the national student mix, when computed (§6.0). */
-}
-
-interface LearnerIntelligenceView {
-  totalAffiliated?: number;
-  selfSignedUp?: number;
-  provisioned?: number;
-  unclaimedProvisioned?: number;
+type LearnerIntelligenceView = Partial<StudentIntelligenceSummary> & {
   domainsRepresented?: number;
-  topDomains?: LearnerDomainShareView[];
-}
+};
 
 function loadingState<T>(): DataState<T> {
   return { status: "pending", data: null };
@@ -104,13 +100,14 @@ export function SchoolGuidanceDashboardScreen() {
     useState<DataState<InstitutionSummary>>(loadingState);
   const [alerts, setAlerts] =
     useState<DataState<IntelligenceAlert[]>>(loadingState);
-  const [students, setLearners] = useState<DataState<unknown>>(loadingState);
+  const [students, setLearners] =
+    useState<DataState<StudentIntelligenceSummary>>(loadingState);
 
   useEffect(() => {
     let active = true;
     getEducatorProfile(user?.id).then((p) => {
       if (active) setProfile(p);
-    });
+    }).catch(() => undefined);
     return () => {
       active = false;
     };
@@ -128,26 +125,57 @@ export function SchoolGuidanceDashboardScreen() {
       if (!active) return;
       setSummary(s);
       setAlerts(a);
-      setLearners(li as DataState<unknown>);
+      setLearners(li);
     })();
     return () => {
       active = false;
     };
   }, []);
 
-  const providerOnly = Boolean(profile?.providerSessionOnly);
-  const learnerNoun = providerOnly ? "Sessions" : "Students";
+  // Same rule as the admin nav and Session mode: the organisation type counts
+  // even when an older saved profile lacks the session-only flag.
+  const providerOnly =
+    profile?.providerSessionOnly === true ||
+    profile?.organizationType === "tutorial_centre" ||
+    profile?.organizationType === "jamb_cafe";
   // NOT "General dashboard". An advisory organisation's home is Explore (see
   // adminHomeForProfile) — this is one view among several, and calling it a
   // general dashboard is what made it read as a second, worse copy of the
   // catalogue. It is the cohort: who your students are, in aggregate.
-  const title = providerOnly ? "Guidance sessions" : "Cohort";
+  // The heading is the Home nav label (the row that opens this page), so the
+  // row and the page cannot disagree; the content below says what the page is.
+  const title = ADMIN_NAV_LABELS.home;
   const orgName =
     (summary.status === "real" ? summary.data?.institutionName : null) ||
     profile?.organizationName ||
     "Your organisation";
 
-  const learnerState: DataState<unknown> = students;
+  // The summary was read for this visit; the profile may be from sign-in.
+  const status = (summary.status === "real" ? summary.data?.verificationStatus : null) ?? profile?.verificationStatus;
+  const closedStatus = canManageStudents(profile) && isClosedOrganization(status) ? status : null;
+
+  const learnerState: DataState<StudentIntelligenceSummary> = students;
+
+  // Stage counts come from the response already loaded above. The confirmed
+  // profile can only hide JS rows, never add them: the table also
+  // needs the server to have returned one.
+  const showJsStages = !providerOnly && canSeeJsStageCounts(profile);
+  const stageRows =
+    students.status === "real" && (students.data?.totalAffiliated ?? 0) > 0
+      ? (students.data?.stageCounts ?? [])
+      : [];
+  const hasStageRows =
+    (showJsStages ? stageRows : withoutJsStageRows(stageRows)).length > 0;
+
+  // No signals to show is one line, not a panel. Errors keep the full state.
+  const alertsLine =
+    alerts.status === "pending"
+      ? "Checking for guidance signals."
+      : alerts.status === "coming_soon"
+        ? "Guidance signals are not available yet."
+        : alerts.status === "real" && !alerts.data?.length
+          ? "No guidance signals right now."
+          : null;
 
   return (
     <AdminShell title={title} eyebrow={orgName}>
@@ -177,40 +205,46 @@ export function SchoolGuidanceDashboardScreen() {
           >
             {[
               profile?.organizationType?.replace(/_/g, " "),
-              profile?.role ? `Admin: ${profile.role}` : null,
+              profile?.role ? `${canManageStudents(profile) ? "Admin" : "Your role"}: ${seatRoleLabel(profile.role)}` : null,
             ]
               .filter(Boolean)
               .join("  ·  ")}
           </Text>
           <Text style={[styles.lede, { color: colors.textMuted }]}>
-            Who your students are, in aggregate. Programme and university
-            lookup lives in Explore. Aggregate only — you never see an
-            individual student&apos;s choices unless they explicitly link their
-            account.
+            Who your students are, taken together. You never see an individual
+            student&apos;s choices unless they explicitly link their account.
           </Text>
         </View>
 
+        {closedStatus ? <ClosedOrganizationNotice status={closedStatus} role={profile?.role} /> : null}
+
         {/* ── Aggregate student stats ── */}
         <View style={styles.guidanceActions}>
-          {!providerOnly ? (
-            <TouchableOpacity
-              onPress={() => adminNav.students(router as Nav)}
-              style={[styles.guidanceAction, { borderColor: colors.border }]}
-            >
-              <Text style={[styles.guidanceActionTitle, { color: colors.text }, CompassFonts.bodySemibold]}>
-                Create student accounts
-              </Text>
-              <Text style={[styles.guidanceActionBody, { color: colors.textMuted }]}>
-                Provision students and print claim cards.
-              </Text>
-            </TouchableOpacity>
-          ) : null}
+          {canManageStudents(profile) && !closedStatus ? <TouchableOpacity
+            onPress={() =>
+              providerOnly
+                ? adminNav.jambAccounts(router as Nav)
+                : adminNav.students(router as Nav)
+            }
+            accessibilityRole="button"
+            style={[styles.guidanceAction, { borderColor: colors.border }]}
+          >
+            <Text style={[styles.guidanceActionTitle, { color: colors.text }, CompassFonts.bodySemibold]}>
+              Create student accounts
+            </Text>
+            <Text style={[styles.guidanceActionBody, { color: colors.textMuted }]}>
+              {providerOnly
+                ? "Add O-level and UTME students and print claim cards."
+                : "Add students and print claim cards."}
+            </Text>
+          </TouchableOpacity> : null}
           <TouchableOpacity
             onPress={() =>
               providerOnly
                 ? adminNav.session(router as Nav)
                 : adminNav.guidanceStart(router as Nav)
             }
+            accessibilityRole="button"
             style={[styles.guidanceAction, { borderColor: colors.border }]}
           >
             <Text style={[styles.guidanceActionTitle, { color: colors.text }, CompassFonts.bodySemibold]}>
@@ -225,13 +259,13 @@ export function SchoolGuidanceDashboardScreen() {
         <View style={styles.stats}>
           <StatCard
             icon="👥"
-            label={providerOnly ? "Session students" : "Students"}
+            label="Students"
             state={learnerState}
             select={(d) => fmtInt(view<LearnerIntelligenceView>(d).totalAffiliated)}
             selectDelta={(d) => {
               const v = view<LearnerIntelligenceView>(d);
-              return v.selfSignedUp != null || v.provisioned != null
-                ? `${fmtInt(v.selfSignedUp)} self · ${fmtInt(v.provisioned)} you added`
+              return v.selfSignedUp != null || v.provisionedByYou != null
+                ? `${fmtInt(v.selfSignedUp)} self · ${fmtInt(v.provisionedByYou)} you added`
                 : undefined;
             }}
             deltaPositive={() => true}
@@ -240,9 +274,28 @@ export function SchoolGuidanceDashboardScreen() {
             icon="🎟️"
             label="Unclaimed codes"
             state={learnerState}
+            definition={STUDENT_KPI_DEFINITIONS.unclaimedCodes}
             select={(d) =>
-              fmtInt(view<LearnerIntelligenceView>(d).unclaimedProvisioned)
+              fmtInt(view<LearnerIntelligenceView>(d).unclaimedCodes)
             }
+          />
+          <StatCard
+            icon="✅"
+            label="Claimed accounts"
+            state={learnerState}
+            definition={STUDENT_KPI_DEFINITIONS.claimed}
+            select={(d) => studentKpis(view<LearnerIntelligenceView>(d)).claimed.value}
+            selectDelta={(d) => studentKpis(view<LearnerIntelligenceView>(d)).claimed.detail}
+            deltaPositive={() => false}
+          />
+          <StatCard
+            icon="🔑"
+            label="Signed in recently"
+            state={learnerState}
+            definition={STUDENT_KPI_DEFINITIONS.signedIn}
+            select={(d) => studentKpis(view<LearnerIntelligenceView>(d)).signedIn.value}
+            selectDelta={(d) => studentKpis(view<LearnerIntelligenceView>(d)).signedIn.detail}
+            deltaPositive={() => false}
           />
           <StatCard
             icon="🧭"
@@ -254,78 +307,94 @@ export function SchoolGuidanceDashboardScreen() {
           />
         </View>
 
-        {/* ── Alerts ── */}
-        <View style={styles.section}>
-          <Text
+        {/* ── Students by stage (counts only) ── */}
+        {hasStageRows ? (
+          <View
+            testID="home-stage-counts"
             style={[
-              styles.sectionTitle,
-              CompassFonts.displayBold,
-              { color: colors.text },
+              styles.panel,
+              { backgroundColor: colors.card, borderColor: colors.border },
             ]}
           >
-            Guidance signals (optional)
+            <Text
+              style={[
+                styles.sectionTitle,
+                CompassFonts.displayBold,
+                { color: colors.text },
+              ]}
+            >
+              Students by stage
+            </Text>
+            <StudentStageTable rows={stageRows} showJsStages={showJsStages} />
+          </View>
+        ) : null}
+
+        {/* ── Workbench: what needs attention, and where to pick up ── */}
+        <AdminWorkbench students={students} providerOnly={providerOnly} wide={wide} />
+
+        {/* ── Signals: a section only when there is something to read ── */}
+        <View style={styles.section}>
+          {alertsLine ? (
+            <Text style={[styles.panelNote, { color: colors.textMuted }]}>
+              {alertsLine}
+            </Text>
+          ) : (
+            <>
+              <Text
+                style={[
+                  styles.sectionTitle,
+                  CompassFonts.displayBold,
+                  { color: colors.text },
+                ]}
+              >
+                Guidance signals
+              </Text>
+              <IntelligenceAlerts state={alerts} />
+            </>
+          )}
+          <Text style={[styles.panelNote, { color: colors.textMuted }]}>
+            Job-market data is not available yet.
           </Text>
-          <Text style={[styles.panelNote, { color: colors.textMuted }]}>These are aggregate market or curriculum signals for planning guidance work. They never describe an individual student, and the section can remain empty when no verified signal has been ingested.</Text>
-          <IntelligenceAlerts state={alerts} />
         </View>
 
-        {/* ── Two panels: lookup hand-off + guidance market intelligence ── */}
-        <View style={[styles.grid, wide && styles.gridWide]}>
-          <View style={wide ? styles.gridCell : undefined}>
-            <Panel
-              title="Advising a student?"
-              linkLabel="Open Explore"
-              onPress={() => adminNav.explore(router as Nav)}
-            >
-              <Text style={[styles.panelNote, { color: colors.textMuted }]}>
-                Programmes, universities and requirements are in
-                Explore — your home page. This screen answers a different
-                question: who your students are, taken together.
-              </Text>
-            </Panel>
-          </View>
-
-          <View style={wide ? styles.gridCell : undefined}>
-            <Panel
-              title="Guidance market intelligence"
-              linkLabel="View all"
-              onPress={() => adminNav.marketIntelligence(router as Nav)}
-            >
-              <Text style={[styles.panelNote, { color: colors.textMuted }]}>
-                Labour-market demand, remote share, salary and trend signals are
-                not available until source-backed ingestion is added. This panel
-                will not substitute taxonomy baselines for market evidence.
-              </Text>
-            </Panel>
-          </View>
-        </View>
+        {/* ── Lookup hand-off ── */}
+        <Panel
+          title="Advising a student?"
+          linkLabel={`Open ${ADMIN_NAV_LABELS.knowledgeLibrary}`}
+          onPress={() => adminNav.explore(router as Nav)}
+        >
+          <Text style={[styles.panelNote, { color: colors.textMuted }]}>
+            Look up programmes, universities and entry requirements in the{" "}
+            {ADMIN_NAV_LABELS.knowledgeLibrary}.
+          </Text>
+        </Panel>
 
         {/* ── Students' interests (aggregate, no PII) ── */}
         <Panel
-          title={`Your ${learnerNoun.toLowerCase()}' interests`}
-          linkLabel={`Open ${learnerNoun}`}
+          title="Your students' interests"
+          linkLabel={`Open ${providerOnly ? ADMIN_NAV_LABELS.jambAccounts : ADMIN_NAV_LABELS.students}`}
           onPress={() =>
             providerOnly
-              ? adminNav.session(router as Nav)
+              ? adminNav.jambAccounts(router as Nav)
               : adminNav.students(router as Nav)
           }
         >
           <Text style={[styles.panelNote, { color: colors.textMuted }]}>
-            Aggregate and k-anonymised. No individual student, and no record of
-            which student chose which programme.
+            Totals only. {SMALL_NUMBERS_NOTE} This does not show which student
+            chose which field.
           </Text>
           <ComingSoonPanel
             state={learnerState}
-            emptyTitle="No student interests yet"
-            emptyBody="Once students link their accounts, their aggregate domain mix appears here."
+            emptyTitle="No student interests to show"
+            emptyBody="There are no student totals to show right now."
           >
             {(data) => {
               const v = view<LearnerIntelligenceView>(data);
-              const top = (v.topDomains ?? []).filter((d) => d.domainName);
+              const top = (v.topDomains ?? []).filter((d) => d.label);
               if (!top.length) {
                 return (
                   <Text style={[styles.panelNote, { color: colors.textMuted }]}>
-                    No domain mix to show yet.
+                    There is no field mix to show.
                   </Text>
                 );
               }
@@ -333,7 +402,7 @@ export function SchoolGuidanceDashboardScreen() {
                 <View style={styles.list}>
                   {top.slice(0, 5).map((d, i) => (
                     <View
-                      key={d.domainId ?? `${d.domainName}-${i}`}
+                      key={d.domainKey ?? `${d.label}-${i}`}
                       style={[
                         styles.interestRow,
                         { borderTopColor: colors.border },
@@ -347,7 +416,7 @@ export function SchoolGuidanceDashboardScreen() {
                         ]}
                         numberOfLines={1}
                       >
-                        {d.domainName}
+                        {d.label}
                       </Text>
                       <Text
                         style={[
@@ -368,7 +437,7 @@ export function SchoolGuidanceDashboardScreen() {
 
         <Text style={[styles.footNote, { color: colors.textMuted }]}>
           {providerOnly
-            ? "Tutorial centres and JAMB cafés advise per session — there is no persistent roster to benchmark."
+            ? `Accounts you create are kept in ${ADMIN_NAV_LABELS.jambAccounts}. Use ${ADMIN_NAV_LABELS.sessions} to advise someone without an account.`
             : "Secondary schools do not have a programme mix to audit. Use guidance and peer context to support student decisions."}
         </Text>
       </ScrollView>
@@ -461,9 +530,6 @@ const styles = StyleSheet.create({
   guidanceActionBody: { fontSize: FontSize.xs, lineHeight: FontSize.xs * 1.5 },
   section: { gap: Spacing.md },
   sectionTitle: { fontSize: FontSize.lg },
-  grid: { gap: Spacing.lg },
-  gridWide: { flexDirection: "row", alignItems: "flex-start" },
-  gridCell: { flex: 1, minWidth: 260 },
   panel: {
     borderWidth: 1,
     borderRadius: Radius.lg,
@@ -491,7 +557,7 @@ const styles = StyleSheet.create({
   interestName: { flex: 1, fontSize: FontSize.sm },
   interestDelta: { fontSize: FontSize.xs },
   interestPct: { fontSize: FontSize.sm, letterSpacing: 0 },
-  link: { alignSelf: "flex-start", paddingTop: Spacing.xs },
+  link: { alignSelf: "flex-start", minHeight: 44, justifyContent: "center", paddingTop: Spacing.xs },
   linkText: { fontSize: FontSize.sm },
   footNote: { fontSize: FontSize.xs, lineHeight: FontSize.xs * 1.6 },
 });

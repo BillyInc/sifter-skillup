@@ -12,6 +12,40 @@ export interface D078RouteStackState {
 
 export const DEFAULT_D078_STACK_ID = "d078-route-1";
 
+export const INITIAL_D078_SELECTION: D078Selection = {
+  methodIds: [],
+  combinationIds: [],
+  componentMethodIds: {},
+  addedItemIds: [],
+};
+
+/** Read a selection from a route parameter. Needs no D078 route data. */
+export function parseD078Selection(value?: string | string[]): D078Selection {
+  const raw = Array.isArray(value) ? value[0] : value;
+  if (!raw) return INITIAL_D078_SELECTION;
+  try {
+    const parsed = JSON.parse(raw) as Partial<D078Selection>;
+    return {
+      methodIds: Array.isArray(parsed.methodIds) ? parsed.methodIds.filter((id): id is string => typeof id === "string") : [],
+      combinationIds: Array.isArray(parsed.combinationIds) ? parsed.combinationIds.filter((id): id is string => typeof id === "string") : [],
+      componentMethodIds: parsed.componentMethodIds && typeof parsed.componentMethodIds === "object" ? parsed.componentMethodIds as Record<string, string[]> : {},
+      areaId: typeof parsed.areaId === "string" ? parsed.areaId : undefined,
+      roleId: typeof parsed.roleId === "string" ? parsed.roleId : undefined,
+      addedItemIds: Array.isArray(parsed.addedItemIds) ? parsed.addedItemIds.filter((id): id is string => typeof id === "string") : [],
+      ...(parsed.domainInPlan === true ? { domainInPlan: true } : {}),
+      ...(typeof parsed.planAreaId === "string" ? { planAreaId: parsed.planAreaId } : {}),
+      ...(typeof parsed.planRoleId === "string" ? { planRoleId: parsed.planRoleId } : {}),
+      ...(parsed.taskFamilyIdsByArea && typeof parsed.taskFamilyIdsByArea === "object"
+        ? { taskFamilyIdsByArea: Object.fromEntries(Object.entries(parsed.taskFamilyIdsByArea).flatMap(([areaId, ids]) => [
+          [areaId, Array.isArray(ids) ? ids.filter((id): id is string => typeof id === "string") : []],
+        ])) }
+        : {}),
+    };
+  } catch {
+    return INITIAL_D078_SELECTION;
+  }
+}
+
 export function normalizeD078RouteStacks(
   value: unknown,
   fallbackSelection: D078Selection,
@@ -62,7 +96,7 @@ export function parseD078RouteStacks(value?: string | string[], fallback?: D078S
   if (!raw) return fallback ? normalizeD078RouteStacks([], fallback, active) : undefined;
   try {
     const parsed = JSON.parse(raw) as { stacks?: unknown; activeStackId?: unknown };
-    return normalizeD078RouteStacks(parsed.stacks, fallback ?? INITIAL_EMPTY_SELECTION, active ?? (typeof parsed.activeStackId === "string" ? parsed.activeStackId : undefined));
+    return normalizeD078RouteStacks(parsed.stacks, fallback ?? INITIAL_D078_SELECTION, active ?? (typeof parsed.activeStackId === "string" ? parsed.activeStackId : undefined));
   } catch {
     return fallback ? normalizeD078RouteStacks([], fallback, active) : undefined;
   }
@@ -94,4 +128,3 @@ function cloneSelection(selection: D078Selection): D078Selection {
   };
 }
 
-const INITIAL_EMPTY_SELECTION: D078Selection = { methodIds: [], combinationIds: [], componentMethodIds: {}, addedItemIds: [] };

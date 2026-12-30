@@ -57,3 +57,18 @@ export function studentSummary(input: StudentSummaryInput, maxLength = 190): str
   const sentence = candidate.slice(0, maxLength).replace(/\s+\S*$/, "").trim();
   return `${sentence || candidate.slice(0, maxLength).trim()}…`;
 }
+
+/** Imported role descriptions were cut at 300 characters. Shorter texts were not, so they are left alone. */
+const CUT_TEXT_MIN = 280;
+/** The end of a sentence, or of the text. */
+const SENTENCE_END = /[.!?]["')\]”’]*(?=\s+["'(“‘]?[\p{Lu}\p{N}]|$)/gu;
+/** These dots do not end a sentence. */
+const ABBREVIATION = /(^|[^\p{L}])(e\.g|i\.e|vs|Dr|Mr|Mrs|Ms|St)$/u;
+
+/** For display only: a long text that stops in mid-sentence ends at its last full sentence. */
+export function endAtSentence(text: string | null | undefined): string | undefined {
+  const copy = text?.trim();
+  if (!copy || copy.length < CUT_TEXT_MIN || copy.endsWith("…")) return copy || undefined;
+  const last = [...copy.matchAll(SENTENCE_END)].filter((end) => !ABBREVIATION.test(copy.slice(0, end.index))).pop();
+  return last ? copy.slice(0, last.index + last[0].length) : `${copy}…`;
+}

@@ -161,6 +161,15 @@ function isStudentCertification(
     && isStudentApprovedContextItem(contextItemFor(contextItems, "certification", cert.name));
 }
 
+/** Whether the list has any credential to show, so a parent can hide an empty section. */
+export function hasStudentCertifications(
+  groups: (CertificationV2Enriched[] | undefined)[],
+  contextItems?: CareerContextItem[],
+  contextLevel?: CareerContextItem["contextLevel"],
+): boolean {
+  return groups.some((certs) => (certs ?? []).some((cert) => Boolean(cert.name.trim()) && isStudentCertification(cert, contextLevel, contextItems)));
+}
+
 function studentRelationshipTargets(item: CareerContextItem | undefined, type: "builds_on" | "works_with", contextItems?: CareerContextItem[]) {
   if (!item) return [];
   if (item.relationships !== undefined) {

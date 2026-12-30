@@ -16,8 +16,8 @@ function assertInOrder(sourceFile: string, markers: string[]) {
 describe("D078 layer presentation order", () => {
   it("shows the domain overview before programme carry-forward and domain learning", () => {
     assertInOrder("DomainDetailScreen.tsx", [
-      "Understand {domain.name} before choosing an area",
-      "Why your Sociology programme connects to this field",
+      "Understand {domain.name}{hasAreas ? \" before choosing an area\"",
+      "programme connects to this field",
       "Your shared starting point",
       'title="Foundations for this field"',
       "<GuidanceContinuation",
@@ -72,8 +72,8 @@ describe("D078 layer presentation order", () => {
     expect(roleSource).toContain("summary={role.studentOrientation?.shortIntro || role.studentOrientation?.whatPeopleDo");
     assertInOrder("D078MethodAwareJourney.tsx", [
       '<D078JourneyPage stage="role"',
-      "Available with the method you selected. This does not make the method a requirement of the role.",
-      "Work contexts connected to this role",
+      "this role is connected to the work examples below through your selected method or design.",
+      "Work examples for this role",
       "Learning linked to this role task",
       "Other useful and conditional learning for this role task",
       "</D078JourneyPage>",

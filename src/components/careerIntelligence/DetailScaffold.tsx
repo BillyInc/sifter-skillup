@@ -16,7 +16,8 @@ import {
   type NativeScrollEvent,
   useWindowDimensions,
 } from "react-native";
-import { useRouter } from "expo-router";
+import { useLocalSearchParams, usePathname, useRouter } from "expo-router";
+import { parentRouteFor } from "../../lib/backFallback";
 import { Feather } from "@expo/vector-icons";
 import {
   useTheme,
@@ -27,13 +28,17 @@ import {
   Radius,
 } from "../../theme";
 import type { DataState, SavedEntityType } from "../../types/career";
+import type { PlanTarget } from "../../types/careerPlan";
 import { DataStateView } from "./DataStateView";
 import { SaveButton } from "./SaveButton";
+import { SavePlanButton } from "./SavePlanSheet";
 import { PdfExportButton } from "./PdfExportButton";
 import { ShareExportButton } from "./ShareExportButton";
 import { CareerDisclaimer } from "./CareerDisclaimer";
 import { GuidanceReportButton, type GuidanceReportSelection } from "./GuidanceReportButton";
 import { useAuth } from "@/hooks/useAuth";
+import { StoredPlanTray } from "@/components/careerIntelligence/StoredPlanTray";
+import { SpacePressable, a11yState } from "@/components/onboarding/a11y";
 import { DetailScrollProvider, DetailViewportOverlayProvider } from "./DetailScrollContext";
 
 export interface DetailScaffoldProps<T> {
@@ -45,8 +50,11 @@ export interface DetailScaffoldProps<T> {
   backLabel?: string;
   /** A deterministic back transition for a focused guidance flow. */
   onBack?: () => void;
-  /** When provided, a Save bookmark action appears in the header. */
-  save?: { entityType: SavedEntityType; entityId: string; label?: string };
+  /** When provided, a Save bookmark action appears in the header. `label` is the
+   *  loaded name shown in My World; undefined until it is known, never a placeholder. */
+  save?: { entityType: SavedEntityType; entityId: string; label: string | undefined };
+  /** The page's own target for "Save as a plan". Absent until the page has loaded. */
+  planTarget?: PlanTarget | null;
   /** Show online report printing/download action. */
   pdf?: boolean;
   /** Export is only available after the guidance route reaches its review step. */
@@ -104,11 +112,11 @@ export function useInstantPlanCheckRegistration(): ((control: InstantPlanCheckCo
 function InstantPlanCheck({ checked, label, onToggle }: InstantPlanCheckControl) {
   const { colors } = useTheme();
   return (
-    <TouchableOpacity
+    <SpacePressable
       accessibilityRole="checkbox"
-      accessibilityState={{ checked }}
+      {...a11yState({ checked })}
       accessibilityLabel={label}
-      accessibilityHint="Adds this to your learning plan and opens the tray"
+      accessibilityHint="Adds this to your learning plan"
       onPress={onToggle}
       style={[styles.planCheck, {
         backgroundColor: checked ? colors.accentRole.action : colors.surface.raised,
@@ -116,7 +124,8 @@ function InstantPlanCheck({ checked, label, onToggle }: InstantPlanCheckControl)
       }]}
     >
       <Feather name={checked ? "check" : "square"} size={18} color={checked ? "#FFFFFF" : colors.textRole.muted} />
-    </TouchableOpacity>
+      <Text style={[styles.planCheckText, { color: checked ? "#FFFFFF" : colors.textRole.primary }]}>{checked ? "Selected" : "Select"}</Text>
+    </SpacePressable>
   );
 }
 
@@ -127,6 +136,7 @@ export function DetailScaffold<T>({
   backLabel = "Back",
   onBack,
   save,
+  planTarget,
   pdf,
   reportActionsEnabled = false,
   pdfTitle,
@@ -171,6 +181,8 @@ export function DetailScaffold<T>({
     scrollOffsetRef.current = event.nativeEvent.contentOffset.y;
     onScroll?.(event);
   };
+  const pathname = usePathname();
+  const routeParams = useLocalSearchParams<{ domain_id?: string | string[] }>();
   const goBack = () => {
     if (onBack) {
       onBack();
@@ -181,7 +193,12 @@ export function DetailScaffold<T>({
     if (canGoBack) {
       router.back();
     } else {
-      router.replace("/(tabs)/explore" as never);
+      // No history (deep link / refreshed tab): go to this route's parent, not
+      // always the Explore root.
+      const domainParam = routeParams?.domain_id;
+      router.replace(parentRouteFor(pathname ?? "", {
+        domainId: Array.isArray(domainParam) ? domainParam[0] : domainParam,
+      }) as never);
     }
   };
 
@@ -212,6 +229,7 @@ export function DetailScaffold<T>({
       >
         <View style={styles.breadcrumbRow}>
           <TouchableOpacity
+            accessibilityRole="button"
             onPress={goBack}
             hitSlop={10}
             style={[styles.back, wideContent ? styles.d078Back : null]}
@@ -240,13 +258,15 @@ export function DetailScaffold<T>({
               </Text>
             ) : null}
             <View style={styles.titleContentRow}>
-              <Text style={[styles.title, styles.titleText, CompassFonts.displaySemi, { color: colors.textRole.primary }]}>
+              <Text accessibilityRole="header" style={[styles.title, styles.titleText, CompassFonts.displaySemi, { color: colors.textRole.primary }]}>
                 {title}
               </Text>
               {titleAccessory}
             </View>
           </View> : <View style={styles.titleSpacer} />}
           <View style={[styles.actions, hideScreenTitle ? styles.actionsFarRight : null]}>
+            {planTarget && !targetStudentId ? <SavePlanButton target={planTarget} /> : null}
+            {planTarget !== undefined && !isGuest ? <StoredPlanTray studentId={targetStudentId} pageHasTray={hideScreenTitle} /> : null}
             {save ? (
               <SaveButton
                 entityType={save.entityType}
@@ -310,7 +330,7 @@ function GuestDetailPreview({
       <Text style={[styles.guestDescription, { color: colors.textRole.secondary }]}>
         Create an account to open the full explanation, priority preparation, connected items, and guided next steps.
       </Text>
-      <TouchableOpacity onPress={onContinue} activeOpacity={0.8} style={[styles.guestCta, { backgroundColor: colors.accentRole.action }]}>
+      <TouchableOpacity accessibilityRole="button" onPress={onContinue} activeOpacity={0.8} style={[styles.guestCta, { backgroundColor: colors.accentRole.action }]}>
         <Text style={[styles.guestCtaText, { color: colors.textRole.inverse }]}>Sign in or create account</Text>
       </TouchableOpacity>
     </View>
@@ -359,7 +379,8 @@ const styles = StyleSheet.create({
   titleBlock: { flex: 1, minWidth: 220, gap: 3 },
   titleSpacer: { flex: 1, minWidth: 0 },
   actionsFarRight: { marginLeft: "auto" },
-  planCheck: { width: 36, height: 36, borderRadius: Radius.sm, borderWidth: 1, alignItems: "center", justifyContent: "center" },
+  planCheck: { minHeight: 36, paddingHorizontal: Spacing.sm, flexDirection: "row", gap: Spacing.xs, borderRadius: Radius.sm, borderWidth: 1, alignItems: "center", justifyContent: "center" },
+  planCheckText: { fontSize: FontSize.sm, ...CompassFonts.bodySemibold },
   titleContentRow: { width: "100%", flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: Spacing.md },
   titleText: { flexShrink: 1, minWidth: 0 },
   actions: {

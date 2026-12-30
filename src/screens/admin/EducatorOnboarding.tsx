@@ -6,29 +6,34 @@
  * Step 3: work email / registry-code intent
  * Step 4: summary and dashboard entry
  *
+ * An invited colleague skips all four: InvitationJoin on step 1 lists the
+ * invitations for their confirmed email address and joins with one of them.
+ *
  * Finishing creates the admin workspace through the backend, completes
  * onboarding, stores the educator profile for routing, and lands on the
  * correct admin workspace. Access code is not proof; verification stays pending.
  */
 import React, { useEffect, useRef, useState } from "react";
-import { Linking, View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput } from "react-native";
+import { AccessibilityInfo, Linking, Platform, findNodeHandle, View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput } from "react-native";
 import { useRouter } from "expo-router";
 import { useTheme, Spacing, FontSize, webContainer } from "@/theme";
 import { SifterButton } from "@/components/ui";
 import { useAuth } from "@/hooks/useAuth";
 import { API } from "@/lib/api";
 import { saveEducatorProfile } from "@/lib/educatorProfile";
-import { setLocalAccountType } from "@/lib/accountType";
+import { isAdminAccount, setLocalAccountType } from "@/lib/accountType";
 import { adminData } from "@/lib/adminData";
 import { shouldRestoreEducatorDraft } from "@/lib/educatorOnboardingFlow";
 import { adminHomeForProfile } from "@/lib/adminAudience";
-import { clearOnboardingDraft, getOnboardingDraft, patchOnboardingDraft } from "@/lib/onboardingDraft";
+import { FINISH_ERROR_SESSION_CHANGED, SessionChangedError, checkedWriteHeaders, clearOnboardingDraft, discardPendingOnboardingDraft, flushOnboardingDraft, getOnboardingDraft, patchOnboardingDraft } from "@/lib/onboardingDraft";
+import { clearProfessional } from "@/lib/professionalStack";
 import type {
   AccountType,
   OrganizationType,
   OrgRole,
   VerificationStatus,
   EducatorProfile,
+  JoinedOrganization,
 } from "../../types/institution";
 import {
   Stepper,
@@ -37,13 +42,18 @@ import {
   SearchField,
 } from "@/components/onboarding/primitives";
 import { LiveAdmissionSearchField } from "@/components/onboarding/LiveAdmissionSearchField";
+import { OnboardingBackGuard } from "@/components/onboarding/OnboardingBackGuard";
+import { InvitationJoin } from "@/components/onboarding/InvitationJoin";
+import { RegistrationHoldNotice, useRegistrationHold } from "@/components/admin/RegistrationHoldNotice";
+import { featureFlags } from "@/lib/featureFlags";
 import LocalLegalNotice from "@/components/LocalLegalNotice";
 
 const ADMIN_ACCESS_REQUEST_EMAIL =
   process.env.EXPO_PUBLIC_ADMIN_ACCESS_EMAIL?.trim() || "learn@sifter.app";
 const DEV_ADMIN_ACCESS_CODE = "LEVELUP-EDU-DEV";
 const isStagingOrLocalHost = () => {
-  if (typeof window === "undefined") return false;
+  // The phone app has a window without a location.
+  if (typeof window === "undefined" || !window.location?.hostname) return false;
   const host = window.location.hostname.toLowerCase();
   return host === "localhost" || host === "127.0.0.1" || host.startsWith("dev.");
 };
@@ -54,25 +64,21 @@ const SHOW_DEVELOPER_ACCESS =
 // Organisation types.
 const ORGS: {
   type: OrganizationType;
-  icon: string;
   title: string;
   subtitle: string;
 }[] = [
   {
     type: "secondary_school",
-    icon: "S",
     title: "Secondary school",
-    subtitle: "Guide SS1 to SS3 students through subjects and programme choices",
+    subtitle: `Guide ${featureFlags.jsUserTypes ? "JS1" : "SS1"} to SS3 students through subjects and programme choices`,
   },
   {
     type: "university",
-    icon: "U",
     title: "University",
     subtitle: "Guide students using your university's programmes and requirements",
   },
   {
     type: "tutorial_centre",
-    icon: "T",
     title: "Tutorial centre / JAMB lesson provider",
     subtitle:
       "Support students preparing for JAMB and university applications",
@@ -152,10 +158,76 @@ export default function EducatorOnboarding({
   const [checkingAccess, setCheckingAccess] = useState(false);
   const [finishing, setFinishing] = useState(false);
   const [finishError, setFinishError] = useState<string | null>(null);
-  const draftLoaded = useRef(false);
+  const { hold, readAgain } = useRegistrationHold(user?.id);
+  const held = hold !== null;
+  const finishErrorRef = useRef<Text | null>(null);
+  const accessErrorRef = useRef<Text | null>(null);
+  // Announce and focus a failed finish so keyboard and screen-reader users land
+  // on it, and on the notice when that takes the message's place.
+  useEffect(() => {
+    const node = finishErrorRef.current as unknown as { focus?: () => void } | null;
+    if (!finishError || !node) return;
+    if (Platform.OS === "web") {
+      node.focus?.();
+      return;
+    }
+    try {
+      const handle = findNodeHandle(node as never);
+      if (handle != null) void AccessibilityInfo.setAccessibilityFocus(handle);
+    } catch {
+      // best effort
+    }
+  }, [finishError, held]);
+  useEffect(() => {
+    const node = accessErrorRef.current as unknown as { focus?: () => void } | null;
+    if (!accessError || !node) return;
+    if (Platform.OS === "web") {
+      node.focus?.();
+      return;
+    }
+    try {
+      const handle = findNodeHandle(node as never);
+      if (handle != null) void AccessibilityInfo.setAccessibilityFocus(handle);
+    } catch {
+      // best effort
+    }
+  }, [accessError]);
+  // State (not a ref) so the patch effect below runs once the draft has been
+  // read, writing the educator stage key even when no draft existed and the
+  // user has not edited anything yet (a slow draft GET + refresh must resume).
+  // Records WHICH user's draft has been read, so "loaded" is derived at render
+  // time. A plain boolean reset inside the load effect would still read true in
+  // the patch effect of the same commit, writing the previous user's profile
+  // under the new user's draft before the new user's draft is read.
+  const [loadedFor, setLoadedFor] = useState<{ userId: string | undefined } | null>(null);
+  const draftLoaded = loadedFor !== null && loadedFor.userId === user?.id;
   const organisationChosenDuringLoad = useRef(false);
+  const lastDraftStep = useRef<number | null>(null);
+  // The user the form state currently belongs to.
+  const formOwnerId = useRef(user?.id);
 
   useEffect(() => {
+    if (formOwnerId.current !== user?.id) {
+      // A different user on a mounted form: drop everything the previous user
+      // entered so it can never be written under, or shown to, the new user.
+      formOwnerId.current = user?.id;
+      setLoadedFor(null);
+      organisationChosenDuringLoad.current = false;
+      // The new user's first draft write is a step change, not a keystroke.
+      lastDraftStep.current = null;
+      setStep(1);
+      setOrgType(undefined);
+      setOrgName("");
+      setOrgAddress("");
+      setOrgId(undefined);
+      setRole(undefined);
+      setWorkEmail("");
+      setRegistryCode("");
+      setAccessCode("");
+      setAccessGranted(false);
+      setAccessError(null);
+      setFinishError(null);
+    }
     let active = true;
     getOnboardingDraft(user?.id).then((draft) => {
       if (!active) return;
@@ -178,7 +250,7 @@ export default function EducatorOnboarding({
           setAccessGranted(Boolean(saved.accessGranted));
         }
       }
-      draftLoaded.current = true;
+      setLoadedFor({ userId: user?.id });
     });
     return () => {
       active = false;
@@ -186,7 +258,9 @@ export default function EducatorOnboarding({
   }, [user?.id]);
 
   useEffect(() => {
-    if (!draftLoaded.current) return;
+    if (!draftLoaded) return;
+    const immediate = lastDraftStep.current !== step;
+    lastDraftStep.current = step;
     patchOnboardingDraft(user?.id, {
       mode: "educator",
       choice: "educator",
@@ -202,8 +276,15 @@ export default function EducatorOnboarding({
         accessCode,
         accessGranted,
       },
-    }).catch(() => {});
-  }, [accessCode, accessGranted, orgAddress, orgId, orgName, orgType, registryCode, role, step, user?.id, workEmail]);
+    }, { immediate }).catch(() => {});
+  }, [draftLoaded, accessCode, accessGranted, orgAddress, orgId, orgName, orgType, registryCode, role, step, user?.id, workEmail]);
+
+  // Leaving sends whatever is pending; sign-out and user switch cancel it first.
+  const draftOwnerRef = useRef(user?.id);
+  draftOwnerRef.current = user?.id;
+  useEffect(() => () => { void flushOnboardingDraft(draftOwnerRef.current).catch(() => {}); }, []);
+  // The form no longer belongs to the previous user once the id changes.
+  useEffect(() => () => discardPendingOnboardingDraft(user?.id), [user?.id]);
 
   const back = () => setStep((s) => Math.max(1, s - 1));
 
@@ -262,17 +343,26 @@ export default function EducatorOnboarding({
     setCheckingAccess(true);
     setAccessError(null);
     try {
-      await adminData.validateAdminAccessCode({
+      // Checked against THIS form's user; the exact checked token is sent. A
+      // stale tab whose stored token is another account's sends nothing.
+      const accessHeaders = await checkedWriteHeaders(user?.id);
+      const accessPayload = {
         code,
         organizationType: orgType,
         organizationName: orgName.trim(),
-      });
+      };
+      if (accessHeaders) await adminData.validateAdminAccessCode(accessPayload, accessHeaders);
+      else await adminData.validateAdminAccessCode(accessPayload);
       setAccessCode(code);
       setAccessGranted(true);
       setStep(3);
     } catch (e) {
       setAccessGranted(false);
-      setAccessError((e as Error)?.message ?? "Invalid or expired admin access code.");
+      setAccessError(
+        e instanceof SessionChangedError
+          ? FINISH_ERROR_SESSION_CHANGED
+          : ((e as Error)?.message ?? "Invalid or expired admin access code."),
+      );
     } finally {
       setCheckingAccess(false);
     }
@@ -283,6 +373,32 @@ export default function EducatorOnboarding({
     setAccessError(null);
     setAccessGranted(false);
   };
+
+  /** The seat exists on the server: open the account on the organisation side. */
+  const openAs = async (profile: EducatorProfile) => {
+    // The server has also removed a professional's stack from the account.
+    await clearProfessional(user?.id);
+    const completeHeaders = await checkedWriteHeaders(user?.id);
+    if (completeHeaders) await API.completeOnboarding({ account_type: profile.accountType }, completeHeaders);
+    else await API.completeOnboarding({ account_type: profile.accountType });
+    await refreshUser();
+    await saveEducatorProfile(profile, user?.id);
+    await setLocalAccountType(profile.accountType, user?.id);
+    await clearOnboardingDraft(user?.id);
+    router.replace(adminHomeForProfile(profile) as any);
+  };
+
+  const openJoined = (joined: JoinedOrganization) =>
+    openAs({
+      accountType: joined.accountType,
+      organizationType: joined.type,
+      organizationName: joined.officialName || joined.name,
+      organizationAddress: joined.address ?? "",
+      organizationId: joined.id,
+      role: joined.role,
+      verificationStatus: joined.verificationStatus,
+      completedAt: new Date().toISOString(),
+    });
 
   const finish = async () => {
     if (!orgType || !role) return;
@@ -314,7 +430,12 @@ export default function EducatorOnboarding({
 
     try {
       // The backend must create a real workspace; coming_soon is treated as failure.
-      const verification = await adminData.submitVerification(profile);
+      // Checked against THIS form's user; the exact checked token is sent.
+      // A stale tab whose stored token is another account's sends nothing.
+      const verifyHeaders = await checkedWriteHeaders(user?.id);
+      const verification = verifyHeaders
+        ? await adminData.submitVerification(profile, verifyHeaders)
+        : await adminData.submitVerification(profile);
       if (verification.status !== "real" || !verification.data) {
         throw new Error(
           verification.meta?.notice ??
@@ -325,19 +446,39 @@ export default function EducatorOnboarding({
       // avoid accidentally selecting another active membership for this owner.
       profile.organizationId = verification.data.id;
       profile.organizationType = verification.data.type as OrganizationType;
-      await API.completeOnboarding({ account_type: accountType });
-      await refreshUser();
-      await saveEducatorProfile(profile, user?.id);
-      await setLocalAccountType(accountType, user?.id);
-      await clearOnboardingDraft(user?.id);
-      router.replace(adminHomeForProfile(profile) as any);
+      // The server decides the type (a claim on a listed school is a pending
+      // educator seat whatever role was picked); completing as another is refused.
+      profile.accountType = verification.data.accountType ?? accountType;
+      await openAs(profile);
     } catch (e) {
-      setFinishError((e as Error)?.message ?? "Could not finish admin onboarding.");
+      setFinishError(
+        e instanceof SessionChangedError
+          ? FINISH_ERROR_SESSION_CHANGED
+          : ((e as Error)?.message ?? "Could not finish admin onboarding."),
+      );
+      // The answer may be that this account cannot set one up: the notice with
+      // the way on takes the message's place when that read, which can be slow, is back.
+      void readAgain();
     } finally {
       setFinishing(false);
     }
   };
 
+  const checkAgain = async () => {
+    setFinishError(null);
+    await readAgain();
+  };
+  // What was typed stays in the form and its draft, and shows again once the hold ends.
+  const holdNotice = hold ? (
+    <RegistrationHoldNotice
+      hold={hold}
+      opensAdminPages={user?.onboarding_completed === true && isAdminAccount(user.account_type as AccountType | undefined)}
+      email={ADMIN_ACCESS_REQUEST_EMAIL}
+      onCheckAgain={checkAgain}
+      titleRef={finishErrorRef}
+    />
+  ) : null;
+  const shownStep = hold && step < 4 ? 1 : step;
   const roleOptions = orgType ? ROLES_FOR[orgType] : [];
 
   return (
@@ -347,11 +488,14 @@ export default function EducatorOnboarding({
       keyboardShouldPersistTaps="handled"
       showsVerticalScrollIndicator={false}
     >
-      <Stepper step={step} total={4} onBack={step > 1 ? back : onBackToChoices} />
+      <OnboardingBackGuard />
+      <Stepper step={shownStep} total={4} onBack={shownStep > 1 ? back : onBackToChoices} />
 
       {/* Step 1: Your organisation */}
-      {step === 1 ? (
+      {shownStep === 1 ? (
         <View style={{ gap: Spacing.md }}>
+          <InvitationJoin key={user?.id ?? "anonymous"} user={user} onJoined={openJoined} reasonBelow={hold?.reason} />
+          {holdNotice ?? <>
           <Text style={[styles.title, { color: colors.text }]}>
             Your organisation
           </Text>
@@ -363,7 +507,6 @@ export default function EducatorOnboarding({
           {ORGS.map((o) => (
             <OptionCard
               key={o.type}
-              icon={o.title.slice(0, 1)}
               title={o.title}
               subtitle={o.subtitle}
               selected={orgType === o.type}
@@ -387,6 +530,7 @@ export default function EducatorOnboarding({
                  kind="school"
                   institutionType={orgType}
                   allowRegister={orgType !== "university"}
+                  userId={user?.id}
                   registerAddress={orgAddress}
                   registerAddressRequired
                  helperText={orgType === "university"
@@ -430,24 +574,25 @@ export default function EducatorOnboarding({
             size="lg"
             fullWidth
           />
+          </>}
         </View>
       ) : null}
 
       {/* Step 2: Verify your institution */}
-      {step === 2 ? (
+      {shownStep === 2 ? (
         <View style={{ gap: Spacing.lg }}>
           <Text style={[styles.title, { color: colors.text }]}>
             Enter admin access code
           </Text>
           <Text style={[styles.sub, { color: colors.textSoft }]}>
-            Owners request an access code from the Sifter team. Staff and
-            counsellors ask their organisation owner to invite them or issue a
-            code. The code opens the admin setup; it does not replace identity
+            The Sifter team gives this code to the person setting up an
+            organisation. It opens the admin setup; it does not replace identity
             or institution verification.
           </Text>
           <Text style={[styles.note, { color: colors.textMuted }]}>
-            Owner requests are sent to {ADMIN_ACCESS_REQUEST_EMAIL}. Staff should
-            receive their code directly from the organisation owner.
+            Requests are sent to {ADMIN_ACCESS_REQUEST_EMAIL}. If your organisation
+            already uses LevelUp you do not need a code: ask its owner to invite
+            your email address, then join at the start of this form.
           </Text>
 
           <SearchField
@@ -462,7 +607,13 @@ export default function EducatorOnboarding({
           />
 
           {accessError ? (
-            <Text style={[styles.error, { color: colors.danger }]}>
+            <Text
+              ref={accessErrorRef}
+              accessibilityRole="alert"
+              accessibilityLiveRegion="assertive"
+              {...({ focusable: true, tabIndex: -1 } as object)}
+              style={[styles.error, { color: colors.danger }]}
+            >
               {accessError}
             </Text>
           ) : null}
@@ -489,7 +640,7 @@ export default function EducatorOnboarding({
             style={[styles.requestCode, { borderColor: colors.borderRole.subtle }]}
           >
             <Text style={[styles.requestCodeText, { color: colors.textRole.primary }]}>Request an access code</Text>
-            <Text style={[styles.note, { color: colors.textMuted }]}>Owners contact Sifter. Staff contact the owner of their organisation.</Text>
+            <Text style={[styles.note, { color: colors.textMuted }]}>This opens an email to the Sifter team.</Text>
           </TouchableOpacity>
 
           <SifterButton
@@ -505,7 +656,7 @@ export default function EducatorOnboarding({
       ) : null}
 
       {/* Step 3: Verify your institution */}
-      {step === 3 ? (
+      {shownStep === 3 ? (
         <View style={{ gap: Spacing.lg }}>
           <LocalLegalNotice audience="institution" />
           <Text style={[styles.title, { color: colors.text }]}>
@@ -513,8 +664,7 @@ export default function EducatorOnboarding({
           </Text>
           <Text style={[styles.sub, { color: colors.textSoft }]}>
             Add your work details so the workspace can be connected to your
-            organisation. Verification may be completed later; you can still
-            finish setting up your guidance workspace now.
+            organisation.
           </Text>
 
           <SearchField
@@ -532,8 +682,8 @@ export default function EducatorOnboarding({
           />
 
           <Text style={[styles.note, { color: colors.textMuted }]}>
-            You do not need to upload a document now. We can request proof of
-            affiliation later if the organisation needs verification.
+            You do not need to upload a document now. After you send your claim we
+            ask for proof that you work there.
           </Text>
 
           <SifterButton
@@ -555,8 +705,8 @@ export default function EducatorOnboarding({
               Confirm your details
             </Text>
             <Text style={[styles.sub, { color: colors.textSoft }]}>
-              Check these details before you open the workspace. You can update
-              them later from settings.
+              Your workspace opens after we have checked proof that you work
+              there. You can send the proof on the next page.
             </Text>
           </View>
 
@@ -574,11 +724,12 @@ export default function EducatorOnboarding({
             />
             <SummaryRow label="Name" value={orgName.trim() || "—"} />
             <SummaryRow
-              label="Role"
+              label="Role you asked for"
               value={
                 roleOptions.find((r) => r.value === role)?.label ?? "-"
               }
             />
+            <SummaryRow label="Role you will get" value="We confirm it when we check your proof" />
             <SummaryRow
               label="Work email"
               value={workEmail.trim() || "Not provided"}
@@ -589,24 +740,32 @@ export default function EducatorOnboarding({
                 value={registryCode.trim() || "Not provided"}
               />
             ) : null}
-            <SummaryRow label="Workspace access" value="Ready after code approval" />
+            <SummaryRow label="Workspace access" value="After your proof is approved" />
             <SummaryRow
               label="Admin gate"
               value={accessGranted ? "Owner code accepted" : "Code required"}
             />
             {orgType && isProviderSession(orgType) ? (
-              <SummaryRow label="Mode" value="Guidance sessions; no student roster" />
+              <SummaryRow label="Mode" value="Student accounts and guidance sessions" />
             ) : null}
           </View>
 
-          {finishError ? (
-            <Text style={[styles.error, { color: colors.danger }]}>
+          {holdNotice}
+
+          {finishError && !hold ? (
+            <Text
+              ref={finishErrorRef}
+              accessibilityRole="alert"
+              accessibilityLiveRegion="assertive"
+              {...({ focusable: true, tabIndex: -1 } as object)}
+              style={[styles.error, { color: colors.danger }]}
+            >
               {finishError}
             </Text>
           ) : null}
 
-          <SifterButton
-            label="Open my workspace"
+          {hold ? null : <SifterButton
+            label="Send my claim"
             onPress={finish}
             loading={finishing}
             disabled={!accessGranted}
@@ -614,7 +773,7 @@ export default function EducatorOnboarding({
             color={colors.accentRole.action}
             size="lg"
             fullWidth
-          />
+          />}
         </View>
       ) : null}
     </ScrollView>

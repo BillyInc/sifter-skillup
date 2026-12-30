@@ -38,6 +38,11 @@ describe("displayAward", () => {
     expect(displayAward("Economics", "   ")).toBeNull();
   });
 
+  it("states no award for a clinical programme whose name does not spell one out", () => {
+    expect(displayAward("Medicine and Surgery (Human Medicine)", "B.Sc")).toBeNull();
+    expect(displayAward("Dentistry and Dental Technology", "B.Sc")).toBeNull();
+  });
+
   it("does not match award letters inside ordinary words", () => {
     // "Public Administration" must not trip the LL.B or BDS patterns.
     expect(displayAward("Public Administration", "B.Sc")).toBe("B.Sc");
@@ -50,12 +55,28 @@ describe("awardLine", () => {
     expect(awardLine("Economics", "B.Sc", 4)).toBe("B.Sc  ·  4 years");
   });
 
-  it("keeps duration even when the award is corrected", () => {
-    // Duration is left alone deliberately: nothing in the row contradicts it,
-    // so dropping it would be a judgement about the data, not an observation.
-    expect(
-      awardLine("Bachelor of Medicine and Bachelor of Surgery (MBBS/MBChB)", "B.Sc", 4),
-    ).toBe("MBBS/MBChB  ·  4 years");
+  it.each([
+    ["Bachelor of Medicine and Bachelor of Surgery (MBBS/MBChB)", 4],
+    ["Bachelor of Dental Surgery (BDS/BChD)", 4],
+    // The same programmes under the names JAMB prints.
+    ["Medicine and Surgery (Human Medicine)", 4],
+    ["Dentistry and Dental Technology", 4],
+    ["Veterinary Medicine", 5],
+  ])("shows neither the default award nor its duration for %s", (name, years) => {
+    expect(awardLine(name, "B.Sc", years)).toBe("");
+  });
+
+  it.each([
+    ["Doctor of Pharmacy", "Doctor Pharm", 6, "Doctor Pharm  ·  6 years"],
+    ["Common Law", "LL.B", 5, "LL.B  ·  5 years"],
+    ["Medical Laboratory Technology/Science", "B.MLS", 5, "B.MLS  ·  5 years"],
+    ["Medicine and Surgery (Human Medicine)", "MBBS", 6, "MBBS  ·  6 years"],
+  ])("keeps a stored award that fits the name: %s", (name, award, years, line) => {
+    expect(awardLine(name, award, years)).toBe(line);
+  });
+
+  it("reads JAMB's \"Various\" as no award and keeps the duration", () => {
+    expect(awardLine("Physiotherapy", "Various", 5)).toBe("5 years");
   });
 
   it("is empty when the row carries neither", () => {

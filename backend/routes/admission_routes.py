@@ -3,7 +3,6 @@
 # Read-only public endpoints for SS → University admission data
 # ============================================================
 
-import re
 from typing import Any, List, Optional, Literal
 from fastapi import APIRouter, Query
 
@@ -11,75 +10,12 @@ from database import db
 from logger import log
 from models import ResponseModel, JambFloorOut, ProgrammeSchoolCutoffOut, SchoolAggregateFormulaOut, CourseCompetitivenessOut, AdmissionSnapshotVersionOut, AdmissionInsightOut
 from reference_cache import REFERENCE_TTL_SECONDS, SEARCH_TTL_SECONDS, get_json, set_json
+from routes.student_pipeline_routes import _same_university
+from university_names import shown_name
+from university_search import university_options
 
 _SCHEMA = "skillup_dev"
 router = APIRouter(prefix="/api/admission", tags=["admission"])
-
-UNIVERSITY_DISPLAY_NAMES = {
-    "unilag": "University of Lagos",
-    "lagos": "University of Lagos",
-    "lasu": "Lagos State University",
-    "ui": "University of Ibadan",
-    "abu": "Ahmadu Bello University",
-    "unn": "University of Nigeria, Nsukka",
-    "oau": "Obafemi Awolowo University",
-    "uniben": "University of Benin",
-    "uniport": "University of Port Harcourt",
-    "unical": "University of Calabar",
-    "unilorin": "University of Ilorin",
-    "unijos": "University of Jos",
-    "futo": "Federal University of Technology, Owerri",
-    "futa": "Federal University of Technology, Akure",
-    "abuad": "Afe Babalola University",
-    "covenant": "Covenant University",
-}
-
-
-def _university_display_name(value: str) -> str:
-    raw = (value or "").strip()
-    return UNIVERSITY_DISPLAY_NAMES.get(raw.lower(), raw)
-def _search_key(value: str) -> str:
-    return re.sub(r"[^a-z0-9]", "", (value or "").lower())
-
-
-def _is_university_search_match(query: str, name: str) -> tuple[bool, int]:
-    """Match full names, abbreviations, and shortened university searches.
-
-    A subsequence match handles common Nigerian shorthand without maintaining a
-    brittle alias table: `unilag` matches University of Lagos and `lasu`
-    matches Lagos State University. Full name/location matches rank first.
-    """
-    q = _search_key(query)
-    n = _search_key(name)
-    if not q:
-        return True, 0
-    if q in n:
-        return True, 0 if n.startswith(q) else 1
-    aliases = {
-        "unilag": "universityoflagos",
-        "lasu": "lagosstateuniversity",
-        "ui": "universityofibadan",
-        "abu": "ahmadu bellouniversity",
-        "unn": "universityofnigeria",
-        "oau": "obafemiawolowo university",
-        "uniben": "universityofbenin",
-    }
-    alias_target = aliases.get(q)
-    if alias_target and alias_target.replace(" ", "") in n:
-        return True, 1
-    # A long non-alias query should match the name or a location token, not an
-    # arbitrary character subsequence. That was making `lagos` match unrelated
-    # records such as religious subjects.
-    if len(q) > 4:
-        return False, 99
-    pos = 0
-    for char in q:
-        pos = n.find(char, pos)
-        if pos < 0:
-            return False, 99
-        pos += 1
-    return True, 2
-
 
 def _coming_soon(notice: Optional[str] = None) -> dict:
     return {"status": "coming_soon", "data": None, "meta": ({"notice": notice} if notice else None)}
@@ -188,13 +124,14 @@ async def get_cutoffs(
         if not school_id and not programme_id:
             return ResponseModel(data=_coming_soon("Choose a programme or university before viewing admission cycle data."))
 
+        same = _same_university(svc)
         query = (
             svc.table("programme_school_cutoff")
             .select("*, schools(name), programmes(name)")
             .eq("year", target_year)
         )
         if school_id:
-            query = query.eq("school_id", school_id)
+            query = query.in_("school_id", same.row_ids(school_id))
         if programme_id:
             query = query.eq("programme_id", programme_id)
         if form:
@@ -202,11 +139,18 @@ async def get_cutoffs(
 
         res = query.order("schools(name)").limit(200).execute()
         items = []
-        for r in (res.data or []):
+        seen = set()
+        # A university can have rows under two spellings: its main row first, and each score once.
+        for r in sorted(res.data or [], key=lambda row: str(row["school_id"]) != same.main_id(row["school_id"])):
+            main_id = same.main_id(r["school_id"])
+            score = (main_id, r["programme_id"], r["form"], r.get("aggregate_cutoff"), r.get("jamb_cutoff"))
+            if score in seen:
+                continue
+            seen.add(score)
             items.append(ProgrammeSchoolCutoffOut(
                 id=r["id"],
-                schoolId=r["school_id"],
-                schoolName=r.get("schools", {}).get("name") or "Unknown",
+                schoolId=main_id,
+                schoolName=shown_name((r.get("schools") or {}).get("name")) or "Unknown",
                 programmeId=r["programme_id"],
                 programmeName=r.get("programmes", {}).get("name") or "Unknown",
                 year=r["year"],
@@ -238,10 +182,11 @@ async def get_school_formula(school_id: str, year: Optional[int] = None):
         if not target_year:
             return ResponseModel(data=_coming_soon("No admission data year available."))
 
-        res = svc.table("school_aggregate_formula").select("*, schools(name)").eq("school_id", school_id).eq("year", target_year).limit(1).execute()
+        row_ids = _same_university(svc).row_ids(school_id)
+        res = svc.table("school_aggregate_formula").select("*, schools(name)").in_("school_id", row_ids).eq("year", target_year).limit(len(row_ids)).execute()
         if not res.data:
             return ResponseModel(data=_coming_soon(f"No aggregate formula published for this university in {target_year}."))
-        r = res.data[0]
+        r = min(res.data, key=lambda row: str(row["school_id"]) != row_ids[0])  # the main row first
         # `created_at` is NOT a column on school_aggregate_formula — reading it
         # raised KeyError on every row, so this endpoint always answered
         # "Formula temporarily unavailable" despite 17 rows being present.
@@ -250,8 +195,8 @@ async def get_school_formula(school_id: str, year: Optional[int] = None):
         school = r.get("schools") or {}
         return ResponseModel(data=_real(SchoolAggregateFormulaOut(
             id=r["id"],
-            schoolId=r["school_id"],
-            schoolName=school.get("name") or "Unknown",
+            schoolId=row_ids[0],
+            schoolName=shown_name(school.get("name")) or "Unknown",
             year=r["year"],
             jambWeight=float(r["jamb_weight"]),
             olevelWeight=float(r["olevel_weight"]),
@@ -344,6 +289,17 @@ async def jamb_admission_insight(jamb_name: str):
 
 # ── 7. School / programme search (onboarding pickers) ─────────
 
+def _university_registry(svc) -> list[dict]:
+    registry_key = "admission:university-registry:v6"
+    registry = get_json(registry_key)
+    if not isinstance(registry, list):
+        registry = svc.table("schools").select("id, name, institution_type").eq(
+            "institution_type", "university"
+        ).order("name").limit(1200).execute().data or []
+        set_json(registry_key, registry, REFERENCE_TTL_SECONDS)
+    return registry
+
+
 @router.get("/schools", response_model=ResponseModel)
 async def search_schools(
     q: Optional[str] = Query(None),
@@ -354,12 +310,13 @@ async def search_schools(
 
     Used by onboarding school pickers. Returns a lightweight list
     [{id, name, institutionType}] and accepts free-text fallback client-side.
+    Universities follow the approved list in university_names.py.
     """
     try:
         svc = db.get_service_client().schema(_SCHEMA)
         selected_type = institution_type or "university"
         query_text = (q or "").strip().lower()
-        result_key = f"admission:schools:v5:{selected_type}:{query_text}:{min(limit, 50)}"
+        result_key = f"admission:schools:v7:{selected_type}:{query_text}:{min(limit, 50)}"
         cached_items = get_json(result_key)
         if isinstance(cached_items, list) and cached_items:
             return ResponseModel(data=_real(cached_items))
@@ -368,40 +325,24 @@ async def search_schools(
         # identity fields first and enrich locations below when those columns
         # are available.
         query = svc.table("schools").select("id, name, institution_type").eq("institution_type", selected_type)
-        if selected_type == "university" and q:
+        if selected_type == "university":
             # Use the indexed name search first. Loading the entire university
             # registry for every keystroke made typeahead time out on populated
-            # projects. The bounded registry is only needed for abbreviations.
-            rows = query.ilike("name", f"%{q}%").order("name").limit(min(limit, 50)).execute().data or []
-            registry_key = "admission:university-registry:v5"
-            registry = get_json(registry_key)
-            if not isinstance(registry, list):
-                registry = svc.table("schools").select("id, name, institution_type").eq(
-                    "institution_type", selected_type
-                ).order("name").limit(1200).execute().data or []
-                set_json(registry_key, registry, REFERENCE_TTL_SECONDS)
-            # Merge the fast SQL matches with the bounded registry so a place
-            # query such as `lagos` can return LASU and UNILAG, while an alias
-            # query such as `unilag` can resolve to the official display name.
-            rows = list({str(row.get("id")): row for row in [*rows, *registry]}.values())
-            # Search both the stored code and its user-facing official name.
-            ranked = [
-                (rank, row)
-                for row in rows
-                for matched, rank in [
-                    _is_university_search_match(q, row.get("name") or ""),
-                    _is_university_search_match(q, _university_display_name(row.get("name") or "")),
-                ]
-                if matched
-            ]
-            rows = [row for _, row in sorted(
-                {id(row): (rank, row) for rank, row in ranked}.values(),
-                key=lambda item: (item[0], _university_display_name(item[1].get("name") or "").lower()),
-            )]
+            # projects. The bounded registry is needed for full names, short
+            # names and second spellings.
+            rows = (
+                query.ilike("name", f"%{q}%").order("name").limit(min(limit, 50)).execute().data or []
+            ) if q else []
+            registry = _university_registry(svc)
+            # Merge both, so a place query such as `lagos` can return LASU and
+            # UNILAG, and a school added since the registry was read is found.
+            merged = {str(row["id"]): row for row in [*rows, *registry] if row.get("id") and row.get("name")}
+            rows = university_options(list(merged.values()), q or "")
         else:
             if q:
                 query = query.ilike("name", f"%{q}%")
             rows = query.order("name").limit(min(limit, 50)).execute().data or []
+        rows = rows[: min(limit, 50)]
         # Address is useful disambiguation, but it is additive to the older
         # registry schema. Never make a search fail merely because the
         # address migration has not reached this instance yet.
@@ -418,14 +359,14 @@ async def search_schools(
         items = [
             {
                 "id": r["id"],
-                "name": _university_display_name(r["name"]) if selected_type == "university" else r["name"],
+                "name": r["name"],
                 "institutionType": r.get("institution_type") or "university",
                 "address": (metadata.get(str(r.get("id"))) or {}).get("address") or r.get("address"),
                 "city": (metadata.get(str(r.get("id"))) or {}).get("city") or r.get("city"),
                 "state": (metadata.get(str(r.get("id"))) or {}).get("state") or r.get("state"),
                 "country": (metadata.get(str(r.get("id"))) or {}).get("country") or r.get("country"),
             }
-            for r in rows[: min(limit, 50)]
+            for r in rows
         ]
         set_json(result_key, items, SEARCH_TTL_SECONDS)
         return ResponseModel(data=_real(items))

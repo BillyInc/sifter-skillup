@@ -1,4 +1,7 @@
 import routeData from "@/data/d078MethodAwareUiData.json";
+import { nameResourcesOf } from "./resourceTitle";
+
+export { INITIAL_D078_SELECTION } from "./d078RouteStacks";
 
 type RouteNode = {
   id: string;
@@ -11,6 +14,7 @@ type RouteNode = {
   requirement_level?: string;
   requirement_reason?: string;
   requirement_scope?: { area_ids?: string[]; [key: string]: unknown };
+  required_selected_domain_item_ids?: string[];
   student_visible?: boolean;
   meaning?: string;
   plain_language_meaning?: string;
@@ -108,6 +112,7 @@ type CombinationDesign = {
     active_method_ids: string[];
     area_routes: Array<{
       area_id: string;
+      task_family_ids?: string[];
       method_contributions: CombinationMethodContribution[];
       role_ids: string[];
       role_contributions_by_id?: Record<string, Array<{
@@ -267,6 +272,7 @@ export function isD078SelectableAlternativeEdge(edge: D078TypedRelationshipEdge)
 }
 
 const data = routeData as unknown as UiRouteData;
+nameResourcesOf(Object.values(data.nodes_by_id));
 export const D078_SOCIETY_KNOWLEDGE_ITEM_ID = "runtime-item:domain:d078:d078-society-and-social-world-knowledge";
 const edgesByRelationship = new Map<string, D078TypedRelationshipEdge[]>();
 const edgesByRelationshipAndSource = new Map<string, Map<string, D078TypedRelationshipEdge[]>>();
@@ -325,9 +331,14 @@ function hasReviewedEvidence(edge: D078TypedRelationshipEdge, evidenceBasis: str
   });
 }
 
+// `specialist_extension_of` runs from the narrower extension (source) to the
+// broader method it extends (target); the 2026-12-04 relationship direction
+// repair reversed the six reviewed method-extension edges to this convention.
+// Selecting the broader method may therefore offer the source extension, and
+// selecting the extension never offers the broader method back.
 function isApprovedMethodExtensionEdge(edge: D078TypedRelationshipEdge, methodId: string): boolean {
   if (edge.relationship !== "specialist_extension_of"
-    || edge.sourceId !== methodId
+    || edge.targetId !== methodId
     || edge.routeItemExposureApproved !== true
     || edge.status !== "resolved_ready_for_use"
     || edge.selectable !== true
@@ -547,13 +558,6 @@ export type D078Projection = {
   requestedRoleHidden: boolean;
   orphanedItemIds: string[];
   taskFamilyIdsByArea: Record<string, string[]>;
-};
-
-export const INITIAL_D078_SELECTION: D078Selection = {
-  methodIds: [],
-  combinationIds: [],
-  componentMethodIds: {},
-  addedItemIds: [],
 };
 
 const unique = <T,>(values: T[]): T[] => [...new Set(values)];
@@ -834,8 +838,8 @@ export function projectD078Route(selection: D078Selection): D078Projection {
     // Exact, reviewed specialist extensions are selectable domain learning
     // after their source method is chosen. They are not prerequisites and do
     // not change the primary-method selection.
-    for (const edge of relationshipEdgesFrom("specialist_extension_of", methodId)) {
-      if (isApprovedMethodExtensionEdge(edge, methodId)) addRouteItem(areaId, edge.targetId);
+    for (const edge of relationshipEdgesTo("specialist_extension_of", methodId)) {
+      if (isApprovedMethodExtensionEdge(edge, methodId)) addRouteItem(areaId, edge.sourceId);
     }
     for (const id of routeToolIds(route).filter(isNodeAvailable)) {
       addAreaTool(areaId, id);
@@ -962,6 +966,17 @@ export function projectD078Route(selection: D078Selection): D078Projection {
     } else {
       addFrameCombinationRoutes(combinationId, methodIdsForSelection(selection, combo));
     }
+  }
+
+  // Area-owned optional tools are linked to the route only through their
+  // reviewed `area_item_has_contextual_tool_option` edge (they are not listed in
+  // any method route's tool ids). Register the tools that edge validates for
+  // this area's task families so they can be offered once the learner picks the
+  // linked work focus; areaToolEdgesForTaskFamilies keeps the evidence, area,
+  // visibility and never-blocking checks, and unfocused areas still hide them.
+  for (const [areaId, familyIds] of taskFamilies) {
+    if (!areaSupports.has(areaId)) continue;
+    for (const edge of areaToolEdgesForTaskFamilies(familyIds, areaId)) addAreaTool(areaId, edge.targetId);
   }
 
   // A reviewed family→role-task→role chain is the authoritative downstream
@@ -1198,7 +1213,7 @@ export function projectD078Route(selection: D078Selection): D078Projection {
         ...(typeof task.task_evidence_text === "string" && task.task_evidence_text.trim()
           ? { taskEvidenceText: task.task_evidence_text }
           : {}),
-        explanation: familyEdge.explanation,
+        explanation: familyEdge.explanation ?? "",
         ...(typeof task.learner_output === "string" || Array.isArray(task.learner_output) ? { learnerOutput: task.learner_output as string | string[] } : {}),
         ...(Array.isArray(task.limitations) ? { limitations: task.limitations as string[] } : {}),
         ...(Array.isArray(task.task_conditions) ? {
@@ -1529,8 +1544,14 @@ export function cascadeD078Selection(selection: D078Selection): D078Selection {
       selectableD078ItemIds(initialProjection, selection.areaId, selection).has(id)),
   };
   const finalProjection = projectD078Route(familyScopedSelection);
+  // An area or role ticked for the plan leaves it with the last method that leads there.
+  const { planAreaId, planRoleId, ...rest } = familyScopedSelection;
+  const planArea = finalProjection.visibleAreas.some((area) => area.areaId === planAreaId);
+  const planRole = planArea && finalProjection.visibleRoles.some((role) => role.roleId === planRoleId && role.areaId === planAreaId);
   return {
-    ...familyScopedSelection,
+    ...rest,
+    ...(planArea ? { planAreaId } : {}),
+    ...(planRole ? { planRoleId } : {}),
     ...(finalProjection.requestedAreaHidden ? { areaId: undefined, roleId: undefined } : {}),
     ...(!finalProjection.requestedAreaHidden && finalProjection.requestedRoleHidden ? { roleId: undefined } : {}),
   };

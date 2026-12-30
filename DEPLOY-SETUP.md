@@ -66,6 +66,21 @@ Create **`development`** and **`production`** (add a required reviewer on produc
 |-----|-----|------|
 | `EXPO_PUBLIC_API_URL` | `https://api.dev.levelup.com.ng` | `https://api.levelup.com.ng` |
 | `EMAIL_FROM` | `LevelUp (dev) <noreply@hello.levelup.com.ng>` | `LevelUp <noreply@hello.levelup.com.ng>` |
+| `EXPO_PUBLIC_LEGAL_OPERATOR_NAME` | registered company name | same |
+| `EXPO_PUBLIC_LEGAL_OPERATOR_ADDRESS` | company service address in Nigeria | same |
+
+The two company values are public text for the Privacy Policy ("Who controls the data"), so they are
+variables, not secrets. They are the same everywhere, so set them once: Settings → Secrets and
+variables → Actions → Variables → New repository variable. They are built into the site, so rebuild
+the web app after changing them. While they are empty the page names "Sifter LevelUp" and says the
+registered entity and address are still to be supplied. Web and phone builds made by Expo do not read
+GitHub variables: set the same two names on the Expo project (Environment variables).
+
+### Data files sent with the backend
+Social Sciences pages and printed plans read six files kept outside `backend/`.
+`scripts/copy-server-data.sh` adds them (about 54 MB) before each deploy sends `backend/`, and the
+`Dockerfile` copies the same six. Nothing needs setting. A change to those files alone does not start
+a dev deploy; run "Deploy Backend (dev)" by hand.
 
 ### 5. `ENV_FILE` contents (backend `.env`, per env)
 Required keys (full list in `backend/config.py`):

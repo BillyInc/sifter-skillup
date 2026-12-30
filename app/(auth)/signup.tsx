@@ -15,12 +15,12 @@ import {
   View,
   Text,
   StyleSheet,
-  Pressable,
   ScrollView,
   ActivityIndicator,
   Modal,
   TouchableOpacity,
 } from "react-native";
+import { a11yState, SpacePressable } from "@/components/onboarding/a11y";
 import SignUpScreen from "../../src/screens/SignUpScreen";
 import {
   useTheme,
@@ -40,7 +40,10 @@ import {
   PRIVACY_VERSION,
 } from "../../src/lib/legal";
 import { useFocusEffect } from "@react-navigation/native";
-import { useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
+import { useAuth } from "@/hooks/useAuth";
+import { GUEST_SIGN_UP_NOTE } from "@/lib/authMessages";
+import { CLAIM_LEGAL_NOTE, normaliseClaimCode, withClaimCode } from "@/lib/claimLink";
 
 // Storage keys — analytics stays opt-IN and is read by the analytics layer.
 // Acceptance is stored as versioned JSON and on the authenticated account.
@@ -59,12 +62,12 @@ function CheckRow({
 }) {
   const { colors } = useTheme();
   return (
-    <Pressable
+    <SpacePressable
       onPress={onToggle}
       disabled={disabled}
       style={styles.checkRow}
       accessibilityRole="checkbox"
-      accessibilityState={{ checked, disabled }}
+      {...a11yState({ checked, disabled })}
     >
       <View
         style={[
@@ -80,13 +83,15 @@ function CheckRow({
       <Text style={[styles.checkLabel, { color: colors.textSoft, opacity: disabled ? 0.55 : 1 }]}>
         {children}
       </Text>
-    </Pressable>
+    </SpacePressable>
   );
 }
 
 export default function SignUpPage() {
   const router = useRouter();
   const { colors } = useTheme();
+  const claimCode = normaliseClaimCode(useLocalSearchParams<{ claim?: string | string[] }>().claim);
+  const isGuest = useAuth().user?.auth_provider === "guest";
   const [loading, setLoading] = useState(true);
   const [accepted, setAccepted] = useState(false);
   const [terms, setTerms] = useState(false);
@@ -157,16 +162,29 @@ export default function SignUpPage() {
       contentContainerStyle={[styles.scroll, webContainer as object]}
       showsVerticalScrollIndicator={false}
     >
-      <TouchableOpacity onPress={() => router.replace("/")} style={styles.back} hitSlop={8}>
-        <Text style={[styles.backText, { color: Brand.primaryDeep }]}>← Back to sign in or create account</Text>
+      <TouchableOpacity accessibilityRole="button" onPress={() => router.replace(withClaimCode("/", claimCode) as any)} style={styles.back} hitSlop={8}>
+        <Text style={[styles.backText, { color: Brand.primaryDeep }]}>{isGuest ? "← Back to Explore" : "← Back to sign in or create account"}</Text>
       </TouchableOpacity>
-      <Text style={[styles.title, { color: colors.text }]}>
+      <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>
         Before you begin
       </Text>
       <Text style={[styles.lede, { color: colors.textMuted }]}>
         Review the current terms and privacy policy before creating an account.
         You can change optional analytics consent later.
       </Text>
+      {isGuest ? <Text style={[styles.lede, { color: colors.textMuted }]}>{GUEST_SIGN_UP_NOTE}</Text> : null}
+      {claimCode ? (
+        <>
+          <Text style={[styles.lede, { color: colors.textMuted }]}>{CLAIM_LEGAL_NOTE}</Text>
+          <TouchableOpacity
+            accessibilityRole="link"
+            onPress={() => router.replace(withClaimCode("/(auth)/sign-in", claimCode) as any)}
+            style={styles.signIn}
+          >
+            <Text style={[styles.backText, { color: Brand.primaryDeep }]}>Already have an account? Sign in</Text>
+          </TouchableOpacity>
+        </>
+      ) : null}
 
       <View
         style={[
@@ -267,6 +285,7 @@ export default function SignUpPage() {
 const styles = StyleSheet.create({
   center: { flex: 1, alignItems: "center", justifyContent: "center" },
   back: { alignSelf: "flex-start", paddingVertical: Spacing.xs },
+  signIn: { alignSelf: "center", minHeight: 44, justifyContent: "center" },
   backText: { fontSize: FontSize.sm, fontWeight: "800" },
   scroll: {
     flexGrow: 1,

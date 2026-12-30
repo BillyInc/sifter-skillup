@@ -41,6 +41,8 @@ from models import (
     QueuePriority, ResponseModel, SyncItemResult, SyncStatus,
 )
 from config import settings
+from services.points import award_once, payable, points_enabled
+from services.streaks import is_paused_streak_event, paused_streak_answer, streaks_enabled
 
 router = APIRouter(prefix="/api/sync", tags=["offline-sync"])
 
@@ -82,13 +84,16 @@ def _requested_xp(item: Any) -> int:
     client cannot inflate the running total by claiming a huge xp_amount.
     """
     if item.endpoint == "/api/game/xp-event":
+        if isinstance(item.body, dict) and is_paused_streak_event(item.body.get("event_type")):
+            return 0  # Pays nothing, so it must not use up the batch's allowance.
         try:
             requested = int(item.body.get("xp_amount", 0))
         except (AttributeError, TypeError, ValueError):
             requested = 0
     else:
         requested = settings.LEVEL_COMPLETE_XP + settings.PERFECT_LEVEL_BONUS
-    return max(0, min(requested, MAX_XP_PER_ITEM))
+    # Paused points use up none of the batch's allowance.
+    return payable(max(0, min(requested, MAX_XP_PER_ITEM)))
 
 
 class ItemRejected(Exception):
@@ -200,18 +205,9 @@ def _award_xp_idempotent(
     """
     xp_request = max(0, min(int(xp_request), MAX_XP_PER_ITEM))
 
-    resp = db.get_service_client().rpc(
-        "try_award_offline_xp_idem",
-        {
-            "p_user_id":  user_id,
-            "p_item_id":  ledger_key,
-            "p_endpoint": endpoint,
-            "p_request":  xp_request,
-            "p_max":      MAX_XP_PER_BATCH,
-        },
-    ).execute()
-
-    data = resp.data
+    data = award_once(
+        db.get_service_client(), user_id, ledger_key, endpoint, xp_request, MAX_XP_PER_BATCH
+    )
     if isinstance(data, list):
         data = data[0] if data else None
     if not isinstance(data, dict):
@@ -339,7 +335,7 @@ async def _handle_complete_level(body: Dict[str, Any], user: dict, ctx: Dict[str
         "level":    level_id,
         "score":    score,
         "stars":    3 if is_perfect else (2 if score > 150 else 1),
-    }).execute()
+    }, on_conflict="user_id,level").execute()
 
     # Only write a transaction row when XP actually moved — a same-day repeat
     # replay pays nothing and must not manufacture a fake earn record.
@@ -361,6 +357,17 @@ async def _handle_complete_level(body: Dict[str, Any], user: dict, ctx: Dict[str
         "already_applied": replayed,
         "capped":          bool(capped and xp == 0),
     }
+
+
+def settle_unpaid_level(user_id: str, level_id: int, is_perfect: bool) -> None:
+    """Record a level finished online while points are paused, so that no later copy
+    of it from the offline queue is paid as a first completion."""
+    endpoint = "/api/game/complete-level"
+    try:
+        for part in ("level-complete", *(["level-perfect"] if is_perfect else [])):
+            _award_xp_idempotent(user_id, _natural_key(user_id, endpoint, part, level_id), endpoint, 0)
+    except Exception as exc:
+        log.warning("Level finished during the points pause was not recorded", error=type(exc).__name__)
 
 
 # Only these keys are persisted from a last-position payload. The handler used
@@ -452,6 +459,10 @@ async def _handle_streak_check(body: Dict[str, Any], user: dict, ctx: Dict[str, 
     old select-points → add → update read-modify-write, which both bypassed the
     XP caps and lost concurrent point updates.
     """
+    if not streaks_enabled():
+        # Accepted, so the app forgets the item, and nothing is changed or paid.
+        return {**paused_streak_answer(user), "advanced": False, "capped": False}
+
     user_id  = user["id"]
     endpoint = ctx.get("endpoint", "/api/users/streak")
 
@@ -518,6 +529,8 @@ async def _handle_xp_event(body: Dict[str, Any], user: dict, ctx: Dict[str, Any]
     this function (e.g. the xp_events insert below) is recognised as a
     duplicate and pays nothing — the old two-statement version re-granted.
     """
+    if is_paused_streak_event(body.get("event_type")):
+        return {"awarded": 0}
     user_id = user["id"]
     try:
         xp_request = int(body.get("xp_amount", 0))
@@ -539,7 +552,7 @@ async def _handle_xp_event(body: Dict[str, Any], user: dict, ctx: Dict[str, Any]
         # paid for this exact item. Report success so the client drops it.
         return {"awarded": 0, "already_applied": True}
 
-    if granted == 0:
+    if granted == 0 and points_enabled():
         # Daily cap hit — caller marks REJECTED so the client stops retrying.
         return {"awarded": 0, "capped": True}
 

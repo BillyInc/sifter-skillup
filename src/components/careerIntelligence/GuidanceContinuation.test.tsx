@@ -96,7 +96,17 @@ describe("GuidanceContinuation", () => {
 
     expect(screen.getByText("Compulsory domain foundations")).toBeTruthy();
     expect(screen.getByText("Compulsory additions for Scientific Programmer")).toBeTruthy();
-    expect(screen.getByText(/This role connects directly to a domain that has no area layer\. The selected route therefore moves from the domain to the role without implying area-specific learning\./)).toBeTruthy();
+    expect(screen.getByText(/This role adds learning for its own tasks after the learning shared across the field\./)).toBeTruthy();
+    expect(screen.getByText(/^This view follows the learning from a field into an area and role/)).toBeTruthy();
+  });
+
+  it("without a programme, draws only the stages that list learning", () => {
+    render(<ThemeProvider><GuidanceContinuation domainName="Medicine" roleName="Specialised Doctor" roleItems={[contextItem("role", "Clinical notes")]} /></ThemeProvider>);
+    expect(screen.queryByText("Compulsory domain foundations")).toBeNull();
+    expect(screen.getByText("Compulsory additions for Specialised Doctor")).toBeTruthy();
+    screen.unmount();
+    render(<ThemeProvider><GuidanceContinuation domainName="Medicine" roleName="Specialised Doctor" /></ThemeProvider>);
+    expect(screen.toJSON()).toBeNull();
   });
 
   it("does not describe a mapped D078 role as a direct domain-only route", () => {

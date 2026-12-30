@@ -1,13 +1,11 @@
 import React from "react";
+import { useLocalSearchParams } from "expo-router";
 import PathwaysHubScreen from "./PathwaysHubScreen";
 
-export interface ElitePathwayDetailScreenProps {
-  pathwayId: string;
-}
-
-/** Compatibility wrapper: a selected elite route still renders inside Target path. */
-export function ElitePathwayDetailScreen({ pathwayId }: ElitePathwayDetailScreenProps) {
-  return <PathwaysHubScreen initialSection="target" requirementFocus="elite" pathwayId={pathwayId} />;
+/** /explore/elite/:id: one published pathway, named by the address. */
+export function ElitePathwayDetailScreen() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  return <PathwaysHubScreen pathwayId={Array.isArray(id) ? id[0] : id} />;
 }
 
 export default ElitePathwayDetailScreen;

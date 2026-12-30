@@ -1,5 +1,8 @@
 import { API } from "@/lib/api";
 import { flushQueue, pendingWrites, queueWrite } from "@/lib/careerCache";
+import { notForOwnRecord } from "@/lib/guidedSession";
+import { CANNOT_REACH } from "@/lib/networkFailure";
+import { SessionChangedError, checkedWriteHeaders } from "@/lib/onboardingDraft";
 
 const pendingByScope = new Map<string, Promise<void>>();
 const LEARNING_INTEREST_ENDPOINT = "/api/analytics/learning-interest/event";
@@ -7,7 +10,7 @@ const LEARNING_INTEREST_ENDPOINT = "/api/analytics/learning-interest/event";
 function isTransientTransportFailure(error: unknown): boolean {
   const message = error instanceof Error ? error.message : String(error);
   const normalized = message.toLowerCase();
-  return [
+  return message === CANNOT_REACH || [
     "failed to fetch",
     "network request failed",
     "networkerror",
@@ -83,15 +86,23 @@ export function learningInterestTypeForItem(itemType?: string): LearningInterest
   return "other_learning_item";
 }
 
-/** Best-effort telemetry: selection and saving must never wait on analytics. */
+/**
+ * Best-effort telemetry: selection and saving must never wait on analytics.
+ *
+ * `ownerUserId` is the account that made the selection, captured by the caller
+ * from its own signed-in user at selection time (not read from shared state).
+ * With no owner there is no account to attribute the event to, so it is dropped.
+ * So is a choice made while guiding someone: it is not the staff member's own.
+ */
 export function recordLearningInterest(
+  ownerUserId: string | null | undefined,
   action: LearningInterestAction,
   entity_type: LearningInterestType,
   entity_id: string,
   entity_label: string,
   context: LearningInterestContext = {},
 ): void {
-  if (!entity_id || !entity_label) return;
+  if (!entity_id || !entity_label || notForOwnRecord()) return;
   const uuid = typeof crypto !== "undefined" && "randomUUID" in crypto
     ? crypto.randomUUID()
     : "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (c) => {
@@ -114,26 +125,39 @@ export function recordLearningInterest(
   // Preserve the learner's add/remove order within a route. The calls remain
   // fire-and-forget from the UI, but concurrent requests could otherwise reach
   // the snapshot trigger out of order and leave a removed choice active.
+  // Signed out (or not yet signed in): there is no account to attribute it to.
+  const ownerId = ownerUserId || null;
+  if (!ownerId) return;
   const previous = pendingByScope.get(selection_scope_id) ?? Promise.resolve();
   const pending = previous
     .catch(() => undefined)
     .then(async () => {
+      // Another tab may have signed in as someone else since this form opened.
+      // The stored token is then not this learner's: drop the event (no retry,
+      // no queue, nothing sent) rather than record it against that account.
+      let headers: Record<string, string> | undefined;
+      try {
+        headers = await checkedWriteHeaders(ownerId);
+      } catch (error) {
+        if (error instanceof SessionChangedError) return;
+        throw error;
+      }
       try {
         // If another offline mutation is already queued, queue this event too.
         // That keeps replay order stable instead of letting a later removal
         // reach the server ahead of an earlier queued addition.
         if (await pendingWrites()) {
-          await queueWrite({ endpoint: LEARNING_INTEREST_ENDPOINT, method: "POST", body: payload });
+          await queueWrite({ endpoint: LEARNING_INTEREST_ENDPOINT, method: "POST", body: payload, ownerUserId: ownerId });
           void flushQueue().catch(() => undefined);
           return;
         }
-        await API.trackLearningInterest(payload);
+        await (headers ? API.trackLearningInterest(payload, headers) : API.trackLearningInterest(payload));
       } catch (error) {
         // Do not hide permanent API errors in the offline queue. The backend
         // still revalidates analytics consent when a queued event is replayed.
         if (!isTransientTransportFailure(error)) return;
         try {
-          await queueWrite({ endpoint: LEARNING_INTEREST_ENDPOINT, method: "POST", body: payload });
+          await queueWrite({ endpoint: LEARNING_INTEREST_ENDPOINT, method: "POST", body: payload, ownerUserId: ownerId });
           void flushQueue().catch(() => undefined);
         } catch {
           // Keep selection interaction independent of telemetry/storage health.

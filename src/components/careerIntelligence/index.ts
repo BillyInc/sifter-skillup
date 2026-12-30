@@ -86,7 +86,6 @@ export { ToolGroupsBlock } from "./ToolGroupsBlock";
 export type { ToolGroupsBlockProps } from "./ToolGroupsBlock";
 export { LearningResourcesBlock } from "./LearningResourcesBlock";
 export type { LearningResourcesBlockProps } from "./LearningResourcesBlock";
-export { MethodChoicePanel } from "./MethodChoicePanel";
 export { RouteButton } from "./RouteButton";
 export { CompactResourceRow } from "./CompactResourceRow";
 export { MethodEvidenceBlock } from "./MethodEvidenceBlock";
@@ -122,6 +121,7 @@ export { ShareExportButton } from "./ShareExportButton";
 export { GuidanceReportButton, invalidateGuidancePathCache } from "./GuidanceReportButton";
 export { MappingFeedbackButton } from "./MappingFeedbackButton";
 export type { MappingFeedbackButtonProps } from "./MappingFeedbackButton";
+export { ProgrammeTrustPanel } from "./ProgrammeTrustPanel";
 
 // ── Toast system ───────────────────────────────────────────────
 export { Toast, ToastProvider, showToast } from "./Toast";

@@ -7,6 +7,8 @@ import json
 import uuid
 from pathlib import Path
 
+from _jamb_canonical_names import canonical_name, catalogue_names
+
 
 ROOT = Path(__file__).resolve().parents[2]
 AUDIT = ROOT / "data" / "career-mapping" / "_audit"
@@ -56,8 +58,22 @@ def region_for(resource: dict) -> str:
 
 def build() -> tuple[str, dict]:
     identities = rows()
+    catalogue = catalogue_names()
+    for identity in identities:
+        recorded, name = identity["jamb_name"], canonical_name(identity["jamb_name"], catalogue)
+        if name == recorded:
+            continue
+        # The displayed title follows the catalogue; the locator keeps the words
+        # that were checked in the source.
+        identity["jamb_name"] = name
+        for resource in identity.get("resources") or []:
+            if resource.get("title"):
+                resource["title"] = resource["title"].replace(recorded, name)
     if len(identities) != 420 or len({row["jamb_name"] for row in identities}) != 420:
         raise SystemExit("corrected ledger must contain 420 unique JAMB identities")
+    unknown = {row["jamb_name"] for row in identities} - catalogue
+    if unknown:
+        raise SystemExit(f"ledger names without a catalogue identity: {sorted(unknown)}")
 
     values: list[str] = []
     resource_count = 0

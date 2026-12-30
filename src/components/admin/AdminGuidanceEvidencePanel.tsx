@@ -2,6 +2,7 @@ import React from "react";
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { CompassFonts, FontSize, Radius, Spacing, useTheme } from "@/theme";
 import { Badge } from "@/components/ui";
+import { StepList } from "./StepList";
 import { ExternalLinkGuard } from "@/components/careerIntelligence/ExternalLinkGuard";
 import {
   canApproveForStudent,
@@ -16,6 +17,8 @@ export interface AdminGuidanceEvidencePanelProps {
   records: AdminGuidanceEvidenceRecord[];
   onApprove?: (record: AdminGuidanceEvidenceRecord) => void;
 }
+
+const ROWS_AT_ONCE = 20;
 
 const stateLabel: Record<AdminEvidenceState, string> = {
   verified: "Verified, awaiting approval",
@@ -148,12 +151,12 @@ export function AdminGuidanceEvidencePanel({ records, onApprove }: AdminGuidance
       <View style={styles.section}>
         <Text style={[styles.sectionTitle, CompassFonts.bodySemibold, { color: colors.text }]}>Accepted / student-facing evidence</Text>
         <Text style={[styles.meta, { color: colors.textMuted }]}>Only approved rows with stable ownership and traceable provenance appear here.</Text>
-        {views.accepted.length ? views.accepted.map((record) => <EvidenceRow key={`accepted-${record.id}`} record={record} acceptedView />) : <Text style={[styles.meta, { color: colors.textMuted }]}>No approved evidence is accepted for student exposure yet.</Text>}
+        {views.accepted.length ? <StepList items={views.accepted} step={ROWS_AT_ONCE} noun="rows" render={(record) => <EvidenceRow key={`accepted-${record.id}`} record={record} acceptedView />} /> : <Text style={[styles.meta, { color: colors.textMuted }]}>No approved evidence is accepted for student exposure yet.</Text>}
       </View>
       <View style={styles.section}>
         <Text style={[styles.sectionTitle, CompassFonts.bodySemibold, { color: colors.text }]}>Internal review queue</Text>
         <Text style={[styles.meta, { color: colors.textMuted }]}>Review-required, no-link, not-established, audit-only, unavailable, identity-incomplete and provenance-incomplete rows stay internal and cannot be exposed to students.</Text>
-        {views.internal.length ? views.internal.map((record) => <EvidenceRow key={`internal-${record.id}`} record={record} onApprove={onApprove} />) : <Text style={[styles.meta, { color: colors.textMuted }]}>No internal review rows are available.</Text>}
+        {views.internal.length ? <StepList items={views.internal} step={ROWS_AT_ONCE} noun="rows" render={(record) => <EvidenceRow key={`internal-${record.id}`} record={record} onApprove={onApprove} />} /> : <Text style={[styles.meta, { color: colors.textMuted }]}>No internal review rows are available.</Text>}
       </View>
     </View>
   );

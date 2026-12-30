@@ -12,6 +12,15 @@ describe("learning-interest analytics disclosure", () => {
     expect(privacy).toContain("clears the current-selection snapshot");
   });
 
+  // Owner-approved wording. The versions stay as they are (next test), so nobody
+  // has to accept again and analytics choices are not reset.
+  it("says that a professional's description and saved plans are stored", () => {
+    const collected = privacySections("Sifter LevelUp", "").find(([title]) => title === "What data we collect")?.[1] ?? "";
+    expect(collected).toContain(
+      "If you use Sifter as a professional, we store the role, skills and goal you describe. If you save a plan, we also store what you write in it.",
+    );
+  });
+
   it("requires renewed legal acceptance for the expanded analytics context", () => {
     expect(TERMS_VERSION).toBe("2026-10-29.1");
     expect(PRIVACY_VERSION).toBe("2026-10-29.1");

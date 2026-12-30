@@ -21,6 +21,7 @@ import {
   TouchableOpacity,
   ActivityIndicator,
 } from "react-native";
+import { a11yState, SpacePressable } from "@/components/onboarding/a11y";
 import { useLocalSearchParams } from "expo-router";
 import {
   useTheme,
@@ -172,11 +173,10 @@ export function ExpertDossierScreen() {
             {EDGE_TYPES.map((option) => {
               const active = option.key === edgeType;
               return (
-                <TouchableOpacity
+                <SpacePressable
                   key={option.key}
-                  activeOpacity={0.75}
                   accessibilityRole="radio"
-                  accessibilityState={{ selected: active }}
+                  {...a11yState({ checked: active })}
                   onPress={() => {
                     setEdgeType(option.key);
                     setStatus({ kind: "idle" });
@@ -198,7 +198,7 @@ export function ExpertDossierScreen() {
                   >
                     {option.label}
                   </Text>
-                </TouchableOpacity>
+                </SpacePressable>
               );
             })}
           </View>

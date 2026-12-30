@@ -1,3 +1,4 @@
+import { canGoBackInApp, pushWithDepth, replaceKeepingDepth } from "./historyIndex";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 
 export type Href = string | { pathname: string; params?: Record<string, string | number | undefined> };
@@ -7,6 +8,8 @@ export type Router = {
   back: () => void;
   canGoBack: () => boolean;
   dismissTo?: (href: Href) => void;
+  /** Merge params into the current URL (replace); `undefined` removes a key. */
+  setParams: (params: Record<string, string | undefined>) => void;
 };
 
 function toHref(href: Href): string {
@@ -29,8 +32,8 @@ function browserPath(href: Href): string {
 }
 
 function announce(path: string, replace = false) {
-  if (replace) window.history.replaceState({}, "", path);
-  else window.history.pushState({}, "", path);
+  if (replace) replaceKeepingDepth(path);
+  else pushWithDepth(path);
   window.dispatchEvent(new PopStateEvent("popstate"));
 }
 
@@ -39,8 +42,17 @@ export function useRouter(): Router {
     push: (href) => announce(browserPath(href)),
     replace: (href) => announce(browserPath(href), true),
     back: () => window.history.back(),
-    canGoBack: () => window.history.length > 1,
+    canGoBack: () => canGoBackInApp(),
     dismissTo: (href) => announce(browserPath(href), true),
+    setParams: (params) => {
+      const next = new URLSearchParams(window.location.search);
+      Object.entries(params).forEach(([key, value]) => {
+        if (value === undefined) next.delete(key);
+        else next.set(key, value);
+      });
+      const query = next.toString();
+      announce(`${window.location.pathname}${query ? `?${query}` : ""}${window.location.hash}`, true);
+    },
   }), []);
 }
 
@@ -58,6 +70,24 @@ export function usePathname() {
   return path;
 }
 
+/**
+ * Query string -> params, keeping the FIRST value of a repeated key (as native
+ * and parseStudentsRouteParams do). Own-property checks and definitions are
+ * deliberate: `key in params` is true for inherited names, so a query key such
+ * as `constructor` or `__proto__` was dropped, and a plain assignment to
+ * `__proto__` would set the prototype instead of creating a parameter.
+ */
+export function firstValueParams(search: string): Record<string, string> {
+  // A null-prototype object: no inherited name (`constructor`, `toString`,
+  // `hasOwnProperty`, `__proto__`) can be shadowed by, or collide with, a query
+  // key, and assigning `__proto__` creates an ordinary own property.
+  const params: Record<string, string> = Object.create(null);
+  new URLSearchParams(search).forEach((value, key) => {
+    if (!Object.prototype.hasOwnProperty.call(params, key)) params[key] = value;
+  });
+  return params;
+}
+
 export function useLocalSearchParams<T extends Record<string, string | string[] | undefined> = Record<string, string | string[] | undefined>>() {
   const [location, setLocation] = useState(currentLocation);
   useEffect(() => {
@@ -66,7 +96,7 @@ export function useLocalSearchParams<T extends Record<string, string | string[] 
     return () => window.removeEventListener("popstate", update);
   }, []);
   return useMemo(() => {
-    const params = Object.fromEntries(new URLSearchParams(location.split("?")[1] ?? "").entries());
+    const params = firstValueParams(location.split("?")[1] ?? "");
     const pathname = location.split("?")[0];
     const segments = pathname.split("/").filter(Boolean).map((segment) => decodeURIComponent(segment));
     const setPathParam = (key: string, marker: string) => {

@@ -107,6 +107,7 @@ export function ApplicationWindowCard({
 
       {onRemind ? (
         <TouchableOpacity
+          accessibilityRole="button"
           onPress={onRemind}
           activeOpacity={0.7}
           style={[styles.remind, { borderColor: colors.border }]}

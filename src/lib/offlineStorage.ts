@@ -3,6 +3,9 @@ import NetInfo from '@react-native-community/netinfo';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as SecureStore from 'expo-secure-store';
 import * as Crypto from 'expo-crypto';
+import { SessionChangedError, checkedWriteHeaders } from './onboardingDraft';
+import { evictOldestNonValuableFirst, isUserDataEndpoint } from './queueValue';
+import { isPausedStreakWrite } from './streaks';
 
 const PROGRESS_KEY = 'ss_progress_v2';
 const POSITION_KEY = 'ss_last_position_v2';
@@ -81,6 +84,12 @@ export interface SyncQueueItem {
   priority: 'critical' | 'high' | 'normal';
   createdAt: string;
   attempts: number;
+  /**
+   * The account that made the write. Stamped at enqueue time; drain sends the
+   * item only under that account's own token. Items queued before this field
+   * existed have none (see queueOwner).
+   */
+  ownerUserId?: string;
 }
 
 const IS_WEB = Platform.OS === 'web';
@@ -140,7 +149,9 @@ export async function switchLocalUser(userId: string): Promise<void> {
   await Promise.all([
     removeStoredString(PROGRESS_KEY),
     removeStoredString(POSITION_KEY),
-    removeStoredString(QUEUE_KEY),
+    // Under the queue lock, so an enqueue already in flight finishes first and
+    // cannot write the previous account's item back after this removal.
+    withQueueMutationLock(() => removeStoredString(QUEUE_KEY)),
   ]);
 }
 
@@ -279,8 +290,27 @@ function trimQueue(items: SyncQueueItem[]) {
 
   if (normalItems.length <= 1500) return items;
 
-  const toDrop = new Set(normalItems.slice(0, normalItems.length - 1500).map(item => item.id));
-  return items.filter(item => !toDrop.has(item.id));
+  // Evict the oldest normal-priority items, but user data (saved items, notes,
+  // guidance path, grades) only once nothing else is left to evict. Order of
+  // the kept items is unchanged. Note: none of this queue's current endpoints
+  // (last position, push token, notification prefs) is user data in that sense,
+  // so today this is plain oldest-first among normal items; the check only
+  // matters if a user-data endpoint is ever queued here. High- and
+  // critical-priority items are never evicted.
+  const kept = new Set(
+    evictOldestNonValuableFirst(normalItems, normalItems.length - 1500, item => isUserDataEndpoint(item.endpoint))
+      .map(item => item.id),
+  );
+  return items.filter(item => item.priority !== 'normal' || kept.has(item.id));
+}
+
+// Serialises every read-modify-write of the stored queue (enqueue and the end
+// of a drain) so neither can overwrite the other's change.
+let queueMutationTail: Promise<void> = Promise.resolve();
+function withQueueMutationLock<T>(operation: () => Promise<T>): Promise<T> {
+  const result = queueMutationTail.then(operation, operation);
+  queueMutationTail = result.then(() => undefined, () => undefined);
+  return result;
 }
 
 async function getSyncQueue(): Promise<SyncQueueItem[]> {
@@ -455,14 +485,55 @@ export function onSyncUpdate(cb: (pending: number) => void) {
   };
 }
 
+/**
+ * The account this device queue belongs to: the user recorded in the local
+ * progress record. switchLocalUser wipes the queue when a different user is
+ * restored, so a queued item was made while this account was the local user.
+ * Because of that wipe, "kept until its owner signs in again" holds only while
+ * no other account is restored on this device: restoring a different account
+ * deletes the previous account's queued writes (a deliberate privacy choice).
+ */
+async function recordedQueueAccount(): Promise<string | null> {
+  const { userId } = await getStoredProgress();
+  return userId || null;
+}
+
+export type EnqueueResult = 'queued' | 'refused_no_owner' | 'paused';
+
+/** Forget streak changes queued before streaks were paused; the rest of the queue carries on. */
+async function dropPausedStreakWrites(): Promise<void> {
+  await withQueueMutationLock(async () => {
+    const queue = await getSyncQueue();
+    const kept = queue.filter(item => !isPausedStreakWrite(item.endpoint));
+    if (kept.length !== queue.length) await setSyncQueue(kept);
+  });
+}
+
+/**
+ * Queue a write for replay. `ownerUserId` is the acting user, captured by the
+ * caller; when it is not given the item is stamped with the queue's recorded
+ * account. With neither, the write is refused ('refused_no_owner') and nothing
+ * is stored: an owner-less item could never be replayed (drain sends only under
+ * an owner's token), so queueing it would only occupy the queue. Every
+ * endpoint that uses this queue (last position, push token, notification
+ * prefs) is account-scoped, and guests are accounts with an id, so there is no
+ * legitimate anonymous case; the local position is still saved on the device
+ * by saveLastPosition. The push token in particular is bound to the user who
+ * enabled push, not just the device, so it can never be registered on another
+ * account.
+ */
 export async function enqueueWrite(
   endpoint: string,
   method: SyncQueueItem['method'],
   body: any,
   priority: SyncQueueItem['priority'] = 'normal',
-): Promise<void> {
-  const queue = await getSyncQueue();
+  ownerUserId?: string | null,
+): Promise<EnqueueResult> {
+  if (isPausedStreakWrite(endpoint)) return 'paused';
+  const owner = ownerUserId || (await recordedQueueAccount()) || undefined;
+  if (!owner) return 'refused_no_owner';
   const item: SyncQueueItem = {
+    ownerUserId: owner,
     id: `sq_${Date.now()}_${Math.random().toString(36).slice(2)}`,
     endpoint,
     method,
@@ -472,7 +543,11 @@ export async function enqueueWrite(
     attempts: 0,
   };
 
-  await setSyncQueue(trimQueue([...queue, item]));
+  await withQueueMutationLock(async () => {
+    const queue = await getSyncQueue();
+    await setSyncQueue(trimQueue([...queue, item]));
+  });
+  return 'queued';
 }
 
 export async function getPendingSyncCount(): Promise<number> {
@@ -518,59 +593,100 @@ async function drainQueueToServer(
   syncing = true;
 
   try {
+    await dropPausedStreakWrites();
     const queue = sortQueue(await getSyncQueue());
     if (!queue.length) return;
 
-    const { deviceId, headers } = await buildHeaders(getToken);
-    const res = await fetch(`${apiBase}/api/sync/drain`, {
-      method: 'POST',
-      headers,
-      body: JSON.stringify({
-        device_id: deviceId,
-        client_time: new Date().toISOString(),
-        items: queue.map(item => ({
-          id: item.id,
-          priority: item.priority,
-          endpoint: item.endpoint,
-          method: item.method,
-          body: item.body,
-          created_at: item.createdAt,
-          attempts: item.attempts,
-          device_id: deviceId,
-        })),
-      }),
-    });
+    const { deviceId, headers: baseHeaders } = await buildHeaders(getToken);
 
-    if (!res.ok) return;
+    // Each item is replayed only under its own account's token. Owner of an
+    // owner-less (legacy) item is the queue's recorded account when there is
+    // one; with none it has no owner and stays queued, untouched and unsent.
+    // A mismatch or a failed check never drops anything: the item waits until
+    // its account is signed in again.
+    const account = await recordedQueueAccount();
+    const ownerOf = (item: SyncQueueItem) => item.ownerUserId || account || null;
+    const owners = [...new Set(queue.map(ownerOf).filter((o): o is string => !!o))];
 
-    const payload = unwrapData(await parseJsonResponse(res));
-    const results = Array.isArray(payload?.results)
-      ? payload.results
-      : Array.isArray(payload)
-        ? payload
-        : [];
+    const updates = new Map<string, SyncQueueItem>(); // retried items, by id
+    const consumed = new Set<string>();
 
-    if (!results.length) return;
-
-    const byId = new Map(results.map((result: any) => [String(result.id), result]));
-    const remaining: SyncQueueItem[] = [];
-
-    for (const item of queue) {
-      const result: any = byId.get(item.id);
-      if (!result) {
-        remaining.push(item);
+    // Whatever the groups already got back is persisted even if a later group
+    // fails (the server dedups by item id and user, so re-sending is safe).
+    try {
+    for (const owner of owners) {
+      let checked: Record<string, string> | undefined;
+      try {
+        checked = await checkedWriteHeaders(owner);
+      } catch (error) {
+        if (error instanceof SessionChangedError) continue;
         continue;
       }
+      if (!checked) continue; // no session to check against
+      const headers = { ...baseHeaders, ...checked };
+      const group = queue.filter((item) => ownerOf(item) === owner);
 
-      if (result.status === 'conflict' || result.status === 'retry') {
-        remaining.push({
-          ...item,
-          attempts: item.attempts + 1,
-        });
+      let res: Response;
+      let payload: any;
+      try {
+      res = await fetch(`${apiBase}/api/sync/drain`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          device_id: deviceId,
+          client_time: new Date().toISOString(),
+          items: group.map(item => ({
+            id: item.id,
+            priority: item.priority,
+            endpoint: item.endpoint,
+            method: item.method,
+            body: item.body,
+            created_at: item.createdAt,
+            attempts: item.attempts,
+            device_id: deviceId,
+          })),
+        }),
+      });
+
+      if (!res.ok) continue;
+      payload = unwrapData(await parseJsonResponse(res));
+      } catch {
+        break; // transport failure: stop here, keep this and the later groups
+      }
+      const results = Array.isArray(payload?.results)
+        ? payload.results
+        : Array.isArray(payload)
+          ? payload
+          : [];
+
+      if (!results.length) continue;
+
+      const byId = new Map(results.map((result: any) => [String(result.id), result]));
+      for (const item of group) {
+        const result: any = byId.get(item.id);
+        if (!result) continue;
+        if (result.status === 'conflict' || result.status === 'retry') {
+          updates.set(item.id, { ...item, attempts: item.attempts + 1 });
+        } else {
+          consumed.add(item.id);
+        }
       }
     }
 
-    await setSyncQueue(remaining);
+    } finally {
+      if (consumed.size || updates.size) {
+        // Re-read under the lock: writes queued while the requests were in
+        // flight must survive, and an enqueue must not interleave.
+        await withQueueMutationLock(async () => {
+          const current = await getSyncQueue();
+          await setSyncQueue(
+            current
+              .filter(item => !consumed.has(item.id))
+              .map(item => updates.get(item.id) ?? item),
+          );
+        });
+      }
+    }
   } finally {
     syncing = false;
   }
@@ -640,6 +756,8 @@ export async function onLoginSync(
     const progressRes = await fetch(`${apiBase}/api/users/progress`, { headers });
     if (progressRes.ok) {
       const payload = unwrapData(await parseJsonResponse(progressRes));
+      // Someone else may have signed in, or nobody, while it was read.
+      if (!(await checkedWriteHeaders(userId))) return;
       await restoreProgressFromServer(normaliseServerProgress(userId, payload));
     }
 

@@ -7,22 +7,30 @@
  * per-entity NotesWidget uses — so both surfaces share one payload shape and
  * one offline-first behaviour (careerData queues + flushes internally).
  *
+ * Text that could not be saved stays in the box. A note sent later and refused
+ * by the server has no page of its own to say so, so it comes back here.
+ *
+ * A guest cannot open My World, where notes are read, so nothing is kept for one.
+ *
  * Self-contained: drop <NotesFab /> onto any screen. It carries its own modal
  * state and styling.
  */
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   View,
   Text,
   StyleSheet,
   Pressable,
   Modal,
+  Platform,
   TextInput,
-  TouchableWithoutFeedback,
 } from "react-native";
 import { useTheme, Spacing, FontSize, Radius, Shadow, Brand } from "../../theme";
+import { TOUCH_TARGET_MIN } from "../../theme/touchTarget";
 import { careerData } from "../../lib/careerData";
+import { dropRefusedWrite, refusedNote } from "../../lib/careerCache";
 import type { NoteEntityType } from "../../types/career";
+import { useAuth } from "@/hooks/useAuth";
 
 export interface NotesFabProps {
   /** Optional entity context stamped onto the note. Defaults to a global note. */
@@ -37,7 +45,55 @@ export function NotesFab({ entityType = "global", entityId }: NotesFabProps) {
   const [status, setStatus] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
+  // The refused note shown in the box, if any.
+  const refusedId = useRef<string | null>(null);
+  const { user } = useAuth();
+  const userId = user?.id;
+  const isGuest = !user || user.auth_provider === "guest";
+  const currentUser = useRef(userId);
+  const typed = useRef("");
+  typed.current = body;
+  const input = useRef<TextInput>(null);
+
+  // Not autoFocus on web: the Modal must see what had focus before, or it
+  // cannot give it back to the notes button on closing.
+  useEffect(() => {
+    if (open && !isGuest && Platform.OS === "web") input.current?.focus();
+  }, [open, isGuest]);
+
+  // One account's text must not be offered to the next.
+  useEffect(() => {
+    if (currentUser.current === userId) return;
+    currentUser.current = userId;
+    refusedId.current = null;
+    setBody("");
+    setStatus(null);
+  }, [userId]);
+
+  const onOpen = () => {
+    setOpen(true);
+    if (isGuest) return;
+    void refusedNote(entityType, entityId)
+      .then((note) => {
+        // Never replace text already typed.
+        if (!note || typed.current || currentUser.current !== userId) return;
+        refusedId.current = note.id;
+        setBody(note.body);
+        setStatus(
+          "This note wasn't accepted, so it isn't saved to your account. Change it and save again, or clear the box and close to discard it.",
+        );
+      })
+      .catch(() => undefined);
+  };
+
+  const settleRefused = () => {
+    if (refusedId.current) void dropRefusedWrite(refusedId.current).catch(() => undefined);
+    refusedId.current = null;
+  };
+
   const close = () => {
+    // Clearing the box is how a refused note is discarded.
+    if (!body.trim() && !busy) settleRefused();
     setOpen(false);
     setStatus(null);
   };
@@ -45,20 +101,24 @@ export function NotesFab({ entityType = "global", entityId }: NotesFabProps) {
   const onSave = async () => {
     const text = body.trim();
     if (!text || busy) return;
+    const author = userId;
     setBusy(true);
     try {
       // Same single mutation the NotesWidget uses; it handles the offline
       // queue + flush internally, so both surfaces behave identically.
       const result = await careerData.upsertNote(entityType, entityId, text);
-      setBody("");
+      if (currentUser.current !== author) return;
+      if (result.status === "real" || result.status === "pending") {
+        setBody("");
+        settleRefused();
+      }
       setStatus(
         result.status === "real"
           ? "Note saved."
-          : (result.meta?.notice ??
-            "Kept on this device — we'll sync it later."),
+          : (result.meta?.notice ?? "Couldn't save that note right now."),
       );
     } catch {
-      setStatus("Kept on this device — we'll sync it later.");
+      if (currentUser.current === author) setStatus("Couldn't save that note right now.");
     } finally {
       setBusy(false);
     }
@@ -67,7 +127,7 @@ export function NotesFab({ entityType = "global", entityId }: NotesFabProps) {
   return (
     <>
       <Pressable
-        onPress={() => setOpen(true)}
+        onPress={onOpen}
         accessibilityRole="button"
         accessibilityLabel="Quick note"
         style={[styles.fab, { backgroundColor: Brand.primary }, Shadow.lg]}
@@ -78,82 +138,93 @@ export function NotesFab({ entityType = "global", entityId }: NotesFabProps) {
       <Modal
         visible={open}
         transparent
-        animationType="fade"
+        // The web Modal takes Escape and is a dialog only once its animation ends.
+        animationType={Platform.OS === "web" ? "none" : "fade"}
         onRequestClose={close}
+        {...(Platform.OS === "web" ? { "aria-label": "Quick note" } : null)}
       >
-        <TouchableWithoutFeedback onPress={close}>
-          <View style={[styles.backdrop, { backgroundColor: colors.overlay }]}>
-            <TouchableWithoutFeedback onPress={() => {}}>
-              <View
+        {/* Taps only: a Pressable here would be a Tab stop without a name. */}
+        <View
+          testID="quick-note-backdrop"
+          onStartShouldSetResponder={() => true}
+          onResponderRelease={close}
+          style={[styles.backdrop, { backgroundColor: colors.overlay }]}
+        >
+          <View
+            onStartShouldSetResponder={() => true}
+            style={[
+              styles.sheet,
+              {
+                backgroundColor: colors.cardElevated,
+                borderColor: colors.border,
+              },
+              Shadow.lg,
+            ]}
+          >
+            <Text style={[styles.title, { color: colors.text }]}>
+              📝 Quick note
+            </Text>
+            <View
+              style={[
+                styles.inputWrap,
+                {
+                  backgroundColor: colors.inputBg,
+                  borderColor: colors.inputBorder,
+                },
+              ]}
+            >
+              <TextInput
+                ref={input}
+                style={[styles.input, { color: colors.text }]}
+                value={body}
+                onChangeText={setBody}
+                accessibilityLabel="Your quick note"
+                placeholder="Jot something down…"
+                placeholderTextColor={colors.textMuted}
+                multiline
+                // Saving empties the box: nothing may be typed into it until then.
+                editable={!isGuest && !busy}
+                autoFocus={!isGuest && Platform.OS !== "web"}
+                textAlignVertical="top"
+              />
+            </View>
+
+            {/* Always there: a live region added with its text is not read out. */}
+            <Text
+              accessibilityLiveRegion="polite"
+              style={[status || isGuest ? styles.status : styles.noStatus, { color: colors.textMuted }]}
+            >
+              {isGuest ? "Create an account to keep private notes." : status ?? ""}
+            </Text>
+
+            <View style={styles.actions}>
+              <Pressable onPress={close} accessibilityRole="button" style={styles.btn}>
+                <Text style={[styles.btnText, { color: colors.textMuted }]}>
+                  Close
+                </Text>
+              </Pressable>
+              <Pressable
+                onPress={onSave}
+                accessibilityRole="button"
+                disabled={isGuest || busy || body.trim().length === 0}
                 style={[
-                  styles.sheet,
+                  styles.btn,
+                  styles.saveBtn,
                   {
-                    backgroundColor: colors.cardElevated,
-                    borderColor: colors.border,
+                    backgroundColor: colors.accent,
+                    opacity: body.trim().length === 0 || busy ? 0.5 : 1,
                   },
-                  Shadow.lg,
                 ]}
               >
-                <Text style={[styles.title, { color: colors.text }]}>
-                  📝 Quick note
-                </Text>
-                <View
-                  style={[
-                    styles.inputWrap,
-                    {
-                      backgroundColor: colors.inputBg,
-                      borderColor: colors.inputBorder,
-                    },
-                  ]}
+                <Text
+                  style={[styles.btnText, { color: colors.textInverse }]}
                 >
-                  <TextInput
-                    style={[styles.input, { color: colors.text }]}
-                    value={body}
-                    onChangeText={setBody}
-                    placeholder="Jot something down…"
-                    placeholderTextColor={colors.textMuted}
-                    multiline
-                    autoFocus
-                    textAlignVertical="top"
-                  />
-                </View>
-
-                {status ? (
-                  <Text style={[styles.status, { color: colors.textMuted }]}>
-                    {status}
-                  </Text>
-                ) : null}
-
-                <View style={styles.actions}>
-                  <Pressable onPress={close} hitSlop={8} style={styles.btn}>
-                    <Text style={[styles.btnText, { color: colors.textMuted }]}>
-                      Close
-                    </Text>
-                  </Pressable>
-                  <Pressable
-                    onPress={onSave}
-                    hitSlop={8}
-                    disabled={busy || body.trim().length === 0}
-                    style={[
-                      styles.btn,
-                      styles.saveBtn,
-                      {
-                        backgroundColor: colors.accent,
-                        opacity: body.trim().length === 0 || busy ? 0.5 : 1,
-                      },
-                    ]}
-                  >
-                    <Text
-                      style={[styles.btnText, { color: colors.textInverse }]}
-                    >
-                      {busy ? "Saving…" : "Save note"}
-                    </Text>
-                  </Pressable>
-                </View>
-              </View>
-            </TouchableWithoutFeedback>
+                  {busy ? "Saving…" : "Save note"}
+                </Text>
+              </Pressable>
+            </View>
           </View>
-        </TouchableWithoutFeedback>
+        </View>
       </Modal>
     </>
   );
@@ -196,6 +267,8 @@ const styles = StyleSheet.create({
   },
   input: { minHeight: 100, paddingVertical: 11, fontSize: FontSize.md },
   status: { fontSize: FontSize.xs, fontWeight: "600" },
+  // Out of the layout while empty, so it adds no gap.
+  noStatus: { position: "absolute" },
   actions: {
     flexDirection: "row",
     justifyContent: "flex-end",
@@ -203,6 +276,8 @@ const styles = StyleSheet.create({
     marginTop: Spacing.xs,
   },
   btn: {
+    minHeight: TOUCH_TARGET_MIN,
+    justifyContent: "center",
     paddingVertical: Spacing.sm,
     paddingHorizontal: Spacing.lg,
     borderRadius: Radius.lg,

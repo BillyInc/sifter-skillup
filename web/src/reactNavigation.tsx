@@ -1,4 +1,4 @@
-import { useEffect, useMemo, type ReactNode } from "react";
+import { createContext, useEffect, useMemo, type ReactNode } from "react";
 
 /** Minimal browser implementation for the small React Navigation surface used
  * by shared onboarding/auth components. The browser router remains the source
@@ -15,6 +15,9 @@ export function useNavigation() {
     goBack: () => window.history.back(),
   }), []);
 }
+
+/** Always empty here: this shell has no navigator, so shared screens go without a page's own navigation. */
+export const NavigationContext = createContext<{ isFocused: () => boolean; setParams: (params: object) => void } | undefined>(undefined);
 
 export function useRoute() {
   return useMemo(() => ({

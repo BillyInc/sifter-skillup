@@ -52,7 +52,6 @@ export function HierarchyOrientationCard({
   const showStudies = Boolean(orientation?.whatItStudies && studiesCopy !== summaryCopy);
   const showPeopleDo = Boolean(orientation?.whatPeopleDo && peopleDoCopy !== summaryCopy);
   const showDescription = Boolean(descriptionCopy && descriptionCopy !== summaryCopy && descriptionCopy !== studiesCopy && descriptionCopy !== peopleDoCopy);
-  const hasDetails = Boolean(cleanActivities.length || cleanWorkContext.length || questions.length || outputs.length || workSequence.length);
   const area = level === "area";
 
   return (
@@ -70,7 +69,9 @@ export function HierarchyOrientationCard({
       {showSummary ? <Text style={[styles.copy, { color: colors.textRole.secondary }]}>{summary}</Text> : null}
       {showDescription ? <Subsection title={area ? "Area overview" : "Role overview"} colors={colors}><Text style={[styles.copy, { color: colors.textRole.secondary }]}>{description}</Text></Subsection> : null}
       {!showSummary && !showStudies && !showPeopleDo && !showDescription ? <Text style={[styles.copy, { color: colors.textRole.secondary }]}>
-        {`${title} is a focused route inside ${parentLabel}. Open the learning path below to see the capabilities, tools and qualifications recorded for it.`}
+        {area
+          ? `${title} is a focused route inside ${parentLabel}. Open the learning path below to see the capabilities, tools and qualifications recorded for it.`
+          : `${title} is a role in ${parentLabel}. We do not have a description of the work yet.`}
       </Text> : null}
       {area ? <Text style={[styles.note, { color: colors.textRole.muted }]}>This area keeps the foundation of {parentLabel} and adds a more focused way to study or work. Roles belong inside this area.</Text> : null}
 
@@ -84,7 +85,6 @@ export function HierarchyOrientationCard({
       {cleanActivities.length ? <Subsection title="Work activities recorded for this role" colors={colors}>{cleanActivities.map((activity) => <View key={activity} style={styles.row}><Feather name="check" size={14} color={colors.accentRole.action} /><Text style={[styles.copy, { color: colors.textRole.secondary }]}>{activity}</Text></View>)}</Subsection> : null}
       {orientation?.whereProgrammeFits ? <View style={styles.highlight}><Text style={[styles.subheading, { color: colors.textRole.primary }, CompassFonts.bodySemibold]}>How it connects to your programme</Text><Text style={[styles.copy, { color: colors.textRole.secondary }]}>{orientation.whereProgrammeFits}</Text></View> : null}
       {orientation?.decisionGuide ? <Subsection title="Could this path suit you?" colors={colors}><Text style={[styles.copy, { color: colors.textRole.secondary }]}>{orientation.decisionGuide}</Text></Subsection> : null}
-      {!hasDetails && !orientation?.whatItStudies && !orientation?.whatPeopleDo && level === "role" ? <Text style={[styles.note, { color: colors.textRole.muted }]}>The role's attached work evidence will appear below when it is available.</Text> : null}
       {orientation?.sourceNote ? <Text style={[styles.note, { color: colors.textRole.muted }]}>Reference basis: {orientation.sourceNote}</Text> : null}
     </View>
   );

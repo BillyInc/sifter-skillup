@@ -1,44 +1,36 @@
 import React, { useEffect, useState } from 'react';
-import { Text, StyleSheet, Animated } from 'react-native';
+import { Text, StyleSheet, View } from 'react-native';
 import NetInfo from '@react-native-community/netinfo';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Colors } from '../theme';
 
+/** Takes its own room above the page, so it never covers the buttons at the top. */
 export function OfflineBanner() {
   const [isOffline, setIsOffline] = useState(false);
-  const translateY = React.useRef(new Animated.Value(-50)).current;
+  const { top } = useSafeAreaInsets();
 
   useEffect(() => {
     const unsubscribe = NetInfo.addEventListener(state => {
-      const offline = !(state.isConnected && state.isInternetReachable !== false);
-      setIsOffline(offline);
-      Animated.spring(translateY, {
-        toValue: offline ? 0 : -50,
-        useNativeDriver: true,
-      }).start();
+      setIsOffline(!(state.isConnected && state.isInternetReachable !== false));
     });
     return () => unsubscribe();
-  }, [translateY]);
+  }, []);
 
   if (!isOffline) return null;
 
   return (
-    <Animated.View style={[styles.banner, { transform: [{ translateY }] }]}>
+    <View style={[styles.banner, { paddingTop: top + 8 }]}>
       <Text style={styles.text}>No internet connection</Text>
-    </Animated.View>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   banner: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
     backgroundColor: Colors.red,
-    paddingVertical: 8,
+    paddingBottom: 8,
     paddingHorizontal: 16,
     alignItems: 'center',
-    zIndex: 999,
   },
   text: {
     color: '#fff',

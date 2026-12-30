@@ -394,6 +394,32 @@ function PurposePath({
   );
 }
 
+function isStudentTool(tool: ToolV2Enriched, contextItems?: CareerContextItem[], contextLevel?: CareerContextItem["contextLevel"]): boolean {
+  return Boolean(tool.tool?.trim())
+    && !isNonActionableTool(tool)
+    && tool.guidanceOwner !== "role_aggregated"
+    && tool.guidanceOwner !== "review_only"
+    && tool.guidanceOwner !== "audit_only"
+    && (!contextLevel || tool.guidanceOwner === contextLevel)
+    && (!tool.dataState || tool.dataState === "source_backed")
+    && tool.sourceConfidence !== "unsourced"
+    && isStudentApprovedContextItem(contextItemFor(contextItems, "tool", tool.tool))
+    && (purposeForTool(tool) !== "other" || Boolean(tool.purposeLabel && tool.purposeDescription));
+}
+
+function isStudentContextTool(item: CareerContextItem, contextLevel?: CareerContextItem["contextLevel"]): boolean {
+  return item.itemType === "tool"
+    && (!contextLevel || item.contextLevel === contextLevel)
+    && item.guidanceOwner === item.contextLevel
+    && isStudentApprovedContextItem(item);
+}
+
+/** Whether the block has any tool to show, so a parent can hide an empty section. */
+export function hasStudentTools(tools?: ToolGroupsEnriched, contextItems?: CareerContextItem[], contextLevel?: CareerContextItem["contextLevel"]): boolean {
+  return [...(tools?.common ?? []), ...(tools?.distinctive ?? [])].some((tool) => isStudentTool(tool, contextItems, contextLevel))
+    || (contextItems ?? []).some((item) => isStudentContextTool(item, contextLevel));
+}
+
 export function ToolGroupsBlock({
   tools,
   resources,
@@ -409,19 +435,8 @@ export function ToolGroupsBlock({
   learningRoute,
   areaName,
 }: ToolGroupsBlockProps) {
-  const isStudentVisible = (tool: ToolV2Enriched) =>
-    Boolean(tool.tool?.trim())
-    && !isNonActionableTool(tool)
-    && tool.guidanceOwner !== "role_aggregated"
-    && tool.guidanceOwner !== "review_only"
-    && tool.guidanceOwner !== "audit_only"
-     && (!contextLevel || tool.guidanceOwner === contextLevel)
-    && (!tool.dataState || tool.dataState === "source_backed")
-    && tool.sourceConfidence !== "unsourced"
-    && isStudentApprovedContextItem(contextItemFor(contextItems, "tool", tool.tool))
-    && (purposeForTool(tool) !== "other" || Boolean(tool.purposeLabel && tool.purposeDescription));
   const seen = new Set<string>();
-  const selectTools = (list: ToolV2Enriched[]) => list.filter(isStudentVisible).filter((tool) => {
+  const selectTools = (list: ToolV2Enriched[]) => list.filter((tool) => isStudentTool(tool, contextItems, contextLevel)).filter((tool) => {
     const key = tool.tool.trim().toLowerCase();
     if (seen.has(key)) return false;
     seen.add(key);
@@ -434,10 +449,7 @@ export function ToolGroupsBlock({
   // legacy domain-tools array. Use those exact approved records as the source
   // for purpose cards so an empty legacy array cannot hide reviewed tools.
   const contextualTools = (contextItems ?? [])
-    .filter((item) => item.itemType === "tool"
-      && (!contextLevel || item.contextLevel === contextLevel)
-      && item.guidanceOwner === item.contextLevel
-      && isStudentApprovedContextItem(item)
+    .filter((item) => isStudentContextTool(item, contextLevel)
       && !includedNames.has(item.name.trim().toLowerCase()))
     .map((item) => {
       const tool = {

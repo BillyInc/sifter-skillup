@@ -279,4 +279,35 @@ describe("D078 relationship panel", () => {
     const modal = screen.UNSAFE_getAllByType(require("react-native").Modal)[0];
     expect(modal.props.animationType).toBe("none");
   });
+
+  describe("scoped and unscoped alternative_tool_option edges for the same pair", () => {
+    const unscoped = () => edge("alternative_tool_option", { id: "edge:unscoped", sourceId: option.id, targetId: current.id });
+    const scoped = (areaId: string) => edge("alternative_tool_option", { id: `edge:scoped:${areaId}`, areaId });
+    const compareButtons = () => screen.queryAllByRole("button", { name: "Compare Interviews with Surveys" });
+
+    it("lists only the area-scoped comparison on that area route", () => {
+      panel([unscoped(), scoped("D078:area-a")], { activeAreaId: "D078:area-a" });
+      expect(compareButtons()).toHaveLength(1);
+    });
+
+    it("keeps the unscoped comparison on the domain page and on an area with no scoped edge", () => {
+      const first = panel([unscoped(), scoped("D078:area-a")]);
+      expect(compareButtons()).toHaveLength(1);
+      first.unmount();
+      panel([unscoped(), scoped("D078:area-a")], { activeAreaId: "D078:area-b" });
+      expect(compareButtons()).toHaveLength(1);
+    });
+
+    it("does not apply the dedupe to role-task alternatives", () => {
+      const roleEdge = (id: string, roleTaskId: string) => edge("tool_alternative_for_role_task", {
+        id, roleId: "role:1", roleTaskId, roleAreaIds: ["D078:area-a"], areaId: undefined,
+      });
+      panel([
+        roleEdge("edge:role-task-1", "task:1"),
+        roleEdge("edge:role-task-2", "task:2"),
+        scoped("D078:area-a"),
+      ], { activeAreaId: "D078:area-a", activeRoleId: "role:1" });
+      expect(compareButtons()).toHaveLength(3);
+    });
+  });
 });

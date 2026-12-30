@@ -1,12 +1,27 @@
+jest.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: { id: "student-1" } }) }));
 import React from "react";
 import { fireEvent, render, screen } from "@testing-library/react-native";
 import { StyleSheet, View } from "react-native";
 import { DegreeSkills, ProgrammeBooksLink } from "./DegreeSkills";
 import { ThemeProvider } from "@/theme";
 import type { ProgrammeCurriculumContract } from "@/types/career";
+import { plainText } from "./testGloss";
 import { SOCIOLOGY_REVIEWED_THEME_BY_CODE } from "./programmeCurriculumThemes";
 import abilityLedger from "../../../data/career-mapping/_audit/sociology_theme_student_abilities_2026_10_22.json";
-import sociologyCurriculumSource from "../../../data/career-mapping/_audit/sociology_curriculum_contract_2026-09-17.json";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { gunzipSync } from "node:zlib";
+
+// Only the compressed transport of the contract is checked in (see the repository
+// transport rule for generated JSON), so read it the way sociologyCurriculumPreview does.
+const sociologyCurriculumSource = JSON.parse(gunzipSync(readFileSync(resolve(
+  __dirname,
+  "../../../data/career-mapping/_audit/sociology_curriculum_contract_2026-09-17.json.gz",
+))).toString("utf8")) as {
+  curriculumOutcomes: {
+    rows: Array<{ outcomeId: string; dataState: string; studentText: string; sourceLocator: { courseCode: string } }>;
+  };
+};
 
 beforeEach(() => {
   jest.spyOn(global, "requestAnimationFrame").mockImplementation(() => 0);
@@ -108,7 +123,7 @@ describe("DegreeSkills programme preview", () => {
     while (themeGrid && !(themeGrid.type === View && StyleSheet.flatten(themeGrid.props.style).flexWrap === "wrap")) themeGrid = themeGrid.parent;
     expect(themeGrid).toBeTruthy();
     expect(StyleSheet.flatten(themeGrid!.props.style).gap).toBe(8);
-    expect(screen.getByText(/1 theme outcome · 0 readings/)).toBeTruthy();
+    expect(screen.getByText(/1 programme goal · 0 readings/)).toBeTruthy();
     const narration = /You will move from forming a research question/;
     expect(screen.queryByText("Theme focus")).toBeNull();
     expect(screen.queryByText(narration)).toBeNull();
@@ -118,7 +133,7 @@ describe("DegreeSkills programme preview", () => {
     expect(screen.getByText("What this part aims to help you develop by the end")).toBeTruthy();
     expect(screen.getByText(narration)).toBeTruthy();
     expect(StyleSheet.flatten(screen.getByText(narration).props.style)).toMatchObject({ fontSize: 14, lineHeight: 20 });
-    expect(StyleSheet.flatten(screen.getByText("Compare quantitative (working with numbers and counts) and qualitative (working with words, experiences and meaning) approaches to a research question.").props.style)).toMatchObject({ fontSize: 14, lineHeight: 20 });
+    expect(StyleSheet.flatten(screen.getByText(plainText("Compare quantitative and qualitative approaches to a research question.")).props.style)).toMatchObject({ fontSize: 14, lineHeight: 20 });
   });
 
   it("explains ungrouped programme courses without exposing review workflow language", () => {
@@ -164,7 +179,7 @@ describe("DegreeSkills programme preview", () => {
 
     const sectionHeading = screen.getByText("How you will use what you learn");
     expect(StyleSheet.flatten(sectionHeading.props.style)).toMatchObject({ fontSize: 20, lineHeight: 26 });
-    expect(screen.getByText(/Across these themes, you do more than learn definitions/)).toBeTruthy();
+    expect(screen.getByText(/Across your programme, you practise using ideas/)).toBeTruthy();
   });
 
   it("shows a brief preview of source-backed programme abilities when no course outcomes exist", () => {
@@ -184,7 +199,7 @@ describe("DegreeSkills programme preview", () => {
     render(<ThemeProvider><DegreeSkills curriculumContract={curriculumContract} variant="teaser" /></ThemeProvider>);
 
     expect(screen.getByText("A quick look at what you will study")).toBeTruthy();
-    expect(screen.getByText("You will use evidence to explain a practical issue.")).toBeTruthy();
+    expect(screen.getByText(plainText("You will use evidence to explain a practical issue."))).toBeTruthy();
     expect(screen.queryByText(/checked programme learning preview will appear here/i)).toBeNull();
   });
 
@@ -242,7 +257,7 @@ describe("DegreeSkills programme preview", () => {
     render(<ThemeProvider><DegreeSkills curriculumContract={curriculumContract} /></ThemeProvider>);
     expect(screen.getByRole("button", { name: "Open Entrepreneurship and venture creation" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Open People, groups and society" })).toBeNull();
-    fireEvent.press(screen.getByRole("button", { name: "See all 14 learning areas" }));
+    fireEvent.press(screen.getByRole("button", { name: "See all 14 programme themes" }));
 
     [
       "Communication and academic writing",
@@ -499,7 +514,7 @@ describe("DegreeSkills programme preview", () => {
     expect(screen.getByText("Free learning materials")).toBeTruthy();
     expect(screen.getByRole("link", { name: "Introduction to Sociology 3e" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "Introduction to Sociology (NOUN courseware)" })).toBeTruthy();
-    expect(screen.getByText(/not free copies of the books above/)).toBeTruthy();
+    expect(screen.getByText(/not free copies of the books listed above/)).toBeTruthy();
     fireEvent.press(screen.getByRole("button", { name: "View 2 resources for Ideas and foundations" }));
     expect(screen.getByText("Sociology")).toBeTruthy();
     expect(screen.getAllByText("Sociology: Themes and Perspectives (8th edition)")).toHaveLength(1);
@@ -543,11 +558,17 @@ describe("DegreeSkills programme preview", () => {
     expect(screen.getByText("Beginner")).toBeTruthy();
     expect(screen.getByText("Intermediate")).toBeTruthy();
     expect(screen.getByText("Advanced")).toBeTruthy();
-    expect(screen.getAllByRole("button", { name: "Save item" })).toHaveLength(3);
+    // Each save control is named after its resource ("<title>, save").
+    expect(screen.getAllByRole("button", { name: /, save$/ })).toHaveLength(3);
 
     const renderedText = treeText(screen.toJSON());
-    expect(renderedText.indexOf("Research question introduction")).toBeLessThan(renderedText.indexOf("Research methods chapter"));
-    expect(renderedText.indexOf("Research methods chapter")).toBeLessThan(renderedText.indexOf("Advanced research design notes"));
+    // Resource titles can carry a first-use glossary definition after a technical term.
+    const titlePosition = (title: string) => renderedText.findIndex((text) => plainText(title).test(text));
+    expect(titlePosition("Research question introduction")).toBeGreaterThanOrEqual(0);
+    expect(titlePosition("Research methods chapter")).toBeGreaterThanOrEqual(0);
+    expect(titlePosition("Advanced research design notes")).toBeGreaterThanOrEqual(0);
+    expect(titlePosition("Research question introduction")).toBeLessThan(titlePosition("Research methods chapter"));
+    expect(titlePosition("Research methods chapter")).toBeLessThan(titlePosition("Advanced research design notes"));
   });
 
   it("does not repeat programme abilities below themes when course outcomes are available", () => {
@@ -577,9 +598,9 @@ describe("DegreeSkills programme preview", () => {
     render(<ThemeProvider><DegreeSkills curriculumContract={curriculumContract} /></ThemeProvider>);
 
     expect(screen.queryByText("How you will use what you learn")).toBeNull();
-    expect(screen.queryByText(/Across these themes, you do more than learn definitions/)).toBeNull();
+    expect(screen.queryByText(/Across your programme, you practise using ideas/)).toBeNull();
     fireEvent.press(screen.getByRole("button", { name: "Open Research and evidence" }));
-    expect(screen.getByText("Evaluate research evidence and explain its limits.")).toBeTruthy();
+    expect(screen.getByText(plainText("Evaluate research evidence and explain its limits."))).toBeTruthy();
   });
 
   it("shows Africa-wide and Nigerian context resources under their matching Sociology themes", () => {
@@ -686,7 +707,7 @@ describe("DegreeSkills programme preview", () => {
 
     render(<ThemeProvider><DegreeSkills curriculumContract={curriculumContract} /></ThemeProvider>);
     fireEvent.press(screen.getByRole("button", { name: "Open Research and evidence" }));
-    expect(screen.getByText("Explain when numerical and interview evidence answer different questions.")).toBeTruthy();
+    expect(screen.getByText(plainText("Explain when numerical and interview evidence answer different questions."))).toBeTruthy();
     expect(screen.queryByText("RAW CCMAS OUTLINE: sample surveys, data processing and statistical tests.")).toBeNull();
 
     expect(screen.queryByText(/View original course outline|Original curriculum outcome wording/)).toBeNull();
@@ -706,11 +727,11 @@ describe("DegreeSkills programme preview", () => {
     fireEvent.press(screen.getByRole("button", { name: "Open People, groups and society" }));
 
     expect(screen.getByText("What this part aims to help you develop by the end")).toBeTruthy();
-    expect(screen.getByText("You will learn to explain the historical and methodological perspectives of Social Anthropology.")).toBeTruthy();
-    expect(screen.getByText("You will learn to discuss the biological foundations of human behaviour.")).toBeTruthy();
+    expect(screen.getByText(plainText("You will learn to explain the historical and methodological perspectives of Social Anthropology."))).toBeTruthy();
+    expect(screen.getByText(plainText("You will learn to discuss the biological foundations of human behaviour."))).toBeTruthy();
     expect(screen.queryByText(/SOC 102|SOC 104|Private source title/)).toBeNull();
     expect(screen.queryByRole("button", { name: /course outcomes for/i })).toBeNull();
-    const abilityLine = screen.getByText("You will learn to explain the historical and methodological perspectives of Social Anthropology.").parent;
+    const abilityLine = screen.getByText(plainText("You will learn to explain the historical and methodological perspectives of Social Anthropology.")).parent;
     expect(StyleSheet.flatten(abilityLine?.props.style).borderWidth).toBeUndefined();
   });
 
@@ -778,11 +799,11 @@ describe("DegreeSkills programme preview", () => {
 
     render(<ThemeProvider><DegreeSkills curriculumContract={curriculumContract} /></ThemeProvider>);
     fireEvent.press(screen.getByRole("button", { name: "Open Research and evidence" }));
-    expect(screen.getByText("You will learn to identify research strategies.")).toBeTruthy();
-    expect(screen.getByText("You will learn to explain method strengths and weaknesses.")).toBeTruthy();
-    expect(screen.queryByText("You will learn to choose methods for a question about people or society.")).toBeNull();
+    expect(screen.getByText(plainText("You will learn to identify research strategies."))).toBeTruthy();
+    expect(screen.getByText(plainText("You will learn to explain method strengths and weaknesses."))).toBeTruthy();
+    expect(screen.queryByText(plainText("You will learn to choose methods for a question about people or society."))).toBeNull();
     fireEvent.press(screen.getByRole("button", { name: "See every ability in this theme" }));
-    expect(screen.getByText("You will learn to choose methods for a question about people or society.")).toBeTruthy();
+    expect(screen.getByText(plainText("You will learn to choose methods for a question about people or society."))).toBeTruthy();
   });
 
   it("shows four Research readings and three guidance links in one band, parses string keys, and keeps unthemed rows off-card", () => {
@@ -847,21 +868,22 @@ describe("DegreeSkills programme preview", () => {
     ];
 
     render(<ThemeProvider><DegreeSkills curriculumContract={curriculumContract} resources={resources} /></ThemeProvider>);
-    expect(screen.getByText(/1 theme outcome · 8 readings/)).toBeTruthy();
+    expect(screen.getByText(/1 programme goal · 8 readings/)).toBeTruthy();
     fireEvent.press(screen.getByRole("button", { name: "Open Research and evidence" }));
 
-    expect(screen.getByText("OpenStax research methods")).toBeTruthy();
-    expect(screen.queryByText("Duplicate OpenStax research methods")).toBeNull();
-    expect(screen.getByText("Haralambos methodology reference")).toBeTruthy();
-    expect(screen.getByText("NOUN research methodology")).toBeTruthy();
-    expect(screen.getByText("NOUN social-science statistics")).toBeTruthy();
+    // Resource titles can carry a first-use glossary definition after a technical term.
+    expect(screen.getByText(plainText("OpenStax research methods"))).toBeTruthy();
+    expect(screen.queryByText(plainText("Duplicate OpenStax research methods"))).toBeNull();
+    expect(screen.getByText(plainText("Haralambos methodology reference"))).toBeTruthy();
+    expect(screen.getByText(plainText("NOUN research methodology"))).toBeTruthy();
+    expect(screen.getByText(plainText("NOUN social-science statistics"))).toBeTruthy();
     expect(screen.getAllByText("Open course")).toHaveLength(3);
     expect(screen.getByText("Learning resource")).toBeTruthy();
     expect(screen.queryByText("NUC CCMAS: Sociology")).toBeNull();
     expect(screen.queryByText("Giddens and Sutton Sociology volume")).toBeNull();
 
     fireEvent.press(screen.getAllByRole("button", { name: "Why included?" })[0]);
-    expect(screen.getByText("The stored rationale connects this section to research methods.")).toBeTruthy();
+    expect(screen.getByText(plainText("The stored rationale connects this section to research methods."))).toBeTruthy();
     fireEvent.press(screen.getAllByRole("link", { name: "Open" })[0]);
     expect(screen.getByText("openstax.org")).toBeTruthy();
   });

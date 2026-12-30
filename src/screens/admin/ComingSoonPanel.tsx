@@ -25,6 +25,8 @@ export interface ComingSoonPanelProps<T> {
   emptyBody?: string;
   /** Compact single-line variant for inline use inside a panel. */
   compact?: boolean;
+  /** Offered with the `error` state. */
+  onRetry?: () => void;
 }
 
 export function ComingSoonPanel<T>({
@@ -34,6 +36,7 @@ export function ComingSoonPanel<T>({
   emptyTitle = "Nothing here yet",
   emptyBody = "There's nothing to show right now.",
   compact,
+  onRetry,
 }: ComingSoonPanelProps<T>) {
   return (
     <DataStateView
@@ -42,6 +45,7 @@ export function ComingSoonPanel<T>({
       emptyTitle={emptyTitle}
       emptyBody={emptyBody}
       compact={compact}
+      onRetry={onRetry}
     >
       {children}
     </DataStateView>

@@ -8,13 +8,13 @@ from celery import Celery
 from celery.schedules import crontab
 from config import settings
 from database import db
+from datetime import datetime, date, timedelta, timezone
+from logger import log
 
 # Demand tables currently contain taxonomy-derived baselines, not a verified
 # labour-market feed. Keep scheduled jobs from turning those rows into new
 # derived signals until source-backed ingestion is wired and reviewed.
 _DEMAND_INGESTION_READY = False
-from datetime import datetime, date, timedelta, timezone
-from logger import log
 
 celery = Celery(
     "sifter_skillup",
@@ -33,6 +33,7 @@ celery.conf.update(
         # New
         "sync-airtable":         {"task": "celery_worker.sync_airtable",         "schedule": crontab(minute=f"*/{settings.AIRTABLE_SYNC_INTERVAL_MINUTES}")},
         "cleanup-expired-sessions": {"task": "celery_worker.cleanup_expired_sessions", "schedule": crontab(hour=3, minute=30)},
+        "hard-delete-expired-accounts": {"task": "celery_worker.hard_delete_expired_accounts", "schedule": crontab(hour=3, minute=45)},
         "ingest-track-feeds":    {"task": "celery_worker.ingest_track_feeds",    "schedule": crontab(hour="*/2", minute=15)},
         "expire-old-sync-log":   {"task": "celery_worker.expire_old_sync_log",   "schedule": crontab(hour=4, minute=0, day_of_week="sunday")},
         "fetch-labour-market-demand": {"task": "celery_worker.fetch_labour_market_demand", "schedule": crontab(hour="*/6", minute=30)},
@@ -113,7 +114,7 @@ def process_withdrawals():
 def sync_airtable():
     """Pull content metadata from Airtable into Supabase content_cache."""
     try:
-        from airtable_sync import run_airtable_sync
+        from services.airtable_sync import run_airtable_sync
         # Run the async function in a fresh event loop
         results = asyncio.run(run_airtable_sync())
         total = sum(r.records_synced for r in results)
@@ -358,6 +359,17 @@ def cleanup_expired_sessions():
 
 
 @celery.task
+def hard_delete_expired_accounts():
+    """Hard delete self-deleted accounts past their retention window (dry run unless enabled)."""
+    from account_hard_delete import hard_delete_expired_accounts as run
+    try:
+        return {"status": "success", **run()}
+    except Exception as e:
+        log.error("Account hard delete task failed", error=type(e).__name__)
+        raise
+
+
+@celery.task
 def ingest_track_feeds():
     """
     Fetch RSS/API sources for each active track and upsert into feed_items.
@@ -390,7 +402,7 @@ def ingest_track_feeds():
                 log.warning("RSS fetch failed", url=url, error=str(e))
 
         if items:
-            from feed_routes import ingest_feed_for_track
+            from routes.feed_routes import ingest_feed_for_track
             saved = asyncio.run(ingest_feed_for_track(track_id, items))
             total += saved
 
@@ -478,7 +490,7 @@ def check_enrichment_freshness():
       - roles_currency: 180 days (WEF/O*NET/Lightcast cycles)
       - admission: 365 days (annual cycle)
     """
-    from datetime import datetime, timedelta, timezone
+    from datetime import datetime, timezone
     SLA_DAYS = {
         "tools": 30,
         "certs": 90,

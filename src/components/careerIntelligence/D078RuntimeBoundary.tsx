@@ -1,0 +1,40 @@
+import React, { type ReactNode } from "react";
+import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
+import { DataStateView } from "@/components/careerIntelligence/DataStateView";
+import { useD078Runtime, type D078RuntimeState } from "@/hooks/useD078Runtime";
+import type { D078Runtime } from "@/lib/d078RuntimeAccess";
+import { CompassFonts, FontSize, Spacing, useTheme } from "@/theme";
+
+/** Shown while the D078 data downloads, or when the download fails. */
+export function D078RuntimeStatus({ failed, onRetry }: { failed: boolean; onRetry: D078RuntimeState["retry"] }) {
+  const { colors } = useTheme();
+  if (failed) {
+    return (
+      <View accessibilityLiveRegion="polite">
+        <DataStateView
+          state={{ status: "error", data: null, meta: { notice: "We couldn’t load the Social Sciences route. Check your connection and try again." } }}
+          onRetry={onRetry}
+        >
+          {() => null}
+        </DataStateView>
+      </View>
+    );
+  }
+  return (
+    <View accessibilityLiveRegion="polite" style={styles.loading}>
+      <ActivityIndicator color={colors.accentRole.action} />
+      <Text style={[styles.text, CompassFonts.body, { color: colors.textRole.secondary }]}>Loading the Social Sciences route…</Text>
+    </View>
+  );
+}
+
+/** Render D078 UI once its code and data are available (immediately on native). */
+export function D078RuntimeBoundary({ children }: { children: (runtime: D078Runtime) => ReactNode }) {
+  const { runtime, failed, retry } = useD078Runtime();
+  return runtime ? <>{children(runtime)}</> : <D078RuntimeStatus failed={failed} onRetry={retry} />;
+}
+
+const styles = StyleSheet.create({
+  loading: { alignItems: "center", gap: Spacing.sm, paddingVertical: Spacing.xl },
+  text: { fontSize: FontSize.md, textAlign: "center" },
+});

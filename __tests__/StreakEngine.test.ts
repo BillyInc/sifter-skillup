@@ -12,6 +12,8 @@ import { streakEngine } from '../src/lib/StreakEngine';
 jest.mock('@react-native-async-storage/async-storage', () =>
   require('@react-native-async-storage/async-storage/jest/async-storage-mock'),
 );
+// Streaks are paused with the learning game; these cover them switched on.
+jest.mock('../src/lib/featureFlags', () => ({ featureFlags: { learningGameEnabled: true } }));
 
 function isoDay(offsetDays = 0): string {
   const d = new Date();

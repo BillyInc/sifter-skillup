@@ -51,6 +51,10 @@ export interface DataMeta {
   sources?: string[];
   /** Editorial release gates passed for source-backed elite pathway content. */
   verificationChecks?: EliteVerificationCheckKey[];
+  /** All or part of this comes from this device, not from the account. `notice` says so. */
+  fromDevice?: boolean;
+  /** No answer came, because the server could not be reached. Not said of a slow answer. */
+  noConnection?: boolean;
   /** Human-readable note for fallback/pending/coming_soon states. */
   notice?: string;
 }
@@ -506,12 +510,51 @@ export interface SavedItem {
   entityId: string;
   label?: string;
   createdAt: string;
+  /** On its way to the account: not stored there or on this device yet. */
+  sending?: boolean;
+  /** Sent from this device, so the account has it. Its id there is not known yet. */
+  sent?: boolean;
+}
+
+/** A named collection of the student's saved items (My World). Items are
+ *  references to `SavedItem` rows; a collection never owns canonical data. */
+export interface Collection {
+  id: string;
+  name: string;
+  kind: "custom" | "starter" | "pathway";
+  starterKey?: string | null;
+  itemCount: number;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+/** A suggested collection name. Offered to the student, never auto-created. */
+export interface CollectionStarter {
+  starterKey: string;
+  name: string;
+  description: string;
+  /** True once the student has already created this starter. */
+  created: boolean;
+}
+
+/** A saved item as a member of a collection, with the saved object resolved. */
+export interface CollectionItem {
+  savedItemId: string;
+  entityType: SavedEntityType;
+  entityId: string;
+  label?: string | null;
+  savedAt?: string;
+  position: number;
+  /** Private note; only ever returned to the owner. */
+  note?: string | null;
+  addedAt?: string;
 }
 
 export interface Note {
   id: string;
-  entityType: SavedEntityType;
-  entityId: string;
+  /** "global" for a quick note. Read it through `noteMeta`: it can be empty or unknown. */
+  entityType: NoteEntityType;
+  entityId?: string | null;
   body: string;
   /** User-assigned category for grouping in My World (e.g. "Admissions",
    *  "To research"). Optional; ungrouped notes fall under "Uncategorised". */

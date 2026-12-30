@@ -4,7 +4,8 @@ from routes.provisioning_routes import (
     _guidance_path_snapshot,
     _guidance_visibility_is_allowed,
 )
-from routes.student_pipeline_routes import _delete_learning_plan_snapshot, _merge_guidance_snapshot_history, _path_snapshot, _path_with_selected_learning_snapshot
+from routes.student_pipeline_routes import _path_snapshot, _path_with_selected_learning_snapshot
+from services.guidance_path import delete_version, merge_paths
 from services.report_gen import ReportContext, _d078_route_data, _d078_saved_route, build_report_docx, build_report_html
 
 
@@ -98,7 +99,7 @@ def test_general_path_save_merge_cannot_rewrite_or_drop_completed_snapshots():
         {"snapshotId": "v3", "stacks": [{"selectedIds": ["third"]}]},
     ], "programme": {"id": "programme-1"}}
 
-    merged = _merge_guidance_snapshot_history(existing, incoming)
+    merged = merge_paths(existing, incoming)
 
     assert [entry["snapshotId"] for entry in merged["learningPlanSnapshots"]] == ["v1", "v2", "v3"]
     assert merged["learningPlanSnapshots"][0]["stacks"][0]["selectedIds"] == ["original"]
@@ -113,15 +114,16 @@ def test_explicit_snapshot_delete_is_owner_path_scoped_and_not_resurrected_by_st
             {"snapshotId": "v2", "stacks": []},
         ],
     }
-    deleted = _delete_learning_plan_snapshot(path, "v1")
+    deleted = delete_version(path, "v1")
     stale_client_save = {
         **path,
         "deletedLearningPlanSnapshotIds": deleted["deletedLearningPlanSnapshotIds"],
     }
-    merged = _merge_guidance_snapshot_history(deleted, stale_client_save)
+    merged = merge_paths(deleted, stale_client_save)
 
     assert [entry["snapshotId"] for entry in merged["learningPlanSnapshots"]] == ["v2"]
-    assert "learningPlanSnapshot" not in merged
+    # The stale save's current route was deleted, so the stored one stays.
+    assert merged["learningPlanSnapshot"]["snapshotId"] == "v2"
 
 
 def test_report_snapshot_selection_restores_its_saved_route_context():
@@ -177,7 +179,7 @@ def test_d078_snapshot_without_generic_stacks_is_preserved_and_selected_for_resu
     selected = _path_with_selected_learning_snapshot(saved, "d078-version-1")
     assert selected["learningPlanSnapshot"]["d078SelectionsByRoute"] == d078["d078SelectionsByRoute"]
     assert selected["programme"]["name"] == "Sociology"
-    deleted = _delete_learning_plan_snapshot(saved, "d078-version-1")
+    deleted = delete_version(saved, "d078-version-1")
     assert deleted["learningPlanSnapshots"] == []
     assert deleted["deletedLearningPlanSnapshotIds"] == ["d078-version-1"]
 
@@ -204,7 +206,7 @@ def test_deleting_one_d078_archive_version_preserves_the_other_version_routes():
     }
     path = {"learningPlanSnapshots": [first, second], "learningPlanSnapshot": second}
 
-    deleted = _delete_learning_plan_snapshot(path, "d078-version-1")
+    deleted = delete_version(path, "d078-version-1")
 
     assert [entry["snapshotId"] for entry in deleted["learningPlanSnapshots"]] == ["d078-version-2"]
     assert deleted["learningPlanSnapshot"]["snapshotId"] == "d078-version-2"
@@ -247,7 +249,7 @@ def test_d078_report_exports_saved_route_without_university_or_empty_content():
     import zipfile
     with zipfile.ZipFile(io.BytesIO(build_report_docx(ctx))) as docx:
         document = docx.read("word/document.xml").decode("utf-8")
-    assert "Saved D078 route" in document
+    assert "Saved route" in document
     assert "Interviews" in document
     assert "Choose evidence methods with participants" in document
     assert "Interviews" in document
@@ -410,9 +412,9 @@ def test_d078_report_keeps_field_only_and_area_routes_separate_in_html_and_docx(
     })
 
     report = build_report_html(ctx)
-    assert "Saved D078 route 1" in report
-    assert "Saved D078 route 2" in report
-    assert "Saved D078 route 3" in report
+    assert "Saved route 1" in report
+    assert "Saved route 2" in report
+    assert "Saved route 3" in report
     assert "Stop point:</strong> Field only" in report
     assert "Stop point:</strong> Sociologist" in report
     assert "Stop point:</strong> Computational and Digital Social Science" in report
@@ -422,15 +424,15 @@ def test_d078_report_keeps_field_only_and_area_routes_separate_in_html_and_docx(
     assert "Sociologist" in report
     assert "Sociology and Social Anthropology" in report
     assert "Computational and Digital Social Science" in report
-    assert "Thematic/framework analysis with an auditable codebook" in report
+    assert "Find and compare patterns in accounts and records" in report
     assert "Python" in report
     assert "legacy-only" not in report
 
     with zipfile.ZipFile(io.BytesIO(build_report_docx(ctx))) as docx:
         document = docx.read("word/document.xml").decode("utf-8")
-    assert "Saved D078 route 1" in document
-    assert "Saved D078 route 2" in document
-    assert "Saved D078 route 3" in document
+    assert "Saved route 1" in document
+    assert "Saved route 2" in document
+    assert "Saved route 3" in document
     assert "Stop point: Field only" in document
     assert "Stop point: Sociologist" in document
     assert "Stop point: Computational and Digital Social Science" in document
@@ -440,7 +442,7 @@ def test_d078_report_keeps_field_only_and_area_routes_separate_in_html_and_docx(
     assert "Sociologist" in document
     assert "Sociology and Social Anthropology" in document
     assert "Computational and Digital Social Science" in document
-    assert "Thematic/framework analysis with an auditable codebook" in document
+    assert "Find and compare patterns in accounts and records" in document
     assert "Python" in document
     assert "legacy-only" not in document
 
@@ -486,13 +488,13 @@ def test_d078_report_export_uses_only_the_selected_archive_version():
     selected_first = _path_with_selected_learning_snapshot(archive, "d078-interview-version")
     first_html = build_report_html(ReportContext(student_name="Ada Student", full_path=selected_first))
     assert "Interviews" in first_html
-    assert "Thematic/framework analysis with an auditable codebook" in first_html
+    assert "Find and compare patterns in accounts and records" in first_html
     assert "Spatial analysis" not in first_html
     assert "Python" not in first_html
     with zipfile.ZipFile(io.BytesIO(build_report_docx(ReportContext(student_name="Ada Student", full_path=selected_first)))) as docx:
         first_docx = docx.read("word/document.xml").decode("utf-8")
     assert "Interviews" in first_docx
-    assert "Thematic/framework analysis with an auditable codebook" in first_docx
+    assert "Find and compare patterns in accounts and records" in first_docx
     assert "Spatial analysis" not in first_docx
     assert "Python" not in first_docx
 
@@ -500,12 +502,12 @@ def test_d078_report_export_uses_only_the_selected_archive_version():
     second_html = build_report_html(ReportContext(student_name="Ada Student", full_path=selected_second))
     assert "Spatial analysis" in second_html
     assert "Python" in second_html
-    assert "Thematic/framework analysis with an auditable codebook" not in second_html
+    assert "Find and compare patterns in accounts and records" not in second_html
     with zipfile.ZipFile(io.BytesIO(build_report_docx(ReportContext(student_name="Ada Student", full_path=selected_second)))) as docx:
         second_docx = docx.read("word/document.xml").decode("utf-8")
     assert "Spatial analysis" in second_docx
     assert "Python" in second_docx
-    assert "Thematic/framework analysis with an auditable codebook" not in second_docx
+    assert "Find and compare patterns in accounts and records" not in second_docx
 
 
 def test_d078_report_uses_the_programme_key_saved_with_the_snapshot():
@@ -633,14 +635,21 @@ def test_d078_student_report_requires_attached_institution_and_includes_student_
         html = build_report_html(context)
         assert "Ada" in html
         assert "Username:" in html
-        assert f"{attached['institutionTypeLabel']}: {institution_name}" in html
+        if institution_type == "university":  # In the set-up, and not chosen for this programme.
+            assert f"<strong>University in your set-up</strong><span>{institution_name}</span>" in html
+            assert "Attached institution" not in html
+        else:
+            assert f"{attached['institutionTypeLabel']}: {institution_name}" in html
         if institution_type != "university":
             assert f"University: {institution_name}" not in html
         with zipfile.ZipFile(io.BytesIO(build_report_docx(context))) as docx:
             document = docx.read("word/document.xml").decode("utf-8")
         assert "Ada" in document
         assert "Username:" in document
-        assert f"{attached['institutionTypeLabel']}: {institution_name}" in document
+        if institution_type == "university":
+            assert f"University in your set-up: {institution_name}" in document
+        else:
+            assert f"{attached['institutionTypeLabel']}: {institution_name}" in document
         if institution_type != "university":
             assert f"University: {institution_name}" not in document
         assert "Interviews" in html
@@ -876,8 +885,7 @@ def test_guidance_report_keeps_selected_path_and_explains_focus_order():
     assert "Portable domain foundation" in report
     assert "Software" in report
     assert "Developer" in report
-    assert "What you selected" in report
-    assert "Subject check status" in report
-    assert "Subject matching was not used for this programme search." in report
+    # An undergraduate has entered a programme already: no empty subject check.
+    assert "Subject check status" not in report and "Admission requirements" not in report
     assert "Data notes" in report
     assert "Unselected domain" not in report

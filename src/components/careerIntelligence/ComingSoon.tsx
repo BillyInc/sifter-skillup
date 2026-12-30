@@ -13,6 +13,7 @@ import {
   FontSize,
   webContainer,
 } from "../../theme";
+import { TEXT_MIN } from "../../theme/touchTarget";
 import { LevelUpLogo } from "../brand/LevelUpLogo";
 
 export interface ComingSoonProps {
@@ -193,7 +194,7 @@ const styles = StyleSheet.create({
     borderRadius: Radius.full,
     borderWidth: StyleSheet.hairlineWidth,
   },
-  pillText: { fontSize: FontSize.xs, fontWeight: "600" },
+  pillText: { fontSize: TEXT_MIN, fontWeight: "600" },
 });
 
 export default ComingSoon;

@@ -50,3 +50,15 @@ test("shows supplied role work context as settings and conditions without relabe
   expect(screen.queryByText(/Who this role works with/i)).toBeNull();
   expect(screen.getAllByText("Contact with others — Very frequent")).toHaveLength(1);
 });
+
+test("says plainly that a role has no description yet, and promises nothing", () => {
+  render(<ThemeProvider><HierarchyOrientationCard level="role" title="Archivist" parentLabel="Information work" /></ThemeProvider>);
+  expect(screen.getByText("Archivist is a role in Information work. We do not have a description of the work yet.")).toBeTruthy();
+  expect(screen.queryByText(/will appear below/)).toBeNull();
+});
+
+test("adds no note to a role that has a description", () => {
+  render(<ThemeProvider><HierarchyOrientationCard level="role" title="Archivist" parentLabel="Information work" summary="Looks after records." /></ThemeProvider>);
+  expect(screen.getByText("Looks after records.")).toBeTruthy();
+  expect(screen.queryByText(/do not have a description|will appear below/)).toBeNull();
+});

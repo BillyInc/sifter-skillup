@@ -1,4 +1,4 @@
-﻿# JAMB Open-Ended Subject Requirements: Batch Review Plan
+# JAMB Open-Ended Subject Requirements: Batch Review Plan
 
 **Updated:** 2026-12-13
 **Scope:** National JAMB/IBASS and university-specific UTME and O'Level subject matching across every faculty.
@@ -45,7 +45,7 @@ The Arts & Humanities brochure's `EFIK-IBIBIO` O'Level cell (printed p. 248; loc
 
 ## Batch sequence and closure gates
 
-### Batch 0 â€” Brochure extraction and identity integrity across all programmes
+### Batch 0 — Brochure extraction and identity integrity across all programmes
 
 This is a corpus-wide source-quality pass, separate from the 67-row open-ended wording inventory. Review all 1,260 programme/exam layers across the 420 canonical JAMB identities, including rows that currently parse successfully. Compare the extracted requirement and course identity against the official brochure PDF itself; inspect the rendered table/page whenever text extraction, row boundaries, merged cells, or PDF reading order is uncertain.
 
@@ -55,13 +55,13 @@ For every layer, confirm the exact programme heading/identity, faculty or sectio
 
 Repair the raw extracted ledger or its source-confirmation record, not just the parser's output. Keep the original extracted text, corrected transcription, source locator, correction reason, and access date together. Preserve conflicting exact variants for review instead of choosing one by proximity. Mark each reviewed layer `exact`, `inherited_shared`, `source_blank_confirmed`, `source_missing_confirmed`, or `source_repair_needed`; every repair must identify the corresponding canonical JAMB identity and exam layer. Rebuild the source-rule ledger, typed records, and seeds after repairs, then verify that no repaired text moved to a different programme or university.
 
-**Current status: IN PROGRESS â€” 2026-12-12.** The source replay and variant builder have been rerun, but their counts do not establish that the 200 multi-candidate, 535 blank-cell, or 120 unlocated cases have all been visually reviewed. No corpus-wide extraction batch is closed yet.
+**Current status: IN PROGRESS — 2026-12-12.** The source replay and variant builder have been rerun, but their counts do not establish that the 200 multi-candidate, 535 blank-cell, or 120 unlocated cases have all been visually reviewed. No corpus-wide extraction batch is closed yet.
 
 **Source-correction checkpoint (2026-12-12):** the `Criminology and Security Studies` occurrence in `social_management_offerings.json` had AAUA and FED-DUTSE waiver clauses copied into its national UTME field and AAUA/FED-OYE EKITI/FED-DUTSE exceptions copied into its national O'Level field. Both national cells are now blank, with the original extracted prose, corrected value, reason, access date and official brochure locators retained in `requirement_extraction_corrections`. The exact institution-specific clauses are retained as local waiver records. AAUA and FED-OYE O'Level rules parse as full five-credit requirements; FED-DUTSE's five-credit groups parse with `at not more than two sittings` preserved as a partial rule. FED-DUTSE's UTME rule parses as a full university-specific rule. The generated seed and tests confirm the options stay on the `Criminology and Security Studies` JAMB ID and the named university IDs. Official searchable PDF text confirms the clauses on printed pp. 615, 617 and 622-623; rendered-page inspection remains part of the open corpus visual review.
 
 **Close when:** all 1,260 layers have a source-grounded disposition; every confirmed extraction defect is corrected in the source ledger with its locator and reason; genuine blanks and unavailable source rows remain explicit; no altered row is supported only by a neighbouring programme; regeneration preserves all 420 programme identities and all programme/university links; and parser, seed, typed-rule, and exhaustive matcher audits pass.
 
-### Batch 1 â€” Phrase grammar and subject universes
+### Batch 1 — Phrase grammar and subject universes
 
 Cover these phrase forms across all faculties: `any other subjects`, explicit counts such as `any three`, fixed O'Level totals with open remaining credits, `any one/two of [list]`, named alternatives (`A or B`), `A in lieu of B`, and explicit Arts/Science/Social Science/Commercial groups.
 
@@ -76,7 +76,7 @@ Cover these phrase forms across all faculties: `any other subjects`, explicit co
 
 **Status: IN PROGRESS - 2026-12-13.** The parser uses the JAMB-approved 25-subject UTME set and 83 O'Level codes. The relevant focused suite passed 104 tests; the subject-option seed audit passed 672 options and 2,631 represented slots/groups; the exhaustive audit passed 393 selection cases and 291 negative mutations with zero oracle mismatches. Efik-Ibibio now has a source-correct O'Level-only `EFIK` requirement, added only after checking that it was absent from the selectable list and matcher inventory. Three genuinely undefined rows are closed as `fix_not_found`; 26 others are routed to the manual JAMB brochure queue. The broader open-ended phrase and corpus extraction batches remain in progress.
 
-### Batch 2 â€” Explicit categories and open slots by source family
+### Batch 2 — Explicit categories and open slots by source family
 
 The current 67-row queue is grouped by official brochure family below. Each row must be reconciled to an exact source cell before it becomes a national rule. If the phrase is institution-specific, split it into exact university-scoped rules instead.
 
@@ -91,7 +91,7 @@ The current 67-row queue is grouped by official brochure family below. Each row 
 
 **Close each source-family batch when:** all rows have an exact JAMB identity, exam layer, brochure URL/page/table locator, current institution list, and a disposition of `national_matchable`, `institution_scoped_matchable`, `fix_not_found`, `manual_check_jamb_brochure`, or `source_repair_needed`. `manual_check_jamb_brochure` rows remain open in that dedicated queue; `fix_not_found` is terminal for the current source version and records the exact searches and ambiguity. Any matchable disposition must have an exact accepted subject set and positive/negative matcher cases. No row may inherit a neighboring cell's subjects.
 
-### Batch 3 â€” â€œRelevantâ€, â€œsuitableâ€, and equivalent qualifiers
+### Batch 3 — “Relevant”, “suitable”, and equivalent qualifiers
 
 Review all rows that say `relevant`, `suitable`, `appropriate`, `related`, `cognate`, or similar. Search the exact JAMB cell, the named institution's current admission page/prospectus, and other primary institutional materials. Record the exact allowed pool and programme mapping when a source lists it.
 
@@ -100,7 +100,7 @@ Review all rows that say `relevant`, `suitable`, `appropriate`, `related`, `cogn
 - A current primary source explicitly enumerates or defines the accepted subjects and the rule is attached to the exact programme and university; or
 - The exact JAMB brochure cell is manually checked, the relevant institution sources are recorded, and none defines a finite course-specific pool; mark the row `fix_not_found` with the precise remaining ambiguity and access date.
 
-A named category by itself may resolve the pool only when the source defines the category without a relevance qualifier or supplies an exact institutional definition. Do not silently erase â€œrelevantâ€ and expand it to every catalogue subject. If the exact brochure page has not been checked, use `manual_check_jamb_brochure`; do not prematurely label it `fix_not_found`.
+A named category by itself may resolve the pool only when the source defines the category without a relevance qualifier or supplies an exact institutional definition. Do not silently erase “relevant” and expand it to every catalogue subject. If the exact brochure page has not been checked, use `manual_check_jamb_brochure`; do not prematurely label it `fix_not_found`.
 
 **Source-search and manual brochure checkpoint (2026-12-13):** the three rows below were checked against the named institution's official material and the exact JAMB brochure page. The brochure cells are visually confirmed and provide no finite accepted pool. They now have the terminal disposition `fix_not_found` and will stay out of the generic search loop unless a newer source defines the pool or a later source review finds an extraction error.
 
@@ -112,13 +112,13 @@ A named category by itself may resolve the pool only when the source defines the
 
 The remaining 26 qualifying rows are explicitly routed to `manual_check_jamb_brochure` in the disposition ledger. That terminal routing status keeps them out of the generic search loop; after each page-level check, either implement a source-defined rule or record `fix_not_found` with the manual evidence. Other residual non-relevant wording rows remain in source resolution/repair.
 
-### Batch 4 â€” Source extraction and compound-cell repairs
+### Batch 4 — Source extraction and compound-cell repairs
 
 Reconcile the current 64 scoped-audit residual rows: 30 flagged with non-exact source status, 7 contaminated/compound, 14 without an exact source variant, one with no matched institution codes, two with mixed-exam/Direct Entry text, one compound-title identity, and 10 whose exact source cell is not yet executable. These review flags can overlap. Split text into exam layers only when the original table clearly separates those columns. Preserve combined or inherited wording as review evidence until its source identity is proven.
 
 **Close when:** the corrected source ledger retains the original source cell and locator, the exact course identity and institution set are verified, conflicting variants remain visible, and regeneration leaves no unsupported national promotion.
 
-### Batch 5 â€” University-specific alternatives and substitutions
+### Batch 5 — University-specific alternatives and substitutions
 
 Review local waivers for alternatives and `in lieu of` wording. Confirm whether the institution substitutes one subject, adds a condition, or publishes a complete combination. Keep the university rule tied to that university's actual offering.
 
@@ -126,18 +126,18 @@ Review local waivers for alternatives and `in lieu of` wording. Confirm whether 
 
 **Close when:** the rule identifies the exam layer, baseline and substitution/alternative precisely; the parser composes it only with the correct programme baseline; and tests prove the allowed substitute passes while the omitted baseline subject without an allowed substitute fails.
 
-### Batch 6 â€” Programme, university, and combined-path verification
+### Batch 6 — Programme, university, and combined-path verification
 
 For each matchable rule, verify both national and university-specific paths. Run representative positive and negative selections through the matcher for the exact programme and selected university. Include a national-only offering, an institution with a stricter pool, a university waiver, O'Level-only, UTME-only, and combined O'Level/UTME cases.
 
 **Close when:** the correct JAMB programme ID and school ID are returned; an institution-specific full rule is enforced for that selected university; O'Level and UTME choices cannot satisfy each other's pools; source evidence is returned with the rule; and no adjacent programme or university receives the rule.
 
-### Batch 7 â€” Final JAMB-to-CCMAS, curriculum/domain, and cross-domain mapping audit
+### Batch 7 — Final JAMB-to-CCMAS, curriculum/domain, and cross-domain mapping audit
 
 This batch starts only after the JAMB-side work is complete: brochure extraction and identity review, open-ended phrase dispositions, institution-specific exceptions, and matcher-path checks. Complete the steps in order:
 
 1. Reconcile all 420 canonical JAMB identities with their university offerings and the correct CCMAS programme identity where an anchor exists. Correct wrong or partial crosswalks with source evidence; record the 11 known anchor-absent identities explicitly and do not infer that they are unavailable.
-2. For every linked CCMAS package, follow the complete existing chain: JAMB identity â†’ canonical CCMAS programme/component scope â†’ source-backed curriculum and taught-course evidence, together with the relevant CCMAS course learning outcomes â†’ existing domain names and IDs. The first-layer mapping is supported by what the programme teaches and the course outcomes; it is not an outcomes-only mapping. Re-run its audit after any JAMB-to-CCMAS or curriculum/outcome correction, and remap only where the combined evidence changes the supported domain relationship. Keep the current direct, functional, and adjacent classifications as the first mapping layer.
+2. For every linked CCMAS package, follow the complete existing chain: JAMB identity → canonical CCMAS programme/component scope → source-backed curriculum and taught-course evidence, together with the relevant CCMAS course learning outcomes → existing domain names and IDs. The first-layer mapping is supported by what the programme teaches and the course outcomes; it is not an outcomes-only mapping. Re-run its audit after any JAMB-to-CCMAS or curriculum/outcome correction, and remap only where the combined evidence changes the supported domain relationship. Keep the current direct, functional, and adjacent classifications as the first mapping layer.
 3. Check readiness of each target domain before approving a cross-domain association: verify its canonical ID and identity, source-backed definition/foundation, and the relevant downstream domain data (such as subgroups, roles, and learner-facing guidance). Enrich gaps that would leave a linked domain empty or uninterpretable. Candidate associations may be recorded while this work is underway, but remain `review_only` until the target domain is ready. This readiness gate applies to the target domains used by the new layer; it does not require unrelated domain content to be rebuilt first.
 4. Search the repository for the existing design document for the separate cross-domain layer, review its proposal against the current domain and programme-mapping contracts, and record the strengths, gaps, and recommended design before implementing. Check that it distinguishes the existing CCMAS curriculum/course-learning-outcome chain from the projected cross-programme layer based on task outcomes. If no document is found, record the search and prepare a design from the evidence and contracts in this plan.
 5. Implement the projected cross-programme layer as separately stored and separately audited cross-domain associations for evidence-backed ties such as an Arts programme connecting to Science or Engineering domains. Use task-outcome evidence for this projection as specified by its design; do not silently substitute CCMAS curriculum or student learning outcomes for work/task outcomes, or use work/task outcomes to replace the existing CCMAS mapping. If an additional outcomes-based signal is useful, add it as a separately named and traceable evidence layer after review. Do not encode projected associations as direct, functional, or adjacent; do not let them overwrite or weaken first-layer mappings. Each association must name the programme and target domain ID, cite its task-outcome source and locator, carry its own relationship definition and review status, and remain out of student-facing guidance until it passes its own evidence and approval gate. A degree title or general claim of interdisciplinarity is not sufficient evidence.
@@ -146,7 +146,7 @@ The latest local course/JAMB audit reports 420 JAMB identities, 237 CCMAS packag
 
 **Close when:** all JAMB identities have a verified offering and CCMAS-anchor disposition; every available anchor is correct and the combined curriculum/taught-course plus CCMAS course-learning-outcome evidence has a source trace to the existing domain IDs; the existing mapping has zero active numeric-gate failures and no unresolved semantic-review findings; required remaps preserve correct domain names and IDs; each target domain passes the readiness gate; the existing cross-domain design document has been reviewed (or its absence and the replacement design are recorded); and the separate task-outcome projection layer has its own schema/data contract, reviewed evidence, positive/negative audit cases, and no effect on first-layer labels. Record the 11 no-anchor cases and any source-undefined or target-unready cross-domain proposals as explicit review-only outcomes.
 
-### Batch 8 â€” Final reproducible refresh
+### Batch 8 — Final reproducible refresh
 
 Run the canonical source audit, source-rule builder, seed generator, subject parser, typed-rule generator, course/JAMB mapping audit, subject-option seed audit, exhaustive matcher audit, and the focused parser/matcher tests.
 
