@@ -288,8 +288,8 @@
       "targetName": "Confirmatory Factor Analysis workshop",
       "provider": "Cornell Statistical Consulting Unit",
       "region": "global",
-      "accessType": "dynamic",
-      "delivery": "Workshop page with R/lavaan materials and video link.",
+      "accessType": "mixed",
+      "delivery": "Free public CFA workshop page with R/lavaan scope and a linked recording; Box handouts and Cornell Video on Demand are separate external services whose playback/download gates were not established.",
       "mediaType": "course",
       "learningLevel": "intermediate",
       "sequenceOrder": 10,
@@ -301,9 +301,9 @@
         "source_id": "cornell-statistical-consulting-cfa-workshop",
         "source_type": "university statistical consulting workshop resource page",
         "locator": "Workshop page covers CFA, fit and modification indices, R/lavaan examples, files and a Cornell Video on Demand recording.",
-        "access_terms": "The workshop page is public; file and video links leave the page and their playback/download requirements were not verified.",
-        "accessed_on": "2026-12-02",
-        "verification_status": "official_cornell_workshop_page_opened_scope_software_and_video_link_checked_external_playback_not_verified"
+        "access_terms": "The Cornell workshop description is publicly readable and states that a recording and Box files exist. The linked video-on-demand and Box access conditions were not publicly established; do not represent those external materials as verified open downloads.",
+        "accessed_on": "2026-12-26",
+        "verification_status": "official_workshop_page_and_external_vod_and_box_destinations_checked_external_access_not_confirmed"
       }
     },
     {

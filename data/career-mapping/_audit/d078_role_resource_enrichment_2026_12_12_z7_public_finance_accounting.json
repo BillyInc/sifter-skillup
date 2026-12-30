@@ -158,24 +158,34 @@
       "nigeria_context_required": true,
       "resource_links": [
         {
-          "resource_id": "d078-role-pf-noun-acc210-auditing-video-course",
-          "locator": "NOUN lessons on audit planning, ethics, reporting and audit programmes; login may be required."
-        },
-        {
-          "resource_id": "d078-role-pf-frc-audit-regulations-2020",
-          "locator": "Official Gazette regulations on audit execution, responsibilities, planning, reporting and quality assurance."
-        },
-        {
-          "resource_id": "d078-role-pf-frc-internal-control-assurance-guidance",
-          "locator": "FRC guidance on assurance engagements over internal controls in financial reporting."
+          "resource_id": "d078-role-ext-icompetent-audit",
+          "locator": "Begin with the free six-module course on audit purpose, planning, evidence, findings, reporting and follow-up; it is a foundation, not professional authorisation.",
+          "sequence_order": 10
         },
         {
           "resource_id": "d078-role-pf-frc-publications-audit-guidance",
-          "locator": "FRC index of Nigerian audit regulations, assurance guidance and registration material."
+          "locator": "FRC index of Nigerian audit regulations, assurance guidance and registration material.",
+          "sequence_order": 20
+        },
+        {
+          "resource_id": "d078-role-pf-noun-acc210-auditing-video-course",
+          "locator": "NOUN lessons on audit planning, ethics, reporting and audit programmes; login may be required.",
+          "sequence_order": 30
+        },
+        {
+          "resource_id": "d078-role-pf-frc-audit-regulations-2020",
+          "locator": "Official Gazette regulations on audit execution, responsibilities, planning, reporting and quality assurance.",
+          "sequence_order": 40
+        },
+        {
+          "resource_id": "d078-role-pf-frc-internal-control-assurance-guidance",
+          "locator": "FRC guidance on assurance engagements over internal controls in financial reporting.",
+          "sequence_order": 50
         },
         {
           "resource_id": "d078-role-pf-iaasb-current-standards-index",
-          "locator": "IAASB index of current international audit and quality-management standards; confirm Nigerian adoption."
+          "locator": "IAASB index of current international audit and quality-management standards; confirm Nigerian adoption.",
+          "sequence_order": 60
         }
       ]
     },
@@ -265,7 +275,7 @@
     },
     {
       "target_id": "role-item:97:public-finance-optional",
-      "target_name": "public finance",
+      "target_name": "Public finance: how governments raise and spend money",
       "role_ids": [
         "role:D078:11:economic-adviser"
       ],
@@ -718,6 +728,32 @@
         "access_terms": "Public official webpage. It describes the department's functions; check the current budget-year circulars and laws for operational rules.",
         "accessed_on": "2026-12-12",
         "verification_status": "Budget Office page opened; listed budget-preparation, release, monitoring and reporting functions checked."
+      }
+    },
+    {
+      "id": "d078-role-ext-icompetent-audit",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Internal Audit Essentials: beginner course with practice and quizzes",
+      "provider": "iCompetent",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "course",
+      "learningLevel": "beginner",
+      "sequenceOrder": 9000,
+      "url": "https://icompetent.com/courses/online/internal-audit-essentials",
+      "sourceUrl": "https://icompetent.com/courses/online/internal-audit-essentials",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-ext-icompetent-audit",
+        "source_type": "free self-paced beginner course",
+        "locator": "Complete the six modules on audit purpose, planning, evidence, findings, reporting and follow-up; the certificate records course completion and is not an employer’s professional sign-off.",
+        "access_terms": "Course page lists study as free; an account is needed to enroll/save progress. No prior experience is required.",
+        "accessed_on": "2026-12-29",
+        "verification_status": "Official iCompetent course page opened; free price, beginner level, 26 lessons, duration and scope checked."
       }
     }
   ]

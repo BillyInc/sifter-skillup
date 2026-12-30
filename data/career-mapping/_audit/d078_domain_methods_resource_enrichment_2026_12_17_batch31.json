@@ -1,0 +1,226 @@
+{
+  "schema_version": "2026-12-17.d078-domain-method-resource-enrichment.v1",
+  "batch_id": "d078-domain-probit-learning-sequence-batch31-2026-12-17",
+  "content_scope": "resource_links_only",
+  "target_count": 1,
+  "status": "locally_prepared_not_live",
+  "quality_review_status": "closed",
+  "merge_existing_resources": true,
+  "targets": [
+    {
+      "item_key": "d078-probit-regression",
+      "node_id": "domain-item:d078-probit-regression",
+      "item_name": "Probit regression for binary outcomes",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-17",
+      "nigeria_context_required": false,
+      "resource_ids": [
+        "d078-b31-probit-nptel-video",
+        "d078-b31-probit-econometrics-r-chapter",
+        "d078-b31-probit-yale-guide",
+        "d078-b31-probit-stata-manual",
+        "d078-b31-probit-r-family-reference",
+        "d078-b31-probit-r-glm-reference",
+        "d078-b31-probit-statsmodels-reference"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "id": "d078-b31-probit-nptel-video",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "NPTEL Lecture 35: Dummy Dependent Variable Models (Part I)",
+      "provider": "NPTEL / IIT Kanpur",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "video",
+      "learningLevel": "beginner",
+      "sequenceOrder": 5,
+      "url": "https://www.nptel.ac.in/courses/109104182/lesson/55457",
+      "sourceUrl": "https://www.nptel.ac.in/courses/109104182/lesson/55457",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "nptel-applied-statistics-econometrics-lesson-35",
+        "source_type": "NPTEL undergraduate video lesson",
+        "locator": "Lecture 35, 46:06: limited dependent variables, linear probability model and probit model; watch-only lesson with transcript listed.",
+        "access_terms": "NPTEL course listing marks lessons watch-only; video access is free. No paid certificate is required to watch this lesson.",
+        "accessed_on": "2026-12-17",
+        "verification_status": "NPTEL_course_catalog_checked_for_instructor_duration_and_probit_topic"
+      }
+    },
+    {
+      "id": "d078-b31-probit-econometrics-r-chapter",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Introduction to Econometrics with R: Probit and logit regression chapter",
+      "provider": "Introduction to Econometrics with R",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "book",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 5,
+      "url": "https://www.econometrics-with-r.org/11.2-palr.html",
+      "sourceUrl": "https://www.econometrics-with-r.org/11.2-palr.html",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "econometrics-with-r-probit-chapter",
+        "source_type": "open online econometrics textbook chapter",
+        "locator": "Probit Regression and Key Concept 11.2: binary-outcome link, predicted probabilities, interpretation, R glm code and worked mortgage-denial example.",
+        "access_terms": "Chapter is publicly readable online. R and the stats package used in the example are free.",
+        "accessed_on": "2026-12-17",
+        "verification_status": "chapter_opened_and_probit_explanation_code_and_example_checked"
+      }
+    },
+    {
+      "id": "d078-b31-probit-yale-guide",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Yale StatLab: Logit and Probit Models for Binary Outcomes",
+      "provider": "Yale Library StatLab / Yale School of Public Health",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "tutorial",
+      "learningLevel": "advanced",
+      "sequenceOrder": 10,
+      "url": "https://yalelibrarystatlab.github.io/statlab/guides/logit-probit/",
+      "sourceUrl": "https://yalelibrarystatlab.github.io/statlab/guides/logit-probit/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "yale-statlab-logit-probit-guide-2026",
+        "source_type": "university statistical-methods guide",
+        "locator": "Applied guide covering logit/probit model choice, likelihood estimation, marginal effects, uncertainty, diagnostics, reporting and reproducible R implementation.",
+        "access_terms": "Publicly accessible guide. The worked example uses WASH Benefits Bangladesh data; it is a methods example, not Nigerian evidence.",
+        "accessed_on": "2026-12-17",
+        "verification_status": "Yale_guide_opened_affiliation_scope_implementation_and_data_context_checked"
+      }
+    },
+    {
+      "id": "d078-b31-probit-stata-manual",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Stata Reference Manual: probit command and advanced estimation options",
+      "provider": "StataCorp",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "advanced",
+      "sequenceOrder": 20,
+      "url": "https://www.stata.com/manuals/rprobit.pdf",
+      "sourceUrl": "https://www.stata.com/manuals/rprobit.pdf",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "stata-official-probit-reference-manual",
+        "source_type": "official software reference manual PDF",
+        "locator": "14-page probit command reference with quick-start examples, robust and cluster-robust standard errors, and complex-survey estimation.",
+        "access_terms": "The reference PDF is publicly accessible without purchase; running Stata may require a separate commercial license.",
+        "accessed_on": "2026-12-17",
+        "verification_status": "official_PDF_opened_quick_start_syntax_inference_options_and_scope_checked"
+      }
+    },
+    {
+      "id": "d078-b31-probit-r-family-reference",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "R stats reference: binomial family and probit link",
+      "provider": "R Project",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "software",
+      "learningLevel": "expert",
+      "sequenceOrder": 10,
+      "url": "https://stat.ethz.ch/R-manual/R-devel/library/stats/html/family.html",
+      "sourceUrl": "https://stat.ethz.ch/R-manual/R-devel/library/stats/html/family.html",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "r-stats-family-probit-link-reference",
+        "source_type": "official R stats package reference",
+        "locator": "Family-object reference documents the binomial and quasibinomial probit links and their use with generalized linear models.",
+        "access_terms": "Public R documentation; R and its stats package are free and open source.",
+        "accessed_on": "2026-12-17",
+        "verification_status": "official_R_reference_opened_probit_link_and_family_usage_checked"
+      }
+    },
+    {
+      "id": "d078-b31-probit-r-glm-reference",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "R stats reference: fitting a generalized linear model with a probit family",
+      "provider": "R Project",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "software",
+      "learningLevel": "expert",
+      "sequenceOrder": 20,
+      "url": "https://stat.ethz.ch/R-manual/R-devel/library/stats/html/glm.html",
+      "sourceUrl": "https://stat.ethz.ch/R-manual/R-devel/library/stats/html/glm.html",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "r-stats-glm-probit-reference",
+        "source_type": "official R stats package reference",
+        "locator": "glm reference documents formula syntax, family/link selection, estimation controls and fitting generalized linear models.",
+        "access_terms": "Public R documentation; R and its stats package are free and open source.",
+        "accessed_on": "2026-12-17",
+        "verification_status": "official_R_reference_opened_GLM_family_argument_and_model_fit_scope_checked"
+      }
+    },
+    {
+      "id": "d078-b31-probit-statsmodels-reference",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "statsmodels API reference: normal-CDF Probit link function",
+      "provider": "statsmodels",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "software",
+      "learningLevel": "expert",
+      "sequenceOrder": 30,
+      "url": "https://www.statsmodels.org/stable/generated/statsmodels.genmod.families.links.Probit.html",
+      "sourceUrl": "https://www.statsmodels.org/stable/generated/statsmodels.genmod.families.links.Probit.html",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "statsmodels-probit-link-api-reference",
+        "source_type": "official open-source statistical software API reference",
+        "locator": "Probit link class API and derivative methods within statsmodels generalized linear model documentation; this is a link-function reference, not a standalone model-fitting tutorial.",
+        "access_terms": "Public documentation; Python and statsmodels are free and open source.",
+        "accessed_on": "2026-12-17",
+        "verification_status": "official_statsmodels_API_page_opened_class_and_GLM_context_checked"
+      }
+    }
+  ],
+  "item_resource_mappings": [
+    {
+      "node_id": "domain-item:d078-probit-regression",
+      "resources": [
+        {"resource_id": "d078-b31-probit-nptel-video", "locator": "NPTEL Lecture 35: Dummy Dependent Variable Models (Part I), 46:06."},
+        {"resource_id": "d078-b31-probit-econometrics-r-chapter", "locator": "Probit Regression and Key Concept 11.2, including the R glm worked example."},
+        {"resource_id": "d078-b31-probit-yale-guide", "locator": "Binary-outcome model comparison, estimation, interpretation, diagnostics and R implementation."},
+        {"resource_id": "d078-b31-probit-stata-manual", "locator": "Official probit command quick start, robust/cluster errors and complex-survey options."},
+        {"resource_id": "d078-b31-probit-r-family-reference", "locator": "Binomial family and probit link definitions."},
+        {"resource_id": "d078-b31-probit-r-glm-reference", "locator": "GLM fitting syntax and family/link argument."},
+        {"resource_id": "d078-b31-probit-statsmodels-reference", "locator": "Probit link class API and derivatives."}
+      ]
+    }
+  ]
+}

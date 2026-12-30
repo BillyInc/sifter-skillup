@@ -1,0 +1,1730 @@
+{
+  "schema_version": 1,
+  "batch_id": "D078_ROLE_RESOURCE_ENRICHMENT_2026_12_15_FINAL_OPEN_ITEMS",
+  "content_scope": "resource_links_only",
+  "status": "locally_prepared_not_live",
+  "quality_review_status": "closed",
+  "target_count": 9,
+  "target_count_by_source_node_kind": {
+    "role_item_candidate": 9
+  },
+  "resource_standard": {
+    "minimum_links_per_target": 10,
+    "minimum_distinct_media_types": 4,
+    "minimum_distinct_learning_levels": 4,
+    "required_learning_levels": [
+      "beginner",
+      "intermediate",
+      "advanced",
+      "expert"
+    ],
+    "sequence_order": "explicit per target, beginner to expert; shared resources receive context-specific ordering",
+    "nigeria_context_required": "all targets where Nigerian context is relevant; Sanskrit language foundation is global"
+  },
+  "resources": [
+    {
+      "id": "d078-final-db-sqlbolt",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "SQLBolt: interactive SQL lessons and exercises",
+      "provider": "SQLBolt",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "tutorial",
+      "learningLevel": "beginner",
+      "sequenceOrder": 10,
+      "url": "https://sqlbolt.com/",
+      "sourceUrl": "https://sqlbolt.com/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-final-db-sqlbolt",
+        "source_type": "interactive SQL tutorial",
+        "locator": "SQLBolt: interactive SQL lessons and exercises",
+        "access_terms": "Free browser-based lessons and exercises; example databases are practice material, not criminology data.",
+        "accessed_on": "2026-12-15",
+        "verification_status": "Official SQLBolt page opened; SELECT, joins, aggregates, table creation and updates verified."
+      }
+    },
+    {
+      "id": "d078-final-db-freecodecamp-video",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "SQL for Data Analytics: free introductory video course",
+      "provider": "freeCodeCamp.org",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "video",
+      "learningLevel": "beginner",
+      "sequenceOrder": 20,
+      "url": "https://www.youtube.com/watch?v=7mz73uXD9DA",
+      "sourceUrl": "https://www.youtube.com/watch?v=7mz73uXD9DA",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-final-db-freecodecamp-video",
+        "source_type": "public database-learning video",
+        "locator": "SQL for Data Analytics: free introductory video course",
+        "access_terms": "Free public YouTube lesson; platform advertisements and account prompts may vary.",
+        "accessed_on": "2026-12-15",
+        "verification_status": "Video listing and stated SQL-for-analytics scope checked."
+      }
+    },
+    {
+      "id": "d078-final-db-sqlzoo",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "SQLZoo: interactive SQL tutorials and database exercises",
+      "provider": "SQLZoo",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "practice",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 30,
+      "url": "https://sqlzoo.net/wiki/SQL_Tutorial",
+      "sourceUrl": "https://sqlzoo.net/wiki/SQL_Tutorial",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-final-db-sqlzoo",
+        "source_type": "interactive SQL practice site",
+        "locator": "SQLZoo: interactive SQL tutorials and database exercises",
+        "access_terms": "Free interactive practice covering queries, joins, aggregates, window functions and table operations.",
+        "accessed_on": "2026-12-15",
+        "verification_status": "Official SQLZoo tutorial page opened; tutorial and database-creation sections checked."
+      }
+    },
+    {
+      "id": "d078-final-db-postgresql-tutorial",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "PostgreSQL official tutorial: tables, queries, joins and transactions",
+      "provider": "PostgreSQL Global Development Group",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "course",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 40,
+      "url": "https://www.postgresql.org/docs/current/tutorial.html",
+      "sourceUrl": "https://www.postgresql.org/docs/current/tutorial.html",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-final-db-postgresql-tutorial",
+        "source_type": "official PostgreSQL tutorial",
+        "locator": "PostgreSQL official tutorial: tables, queries, joins and transactions",
+        "access_terms": "Free official documentation; examples use PostgreSQL and require a local or hosted database to execute.",
+        "accessed_on": "2026-12-15",
+        "verification_status": "Official PostgreSQL 19 tutorial page opened; database creation, SQL and administration pathway checked."
+      }
+    },
+    {
+      "id": "d078-final-db-sqlite-docs",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "SQLite documentation and live SQL tools",
+      "provider": "SQLite",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "software",
+      "learningLevel": "advanced",
+      "sequenceOrder": 50,
+      "url": "https://sqlite.org/docs.html",
+      "sourceUrl": "https://sqlite.org/docs.html",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-final-db-sqlite-docs",
+        "source_type": "official SQLite documentation",
+        "locator": "SQLite documentation and live SQL tools",
+        "access_terms": "Free documentation and software; select SQLite only when its embedded-database design fits the record system.",
+        "accessed_on": "2026-12-15",
+        "verification_status": "Official SQLite documentation opened; command-line, SQL syntax and live tools located."
+      }
+    },
+    {
+      "id": "d078-final-db-postgres-privileges",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "PostgreSQL role privileges and database access controls",
+      "provider": "PostgreSQL Global Development Group",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "advanced",
+      "sequenceOrder": 60,
+      "url": "https://www.postgresql.org/docs/current/ddl-priv.html",
+      "sourceUrl": "https://www.postgresql.org/docs/current/ddl-priv.html",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-final-db-postgres-privileges",
+        "source_type": "official PostgreSQL security documentation",
+        "locator": "PostgreSQL role privileges and database access controls",
+        "access_terms": "Free official technical documentation; access controls must follow institutional policy and applicable Nigerian privacy law.",
+        "accessed_on": "2026-12-15",
+        "verification_status": "Official PostgreSQL 19 privileges page opened; object ownership and GRANT privileges checked."
+      }
+    },
+    {
+      "id": "d078-final-db-postgres-backup",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "PostgreSQL Backup and Restore documentation",
+      "provider": "PostgreSQL Global Development Group",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "expert",
+      "sequenceOrder": 70,
+      "url": "https://www.postgresql.org/docs/current/backup.html",
+      "sourceUrl": "https://www.postgresql.org/docs/current/backup.html",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-final-db-postgres-backup",
+        "source_type": "official PostgreSQL administration documentation",
+        "locator": "PostgreSQL Backup and Restore documentation",
+        "access_terms": "Free official technical documentation; safe deployment requires tested restoration, authorization and an institution-specific retention policy.",
+        "accessed_on": "2026-12-15",
+        "verification_status": "Official PostgreSQL 19 backup page opened; SQL dump, file-system backup and continuous archiving topics checked."
+      }
+    },
+    {
+      "id": "d078-final-sanskrit-learn-course",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Learn Sanskrit Online: self-paced lessons and tools",
+      "provider": "Learn Sanskrit Online",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "course",
+      "learningLevel": "beginner",
+      "sequenceOrder": 80,
+      "url": "https://learnsanskrit.org/",
+      "sourceUrl": "https://learnsanskrit.org/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-final-sanskrit-learn-course",
+        "source_type": "open Sanskrit learning course",
+        "locator": "Learn Sanskrit Online: self-paced lessons and tools",
+        "access_terms": "Free lessons and tools; the site is licensed CC BY 4.0. Choose Classical Sanskrit resources matching the text being studied.",
+        "accessed_on": "2026-12-15",
+        "verification_status": "Official site opened; beginner lessons, tools and CC BY 4.0 notice checked."
+      }
+    },
+    {
+      "id": "d078-final-sanskrit-learn-grammar",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Sanskrit Grammar: beginner-to-advanced structured guide",
+      "provider": "Learn Sanskrit Online",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "book",
+      "learningLevel": "beginner",
+      "sequenceOrder": 90,
+      "url": "https://learnsanskrit.org/grammar/",
+      "sourceUrl": "https://learnsanskrit.org/grammar/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-final-sanskrit-learn-grammar",
+        "source_type": "open Sanskrit grammar guide",
+        "locator": "Sanskrit Grammar: beginner-to-advanced structured guide",
+        "access_terms": "Free online grammar guide under the site's CC BY 4.0 terms; some older links redirect to newer pages.",
+        "accessed_on": "2026-12-15",
+        "verification_status": "Official grammar guide opened; ordered lessons from sounds through sandhi, cases and advanced grammar located."
+      }
+    },
+    {
+      "id": "d078-final-sanskrit-cambridge-videos",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Cambridge Introduction to Sanskrit: companion video lessons",
+      "provider": "A. M. Ruppel",
+      "region": "global",
+      "accessType": "mixed",
+      "mediaType": "video",
+      "learningLevel": "beginner",
+      "sequenceOrder": 100,
+      "url": "https://www.youtube.com/channel/UCTnCQNG_1WIlunxbp1SAOvw",
+      "sourceUrl": "https://www.youtube.com/channel/UCTnCQNG_1WIlunxbp1SAOvw",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-final-sanskrit-cambridge-videos",
+        "source_type": "author companion video channel",
+        "locator": "Cambridge Introduction to Sanskrit: companion video lessons",
+        "access_terms": "Public companion videos are free; the associated Cambridge textbook may need to be purchased. Video access depends on YouTube.",
+        "accessed_on": "2026-12-15",
+        "verification_status": "Author's official channel identified as companion videos for The Cambridge Introduction to Sanskrit."
+      }
+    },
+    {
+      "id": "d078-final-sanskrit-yunova",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Learn Sanskrit: 53-topic course in English and Hindi",
+      "provider": "YUNOVA",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "course",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 110,
+      "url": "https://yunova.in/skills/sanskrit",
+      "sourceUrl": "https://yunova.in/skills/sanskrit",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-final-sanskrit-yunova",
+        "source_type": "online Sanskrit course",
+        "locator": "Learn Sanskrit: 53-topic course in English and Hindi",
+        "access_terms": "Provider lists all lessons as free with no sign-in; instruction is in Hindi and English, so confirm language fit before starting.",
+        "accessed_on": "2026-12-15",
+        "verification_status": "Provider course page checked; 53 topics, 13 modules, language options and free-access claim recorded."
+      }
+    },
+    {
+      "id": "d078-final-sanskrit-vedicreader",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "VedicReader: grammar course from Sanskrit texts",
+      "provider": "VedicReader",
+      "region": "global",
+      "accessType": "mixed",
+      "mediaType": "course",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 120,
+      "url": "https://vedicreader.com/v/learn",
+      "sourceUrl": "https://vedicreader.com/v/learn",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-final-sanskrit-vedicreader",
+        "source_type": "interactive Sanskrit grammar course",
+        "locator": "VedicReader: grammar course from Sanskrit texts",
+        "access_terms": "Twenty-four lessons and quizzes are free after account creation; examples use the Gita and Ramayana and have a religious-text focus.",
+        "accessed_on": "2026-12-15",
+        "verification_status": "Course page opened; lesson structure, examples and free-account boundary checked."
+      }
+    },
+    {
+      "id": "d078-final-sanskrit-utexas",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Ancient Sanskrit Online: University of Texas lesson series",
+      "provider": "University of Texas at Austin Linguistics Research Center",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "tutorial",
+      "learningLevel": "advanced",
+      "sequenceOrder": 130,
+      "url": "https://lrc.la.utexas.edu/eieol/vedol",
+      "sourceUrl": "https://lrc.la.utexas.edu/eieol/vedol",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-final-sanskrit-utexas",
+        "source_type": "university language-learning lesson series",
+        "locator": "Ancient Sanskrit Online: University of Texas lesson series",
+        "access_terms": "Free text-based lesson series for Ancient/Vedic Sanskrit, not a general Classical Sanskrit course; the site states that it is being updated and may contain errors.",
+        "accessed_on": "2026-12-15",
+        "verification_status": "Official UT Austin page opened; ancient/Classical distinction and update notice checked."
+      }
+    },
+    {
+      "id": "d078-final-sanskrit-cologne-lexicon",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Cologne Digital Sanskrit Dictionaries",
+      "provider": "University of Cologne, Institute of Indology and Tamil Studies",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "dataset",
+      "learningLevel": "advanced",
+      "sequenceOrder": 140,
+      "url": "https://www.sanskrit-lexicon.uni-koeln.de/",
+      "sourceUrl": "https://www.sanskrit-lexicon.uni-koeln.de/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-final-sanskrit-cologne-lexicon",
+        "source_type": "university digital dictionaries",
+        "locator": "Cologne Digital Sanskrit Dictionaries",
+        "access_terms": "Free historical lexicons and downloads; entries reflect editions published from 1832 to 1993 and require philological context.",
+        "accessed_on": "2026-12-15",
+        "verification_status": "Official Cologne lexicon site opened; 44 dictionaries, download formats and date span checked."
+      }
+    },
+    {
+      "id": "d078-final-sanskrit-heritage-reader",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Sanskrit Heritage Reader: dictionary, morphology and text parsing",
+      "provider": "University of Hyderabad / Sanskrit Heritage project",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "software",
+      "learningLevel": "advanced",
+      "sequenceOrder": 150,
+      "url": "https://sanskrit.uohyd.ac.in/SKT/index.en.html",
+      "sourceUrl": "https://sanskrit.uohyd.ac.in/SKT/index.en.html",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-final-sanskrit-heritage-reader",
+        "source_type": "Sanskrit computational-language tool",
+        "locator": "Sanskrit Heritage Reader: dictionary, morphology and text parsing",
+        "access_terms": "Free computational aid for segmentation and morphological analysis; parser output is a hypothesis to verify against grammar and text editions.",
+        "accessed_on": "2026-12-15",
+        "verification_status": "Official project description checked; dictionaries, parsing and morphology tools verified."
+      }
+    },
+    {
+      "id": "d078-final-sanskrit-gretil-corpus",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "GRETIL: Sanskrit and other Indian-language electronic texts",
+      "provider": "Göttingen Register of Electronic Texts in Indian Languages",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "dataset",
+      "learningLevel": "expert",
+      "sequenceOrder": 160,
+      "url": "https://gretil.sub.uni-goettingen.de/gretil.html",
+      "sourceUrl": "https://gretil.sub.uni-goettingen.de/gretil.html",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-final-sanskrit-gretil-corpus",
+        "source_type": "university electronic-text repository",
+        "locator": "GRETIL: Sanskrit and other Indian-language electronic texts",
+        "access_terms": "Free text repository with editions of varying provenance and quality; its introduction says the catalogue reflects the register through 2019 and is no longer updated.",
+        "accessed_on": "2026-12-15",
+        "verification_status": "Official GRETIL index opened; text collection, contribution caveat and last-updated notice checked."
+      }
+    },
+    {
+      "id": "d078-final-sanskrit-gretil-library",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "GRETIL e-library: Indological books and articles",
+      "provider": "Göttingen Register of Electronic Texts in Indian Languages",
+      "region": "global",
+      "accessType": "mixed",
+      "mediaType": "book",
+      "learningLevel": "expert",
+      "sequenceOrder": 170,
+      "url": "https://gretil.sub.uni-goettingen.de/gr_elib.htm",
+      "sourceUrl": "https://gretil.sub.uni-goettingen.de/gr_elib.htm",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-final-sanskrit-gretil-library",
+        "source_type": "academic e-library catalogue",
+        "locator": "GRETIL e-library: Indological books and articles",
+        "access_terms": "Public catalogue with individual book and article access terms; verify each title's edition, copyright and download status.",
+        "accessed_on": "2026-12-15",
+        "verification_status": "Official GRETIL e-library page checked; catalog scope and individual-resource access caveat recorded."
+      }
+    },
+    {
+      "id": "d078-final-algorithms-open-data-structures",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Open Data Structures: implementation and algorithm analysis",
+      "provider": "Pat Morin",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "book",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 180,
+      "url": "https://opendatastructures.org/",
+      "sourceUrl": "https://opendatastructures.org/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-final-algorithms-open-data-structures",
+        "source_type": "open algorithm textbook",
+        "locator": "Open Data Structures: implementation and algorithm analysis",
+        "access_terms": "Free open textbook and source code under a Creative Commons Attribution license; it teaches general data structures, not a universal requirement for statisticians.",
+        "accessed_on": "2026-12-15",
+        "verification_status": "Official textbook site opened; covered structures, implementations and CC BY license checked."
+      }
+    },
+    {
+      "id": "d078-final-algorithms-sklearn-guide",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Scikit-learn User Guide: statistical learning algorithms",
+      "provider": "scikit-learn developers",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "software",
+      "learningLevel": "advanced",
+      "sequenceOrder": 190,
+      "url": "https://scikit-learn.org/stable/user_guide.html",
+      "sourceUrl": "https://scikit-learn.org/stable/user_guide.html",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-final-algorithms-sklearn-guide",
+        "source_type": "official machine-learning software documentation",
+        "locator": "Scikit-learn User Guide: statistical learning algorithms",
+        "access_terms": "Free open-source documentation; select algorithms only when the question, data quality and validation design justify them.",
+        "accessed_on": "2026-12-15",
+        "verification_status": "Official project user-guide URL recorded for supervised, unsupervised and model-selection documentation."
+      }
+    },
+    {
+      "id": "d078-final-algorithms-interpretable-ml",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Interpretable Machine Learning: model explanation and limitations",
+      "provider": "Christoph Molnar",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "book",
+      "learningLevel": "expert",
+      "sequenceOrder": 200,
+      "url": "https://christophm.github.io/interpretable-ml-book/",
+      "sourceUrl": "https://christophm.github.io/interpretable-ml-book/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-final-algorithms-interpretable-ml",
+        "source_type": "open machine-learning methods book",
+        "locator": "Interpretable Machine Learning: model explanation and limitations",
+        "access_terms": "Free online book; model explanations do not establish causal effects, fairness or validity without task-specific evidence.",
+        "accessed_on": "2026-12-15",
+        "verification_status": "Official online book and interpretability-method scope checked."
+      }
+    },
+    {
+      "id": "d078-final-simulation-netlogo-sample",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "NetLogo Sample Model: explore social grouping and emergent patterns",
+      "provider": "Northwestern University Center for Connected Learning and Computer-Based Modeling",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "tutorial",
+      "learningLevel": "beginner",
+      "sequenceOrder": 210,
+      "url": "https://docs.netlogo.org/sample.html",
+      "sourceUrl": "https://docs.netlogo.org/sample.html",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-final-simulation-netlogo-sample",
+        "source_type": "official NetLogo tutorial",
+        "locator": "NetLogo Sample Model: explore social grouping and emergent patterns",
+        "access_terms": "Free interactive example; its simplified party model is a teaching device, not empirical evidence about real populations.",
+        "accessed_on": "2026-12-15",
+        "verification_status": "Official NetLogo 7.0.4 sample-model tutorial opened; beginner challenge and model assumptions checked."
+      }
+    },
+    {
+      "id": "d078-final-simulation-netlogo-videos",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "NetLogo Video Tutorials: build models step by step",
+      "provider": "Northwestern University Center for Connected Learning and Computer-Based Modeling",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "video",
+      "learningLevel": "beginner",
+      "sequenceOrder": 220,
+      "url": "https://bind.netlogo.org/videos.html",
+      "sourceUrl": "https://bind.netlogo.org/videos.html",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-final-simulation-netlogo-videos",
+        "source_type": "official NetLogo video tutorials",
+        "locator": "NetLogo Video Tutorials: build models step by step",
+        "access_terms": "Free public video tutorials; disease and forest-fire examples are modeling exercises, not forecasts or population-specific evidence.",
+        "accessed_on": "2026-12-15",
+        "verification_status": "Official NetLogo-linked video page checked; model-building topics and examples recorded."
+      }
+    },
+    {
+      "id": "d078-final-simulation-netlogo-web",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "NetLogo Web: run interactive agent-based models",
+      "provider": "Northwestern University Center for Connected Learning and Computer-Based Modeling",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "software",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 230,
+      "url": "https://www.netlogoweb.org/launch",
+      "sourceUrl": "https://www.netlogoweb.org/launch",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-final-simulation-netlogo-web",
+        "source_type": "official NetLogo Web application",
+        "locator": "NetLogo Web: run interactive agent-based models",
+        "access_terms": "Free browser-based software; requires JavaScript and model assumptions must be documented and tested.",
+        "accessed_on": "2026-12-15",
+        "verification_status": "Official NetLogo launch page and JavaScript requirement checked."
+      }
+    },
+    {
+      "id": "d078-final-simulation-monte-carlo",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Monte Carlo Simulation Techniques: open lecture notes",
+      "provider": "Open research preprint",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "expert",
+      "sequenceOrder": 240,
+      "url": "https://arxiv.org/abs/2006.10506",
+      "sourceUrl": "https://arxiv.org/abs/2006.10506",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-final-simulation-monte-carlo",
+        "source_type": "open academic preprint",
+        "locator": "Monte Carlo Simulation Techniques: open lecture notes",
+        "access_terms": "Free preprint lecture notes on sampling and variance reduction; check assumptions and version before relying on a method.",
+        "accessed_on": "2026-12-15",
+        "verification_status": "Preprint record checked; scope includes direct and rejection sampling, MCMC and variance reduction."
+      }
+    },
+    {
+      "id": "d078-final-biostat-openintro",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Introductory Statistics for the Life and Biomedical Sciences",
+      "provider": "OpenIntro",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "book",
+      "learningLevel": "beginner",
+      "sequenceOrder": 250,
+      "url": "https://www.openintro.org/book/biostat/",
+      "sourceUrl": "https://www.openintro.org/book/biostat/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-final-biostat-openintro",
+        "source_type": "open biostatistics textbook",
+        "locator": "Introductory Statistics for the Life and Biomedical Sciences",
+        "access_terms": "Free textbook and self-paced R labs; biological/health-data statistics only, not biometric identity recognition or medical advice.",
+        "accessed_on": "2026-12-15",
+        "verification_status": "Official OpenIntro page opened; life-science focus and R laboratory materials checked."
+      }
+    },
+    {
+      "id": "d078-final-biostat-openlearn",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Medical Statistics: free OpenLearn course",
+      "provider": "The Open University OpenLearn",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "course",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 260,
+      "url": "https://www.open.edu/openlearn/science-maths-technology/medical-statistics/",
+      "sourceUrl": "https://www.open.edu/openlearn/science-maths-technology/medical-statistics/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-final-biostat-openlearn",
+        "source_type": "Open University course page",
+        "locator": "Medical Statistics: free OpenLearn course",
+        "access_terms": "Free Level 2, 16-hour course; medical examples teach statistical methods, not clinical assessment or treatment.",
+        "accessed_on": "2026-12-15",
+        "verification_status": "Official OpenLearn course page opened; free access, level and duration checked."
+      }
+    },
+    {
+      "id": "d078-final-biostat-nextgenu",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Biostatistics: free NextGenU course and certificate",
+      "provider": "NextGenU / University of the Incarnate Word / APTR / CDC",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "course",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 270,
+      "url": "https://courses.nextgenu.org/course/view.php?id=241",
+      "sourceUrl": "https://courses.nextgenu.org/course/view.php?id=241",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-final-biostat-nextgenu",
+        "source_type": "free public-health course",
+        "locator": "Biostatistics: free NextGenU course and certificate",
+        "access_terms": "Course page states that registration, learning, testing and completion certificate are free; sign-up is required. Health examples are comparative, not Nigerian clinical authority.",
+        "accessed_on": "2026-12-15",
+        "verification_status": "Course page opened; scope, co-sponsors and free-learning/certificate terms checked."
+      }
+    },
+    {
+      "id": "d078-final-biostat-hawaii",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Biostatistics, Study Methodology and Epidemiology: modular course",
+      "provider": "University of Hawai‘i John A. Burns School of Medicine",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "course",
+      "learningLevel": "advanced",
+      "sequenceOrder": 280,
+      "url": "https://www.hawaii.edu/medicine/pediatrics/biostats/biostats.html",
+      "sourceUrl": "https://www.hawaii.edu/medicine/pediatrics/biostats/biostats.html",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-final-biostat-hawaii",
+        "source_type": "university biostatistics course materials",
+        "locator": "Biostatistics, Study Methodology and Epidemiology: modular course",
+        "access_terms": "Free modular course materials; content is older and should be paired with current statistical guidance and local ethics review.",
+        "accessed_on": "2026-12-15",
+        "verification_status": "University course page checked; biostatistics, methodology and epidemiology modules identified."
+      }
+    },
+    {
+      "id": "d078-final-biostat-openintro-labs",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "OpenIntro Biostatistics: self-paced R labs and datasets",
+      "provider": "OpenIntro Biostatistics",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "practice",
+      "learningLevel": "advanced",
+      "sequenceOrder": 290,
+      "url": "https://github.com/OI-Biostat/oi_biostat_labs",
+      "sourceUrl": "https://github.com/OI-Biostat/oi_biostat_labs",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-final-biostat-openintro-labs",
+        "source_type": "open statistical practice materials",
+        "locator": "OpenIntro Biostatistics: self-paced R labs and datasets",
+        "access_terms": "Free companion labs and data; biological/health-data analysis only, with methods and dataset provenance documented.",
+        "accessed_on": "2026-12-15",
+        "verification_status": "OpenIntro textbook identifies the labs, datasets and R exercises as free companion learning tools."
+      }
+    },
+    {
+      "id": "d078-final-biostat-who-database",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "WHO Mortality Database: country, age, sex and cause data",
+      "provider": "World Health Organization",
+      "region": "global",
+      "accessType": "mixed",
+      "mediaType": "dataset",
+      "learningLevel": "advanced",
+      "sequenceOrder": 300,
+      "url": "https://www.who.int/data/data-collection-tools/who-mortality-database",
+      "sourceUrl": "https://www.who.int/data/data-collection-tools/who-mortality-database",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-final-biostat-who-database",
+        "source_type": "WHO mortality statistics database",
+        "locator": "WHO Mortality Database: country, age, sex and cause data",
+        "access_terms": "Public data and metadata; access, completeness and comparability vary by country and period. Statistical training only, not individual clinical inference.",
+        "accessed_on": "2026-12-15",
+        "verification_status": "Official WHO database locator and country-period mortality scope checked."
+      }
+    },
+    {
+      "id": "d078-final-biostat-nhrec-code",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "National Code for Health Research Ethics",
+      "provider": "National Health Research Ethics Committee of Nigeria",
+      "region": "nigeria",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "advanced",
+      "sequenceOrder": 310,
+      "url": "https://www.nhrec.net/nhrec/National_Code_for_Health_Research_Ethics_v7.0.pdf",
+      "sourceUrl": "https://www.nhrec.net/nhrec/National_Code_for_Health_Research_Ethics_v7.0.pdf",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-final-biostat-nhrec-code",
+        "source_type": "official Nigerian health-research ethics code",
+        "locator": "National Code for Health Research Ethics",
+        "access_terms": "Free Nigerian health-research ethics code; apply its stated scope and obtain ethics review for health research involving people.",
+        "accessed_on": "2026-12-15",
+        "verification_status": "Official NHREC code link and its health-research scope checked."
+      }
+    },
+    {
+      "id": "d078-final-biostat-h3africa-consent",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "H3Africa Guidelines for Informed Consent",
+      "provider": "Human Heredity and Health in Africa Consortium",
+      "region": "africa",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "expert",
+      "sequenceOrder": 320,
+      "url": "https://h3africa.org/wp-content/uploads/2019/07/H3Africa-IC-Guideline-3rd-Edition-.pdf",
+      "sourceUrl": "https://h3africa.org/wp-content/uploads/2019/07/H3Africa-IC-Guideline-3rd-Edition-.pdf",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-final-biostat-h3africa-consent",
+        "source_type": "H3Africa research ethics guidance PDF",
+        "locator": "H3Africa Guidelines for Informed Consent",
+        "access_terms": "Free African research guidance; use with current Nigerian law, local ethics approval and participant-specific consent.",
+        "accessed_on": "2026-12-15",
+        "verification_status": "Official consortium guidance link and genomic-data consent scope checked."
+      }
+    },
+    {
+      "id": "d078-final-biostat-nbs-policy",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "NBS Microdata Policy and Data Privacy Policy",
+      "provider": "National Bureau of Statistics, Nigeria",
+      "region": "nigeria",
+      "accessType": "free",
+      "mediaType": "webpage",
+      "learningLevel": "expert",
+      "sequenceOrder": 330,
+      "url": "https://www.nigerianstat.gov.ng/page/data-privacy-policy",
+      "sourceUrl": "https://www.nigerianstat.gov.ng/page/data-privacy-policy",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-final-biostat-nbs-policy",
+        "source_type": "official NBS data-policy page",
+        "locator": "NBS Microdata Policy and Data Privacy Policy",
+        "access_terms": "Free Nigerian statistical-agency guidance on microdata access, anonymisation and respondent confidentiality; confirm current policy before data access.",
+        "accessed_on": "2026-12-15",
+        "verification_status": "Official NBS policy page opened; microdata access and confidentiality scope checked."
+      }
+    },
+    {
+      "id": "d078-final-legal-saylor-book",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Business Law and the Legal Environment: open textbook",
+      "provider": "Saylor Academy",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "book",
+      "learningLevel": "beginner",
+      "sequenceOrder": 340,
+      "url": "https://saylordotorg.github.io/text_business-law-and-the-legal-environment-v1.0-a/",
+      "sourceUrl": "https://saylordotorg.github.io/text_business-law-and-the-legal-environment-v1.0-a/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-final-legal-saylor-book",
+        "source_type": "open business-law textbook",
+        "locator": "Business Law and the Legal Environment: open textbook",
+        "access_terms": "Free open textbook with United States examples; comparative legal-literacy material, not Nigerian law or legal advice.",
+        "accessed_on": "2026-12-15",
+        "verification_status": "Official Saylor-hosted table of contents opened; legal systems, civil law, contracts and commercial topics checked."
+      }
+    },
+    {
+      "id": "d078-final-legal-saylor-advanced",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Advanced Business Law and the Legal Environment",
+      "provider": "Saylor Academy",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "expert",
+      "sequenceOrder": 345,
+      "url": "https://resources.saylor.org/wwwresources/archived/site/textbooks/Advanced%20Business%20Law%20and%20the%20Legal%20Environment.pdf#page=2",
+      "sourceUrl": "https://resources.saylor.org/wwwresources/archived/site/textbooks/Advanced%20Business%20Law%20and%20the%20Legal%20Environment.pdf#page=2",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-final-legal-saylor-advanced",
+        "source_type": "open advanced business-law textbook",
+        "locator": "Advanced Business Law and the Legal Environment",
+        "access_terms": "Free older open textbook with United States law examples; use comparatively, verify current Nigerian primary law and do not treat it as legal advice.",
+        "accessed_on": "2026-12-15",
+        "verification_status": "Saylor-hosted advanced textbook and its business-law scope identified in the open-textbook catalog."
+      }
+    },
+    {
+      "id": "d078-final-legal-saylor-video",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Business Law: introductory lecture",
+      "provider": "Saylor Academy",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "video",
+      "learningLevel": "beginner",
+      "sequenceOrder": 350,
+      "url": "https://www.youtube.com/watch?v=_KHIWhwj5as",
+      "sourceUrl": "https://www.youtube.com/watch?v=_KHIWhwj5as",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-final-legal-saylor-video",
+        "source_type": "Saylor public lecture video",
+        "locator": "Business Law: introductory lecture",
+        "access_terms": "Free public Saylor video; United States examples are comparative, not Nigerian law.",
+        "accessed_on": "2026-12-15",
+        "verification_status": "Saylor Academy video title, channel attribution and free-course context checked."
+      }
+    },
+    {
+      "id": "d078-final-legal-cama",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Companies and Allied Matters Act 2020: official Nigerian text",
+      "provider": "Corporate Affairs Commission, Nigeria",
+      "region": "nigeria",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "advanced",
+      "sequenceOrder": 360,
+      "url": "https://www.cac.gov.ng/wp-content/uploads/2020/12/CAMA-NOTE-BOOK-FULL-VERSION.pdf#page=3",
+      "sourceUrl": "https://www.cac.gov.ng/wp-content/uploads/2020/12/CAMA-NOTE-BOOK-FULL-VERSION.pdf#page=3",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-final-legal-cama",
+        "source_type": "official Nigerian Companies Act PDF",
+        "locator": "Companies and Allied Matters Act 2020: official Nigerian text",
+        "access_terms": "Free official Act text; check gazettes, amendments and regulations in force. It supports legal literacy, not company-law advice or practice rights.",
+        "accessed_on": "2026-12-15",
+        "verification_status": "CAC-hosted CAMA 2020 text and contents verified through official search indexing; verify amendments before use."
+      }
+    },
+    {
+      "id": "d078-final-legal-nilds-legislative-handbook",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Handbook on Legislative Practice and Procedure of the National Assembly",
+      "provider": "National Institute for Legislative and Democratic Studies, Nigeria",
+      "region": "nigeria",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "expert",
+      "sequenceOrder": 370,
+      "url": "https://ir.nilds.gov.ng/handle/123456789/60",
+      "sourceUrl": "https://ir.nilds.gov.ng/handle/123456789/60",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-final-legal-nilds-legislative-handbook",
+        "source_type": "NILDS institutional repository document",
+        "locator": "Handbook on Legislative Practice and Procedure of the National Assembly",
+        "access_terms": "Free Nigerian legislative-practice repository record with downloadable handbook; parliamentary procedure is not a general genealogist duty or legal opinion.",
+        "accessed_on": "2026-12-15",
+        "verification_status": "Official NILDS repository record checked; handbook title and downloadable document identified."
+      }
+    },
+    {
+      "id": "d078-final-legal-nigerialii-contract-case",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Enemchukwu v Okoye: Nigerian contract and civil-procedure judgment",
+      "provider": "Nigeria Legal Information Institute",
+      "region": "nigeria",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "advanced",
+      "sequenceOrder": 380,
+      "url": "https://nigerialii.org/akn/ng/judgment/ngca/2016/103/eng%402016-01-20",
+      "sourceUrl": "https://nigerialii.org/akn/ng/judgment/ngca/2016/103/eng%402016-01-20",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-final-legal-nigerialii-contract-case",
+        "source_type": "NigeriaLII court judgment",
+        "locator": "Enemchukwu v Okoye: Nigerian contract and civil-procedure judgment",
+        "access_terms": "Free Nigerian appellate judgment for legal-literacy study; a single case does not establish the law for every state or issue and is not legal advice.",
+        "accessed_on": "2026-12-15",
+        "verification_status": "NigeriaLII indexed judgment title, date and contract-law issues checked."
+      }
+    },
+    {
+      "id": "d078-final-legal-noun-commercial-course",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "NOUN CLL307: Commercial Law course page",
+      "provider": "National Open University of Nigeria",
+      "region": "nigeria",
+      "accessType": "mixed",
+      "mediaType": "course",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 390,
+      "url": "https://digital.nou.edu.ng/index.php/courses/cll307-commercial-law-0",
+      "sourceUrl": "https://digital.nou.edu.ng/index.php/courses/cll307-commercial-law-0",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-final-legal-noun-commercial-course",
+        "source_type": "official Nigerian university course page",
+        "locator": "NOUN CLL307: Commercial Law course page",
+        "access_terms": "Official course listing is public; access to some digital course media requires a registered NOUN account.",
+        "accessed_on": "2026-12-15",
+        "verification_status": "NOUN page opened; course code, Commercial Law title and account/register controls checked."
+      }
+    },
+    {
+      "id": "d078-final-legal-lumen-civil-law",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Introduction to Business: civil and criminal law section",
+      "provider": "Lumen Learning",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 400,
+      "url": "https://s3.amazonaws.com/lumenlearning/success/waymaker/business/Introduction-to-Business.pdf#page=156",
+      "sourceUrl": "https://s3.amazonaws.com/lumenlearning/success/waymaker/business/Introduction-to-Business.pdf#page=156",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-final-legal-lumen-civil-law",
+        "source_type": "open business-law textbook section",
+        "locator": "Introduction to Business: civil and criminal law section",
+        "access_terms": "Free introductory textbook section with U.S. legal examples; use comparatively and verify all Nigerian rules from primary sources.",
+        "accessed_on": "2026-12-15",
+        "verification_status": "Indexed textbook page checked; civil/criminal distinction, contract and business-law learning outcomes recorded."
+      }
+    }
+  ],
+  "targets": [
+    {
+      "target_id": "role-item:162:manage-database-optional",
+      "target_name": "manage database",
+      "role_ids": [
+        "role:D078:1:criminologist"
+      ],
+      "area_ids": [
+        "D078:psychology-social-behaviour",
+        "D078:sociology-social-anthropology"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-15",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-final-db-sqlbolt",
+          "sequence_order": 10,
+          "locator": "Begin with interactive SQL queries, joins and table operations for a relational database."
+        },
+        {
+          "resource_id": "d078-final-db-freecodecamp-video",
+          "sequence_order": 20,
+          "locator": "Watch a free SQL-for-analytics walkthrough before building a test database."
+        },
+        {
+          "resource_id": "d078-b13-python-py4e-course",
+          "sequence_order": 30,
+          "locator": "Python for Everybody: beginner course sections on database-backed applications."
+        },
+        {
+          "resource_id": "d078-final-db-sqlzoo",
+          "sequence_order": 40,
+          "locator": "Practise joins, aggregates, window functions and table creation against sample databases."
+        },
+        {
+          "resource_id": "d078-final-db-postgresql-tutorial",
+          "sequence_order": 50,
+          "locator": "PostgreSQL tutorial: create tables, query records, use transactions and progress to administration."
+        },
+        {
+          "resource_id": "d078-final-db-sqlite-docs",
+          "sequence_order": 60,
+          "locator": "Use SQLite documentation to compare an embedded database and its supported tools."
+        },
+        {
+          "resource_id": "d078-final-db-postgres-privileges",
+          "sequence_order": 70,
+          "locator": "Study database roles and access grants; do not give case records broader access than authorized."
+        },
+        {
+          "resource_id": "d078-method4-data-nbs-privacy-policy",
+          "sequence_order": 80,
+          "locator": "NBS policy: microdata access, anonymisation and confidentiality in a Nigerian statistical setting."
+        },
+        {
+          "resource_id": "d078-final-db-postgres-backup",
+          "sequence_order": 90,
+          "locator": "Expert PostgreSQL guidance on backups, restores and recovery assumptions."
+        },
+        {
+          "resource_id": "d078-method5-nigeria-dpa",
+          "sequence_order": 100,
+          "locator": "Nigeria Data Protection Act: legal context for personal information stored in databases."
+        },
+        {
+          "resource_id": "d078-method4-nigeria-gaid-2025",
+          "sequence_order": 110,
+          "locator": "Nigeria's 2025 data-protection implementation directive; check current rules and institutional policy."
+        }
+      ]
+    },
+    {
+      "target_id": "role-item:42:sanskrit-optional",
+      "target_name": "Sanskrit",
+      "role_ids": [
+        "role:D078:19:anthropologist",
+        "role:D078:6:archaeologist"
+      ],
+      "area_ids": [
+        "D078:sociology-social-anthropology"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-15",
+      "nigeria_context_required": false,
+      "resource_links": [
+        {
+          "resource_id": "d078-final-sanskrit-learn-course",
+          "sequence_order": 10,
+          "locator": "Start with free self-paced lessons; choose Classical Sanskrit or the text-specific language variety."
+        },
+        {
+          "resource_id": "d078-final-sanskrit-learn-grammar",
+          "sequence_order": 20,
+          "locator": "Use the structured grammar guide for script, sounds, cases, verbs and sandhi."
+        },
+        {
+          "resource_id": "d078-final-sanskrit-cambridge-videos",
+          "sequence_order": 30,
+          "locator": "Free companion videos support the Cambridge textbook; the core book may be paid."
+        },
+        {
+          "resource_id": "d078-final-sanskrit-yunova",
+          "sequence_order": 40,
+          "locator": "Follow the free 53-topic course if Hindi or English instruction fits the learner."
+        },
+        {
+          "resource_id": "d078-final-sanskrit-vedicreader",
+          "sequence_order": 50,
+          "locator": "Use the free-account course for grammar practice through its selected classical texts."
+        },
+        {
+          "resource_id": "d078-final-sanskrit-utexas",
+          "sequence_order": 60,
+          "locator": "Advanced text-based Ancient/Vedic Sanskrit lessons; this is distinct from Classical Sanskrit."
+        },
+        {
+          "resource_id": "d078-final-sanskrit-heritage-reader",
+          "sequence_order": 70,
+          "locator": "Use the Sanskrit Heritage parser to check morphology and segmentation, then verify by reading."
+        },
+        {
+          "resource_id": "d078-final-sanskrit-cologne-lexicon",
+          "sequence_order": 80,
+          "locator": "Consult historical dictionaries for lexical research; compare edition date and sense in context."
+        },
+        {
+          "resource_id": "d078-final-sanskrit-gretil-corpus",
+          "sequence_order": 90,
+          "locator": "Read machine-searchable Sanskrit texts with edition and repository provenance recorded."
+        },
+        {
+          "resource_id": "d078-final-sanskrit-gretil-library",
+          "sequence_order": 100,
+          "locator": "Expert e-library materials for Indological reading; check access rights and edition for each item."
+        }
+      ]
+    },
+    {
+      "target_id": "role-item:58:algorithms-optional",
+      "target_name": "algorithms",
+      "role_ids": [
+        "role:D078:18:statistician"
+      ],
+      "area_ids": [
+        "D078:computational-digital-social-science",
+        "D078:social-research-evaluation"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-15",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-b13-python-py4e-course",
+          "sequence_order": 10,
+          "locator": "Python for Everybody: begin with programming and data structures in a free course."
+        },
+        {
+          "resource_id": "d078-b9-pandas-datacarpentry-socialsci",
+          "sequence_order": 20,
+          "locator": "Data Carpentry: practise reproducible Python data workflows in social-science examples."
+        },
+        {
+          "resource_id": "d078-role-applied-openintro-statistics-book",
+          "sequence_order": 30,
+          "locator": "OpenIntro Statistics: connect algorithms to statistical questions and uncertainty."
+        },
+        {
+          "resource_id": "d078-final-algorithms-open-data-structures",
+          "sequence_order": 40,
+          "locator": "Open Data Structures: implement and analyse standard data structures and algorithms."
+        },
+        {
+          "resource_id": "d078-b9-sklearn-mooc",
+          "sequence_order": 50,
+          "locator": "Scikit-learn MOOC: apply machine-learning algorithms with reproducible exercises."
+        },
+        {
+          "resource_id": "d078-b9-pandas-open-book",
+          "sequence_order": 60,
+          "locator": "Python for Data Analysis: advanced data manipulation and computational workflows."
+        },
+        {
+          "resource_id": "d078-network-networkx-centrality-docs",
+          "sequence_order": 70,
+          "locator": "NetworkX algorithm reference: inspect graph centrality definitions and implementation."
+        },
+        {
+          "resource_id": "d078-final-algorithms-sklearn-guide",
+          "sequence_order": 80,
+          "locator": "Scikit-learn documentation: compare algorithms, validation and model-selection tools."
+        },
+        {
+          "resource_id": "d078-area-econ-cbn-statistics",
+          "sequence_order": 90,
+          "locator": "CBN Nigerian series for testing a documented statistical workflow; check definitions and revisions."
+        },
+        {
+          "resource_id": "d078-final-algorithms-interpretable-ml",
+          "sequence_order": 100,
+          "locator": "Expert open text on model interpretation; an explanation is not causal or fairness proof."
+        },
+        {
+          "resource_id": "d078-method5-nigeria-dpa",
+          "sequence_order": 110,
+          "locator": "Nigeria Data Protection Act: expert privacy context when algorithms use personal data."
+        }
+      ]
+    },
+    {
+      "target_id": "role-item:59:analyse-legislation-essential",
+      "target_name": "analyse legislation",
+      "role_ids": [
+        "role:D078:12:genealogist"
+      ],
+      "area_ids": [
+        "D078:human-geography-population",
+        "D078:sociology-social-anthropology"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-15",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-role-genealogy-nara-start-research",
+          "sequence_order": 10,
+          "locator": "Historical record context only: NARA beginner guide to records and genealogy; U.S. records are comparative."
+        },
+        {
+          "resource_id": "d078-role-sociolegal-noun-law112-methods",
+          "sequence_order": 20,
+          "locator": "Historical record context only: NOUN Legal Methods II: introductory legal sources and method in a Nigerian courseware context."
+        },
+        {
+          "resource_id": "d078-role-national-archives-research-portal",
+          "sequence_order": 30,
+          "locator": "Historical record context only: National Archives of Nigeria: identify Nigerian archival records and research entry points."
+        },
+        {
+          "resource_id": "d078-role-sociolegal-lab-workbook",
+          "sequence_order": 40,
+          "locator": "Historical record context only: Socio-legal workbook: connect legal texts to social evidence and research design."
+        },
+        {
+          "resource_id": "d078-role-sociolegal-nigerialii-library",
+          "sequence_order": 50,
+          "locator": "Historical record context only: NigeriaLII: locate freely accessible Nigerian legislation and judgments."
+        },
+        {
+          "resource_id": "d078-role-family-noun-law343-family-law-courseware",
+          "sequence_order": 60,
+          "locator": "Historical record context only: NOUN Family Law I: consult only where a historical family-law rule affected a record or event."
+        },
+        {
+          "resource_id": "d078-method2-nigeria-archives-video",
+          "sequence_order": 70,
+          "locator": "Historical record context only: Nigeria archives lecture; contextual, not legal interpretation."
+        },
+        {
+          "resource_id": "d078-role-sociolegal-nigeria-law-reporting",
+          "sequence_order": 80,
+          "locator": "Historical record context only: Federal Justice Department Nigerian law-reporting resource."
+        },
+        {
+          "resource_id": "d078-role-sociolegal-legal-social-open-book",
+          "sequence_order": 90,
+          "locator": "Historical record context only: Open book on combining legal and social analysis; do not present research as legal advice."
+        },
+        {
+          "resource_id": "d078-final-legal-nilds-legislative-handbook",
+          "sequence_order": 100,
+          "locator": "Historical record context only: NILDS legislative handbook; legislation matters here only when it affects a historical record."
+        }
+      ]
+    },
+    {
+      "target_id": "role-item:72:biometrics-optional",
+      "target_name": "biometrics",
+      "role_ids": [
+        "role:D078:18:statistician"
+      ],
+      "area_ids": [
+        "D078:computational-digital-social-science",
+        "D078:social-research-evaluation"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-15",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-final-biostat-openintro",
+          "sequence_order": 10,
+          "locator": "Biological or health data only; not fingerprint or face recognition. OpenIntro text and labs."
+        },
+        {
+          "resource_id": "d078-final-biostat-openlearn",
+          "sequence_order": 20,
+          "locator": "Biological or health data only; not fingerprint or face recognition. Medical statistics, not diagnosis."
+        },
+        {
+          "resource_id": "d078-final-biostat-nextgenu",
+          "sequence_order": 30,
+          "locator": "Biological or health data only; not fingerprint or face recognition. NextGenU course; account required."
+        },
+        {
+          "resource_id": "d078-thanatology-biology-nbs-bulletin",
+          "sequence_order": 40,
+          "locator": "Biological or health data only; not fingerprint or face recognition. Nigerian mortality tables."
+        },
+        {
+          "resource_id": "d078-final-biostat-hawaii",
+          "sequence_order": 50,
+          "locator": "Biological or health data only; not fingerprint or face recognition. Biostatistics and epidemiology modules."
+        },
+        {
+          "resource_id": "d078-final-biostat-openintro-labs",
+          "sequence_order": 60,
+          "locator": "Biological or health data only; not fingerprint or face recognition. R statistical practice labs."
+        },
+        {
+          "resource_id": "d078-final-biostat-who-database",
+          "sequence_order": 70,
+          "locator": "Biological or health data only; not fingerprint or face recognition. WHO mortality data; check coverage."
+        },
+        {
+          "resource_id": "d078-final-biostat-nhrec-code",
+          "sequence_order": 80,
+          "locator": "Biological or health data only; not fingerprint or face recognition. NHREC health-research ethics code."
+        },
+        {
+          "resource_id": "d078-final-biostat-nbs-policy",
+          "sequence_order": 90,
+          "locator": "Biological or health data only; not fingerprint or face recognition. NBS microdata confidentiality policy."
+        },
+        {
+          "resource_id": "d078-final-biostat-h3africa-consent",
+          "sequence_order": 100,
+          "locator": "Biological or health data only; not fingerprint or face recognition. H3Africa genomic consent guidance."
+        },
+        {
+          "resource_id": "d078-science-genomics-nigeria-data-act",
+          "sequence_order": 110,
+          "locator": "Biological or health data only; not fingerprint or face recognition. Nigeria law on sensitive health/genetic data."
+        }
+      ]
+    },
+    {
+      "target_id": "role-item:79:civil-law-optional",
+      "target_name": "civil law",
+      "role_ids": [
+        "role:D078:11:economic-adviser"
+      ],
+      "area_ids": [
+        "D078:economics-applied-analysis"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-15",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-final-legal-saylor-book",
+          "sequence_order": 10,
+          "locator": "Legal literacy only: Introductory comparative business-law text; its examples are U.S.-specific."
+        },
+        {
+          "resource_id": "d078-final-legal-saylor-video",
+          "sequence_order": 20,
+          "locator": "Legal literacy only: Free introductory business-law lecture; use it for concepts, not Nigerian rules."
+        },
+        {
+          "resource_id": "d078-role-sociolegal-noun-law112-methods",
+          "sequence_order": 30,
+          "locator": "Legal literacy only: NOUN Legal Methods II: Nigerian legal-method foundations."
+        },
+        {
+          "resource_id": "d078-final-legal-lumen-civil-law",
+          "sequence_order": 40,
+          "locator": "Legal literacy only: Open business-law section distinguishing civil from criminal matters in a U.S. setting."
+        },
+        {
+          "resource_id": "d078-role-sociolegal-nigerialii-library",
+          "sequence_order": 50,
+          "locator": "Legal literacy only: NigeriaLII: check Nigerian legislation and judgments for the relevant jurisdiction."
+        },
+        {
+          "resource_id": "d078-role-socialwork-openlearn-law",
+          "sequence_order": 60,
+          "locator": "Legal literacy only: OpenLearn social-work law course is UK-specific comparative study, not Nigerian law."
+        },
+        {
+          "resource_id": "d078-role-sociolegal-lab-workbook",
+          "sequence_order": 70,
+          "locator": "Legal literacy only: Socio-legal workbook: relate legal institutions and rules to bounded policy questions."
+        },
+        {
+          "resource_id": "d078-final-legal-cama",
+          "sequence_order": 80,
+          "locator": "Legal literacy only: CAMA 2020: primary Nigerian company-law text; confirm amendments and current regulations."
+        },
+        {
+          "resource_id": "d078-role-sociolegal-nigeria-law-reporting",
+          "sequence_order": 90,
+          "locator": "Legal literacy only: Federal Ministry of Justice reporting page for Nigerian law materials."
+        },
+        {
+          "resource_id": "d078-final-legal-nigerialii-contract-case",
+          "sequence_order": 100,
+          "locator": "Legal literacy only: Nigerian appellate case for advanced legal-literacy practice; not a substitute for counsel."
+        },
+        {
+          "resource_id": "d078-role-sociolegal-legal-social-open-book",
+          "sequence_order": 110,
+          "locator": "Legal literacy only: Expert socio-legal study; economic advisers provide analysis, not legal opinions."
+        },
+        {
+          "resource_id": "d078-final-legal-saylor-advanced",
+          "sequence_order": 120,
+          "locator": "Legal literacy only: Advanced comparative business-law text; its detailed legal examples are U.S.-specific."
+        }
+      ]
+    },
+    {
+      "target_id": "role-item:80:commercial-law-essential",
+      "target_name": "commercial law",
+      "role_ids": [
+        "role:D078:16:economist"
+      ],
+      "area_ids": [
+        "D078:economics-applied-analysis"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-15",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-final-legal-saylor-book",
+          "sequence_order": 10,
+          "locator": "Legal literacy only: Open introductory business-law text; U.S. commercial examples are comparative only."
+        },
+        {
+          "resource_id": "d078-final-legal-saylor-video",
+          "sequence_order": 20,
+          "locator": "Legal literacy only: Free introductory video provides a first orientation to business-law concepts."
+        },
+        {
+          "resource_id": "d078-final-legal-noun-commercial-course",
+          "sequence_order": 30,
+          "locator": "Legal literacy only: NOUN CLL307 Commercial Law course listing; some media may require an account."
+        },
+        {
+          "resource_id": "d078-final-legal-lumen-civil-law",
+          "sequence_order": 40,
+          "locator": "Legal literacy only: Open textbook section on civil and business-law foundations; U.S. context only."
+        },
+        {
+          "resource_id": "d078-role-sociolegal-nigerialii-library",
+          "sequence_order": 50,
+          "locator": "Legal literacy only: NigeriaLII: locate Nigerian commercial legislation and judgments."
+        },
+        {
+          "resource_id": "d078-final-legal-nigerialii-contract-case",
+          "sequence_order": 60,
+          "locator": "Legal literacy only: Nigerian appellate contract-law example; check the case's jurisdiction and later treatment."
+        },
+        {
+          "resource_id": "d078-final-legal-cama",
+          "sequence_order": 70,
+          "locator": "Legal literacy only: CAMA 2020: Nigerian company-formation and corporate-governance primary law."
+        },
+        {
+          "resource_id": "d078-role-pf-nigeria-tax-act-2025-gazette",
+          "sequence_order": 80,
+          "locator": "Legal literacy only: Nigeria Tax Act 2025 gazette: read the enacted Nigerian tax text and verify amendments."
+        },
+        {
+          "resource_id": "d078-role-trade-ncs-fiscal-policy-circular-2026",
+          "sequence_order": 90,
+          "locator": "Legal literacy only: Nigeria Customs 2026 fiscal-policy circular: trade and tariff context for its stated year."
+        },
+        {
+          "resource_id": "d078-role-trade-uncitral-commercial-contracts-guide",
+          "sequence_order": 100,
+          "locator": "Legal literacy only: UNCITRAL international-contract guide: comparative advanced commercial framework."
+        },
+        {
+          "resource_id": "d078-final-legal-nilds-legislative-handbook",
+          "sequence_order": 110,
+          "locator": "Legal literacy only: NILDS expert legislative-practice handbook; economists analyse rules, not give legal advice."
+        }
+      ]
+    },
+    {
+      "target_id": "role-item:82:computer-simulation-optional",
+      "target_name": "computer simulation",
+      "role_ids": [
+        "role:D078:18:statistician"
+      ],
+      "area_ids": [
+        "D078:computational-digital-social-science",
+        "D078:social-research-evaluation"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-15",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-role-applied-openintro-statistics-book",
+          "sequence_order": 10,
+          "locator": "OpenIntro statistics foundations include simulation-based reasoning."
+        },
+        {
+          "resource_id": "d078-final-simulation-netlogo-sample",
+          "sequence_order": 20,
+          "locator": "Run the NetLogo beginner model and inspect the assumptions that generate its patterns."
+        },
+        {
+          "resource_id": "d078-final-simulation-netlogo-videos",
+          "sequence_order": 30,
+          "locator": "Free videos build small agent-based models from scratch."
+        },
+        {
+          "resource_id": "d078-b9-mesa-complexity-course",
+          "sequence_order": 40,
+          "locator": "Mesa course: build agent-based models with Python and inspect model behaviour."
+        },
+        {
+          "resource_id": "d078-final-simulation-netlogo-web",
+          "sequence_order": 50,
+          "locator": "Use the free NetLogo browser tool for interactive model exploration."
+        },
+        {
+          "resource_id": "d078-b23-jasss-odd-update",
+          "sequence_order": 60,
+          "locator": "ODD protocol: document model overview, design concepts and details for reproducibility."
+        },
+        {
+          "resource_id": "d078-psych-stanford-simulation-validation-video",
+          "sequence_order": 70,
+          "locator": "Stanford seminar on validation strategies for human-simulation models."
+        },
+        {
+          "resource_id": "d078-psych-nigeriawatch-database",
+          "sequence_order": 80,
+          "locator": "Nigeria Watch data and methods: Nigerian context for bounded violence and conflict models."
+        },
+        {
+          "resource_id": "d078-final-simulation-monte-carlo",
+          "sequence_order": 90,
+          "locator": "Advanced Monte Carlo methods: sampling and variance reduction with assumptions stated."
+        },
+        {
+          "resource_id": "d078-b9-mesa-historical-network-case",
+          "sequence_order": 100,
+          "locator": "Expert tutorial simulating historical communication networks; reproduce and document assumptions."
+        },
+        {
+          "resource_id": "d078-psych-llm-social-simulation-validation-review",
+          "sequence_order": 110,
+          "locator": "Expert review of validation limits in generative social simulation; not a predictive authority."
+        }
+      ]
+    },
+    {
+      "target_id": "role-item:98:civil-law-optional",
+      "target_name": "civil law",
+      "role_ids": [
+        "role:D078:11:economic-adviser"
+      ],
+      "area_ids": [
+        "D078:economics-applied-analysis"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-15",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-final-legal-saylor-book",
+          "sequence_order": 10,
+          "locator": "Legal literacy only: Introductory comparative business-law text; its examples are U.S.-specific."
+        },
+        {
+          "resource_id": "d078-final-legal-saylor-video",
+          "sequence_order": 20,
+          "locator": "Legal literacy only: Free introductory business-law lecture; use it for concepts, not Nigerian rules."
+        },
+        {
+          "resource_id": "d078-role-sociolegal-noun-law112-methods",
+          "sequence_order": 30,
+          "locator": "Legal literacy only: NOUN Legal Methods II: Nigerian legal-method foundations."
+        },
+        {
+          "resource_id": "d078-final-legal-lumen-civil-law",
+          "sequence_order": 40,
+          "locator": "Legal literacy only: Open business-law section distinguishing civil from criminal matters in a U.S. setting."
+        },
+        {
+          "resource_id": "d078-role-sociolegal-nigerialii-library",
+          "sequence_order": 50,
+          "locator": "Legal literacy only: NigeriaLII: check Nigerian legislation and judgments for the relevant jurisdiction."
+        },
+        {
+          "resource_id": "d078-role-socialwork-openlearn-law",
+          "sequence_order": 60,
+          "locator": "Legal literacy only: OpenLearn social-work law course is UK-specific comparative study, not Nigerian law."
+        },
+        {
+          "resource_id": "d078-role-sociolegal-lab-workbook",
+          "sequence_order": 70,
+          "locator": "Legal literacy only: Socio-legal workbook: relate legal institutions and rules to bounded policy questions."
+        },
+        {
+          "resource_id": "d078-final-legal-cama",
+          "sequence_order": 80,
+          "locator": "Legal literacy only: CAMA 2020: primary Nigerian company-law text; confirm amendments and current regulations."
+        },
+        {
+          "resource_id": "d078-role-sociolegal-nigeria-law-reporting",
+          "sequence_order": 90,
+          "locator": "Legal literacy only: Federal Ministry of Justice reporting page for Nigerian law materials."
+        },
+        {
+          "resource_id": "d078-final-legal-nigerialii-contract-case",
+          "sequence_order": 100,
+          "locator": "Legal literacy only: Nigerian appellate case for advanced legal-literacy practice; not a substitute for counsel."
+        },
+        {
+          "resource_id": "d078-role-sociolegal-legal-social-open-book",
+          "sequence_order": 110,
+          "locator": "Legal literacy only: Expert socio-legal study; economic advisers provide analysis, not legal opinions."
+        },
+        {
+          "resource_id": "d078-final-legal-saylor-advanced",
+          "sequence_order": 120,
+          "locator": "Legal literacy only: Advanced comparative business-law text; its detailed legal examples are U.S.-specific."
+        }
+      ]
+    }
+  ]
+}

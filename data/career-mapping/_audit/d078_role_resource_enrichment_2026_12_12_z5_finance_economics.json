@@ -97,24 +97,34 @@
       "nigeria_context_required": true,
       "resource_links": [
         {
-          "resource_id": "d078-role-finance-openstax-forecasting",
-          "locator": "Chapter 18.4: complete linked income-statement and balance-sheet forecast."
+          "resource_id": "d078-role-ext-uw-sbdc-projections",
+          "locator": "Use the beginner course and workbook to build revenue, cost, profit-and-loss, balance-sheet and cash-flow projections; replace U.S. examples with supported Nigerian assumptions.",
+          "sequence_order": 10
         },
         {
           "resource_id": "d078-area-econ-fpp3",
-          "locator": "Contents: time-series patterns, forecasting methods, forecast accuracy and regression."
+          "locator": "Contents: time-series patterns, forecasting methods, forecast accuracy and regression.",
+          "sequence_order": 20
         },
         {
           "resource_id": "d078-role-finance-cfi-three-statement-video",
-          "locator": "Video sections on statement forecasting, supporting schedules and scenarios."
+          "locator": "Video sections on statement forecasting, supporting schedules and scenarios.",
+          "sequence_order": 30
+        },
+        {
+          "resource_id": "d078-role-finance-openstax-forecasting",
+          "locator": "Chapter 18.4: complete linked income-statement and balance-sheet forecast.",
+          "sequence_order": 40
         },
         {
           "resource_id": "d078-area-econ-cbn-statistics",
-          "locator": "Data and Statistics index: Nigerian rates and macroeconomic series for dated observations."
+          "locator": "Data and Statistics index: Nigerian rates and macroeconomic series for dated observations.",
+          "sequence_order": 50
         },
         {
           "resource_id": "d078-area-econ-noun-advanced-macro",
-          "locator": "Course guide and modules on national-income measurement and macroeconomic modelling."
+          "locator": "Course guide and modules on national-income measurement and macroeconomic modelling.",
+          "sequence_order": 60
         }
       ]
     },
@@ -207,8 +217,8 @@
           "locator": "Data and Statistics index: Nigerian macroeconomic series and linked data."
         },
         {
-          "resource_id": "d078-area-econ-noun-national-income-video",
-          "locator": "ECO 712 video lesson: National Income Accounting, two-sector economy; 08:48."
+          "resource_id": "d078-area-econ-nbs-gdp-rebasing-video",
+          "locator": "NBS Data Dive: Understanding GDP Rebasing (Part 2), data sources and expanded activity coverage in Nigeria's revised GDP estimate."
         },
         {
           "resource_id": "d078-role-finance-openstax-ratio-analysis",
@@ -231,20 +241,29 @@
       "nigeria_context_required": true,
       "resource_links": [
         {
-          "resource_id": "d078-area-econ-core-doing-economics",
-          "locator": "Doing Economics project index: applied projects using economic datasets."
+          "resource_id": "d078-area-econ-core-data-video",
+          "locator": "Video: Piketty and Heckman: why economics needs data.",
+          "sequence_order": 10
         },
         {
-          "resource_id": "d078-area-econ-cbn-statistics",
-          "locator": "Data and Statistics index: GDP, prices, exchange rates and interest rates."
+          "resource_id": "d078-area-econ-core-doing-economics",
+          "locator": "Doing Economics project index: applied projects using economic datasets.",
+          "sequence_order": 20
         },
         {
           "resource_id": "d078-area-econ-noun-principles-macro",
-          "locator": "ECO 122 courseware modules on national income, money and open-economy macroeconomics."
+          "locator": "ECO 122 courseware modules on national income, money and open-economy macroeconomics.",
+          "sequence_order": 30
         },
         {
-          "resource_id": "d078-area-econ-core-data-video",
-          "locator": "Video: Piketty and Heckman: why economics needs data."
+          "resource_id": "d078-role-ext-alison-market-research",
+          "locator": "Use the intermediate course to move from a market question through research design and data collection to analysis; apply it to the Nigerian market datasets already linked.",
+          "sequence_order": 40
+        },
+        {
+          "resource_id": "d078-area-econ-cbn-statistics",
+          "locator": "Data and Statistics index: GDP, prices, exchange rates and interest rates.",
+          "sequence_order": 50
         }
       ]
     },
@@ -299,24 +318,34 @@
       "nigeria_context_required": true,
       "resource_links": [
         {
-          "resource_id": "d078-role-finance-openstax-forecasting",
-          "locator": "Chapter 18.4: linked forecast income statement and balance sheet."
+          "resource_id": "d078-role-ext-uw-sbdc-projections",
+          "locator": "Use the beginner course and workbook to build revenue, cost and linked statement projections, replacing U.S. prices and financing assumptions with Nigerian evidence.",
+          "sequence_order": 10
         },
         {
           "resource_id": "d078-area-econ-fpp3",
-          "locator": "Contents: forecasting methods, time-series patterns, regression and accuracy."
+          "locator": "Contents: forecasting methods, time-series patterns, regression and accuracy.",
+          "sequence_order": 20
         },
         {
           "resource_id": "d078-role-finance-cfi-three-statement-video",
-          "locator": "Video sections on forecast statements, assumptions and scenario analysis."
+          "locator": "Video sections on forecast statements, assumptions and scenario analysis.",
+          "sequence_order": 30
+        },
+        {
+          "resource_id": "d078-role-finance-openstax-forecasting",
+          "locator": "Chapter 18.4: linked forecast income statement and balance sheet.",
+          "sequence_order": 40
         },
         {
           "resource_id": "d078-area-econ-cbn-statistics",
-          "locator": "Data and Statistics index: Nigerian macroeconomic series and interest rates."
+          "locator": "Data and Statistics index: Nigerian macroeconomic series and interest rates.",
+          "sequence_order": 50
         },
         {
           "resource_id": "d078-area-econ-noun-advanced-macro",
-          "locator": "Course guide and modules on macroeconomic models and national-income measures."
+          "locator": "Course guide and modules on macroeconomic models and national-income measures.",
+          "sequence_order": 60
         }
       ]
     },
@@ -383,8 +412,8 @@
           "locator": "Doing Economics project index: data analysis and applied economic projects."
         },
         {
-          "resource_id": "d078-area-econ-noun-national-income-video",
-          "locator": "ECO 712 video lesson: National Income Accounting, two-sector economy; 08:48."
+          "resource_id": "d078-area-econ-nbs-gdp-rebasing-video",
+          "locator": "NBS Data Dive: Understanding GDP Rebasing (Part 2), data sources and expanded activity coverage in Nigeria's revised GDP estimate."
         },
         {
           "resource_id": "d078-role-finance-ngx-investor-education-video",
@@ -406,24 +435,34 @@
       "nigeria_context_required": true,
       "resource_links": [
         {
-          "resource_id": "d078-role-finance-openstax-forecasting",
-          "locator": "Chapter 18.4: linked forecast income statement and balance sheet."
+          "resource_id": "d078-role-ext-uw-sbdc-projections",
+          "locator": "Build a first projection with the course and workbook, then revise revenue, cost and cash-flow assumptions using Nigerian evidence and the target’s existing macroeconomic resources.",
+          "sequence_order": 10
         },
         {
           "resource_id": "d078-area-econ-fpp3",
-          "locator": "Contents: forecasting methods, time-series patterns, regression and accuracy."
+          "locator": "Contents: forecasting methods, time-series patterns, regression and accuracy.",
+          "sequence_order": 20
         },
         {
           "resource_id": "d078-role-finance-cfi-three-statement-video",
-          "locator": "Video sections on forecasting statements and scenario analysis."
+          "locator": "Video sections on forecasting statements and scenario analysis.",
+          "sequence_order": 30
+        },
+        {
+          "resource_id": "d078-role-finance-openstax-forecasting",
+          "locator": "Chapter 18.4: linked forecast income statement and balance sheet.",
+          "sequence_order": 40
         },
         {
           "resource_id": "d078-area-econ-cbn-statistics",
-          "locator": "Data and Statistics index: Nigerian rates and macroeconomic series."
+          "locator": "Data and Statistics index: Nigerian rates and macroeconomic series.",
+          "sequence_order": 50
         },
         {
           "resource_id": "d078-area-econ-noun-advanced-macro",
-          "locator": "Course guide and modules on macroeconomic models and national-income measurement."
+          "locator": "Course guide and modules on macroeconomic models and national-income measurement.",
+          "sequence_order": 60
         }
       ]
     },
@@ -753,6 +792,58 @@
         "access_terms": "Public Nigerian Exchange Group YouTube video; playback and captions depend on YouTube availability.",
         "accessed_on": "2026-12-12",
         "verification_status": "Official NGX channel listing and session description checked; playback not independently verified."
+      }
+    },
+    {
+      "id": "d078-role-ext-uw-sbdc-projections",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Beginner’s Guide to Financial Projections: course and workbook",
+      "provider": "UW–Madison Small Business Development Center",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "course",
+      "learningLevel": "beginner",
+      "sequenceOrder": 9000,
+      "url": "https://projections.sbdc.wisc.edu/",
+      "sourceUrl": "https://projections.sbdc.wisc.edu/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-ext-uw-sbdc-projections",
+        "source_type": "official free self-paced course and workbook",
+        "locator": "Chapters 1–5 cover projection inputs, business model, revenue, costs and funding; complete the workbook alongside the course.",
+        "access_terms": "UW–Madison states the on-demand course and workbook are free; U.S. small-business examples need Nigerian price, tax and market assumptions substituted.",
+        "accessed_on": "2026-12-29",
+        "verification_status": "Official SBDC course page and direct 39-page workbook PDF opened; course and workbook scope checked."
+      }
+    },
+    {
+      "id": "d078-role-ext-alison-market-research",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Fundamentals of Market Research and Analysis: Alison course",
+      "provider": "Alison",
+      "region": "global",
+      "accessType": "mixed",
+      "mediaType": "course",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 9000,
+      "url": "https://alison.com/course/fundamentals-of-market-research-and-analysis",
+      "sourceUrl": "https://alison.com/course/fundamentals-of-market-research-and-analysis",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-ext-alison-market-research",
+        "source_type": "free-to-study online course",
+        "locator": "Follow the course’s market-research process, research design, data-collection and analysis material; use existing Nigerian data sources for a locally grounded exercise.",
+        "access_terms": "Course learning content is free; certificate is optional and paid. Account/sign-in may be required to save course progress.",
+        "accessed_on": "2026-12-29",
+        "verification_status": "Official Alison course page opened; course title, content and free-study/paid-certificate distinction checked."
       }
     }
   ]

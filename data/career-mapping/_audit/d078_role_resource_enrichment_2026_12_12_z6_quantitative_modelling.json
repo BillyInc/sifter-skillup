@@ -76,24 +76,34 @@
       "nigeria_context_required": true,
       "resource_links": [
         {
-          "resource_id": "d078-role-applied-noun-fss211-statistics",
-          "locator": "FSS211 courseware: statistical analysis of social-science data."
+          "resource_id": "d078-area-econ-core-doing-economics",
+          "locator": "Doing Economics project index: applied economic datasets and analysis projects.",
+          "sequence_order": 10
         },
         {
           "resource_id": "d078-role-applied-openintro-statistics-book",
-          "locator": "OpenIntro book contents and exercises on exploratory analysis and inference."
+          "locator": "OpenIntro book contents and exercises on exploratory analysis and inference.",
+          "sequence_order": 20
         },
         {
           "resource_id": "d078-method3-longitudinal-nbs-panel",
-          "locator": "Wave 5 scope: household expenditure, non-farm enterprises and community prices; download via free account."
+          "locator": "Wave 5 scope: household expenditure, non-farm enterprises and community prices; download via free account.",
+          "sequence_order": 30
+        },
+        {
+          "resource_id": "d078-role-applied-noun-fss211-statistics",
+          "locator": "FSS211 courseware: statistical analysis of social-science data.",
+          "sequence_order": 40
         },
         {
           "resource_id": "d078-role-quant-nbs-cpi-october-2026",
-          "locator": "October 2026 CPI tables and report; monthly price-index release archive."
+          "locator": "October 2026 CPI tables and report; monthly price-index release archive.",
+          "sequence_order": 50
         },
         {
-          "resource_id": "d078-area-econ-core-doing-economics",
-          "locator": "Doing Economics project index: applied economic datasets and analysis projects."
+          "resource_id": "d078-role-ext-mit-marketing-measurement",
+          "locator": "For the advanced rung, work through the graduate survey, segmentation and multivariate-analysis materials; satisfy the stated statistics/regression prerequisites first.",
+          "sequence_order": 60
         }
       ]
     },
@@ -112,24 +122,34 @@
       "nigeria_context_required": true,
       "resource_links": [
         {
-          "resource_id": "d078-role-quant-hubspot-marketing-reporting",
-          "locator": "Course lessons: attribution reporting, customer journeys and marketing reports."
-        },
-        {
           "resource_id": "d078-role-applied-openintro-statistics-book",
-          "locator": "OpenIntro book contents and exercises on data exploration and inference."
-        },
-        {
-          "resource_id": "d078-method3-longitudinal-nbs-panel",
-          "locator": "Wave 5 expenditure and community-price modules; free-account download; not customer transactions."
-        },
-        {
-          "resource_id": "d078-role-quant-nbs-cpi-october-2026",
-          "locator": "October 2026 CPI tables: national, urban/rural, food, goods and services indices."
+          "locator": "OpenIntro book contents and exercises on data exploration and inference.",
+          "sequence_order": 10
         },
         {
           "resource_id": "d078-role-applied-statquest-histogram-video",
-          "locator": "Video: Histograms, clearly explained."
+          "locator": "Video: Histograms, clearly explained.",
+          "sequence_order": 20
+        },
+        {
+          "resource_id": "d078-method3-longitudinal-nbs-panel",
+          "locator": "Wave 5 expenditure and community-price modules; free-account download; not customer transactions.",
+          "sequence_order": 30
+        },
+        {
+          "resource_id": "d078-role-quant-hubspot-marketing-reporting",
+          "locator": "Course lessons: attribution reporting, customer journeys and marketing reports.",
+          "sequence_order": 40
+        },
+        {
+          "resource_id": "d078-role-quant-nbs-cpi-october-2026",
+          "locator": "October 2026 CPI tables: national, urban/rural, food, goods and services indices.",
+          "sequence_order": 50
+        },
+        {
+          "resource_id": "d078-role-ext-mit-marketing-measurement",
+          "locator": "Use the graduate notes and assignments on market segmentation, factor, conjoint and cluster analysis; do not interpret the course’s examples as Nigerian consumer evidence.",
+          "sequence_order": 60
         }
       ]
     },
@@ -149,23 +169,33 @@
       "resource_links": [
         {
           "resource_id": "d078-b27-islr-book",
-          "locator": "Official book page and chapter labs: regression, classification, resampling and trees."
-        },
-        {
-          "resource_id": "d078-b13-statsmodels-start",
-          "locator": "Getting started: load data, specify and fit OLS, inspect results and diagnostics."
-        },
-        {
-          "resource_id": "d078-b13-statsmodels-video",
-          "locator": "Video chapters: simple/multiple regression, OLS output and model evaluation."
+          "locator": "Official book page and chapter labs: regression, classification, resampling and trees.",
+          "sequence_order": 10
         },
         {
           "resource_id": "d078-b9-sklearn-first-model",
-          "locator": "First numerical-data model: prediction workflow, evaluation exercise and solution."
+          "locator": "First numerical-data model: prediction workflow, evaluation exercise and solution.",
+          "sequence_order": 20
+        },
+        {
+          "resource_id": "d078-b13-statsmodels-start",
+          "locator": "Getting started: load data, specify and fit OLS, inspect results and diagnostics.",
+          "sequence_order": 30
+        },
+        {
+          "resource_id": "d078-b13-statsmodels-video",
+          "locator": "Video chapters: simple/multiple regression, OLS output and model evaluation.",
+          "sequence_order": 40
         },
         {
           "resource_id": "d078-method3-longitudinal-nbs-panel",
-          "locator": "Wave 5 study record: survey scope, sample design and analysis weights; download via free account."
+          "locator": "Wave 5 study record: survey scope, sample design and analysis weights; download via free account.",
+          "sequence_order": 50
+        },
+        {
+          "resource_id": "d078-role-ext-sayama-complex-modeling",
+          "locator": "Advance from the linked regression material to formal model construction and analysis of dynamical/complex systems; document assumptions and validate against data rather than treating a model as proof.",
+          "sequence_order": 60
         }
       ]
     },
@@ -311,8 +341,8 @@
           "locator": "CBN Data and Statistics index: Nigerian economic data series."
         },
         {
-          "resource_id": "d078-area-econ-noun-national-income-video",
-          "locator": "ECO712 lesson: National Income Accounting, two-sector economy; 08:48."
+          "resource_id": "d078-area-econ-nbs-gdp-rebasing-video",
+          "locator": "NBS Data Dive: GDP rebasing context for Nigerian measurement; not a quantitative-method tutorial."
         }
       ]
     }
@@ -368,6 +398,58 @@
         "access_terms": "Course lessons are free with a HubSpot Academy account. Product features, hands-on exercises and certification conditions may depend on a HubSpot account or plan.",
         "accessed_on": "2026-12-12",
         "verification_status": "Official HubSpot Academy course page opened; audience, course topics, lesson and video counts, duration and free-course statement checked."
+      }
+    },
+    {
+      "id": "d078-role-ext-mit-marketing-measurement",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Strategic Marketing Measurement: graduate course materials",
+      "provider": "MIT OpenCourseWare, MIT Sloan",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "course",
+      "learningLevel": "advanced",
+      "sequenceOrder": 9000,
+      "url": "https://ocw.mit.edu/courses/15-822-strategic-marketing-measurement-fall-2002/",
+      "sourceUrl": "https://ocw.mit.edu/courses/15-822-strategic-marketing-measurement-fall-2002/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-ext-mit-marketing-measurement",
+        "source_type": "official open graduate course materials",
+        "locator": "Use lecture notes and assignments on marketing surveys, segmentation, factor analysis, perceptual mapping, conjoint and cluster analysis; prerequisite knowledge includes probability, statistics and multiple regression.",
+        "access_terms": "MIT OpenCourseWare materials are free to access; third-party readings may have separate terms. Examples are not Nigeria-specific and should be paired with Nigerian market evidence.",
+        "accessed_on": "2026-12-29",
+        "verification_status": "Official MIT OCW page opened; graduate level, course description, methods and prerequisite checked."
+      }
+    },
+    {
+      "id": "d078-role-ext-sayama-complex-modeling",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Introduction to the Modeling and Analysis of Complex Systems",
+      "provider": "Hiroki Sayama / LibreTexts",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "book",
+      "learningLevel": "advanced",
+      "sequenceOrder": 9000,
+      "url": "https://commons.libretexts.org/book/math-7767",
+      "sourceUrl": "https://commons.libretexts.org/book/math-7767",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-ext-sayama-complex-modeling",
+        "source_type": "open mathematical and computational modeling textbook",
+        "locator": "Use the modeling fundamentals and later dynamical-systems/computational chapters to define assumptions, formalize a system and assess model behavior; bring prior algebra, calculus or programming as required by the chosen chapter.",
+        "access_terms": "The online textbook is freely accessible through LibreTexts; check each chapter’s license before redistribution. It is a complex-systems text, not a substitute for domain validation or Nigerian empirical data.",
+        "accessed_on": "2026-12-29",
+        "verification_status": "LibreTexts catalog result verified the title, author and chapter structure; the JavaScript book viewer did not render in the text-only checker."
       }
     }
   ]

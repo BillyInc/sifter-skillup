@@ -8,8 +8,10 @@ from __future__ import annotations
 
 import json
 import gzip
+import hashlib
 import os
 import tempfile
+from datetime import date
 from pathlib import Path
 
 from d078_domain_introduction_resource_enrichment import (
@@ -20,12 +22,24 @@ from d078_domain_item_resource_enrichment import apply_domain_item_resource_enri
 from d078_domain_methods_resource_enrichment import apply_domain_methods_resource_enrichment
 from d078_area_resource_enrichment import apply_area_resource_enrichment
 from d078_role_resource_enrichment import apply_role_resource_enrichment
+from d078_sociology_theme_resource_enrichment import apply_sociology_theme_resource_enrichment
+from d078_sociology_programme_resource_enrichment import apply_sociology_programme_resource_enrichment
 
 
 ROOT = Path(__file__).resolve().parents[3]
 GRAPH = ROOT / "data/career-mapping/_audit/D078_METHOD_AREA_ROLE_ROUTE_GRAPH_2026_10_19.json"
 GRAPH_GZ = ROOT / "data/career-mapping/_audit/D078_METHOD_AREA_ROLE_ROUTE_GRAPH_2026_10_19.json.gz"
 OUT = ROOT / "src/data/d078MethodAwareUiData.json"
+RESOURCE_BACKLOG_OUT = ROOT / "data/career-mapping/_audit/D078_UNTYPED_RESOURCE_METADATA_BACKLOG_2026_12_17.json"
+RESOURCE_REVIEW_LEDGER = ROOT / "data/career-mapping/_audit/D078_RESOURCE_REFERENCE_DISPOSITIONS_2026_12_18.json"
+RESOURCE_MEDIA_TYPES = {"book", "document", "video", "course", "tutorial", "practice", "dataset", "software", "webpage"}
+RESOURCE_LEVELS = {"beginner", "intermediate", "advanced", "expert", "all_levels"}
+TERMINAL_RESOURCE_DISPOSITIONS = {
+    "promoted_to_typed_resource",
+    "replaced_by_verified_resource",
+    "duplicate_of_typed_resource",
+    "excluded_nonlearning_reference",
+}
 
 NODE_FIELDS = {
     "id", "kind", "item_type", "label", "name", "domain_id", "area_id", "role_id",
@@ -64,6 +78,96 @@ NODE_FIELDS = {
     "official_reference", "required_selected_domain_item_ids", "inherited_domain_item_ids",
     "display_stage",
 }
+
+
+def _is_student_learning_resource(resource: object) -> bool:
+    if not isinstance(resource, dict):
+        return False
+    provenance = resource.get("sourceProvenance")
+    return bool(
+        resource.get("id")
+        and str(resource.get("url") or "").startswith("https://")
+        and resource.get("mediaType") in RESOURCE_MEDIA_TYPES
+        and resource.get("learningLevel") in RESOURCE_LEVELS
+        and type(resource.get("sequenceOrder")) is int
+        and resource["sequenceOrder"] > 0
+        and resource.get("reviewStatus") == "approved_guidance_v1"
+        and resource.get("dataState") == "source_backed"
+        and isinstance(provenance, dict)
+        and bool(provenance)
+    )
+
+
+def _student_projection_node(node: dict) -> dict:
+    projected = {key: value for key, value in node.items() if key in NODE_FIELDS}
+    if isinstance(projected.get("resources"), list):
+        projected["resources"] = [
+            resource for resource in projected["resources"]
+            if _is_student_learning_resource(resource)
+        ]
+    return projected
+
+
+def _merge_resource_candidate_reviews(
+    source_candidates: list[dict],
+    review_ledger: dict | None,
+) -> tuple[list[dict], dict[str, int]]:
+    reviewed = {
+        str(row.get("candidate_id")): row
+        for row in (review_ledger or {}).get("records", [])
+        if isinstance(row, dict) and row.get("candidate_id")
+    }
+    current = {
+        str(row.get("candidate_id")): row
+        for row in source_candidates
+        if isinstance(row, dict) and row.get("candidate_id")
+    }
+    combined: dict[str, dict] = {}
+    for candidate_id in sorted(set(reviewed) | set(current)):
+        row = dict(reviewed.get(candidate_id) or {})
+        row.update({key: value for key, value in current.get(candidate_id, {}).items() if key != "disposition"})
+        disposition = (reviewed.get(candidate_id) or {}).get("disposition")
+        row["disposition"] = disposition if isinstance(disposition, str) and disposition else "unreviewed"
+        combined[candidate_id] = row
+    records = list(combined.values())
+    open_records = [
+        row for row in records
+        if row.get("disposition") not in TERMINAL_RESOURCE_DISPOSITIONS
+    ]
+    counts = {
+        "candidate_count": len(records),
+        "open_candidate_count": len(open_records),
+        "reviewed_candidate_count": len(records) - len(open_records),
+        "untracked_candidate_count": len(set(current) - set(reviewed)),
+        "unique_url_count": len({row.get("url") for row in records if row.get("url")}),
+        "open_unique_url_count": len({row.get("url") for row in open_records if row.get("url")}),
+    }
+    return records, counts
+
+
+def _learning_resource_metadata_gate(
+    typed_student_resource_records: int,
+    withheld_untyped_reference_count: int,
+    withheld_unique_url_count: int,
+    candidate_counts: dict[str, int],
+) -> dict[str, object]:
+    open_candidate_count = candidate_counts.get("open_candidate_count", 0)
+    if open_candidate_count:
+        status = "open_source_resource_metadata_enrichment"
+    elif withheld_untyped_reference_count:
+        status = "closed_reviewed_untyped_references"
+    else:
+        status = "closed_typed_student_resources"
+    return {
+        "status": status,
+        "typed_student_resource_records": typed_student_resource_records,
+        "withheld_untyped_reference_count": withheld_untyped_reference_count,
+        "withheld_unique_url_count": withheld_unique_url_count,
+        "candidate_review_count": candidate_counts.get("candidate_count", 0),
+        "open_candidate_count": open_candidate_count,
+        "reviewed_candidate_count": candidate_counts.get("reviewed_candidate_count", 0),
+        "untracked_candidate_count": candidate_counts.get("untracked_candidate_count", 0),
+    }
 
 
 def main() -> None:
@@ -175,9 +279,111 @@ def main() -> None:
         graph,
         ROOT / "data/career-mapping/_audit/d078_domain_methods_resource_enrichment_2026_12_06_batch27.json",
     )
+    apply_domain_methods_resource_enrichment(
+        graph,
+        ROOT / "data/career-mapping/_audit/d078_domain_methods_resource_enrichment_2026_12_17_batch28.json",
+    )
+    apply_domain_methods_resource_enrichment(
+        graph,
+        ROOT / "data/career-mapping/_audit/d078_domain_methods_resource_enrichment_2026_12_17_batch29.json",
+    )
+    apply_domain_methods_resource_enrichment(
+        graph,
+        ROOT / "data/career-mapping/_audit/d078_domain_methods_resource_enrichment_2026_12_17_batch30.json",
+    )
+    apply_domain_methods_resource_enrichment(
+        graph,
+        ROOT / "data/career-mapping/_audit/d078_domain_methods_resource_enrichment_2026_12_17_batch31.json",
+    )
+    apply_domain_methods_resource_enrichment(
+        graph,
+        ROOT / "data/career-mapping/_audit/d078_domain_methods_resource_enrichment_2026_12_18_batch32.json",
+    )
+    apply_domain_methods_resource_enrichment(
+        graph,
+        ROOT / "data/career-mapping/_audit/d078_domain_methods_resource_enrichment_2026_12_19_batch33.json",
+    )
+    apply_domain_methods_resource_enrichment(
+        graph,
+        ROOT / "data/career-mapping/_audit/d078_domain_methods_resource_enrichment_2026_12_19_batch34.json",
+    )
+    apply_domain_methods_resource_enrichment(
+        graph,
+        ROOT / "data/career-mapping/_audit/d078_domain_methods_resource_enrichment_2026_12_19_batch35.json",
+    )
+    apply_domain_methods_resource_enrichment(
+        graph,
+        ROOT / "data/career-mapping/_audit/d078_domain_methods_resource_enrichment_2026_12_20_batch36.json",
+    )
+    apply_domain_methods_resource_enrichment(
+        graph,
+        ROOT / "data/career-mapping/_audit/d078_domain_methods_resource_enrichment_2026_12_22_batch37.json",
+    )
+    apply_domain_methods_resource_enrichment(
+        graph,
+        ROOT / "data/career-mapping/_audit/d078_domain_methods_resource_enrichment_2026_12_23_batch38.json",
+    )
+    apply_domain_methods_resource_enrichment(
+        graph,
+        ROOT / "data/career-mapping/_audit/d078_domain_methods_resource_enrichment_2026_12_23_batch39.json",
+    )
+    apply_domain_methods_resource_enrichment(
+        graph,
+        ROOT / "data/career-mapping/_audit/d078_domain_methods_resource_enrichment_2026_12_23_batch40.json",
+    )
+    apply_domain_methods_resource_enrichment(
+        graph,
+        ROOT / "data/career-mapping/_audit/d078_domain_methods_resource_enrichment_2026_12_23_batch41.json",
+    )
+    apply_domain_methods_resource_enrichment(
+        graph,
+        ROOT / "data/career-mapping/_audit/d078_domain_methods_resource_enrichment_2026_12_24_batch42.json",
+    )
+    apply_domain_methods_resource_enrichment(
+        graph,
+        ROOT / "data/career-mapping/_audit/d078_domain_methods_resource_enrichment_2026_12_24_batch43.json",
+    )
+    apply_domain_methods_resource_enrichment(
+        graph,
+        ROOT / "data/career-mapping/_audit/d078_domain_methods_resource_enrichment_2026_12_24_batch44.json",
+    )
+    apply_domain_methods_resource_enrichment(
+        graph,
+        ROOT / "data/career-mapping/_audit/d078_domain_methods_resource_enrichment_2026_12_24_batch45.json",
+    )
+    apply_domain_methods_resource_enrichment(
+        graph,
+        ROOT / "data/career-mapping/_audit/d078_domain_methods_resource_enrichment_2026_12_24_batch46.json",
+    )
+    apply_domain_methods_resource_enrichment(
+        graph,
+        ROOT / "data/career-mapping/_audit/d078_domain_methods_resource_enrichment_2026_12_24_batch47.json",
+    )
+    apply_domain_methods_resource_enrichment(
+        graph,
+        ROOT / "data/career-mapping/_audit/d078_domain_methods_resource_enrichment_2026_12_24_batch48.json",
+    )
     area_resource_audit_dir = ROOT / "data/career-mapping/_audit"
     for area_resource_ledger in sorted(area_resource_audit_dir.glob("d078_area_resource_enrichment_*.json")):
         apply_area_resource_enrichment(graph, area_resource_ledger)
+    apply_domain_methods_resource_enrichment(
+        graph,
+        ROOT / "data/career-mapping/_audit/d078_domain_methods_resource_enrichment_2026_12_25_batch49.json",
+    )
+    apply_domain_methods_resource_enrichment(
+        graph,
+        ROOT / "data/career-mapping/_audit/d078_domain_methods_resource_enrichment_2026_12_25_batch50.json",
+    )
+    apply_domain_methods_resource_enrichment(
+        graph,
+        ROOT / "data/career-mapping/_audit/d078_domain_methods_resource_enrichment_2026_12_25_batch51.json",
+    )
+    apply_domain_methods_resource_enrichment(
+        graph,
+        ROOT / "data/career-mapping/_audit/d078_domain_methods_resource_enrichment_2026_12_25_batch52.json",
+    )
+    apply_sociology_theme_resource_enrichment(graph)
+    apply_sociology_programme_resource_enrichment(graph)
     for role_resource_ledger in sorted(area_resource_audit_dir.glob("d078_role_resource_enrichment_*.json")):
         apply_role_resource_enrichment(graph, role_resource_ledger)
     nodes = {node["id"]: node for node in graph["nodes"]}
@@ -275,8 +481,50 @@ def main() -> None:
             and edge.get("alternative_review_disposition") == "approved"
         ):
             referenced.update((edge.get("source"), edge.get("target")))
+    source_resource_records = [
+        resource
+        for node_id in referenced if node_id in nodes
+        for node in [nodes[node_id]]
+        for resource in (node.get("resources") or [])
+    ]
+    withheld_resource_records = [
+        resource for resource in source_resource_records
+        if not _is_student_learning_resource(resource)
+    ]
+    candidate_records = []
+    for node_id in sorted(referenced):
+        node = nodes.get(node_id)
+        if not isinstance(node, dict):
+            continue
+        for resource in node.get("resources") or []:
+            if _is_student_learning_resource(resource):
+                continue
+            resource_url = str(resource.get("url") or "") if isinstance(resource, dict) else ""
+            candidate_key = f"{node_id}\n{resource_url}"
+            candidate_records.append({
+                "candidate_id": "d078-legacy-resource-" + hashlib.sha256(candidate_key.encode("utf-8")).hexdigest()[:16],
+                "node_id": node_id,
+                "node_kind": node.get("kind"),
+                "target_name": node.get("label") or node.get("name"),
+                "url": resource_url,
+                "source_classification": resource.get("source") if isinstance(resource, dict) else None,
+                "source_accessed_on": resource.get("accessed_on") if isinstance(resource, dict) else None,
+            })
+    review_ledger = None
+    if RESOURCE_REVIEW_LEDGER.exists():
+        review_ledger = json.loads(RESOURCE_REVIEW_LEDGER.read_text(encoding="utf-8"))
+    candidate_records, candidate_counts = _merge_resource_candidate_reviews(candidate_records, review_ledger)
+    resource_backlog = {
+        "schema_version": 1,
+        "artifact_id": "D078_UNTYPED_RESOURCE_METADATA_BACKLOG",
+        "generated_on": date.today().isoformat(),
+        "source_schema_version": graph.get("schema_version"),
+        "status": "open_resource_candidate_review" if candidate_counts["open_candidate_count"] else "closed_resource_candidate_review",
+        **candidate_counts,
+        "records": candidate_records,
+    }
     clean_nodes = {
-        node_id: {key: value for key, value in nodes[node_id].items() if key in NODE_FIELDS}
+        node_id: _student_projection_node(nodes[node_id])
         for node_id in sorted(referenced)
         if node_id in nodes
     }
@@ -399,6 +647,17 @@ def main() -> None:
         "source_schema_version": graph["schema_version"],
         "student_visible": graph["student_visible"],
         "student_ui_gate": graph.get("student_ui_gate", {}),
+        "learning_resource_metadata_gate": _learning_resource_metadata_gate(
+            typed_student_resource_records=sum(
+                len(node.get("resources") or []) for node in clean_nodes.values()
+            ),
+            withheld_untyped_reference_count=len(withheld_resource_records),
+            withheld_unique_url_count=len({
+                resource.get("url") for resource in withheld_resource_records
+                if isinstance(resource, dict) and resource.get("url")
+            }),
+            candidate_counts=candidate_counts,
+        ),
         "programme_transition": graph["programme_transition"],
         "programme_method_context": graph.get("programme_method_context", {}),
         "domain_learning_layers": graph.get("domain_learning_layers", []),
@@ -454,11 +713,23 @@ def main() -> None:
         os.replace(output_temp, OUT)
     finally:
         output_temp.unlink(missing_ok=True)
+    RESOURCE_BACKLOG_OUT.parent.mkdir(parents=True, exist_ok=True)
+    encoded_backlog = (json.dumps(resource_backlog, ensure_ascii=False, indent=2) + "\n").encode("utf-8")
+    with tempfile.NamedTemporaryFile(dir=RESOURCE_BACKLOG_OUT.parent, delete=False) as handle:
+        backlog_temp = Path(handle.name)
+        handle.write(encoded_backlog)
+    try:
+        os.replace(backlog_temp, RESOURCE_BACKLOG_OUT)
+    finally:
+        backlog_temp.unlink(missing_ok=True)
     print(json.dumps({"output": str(OUT), "bytes": OUT.stat().st_size, "nodes": len(clean_nodes),
                       "methods": len(payload["method_node_ids"]),
                       "combinations": len(payload["combination_designs"]),
                       "area_routes": len(payload["method_area_routes"]),
-                      "role_routes": len(payload["method_area_role_routes"])}))
+                      "role_routes": len(payload["method_area_role_routes"]),
+                      "resource_backlog": str(RESOURCE_BACKLOG_OUT),
+                      "resource_candidates": resource_backlog["candidate_count"],
+                      "unique_candidate_urls": resource_backlog["unique_url_count"]}))
 
 
 if __name__ == "__main__":

@@ -22,19 +22,19 @@ class D078RoleResourceCoverageTests(unittest.TestCase):
 
     def test_role_resource_denominator_and_checkpoint_are_finite(self) -> None:
         self.assertEqual(self.coverage["fixed_target_total"], 202)
-        self.assertEqual(self.coverage["quality_closed_targets"], 167)
-        self.assertEqual(self.coverage["open_targets"], 35)
-        self.assertEqual(self.coverage["status"], "open_role_resource_link_inventory")
+        self.assertEqual(self.coverage["quality_closed_targets"], 202)
+        self.assertEqual(self.coverage["open_targets"], 0)
+        self.assertEqual(self.coverage["status"], "closed_role_resource_link_inventory")
         self.assertEqual(self.coverage["quality_closed_count_by_source_node_kind"], {
             "role": 19,
-            "role_item_candidate": 129,
+            "role_item_candidate": 164,
             "role_task_family": 19,
         })
 
     def test_route_contexts_are_a_separate_propagation_denominator(self) -> None:
         self.assertEqual(self.coverage["route_context_total"], 423)
-        self.assertEqual(self.coverage["resource_complete_route_contexts"], 110)
-        self.assertEqual(self.coverage["open_route_contexts"], 313)
+        self.assertEqual(self.coverage["resource_complete_route_contexts"], 423)
+        self.assertEqual(self.coverage["open_route_contexts"], 0)
         self.assertFalse(self.coverage["route_contexts_are_duplicate_resource_targets"])
 
     def test_hidden_role_candidates_remain_terminal_exclusions(self) -> None:

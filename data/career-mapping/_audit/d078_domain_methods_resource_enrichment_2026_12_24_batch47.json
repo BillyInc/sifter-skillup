@@ -1,0 +1,249 @@
+{
+  "schema_version": 1,
+  "batch_id": "d078_domain_methods_resource_enrichment_2026_12_24_batch47",
+  "content_scope": "resource_links_only",
+  "target_count": 6,
+  "status": "locally_prepared_not_live",
+  "quality_review_status": "closed",
+  "merge_existing_resources": true,
+  "targets": [
+    {
+      "item_key": "d078-anova-and-repeated-measures",
+      "node_id": "domain-item:d078-anova-and-repeated-measures",
+      "item_name": "ANOVA: group, factorial and repeated-measures comparisons",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-24",
+      "nigeria_context_required": false,
+      "resource_ids": ["d078-b47-r-aov-reference"]
+    },
+    {
+      "item_key": "d078-count-regression",
+      "node_id": "domain-item:d078-count-regression",
+      "item_name": "Count regression: Poisson and negative binomial models",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-24",
+      "nigeria_context_required": false,
+      "resource_ids": ["d078-b47-r-negative-binomial-reference"]
+    },
+    {
+      "item_key": "d078-friedman-test",
+      "node_id": "domain-item:d078-friedman-test",
+      "item_name": "Friedman rank test for matched or blocked groups",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-24",
+      "nigeria_context_required": false,
+      "resource_ids": ["d078-b47-r-friedman-reference"]
+    },
+    {
+      "item_key": "d078-kruskal-wallis-test",
+      "node_id": "domain-item:d078-kruskal-wallis-test",
+      "item_name": "Kruskal–Wallis rank test for independent groups",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-24",
+      "nigeria_context_required": false,
+      "resource_ids": ["d078-b47-r-kruskal-reference"]
+    },
+    {
+      "item_key": "d078-multinomial-logistic-regression",
+      "node_id": "domain-item:d078-multinomial-logistic-regression",
+      "item_name": "Multinomial logistic regression for unordered categorical outcomes",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-24",
+      "nigeria_context_required": false,
+      "resource_ids": ["d078-b47-r-multinomial-reference"]
+    },
+    {
+      "item_key": "d078-ordinal-regression",
+      "node_id": "domain-item:d078-ordinal-regression",
+      "item_name": "Ordinal regression for ordered categorical outcomes",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-24",
+      "nigeria_context_required": false,
+      "resource_ids": ["d078-b47-r-ordinal-reference"]
+    }
+  ],
+  "item_resource_mappings": [
+    {
+      "node_id": "domain-item:d078-anova-and-repeated-measures",
+      "resources": [{"resource_id": "d078-b47-r-aov-reference", "locator": "R's aov() reference covers analysis-of-variance fits, factorial terms and Error(.) strata for repeated-measures designs. It explicitly cautions that imbalance and missing observations can make results difficult to interpret; check design balance before relying on the standard ANOVA table."}]
+    },
+    {
+      "node_id": "domain-item:d078-count-regression",
+      "resources": [{"resource_id": "d078-b47-r-negative-binomial-reference", "locator": "MASS::glm.nb() reference for fitting a negative-binomial GLM and estimating its additional theta parameter. Use after the count-regression lessons to compare against Poisson; the page documents log, square-root and identity links and the iterative estimation process."}]
+    },
+    {
+      "node_id": "domain-item:d078-friedman-test",
+      "resources": [{"resource_id": "d078-b47-r-friedman-reference", "locator": "R's friedman.test() reference is specifically for unreplicated complete-block data: one observation for each group-by-block combination. Use for matched or repeated conditions, not independent groups."}]
+    },
+    {
+      "node_id": "domain-item:d078-kruskal-wallis-test",
+      "resources": [{"resource_id": "d078-b47-r-kruskal-reference", "locator": "R's kruskal.test() reference explains the rank-sum test for independent groups and includes vector, list and formula examples. It is not the paired/matched-groups procedure; use the Friedman or signed-rank resource when the design is blocked or paired."}]
+    },
+    {
+      "node_id": "domain-item:d078-multinomial-logistic-regression",
+      "resources": [{"resource_id": "d078-b47-r-multinomial-reference", "locator": "nnet::multinom() reference for unordered multicategory outcomes; it fits a multinomial log-linear model via neural networks. The documentation warns that predictors should be scaled roughly to [0,1] to avoid slow or non-convergent fits."}]
+    },
+    {
+      "node_id": "domain-item:d078-ordinal-regression",
+      "resources": [{"resource_id": "d078-b47-r-ordinal-reference", "locator": "MASS::polr() reference for ordered-factor responses, with logistic (proportional-odds) and probit options plus other links. Check the proportional-odds assumption when using the default logistic model; this is method-specific and replaces the generic GLM family page."}]
+    }
+  ],
+  "resources": [
+    {
+      "id": "d078-b47-r-aov-reference",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "R stats manual: Fit an Analysis of Variance Model (aov)",
+      "provider": "R Project",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 50,
+      "url": "https://stat.ethz.ch/R-manual/R-patched/library/stats/html/aov.html",
+      "sourceUrl": "https://stat.ethz.ch/R-manual/R-patched/library/stats/html/aov.html",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "r-patched-aov-reference",
+        "source_type": "official R-patched stats package method documentation",
+        "locator": "aov() usage, Error(.) strata, factorial terms, examples, and note on unbalanced designs and missing values.",
+        "access_terms": "Free public official R manual page; running examples requires R, free open-source software.",
+        "accessed_on": "2026-12-24",
+        "verification_status": "official_r_patched_method_page_opened_and_scope_and_design_caveat_checked"
+      }
+    },
+    {
+      "id": "d078-b47-r-negative-binomial-reference",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "MASS manual: Fit a Negative Binomial Generalized Linear Model (glm.nb)",
+      "provider": "R Project / MASS",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "advanced",
+      "sequenceOrder": 55,
+      "url": "https://stat.ethz.ch/R-manual/R-patched/library/MASS/html/glm.nb.html",
+      "sourceUrl": "https://stat.ethz.ch/R-manual/R-patched/library/MASS/html/glm.nb.html",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "r-patched-mass-glm-nb-reference",
+        "source_type": "official R-patched MASS package method documentation",
+        "locator": "glm.nb() arguments, theta estimation, iterative fitting details, fitted-object fields, and working examples.",
+        "access_terms": "Free public official R manual page; running examples requires R and the MASS package, available without a commercial software licence.",
+        "accessed_on": "2026-12-24",
+        "verification_status": "official_r_patched_mass_method_page_opened_and_negative_binomial_scope_checked"
+      }
+    },
+    {
+      "id": "d078-b47-r-friedman-reference",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "R stats manual: Friedman Rank Sum Test",
+      "provider": "R Project",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 50,
+      "url": "https://stat.ethz.ch/R-manual/R-patched/library/stats/html/friedman.test.html",
+      "sourceUrl": "https://stat.ethz.ch/R-manual/R-patched/library/stats/html/friedman.test.html",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "r-patched-friedman-test-reference",
+        "source_type": "official R-patched stats package test documentation",
+        "locator": "friedman.test() reference, formula usage and examples for unreplicated complete-block data.",
+        "access_terms": "Free public official R manual page; running examples requires R, free open-source software.",
+        "accessed_on": "2026-12-24",
+        "verification_status": "official_r_patched_test_page_opened_and_blocked_design_scope_checked"
+      }
+    },
+    {
+      "id": "d078-b47-r-kruskal-reference",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "R stats manual: Kruskal-Wallis Rank Sum Test",
+      "provider": "R Project",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 50,
+      "url": "https://stat.ethz.ch/R-manual/R-patched/library/stats/html/kruskal.test.html",
+      "sourceUrl": "https://stat.ethz.ch/R-manual/R-patched/library/stats/html/kruskal.test.html",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "r-patched-kruskal-test-reference",
+        "source_type": "official R-patched stats package test documentation",
+        "locator": "kruskal.test() reference, independent-group rank-sum definition, formula usage and worked example.",
+        "access_terms": "Free public official R manual page; running examples requires R, free open-source software.",
+        "accessed_on": "2026-12-24",
+        "verification_status": "official_r_patched_test_page_opened_and_independent_group_scope_checked"
+      }
+    },
+    {
+      "id": "d078-b47-r-multinomial-reference",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "nnet manual: Fit Multinomial Log-linear Models",
+      "provider": "R Project / nnet",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "advanced",
+      "sequenceOrder": 55,
+      "url": "https://stat.ethz.ch/R-manual/R-patched/library/nnet/html/multinom.html",
+      "sourceUrl": "https://stat.ethz.ch/R-manual/R-patched/library/nnet/html/multinom.html",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "r-patched-nnet-multinom-reference",
+        "source_type": "official R-patched nnet package method documentation",
+        "locator": "multinom() response formats, multinomial log-linear model specification, predictor scaling warning, examples and fitted outputs.",
+        "access_terms": "Free public official R manual page; running examples requires R and the nnet package, available without a commercial software licence.",
+        "accessed_on": "2026-12-24",
+        "verification_status": "official_r_patched_nnet_method_page_opened_and_multinomial_scope_checked"
+      }
+    },
+    {
+      "id": "d078-b47-r-ordinal-reference",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "MASS manual: Ordered Logistic or Probit Regression",
+      "provider": "R Project / MASS",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "advanced",
+      "sequenceOrder": 55,
+      "url": "https://stat.ethz.ch/R-manual/R-patched/library/MASS/html/polr.html",
+      "sourceUrl": "https://stat.ethz.ch/R-manual/R-patched/library/MASS/html/polr.html",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "r-patched-mass-polr-reference",
+        "source_type": "official R-patched MASS package method documentation",
+        "locator": "polr() ordered-factor response, logistic/proportional-odds and probit methods, cumulative-link formulation, examples and model outputs.",
+        "access_terms": "Free public official R manual page; running examples requires R and the MASS package, available without a commercial software licence.",
+        "accessed_on": "2026-12-24",
+        "verification_status": "official_r_patched_mass_method_page_opened_and_ordinal_scope_checked"
+      }
+    }
+  ]
+}

@@ -12,16 +12,16 @@
       "node_id": "domain-item:d078-item-response-theory",
       "item_name": "Item response theory (IRT) and differential item functioning",
       "quality_review_status": "closed",
-      "quality_reviewed_on": "2026-12-05",
+      "quality_reviewed_on": "2026-12-24",
       "nigeria_context_required": true,
-      "resource_ids": ["d078-b24-irt-interactive-tutorial", "d078-b24-irt-iowa-lecture", "d078-b24-irt-grm-r-tutorial", "d078-b24-noun-mirt-study", "d078-b24-mirt-dif-video", "d078-b24-mirt-dif-reference"]
+      "resource_ids": ["d078-b24-irt-interactive-tutorial", "d078-b24-irt-iowa-lecture", "d078-b24-irt-grm-r-tutorial", "d078-b24-noun-mirt-study", "d078-b24-mirt-dif-video", "d078-b24-mirt-cran-package", "d078-b24-mirt-reference", "d078-b24-mirt-dif-reference"]
     },
     {
       "item_key": "d078-r-mirt-tool",
       "node_id": "domain-item:d078-r-mirt-tool",
       "item_name": "R mirt package for item response theory",
       "quality_review_status": "closed",
-      "quality_reviewed_on": "2026-12-05",
+      "quality_reviewed_on": "2026-12-24",
       "nigeria_context_required": true,
       "resource_ids": ["d078-b24-irt-grm-r-tutorial", "d078-b24-noun-mirt-study", "d078-b24-mirt-dif-video", "d078-b24-mirt-cran-package", "d078-b24-mirt-reference", "d078-b24-mirt-dif-reference"]
     },
@@ -193,12 +193,12 @@
       "sourceConfidence": "high",
       "dataState": "source_backed",
       "sourceProvenance": {
-        "source_id": "cran-mirt-package-index-1-48-2026",
+      "source_id": "cran-mirt-package-index-1-49-2026",
         "source_type": "official R package registry entry",
-        "locator": "Package overview, version/dependencies, reference manual and vignettes; CRAN describes unidimensional/multidimensional IRT and multiple-group/DIF capability.",
+      "locator": "Current CRAN package overview for mirt 1.49, published 2026-12-13: dependencies, reference manual and vignettes; supports unidimensional/multidimensional IRT and multiple-group/DIF analysis.",
         "access_terms": "Free open-source R package and public documentation; local R installation is required to run it.",
-        "accessed_on": "2026-12-05",
-        "verification_status": "official_cran_package_page_version_1_48_and_documentation_links_checked"
+      "accessed_on": "2026-12-24",
+      "verification_status": "official_cran_package_page_version_1_49_published_2026_12_13_and_current_documentation_links_checked"
       }
     },
     {
@@ -221,10 +221,10 @@
       "sourceProvenance": {
         "source_id": "mirt-official-mirt-function-reference",
         "source_type": "official open-source software function reference",
-        "locator": "mirt() documentation: supported dichotomous/polytomous IRT models, estimation approaches, usage and worked R examples.",
+      "locator": "Maintained official mirt() reference: supported dichotomous/polytomous IRT models, estimation approaches, usage and worked R examples.",
         "access_terms": "Free public documentation for the open-source R package.",
-        "accessed_on": "2026-12-05",
-        "verification_status": "official_mirt_reference_page_and_examples_checked"
+      "accessed_on": "2026-12-24",
+      "verification_status": "official_maintained_mirt_reference_page_and_model_examples_opened_currently"
       }
     },
     {
@@ -353,8 +353,8 @@
         "source_type": "official R package registry entry",
         "locator": "Package overview, version/dependencies, official reference manual and Scoring scales with psych vignette.",
         "access_terms": "Free open-source R package and public documentation; local R installation is required to run it.",
-        "accessed_on": "2026-12-05",
-        "verification_status": "official_cran_package_page_version_2_6_9_and_vignette_links_checked"
+        "accessed_on": "2026-12-19",
+        "verification_status": "official_cran_package_index_confirms_2_6_9_release_published_2026_09_30"
       }
     },
     {
@@ -394,19 +394,19 @@
       "region": "global",
       "accessType": "free",
       "mediaType": "document",
-      "learningLevel": "intermediate",
+      "learningLevel": "advanced",
       "sequenceOrder": 45,
-      "url": "https://cran.r-project.org/web/packages/psych/refman/psych.html",
-      "sourceUrl": "https://cran.r-project.org/web/packages/psych/refman/psych.html",
+      "url": "https://cran.r-project.org/web/packages/psych/psych.pdf#page=1",
+      "sourceUrl": "https://cran.r-project.org/web/packages/psych/psych.pdf#page=1",
       "sourceConfidence": "high",
       "dataState": "source_backed",
       "sourceProvenance": {
-        "source_id": "cran-psych-official-reference-manual-2026",
-        "source_type": "official open-source software reference manual",
-        "locator": "Function documentation and examples for alpha(), omega(), scoreItems(), factor analysis and scale/reliability procedures.",
-        "access_terms": "Free public CRAN reference documentation.",
-        "accessed_on": "2026-12-05",
-        "verification_status": "official_cran_reference_manual_and_alpha_omega_entries_checked"
+        "source_id": "cran-psych-official-reference-manual-2-6-9-2026",
+        "source_type": "official CRAN reference-manual PDF for psych 2.6.9",
+        "locator": "Current package manual PDF; function entries include alpha(), omega(), scoreItems(), CFA and fa().",
+        "access_terms": "Free direct CRAN PDF. R and the psych package are required to run the examples.",
+        "accessed_on": "2026-12-19",
+        "verification_status": "cran_index_confirms_2_6_9; direct_pdf_scope_for_reliability_cfa_and_efa_checked"
       }
     }
   ],
@@ -419,6 +419,8 @@
         {"resource_id": "d078-b24-irt-grm-r-tutorial", "locator": "Worked R tutorial of assumptions, data preparation, unidimensional graded-response modelling, item parameters, model fit and interpretation."},
         {"resource_id": "d078-b24-noun-mirt-study", "locator": "NOUN PHY 101 methods/results: multidimensionality, model fit and item calibration using MIRT; open-access Nigerian application."},
         {"resource_id": "d078-b24-mirt-dif-video", "locator": "Practical R tutorial on multidimensional IRT and DIF with anchor items; player runtime/captions unverified."},
+        {"resource_id": "d078-b24-mirt-cran-package", "locator": "Current CRAN package page for mirt 1.49, published 2026-12-13; direct software overview and links to the current manual and vignettes."},
+        {"resource_id": "d078-b24-mirt-reference", "locator": "Maintained official mirt() reference: supported IRT models, estimation methods and worked R examples; advanced implementation reference after the IRT lessons."},
         {"resource_id": "d078-b24-mirt-dif-reference", "locator": "Official DIF() reference: Wald/LR tests, groups and anchor-item guidance."}
       ]
     },
@@ -428,8 +430,8 @@
         {"resource_id": "d078-b24-irt-grm-r-tutorial", "locator": "Reproducible R graded-response workflow uses mirt, psych and ggmirt with data preparation, assumptions, fitting and item plots."},
         {"resource_id": "d078-b24-noun-mirt-study", "locator": "NOUN PHY 101 case explicitly identifies R mirt and demonstrates dimensionality assessment, model fit and M3PL calibration."},
         {"resource_id": "d078-b24-mirt-dif-video", "locator": "R software demonstration of mirt model setup, MIRT, bifactor and DIF with anchor items; linked code/data are cited in video metadata."},
-        {"resource_id": "d078-b24-mirt-cran-package", "locator": "Official CRAN package index: install/source, release metadata, manuals and vignettes."},
-        {"resource_id": "d078-b24-mirt-reference", "locator": "Official mirt() API reference, model scope, estimation options and runnable examples."},
+        {"resource_id": "d078-b24-mirt-cran-package", "locator": "Current CRAN package page for mirt 1.49, published 2026-12-13; installation, release metadata, reference manual and vignettes."},
+        {"resource_id": "d078-b24-mirt-reference", "locator": "Maintained official mirt() reference for model scope, supported item types, estimation options and worked examples."},
         {"resource_id": "d078-b24-mirt-dif-reference", "locator": "Official DIF() API reference and worked calls for item-level group comparisons."}
       ]
     },
@@ -439,7 +441,7 @@
         {"resource_id": "d078-b24-reliability-flora-omega", "locator": "Methods tutorial compares reliability estimates, explains when factor structure informs omega choice, and demonstrates R calculations."},
         {"resource_id": "d078-b24-reliability-r-video", "locator": "R demonstration of internal reliability using Cronbach alpha and McDonald omega; player runtime/captions unverified."},
         {"resource_id": "d078-b24-nigeria-language-validation", "locator": "Nigeria Hausa/Pidgin study reports alpha and item/language differences across validated screening measures; use as an applied example, not a universal cutoff."},
-        {"resource_id": "d078-b24-psych-reference-manual", "locator": "Official alpha() and omega() function entries, assumptions, estimates and R examples."}
+        {"resource_id": "d078-b24-psych-reference-manual", "locator": "Current psych 2.6.9 PDF manual: alpha() and omega() entries, assumptions, estimates and R examples; advanced reference, not a substitute for assessing dimensionality and validity."}
       ]
     },
     {
@@ -447,7 +449,7 @@
       "resources": [
         {"resource_id": "d078-b24-psych-cran-package", "locator": "Official CRAN package overview, installation, release metadata and documentation index."},
         {"resource_id": "d078-b24-psych-scoring-vignette", "locator": "Official R walkthrough for data import, questionnaire scoring, reliability and intercorrelation analysis with psych."},
-        {"resource_id": "d078-b24-psych-reference-manual", "locator": "Official reference entries for alpha(), omega(), scoreItems() and factor-analysis functions."}
+        {"resource_id": "d078-b24-psych-reference-manual", "locator": "Current psych 2.6.9 PDF manual: package installation context and reference entries for alpha(), omega(), scoreItems(), CFA and fa()."}
       ]
     }
   ]

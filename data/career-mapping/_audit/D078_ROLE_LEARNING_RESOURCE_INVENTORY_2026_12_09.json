@@ -20,7 +20,7 @@
   },
   "source_graph": {
     "path": "data/career-mapping/_audit/D078_METHOD_AREA_ROLE_ROUTE_GRAPH_2026_10_19.json",
-    "sha256": "cb9f11001559410c5a5f2c67b4bcb71f49b1bf732b29b5af60e2d14846eaac29",
+    "sha256": "83ce6e5bfa1981475e979f6fc5d24f0b7796d63b4005b6f177750902f1c1f63c",
     "schema_version": "2026-12-01.d078-method-area-role-route-graph.v15"
   },
   "target_total": 202,
@@ -602,7 +602,7 @@
     {
       "target_id": "role-item:101:liaise-with-local-authorities-optional",
       "source_node_kind": "role_item_candidate",
-      "target_name": "liaise with local authorities",
+      "target_name": "Contact local government offices for task-relevant information",
       "role_id": "role:D078:11:economic-adviser",
       "role_ids": [
         "role:D078:11:economic-adviser"
@@ -2210,7 +2210,7 @@
     {
       "target_id": "role-item:172:meet-standards-of-practice-in-social-services-essential",
       "source_node_kind": "role_item_candidate",
-      "target_name": "meet standards of practice in social services",
+      "target_name": "Follow service rules and participant safeguards in social-service research",
       "role_id": "role:D078:8:social-work-researcher",
       "role_ids": [
         "role:D078:8:social-work-researcher"
@@ -4251,7 +4251,7 @@
     {
       "target_id": "role-item:97:public-finance-optional",
       "source_node_kind": "role_item_candidate",
-      "target_name": "public finance",
+      "target_name": "Public finance: how governments raise and spend money",
       "role_id": "role:D078:11:economic-adviser",
       "role_ids": [
         "role:D078:11:economic-adviser"
@@ -4342,7 +4342,7 @@
     {
       "target_id": "role-task:d078:anthropologist",
       "source_node_kind": "role_task_family",
-      "target_name": "Study human life, culture, language, social organisation or change using contextual evidence, comparative interpretation and appropriate field or documentary methods.",
+      "target_name": "Study how people organize daily life in a particular community",
       "role_id": "role:D078:19:anthropologist",
       "role_ids": [
         "role:D078:19:anthropologist"
@@ -4362,7 +4362,7 @@
     {
       "target_id": "role-task:d078:archaeologist",
       "source_node_kind": "role_task_family",
-      "target_name": "Survey or excavate material traces, record context and provenance, analyse finds and interpret past human activity; site protection and permissions constrain the work.",
+      "target_name": "Use objects and sites to study past human activity",
       "role_id": "role:D078:6:archaeologist",
       "role_ids": [
         "role:D078:6:archaeologist"
@@ -4382,7 +4382,7 @@
     {
       "target_id": "role-task:d078:behavioural-scientist",
       "source_node_kind": "role_task_family",
-      "target_name": "Formulate evidence-based questions about behaviour in social settings, select suitable observation or measurement methods and interpret behaviour within its context.",
+      "target_name": "Study behaviour in a defined social setting",
       "role_id": "role:D078:9:behavioural-scientist",
       "role_ids": [
         "role:D078:9:behavioural-scientist"
@@ -4402,7 +4402,7 @@
     {
       "target_id": "role-task:d078:business-economics-researcher",
       "source_node_kind": "role_task_family",
-      "target_name": "Research economic conditions, organisations, markets or strategy; analyse relevant evidence to explain a business/economic position and communicate implications.",
+      "target_name": "Use economic evidence to explain a business or market question",
       "role_id": "role:D078:4:business-economics-researcher",
       "role_ids": [
         "role:D078:4:business-economics-researcher"
@@ -4422,7 +4422,7 @@
     {
       "target_id": "role-task:d078:criminologist",
       "source_node_kind": "role_task_family",
-      "target_name": "Investigate social and psychological conditions related to crime and justice; compare evidence about patterns and possible responses without inferring individual guilt or clinical diagnosis.",
+      "target_name": "Compare evidence about crime, justice and social conditions",
       "role_id": "role:D078:1:criminologist",
       "role_ids": [
         "role:D078:1:criminologist"
@@ -4443,7 +4443,7 @@
     {
       "target_id": "role-task:d078:demographer",
       "source_node_kind": "role_task_family",
-      "target_name": "Describe and analyse population size, composition and change using births, deaths, migration and related data; explain assumptions in estimates or projections.",
+      "target_name": "Study the size and changing make-up of a population",
       "role_id": "role:D078:24:demographer",
       "role_ids": [
         "role:D078:24:demographer"
@@ -4463,7 +4463,7 @@
     {
       "target_id": "role-task:d078:economic-adviser",
       "source_node_kind": "role_task_family",
-      "target_name": "Interpret economic conditions and evidence for an organisation or decision-maker and explain possible implications, scenarios or options.",
+      "target_name": "Compare economic evidence and options for a specific decision",
       "role_id": "role:D078:11:economic-adviser",
       "role_ids": [
         "role:D078:11:economic-adviser"
@@ -4483,7 +4483,7 @@
     {
       "target_id": "role-task:d078:economic-development-coordinator",
       "source_node_kind": "role_task_family",
-      "target_name": "Coordinate evidence-informed economic-development initiatives by analysing local conditions, convening partners and tracking implementation or outcomes.",
+      "target_name": "Coordinate local economic-development work and track progress",
       "role_id": "role:D078:17:economic-development-coordinator",
       "role_ids": [
         "role:D078:17:economic-development-coordinator"
@@ -4504,7 +4504,7 @@
     {
       "target_id": "role-task:d078:economic-policy-officer",
       "source_node_kind": "role_task_family",
-      "target_name": "Examine economic conditions and policy options, monitor evidence on relevant outcomes and contribute analysis or recommendations to policy design/implementation.",
+      "target_name": "Use economic evidence to support government policy work",
       "role_id": "role:D078:7:economic-policy-officer",
       "role_ids": [
         "role:D078:7:economic-policy-officer"
@@ -4525,7 +4525,7 @@
     {
       "target_id": "role-task:d078:economist",
       "source_node_kind": "role_task_family",
-      "target_name": "Research economic issues, analyse economic/statistical data or models and explain economic patterns, forecasts or policy implications.",
+      "target_name": "Research an economic question and explain what the evidence supports",
       "role_id": "role:D078:16:economist",
       "role_ids": [
         "role:D078:16:economist"
@@ -4545,7 +4545,7 @@
     {
       "target_id": "role-task:d078:genealogist",
       "source_node_kind": "role_task_family",
-      "target_name": "Trace family relationships and life events across records, evaluate conflicts in sources and present a documented lineage or narrative.",
+      "target_name": "Trace family relationships through historical records",
       "role_id": "role:D078:12:genealogist",
       "role_ids": [
         "role:D078:12:genealogist"
@@ -4566,7 +4566,7 @@
     {
       "target_id": "role-task:d078:geographer",
       "source_node_kind": "role_task_family",
-      "target_name": "Collect and interpret information about places and spatial patterns, including human activity, population, environment and links across scales.",
+      "target_name": "Study how people, services and environments vary from place to place",
       "role_id": "role:D078:22:geographer",
       "role_ids": [
         "role:D078:22:geographer"
@@ -4586,7 +4586,7 @@
     {
       "target_id": "role-task:d078:media-scientist",
       "source_node_kind": "role_task_family",
-      "target_name": "Study how media forms, institutions and use relate to society; document media practices or audience responses and interpret their social significance.",
+      "target_name": "Study media, its use and its place in society",
       "role_id": "role:D078:5:media-scientist",
       "role_ids": [
         "role:D078:5:media-scientist"
@@ -4606,7 +4606,7 @@
     {
       "target_id": "role-task:d078:political-scientist",
       "source_node_kind": "role_task_family",
-      "target_name": "Study political systems, institutions, public opinion or political behaviour; analyse documents, events or data and communicate findings about political processes.",
+      "target_name": "Study political systems and how public decisions are made",
       "role_id": "role:D078:10:political-scientist",
       "role_ids": [
         "role:D078:10:political-scientist"
@@ -4626,7 +4626,7 @@
     {
       "target_id": "role-task:d078:social-work-researcher",
       "source_node_kind": "role_task_family",
-      "target_name": "Design or manage research on social issues or social-service practice, gather and analyse evidence and report findings for service or policy learning.",
+      "target_name": "Study social issues or how social services work",
       "role_id": "role:D078:8:social-work-researcher",
       "role_ids": [
         "role:D078:8:social-work-researcher"
@@ -4646,7 +4646,7 @@
     {
       "target_id": "role-task:d078:sociologist",
       "source_node_kind": "role_task_family",
-      "target_name": "Study how people interact and organise into groups, institutions and societies; gather or interpret evidence and explain social patterns.",
+      "target_name": "Study how relationships, groups and organizations shape social life",
       "role_id": "role:D078:3:sociologist",
       "role_ids": [
         "role:D078:3:sociologist"
@@ -4666,7 +4666,7 @@
     {
       "target_id": "role-task:d078:statistician",
       "source_node_kind": "role_task_family",
-      "target_name": "Plan or apply statistical methods to collect, organise, analyse and interpret numerical data, then explain what estimates and uncertainty support.",
+      "target_name": "Plan numerical studies and explain their results and uncertainty",
       "role_id": "role:D078:18:statistician",
       "role_ids": [
         "role:D078:18:statistician"
@@ -4687,7 +4687,7 @@
     {
       "target_id": "role-task:d078:tax-policy-analyst",
       "source_node_kind": "role_task_family",
-      "target_name": "Analyse tax rules, fiscal data or policy proposals and estimate or explain possible revenue, distributional and administrative implications.",
+      "target_name": "Analyze tax proposals and their possible effects on public money and people",
       "role_id": "role:D078:21:tax-policy-analyst",
       "role_ids": [
         "role:D078:21:tax-policy-analyst"
@@ -4708,7 +4708,7 @@
     {
       "target_id": "role-task:d078:thanatology-researcher",
       "source_node_kind": "role_task_family",
-      "target_name": "Investigate social, cultural or psychological aspects of death, dying, bereavement or related practices using a defined disciplinary question and evidence.",
+      "target_name": "Study how people and communities experience death, dying and grief",
       "role_id": "role:D078:15:thanatology-researcher",
       "role_ids": [
         "role:D078:15:thanatology-researcher"

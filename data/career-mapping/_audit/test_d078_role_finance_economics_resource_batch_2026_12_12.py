@@ -42,6 +42,16 @@ def test_each_bundle_has_varied_media_levels_and_nigerian_evidence() -> None:
         assert all(link["locator"].strip() for link in target["resource_links"])
 
 
+def test_market_analysis_uses_the_verified_direct_nbs_video_instead_of_gated_noun_lessons() -> None:
+    ledger = build_batch()
+    for target_id in ("role-item:165:market-analysis-essential", "role-item:60:analyse-market-financial-trends-optional"):
+        target = next(row for row in ledger["targets"] if row["target_id"] == target_id)
+        resource_ids = {link["resource_id"] for link in target["resource_links"]}
+        assert "d078-area-econ-nbs-gdp-rebasing-video" in resource_ids
+        assert "d078-area-econ-noun-national-income-video" not in resource_ids
+        assert all("GDP Rebasing" in link["locator"] for link in target["resource_links"] if link["resource_id"] == "d078-area-econ-nbs-gdp-rebasing-video")
+
+
 def test_new_finance_video_links_are_direct_and_source_attributed() -> None:
     ledger = build_batch()
     resources = {resource["id"]: resource for resource in ledger["resources"]}

@@ -147,24 +147,25 @@
       "ownershipScope": "domain",
       "reviewStatus": "approved_guidance_v1",
       "resourceType": "skill_learning",
-      "targetName": "National Archives of Nigeria — archive search and publications",
+      "targetName": "National Archives of Nigeria — searchable public archival catalogue",
       "provider": "National Archives of Nigeria; Federal Ministry of Information and National Orientation",
       "region": "nigeria",
-      "accessType": "dynamic",
-      "mediaType": "dataset",
+      "accessType": "free",
+      "delivery": "Public searchable descriptions of archival holdings; the catalogue states that public visitors do not need to log in. This link opens the catalogue, not guaranteed full-text scans or downloads. Item-level access and reproduction conditions may differ.",
+      "mediaType": "webpage",
       "learningLevel": "intermediate",
       "sequenceOrder": 40,
-      "url": "https://nationalarchives.gov.ng/",
-      "sourceUrl": "https://fmino.gov.ng/departments/national-archives/",
+      "url": "https://nationalarchivesofnigeria.org/index.php/informationobject/browse?sf_culture=en&sort=title&sortDir=asc",
+      "sourceUrl": "https://nationalarchivesofnigeria.org/index.php/privacy",
       "sourceConfidence": "high",
       "dataState": "source_backed",
       "sourceProvenance": {
-        "source_id": "national-archives-of-nigeria-digital-archives",
-        "source_type": "national archival search portal",
-        "locator": "Homepage sections: Explore Archives, Search Digitised Archives, Discover Publications and Research Topics.",
-        "access_terms": "Public landing page; account login is requested for digitised records. Availability, download terms and any fees were not established.",
-        "accessed_on": "2026-12-04",
-        "verification_status": "portal_and_federal_ministry_affiliation_checked; digitised_record_login_requirement_checked"
+        "source_id": "national-archives-of-nigeria-public-atom-catalogue",
+        "source_type": "National Archives of Nigeria public archival catalogue",
+        "locator": "Searchable catalogue of archival descriptions, sorted by title. The AtoM privacy page states that public users are not asked to log in or provide personally identifying information.",
+        "access_terms": "Public catalogue browsing is free and does not require an account. The catalogue describes holdings; full-text scans, digital objects, reproduction and item-level access may have separate conditions and are not represented as free by this record.",
+        "accessed_on": "2026-12-29",
+        "verification_status": "public_catalogue_search_results_and_privacy_statement_checked;public_browsing_no_login;item_level_access_not_claimed"
       }
     },
     {
@@ -485,7 +486,7 @@
       "node_id": "domain-item:case-study-and-comparative-case-design",
       "resources": [
         {"resource_id": "d078-b21-case-study-bennett-playlist", "locator": "Nineteen-part case-study methods course playlist; includes case selection, research design, process tracing, interviews and archival research."},
-        {"resource_id": "d078-b21-nigeria-archives", "locator": "Explore Archives and Search Digitised Archives as a Nigeria-specific archival source portal; account login is requested for digitised-record access."}
+        {"resource_id": "d078-b21-nigeria-archives", "locator": "Public catalogue browse page sorted by title; use its search and filters to inspect Nigerian archival descriptions. Public browsing does not require login; digital objects and reproductions may have separate access terms."}
       ]
     },
     {
@@ -493,7 +494,7 @@
       "resources": [
         {"resource_id": "d078-b21-document-analysis-bowen-pdf", "locator": "Full article, pp. 27–40; document sources, analysis procedure, evidence evaluation, strengths and limitations."},
         {"resource_id": "d078-b21-content-analysis-corrigall-video", "locator": "Full recorded lecture; content-analysis aims, procedures, analytical scenarios and applied examples."},
-        {"resource_id": "d078-b21-nigeria-archives", "locator": "Explore Archives, Search Digitised Archives and Discover Publications; digitised-record access requests account login."}
+        {"resource_id": "d078-b21-nigeria-archives", "locator": "Public catalogue browse page sorted by title; use its search and filters to inspect Nigerian archival descriptions. Public browsing does not require login; digital objects and reproductions may have separate access terms."}
       ]
     },
     {

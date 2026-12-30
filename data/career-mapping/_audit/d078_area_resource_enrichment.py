@@ -103,6 +103,38 @@ def _validate_resource(resource_id: str, resource: dict[str, Any]) -> None:
         raise ValueError(f"D078 area resource has incomplete source provenance: {resource_id}")
 
 
+def _merge_resource_records(
+    existing_resources: list[Any],
+    projected_resources: list[dict[str, Any]],
+) -> list[Any]:
+    merged = {
+        str(resource["id"]): resource
+        for resource in existing_resources
+        if isinstance(resource, dict) and resource.get("id")
+    }
+    for resource in projected_resources:
+        resource_id = str(resource["id"])
+        existing = merged.get(resource_id)
+        if existing and existing.get("url") != resource.get("url"):
+            raise ValueError(f"Conflicting D078 resource URL for reused ID: {resource_id}")
+        merged[resource_id] = resource
+    typed_urls = {resource.get("url") for resource in merged.values() if resource.get("url")}
+    unkeyed = []
+    for resource in existing_resources:
+        if isinstance(resource, dict) and resource.get("id"):
+            continue
+        if isinstance(resource, dict) and resource.get("url") in typed_urls:
+            continue
+        unkeyed.append(resource)
+    return sorted(
+        [*unkeyed, *merged.values()],
+        key=lambda resource: (
+            resource.get("sequenceOrder", 0) if isinstance(resource, dict) else 0,
+            resource.get("id", "") if isinstance(resource, dict) else "",
+        ),
+    )
+
+
 def apply_area_resource_enrichment(
     graph: dict[str, Any],
     ledger_path: Path = LEDGER_PATH,
@@ -144,14 +176,20 @@ def apply_area_resource_enrichment(
     if not isinstance(resources, list):
         raise ValueError("D078 area-resource batch needs a resource list")
     resource_by_id = dict(domain_catalog)
+    seen_resource_ids = set()
     new_resource_ids = set()
     for resource in resources:
         if not isinstance(resource, dict):
             raise ValueError("D078 area-resource records must be objects")
         resource_id = str(resource.get("id") or "")
-        if not resource_id or resource_id in new_resource_ids or resource_id in domain_catalog:
-            raise ValueError(f"Duplicate, missing, or shadowed D078 area-resource ID: {resource_id!r}")
+        if not resource_id or resource_id in seen_resource_ids:
+            raise ValueError(f"Duplicate or missing D078 area-resource ID: {resource_id!r}")
+        seen_resource_ids.add(resource_id)
         _validate_resource(resource_id, resource)
+        if resource_id in domain_catalog:
+            if resource != domain_catalog[resource_id]:
+                raise ValueError(f"Conflicting copy of closed D078 domain resource: {resource_id!r}")
+            continue
         new_resource_ids.add(resource_id)
         resource_by_id[resource_id] = resource
 
@@ -192,6 +230,12 @@ def apply_area_resource_enrichment(
             raise ValueError(f"D078 area target repeats a resource reference: {target_id}")
         if len(resource_ids) < 3:
             raise ValueError(f"D078 area target needs at least three learning links: {target_id}")
+        superseded_resource_ids = {
+            str(resource_id)
+            for resource_id in (ledger.get("superseded_resource_ids_by_target") or {}).get(target_id, [])
+        }
+        if superseded_resource_ids & set(resource_ids):
+            raise ValueError(f"D078 area target reuses a resource marked superseded: {target_id}")
 
         target_resources = []
         locators_by_id = {}
@@ -239,20 +283,32 @@ def apply_area_resource_enrichment(
             })
 
         existing_resources = node.get("resources") or []
-        merged = {str(row["id"]): row for row in existing_resources if isinstance(row, dict) and row.get("id")}
-        unkeyed = [row for row in existing_resources if not isinstance(row, dict) or not row.get("id")]
-        for resource in projected:
-            resource_id = str(resource["id"])
-            existing = merged.get(resource_id)
-            if existing and existing.get("url") != resource.get("url"):
-                raise ValueError(f"Conflicting D078 area resource URL for reused ID: {resource_id}")
-            merged[resource_id] = resource
-        node["resources"] = sorted(
-            [*unkeyed, *merged.values()],
-            key=lambda row: (row.get("sequenceOrder", 0), row.get("id", "")),
-        )
+        current_area_resource_ids = set(resource_ids)
+        stale_area_resource_ids = superseded_resource_ids | {
+            str(resource.get("id") or "")
+            for resource in existing_resources
+            if isinstance(resource, dict)
+            and resource.get("ownershipScope") == "subgroup"
+            and resource.get("subgroupId") == target.get("area_id")
+            and str(resource.get("id") or "") not in current_area_resource_ids
+        }
+        reconciled_resources = [
+            resource
+            for resource in existing_resources
+            if not (
+                isinstance(resource, dict)
+                and str(resource.get("id") or "") in stale_area_resource_ids
+            )
+        ]
+        node["resources"] = _merge_resource_records(reconciled_resources, projected)
+        existing_learning_resource_ids = node.get("learning_resource_ids") or []
         node["learning_resource_ids"] = list(dict.fromkeys([
-            *(node.get("learning_resource_ids") or []), *resource_ids,
+            *[
+                resource_id
+                for resource_id in existing_learning_resource_ids
+                if str(resource_id) not in stale_area_resource_ids
+            ],
+            *resource_ids,
         ]))
         summaries.append({
             "target_id": target_id,

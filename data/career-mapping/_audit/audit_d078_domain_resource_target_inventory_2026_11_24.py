@@ -48,6 +48,32 @@ ITEM_LEDGER_PATHS = (
     AUDIT_DIR / "d078_domain_methods_resource_enrichment_2026_12_05_batch25.json",
     AUDIT_DIR / "d078_domain_methods_resource_enrichment_2026_12_05_batch26.json",
     AUDIT_DIR / "d078_domain_methods_resource_enrichment_2026_12_06_batch27.json",
+    AUDIT_DIR / "d078_domain_methods_resource_enrichment_2026_12_17_batch28.json",
+    AUDIT_DIR / "d078_domain_methods_resource_enrichment_2026_12_17_batch29.json",
+    AUDIT_DIR / "d078_domain_methods_resource_enrichment_2026_12_17_batch30.json",
+    AUDIT_DIR / "d078_domain_methods_resource_enrichment_2026_12_17_batch31.json",
+    AUDIT_DIR / "d078_domain_methods_resource_enrichment_2026_12_18_batch32.json",
+    AUDIT_DIR / "d078_domain_methods_resource_enrichment_2026_12_19_batch33.json",
+    AUDIT_DIR / "d078_domain_methods_resource_enrichment_2026_12_19_batch34.json",
+    AUDIT_DIR / "d078_domain_methods_resource_enrichment_2026_12_19_batch35.json",
+    AUDIT_DIR / "d078_domain_methods_resource_enrichment_2026_12_20_batch36.json",
+    AUDIT_DIR / "d078_domain_methods_resource_enrichment_2026_12_22_batch37.json",
+    AUDIT_DIR / "d078_domain_methods_resource_enrichment_2026_12_23_batch38.json",
+    AUDIT_DIR / "d078_domain_methods_resource_enrichment_2026_12_23_batch39.json",
+    AUDIT_DIR / "d078_domain_methods_resource_enrichment_2026_12_23_batch40.json",
+    AUDIT_DIR / "d078_domain_methods_resource_enrichment_2026_12_23_batch41.json",
+    AUDIT_DIR / "d078_domain_methods_resource_enrichment_2026_12_24_batch42.json",
+    AUDIT_DIR / "d078_domain_methods_resource_enrichment_2026_12_24_batch43.json",
+    AUDIT_DIR / "d078_domain_methods_resource_enrichment_2026_12_24_batch44.json",
+    AUDIT_DIR / "d078_domain_methods_resource_enrichment_2026_12_24_batch45.json",
+    AUDIT_DIR / "d078_domain_methods_resource_enrichment_2026_12_24_batch46.json",
+    AUDIT_DIR / "d078_domain_methods_resource_enrichment_2026_12_24_batch47.json",
+    AUDIT_DIR / "d078_domain_methods_resource_enrichment_2026_12_24_batch48.json",
+    AUDIT_DIR / "d078_domain_methods_resource_enrichment_2026_12_25_batch49.json",
+    AUDIT_DIR / "d078_domain_methods_resource_enrichment_2026_12_25_batch50.json",
+    AUDIT_DIR / "d078_domain_methods_resource_enrichment_2026_12_25_batch51.json",
+    AUDIT_DIR / "d078_domain_methods_resource_enrichment_2026_12_25_batch52.json",
+    AUDIT_DIR / "d078_domain_methods_resource_enrichment_2026_12_28_batch53.json",
 )
 OUTPUT_PATH = AUDIT_DIR / "D078_DOMAIN_LEARNING_RESOURCE_INVENTORY_2026_11_24.json"
 
@@ -276,7 +302,20 @@ def _domain_learning_item_targets(graph: dict[str, Any]) -> tuple[list[dict[str,
         for group in targets_by_id.values()
         for node in group["runtime_projection_nodes"]
     }
-    unknown_bundle_ids = sorted(set(item_bundles) - supported_bundle_node_ids)
+    known_non_domain_bundle_node_ids = {
+        str(node.get("id") or "")
+        for node in graph.get("nodes", [])
+        if isinstance(node, dict)
+        and node.get("id")
+        and (
+            str(node.get("kind") or "") in {"area", "role"}
+            or str(node.get("kind") or "").startswith(("area_", "role_"))
+        )
+    }
+    non_domain_bundle_ids = sorted(set(item_bundles) & known_non_domain_bundle_node_ids)
+    unknown_bundle_ids = sorted(
+        set(item_bundles) - supported_bundle_node_ids - known_non_domain_bundle_node_ids
+    )
     if unknown_bundle_ids:
         raise ValueError(f"Enrichment ledgers contain non-domain or stale target IDs: {unknown_bundle_ids}")
 
@@ -341,6 +380,8 @@ def _domain_learning_item_targets(graph: dict[str, Any]) -> tuple[list[dict[str,
         "unique_canonical_item_targets": len(item_targets),
         "context_only_item_targets": len(context_items) - len(graph_key_matches),
         "graph_only_item_targets": len(graph_items) - len(graph_key_matches),
+        "non_domain_resource_bundles_in_shared_ledgers": len(non_domain_bundle_ids),
+        "non_domain_resource_bundle_node_ids": non_domain_bundle_ids,
         "crosswalk_rule": "Match the exact normalized domain context itemKey to the suffix of a route-graph domain_learning_item ID; do not infer matches from prose or descriptions.",
     }
     return item_targets, reconciliation

@@ -7,20 +7,10 @@ import { FontSize, Radius, Spacing, useTheme } from "@/theme";
 import { isStudentResource } from "./resourceLinks";
 import { ExternalLinkGuard } from "./ExternalLinkGuard";
 import { RouteButton } from "./RouteButton";
+import { learningResourceMediaLabel } from "./learningResourcePresentation";
 
 export function resourceKind(resource: CareerLearningResource): string {
-  switch (resource.resourceType) {
-    case "programme_reading": return "Programme reference";
-    case "domain_overview": return "Field reference";
-    case "role_reference": return "Role reference";
-    case "skill_learning": return "Learning resource";
-    case "skill_reference": return "Skill reference";
-    case "tool_learning": return "Tool guide";
-    case "competency_reference": return "Competency reference";
-    case "certification_exam": return "Qualification information";
-    case "professional_body": return "Professional body";
-    default: return "Reference";
-  }
+  return learningResourceMediaLabel(resource);
 }
 
 export function CompactResourceRow({ resource, contextLevel, onSave, saveText = "Save" }: {
@@ -40,7 +30,8 @@ export function CompactResourceRow({ resource, contextLevel, onSave, saveText = 
   const titleOnTop = savePlacement === "below";
   const saveLabel = saveText === "Save" ? `Save ${title}` : `${title} ${saveText.toLowerCase()}`;
   const access = resource.accessType === "free" ? "Free to access"
-    : resource.accessType === "paid" ? "Paid; check provider" : "Check current details";
+    : resource.accessType === "paid" ? "Paid; check provider"
+      : resource.accessType === "mixed" ? "Free and paid options" : "Check current details";
   const kindChip = (
     <View key="kind" style={[styles.chip, { backgroundColor: colors.surface.raised, borderColor: colors.borderRole.subtle }]}>
       <Text style={[styles.chipText, { color: colors.textRole.secondary }]}>{kind}</Text>

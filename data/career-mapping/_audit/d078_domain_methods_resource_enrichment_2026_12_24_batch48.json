@@ -1,0 +1,171 @@
+{
+  "schema_version": 1,
+  "batch_id": "d078_domain_methods_resource_enrichment_2026_12_24_batch48",
+  "content_scope": "resource_links_only",
+  "target_count": 4,
+  "status": "locally_prepared_not_live",
+  "quality_review_status": "closed",
+  "merge_existing_resources": true,
+  "targets": [
+    {
+      "item_key": "d078-fisher-exact-test",
+      "node_id": "domain-item:d078-fisher-exact-test",
+      "item_name": "Fisher's exact test for categorical counts",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-24",
+      "nigeria_context_required": false,
+      "resource_ids": ["d078-b48-r-fisher-exact-reference"]
+    },
+    {
+      "item_key": "d078-friedman-test",
+      "node_id": "domain-item:d078-friedman-test",
+      "item_name": "Friedman rank test for matched or blocked groups",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-24",
+      "nigeria_context_required": false,
+      "resource_ids": ["d078-b48-spss-friedman-reference"]
+    },
+    {
+      "item_key": "d078-probit-regression",
+      "node_id": "domain-item:d078-probit-regression",
+      "item_name": "Probit regression for binary outcomes",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-24",
+      "nigeria_context_required": false,
+      "resource_ids": ["d078-b48-spss-probit-manual"]
+    },
+    {
+      "item_key": "d078-wilcoxon-rank-tests",
+      "node_id": "domain-item:d078-wilcoxon-rank-tests",
+      "item_name": "Wilcoxon rank-sum and signed-rank tests",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-24",
+      "nigeria_context_required": false,
+      "resource_ids": ["d078-b48-spss-wilcoxon-reference"]
+    }
+  ],
+  "item_resource_mappings": [
+    {
+      "node_id": "domain-item:d078-fisher-exact-test",
+      "resources": [{"resource_id": "d078-b48-r-fisher-exact-reference", "locator": "Current R stats manual for fisher.test(): exact independence tests with fixed margins, odds-ratio inference for 2x2 tables, alternative hypotheses, confidence intervals and Monte Carlo options for larger tables. Use after the beginner Fisher lesson; the manual also warns that larger exact tables can become computationally intensive."}]
+    },
+    {
+      "node_id": "domain-item:d078-friedman-test",
+      "resources": [{"resource_id": "d078-b48-spss-friedman-reference", "locator": "IBM SPSS Statistics 32 RELATED subcommand reference: with more than two continuous fields, the command performs Friedman's two-way analysis of variance by ranks. This is the matched/related-samples path, not the independent-groups Kruskal-Wallis test; SPSS execution requires licensed software."}]
+    },
+    {
+      "node_id": "domain-item:d078-probit-regression",
+      "resources": [{"resource_id": "d078-b48-spss-probit-manual", "locator": "IBM SPSS Regression 32 manual, Probit Regression chapter: response and total counts, data considerations, independent-observation assumption, choosing Probit versus Logit, and procedure options. Probit is suited to designed dose-response settings; this procedure requires SPSS Regression or Standard Edition licensing."}]
+    },
+    {
+      "node_id": "domain-item:d078-wilcoxon-rank-tests",
+      "resources": [{"resource_id": "d078-b48-spss-wilcoxon-reference", "locator": "IBM SPSS Statistics 32 WILCOXON subcommand reference documents the paired related-samples signed-rank test and its syntax/output. This source covers the paired signed-rank branch only; use the separate rank-sum materials for independent groups. Running examples requires licensed SPSS."}]
+    }
+  ],
+  "resources": [
+    {
+      "id": "d078-b48-r-fisher-exact-reference",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "R stats manual: Fisher's Exact Test for Count Data",
+      "provider": "R Project",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "advanced",
+      "sequenceOrder": 60,
+      "url": "https://stat.ethz.ch/R-manual/R-patched/library/stats/html/fisher.test.html",
+      "sourceUrl": "https://stat.ethz.ch/R-manual/R-patched/library/stats/html/fisher.test.html",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "r-patched-fisher-exact-reference",
+        "source_type": "official R-patched stats package test documentation",
+        "locator": "fisher.test() definition for fixed-margin contingency tables, 2x2 odds-ratio options, exact and simulated p-values, constraints and examples.",
+        "access_terms": "Free public official R manual page; running examples requires R, free open-source software.",
+        "accessed_on": "2026-12-24",
+        "verification_status": "official_r_patched_test_page_opened_and_exact_test_scope_and_computation_limits_checked"
+      }
+    },
+    {
+      "id": "d078-b48-spss-friedman-reference",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "IBM SPSS Statistics 32: RELATED Subcommand (NPTESTS command)",
+      "provider": "IBM",
+      "region": "global",
+      "accessType": "mixed",
+      "mediaType": "document",
+      "learningLevel": "advanced",
+      "sequenceOrder": 55,
+      "url": "https://www.ibm.com/docs/en/spss-statistics/32.0.0?topic=nptests-related-subcommand-command",
+      "sourceUrl": "https://www.ibm.com/docs/en/spss-statistics/32.0.0?topic=nptests-related-subcommand-command",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "ibm-spss32-related-nptests-friedman-reference",
+        "source_type": "official IBM SPSS Statistics 32 command documentation",
+        "locator": "RELATED syntax and description, including Friedman rank ANOVA when more than two continuous fields are specified.",
+        "access_terms": "Free public IBM documentation; running procedures requires licensed IBM SPSS Statistics.",
+        "accessed_on": "2026-12-24",
+        "verification_status": "official_version_32_page_search_result_and_friedman_related_sample_description_checked"
+      }
+    },
+    {
+      "id": "d078-b48-spss-probit-manual",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "IBM SPSS Regression 32: Probit Regression manual section",
+      "provider": "IBM",
+      "region": "global",
+      "accessType": "mixed",
+      "mediaType": "document",
+      "learningLevel": "advanced",
+      "sequenceOrder": 55,
+      "url": "https://www.ibm.com/docs/SSLVMB_32.0.0/pdf/IBM_SPSS_Regression.pdf#page=14",
+      "sourceUrl": "https://www.ibm.com/docs/SSLVMB_32.0.0/pdf/IBM_SPSS_Regression.pdf#page=14",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "ibm-spss-regression32-probit-manual",
+        "source_type": "official IBM SPSS Regression 32 product manual PDF",
+        "locator": "Chapter 1 Probit Regression, direct PDF page anchor: data considerations, assumptions, menu workflow, Probit/Logit choices and procedure options.",
+        "access_terms": "Free public IBM product manual; the Probit procedure requires SPSS Statistics Standard Edition or the Regression Option.",
+        "accessed_on": "2026-12-24",
+        "verification_status": "official_version_32_pdf_search_result_and_probit_chapter_scope_and_license_requirement_checked"
+      }
+    },
+    {
+      "id": "d078-b48-spss-wilcoxon-reference",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "IBM SPSS Statistics 32: WILCOXON Subcommand (NPAR TESTS command)",
+      "provider": "IBM",
+      "region": "global",
+      "accessType": "mixed",
+      "mediaType": "document",
+      "learningLevel": "advanced",
+      "sequenceOrder": 60,
+      "url": "https://www.ibm.com/docs/en/spss-statistics/32.0.0?topic=tests-wilcoxon-subcommand-npar-command",
+      "sourceUrl": "https://www.ibm.com/docs/en/spss-statistics/32.0.0?topic=tests-wilcoxon-subcommand-npar-command",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "ibm-spss32-wilcoxon-command-reference",
+        "source_type": "official IBM SPSS Statistics 32 command documentation",
+        "locator": "WILCOXON syntax and paired-related-samples method description, including output and syntax examples.",
+        "access_terms": "Free public IBM documentation; running procedures requires licensed IBM SPSS Statistics.",
+        "accessed_on": "2026-12-24",
+        "verification_status": "official_version_32_page_search_result_and_paired_signed_rank_scope_checked"
+      }
+    }
+  ]
+}

@@ -1,0 +1,360 @@
+{
+  "schema_version": 1,
+  "batch_id": "d078_domain_methods_resource_enrichment_2026_12_25_batch49",
+  "content_scope": "resource_links_only",
+  "target_count": 7,
+  "status": "locally_prepared_not_live",
+  "quality_review_status": "closed",
+  "merge_existing_resources": true,
+  "targets": [
+    {
+      "item_key": "d078-spatial-autocorrelation-moran-lisa",
+      "node_id": "domain-item:d078-spatial-autocorrelation-moran-lisa",
+      "item_name": "Spatial autocorrelation: Moran's I and local indicators (LISA)",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-25",
+      "nigeria_context_required": true,
+      "resource_ids": ["d078-b49-stata-moran", "d078-b49-pysal-global-moran", "d078-b49-geoda-glossary"]
+    },
+    {
+      "item_key": "d078-spatial-regression-models",
+      "node_id": "domain-item:d078-spatial-regression-models",
+      "item_name": "Spatial regression: spatial lag and spatial error models",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-25",
+      "nigeria_context_required": true,
+      "resource_ids": ["d078-b49-stata-spatial-regression"]
+    },
+    {
+      "item_key": "hg-tool-geoda",
+      "node_id": "area_tool_option:d078-hg-tool-geoda",
+      "item_name": "GeoDa",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-25",
+      "nigeria_context_required": true,
+      "resource_ids": ["d078-b49-geoda-spatial-exploration", "d078-b49-rea-electrification-atlas-dataset"]
+    },
+    {
+      "item_key": "hg-tool-pysal-esda",
+      "node_id": "area_tool_option:d078-hg-tool-pysal-esda",
+      "item_name": "PySAL esda",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-25",
+      "nigeria_context_required": true,
+      "resource_ids": ["d078-b49-pysal-global-moran", "d078-b49-rea-electrification-atlas-dataset"]
+    },
+    {
+      "item_key": "hg-tool-arcgis-spatial-analyst",
+      "node_id": "area_tool_option:d078-hg-tool-arcgis-spatial-analyst",
+      "item_name": "ArcGIS Spatial Analyst",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-25",
+      "nigeria_context_required": true,
+      "resource_ids": ["d078-b49-arcgis-spatial-analyst-overview", "d078-b49-rea-electrification-atlas-dataset"]
+    },
+    {
+      "item_key": "hg-tool-geopandas",
+      "node_id": "area_tool_option:d078-hg-tool-geopandas",
+      "item_name": "GeoPandas",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-25",
+      "nigeria_context_required": true,
+      "resource_ids": ["d078-b49-geopandas-geometries", "d078-b49-rea-electrification-atlas-dataset"]
+    },
+    {
+      "item_key": "human-geography-geographical-random-forest",
+      "node_id": "area_enrichment_item:d078-human-geography-geographical-random-forest",
+      "item_name": "Geographical random forest: compare predictions across places",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-25",
+      "nigeria_context_required": true,
+      "resource_ids": ["d078-b49-grf-open-access-paper"]
+    }
+  ],
+  "item_resource_mappings": [
+    {
+      "node_id": "domain-item:d078-spatial-autocorrelation-moran-lisa",
+      "resources": [
+        {"resource_id": "d078-b49-stata-moran", "locator": "Official Stata Spatial Autoregressive Models manual, PDF pp. 60-62 (PDF p. 64 onward): estat moran test of residual spatial correlation, spatial weights prerequisites, interpretation and worked US county homicide example. Use as a software-specific advanced companion; substitute an appropriate Nigerian geography and data source for local application."},
+        {"resource_id": "d078-b49-pysal-global-moran", "locator": "PySAL esda user-guide notebook: construct spatial weights, calculate and interpret global Moran's I, and use permutation inference. Worked data are Berlin Airbnb listings, not Nigerian evidence; the attached D078 bundle separately supplies Nigeria boundaries and population data."},
+        {"resource_id": "d078-b49-geoda-glossary", "locator": "GeoDa glossary entries Moran's I, Moran scatter plot, Local Moran and LISA: concise definitions of global clustering, local clusters/outliers and the high-high, low-low, high-low and low-high quadrants."}
+      ]
+    },
+    {
+      "node_id": "domain-item:d078-spatial-regression-models",
+      "resources": [
+        {"resource_id": "d078-b49-stata-spatial-regression", "locator": "Official Stata Spatial Autoregressive Models manual, PDF pp. 152-156: spatial-lag and spatial-error model syntax, spatial weights, estimation and worked US county example. Distinguish this advanced licensed-Stata implementation from the already attached free PySAL notebooks; use Nigeria-specific data and a justified weights structure for Nigerian application."}
+      ]
+    },
+    {
+      "node_id": "area_tool_option:d078-hg-tool-geoda",
+      "resources": [
+        {"resource_id": "d078-b49-geoda-spatial-exploration", "locator": "The GeoDa Book, Exploring Spatial Data, direct PDF p. 14: tour of global spatial autocorrelation, Moran scatterplot and spatial correlogram. This is a free software-learning companion; the examples and software version are older, so follow the current GeoDa workbook and current software downloads already linked here."},
+        {"resource_id": "d078-b49-rea-electrification-atlas-dataset", "locator": "Open-data download page: choose one of five national/state Nigerian layers and a GIS-ready format. Use it as practice data for spatial exploration, not as a direct instruction in Moran's I or evidence of universal grid coverage."}
+      ]
+    },
+    {
+      "node_id": "area_tool_option:d078-hg-tool-pysal-esda",
+      "resources": [
+        {"resource_id": "d078-b49-pysal-global-moran", "locator": "Official PySAL esda global Moran's I notebook: weights construction, spatial lag, statistic interpretation and permutation-based inference. Use alongside the existing Local Moran/LISA notebook for the global-versus-local workflow."},
+        {"resource_id": "d078-b49-rea-electrification-atlas-dataset", "locator": "Import an REA Nigeria settlement or mini-grid layer, inspect its geometry and attributes, then build and justify a weights matrix before estimating local or global statistics. The data download is an application dataset, not a PySAL training notebook."}
+      ]
+    },
+    {
+      "node_id": "area_tool_option:d078-hg-tool-arcgis-spatial-analyst",
+      "resources": [
+        {"resource_id": "d078-b49-arcgis-spatial-analyst-overview", "locator": "Current ArcGIS Pro 3.6 Spatial Analyst toolbox overview: raster and vector analysis/modeling, interpolation, local raster operations and geoprocessing entry points. Documentation is public; executing Spatial Analyst workflows requires appropriately licensed ArcGIS Pro/extension access."},
+        {"resource_id": "d078-b49-rea-electrification-atlas-dataset", "locator": "Use the REA Nigeria download page to obtain national or state line/point data and practice inspecting and mapping spatial layers in ArcGIS Pro; the data page is not a Spatial Analyst tutorial and software access remains separately licensed."}
+      ]
+    },
+    {
+      "node_id": "area_tool_option:d078-hg-tool-geopandas",
+      "resources": [
+        {"resource_id": "d078-b49-geopandas-geometries", "locator": "GeoPandas geometric-manipulations guide: buffer, centroid, boundaries, hulls, simplification and topology-sensitive geometry operations. Review coordinate reference systems and units before interpreting distances or areas."},
+        {"resource_id": "d078-b49-rea-electrification-atlas-dataset", "locator": "Load REA Nigeria Shapefile or GeoJSON layers with GeoPandas and inspect their geometry, CRS and attributes; use as local practice data, not as a GeoPandas instruction page."}
+      ]
+    },
+    {
+      "node_id": "area_enrichment_item:d078-human-geography-geographical-random-forest",
+      "resources": [
+        {"resource_id": "d078-b49-grf-open-access-paper", "locator": "Open-access research paper, direct PDF: explains geographically weighted/local random-forest submodels, neighborhood bandwidth, prediction blending and spatialized variable importance; compares GRF with global RF using population modelling in Dakar, Senegal. Treat the African study as a methodological example, not Nigeria-specific validation; examine bandwidth choice, spatial leakage and out-of-area validation before applying."}
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "id": "d078-b49-stata-moran",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Stata Spatial Autoregressive Models manual: Moran's residual-correlation test",
+      "provider": "Stata Press / StataCorp",
+      "region": "global",
+      "accessType": "mixed",
+      "mediaType": "document",
+      "learningLevel": "advanced",
+      "sequenceOrder": 70,
+      "url": "https://www.stata.com/manuals/sp.pdf#page=64",
+      "sourceUrl": "https://www.stata.com/manuals/sp.pdf#page=64",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "stata-sp-manual-estat-moran-2026",
+        "source_type": "official Stata Spatial Autoregressive Models PDF manual",
+        "locator": "estat moran discussion and worked example, printed pp. 60-62; PDF page anchor 64.",
+        "access_terms": "Official manual PDF is free to read. Executing the examples requires licensed Stata; the worked data are US county homicide data and must not be represented as Nigerian evidence.",
+        "accessed_on": "2026-12-25",
+        "verification_status": "official_stata_pdf_opened_and_estat_moran_scope_and_spatial_weights_prerequisites_checked"
+      }
+    },
+    {
+      "id": "d078-b49-stata-spatial-regression",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Stata Spatial Autoregressive Models manual: spatial lag and spatial error models",
+      "provider": "Stata Press / StataCorp",
+      "region": "global",
+      "accessType": "mixed",
+      "mediaType": "document",
+      "learningLevel": "advanced",
+      "sequenceOrder": 70,
+      "url": "https://www.stata.com/manuals/sp.pdf#page=156",
+      "sourceUrl": "https://www.stata.com/manuals/sp.pdf#page=156",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "stata-sp-manual-spregress-2026",
+        "source_type": "official Stata Spatial Autoregressive Models PDF manual",
+        "locator": "spregress worked model and syntax, printed pp. 152-156; PDF page anchor 156.",
+        "access_terms": "Official manual PDF is free to read. Executing examples requires licensed Stata; the worked data are US county homicide data and are not Nigerian evidence.",
+        "accessed_on": "2026-12-25",
+        "verification_status": "official_stata_pdf_opened_and_spatial_lag_error_model_scope_checked"
+      }
+    },
+    {
+      "id": "d078-b49-pysal-global-moran",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "PySAL esda user guide: Global Spatial Autocorrelation with Moran's I",
+      "provider": "PySAL",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "tutorial",
+      "learningLevel": "advanced",
+      "sequenceOrder": 65,
+      "url": "https://pysal.org/esda/stable/user-guide/global_morans_i.html",
+      "sourceUrl": "https://pysal.org/esda/stable/user-guide/global_morans_i.html",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "pysal-esda-global-morans-i-guide-2026",
+        "source_type": "official PySAL esda stable user-guide notebook",
+        "locator": "Global Moran's I notebook: spatial weights, spatial lag, statistic, permutation inference, tails and related global tests.",
+        "access_terms": "Free public tutorial and open-source Python packages. Example data are Berlin Airbnb listings; Nigeria-specific boundary and population records remain separate D078 resources.",
+        "accessed_on": "2026-12-25",
+        "verification_status": "official_stable_esda_notebook_opened_and_global_moran_permutation_inference_scope_checked"
+      }
+    },
+    {
+      "id": "d078-b49-geoda-spatial-exploration",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "The GeoDa Book: Exploring Spatial Data, spatial autocorrelation chapter",
+      "provider": "GeoDa Center for Geospatial Analysis and Computation",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 55,
+      "url": "https://geodacenter.github.io/docs/Geoda_tour.pdf#page=14",
+      "sourceUrl": "https://geodacenter.github.io/docs/Geoda_tour.pdf#page=14",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "geoda-book-exploring-spatial-data-tour-2026",
+        "source_type": "GeoDa Center open software book PDF",
+        "locator": "Direct PDF page 14: global Moran spatial autocorrelation and correlogram; used as an older software-tour supplement, not as current interface instructions.",
+        "access_terms": "Free public PDF. Software screenshots and interface details are dated; current GeoDa workbook and downloads are linked separately.",
+        "accessed_on": "2026-12-25",
+        "verification_status": "official_geoda_pdf_search_verified_direct_page_and_global_autocorrelation_topics"
+      }
+    },
+    {
+      "id": "d078-b49-geoda-glossary",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "GeoDa glossary: Moran's I, Moran scatter plot, Local Moran and LISA",
+      "provider": "GeoDa Center for Geospatial Analysis and Computation",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "webpage",
+      "learningLevel": "beginner",
+      "sequenceOrder": 15,
+      "url": "https://geodacenter.github.io/glossary/",
+      "sourceUrl": "https://geodacenter.github.io/glossary/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "geoda-spatial-autocorrelation-glossary-2026",
+        "source_type": "official GeoDa Center methods glossary",
+        "locator": "Entries for Local Indicators of Spatial Association, Local Moran, Moran's I and Moran scatter plot.",
+        "access_terms": "Free public webpage; use as a concise terminology aid, then continue to the linked methods lessons.",
+        "accessed_on": "2026-12-25",
+        "verification_status": "official_geoda_glossary_opened_and_moran_lisa_definitions_checked"
+      }
+    },
+    {
+      "id": "d078-b49-rea-electrification-atlas-dataset",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Nigeria Electrification Atlas: national spatial data downloads",
+      "provider": "Rural Electrification Agency of Nigeria",
+      "region": "nigeria",
+      "accessType": "free",
+      "mediaType": "dataset",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 60,
+      "url": "https://nea.rea.gov.ng/data",
+      "sourceUrl": "https://nea.rea.gov.ng/data",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "rea-nigeria-electrification-atlas-data-downloads-2026",
+        "source_type": "official Nigerian government spatial-data download portal",
+        "locator": "Use the national or state dataset selector to download one of five layers in Shapefile, GeoJSON or CSV; start with settlements or mini-grids for point-pattern exploration, then document the selected geography and layer.",
+        "access_terms": "Free downloads with no sign-up. Each layer has its own licence and attribution; check the included copyright.txt and credit the Nigeria Electrification Atlas, Rural Electrification Agency and download date.",
+        "accessed_on": "2026-12-26",
+        "verification_status": "official_rea_download_page_opened_five_layers_three_formats_nationwide_or_state_free_no_signup_and_layer_specific_licence_checked"
+      }
+    },
+    {
+      "id": "d078-b49-arcgis-spatial-analyst-overview",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "ArcGIS Pro 3.6 Spatial Analyst toolbox overview",
+      "provider": "Esri",
+      "region": "global",
+      "accessType": "mixed",
+      "mediaType": "document",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 50,
+      "url": "https://pro.arcgis.com/en/pro-app/3.6/tool-reference/spatial-analyst/an-overview-of-the-spatial-analyst-toolbox.htm",
+      "sourceUrl": "https://pro.arcgis.com/en/pro-app/3.6/tool-reference/spatial-analyst/an-overview-of-the-spatial-analyst-toolbox.htm",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "esri-arcgis-pro-36-spatial-analyst-toolbox-overview",
+        "source_type": "official ArcGIS Pro 3.6 Spatial Analyst toolbox documentation",
+        "locator": "Toolbox overview, raster and feature data capabilities, interpolation, local raster operations and geoprocessing access.",
+        "access_terms": "Documentation is free to read; running ArcGIS Pro Spatial Analyst workflows requires commercial or institutional software licensing.",
+        "accessed_on": "2026-12-25",
+        "verification_status": "official_arcgis_pro_36_spatial_analyst_overview_search_verified_toolbox_scope_and_license_boundary"
+      }
+    },
+    {
+      "id": "d078-b49-geopandas-geometries",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "GeoPandas user guide: geometric manipulations",
+      "provider": "GeoPandas",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 50,
+      "url": "https://geopandas.org/en/latest/docs/user_guide/geometric_manipulations.html",
+      "sourceUrl": "https://geopandas.org/en/latest/docs/user_guide/geometric_manipulations.html",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "geopandas-geometric-manipulations-guide-2026",
+        "source_type": "official GeoPandas user-guide documentation",
+        "locator": "Constructive methods and affine transformations: buffer, centroid, boundary, hull, simplify, segmentize, union and related geometry operations.",
+        "access_terms": "Free public documentation; GeoPandas is open-source. Check coordinate reference system and units before distance/area operations.",
+        "accessed_on": "2026-12-25",
+        "verification_status": "official_geopandas_guide_opened_and_geometric_operation_scope_checked"
+      }
+    },
+    {
+      "id": "d078-b49-grf-open-access-paper",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Geographical random forests: open-access population-modelling study in Dakar, Senegal",
+      "provider": "Taylor & Francis / Geocarto International",
+      "region": "africa",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "advanced",
+      "sequenceOrder": 80,
+      "url": "https://www.tandfonline.com/doi/pdf/10.1080/10106049.2019.1595177#page=2",
+      "sourceUrl": "https://www.tandfonline.com/doi/pdf/10.1080/10106049.2019.1595177#page=2",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "georganos-geographical-random-forests-open-access-2021",
+        "source_type": "open-access peer-reviewed Geocarto International research article PDF",
+        "locator": "Direct PDF, article pp. 121-136: local random-forest submodels, adaptive/fixed neighborhood bandwidth, blended local/global predictions, spatialized variable importance and model evaluation; empirical population modelling in Dakar, Senegal.",
+        "access_terms": "Free open-access PDF under Creative Commons Attribution-NonCommercial-NoDerivatives. Link to the publisher copy; do not imply permission to modify or redistribute it. Senegal is an African comparator, not Nigeria-specific evidence.",
+        "accessed_on": "2026-12-25",
+        "verification_status": "publisher_full_text_search_verified_open_access_license_and_dakar_population_model_scope"
+      }
+    }
+  ]
+}

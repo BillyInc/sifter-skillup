@@ -178,6 +178,18 @@ RESOURCES = [
         "IPSA page identifies the video, Professor Sukkary and its introduction to political science, subdisciplines and career options.",
         "https://www.ipsa.org/na/news/introduction-political-science",
     ),
+    _resource(
+        "d078-role-northwestern-empirical-methods-political-science",
+        "Empirical Methods in Political Science: An Introduction (open textbook)",
+        "Northwestern University Libraries; Jean Clipperton, editor",
+        "https://emps.northwestern.pub/Clipperton_EMPS.pdf",
+        "book", "advanced", 310,
+        "Chapters 6-11: surveys, experiments, large/small-N, game theory, networks and machine learning; adapt examples to Nigerian evidence.",
+        "university-published open textbook in political-science research methods", "global",
+        "Free direct PDF under CC BY-NC 4.0; link to the original and follow its noncommercial reuse terms.",
+        "Official Northwestern University Libraries book page, contents and CC BY-NC 4.0 license checked; direct PDF opened.",
+        "https://emps.northwestern.pub/",
+    ),
 ]
 
 
@@ -186,6 +198,7 @@ TARGET_LINKS: dict[str, list[tuple[str, str]]] = {
         ("d078-network-hanneman-data", "Begin with network boundaries, actors, relations and social-network data."),
         ("d078-network-networkx-tutorial", "Practise building and inspecting a small network with NetworkX."),
         ("d078-b23-ncrm-sna-basics-video", "Watch a social-network-analysis introduction before interpreting measures."),
+        ("d078-area-sna-glasgow-intermediate-r-tutorial", "Practise network measures and visualisation in R; basic R knowledge is assumed."),
         ("d078-network-networkx-centrality-docs", "Consult the advanced centrality definitions and algorithm references."),
         ("d078-network-oyo-sna-case", "Study an applied Nigerian health-programme network case from Oyo State."),
     ],
@@ -205,7 +218,7 @@ TARGET_LINKS: dict[str, list[tuple[str, str]]] = {
         ("d078-role-harvard-religious-literacy-talk-video", "Extend to an advanced public-institutions discussion and contrast with Nigerian evidence."),
     ],
     "role-item:14:anthropology-optional": [
-        ("d078-area-noun-css132-ethnography-video", "Start with NOUN's Nigeria-focused ethnography lesson video."),
+        ("d078-b21-observation-ethnography-uva-intro", "Start with the free university lesson on ethnography and observation; pair it with the Nigerian NOUN course guide."),
         ("d078-area-noun-css132-ethnography-pdf", "Read the Nigerian ethnography course guide on culture, social relations and communities."),
         ("d078-role-anth101-cultural-anthropology-course", "Work through the free fieldwork, culture and social-structure lessons and challenges."),
         ("d078-role-anth101-cultural-anthropology-book", "Read the free cultural-anthropology text and relate its cases to Nigerian settings."),
@@ -221,12 +234,12 @@ TARGET_LINKS: dict[str, list[tuple[str, str]]] = {
         ("d078-area-pol-ogp-ai-public-sector-impact-webinar", "Examine an applied public-sector governance case through the OGP webinar."),
     ],
     "role-item:38:politics-optional": [
-        ("d078-area-noun-css132-ethnography-video", "Observe how political organisation appears within Nigerian social and cultural life."),
         ("d078-area-noun-css132-ethnography-pdf", "Use the Nigeria ethnography guide's material on socio-political organisation."),
         ("d078-role-ipsa-political-science-introduction-video", "Use the discipline overview to orient basic questions about power and public life."),
         ("d078-area-pol-openstax-political-science-textbook", "Read the chapter defining politics and political analysis."),
         ("d078-area-pol-noun-pol111-elements-political-science", "Study Nigerian institutions and introductory political concepts in NOUN courseware."),
         ("d078-area-pol-ogp-ai-public-sector-impact-webinar", "Extend to applied governance and public-sector decision-making."),
+        ("d078-role-northwestern-empirical-methods-political-science", "Advance to political-science inference and research methods; practise with Nigerian questions and data."),
     ],
     "role-item:45:social-sciences-optional": [
         ("d078-domain-openlearn-social-world-video", "Start with an introductory video on how social sciences examine social life."),
@@ -318,7 +331,11 @@ def build_batch() -> dict[str, Any]:
             "role_ids": expected["role_ids"],
             "area_ids": expected["area_ids"],
             "quality_review_status": "closed",
-            "quality_reviewed_on": ACCESS_DATE,
+            "quality_reviewed_on": (
+                "2026-12-29"
+                if target_id in {"role-item:14:anthropology-optional", "role-item:38:politics-optional", "role-item:4:social-network-analysis-optional"}
+                else ACCESS_DATE
+            ),
             "nigeria_context_required": True,
             "resource_links": [
                 {"resource_id": resource_id, "locator": locator}
@@ -341,6 +358,10 @@ def build_batch() -> dict[str, Any]:
         "content_scope": "resource_links_only",
         "status": "locally_prepared_not_live",
         "quality_review_status": "closed",
+        "superseded_resource_ids_by_target": {
+            "role-item:14:anthropology-optional": ["d078-area-noun-css132-ethnography-video"],
+            "role-item:38:politics-optional": ["d078-area-noun-css132-ethnography-video"],
+        },
         "target_count": len(ledger_targets),
         "target_count_by_source_node_kind": {"role_item_candidate": len(ledger_targets)},
         "resource_standard": {

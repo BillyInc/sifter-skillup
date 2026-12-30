@@ -1,0 +1,2749 @@
+{
+  "schema_version": 1,
+  "artifact_id": "D078_UNTYPED_RESOURCE_METADATA_BACKLOG",
+  "generated_on": "2026-12-27",
+  "source_schema_version": "2026-12-01.d078-method-area-role-route-graph.v15",
+  "status": "closed_resource_candidate_review",
+  "candidate_count": 148,
+  "open_candidate_count": 0,
+  "reviewed_candidate_count": 148,
+  "untracked_candidate_count": 0,
+  "unique_url_count": 97,
+  "open_unique_url_count": 0,
+  "records": [
+    {
+      "candidate_id": "d078-legacy-resource-0641a7a469c0c7ec",
+      "node_id": "domain-item:d078-item-response-theory",
+      "node_kind": "domain_learning_item",
+      "target_name": "Item response theory (IRT) and differential item functioning",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/8272470/",
+      "source_classification": "official_or_primary_documentation",
+      "source_accessed_on": "2026-10-20",
+      "disposition": "replaced_by_verified_resource",
+      "reference_evidence": "same_node_learning_link",
+      "source_pointer_title": "Official documentation / method source",
+      "source_pointer_verified_on": null,
+      "disposition_reason": "Replaced the old PubMed abstract attachment with the target's directly usable IRT learning sequence: interactive introduction, lecture video, graded-response R tutorial, and current mirt/DIF references. The PubMed page did not provide the learner with the item-specific executable or tutorial path now attached.",
+      "replacement_resource_ids": [
+        "d078-b24-irt-interactive-tutorial",
+        "d078-b24-irt-iowa-lecture",
+        "d078-b24-irt-grm-r-tutorial",
+        "d078-b24-mirt-reference",
+        "d078-b24-mirt-dif-reference"
+      ],
+      "reviewed_on": "2026-12-25"
+    },
+    {
+      "candidate_id": "d078-legacy-resource-0899357b57092332",
+      "node_id": "domain-item:d078-anova-and-repeated-measures",
+      "node_kind": "domain_learning_item",
+      "target_name": "ANOVA: group, factorial and repeated-measures comparisons",
+      "url": "https://www.ibm.com/docs/en/spss-statistics/32.0.0?topic=anova-overview-command",
+      "source_classification": "official_or_primary_documentation",
+      "source_accessed_on": "2026-10-20",
+      "disposition": "replaced_by_verified_resource",
+      "reference_evidence": "same_node_learning_link",
+      "source_pointer_title": "Official documentation / method source",
+      "source_pointer_verified_on": null,
+      "disposition_reason": "Replaced the untyped IBM command-overview attachment with the verified current R-patched aov() manual already attached to this ANOVA target. That method-specific reference documents factorial terms and Error(.) strata and carries the balance/missingness caveat; it is a verified direct learning document rather than a raw product URL.",
+      "replacement_resource_ids": [
+        "d078-b47-r-aov-reference"
+      ],
+      "reviewed_on": "2026-12-24"
+    },
+    {
+      "candidate_id": "d078-legacy-resource-0b91d0d48bb6655c",
+      "node_id": "domain-item:d078-kruskal-wallis-test",
+      "node_kind": "domain_learning_item",
+      "target_name": "Kruskal–Wallis rank test for independent groups",
+      "url": "https://www.ibm.com/docs/en/spss-statistics/30.0.0?topic=tests-choose-independent-samples-nonparametric",
+      "source_classification": "official_or_primary_documentation",
+      "source_accessed_on": "2026-10-20",
+      "disposition": "replaced_by_verified_resource",
+      "reference_evidence": "same_node_learning_link",
+      "source_pointer_title": "Official documentation / method source",
+      "source_pointer_verified_on": null,
+      "disposition_reason": "Replaced the untyped SPSS Statistics 30 independent-samples overview with the current R-patched Kruskal-Wallis manual already attached to this target. The direct method document gives the test definition and worked example and clearly covers independent groups.",
+      "replacement_resource_ids": [
+        "d078-b47-r-kruskal-reference"
+      ],
+      "reviewed_on": "2026-12-24"
+    },
+    {
+      "candidate_id": "d078-legacy-resource-0f74a35ec0e009a9",
+      "node_id": "domain-item:d078-barnard-exact-test",
+      "node_kind": "domain_learning_item",
+      "target_name": "Barnard's unconditional exact test for 2×2 tables",
+      "url": "https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.boschloo_exact.html",
+      "source_classification": "official_or_primary_documentation",
+      "source_accessed_on": "2026-10-20",
+      "disposition": "replaced_by_verified_resource",
+      "reference_evidence": "same_node_learning_link",
+      "source_pointer_title": "Official documentation / method source",
+      "source_pointer_verified_on": null,
+      "disposition_reason": "This Barnard target pointed to the Boschloo API page. Replaced with the official SciPy Barnard page, whose 2×2 test description, pooled/unpooled statistic, alternative hypotheses and worked example match the target; the Boschloo page remains with the Boschloo target.",
+      "replacement_resource_ids": [
+        "d078-b40-scipy-barnard-reference"
+      ],
+      "reviewed_on": "2026-12-23"
+    },
+    {
+      "candidate_id": "d078-legacy-resource-10efb614a52145d2",
+      "node_id": "domain-item:d078-kruskal-wallis-test",
+      "node_kind": "domain_learning_item",
+      "target_name": "Kruskal–Wallis rank test for independent groups",
+      "url": "https://jasp-stats.org/2018/06/20/introducing-jasp-0-9/",
+      "source_classification": "official_or_primary_documentation",
+      "source_accessed_on": "2026-10-20",
+      "disposition": "replaced_by_verified_resource",
+      "reference_evidence": "same_node_learning_link",
+      "source_pointer_title": "Official documentation / method source",
+      "source_pointer_verified_on": null,
+      "disposition_reason": "The 2018 JASP release announcement is not a focused learner guide. Replaced with the current JASP-hosted 2025 guide, printed pp. 100-101, which covers the independent-groups Kruskal-Wallis test, its omnibus interpretation and Dunn post-hoc comparisons.",
+      "replacement_resource_ids": [
+        "d078-b37-jasp-statistical-analysis-student-guide-2025"
+      ],
+      "reviewed_on": "2026-12-22"
+    },
+    {
+      "candidate_id": "d078-legacy-resource-119104210c3779be",
+      "node_id": "domain-item:d078-fisher-exact-test",
+      "node_kind": "domain_learning_item",
+      "target_name": "Fisher's exact test for categorical counts",
+      "url": "https://stat.ethz.ch/R-manual/R-devel/library/stats/html/fisher.test.html",
+      "source_classification": "official_or_primary_documentation",
+      "source_accessed_on": "2026-10-20",
+      "disposition": "replaced_by_verified_resource",
+      "reference_evidence": "same_node_learning_link",
+      "source_pointer_title": "Official documentation / method source",
+      "source_pointer_verified_on": null,
+      "disposition_reason": "Replaced the legacy link with the attached R stats documentation for Fisher's exact test, which directly documents the method and its options.",
+      "replacement_resource_ids": [
+        "d078-b48-r-fisher-exact-reference"
+      ],
+      "reviewed_on": "2026-12-25"
+    },
+    {
+      "candidate_id": "d078-legacy-resource-13b28308cec742d9",
+      "node_id": "area_tool_option:d078-a04-tool-psytoolkit",
+      "node_kind": "area_tool_option",
+      "target_name": "PsyToolkit",
+      "url": "https://www.psytoolkit.org/",
+      "source_classification": "official_or_primary_documentation",
+      "source_accessed_on": "2026-10-20",
+      "disposition": "replaced_by_verified_resource",
+      "reference_evidence": "same_node_learning_link",
+      "source_pointer_title": "Official documentation: PsyToolkit",
+      "source_pointer_verified_on": "2026-10-20",
+      "disposition_reason": "Replaced the generic PsyToolkit homepage with the direct experiment library, which exposes runnable, explained cognitive-task demonstrations, and its official survey and copy/adapt videos. The platform's free-account and institutional-license boundaries are retained.",
+      "replacement_resource_ids": [
+        "d078-b51-psytoolkit-web-platform",
+        "d078-b51-psytoolkit-experiment-library",
+        "d078-b51-psytoolkit-online-survey-video",
+        "d078-b51-psytoolkit-copy-experiment-video"
+      ],
+      "reviewed_on": "2026-12-25"
+    },
+    {
+      "candidate_id": "d078-legacy-resource-165a2332af4c2ed9",
+      "node_id": "area_enrichment_item:d078-econ-nigeria-microdata",
+      "node_kind": "area_enrichment_item",
+      "target_name": "Use Nigerian official survey and macroeconomic data with design-aware interpretation",
+      "url": "https://microdata.nigerianstat.gov.ng/index.php/catalog/82/study-description",
+      "source_classification": "official_or_primary_documentation",
+      "source_accessed_on": "2026-10-20",
+      "disposition": "duplicate_of_typed_resource",
+      "reference_evidence": "raw_graph_url_only",
+      "source_pointer_title": null,
+      "source_pointer_verified_on": null,
+      "disposition_reason": "The /catalog/82/study-description URL is the same NBS Nigeria General Household Survey Panel Wave 5 catalog record already assigned to this target as d078-area-econ-nbs-ghs-panel-data (/catalog/82). Retain the verified typed resource and close this raw URL as a duplicate, not as a new dataset.",
+      "replacement_resource_ids": [
+        "d078-area-econ-nbs-ghs-panel-data"
+      ],
+      "reviewed_on": "2026-12-19"
+    },
+    {
+      "candidate_id": "d078-legacy-resource-1760acf46d01dc53",
+      "node_id": "area_tool_option:d078-a04-tool-spss",
+      "node_kind": "area_tool_option",
+      "target_name": "SPSS",
+      "url": "https://www.ibm.com/docs/en/spss-statistics/31.0.0?topic=features-chi-square-test",
+      "source_classification": "official_or_primary_documentation",
+      "source_accessed_on": "2026-10-20",
+      "disposition": "replaced_by_verified_resource",
+      "reference_evidence": "same_node_learning_link",
+      "source_pointer_title": "Official documentation: SPSS",
+      "source_pointer_verified_on": "2026-10-20",
+      "disposition_reason": "The version-31 IBM page is superseded by the current official SPSS Statistics 32 Chi Square Test procedure page. The verified typed resource is attached to this SPSS tool option and documents categorical association, available statistics, assumptions and menu steps. The public documentation is free to read; running SPSS requires Statistics Base Edition or institutional access.",
+      "replacement_resource_ids": [
+        "d078-b30-spss-chi-square-manual"
+      ],
+      "reviewed_on": "2026-12-19"
+    },
+    {
+      "candidate_id": "d078-legacy-resource-1930c862fc77df74",
+      "node_id": "area_enrichment_item:d078-computational-digital-social-science-r-social-data-workflow",
+      "node_kind": "area_enrichment_item",
+      "target_name": "R for social-science data analysis",
+      "url": "https://stat.ethz.ch/R-manual/R-devel/library/stats/html/00Index.html",
+      "source_classification": "official_or_primary_documentation",
+      "source_accessed_on": "2026-10-20",
+      "disposition": "replaced_by_verified_resource",
+      "reference_evidence": "raw_graph_url_only",
+      "source_pointer_title": null,
+      "source_pointer_verified_on": null,
+      "disposition_reason": "The R-devel stats 00Index is a broad development-branch index rather than a learner-oriented introduction. Replaced it with the current official CRAN R introduction manual, linked to this social-science workflow with sections for first use, data frames and file import; the bundle retains its social-science course, text-analysis materials and Nigerian NaijaSenti dataset.",
+      "replacement_resource_ids": [
+        "d078-b35-r-introduction-manual"
+      ],
+      "reviewed_on": "2026-12-19"
+    },
+    {
+      "candidate_id": "d078-legacy-resource-1ab300ef9dbdc9f9",
+      "node_id": "domain-item:d078-reliability-estimation-alpha-omega",
+      "node_kind": "domain_learning_item",
+      "target_name": "Scale reliability estimation: alpha, omega and alternatives",
+      "url": "https://stat.ethz.ch/CRAN/web/packages/psych/refman/psych.html",
+      "source_classification": "official_or_primary_documentation",
+      "source_accessed_on": "2026-10-20",
+      "disposition": "replaced_by_verified_resource",
+      "reference_evidence": "same_node_learning_link",
+      "source_pointer_title": "Official documentation / method source",
+      "source_pointer_verified_on": null,
+      "disposition_reason": "Replaced the older CRAN mirror HTML manual with the current direct CRAN psych 2.6.9 PDF; the existing reliability bundle now links to the alpha() and omega() reference sections.",
+      "replacement_resource_ids": [
+        "d078-b24-psych-reference-manual"
+      ],
+      "reviewed_on": "2026-12-19"
+    },
+    {
+      "candidate_id": "d078-legacy-resource-1c0c42686e0bd944",
+      "node_id": "domain-item:d078-reliability-estimation-alpha-omega",
+      "node_kind": "domain_learning_item",
+      "target_name": "Scale reliability estimation: alpha, omega and alternatives",
+      "url": "https://stat.ethz.ch/R-manual/R-devel/library/stats/html/factanal.html",
+      "source_classification": "official_or_primary_documentation",
+      "source_accessed_on": "2026-10-20",
+      "disposition": "duplicate_of_typed_resource",
+      "reference_evidence": "same_node_learning_link",
+      "source_pointer_title": "Official documentation / method source",
+      "source_pointer_verified_on": null,
+      "disposition_reason": "The R stats::factanal page documents maximum-likelihood factor analysis, not scale reliability. The existing CRAN psych manual is the appropriate typed source for alpha and omega; its exact sections are alpha (printed pp. 16-20) and omega (printed pp. 298-303).",
+      "replacement_resource_ids": [
+        "d078-b24-psych-reference-manual"
+      ],
+      "reviewed_on": "2026-12-24"
+    },
+    {
+      "candidate_id": "d078-legacy-resource-1c609bc40dc8e069",
+      "node_id": "domain-item:d078-fisher-exact-test",
+      "node_kind": "domain_learning_item",
+      "target_name": "Fisher's exact test for categorical counts",
+      "url": "https://jasp-stats.org/release-notes/",
+      "source_classification": "official_or_primary_documentation",
+      "source_accessed_on": "2026-10-20",
+      "disposition": "replaced_by_verified_resource",
+      "reference_evidence": "same_node_learning_link",
+      "source_pointer_title": "Official documentation / method source",
+      "source_pointer_verified_on": null,
+      "disposition_reason": "Replaced the JASP release-notes index, which is not a Fisher-test lesson or method reference, with the current official R fisher.test() manual. The typed document directly covers fixed-margin tables, 2x2 odds-ratio inference, exact and simulated p-values, examples and computation limits.",
+      "replacement_resource_ids": [
+        "d078-b48-r-fisher-exact-reference"
+      ],
+      "reviewed_on": "2026-12-24"
+    },
+    {
+      "candidate_id": "d078-legacy-resource-1cc4f92873fe7da4",
+      "node_id": "area_enrichment_item:d078-econ-nigeria-microdata",
+      "node_kind": "area_enrichment_item",
+      "target_name": "Use Nigerian official survey and macroeconomic data with design-aware interpretation",
+      "url": "https://statistics.cbn.gov.ng/shop",
+      "source_classification": "official_or_primary_documentation",
+      "source_accessed_on": "2026-10-20",
+      "disposition": "replaced_by_verified_resource",
+      "reference_evidence": "raw_graph_url_only",
+      "source_pointer_title": null,
+      "source_pointer_verified_on": null,
+      "disposition_reason": "This CBN Statistics Database storefront is an official source for Nigerian time-series data, not instruction. Replace it for this learning-resource attachment with the NBS survey overview video and the DIME Analytics data handbook, which teach Nigerian survey interpretation and design-aware empirical data practice; the existing official CBN statistics source remains attached to the forecasting target.",
+      "replacement_resource_ids": [
+        "d078-area-econ-nbs-labour-survey-video",
+        "d078-area-econ-dime-handbook"
+      ],
+      "reviewed_on": "2026-12-24"
+    },
+    {
+      "candidate_id": "d078-legacy-resource-1d69e8a16665307b",
+      "node_id": "domain-item:d078-spatial-autocorrelation-moran-lisa",
+      "node_kind": "domain_learning_item",
+      "target_name": "Spatial autocorrelation: Moran's I and local indicators (LISA)",
+      "url": "https://geodacenter.github.io/glossary/",
+      "source_classification": "official_or_primary_documentation",
+      "source_accessed_on": "2026-10-20",
+      "disposition": "promoted_to_typed_resource",
+      "reference_evidence": "same_node_learning_link",
+      "source_pointer_title": "Official documentation / method source",
+      "source_pointer_verified_on": null,
+      "disposition_reason": "Promoted the official GeoDa glossary into the spatial-autocorrelation learning bundle as a free beginner webpage with exact Moran's I, Moran scatter plot, Local Moran and LISA entry locators.",
+      "replacement_resource_ids": [
+        "d078-b49-geoda-glossary"
+      ],
+      "reviewed_on": "2026-12-25"
+    },
+    {
+      "candidate_id": "d078-legacy-resource-1dd3a79ccaac7a83",
+      "node_id": "domain-item:d078-chi-square-tests",
+      "node_kind": "domain_learning_item",
+      "target_name": "Chi-square tests for categorical counts and association",
+      "url": "https://www.ibm.com/docs/en/spss-statistics/31.0.0?topic=features-chi-square-test",
+      "source_classification": "official_or_primary_documentation",
+      "source_accessed_on": "2026-10-20",
+      "disposition": "replaced_by_verified_resource",
+      "reference_evidence": "same_node_learning_link",
+      "source_pointer_title": "Official documentation / method source",
+      "source_pointer_verified_on": null,
+      "disposition_reason": "The version-31 IBM page is superseded by the current official SPSS Statistics 32 Chi Square Test procedure page. The verified typed resource is attached to this chi-square learning item and documents categorical association, available statistics, expected-frequency considerations and menu steps. The public documentation is free to read; running SPSS requires Statistics Base Edition or institutional access.",
+      "replacement_resource_ids": [
+        "d078-b30-spss-chi-square-manual"
+      ],
+      "reviewed_on": "2026-12-19"
+    },
+    {
+      "candidate_id": "d078-legacy-resource-1defadccebb89fa8",
+      "node_id": "area_tool_option:d078-a04-tool-r",
+      "node_kind": "area_tool_option",
+      "target_name": "R",
+      "url": "https://stat.ethz.ch/R-manual/R-devel/library/stats/html/00Index.html",
+      "source_classification": "official_or_primary_documentation",
+      "source_accessed_on": "2026-10-20",
+      "disposition": "replaced_by_verified_resource",
+      "reference_evidence": "same_node_learning_link",
+      "source_pointer_title": "Official documentation: R",
+      "source_pointer_verified_on": "2026-10-20",
+      "disposition_reason": "The R-devel stats 00Index is a broad development-branch index, not a direct introductory learning path. Replaced it with the current official CRAN R introduction manual; this R tool bundle retains its psychology-specific psychometrics references and Nigeria application.",
+      "replacement_resource_ids": [
+        "d078-b35-r-introduction-manual"
+      ],
+      "reviewed_on": "2026-12-19"
+    },
+    {
+      "candidate_id": "d078-legacy-resource-22c4e605321b75a9",
+      "node_id": "domain-item:d078-atlasti-tool",
+      "node_kind": "domain_learning_item",
+      "target_name": "ATLAS.ti for qualitative data coding and retrieval",
+      "url": "https://manuals.atlasti.com/Win/en/manual/Querying/QueryingData.html",
+      "source_classification": "official_or_primary_documentation",
+      "source_accessed_on": "2026-10-20",
+      "disposition": "promoted_to_typed_resource",
+      "reference_evidence": "same_node_learning_link",
+      "source_pointer_title": "Official documentation / method source",
+      "source_pointer_verified_on": null,
+      "disposition_reason": "Promoted the current official ATLAS.ti 26 Windows Querying Data manual page into the ATLAS.ti item as a direct intermediate document, with exact Boolean/proximity query, code co-occurrence, code-document table and filter locators. The public manual does not imply a free software licence.",
+      "replacement_resource_ids": [
+        "d078-b50-atlasti-query-manual"
+      ],
+      "reviewed_on": "2026-12-25"
+    },
+    {
+      "candidate_id": "d078-legacy-resource-247212b492aa7e91",
+      "node_id": "area_tool_option:d078-hg-tool-geoda",
+      "node_kind": "area_tool_option",
+      "target_name": "GeoDa",
+      "url": "https://geodacenter.github.io/docs/Geoda_tour.pdf",
+      "source_classification": "official_or_primary_documentation",
+      "source_accessed_on": "2026-10-20",
+      "disposition": "promoted_to_typed_resource",
+      "reference_evidence": "same_node_learning_link",
+      "source_pointer_title": "Official documentation: GeoDa",
+      "source_pointer_verified_on": "2026-10-20",
+      "disposition_reason": "Promoted the GeoDa Center's free Exploring Spatial Data PDF as an intermediate software-learning document, deep-linked to the global spatial-autocorrelation/Moran's I tour. The locator warns that UI details are older and points learners to the current workbook and download links already in the bundle.",
+      "replacement_resource_ids": [
+        "d078-b49-geoda-spatial-exploration"
+      ],
+      "reviewed_on": "2026-12-25"
+    },
+    {
+      "candidate_id": "d078-legacy-resource-25902e617693ed75",
+      "node_id": "area_tool_option:d078-a04-tool-opensesame",
+      "node_kind": "area_tool_option",
+      "target_name": "OpenSesame",
+      "url": "https://osdoc.cogsci.nl/current",
+      "source_classification": "official_or_primary_documentation",
+      "source_accessed_on": "2026-10-20",
+      "disposition": "replaced_by_verified_resource",
+      "reference_evidence": "same_node_learning_link",
+      "source_pointer_title": "Official documentation: OpenSesame",
+      "source_pointer_verified_on": "2026-10-20",
+      "disposition_reason": "Replaced the broad OpenSesame documentation index with the attached direct beginner tutorial, its embedded experimental-design video, and a direct intermediate Python visual-search tutorial. The beginner-to-intermediate order and OSWeb JavaScript limitation are stated on the links.",
+      "replacement_resource_ids": [
+        "d078-psych-opensesame-beginner-tutorial",
+        "d078-b51-opensesame-beginner-experiment-video",
+        "d078-b51-opensesame-intermediate-python-tutorial"
+      ],
+      "reviewed_on": "2026-12-25"
+    },
+    {
+      "candidate_id": "d078-legacy-resource-28493ef65724a62c",
+      "node_id": "area_enrichment_item:d078-econ-time-series-analysis-and-forecasting",
+      "node_kind": "area_enrichment_item",
+      "target_name": "Study economic changes over time and estimate what may happen next",
+      "url": "https://www.statsmodels.org/stable/user-guide.html",
+      "source_classification": "official_or_primary_documentation",
+      "source_accessed_on": "2026-10-20",
+      "disposition": "replaced_by_verified_resource",
+      "reference_evidence": "raw_graph_url_only",
+      "source_pointer_title": null,
+      "source_pointer_verified_on": null,
+      "disposition_reason": "Replaced the broad statsmodels documentation index in the economics forecasting target with the direct official worked Forecasting in statsmodels notebook. It demonstrates AR(1)-SARIMAX estimation, out-of-sample forecasts and forecast intervals; the target retains a separate Nigerian CBN series for local data application.",
+      "replacement_resource_ids": [
+        "d078-b39-statsmodels-forecasting-notebook"
+      ],
+      "reviewed_on": "2026-12-23"
+    },
+    {
+      "candidate_id": "d078-legacy-resource-2b14a964df91da46",
+      "node_id": "domain-item:d078-eviews-tool",
+      "node_kind": "domain_learning_item",
+      "target_name": "EViews for econometric time-series analysis",
+      "url": "https://help.eviews.com/content/series-Automatic_ARIMA_Forecasting.html",
+      "source_classification": "official_or_primary_documentation",
+      "source_accessed_on": "2026-10-20",
+      "disposition": "promoted_to_typed_resource",
+      "reference_evidence": "same_node_learning_link",
+      "source_pointer_title": "Official documentation / method source",
+      "source_pointer_verified_on": null,
+      "disposition_reason": "Promoted the official Automatic ARIMA Forecasting help chapter to an advanced typed document. It provides model-selection and forecast-averaging procedures, transformations, differencing, ARMA-order selection and a worked England/Wales electricity-demand example; EViews software access is separately licensed.",
+      "replacement_resource_ids": [
+        "d078-b46-eviews-auto-arima-guide"
+      ],
+      "reviewed_on": "2026-12-24"
+    },
+    {
+      "candidate_id": "d078-legacy-resource-2f7eac5fd7b7aa24",
+      "node_id": "area_enrichment_item:d078-a03-tool-kobotoolbox-survey",
+      "node_kind": "area_enrichment_item",
+      "target_name": "KoboToolbox for field survey collection",
+      "url": "https://support.kobotoolbox.org/data-collection-tools.html?highlight=likert+scale",
+      "source_classification": "official_or_primary_documentation",
+      "source_accessed_on": "2026-10-20",
+      "disposition": "replaced_by_verified_resource",
+      "reference_evidence": "raw_graph_url_only",
+      "source_pointer_title": null,
+      "source_pointer_verified_on": null,
+      "disposition_reason": "The general KoboToolbox data-collection tools page is a broad entry point rather than a focused field-deployment lesson. Replaced with the official deployment guide covering project deployment, redeployment, preview, test submissions and pre-launch checks for the Politics/Governance survey workflow.",
+      "replacement_resource_ids": [
+        "d078-area-pol-kobo-deployment-guide"
+      ],
+      "reviewed_on": "2026-12-23"
+    },
+    {
+      "candidate_id": "d078-legacy-resource-3009169a7163c790",
+      "node_id": "area_enrichment_item:d078-soc-quant-text-r",
+      "node_kind": "area_enrichment_item",
+      "target_name": "Quantitative text analysis in R (quanteda) or Python (NLTK/spaCy alternatives)",
+      "url": "https://spacy.io/usage/linguistic-features",
+      "source_classification": "official_or_primary_documentation",
+      "source_accessed_on": "2026-10-20",
+      "disposition": "promoted_to_typed_resource",
+      "reference_evidence": "raw_graph_url_only",
+      "source_pointer_title": null,
+      "source_pointer_verified_on": null,
+      "disposition_reason": "Opened the official spaCy Linguistic Features guide and verified its tokenization, part-of-speech, morphology, lemmatization, dependency parsing, named-entity sections and runnable examples. Promoted the direct guide as an intermediate document with an owner-specific locator in the Sociology quantitative-text-analysis bundle.",
+      "replacement_resource_ids": [
+        "d078-b44-spacy-linguistic-features"
+      ],
+      "reviewed_on": "2026-12-24"
+    },
+    {
+      "candidate_id": "d078-legacy-resource-30e127995deb44d6",
+      "node_id": "domain-item:d078-exponential-random-graph-models",
+      "node_kind": "domain_learning_item",
+      "target_name": "Exponential-family random graph models (ERGMs)",
+      "url": "https://statnet.org/workshop-ergm/",
+      "source_classification": "official_or_primary_documentation",
+      "source_accessed_on": "2026-10-20",
+      "disposition": "replaced_by_verified_resource",
+      "reference_evidence": "same_node_learning_link",
+      "source_pointer_title": "Official documentation / method source",
+      "source_pointer_verified_on": null,
+      "disposition_reason": "Replaced the generic Statnet workshop index with the already-typed direct HTML self-study tutorial. Opened the tutorial, confirmed its 2026-06-22 update, worked examples and model diagnostics; retained the intermediate label and explicit R/network/statistical-modeling prerequisites.",
+      "replacement_resource_ids": [
+        "d078-b23-statnet-ergm-tutorial"
+      ],
+      "reviewed_on": "2026-12-24"
+    },
+    {
+      "candidate_id": "d078-legacy-resource-32953527377073ee",
+      "node_id": "area_enrichment_item:d078-human-geography-geographical-random-forest",
+      "node_kind": "area_enrichment_item",
+      "target_name": "Geographical random forest: compare predictions across places",
+      "url": "https://journals.sagepub.com/doi/10.1177/23998083231153401",
+      "source_classification": "primary_method_or_peer_reviewed_application",
+      "source_accessed_on": "2026-10-20",
+      "disposition": "replaced_by_verified_resource",
+      "reference_evidence": "same_node_learning_link",
+      "source_pointer_title": "Geographical random forest method paper",
+      "source_pointer_verified_on": "2026-10-20",
+      "disposition_reason": "The SAGE page labels the Chicago geographical-random-forest study restricted access. Replaced it with the publisher-hosted, free open-access Geographical Random Forest study in Dakar, Senegal, which directly teaches local submodels, bandwidth choice, blended predictions and spatialized variable importance; the African comparator is explicitly not represented as Nigerian validation.",
+      "replacement_resource_ids": [
+        "d078-b49-grf-open-access-paper"
+      ],
+      "reviewed_on": "2026-12-25"
+    },
+    {
+      "candidate_id": "d078-legacy-resource-3444b5f7c41a1a61",
+      "node_id": "domain-item:d078-conversation-analysis",
+      "node_kind": "domain_learning_item",
+      "target_name": "Conversation analysis (CA) of talk-in-interaction",
+      "url": "https://www.cambridge.org/core/books/abs/cambridge-handbook-of-discourse-studies/sequence-organization-understanding-what-drives-talk/99C304161504D8C1B86595C1CB59E070",
+      "source_classification": "official_or_primary_documentation",
+      "source_accessed_on": "2026-10-20",
+      "disposition": "replaced_by_verified_resource",
+      "reference_evidence": "same_node_learning_link",
+      "source_pointer_title": "Official documentation / method source",
+      "source_pointer_verified_on": null,
+      "disposition_reason": "Replaced the Cambridge handbook chapter landing page, which exposes an abstract/login route rather than a free chapter, with the attached open conversation-analysis book, transcription exercise and introductory video. The bundle provides direct beginner instruction and practical transcript work.",
+      "replacement_resource_ids": [
+        "d078-b17-ca-introduction-book",
+        "d078-b17-ca-transcription-exercises",
+        "d078-b17-ca-expert-video"
+      ],
+      "reviewed_on": "2026-12-25"
+    },
+    {
+      "candidate_id": "d078-legacy-resource-350032c885e1cc00",
+      "node_id": "domain-item:d078-confirmatory-factor-analysis",
+      "node_kind": "domain_learning_item",
+      "target_name": "Confirmatory factor analysis (CFA)",
+      "url": "https://stat.ethz.ch/CRAN/web/packages/psych/refman/psych.html",
+      "source_classification": "official_or_primary_documentation",
+      "source_accessed_on": "2026-10-20",
+      "disposition": "replaced_by_verified_resource",
+      "reference_evidence": "same_node_learning_link",
+      "source_pointer_title": "Official documentation / method source",
+      "source_pointer_verified_on": null,
+      "disposition_reason": "Replaced the older CRAN mirror HTML manual with the current direct CRAN psych 2.6.9 PDF; the CFA section's limitations are stated and paired with the existing lavaan tutorial.",
+      "replacement_resource_ids": [
+        "d078-b24-psych-reference-manual"
+      ],
+      "reviewed_on": "2026-12-19"
+    },
+    {
+      "candidate_id": "d078-legacy-resource-37d8efbc9dc3af18",
+      "node_id": "domain-item:d078-count-regression",
+      "node_kind": "domain_learning_item",
+      "target_name": "Count regression: Poisson and negative binomial models",
+      "url": "https://stat.ethz.ch/R-manual/R-devel/library/MASS/html/glm.nb.html",
+      "source_classification": "official_or_primary_documentation",
+      "source_accessed_on": "2026-10-20",
+      "disposition": "replaced_by_verified_resource",
+      "reference_evidence": "same_node_learning_link",
+      "source_pointer_title": "Official documentation / method source",
+      "source_pointer_verified_on": null,
+      "disposition_reason": "Replaced the moving R-devel MASS reference with the current R-patched glm.nb() manual page, which documents negative-binomial GLM fitting, theta estimation, supported links and examples; the method-specific page is typed as an advanced document.",
+      "replacement_resource_ids": [
+        "d078-b47-r-negative-binomial-reference"
+      ],
+      "reviewed_on": "2026-12-24"
+    },
+    {
+      "candidate_id": "d078-legacy-resource-3b15dbee8bf1cc2d",
+      "node_id": "domain-item:d078-boschloo-exact-test",
+      "node_kind": "domain_learning_item",
+      "target_name": "Boschloo's unconditional exact test for 2×2 tables",
+      "url": "https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.barnard_exact.html",
+      "source_classification": "official_or_primary_documentation",
+      "source_accessed_on": "2026-10-20",
+      "disposition": "replaced_by_verified_resource",
+      "reference_evidence": "same_node_learning_link",
+      "source_pointer_title": "Official documentation / method source",
+      "source_pointer_verified_on": null,
+      "disposition_reason": "This Boschloo target pointed to the Barnard API page. Replaced with the already typed official SciPy Boschloo documentation, which identifies the Boschloo test and its own two-sided convention and worked example.",
+      "replacement_resource_ids": [
+        "d078-b28-scipy-boschloo-reference"
+      ],
+      "reviewed_on": "2026-12-23"
+    },
+    {
+      "candidate_id": "d078-legacy-resource-3d32d8979bf472e4",
+      "node_id": "area_tool_option:d078-hg-tool-pysal-esda",
+      "node_kind": "area_tool_option",
+      "target_name": "PySAL esda",
+      "url": "https://pysal.org/esda/stable/index.html",
+      "source_classification": "official_or_primary_documentation",
+      "source_accessed_on": "2026-10-20",
+      "disposition": "replaced_by_verified_resource",
+      "reference_evidence": "same_node_learning_link",
+      "source_pointer_title": "Official documentation: PySAL esda",
+      "source_pointer_verified_on": "2026-10-20",
+      "disposition_reason": "Replaced the broad PySAL esda package landing page with the directly targeted stable global Moran's I notebook, which teaches spatial weights, the statistic, spatial lag and permutation inference and is also attached to the spatial-autocorrelation method item.",
+      "replacement_resource_ids": [
+        "d078-b49-pysal-global-moran"
+      ],
+      "reviewed_on": "2026-12-25"
+    },
+    {
+      "candidate_id": "d078-legacy-resource-3d85d920c04dcb28",
+      "node_id": "domain-item:d078-spearman-rank-correlation",
+      "node_kind": "domain_learning_item",
+      "target_name": "Spearman rank correlation",
+      "url": "https://stat.ethz.ch/R-manual/R-devel/library/stats/html/cor.html",
+      "source_classification": "official_or_primary_documentation",
+      "source_accessed_on": "2026-10-20",
+      "disposition": "replaced_by_verified_resource",
+      "reference_evidence": "same_node_learning_link",
+      "source_pointer_title": "Official documentation / method source",
+      "source_pointer_verified_on": null,
+      "disposition_reason": "Replaced the R-devel URL with the official R-patched stats correlation reference, verified as the current stable help topic and attached to the Spearman method with an item-specific locator.",
+      "replacement_resource_ids": [
+        "d078-b33-r-stats-correlation-manual"
+      ],
+      "reviewed_on": "2026-12-19"
+    },
+    {
+      "candidate_id": "d078-legacy-resource-3eda015b6b6e63ef",
+      "node_id": "area_enrichment_item:d078-econ-time-series-analysis-and-forecasting",
+      "node_kind": "area_enrichment_item",
+      "target_name": "Study economic changes over time and estimate what may happen next",
+      "url": "https://www.stata.com/features/overview/",
+      "source_classification": "official_or_primary_documentation",
+      "source_accessed_on": "2026-10-20",
+      "disposition": "replaced_by_verified_resource",
+      "reference_evidence": "raw_graph_url_only",
+      "source_pointer_title": null,
+      "source_pointer_verified_on": null,
+      "disposition_reason": "The general Stata feature overview is a product-navigation page, not a direct lesson. Replace this area attachment with the official StataCorp ARMA/ARIMA walkthrough and the current Stata 19 Time-Series Reference Manual, which directly support the forecasting target.",
+      "replacement_resource_ids": [
+        "d078-b45-stata-arima-video",
+        "d078-b45-stata-time-series-manual"
+      ],
+      "reviewed_on": "2026-12-24"
+    },
+    {
+      "candidate_id": "d078-legacy-resource-42bbbc58ac51c9ee",
+      "node_id": "domain-item:d078-r-mirt-tool",
+      "node_kind": "domain_learning_item",
+      "target_name": "R mirt package for item response theory",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/8272470/",
+      "source_classification": "official_or_primary_documentation",
+      "source_accessed_on": "2026-10-20",
+      "disposition": "replaced_by_verified_resource",
+      "reference_evidence": "same_node_learning_link",
+      "source_pointer_title": "Official documentation / method source",
+      "source_pointer_verified_on": null,
+      "disposition_reason": "This PubMed record is unrelated to the mirt R package target and was a source mismatch. Replaced it with the attached mirt package entry, current model-fitting and DIF references, and an R graded-response tutorial; these directly support installing and using mirt for IRT.",
+      "replacement_resource_ids": [
+        "d078-b24-mirt-cran-package",
+        "d078-b24-irt-grm-r-tutorial",
+        "d078-b24-mirt-reference",
+        "d078-b24-mirt-dif-reference"
+      ],
+      "reviewed_on": "2026-12-25"
+    },
+    {
+      "candidate_id": "d078-legacy-resource-43a7f5726c9ebb2f",
+      "node_id": "domain-item:d078-odd-agent-model-documentation",
+      "node_kind": "domain_learning_item",
+      "target_name": "ODD protocol for documenting agent-based models",
+      "url": "https://doi.org/10.18564/jasss.4259",
+      "source_classification": "official_or_primary_documentation",
+      "source_accessed_on": "2026-10-20",
+      "disposition": "duplicate_of_typed_resource",
+      "reference_evidence": "same_node_learning_link",
+      "source_pointer_title": "Official documentation / method source",
+      "source_pointer_verified_on": null,
+      "disposition_reason": "The DOI resolves to the same 2020 JASSS second-update ODD article already attached to this target as d078-b23-jasss-odd-update. Keep the typed open article and its ODD-specific locator; this duplicate DOI pointer adds no separate learning material.",
+      "replacement_resource_ids": [
+        "d078-b23-jasss-odd-update"
+      ],
+      "reviewed_on": "2026-12-25"
+    },
+    {
+      "candidate_id": "d078-legacy-resource-43ac4ac9bca4e16f",
+      "node_id": "domain-item:d078-wilcoxon-rank-tests",
+      "node_kind": "domain_learning_item",
+      "target_name": "Wilcoxon rank-sum and signed-rank tests",
+      "url": "https://documentation.sas.com/api/collections/pgmsascdc/9.4_3.5/docsets/statug/content/npar1way.pdf",
+      "source_classification": "official_or_primary_documentation",
+      "source_accessed_on": "2026-10-20",
+      "disposition": "promoted_to_typed_resource",
+      "reference_evidence": "same_node_learning_link",
+      "source_pointer_title": "Official documentation / method source",
+      "source_pointer_verified_on": null,
+      "disposition_reason": "Promoted as an advanced official SAS/STAT document for the independent two-sample Wilcoxon rank-sum portion of this target. The target locator explicitly excludes paired signed-rank; public PDF reading is free, while running SAS procedures requires separately licensed software.",
+      "replacement_resource_ids": [
+        "d078-b43-sas-npar1way-guide"
+      ],
+      "reviewed_on": "2026-12-24"
+    },
+    {
+      "candidate_id": "d078-legacy-resource-44bbcd004a190976",
+      "node_id": "domain-item:d078-spatial-regression-models",
+      "node_kind": "domain_learning_item",
+      "target_name": "Spatial regression: spatial lag and spatial error models",
+      "url": "https://www.stata.com/features/spatial-autoregressive-models/",
+      "source_classification": "official_or_primary_documentation",
+      "source_accessed_on": "2026-10-20",
+      "disposition": "replaced_by_verified_resource",
+      "reference_evidence": "same_node_learning_link",
+      "source_pointer_title": "Official documentation / method source",
+      "source_pointer_verified_on": null,
+      "disposition_reason": "The Stata URL is a spatial-model feature page for licensed software, not a free self-contained lesson; its linked video is an old Stata 15 product overview. Replaced this attachment with the already-typed, direct open PySAL spreg tutorials for spatial-lag and spatial-error models, whose worked notebooks were opened and checked.",
+      "replacement_resource_ids": [
+        "d078-b27-pysal-ml-lag",
+        "d078-b27-pysal-ml-error"
+      ],
+      "reviewed_on": "2026-12-24"
+    },
+    {
+      "candidate_id": "d078-legacy-resource-45268d48b32d980d",
+      "node_id": "domain-item:d078-huggingface-transformers-tool",
+      "node_kind": "domain_learning_item",
+      "target_name": "Hugging Face Transformers for pretrained NLP models",
+      "url": "https://huggingface.co/docs/transformers/main_classes/pipelines",
+      "source_classification": "official_or_primary_documentation",
+      "source_accessed_on": "2026-10-20",
+      "disposition": "promoted_to_typed_resource",
+      "reference_evidence": "same_node_learning_link",
+      "source_pointer_title": "Official documentation / method source",
+      "source_pointer_verified_on": null,
+      "disposition_reason": "Promoted the official Transformers Pipelines API page as a direct advanced document on the Hugging Face tool target. Its locator identifies NLP task wrappers, batching, model selection and the remote-code warning; separate model licences, inference costs and hardware remain explicit.",
+      "replacement_resource_ids": [
+        "d078-b50-hf-pipelines-reference"
+      ],
+      "reviewed_on": "2026-12-25"
+    },
+    {
+      "candidate_id": "d078-legacy-resource-45e56f07546576d2",
+      "node_id": "domain-item:d078-process-tracing",
+      "node_kind": "domain_learning_item",
+      "target_name": "Process tracing for within-case causal mechanisms",
+      "url": "https://academic.oup.com/book/44646/chapter/378696459",
+      "source_classification": "official_or_primary_documentation",
+      "source_accessed_on": "2026-10-20",
+      "disposition": "replaced_by_verified_resource",
+      "reference_evidence": "same_node_learning_link",
+      "source_pointer_title": "Official documentation / method source",
+      "source_pointer_verified_on": null,
+      "disposition_reason": "Replaced the Oxford chapter landing page with the attached open process-tracing methods article, teaching exercises, practical research-design guide and intermediate video. The replacement bundle supplies direct instruction without requiring access to the commercial edited volume.",
+      "replacement_resource_ids": [
+        "d078-b25-process-collier-article",
+        "d078-b25-process-collier-exercises",
+        "d078-b25-process-ricks-liu-guide",
+        "d078-b25-process-gothenburg-video"
+      ],
+      "reviewed_on": "2026-12-25"
+    },
+    {
+      "candidate_id": "d078-legacy-resource-463eb244cc4d7332",
+      "node_id": "area_enrichment_item:d078-social-research-evaluation-kobo-electronic-collection",
+      "node_kind": "area_enrichment_item",
+      "target_name": "KoboToolbox for electronic form collection",
+      "url": "https://support.kobotoolbox.org/data-collection-tools.html?highlight=likert+scale",
+      "source_classification": "official_or_primary_documentation",
+      "source_accessed_on": "2026-10-20",
+      "disposition": "replaced_by_verified_resource",
+      "reference_evidence": "raw_graph_url_only",
+      "source_pointer_title": null,
+      "source_pointer_verified_on": null,
+      "disposition_reason": "The general KoboToolbox data-collection tools page does not explain the browser-based form-collection workflow. Replaced with the official Webforms guide covering online and offline use, drafts and queued submissions for the social-research electronic-collection workflow.",
+      "replacement_resource_ids": [
+        "d078-area-sre-kobo-webforms-guide"
+      ],
+      "reviewed_on": "2026-12-23"
+    },
+    {
+      "candidate_id": "d078-legacy-resource-46da6eb13ee21369",
+      "node_id": "area_enrichment_item:d078-econ-time-series-analysis-and-forecasting",
+      "node_kind": "area_enrichment_item",
+      "target_name": "Study economic changes over time and estimate what may happen next",
+      "url": "https://help.eviews.com/content/timeser-Time_Series_Regression.html",
+      "source_classification": "official_or_primary_documentation",
+      "source_accessed_on": "2026-10-20",
+      "disposition": "promoted_to_typed_resource",
+      "reference_evidence": "raw_graph_url_only",
+      "source_pointer_title": null,
+      "source_pointer_verified_on": null,
+      "disposition_reason": "This official EViews help chapter directly teaches ARMA, ARIMA and ARFIMA time-series regression and diagnostics. It is now exposed as a typed intermediate document on the forecasting target, with the software licensing caveat retained.",
+      "replacement_resource_ids": [
+        "d078-area-econ-eviews-time-series-regression-guide"
+      ],
+      "reviewed_on": "2026-12-24"
+    },
+    {
+      "candidate_id": "d078-legacy-resource-4b39d92b91ae8c73",
+      "node_id": "domain-item:stata-quantitative-social-science-workflow",
+      "node_kind": "domain_learning_item",
+      "target_name": "Stata for quantitative social-science workflows",
+      "url": "https://www.stata.com/features/panel-longitudinal-data/",
+      "source_classification": "official_or_primary_documentation",
+      "source_accessed_on": "2026-10-20",
+      "disposition": "replaced_by_verified_resource",
+      "reference_evidence": "raw_graph_url_only",
+      "source_pointer_title": null,
+      "source_pointer_verified_on": null,
+      "disposition_reason": "The Stata panel feature page inventories capabilities and links onward but does not itself teach the workflow. Replace it with the free StataCorp panel-data webinar recording on linear, nonlinear and dynamic panel estimation; the Nigerian GHS panel dataset remains attached for local application.",
+      "replacement_resource_ids": [
+        "d078-b45-stata-panel-webinar-video"
+      ],
+      "reviewed_on": "2026-12-24"
+    },
+    {
+      "candidate_id": "d078-legacy-resource-4b63f4dd8d83624d",
+      "node_id": "domain-item:d078-spacy-tool",
+      "node_kind": "domain_learning_item",
+      "target_name": "spaCy for natural-language processing",
+      "url": "https://spacy.io/usage/linguistic-features",
+      "source_classification": "official_or_primary_documentation",
+      "source_accessed_on": "2026-10-20",
+      "disposition": "promoted_to_typed_resource",
+      "reference_evidence": "same_node_learning_link",
+      "source_pointer_title": "Official documentation / method source",
+      "source_pointer_verified_on": null,
+      "disposition_reason": "Opened the official spaCy Linguistic Features guide and verified its tokenization, part-of-speech, morphology, lemmatization, dependency parsing, named-entity sections and runnable examples. Promoted it as an intermediate document at sequence 35 after the introductory guide and course video, with a direct tool-specific locator.",
+      "replacement_resource_ids": [
+        "d078-b44-spacy-linguistic-features"
+      ],
+      "reviewed_on": "2026-12-24"
+    },
+    {
+      "candidate_id": "d078-legacy-resource-518581174132bbae",
+      "node_id": "domain-item:d078-friedman-test",
+      "node_kind": "domain_learning_item",
+      "target_name": "Friedman rank test for matched or blocked groups",
+      "url": "https://stat.ethz.ch/R-manual/R-devel/library/stats/html/friedman.test.html",
+      "source_classification": "official_or_primary_documentation",
+      "source_accessed_on": "2026-10-20",
+      "disposition": "replaced_by_verified_resource",
+      "reference_evidence": "same_node_learning_link",
+      "source_pointer_title": "Official documentation / method source",
+      "source_pointer_verified_on": null,
+      "disposition_reason": "Replaced the moving R-devel link with the current R-patched Friedman test manual page. The typed reference states the unreplicated complete-block and matched-groups scope, which is more precise than the generic legacy attachment.",
+      "replacement_resource_ids": [
+        "d078-b47-r-friedman-reference"
+      ],
+      "reviewed_on": "2026-12-24"
+    },
+    {
+      "candidate_id": "d078-legacy-resource-51b8861bec584d1d",
+      "node_id": "area_enrichment_item:d078-soc-quant-text-r",
+      "node_kind": "area_enrichment_item",
+      "target_name": "Quantitative text analysis in R (quanteda) or Python (NLTK/spaCy alternatives)",
+      "url": "https://www.nltk.org/",
+      "source_classification": "official_or_primary_documentation",
+      "source_accessed_on": "2026-10-20",
+      "disposition": "replaced_by_verified_resource",
+      "reference_evidence": "raw_graph_url_only",
+      "source_pointer_title": null,
+      "source_pointer_verified_on": null,
+      "disposition_reason": "Replaced the NLTK project homepage with the already-typed direct Chapter 1 book resource in this area bundle. Opened the free chapter and noted its historical NLTK 3.0/Python 3.4 setup examples; the owner-specific locator directs learners to current NLTK API documentation for installation and package details.",
+      "replacement_resource_ids": [
+        "d078-b19-nltk-intro-book"
+      ],
+      "reviewed_on": "2026-12-24"
+    },
+    {
+      "candidate_id": "d078-legacy-resource-5726dbb707d4dcac",
+      "node_id": "area_enrichment_item:d078-computational-digital-social-science-networkx-or-gephi",
+      "node_kind": "area_enrichment_item",
+      "target_name": "NetworkX or Gephi for relationship data",
+      "url": "https://docs.gephi.org/",
+      "source_classification": "official_or_primary_documentation",
+      "source_accessed_on": "2026-10-20",
+      "disposition": "replaced_by_verified_resource",
+      "reference_evidence": "raw_graph_url_only",
+      "source_pointer_title": null,
+      "source_pointer_verified_on": null,
+      "disposition_reason": "The docs.gephi.org root is an index, not a direct learning resource. Replaced with Gephi's verified quickstart, which directly teaches installation, import, data inspection, layout, centrality, filtering, and export.",
+      "replacement_resource_ids": [
+        "d078-legacy-gephi-quickstart-2026-12-18"
+      ],
+      "reviewed_on": "2026-12-19"
+    },
+    {
+      "candidate_id": "d078-legacy-resource-59b9bf6828559119",
+      "node_id": "domain-item:d078-confirmatory-factor-analysis",
+      "node_kind": "domain_learning_item",
+      "target_name": "Confirmatory factor analysis (CFA)",
+      "url": "https://stat.ethz.ch/R-manual/R-devel/library/stats/html/factanal.html",
+      "source_classification": "official_or_primary_documentation",
+      "source_accessed_on": "2026-10-20",
+      "disposition": "replaced_by_verified_resource",
+      "reference_evidence": "same_node_learning_link",
+      "source_pointer_title": "Official documentation / method source",
+      "source_pointer_verified_on": null,
+      "disposition_reason": "The R stats::factanal page describes exploratory maximum-likelihood factor analysis and cannot support a confirmatory factor-analysis target. Replaced with the existing official lavaan CFA tutorial, which specifies and fits confirmatory measurement models.",
+      "replacement_resource_ids": [
+        "d078-b30-lavaan-cfa-tutorial"
+      ],
+      "reviewed_on": "2026-12-24"
+    },
+    {
+      "candidate_id": "d078-legacy-resource-59ea390fe4d5d81a",
+      "node_id": "domain-item:d078-barnard-exact-test",
+      "node_kind": "domain_learning_item",
+      "target_name": "Barnard's unconditional exact test for 2×2 tables",
+      "url": "https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.barnard_exact.html",
+      "source_classification": "official_or_primary_documentation",
+      "source_accessed_on": "2026-10-20",
+      "disposition": "promoted_to_typed_resource",
+      "reference_evidence": "same_node_learning_link",
+      "source_pointer_title": "Official documentation / method source",
+      "source_pointer_verified_on": null,
+      "disposition_reason": "Promoted as the advanced document for Barnard's exact test. The official SciPy page documents the 2×2 inputs, pooled/unpooled Wald statistic, alternative hypotheses and a worked example; it follows the beginner video and intermediate notes.",
+      "replacement_resource_ids": [
+        "d078-b40-scipy-barnard-reference"
+      ],
+      "reviewed_on": "2026-12-23"
+    },
+    {
+      "candidate_id": "d078-legacy-resource-5a63ee3aa17705cc",
+      "node_id": "domain-item:d078-critical-discourse-analysis",
+      "node_kind": "domain_learning_item",
+      "target_name": "Critical discourse analysis (CDA)",
+      "url": "https://onlinelibrary.wiley.com/doi/full/10.1111/j.1467-6486.2009.00884.x",
+      "source_classification": "official_or_primary_documentation",
+      "source_accessed_on": "2026-10-20",
+      "disposition": "replaced_by_verified_resource",
+      "reference_evidence": "same_node_learning_link",
+      "source_pointer_title": "Official documentation / method source",
+      "source_pointer_verified_on": null,
+      "disposition_reason": "Replaced the older Wiley article landing page with the existing direct CDA learning bundle: a free framework document, beginner policy-analysis guide and intermediate video. Those resources provide a more accessible, sequenced entry to the method than the publisher-page abstract/access route.",
+      "replacement_resource_ids": [
+        "d078-b17-cda-general-framework",
+        "d078-b17-cda-policy-guide",
+        "d078-b17-cda-manchester-video"
+      ],
+      "reviewed_on": "2026-12-25"
+    },
+    {
+      "candidate_id": "d078-legacy-resource-5c48c76a666e6b77",
+      "node_id": "domain-item:d078-maxqda-tool",
+      "node_kind": "domain_learning_item",
+      "target_name": "MAXQDA for qualitative and mixed-methods analysis",
+      "url": "https://www.maxqda.com/help/mixed-methods/general",
+      "source_classification": "official_or_primary_documentation",
+      "source_accessed_on": "2026-10-20",
+      "disposition": "replaced_by_verified_resource",
+      "reference_evidence": "same_node_learning_link",
+      "source_pointer_title": "Official documentation / method source",
+      "source_pointer_verified_on": null,
+      "disposition_reason": "Replaced this single MAXQDA mixed-methods manual chapter pointer with the target's attached beginner getting-started guide, video library and current manual. The manual and videos provide wider, sequenced tool instruction; the newly typed direct MAXQDA product/trial link is also attached to the same target.",
+      "replacement_resource_ids": [
+        "d078-b18-maxqda-getting-started",
+        "d078-b18-maxqda-video-tutorials",
+        "d078-b18-maxqda-manual",
+        "d078-b52-maxqda-platform-trial"
+      ],
+      "reviewed_on": "2026-12-25"
+    },
+    {
+      "candidate_id": "d078-legacy-resource-5e34fa56c9478340",
+      "node_id": "domain-item:d078-regularized-linear-regression",
+      "node_kind": "domain_learning_item",
+      "target_name": "Regularized linear regression: ridge, LASSO and elastic net",
+      "url": "https://scikit-learn.org/stable/modules/linear_model.html",
+      "source_classification": "official_or_primary_documentation",
+      "source_accessed_on": "2026-10-20",
+      "disposition": "promoted_to_typed_resource",
+      "reference_evidence": "same_node_learning_link",
+      "source_pointer_title": "Official documentation / method source",
+      "source_pointer_verified_on": null,
+      "disposition_reason": "Promoted the official current scikit-learn Linear Models user guide as an advanced direct document for Ridge, Lasso and ElasticNet, with regularization and model-selection locators.",
+      "replacement_resource_ids": [
+        "d078-b50-sklearn-linear-models-guide"
+      ],
+      "reviewed_on": "2026-12-25"
+    },
+    {
+      "candidate_id": "d078-legacy-resource-5e525135336f5e0f",
+      "node_id": "domain-item:d078-spss-tool",
+      "node_kind": "domain_learning_item",
+      "target_name": "SPSS for statistical analysis when the project calls for it",
+      "url": "https://www.ibm.com/docs/en/spss-statistics/31.0.0?topic=features-chi-square-test",
+      "source_classification": "official_or_primary_documentation",
+      "source_accessed_on": "2026-10-20",
+      "disposition": "replaced_by_verified_resource",
+      "reference_evidence": "raw_graph_url_only",
+      "source_pointer_title": null,
+      "source_pointer_verified_on": null,
+      "disposition_reason": "The version-31 IBM page is superseded by the current official SPSS Statistics 32 Chi Square Test procedure page. The verified typed resource is attached to this SPSS tool learning item and documents categorical association, available statistics, assumptions and menu steps. The public documentation is free to read; running SPSS requires Statistics Base Edition or institutional access.",
+      "replacement_resource_ids": [
+        "d078-b30-spss-chi-square-manual"
+      ],
+      "reviewed_on": "2026-12-19"
+    },
+    {
+      "candidate_id": "d078-legacy-resource-5f17c6b49e3ab28b",
+      "node_id": "domain-item:d078-linear-regression-ols",
+      "node_kind": "domain_learning_item",
+      "target_name": "Simple and multiple linear regression (ordinary least squares)",
+      "url": "https://www.statsmodels.org/stable/diagnostic.html",
+      "source_classification": "official_or_primary_documentation",
+      "source_accessed_on": "2026-10-20",
+      "disposition": "promoted_to_typed_resource",
+      "reference_evidence": "same_node_learning_link",
+      "source_pointer_title": "Official documentation / method source",
+      "source_pointer_verified_on": null,
+      "disposition_reason": "Promoted the official statsmodels 0.15.0 Regression Diagnostics and Specification Tests page as an advanced direct document alongside the OLS item. The locator preserves test families and the rule that serial-correlation tests assume time-ordered observations.",
+      "replacement_resource_ids": [
+        "d078-b50-statsmodels-regression-diagnostics"
+      ],
+      "reviewed_on": "2026-12-25"
+    },
+    {
+      "candidate_id": "d078-legacy-resource-5f8381c064c96dba",
+      "node_id": "area_enrichment_item:d078-econ-time-series-analysis-and-forecasting",
+      "node_kind": "area_enrichment_item",
+      "target_name": "Study economic changes over time and estimate what may happen next",
+      "url": "https://www.eviews.com/Learning/timeseries.html",
+      "source_classification": "official_or_primary_documentation",
+      "source_accessed_on": "2026-10-20",
+      "disposition": "promoted_to_typed_resource",
+      "reference_evidence": "raw_graph_url_only",
+      "source_pointer_title": null,
+      "source_pointer_verified_on": null,
+      "disposition_reason": "Promoted the official four-part EViews Time Series Estimation tutorial to a typed intermediate tutorial. Its direct lessons cover simple time-series regression, date dummies/trends/seasonality, serial correlation and ARMA, and heteroskedasticity/autocorrelation; linked practice files are listed. Running EViews examples requires separately licensed software.",
+      "replacement_resource_ids": [
+        "d078-b46-eviews-time-series-tutorial"
+      ],
+      "reviewed_on": "2026-12-24"
+    },
+    {
+      "candidate_id": "d078-legacy-resource-640072acbef7b36e",
+      "node_id": "domain-item:d078-friedman-test",
+      "node_kind": "domain_learning_item",
+      "target_name": "Friedman rank test for matched or blocked groups",
+      "url": "https://www.ibm.com/docs/en/spss-statistics/32.0.0?topic=nptests-related-subcommand-command",
+      "source_classification": "official_or_primary_documentation",
+      "source_accessed_on": "2026-10-20",
+      "disposition": "promoted_to_typed_resource",
+      "reference_evidence": "same_node_learning_link",
+      "source_pointer_title": "Official documentation / method source",
+      "source_pointer_verified_on": null,
+      "disposition_reason": "Promoted the current IBM SPSS Statistics 32 RELATED command reference to a typed advanced document. The verified official page states that three or more continuous related fields invoke Friedman's two-way analysis of variance by ranks; licensed SPSS is needed to run it.",
+      "replacement_resource_ids": [
+        "d078-b48-spss-friedman-reference"
+      ],
+      "reviewed_on": "2026-12-24"
+    },
+    {
+      "candidate_id": "d078-legacy-resource-655270390665c47a",
+      "node_id": "domain-item:d078-spatial-autocorrelation-moran-lisa",
+      "node_kind": "domain_learning_item",
+      "target_name": "Spatial autocorrelation: Moran's I and local indicators (LISA)",
+      "url": "https://geodacenter.github.io/documentation/",
+      "source_classification": "official_or_primary_documentation",
+      "source_accessed_on": "2026-10-20",
+      "disposition": "replaced_by_verified_resource",
+      "reference_evidence": "same_node_learning_link",
+      "source_pointer_title": "Official documentation / method source",
+      "source_pointer_verified_on": null,
+      "disposition_reason": "Replaced the broad GeoDa documentation index with the already-typed direct GeoDa Workbook tutorials for global Moran's I and local Moran/LISA. Opened both direct chapters and verified their target scope: permutation inference and reproducibility for Moran's I; cluster/outlier maps, randomization and multiple-comparison adjustment for LISA.",
+      "replacement_resource_ids": [
+        "d078-b27-geoda-global-moran",
+        "d078-b27-geoda-local-moran"
+      ],
+      "reviewed_on": "2026-12-24"
+    },
+    {
+      "candidate_id": "d078-legacy-resource-668be17255fbb012",
+      "node_id": "domain-item:d078-item-response-theory",
+      "node_kind": "domain_learning_item",
+      "target_name": "Item response theory (IRT) and differential item functioning",
+      "url": "https://stat.ethz.ch/CRAN/web/packages/mirt/index.html",
+      "source_classification": "official_or_primary_documentation",
+      "source_accessed_on": "2026-10-20",
+      "disposition": "replaced_by_verified_resource",
+      "reference_evidence": "same_node_learning_link",
+      "source_pointer_title": "Official documentation / method source",
+      "source_pointer_verified_on": null,
+      "disposition_reason": "The older stat.ethz.ch CRAN mirror did not open in the current source check. Replaced it with the direct canonical CRAN mirt 1.49 package resource, published 2026-12-13; the opened current page verifies its IRT/DIF scope and links to the maintained manual and vignettes.",
+      "replacement_resource_ids": [
+        "d078-b24-mirt-cran-package"
+      ],
+      "reviewed_on": "2026-12-24"
+    },
+    {
+      "candidate_id": "d078-legacy-resource-66f9c9f84cf8bee1",
+      "node_id": "domain-item:d078-spatial-autocorrelation-moran-lisa",
+      "node_kind": "domain_learning_item",
+      "target_name": "Spatial autocorrelation: Moran's I and local indicators (LISA)",
+      "url": "https://www.stata.com/manuals/sp.pdf",
+      "source_classification": "official_or_primary_documentation",
+      "source_accessed_on": "2026-10-20",
+      "disposition": "promoted_to_typed_resource",
+      "reference_evidence": "same_node_learning_link",
+      "source_pointer_title": "Official documentation / method source",
+      "source_pointer_verified_on": null,
+      "disposition_reason": "Promoted the official Stata Spatial Autoregressive Models manual to the Moran/LISA target with a direct PDF page anchor and exact estat moran locator. Public documentation is free to read; Stata execution and the cited US example remain explicitly bounded.",
+      "replacement_resource_ids": [
+        "d078-b49-stata-moran"
+      ],
+      "reviewed_on": "2026-12-25"
+    },
+    {
+      "candidate_id": "d078-legacy-resource-67190e5fed142978",
+      "node_id": "area_tool_option:d078-hg-tool-arcgis-spatial-analyst",
+      "node_kind": "area_tool_option",
+      "target_name": "ArcGIS Spatial Analyst",
+      "url": "https://pro.arcgis.com/en/pro-app/3.3/tool-reference/spatial-statistics/an-overview-of-the-spatial-statistics-toolbox.htm",
+      "source_classification": "official_or_primary_documentation",
+      "source_accessed_on": "2026-10-20",
+      "disposition": "replaced_by_verified_resource",
+      "reference_evidence": "same_node_learning_link",
+      "source_pointer_title": "Official documentation: ArcGIS Spatial Analyst",
+      "source_pointer_verified_on": "2026-10-20",
+      "disposition_reason": "The version-3.3 URL is both pinned to an older ArcGIS release and points to the Spatial Statistics toolbox rather than the named Spatial Analyst tool. Replaced it with Esri's current ArcGIS Pro 3.6 Spatial Analyst toolbox overview, which directly matches the tool target and retains the public-documentation/paid-software boundary.",
+      "replacement_resource_ids": [
+        "d078-b49-arcgis-spatial-analyst-overview"
+      ],
+      "reviewed_on": "2026-12-25"
+    },
+    {
+      "candidate_id": "d078-legacy-resource-68b128c95dbb8d48",
+      "node_id": "domain-item:d078-spss-tool",
+      "node_kind": "domain_learning_item",
+      "target_name": "SPSS for statistical analysis when the project calls for it",
+      "url": "https://www.ibm.com/docs/en/spss-statistics/30.0.0?topic=reference-t-test",
+      "source_classification": "official_or_primary_documentation",
+      "source_accessed_on": "2026-10-20",
+      "disposition": "replaced_by_verified_resource",
+      "reference_evidence": "raw_graph_url_only",
+      "source_pointer_title": null,
+      "source_pointer_verified_on": null,
+      "disposition_reason": "The version-30 IBM page is superseded by the current official SPSS Statistics 32 T-TEST command reference. The verified typed resource is attached to this SPSS tool learning item and covers one-sample, independent-samples and paired-samples syntax and examples. The public documentation is free to read; running SPSS T-TEST requires Statistics Base Edition or institutional access.",
+      "replacement_resource_ids": [
+        "d078-b30-spss-ttest-reference"
+      ],
+      "reviewed_on": "2026-12-19"
+    },
+    {
+      "candidate_id": "d078-legacy-resource-68eab3f7a065f362",
+      "node_id": "domain-item:d078-t-tests",
+      "node_kind": "domain_learning_item",
+      "target_name": "One-sample, independent-samples and paired t-tests",
+      "url": "https://www.ibm.com/docs/en/spss-statistics/30.0.0?topic=reference-t-test",
+      "source_classification": "official_or_primary_documentation",
+      "source_accessed_on": "2026-10-20",
+      "disposition": "replaced_by_verified_resource",
+      "reference_evidence": "same_node_learning_link",
+      "source_pointer_title": "Official documentation / method source",
+      "source_pointer_verified_on": null,
+      "disposition_reason": "The version-30 IBM page is superseded by the current official SPSS Statistics 32 T-TEST command reference. The verified typed resource is attached directly to this t-tests learning item and covers one-sample, independent-samples and paired-samples syntax and examples. The public documentation is free to read; running SPSS T-TEST requires Statistics Base Edition or institutional access.",
+      "replacement_resource_ids": [
+        "d078-b30-spss-ttest-reference"
+      ],
+      "reviewed_on": "2026-12-19"
+    },
+    {
+      "candidate_id": "d078-legacy-resource-6ac0c22621cf4b1e",
+      "node_id": "domain-item:d078-nltk-tool",
+      "node_kind": "domain_learning_item",
+      "target_name": "NLTK for teaching and prototyping language-data analysis",
+      "url": "https://www.nltk.org/",
+      "source_classification": "official_or_primary_documentation",
+      "source_accessed_on": "2026-10-20",
+      "disposition": "replaced_by_verified_resource",
+      "reference_evidence": "same_node_learning_link",
+      "source_pointer_title": "Official documentation / method source",
+      "source_pointer_verified_on": null,
+      "disposition_reason": "Replaced the general NLTK homepage attachment with the already-typed direct Chapter 1 book and current official API reference in the NLTK tool bundle. Opened the book chapter and API page; the beginner chapter's NLTK 3.0/Python 3.4 setup text is flagged so current package/API information is taken from the current API documentation.",
+      "replacement_resource_ids": [
+        "d078-b19-nltk-intro-book",
+        "d078-b19-nltk-api"
+      ],
+      "reviewed_on": "2026-12-24"
+    },
+    {
+      "candidate_id": "d078-legacy-resource-6c20e402621df1a2",
+      "node_id": "area_tool_option:d078-a04-tool-stata",
+      "node_kind": "area_tool_option",
+      "target_name": "Stata",
+      "url": "https://www.stata.com/features/panel-longitudinal-data/",
+      "source_classification": "official_or_primary_documentation",
+      "source_accessed_on": "2026-10-20",
+      "disposition": "replaced_by_verified_resource",
+      "reference_evidence": "same_node_learning_link",
+      "source_pointer_title": "Official documentation: Stata",
+      "source_pointer_verified_on": "2026-10-20",
+      "disposition_reason": "The Stata panel feature page is a capabilities menu rather than a direct instructional lesson. Replace the tool-card attachment with the free official panel-data webinar recording; its panel methods pair with the attached Nigerian GHS panel dataset.",
+      "replacement_resource_ids": [
+        "d078-b45-stata-panel-webinar-video"
+      ],
+      "reviewed_on": "2026-12-24"
+    },
+    {
+      "candidate_id": "d078-legacy-resource-6c30ad2fd3c6957e",
+      "node_id": "domain-item:d078-probit-regression",
+      "node_kind": "domain_learning_item",
+      "target_name": "Probit regression for binary outcomes",
+      "url": "https://www.ibm.com/docs/en/spss-statistics/30.0.0?topic=regression-probit",
+      "source_classification": "official_or_primary_documentation",
+      "source_accessed_on": "2026-10-20",
+      "disposition": "replaced_by_verified_resource",
+      "reference_evidence": "same_node_learning_link",
+      "source_pointer_title": "Official documentation / method source",
+      "source_pointer_verified_on": null,
+      "disposition_reason": "Replaced the version-30 Probit page with the current IBM SPSS Regression 32 manual PDF anchored directly to its Probit chapter. The replacement preserves data assumptions and procedure access limits, including the Regression Option/Standard Edition requirement.",
+      "replacement_resource_ids": [
+        "d078-b48-spss-probit-manual"
+      ],
+      "reviewed_on": "2026-12-24"
+    },
+    {
+      "candidate_id": "d078-legacy-resource-6daa3b38f9730179",
+      "node_id": "domain-item:d078-item-response-theory",
+      "node_kind": "domain_learning_item",
+      "target_name": "Item response theory (IRT) and differential item functioning",
+      "url": "https://stat.ethz.ch/CRAN/web/packages/mirt/refman/mirt.html",
+      "source_classification": "official_or_primary_documentation",
+      "source_accessed_on": "2026-10-20",
+      "disposition": "replaced_by_verified_resource",
+      "reference_evidence": "same_node_learning_link",
+      "source_pointer_title": "Official documentation / method source",
+      "source_pointer_verified_on": null,
+      "disposition_reason": "The older stat.ethz.ch function-reference mirror did not open in the current source check. Replaced it with the direct maintained official mirt() reference, opened and checked for supported IRT models, estimation methods and worked usage examples.",
+      "replacement_resource_ids": [
+        "d078-b24-mirt-reference"
+      ],
+      "reviewed_on": "2026-12-24"
+    },
+    {
+      "candidate_id": "d078-legacy-resource-6ebbd9ea9cf88d18",
+      "node_id": "domain-item:d078-regularized-linear-regression",
+      "node_kind": "domain_learning_item",
+      "target_name": "Regularized linear regression: ridge, LASSO and elastic net",
+      "url": "https://scikit-learn.org/stable/api/sklearn.linear_model.html",
+      "source_classification": "official_or_primary_documentation",
+      "source_accessed_on": "2026-10-20",
+      "disposition": "replaced_by_verified_resource",
+      "reference_evidence": "same_node_learning_link",
+      "source_pointer_title": "Official documentation / method source",
+      "source_pointer_verified_on": null,
+      "disposition_reason": "Replaced the broad scikit-learn linear_model API index with the direct stable Linear Models user guide already attached to this target. The guide explains Ridge, Lasso and ElasticNet rather than sending learners to a generic API listing.",
+      "replacement_resource_ids": [
+        "d078-b50-sklearn-linear-models-guide"
+      ],
+      "reviewed_on": "2026-12-25"
+    },
+    {
+      "candidate_id": "d078-legacy-resource-761e967d753a009d",
+      "node_id": "domain-item:d078-process-tracing",
+      "node_kind": "domain_learning_item",
+      "target_name": "Process tracing for within-case causal mechanisms",
+      "url": "https://academic.oup.com/edited-volume/62239/chapter-abstract/550813409",
+      "source_classification": "official_or_primary_documentation",
+      "source_accessed_on": "2026-10-20",
+      "disposition": "replaced_by_verified_resource",
+      "reference_evidence": "same_node_learning_link",
+      "source_pointer_title": "Official documentation / method source",
+      "source_pointer_verified_on": null,
+      "disposition_reason": "Replaced the Oxford edited-volume abstract page with the target's attached open process-tracing article, teaching exercises, practical guide and intermediate video. The learner links now provide direct method instruction rather than an abstract for a potentially access-controlled chapter.",
+      "replacement_resource_ids": [
+        "d078-b25-process-collier-article",
+        "d078-b25-process-collier-exercises",
+        "d078-b25-process-ricks-liu-guide",
+        "d078-b25-process-gothenburg-video"
+      ],
+      "reviewed_on": "2026-12-25"
+    },
+    {
+      "candidate_id": "d078-legacy-resource-7648685f78c7cf7e",
+      "node_id": "domain-item:d078-friedman-test",
+      "node_kind": "domain_learning_item",
+      "target_name": "Friedman rank test for matched or blocked groups",
+      "url": "https://jasp-stats.org/2018/06/20/introducing-jasp-0-9/",
+      "source_classification": "official_or_primary_documentation",
+      "source_accessed_on": "2026-10-20",
+      "disposition": "replaced_by_verified_resource",
+      "reference_evidence": "same_node_learning_link",
+      "source_pointer_title": "Official documentation / method source",
+      "source_pointer_verified_on": null,
+      "disposition_reason": "The 2018 JASP release announcement is not a focused learner guide. Replaced with the current JASP-hosted 2025 guide, printed pp. 109-110, which covers Friedman as a repeated-measures rank test and its Conover post-hoc comparisons.",
+      "replacement_resource_ids": [
+        "d078-b37-jasp-statistical-analysis-student-guide-2025"
+      ],
+      "reviewed_on": "2026-12-22"
+    },
+    {
+      "candidate_id": "d078-legacy-resource-7ca247131dd30ac9",
+      "node_id": "domain-item:d078-quanteda-tool",
+      "node_kind": "domain_learning_item",
+      "target_name": "quanteda for quantitative text analysis in R",
+      "url": "https://quanteda.io/",
+      "source_classification": "official_or_primary_documentation",
+      "source_accessed_on": "2026-10-20",
+      "disposition": "replaced_by_verified_resource",
+      "reference_evidence": "same_node_learning_link",
+      "source_pointer_title": "Official documentation / method source",
+      "source_pointer_verified_on": null,
+      "disposition_reason": "Replaced the legacy homepage pointer with the attached quanteda v4 quick start, CRAN package documentation and tutorial collection, which teach setup and core quantitative-text workflows.",
+      "replacement_resource_ids": [
+        "d078-b26-quanteda-quickstart",
+        "d078-b26-quanteda-cran",
+        "d078-b26-quanteda-tutorials"
+      ],
+      "reviewed_on": "2026-12-25"
+    },
+    {
+      "candidate_id": "d078-legacy-resource-7caaf123e0d63f54",
+      "node_id": "domain-item:d078-logistic-regression",
+      "node_kind": "domain_learning_item",
+      "target_name": "Logistic regression for binary outcomes",
+      "url": "https://www.statsmodels.org/stable/user-guide.html",
+      "source_classification": "official_or_primary_documentation",
+      "source_accessed_on": "2026-10-20",
+      "disposition": "replaced_by_verified_resource",
+      "reference_evidence": "same_node_learning_link",
+      "source_pointer_title": "Official documentation / method source",
+      "source_pointer_verified_on": null,
+      "disposition_reason": "Replaced the general statsmodels user-guide index on the binary-outcome logistic-regression target with the direct official Logit class reference. The class-specific page was opened and checked for binary response inputs, offset, maximum-likelihood fitting and prediction.",
+      "replacement_resource_ids": [
+        "d078-b39-statsmodels-logit-api"
+      ],
+      "reviewed_on": "2026-12-23"
+    },
+    {
+      "candidate_id": "d078-legacy-resource-7cbb9b40fe1cf1b6",
+      "node_id": "area_tool_option:d078-a04-tool-psychopy",
+      "node_kind": "area_tool_option",
+      "target_name": "PsychoPy",
+      "url": "https://devdocs.psychopy.org/gettingStarted.html",
+      "source_classification": "official_or_primary_documentation",
+      "source_accessed_on": "2026-10-20",
+      "disposition": "promoted_to_typed_resource",
+      "reference_evidence": "same_node_learning_link",
+      "source_pointer_title": "Official documentation: PsychoPy",
+      "source_pointer_verified_on": "2026-10-20",
+      "disposition_reason": "Promoted the directly opened official PsychoPy v2026.1.0 Getting Started page to a typed beginner tutorial. The resource now identifies Builder/Coder and gives a current first-task sequence.",
+      "replacement_resource_ids": [
+        "d078-b51-psychopy-getting-started"
+      ],
+      "reviewed_on": "2026-12-25"
+    },
+    {
+      "candidate_id": "d078-legacy-resource-7cc4217c85684924",
+      "node_id": "area_enrichment_item:d078-soc-kobo-survey-field",
+      "node_kind": "area_enrichment_item",
+      "target_name": "Digital field-survey collection (KoboToolbox / KoboCollect or alternatives)",
+      "url": "https://support.kobotoolbox.org/data-collection-tools.html?highlight=likert+scale",
+      "source_classification": "official_or_primary_documentation",
+      "source_accessed_on": "2026-10-20",
+      "disposition": "replaced_by_verified_resource",
+      "reference_evidence": "raw_graph_url_only",
+      "source_pointer_title": null,
+      "source_pointer_verified_on": null,
+      "disposition_reason": "The general KoboToolbox data-collection tools page is not a direct field-device guide. Replaced with Kobo's official KoboCollect guide for Android field collection, offline use, submission sync and device cleanup, matching the Sociology field-survey target.",
+      "replacement_resource_ids": [
+        "d078-area-soc-kobocollect-field-guide"
+      ],
+      "reviewed_on": "2026-12-23"
+    },
+    {
+      "candidate_id": "d078-legacy-resource-80ae3fb43309ae57",
+      "node_id": "area_enrichment_item:d078-soc-caqdas-taguette-nvivo",
+      "node_kind": "area_enrichment_item",
+      "target_name": "Computer-assisted qualitative analysis (Taguette / NVivo as distinct options)",
+      "url": "https://app.taguette.org/",
+      "source_classification": "official_or_primary_documentation",
+      "source_accessed_on": "2026-10-20",
+      "disposition": "replaced_by_verified_resource",
+      "reference_evidence": "raw_graph_url_only",
+      "source_pointer_title": null,
+      "source_pointer_verified_on": null,
+      "disposition_reason": "Replaced the unprojected legacy ID with the existing typed Taguette application, now attached to this sociology CAQDAS target alongside distinct NVivo learning resources.",
+      "replacement_resource_ids": [
+        "d078-b11-taguette-app"
+      ],
+      "reviewed_on": "2026-12-25"
+    },
+    {
+      "candidate_id": "d078-legacy-resource-8137e190a6e75016",
+      "node_id": "area_tool_option:d078-a04-tool-stata",
+      "node_kind": "area_tool_option",
+      "target_name": "Stata",
+      "url": "https://www.stata.com/features/time-series/",
+      "source_classification": "official_or_primary_documentation",
+      "source_accessed_on": "2026-10-20",
+      "disposition": "replaced_by_verified_resource",
+      "reference_evidence": "same_node_learning_link",
+      "source_pointer_title": "Official documentation: Stata",
+      "source_pointer_verified_on": "2026-10-20",
+      "disposition_reason": "The Stata time-series features page is a capability overview. Replace it with the direct StataCorp ARMA/ARIMA video and the current Stata 19 Time-Series Reference Manual, which are instructional and reference materials respectively.",
+      "replacement_resource_ids": [
+        "d078-b45-stata-arima-video",
+        "d078-b45-stata-time-series-manual"
+      ],
+      "reviewed_on": "2026-12-24"
+    },
+    {
+      "candidate_id": "d078-legacy-resource-84b36e53c44ab3ff",
+      "node_id": "domain-item:stata-quantitative-social-science-workflow",
+      "node_kind": "domain_learning_item",
+      "target_name": "Stata for quantitative social-science workflows",
+      "url": "https://www.stata.com/features/overview/",
+      "source_classification": "official_or_primary_documentation",
+      "source_accessed_on": "2026-10-20",
+      "disposition": "replaced_by_verified_resource",
+      "reference_evidence": "raw_graph_url_only",
+      "source_pointer_title": null,
+      "source_pointer_verified_on": null,
+      "disposition_reason": "The all-features overview is a product navigation page. Replace it on the general Stata workflow with the official beginner tutorial collection, whose task pages provide worked syntax, options and interpretation across data management and regression.",
+      "replacement_resource_ids": [
+        "d078-b45-stata-basics-tutorial"
+      ],
+      "reviewed_on": "2026-12-24"
+    },
+    {
+      "candidate_id": "d078-legacy-resource-853d98b9fba0b713",
+      "node_id": "domain-item:d078-interpretative-phenomenological-analysis",
+      "node_kind": "domain_learning_item",
+      "target_name": "Interpretative phenomenological analysis (IPA)",
+      "url": "https://us.sagepub.com/en-us/nam/interpretative-phenomenological-analysis/book250130",
+      "source_classification": "official_or_primary_documentation",
+      "source_accessed_on": "2026-10-20",
+      "disposition": "replaced_by_verified_resource",
+      "reference_evidence": "same_node_learning_link",
+      "source_pointer_title": "Official documentation / method source",
+      "source_pointer_verified_on": null,
+      "disposition_reason": "Replaced the commercial SAGE book listing with the attached open Birkbeck IPA introduction, author webinar, free sample chapter and Nigerian IPA case study. The replacement sequence supplies method orientation, a direct teaching resource and an applied Nigerian example without treating the full book as free.",
+      "replacement_resource_ids": [
+        "d078-b25-ipa-birkbeck-intro",
+        "d078-b25-ipa-apa-webinar",
+        "d078-b25-ipa-sample-chapter",
+        "d078-b25-ipa-nigeria-case"
+      ],
+      "reviewed_on": "2026-12-25"
+    },
+    {
+      "candidate_id": "d078-legacy-resource-8654fe17b651eec8",
+      "node_id": "domain-item:d078-ordinal-regression",
+      "node_kind": "domain_learning_item",
+      "target_name": "Ordinal regression for ordered categorical outcomes",
+      "url": "https://stat.ethz.ch/R-manual/R-devel/library/stats/html/family.html",
+      "source_classification": "official_or_primary_documentation",
+      "source_accessed_on": "2026-10-20",
+      "disposition": "replaced_by_verified_resource",
+      "reference_evidence": "same_node_learning_link",
+      "source_pointer_title": "Official documentation / method source",
+      "source_pointer_verified_on": null,
+      "disposition_reason": "Replaced the generic moving R-devel GLM-family reference on the ordinal-regression item with the current R-patched MASS polr() manual page. It directly documents ordered-factor responses and logistic/probit cumulative-link models, including the proportional-odds default.",
+      "replacement_resource_ids": [
+        "d078-b47-r-ordinal-reference"
+      ],
+      "reviewed_on": "2026-12-24"
+    },
+    {
+      "candidate_id": "d078-legacy-resource-86d88756ea8e76ae",
+      "node_id": "domain-item:d078-spatial-autocorrelation-moran-lisa",
+      "node_kind": "domain_learning_item",
+      "target_name": "Spatial autocorrelation: Moran's I and local indicators (LISA)",
+      "url": "https://www.stata.com/features/spatial-autoregressive-models/",
+      "source_classification": "official_or_primary_documentation",
+      "source_accessed_on": "2026-10-20",
+      "disposition": "replaced_by_verified_resource",
+      "reference_evidence": "same_node_learning_link",
+      "source_pointer_title": "Official documentation / method source",
+      "source_pointer_verified_on": null,
+      "disposition_reason": "The Stata feature page covers spatial autoregressive software and a Moran residual-correlation test, but does not teach the target's global Moran and LISA workflow; its linked video is an old product overview. Replaced it with the already-typed direct GeoDa Workbook chapters on global Moran's I and local Moran/LISA, opened and checked for inference, cluster/outlier interpretation and multiple-testing cautions.",
+      "replacement_resource_ids": [
+        "d078-b27-geoda-global-moran",
+        "d078-b27-geoda-local-moran"
+      ],
+      "reviewed_on": "2026-12-24"
+    },
+    {
+      "candidate_id": "d078-legacy-resource-883d8056e6fc86f5",
+      "node_id": "area_tool_option:d078-hg-tool-pysal-esda",
+      "node_kind": "area_tool_option",
+      "target_name": "PySAL esda",
+      "url": "https://pysal.org/esda/stable/user-guide/index.html",
+      "source_classification": "official_or_primary_documentation",
+      "source_accessed_on": "2026-10-20",
+      "disposition": "replaced_by_verified_resource",
+      "reference_evidence": "same_node_learning_link",
+      "source_pointer_title": "Official documentation: PySAL esda",
+      "source_pointer_verified_on": "2026-10-20",
+      "disposition_reason": "Replaced the broad user-guide index with the directly linked official Local Spatial Autocorrelation with Moran's I notebook already typed on this PySAL esda target. It covers LISA, local clusters/outliers, conditional permutations and multiple-testing cautions.",
+      "replacement_resource_ids": [
+        "d078-area-human-geography-pysal-esda-local-moran"
+      ],
+      "reviewed_on": "2026-12-25"
+    },
+    {
+      "candidate_id": "d078-legacy-resource-887eaa2a37ebe840",
+      "node_id": "domain-item:d078-dedoose-tool",
+      "node_kind": "domain_learning_item",
+      "target_name": "Dedoose for collaborative qualitative and mixed-methods analysis",
+      "url": "https://www.dedoose.com/platform/dedoose-platform",
+      "source_classification": "official_or_primary_documentation",
+      "source_accessed_on": "2026-10-20",
+      "disposition": "promoted_to_typed_resource",
+      "reference_evidence": "same_node_learning_link",
+      "source_pointer_title": "Official documentation / method source",
+      "source_pointer_verified_on": null,
+      "disposition_reason": "Promoted the official Dedoose product page to a beginner software resource on the Dedoose tool target. The page provides the direct product entry, a 30-day free trial and links to learning materials; it also states that subscriptions follow the trial, so this is not labelled fully free.",
+      "replacement_resource_ids": [
+        "d078-b52-dedoose-platform-trial"
+      ],
+      "reviewed_on": "2026-12-25"
+    },
+    {
+      "candidate_id": "d078-legacy-resource-89fdef258ccfc89d",
+      "node_id": "domain-item:d078-pearson-correlation",
+      "node_kind": "domain_learning_item",
+      "target_name": "Pearson product-moment correlation",
+      "url": "https://stat.ethz.ch/R-manual/R-devel/library/stats/html/cor.html",
+      "source_classification": "official_or_primary_documentation",
+      "source_accessed_on": "2026-10-20",
+      "disposition": "replaced_by_verified_resource",
+      "reference_evidence": "same_node_learning_link",
+      "source_pointer_title": "Official documentation / method source",
+      "source_pointer_verified_on": null,
+      "disposition_reason": "Replaced the R-devel URL with the official R-patched stats correlation reference, verified as the current stable help topic and attached to the Pearson method with an item-specific locator.",
+      "replacement_resource_ids": [
+        "d078-b33-r-stats-correlation-manual"
+      ],
+      "reviewed_on": "2026-12-19"
+    },
+    {
+      "candidate_id": "d078-legacy-resource-8c538164ea6094c9",
+      "node_id": "domain-item:d078-odk-tool",
+      "node_kind": "domain_learning_item",
+      "target_name": "ODK for offline-capable field data collection",
+      "url": "https://docs.getodk.org/",
+      "source_classification": "official_or_primary_documentation",
+      "source_accessed_on": "2026-10-20",
+      "disposition": "replaced_by_verified_resource",
+      "reference_evidence": "same_node_learning_link",
+      "source_pointer_title": "Official documentation / method source",
+      "source_pointer_verified_on": null,
+      "disposition_reason": "Replaced the broad ODK documentation homepage with attached direct beginner form-building guides and video, followed by intermediate offline form-management and advanced security guidance. The ODK Collect app is already listed separately as software on this same target.",
+      "replacement_resource_ids": [
+        "d078-b19-odk-start",
+        "d078-b19-odk-first-form",
+        "d078-b19-odk-first-form-video",
+        "d078-b19-odk-offline-workflow",
+        "d078-b19-odk-security"
+      ],
+      "reviewed_on": "2026-12-25"
+    },
+    {
+      "candidate_id": "d078-legacy-resource-8d7c58846701ec0a",
+      "node_id": "domain-item:d078-python",
+      "node_kind": "domain_learning_item",
+      "target_name": "Python",
+      "url": "https://docs.python.org/3/tutorial/",
+      "source_classification": "official_or_primary_documentation",
+      "source_accessed_on": "2026-10-20",
+      "disposition": "replaced_by_verified_resource",
+      "reference_evidence": "same_node_learning_link",
+      "source_pointer_title": "Python Software Foundation",
+      "source_pointer_verified_on": null,
+      "disposition_reason": "The official Python Tutorial is verified for Python-specific syntax and reference, but explicitly assumes prior programming knowledge. Reuse it after the beginner course and retain the source's intermediate classification.",
+      "replacement_resource_ids": [
+        "d078-b36-python-official-tutorial"
+      ],
+      "reviewed_on": "2026-12-20"
+    },
+    {
+      "candidate_id": "d078-legacy-resource-8e1ab7158e45d5cd",
+      "node_id": "domain-item:stata-quantitative-social-science-workflow",
+      "node_kind": "domain_learning_item",
+      "target_name": "Stata for quantitative social-science workflows",
+      "url": "https://www.stata.com/features/time-series/",
+      "source_classification": "official_or_primary_documentation",
+      "source_accessed_on": "2026-10-20",
+      "disposition": "replaced_by_verified_resource",
+      "reference_evidence": "raw_graph_url_only",
+      "source_pointer_title": null,
+      "source_pointer_verified_on": null,
+      "disposition_reason": "The Stata time-series features page is a capability overview, not a direct lesson. Replace it with the official ARMA/ARIMA video and current Stata 19 manual, retaining the old-video/current-manual distinction in the learner locator.",
+      "replacement_resource_ids": [
+        "d078-b45-stata-arima-video",
+        "d078-b45-stata-time-series-manual"
+      ],
+      "reviewed_on": "2026-12-24"
+    },
+    {
+      "candidate_id": "d078-legacy-resource-8ee0f2e54feedb90",
+      "node_id": "domain-item:d078-r-psych-tool",
+      "node_kind": "domain_learning_item",
+      "target_name": "R psych package for reliability and factor analysis",
+      "url": "https://stat.ethz.ch/CRAN/web/packages/psych/refman/psych.html",
+      "source_classification": "official_or_primary_documentation",
+      "source_accessed_on": "2026-10-20",
+      "disposition": "replaced_by_verified_resource",
+      "reference_evidence": "same_node_learning_link",
+      "source_pointer_title": "Official documentation / method source",
+      "source_pointer_verified_on": null,
+      "disposition_reason": "Replaced the older CRAN mirror HTML manual with the current direct CRAN psych 2.6.9 PDF; the typed software/documentation bundle now links to the current version.",
+      "replacement_resource_ids": [
+        "d078-b24-psych-reference-manual"
+      ],
+      "reviewed_on": "2026-12-19"
+    },
+    {
+      "candidate_id": "d078-legacy-resource-9150e5884e57e80f",
+      "node_id": "domain-item:d078-ml-survey-nonresponse-adjustment",
+      "node_kind": "domain_learning_item",
+      "target_name": "Machine learning for survey nonresponse adjustment",
+      "url": "https://www150.statcan.gc.ca/n1/en/catalogue/12-001-X202500100003",
+      "source_classification": "official_or_primary_documentation",
+      "source_accessed_on": "2026-10-20",
+      "disposition": "duplicate_of_typed_resource",
+      "reference_evidence": "same_node_learning_link",
+      "source_pointer_title": "Official documentation / method source",
+      "source_pointer_verified_on": null,
+      "disposition_reason": "The Statistics Canada catalogue URL and the already attached d078-b27-statcan-nonresponse resource resolve to the same 2025 article on machine-learning methods for survey unit-nonresponse treatment. Retain the typed direct article and its advanced-level locator; do not duplicate the paper as a second resource.",
+      "replacement_resource_ids": [
+        "d078-b27-statcan-nonresponse"
+      ],
+      "reviewed_on": "2026-12-25"
+    },
+    {
+      "candidate_id": "d078-legacy-resource-9355747415b29089",
+      "node_id": "domain-item:d078-qualitative-coding-tool",
+      "node_kind": "domain_learning_item",
+      "target_name": "Taguette for highlighting and coding documents",
+      "url": "https://app.taguette.org/",
+      "source_classification": "official_or_primary_documentation",
+      "source_accessed_on": "2026-10-20",
+      "disposition": "promoted_to_typed_resource",
+      "reference_evidence": "raw_graph_url_only",
+      "source_pointer_title": null,
+      "source_pointer_verified_on": null,
+      "disposition_reason": "Promoted as an explicitly typed software card: this is the free Taguette application itself, not a lesson. Pair it with the separately typed guide, video and practice resources.",
+      "replacement_resource_ids": [
+        "d078-b11-taguette-app"
+      ],
+      "reviewed_on": "2026-12-19"
+    },
+    {
+      "candidate_id": "d078-legacy-resource-94b5f4f84d8ce537",
+      "node_id": "domain-item:d078-kruskal-wallis-test",
+      "node_kind": "domain_learning_item",
+      "target_name": "Kruskal–Wallis rank test for independent groups",
+      "url": "https://stat.ethz.ch/R-manual/R-devel/library/stats/html/kruskal.test.html",
+      "source_classification": "official_or_primary_documentation",
+      "source_accessed_on": "2026-10-20",
+      "disposition": "replaced_by_verified_resource",
+      "reference_evidence": "same_node_learning_link",
+      "source_pointer_title": "Official documentation / method source",
+      "source_pointer_verified_on": null,
+      "disposition_reason": "Replaced the moving R-devel URL with the current R-patched Kruskal-Wallis manual page. The typed document gives the independent-group rank-sum definition and worked examples, with the locator distinguishing it from matched-group tests.",
+      "replacement_resource_ids": [
+        "d078-b47-r-kruskal-reference"
+      ],
+      "reviewed_on": "2026-12-24"
+    },
+    {
+      "candidate_id": "d078-legacy-resource-9588618bc8832340",
+      "node_id": "area_enrichment_item:d078-social-research-evaluation-spss-quantitative-tool",
+      "node_kind": "area_enrichment_item",
+      "target_name": "IBM SPSS for a justified social-data analysis",
+      "url": "https://www.ibm.com/docs/en/spss-statistics/30.0.0?topic=reference-t-test",
+      "source_classification": "official_or_primary_documentation",
+      "source_accessed_on": "2026-10-20",
+      "disposition": "replaced_by_verified_resource",
+      "reference_evidence": "raw_graph_url_only",
+      "source_pointer_title": null,
+      "source_pointer_verified_on": null,
+      "disposition_reason": "The version-30 IBM page is superseded by the current official SPSS Statistics 32 T-TEST command reference. The verified typed resource is attached to the social-research SPSS quantitative-tool route and covers one-sample, independent-samples and paired-samples syntax. The public documentation is free to read; running SPSS T-TEST requires Statistics Base Edition or institutional access.",
+      "replacement_resource_ids": [
+        "d078-b30-spss-ttest-reference"
+      ],
+      "reviewed_on": "2026-12-19"
+    },
+    {
+      "candidate_id": "d078-legacy-resource-994fed74d6986e64",
+      "node_id": "domain-item:d078-statsmodels",
+      "node_kind": "domain_learning_item",
+      "target_name": "statsmodels",
+      "url": "https://www.statsmodels.org/stable/api.html",
+      "source_classification": "official_or_primary_documentation",
+      "source_accessed_on": "2026-10-20",
+      "disposition": "replaced_by_verified_resource",
+      "reference_evidence": "same_node_learning_link",
+      "source_pointer_title": "Official documentation: statsmodels",
+      "source_pointer_verified_on": "2026-10-20",
+      "disposition_reason": "Replaced the statsmodels API index attachment with the already typed direct statsmodels User Guide and worked forecasting notebook on this tool target. The broad API index is not a sequenced learning resource; specific method references are attached to their own targets.",
+      "replacement_resource_ids": [
+        "d078-b39-statsmodels-user-guide",
+        "d078-b39-statsmodels-forecasting-notebook"
+      ],
+      "reviewed_on": "2026-12-25"
+    },
+    {
+      "candidate_id": "d078-legacy-resource-9b4cfed7369cca40",
+      "node_id": "domain-item:d078-r-mirt-tool",
+      "node_kind": "domain_learning_item",
+      "target_name": "R mirt package for item response theory",
+      "url": "https://stat.ethz.ch/CRAN/web/packages/mirt/index.html",
+      "source_classification": "official_or_primary_documentation",
+      "source_accessed_on": "2026-10-20",
+      "disposition": "replaced_by_verified_resource",
+      "reference_evidence": "same_node_learning_link",
+      "source_pointer_title": "Official documentation / method source",
+      "source_pointer_verified_on": null,
+      "disposition_reason": "The older stat.ethz.ch CRAN mirror did not open in the current source check. Replaced it with the direct canonical CRAN mirt 1.49 package resource, published 2026-12-13; the opened current package page and documentation links were checked.",
+      "replacement_resource_ids": [
+        "d078-b24-mirt-cran-package"
+      ],
+      "reviewed_on": "2026-12-24"
+    },
+    {
+      "candidate_id": "d078-legacy-resource-9bf258cdf68ac58d",
+      "node_id": "domain-item:d078-wilcoxon-rank-tests",
+      "node_kind": "domain_learning_item",
+      "target_name": "Wilcoxon rank-sum and signed-rank tests",
+      "url": "https://jasp-stats.org/2018/06/20/introducing-jasp-0-9/",
+      "source_classification": "official_or_primary_documentation",
+      "source_accessed_on": "2026-10-20",
+      "disposition": "replaced_by_verified_resource",
+      "reference_evidence": "same_node_learning_link",
+      "source_pointer_title": "Official documentation / method source",
+      "source_pointer_verified_on": null,
+      "disposition_reason": "The 2018 JASP release announcement is not a focused learner guide. Replaced with the current JASP-hosted 2025 guide, using pp. 61-62 for Mann-Whitney U on independent groups and pp. 67-68 for paired Wilcoxon signed-rank; the locator explicitly distinguishes designs.",
+      "replacement_resource_ids": [
+        "d078-b37-jasp-statistical-analysis-student-guide-2025"
+      ],
+      "reviewed_on": "2026-12-22"
+    },
+    {
+      "candidate_id": "d078-legacy-resource-9c3a9b700c0ac5a6",
+      "node_id": "area_enrichment_item:d078-econ-r-python-analysis",
+      "node_kind": "area_enrichment_item",
+      "target_name": "Reproducible economic data analysis (R or Python; select a workflow)",
+      "url": "https://docs.python.org/3/tutorial/",
+      "source_classification": "official_or_primary_documentation",
+      "source_accessed_on": "2026-10-20",
+      "disposition": "replaced_by_verified_resource",
+      "reference_evidence": "raw_graph_url_only",
+      "source_pointer_title": null,
+      "source_pointer_verified_on": null,
+      "disposition_reason": "The official Python Tutorial is verified as an intermediate Python learning/reference source and is attached to this exact R/Python workflow target after its beginner-level Data Carpentry material.",
+      "replacement_resource_ids": [
+        "d078-b36-python-official-tutorial"
+      ],
+      "reviewed_on": "2026-12-20"
+    },
+    {
+      "candidate_id": "d078-legacy-resource-9e8443ef93034501",
+      "node_id": "domain-item:d078-fisher-exact-test",
+      "node_kind": "domain_learning_item",
+      "target_name": "Fisher's exact test for categorical counts",
+      "url": "https://www.ibm.com/docs/en/spss-statistics/31.0.0?topic=features-crosstabs",
+      "source_classification": "official_or_primary_documentation",
+      "source_accessed_on": "2026-10-20",
+      "disposition": "replaced_by_verified_resource",
+      "reference_evidence": "same_node_learning_link",
+      "source_pointer_title": "Official documentation / method source",
+      "source_pointer_verified_on": null,
+      "disposition_reason": "Replaced the legacy SPSS Crosstabs pointer with the attached R stats documentation for Fisher's exact test, a direct method reference for the target.",
+      "replacement_resource_ids": [
+        "d078-b48-r-fisher-exact-reference"
+      ],
+      "reviewed_on": "2026-12-25"
+    },
+    {
+      "candidate_id": "d078-legacy-resource-9e84f9a8a0d5c9df",
+      "node_id": "area_enrichment_item:d078-a04-tool-nvivo-tagging",
+      "node_kind": "area_enrichment_item",
+      "target_name": "NVivo or Taguette for qualitative coding",
+      "url": "https://app.taguette.org/",
+      "source_classification": "official_or_primary_documentation",
+      "source_accessed_on": "2026-10-20",
+      "disposition": "replaced_by_verified_resource",
+      "reference_evidence": "raw_graph_url_only",
+      "source_pointer_title": null,
+      "source_pointer_verified_on": null,
+      "disposition_reason": "Replaced the wrongly attached Taguette application pointer on the mixed NVivo/Taguette coding target with the existing typed free Taguette app, now explicitly attached to this target.",
+      "replacement_resource_ids": [
+        "d078-b11-taguette-app"
+      ],
+      "reviewed_on": "2026-12-25"
+    },
+    {
+      "candidate_id": "d078-legacy-resource-a11210ef4845253a",
+      "node_id": "area_enrichment_item:d078-computational-digital-social-science-networkx-or-gephi",
+      "node_kind": "area_enrichment_item",
+      "target_name": "NetworkX or Gephi for relationship data",
+      "url": "https://networkx.org/documentation/stable/",
+      "source_classification": "official_or_primary_documentation",
+      "source_accessed_on": "2026-10-20",
+      "disposition": "replaced_by_verified_resource",
+      "reference_evidence": "raw_graph_url_only",
+      "source_pointer_title": null,
+      "source_pointer_verified_on": null,
+      "disposition_reason": "Replaced the broad NetworkX documentation landing page in this combined NetworkX-or-Gephi area card with the attached NetworkX beginner tutorial and intermediate PyData video. The standalone NetworkX tool card retains the full official documentation and API references; the area card now links directly to a guided start and worked social-network workflow.",
+      "replacement_resource_ids": [
+        "d078-network-networkx-tutorial",
+        "d078-network-networkx-pydata-video"
+      ],
+      "reviewed_on": "2026-12-25"
+    },
+    {
+      "candidate_id": "d078-legacy-resource-a17dad25de421179",
+      "node_id": "domain-item:d078-count-regression",
+      "node_kind": "domain_learning_item",
+      "target_name": "Count regression: Poisson and negative binomial models",
+      "url": "https://www.statsmodels.org/stable/discretemod.html",
+      "source_classification": "official_or_primary_documentation",
+      "source_accessed_on": "2026-10-20",
+      "disposition": "replaced_by_verified_resource",
+      "reference_evidence": "same_node_learning_link",
+      "source_pointer_title": "Official documentation / method source",
+      "source_pointer_verified_on": null,
+      "disposition_reason": "Replaced the broad discrete-model index with direct official statsmodels 0.15.0 Poisson and NegativeBinomial class references. Both pages were opened and checked; each is linked after the existing count-regression course, video and tutorial material with a target-specific locator.",
+      "replacement_resource_ids": [
+        "d078-b38-statsmodels-poisson-api",
+        "d078-b38-statsmodels-negative-binomial-api"
+      ],
+      "reviewed_on": "2026-12-23"
+    },
+    {
+      "candidate_id": "d078-legacy-resource-a23f3a5cc2be1491",
+      "node_id": "domain-item:d078-kruskal-wallis-test",
+      "node_kind": "domain_learning_item",
+      "target_name": "Kruskal–Wallis rank test for independent groups",
+      "url": "https://documentation.sas.com/api/collections/pgmsascdc/9.4_3.5/docsets/statug/content/npar1way.pdf",
+      "source_classification": "official_or_primary_documentation",
+      "source_accessed_on": "2026-10-20",
+      "disposition": "promoted_to_typed_resource",
+      "reference_evidence": "same_node_learning_link",
+      "source_pointer_title": "Official documentation / method source",
+      "source_pointer_verified_on": null,
+      "disposition_reason": "Promoted as an advanced official SAS/STAT guide for the independent multi-group Kruskal–Wallis test. Its Getting Started section interprets the test statistic and offers asymptotic and exact p-values; public PDF reading is free, but running SAS requires separately licensed software.",
+      "replacement_resource_ids": [
+        "d078-b43-sas-npar1way-guide"
+      ],
+      "reviewed_on": "2026-12-24"
+    },
+    {
+      "candidate_id": "d078-legacy-resource-a3ee2b875e45c632",
+      "node_id": "domain-item:d078-odd-agent-model-documentation",
+      "node_kind": "domain_learning_item",
+      "target_name": "ODD protocol for documenting agent-based models",
+      "url": "https://www.usgs.gov/publications/a-standard-protocol-describing-individual-based-and-agent-based-models",
+      "source_classification": "official_or_primary_documentation",
+      "source_accessed_on": "2026-10-20",
+      "disposition": "replaced_by_verified_resource",
+      "reference_evidence": "same_node_learning_link",
+      "source_pointer_title": "Official documentation / method source",
+      "source_pointer_verified_on": null,
+      "disposition_reason": "Replaced the USGS summary of the original 2006 ODD protocol with the attached open 2020 second update, which incorporates model rationale, evaluation and clearer replication guidance, plus the original paper and ODD+D video. The legacy abstract remains useful provenance but is not the best current teaching source.",
+      "replacement_resource_ids": [
+        "d078-b23-jasss-odd-update",
+        "d078-b30-odd-original-paper",
+        "d078-b23-ncrm-odd-d-video"
+      ],
+      "reviewed_on": "2026-12-25"
+    },
+    {
+      "candidate_id": "d078-legacy-resource-a63e08780fb3fff1",
+      "node_id": "area_enrichment_item:d078-human-geography-population-qgis-spatial-tool",
+      "node_kind": "area_enrichment_item",
+      "target_name": "QGIS for a human-geography spatial workflow",
+      "url": "https://docs.qgis.org/3.44/en/docs/training_manual/index.html",
+      "source_classification": "official_or_primary_documentation",
+      "source_accessed_on": "2026-10-20",
+      "disposition": "replaced_by_verified_resource",
+      "reference_evidence": "raw_graph_url_only",
+      "source_pointer_title": null,
+      "source_pointer_verified_on": null,
+      "disposition_reason": "The 3.44 manual URL is superseded by the verified official QGIS 4.4 Training Manual already attached to this exact Human Geography QGIS target. The replacement is a free direct document with beginner-to-advanced exercises; retain the 4.4 resource rather than duplicate the older URL.",
+      "replacement_resource_ids": [
+        "d078-b52-human-geography-qgis-training-manual-44"
+      ],
+      "reviewed_on": "2026-12-27"
+    },
+    {
+      "candidate_id": "d078-legacy-resource-a8f225ad2ac513b8",
+      "node_id": "area_enrichment_item:d078-econ-nigeria-microdata",
+      "node_kind": "area_enrichment_item",
+      "target_name": "Use Nigerian official survey and macroeconomic data with design-aware interpretation",
+      "url": "https://microdata.nigerianstat.gov.ng/index.php/catalog/68",
+      "source_classification": "official_or_primary_documentation",
+      "source_accessed_on": "2026-10-20",
+      "disposition": "promoted_to_typed_resource",
+      "reference_evidence": "raw_graph_url_only",
+      "source_pointer_title": null,
+      "source_pointer_verified_on": null,
+      "disposition_reason": "Promoted the direct NBS Nigeria Living Standards Survey 2018-2019 catalog record as a Nigerian dataset resource for the economics microdata target. It is national household/individual/community evidence with 2018/19 vintage; catalog metadata is public, while microdata may require registration/login and NBS conditions.",
+      "replacement_resource_ids": [
+        "d078-b50-nbs-nlss-2018-19"
+      ],
+      "reviewed_on": "2026-12-25"
+    },
+    {
+      "candidate_id": "d078-legacy-resource-a9d177c1155bfaf7",
+      "node_id": "domain-item:d078-linear-regression-ols",
+      "node_kind": "domain_learning_item",
+      "target_name": "Simple and multiple linear regression (ordinary least squares)",
+      "url": "https://www.statsmodels.org/stable/regression.html",
+      "source_classification": "official_or_primary_documentation",
+      "source_accessed_on": "2026-10-20",
+      "disposition": "promoted_to_typed_resource",
+      "reference_evidence": "same_node_learning_link",
+      "source_pointer_title": "Official documentation / method source",
+      "source_pointer_verified_on": null,
+      "disposition_reason": "Promoted the official statsmodels 0.15.0 Linear Regression guide as an intermediate direct document on the OLS target, with OLS, WLS, GLS and GLSAR scope and a worked OLS example.",
+      "replacement_resource_ids": [
+        "d078-b50-statsmodels-linear-regression"
+      ],
+      "reviewed_on": "2026-12-25"
+    },
+    {
+      "candidate_id": "d078-legacy-resource-ac0c3ea3ef8467d5",
+      "node_id": "area_enrichment_item:d078-a04-tool-nvivo-tagging",
+      "node_kind": "area_enrichment_item",
+      "target_name": "NVivo or Taguette for qualitative coding",
+      "url": "https://community.lumivero.com/s/article/NV15Win-Content-coding-coding?language=en_US",
+      "source_classification": "official_or_primary_documentation",
+      "source_accessed_on": "2026-10-20",
+      "disposition": "replaced_by_verified_resource",
+      "reference_evidence": "raw_graph_url_only",
+      "source_pointer_title": null,
+      "source_pointer_verified_on": null,
+      "disposition_reason": "Replaced the stale NVivo article ID with the attached official NVivo Learning Hub and coding video; these provide a usable learning path while software licensing remains separate.",
+      "replacement_resource_ids": [
+        "d078-b11-nvivo-learning-hub",
+        "d078-b11-nvivo-coding-video"
+      ],
+      "reviewed_on": "2026-12-25"
+    },
+    {
+      "candidate_id": "d078-legacy-resource-b54bdb17b13de81d",
+      "node_id": "area_tool_option:d078-a04-tool-psytoolkit",
+      "node_kind": "area_tool_option",
+      "target_name": "PsyToolkit",
+      "url": "https://www.psytoolkit.org/library/",
+      "source_classification": "official_or_primary_documentation",
+      "source_accessed_on": "2026-10-20",
+      "disposition": "replaced_by_verified_resource",
+      "reference_evidence": "same_node_learning_link",
+      "source_pointer_title": "Official documentation: PsyToolkit",
+      "source_pointer_verified_on": "2026-10-20",
+      "disposition_reason": "Replaced the legacy PsyToolkit library pointer with the current direct experiment-library page and its official copy/adapt tutorial video. The library page confirms browser demos, explanatory references, and downloadable/reusable code.",
+      "replacement_resource_ids": [
+        "d078-b51-psytoolkit-experiment-library",
+        "d078-b51-psytoolkit-copy-experiment-video"
+      ],
+      "reviewed_on": "2026-12-25"
+    },
+    {
+      "candidate_id": "d078-legacy-resource-b9238a97519bb7ff",
+      "node_id": "area_enrichment_item:d078-social-research-evaluation-qualitative-coding-options",
+      "node_kind": "area_enrichment_item",
+      "target_name": "NVivo or Taguette for documented qualitative coding",
+      "url": "https://app.taguette.org/",
+      "source_classification": "official_or_primary_documentation",
+      "source_accessed_on": "2026-10-20",
+      "disposition": "replaced_by_verified_resource",
+      "reference_evidence": "raw_graph_url_only",
+      "source_pointer_title": null,
+      "source_pointer_verified_on": null,
+      "disposition_reason": "Replaced the unprojected legacy ID with the existing typed Taguette application, now attached to the social-research qualitative-coding target alongside its guide, video and practice links.",
+      "replacement_resource_ids": [
+        "d078-b11-taguette-app"
+      ],
+      "reviewed_on": "2026-12-25"
+    },
+    {
+      "candidate_id": "d078-legacy-resource-baccf10e7299a8c7",
+      "node_id": "domain-item:d078-statsmodels",
+      "node_kind": "domain_learning_item",
+      "target_name": "statsmodels",
+      "url": "https://www.statsmodels.org/stable/user-guide.html",
+      "source_classification": "official_or_primary_documentation",
+      "source_accessed_on": "2026-10-20",
+      "disposition": "promoted_to_typed_resource",
+      "reference_evidence": "same_node_learning_link",
+      "source_pointer_title": "Study statsmodels model and time-series examples",
+      "source_pointer_verified_on": "2026-10-09",
+      "disposition_reason": "Promoted the official statsmodels 0.15.0 User Guide index to a typed advanced document on the statsmodels package target. The guide directly indexes regression, discrete-response and time-series topics; the separate worked forecasting notebook is also attached.",
+      "replacement_resource_ids": [
+        "d078-b39-statsmodels-user-guide"
+      ],
+      "reviewed_on": "2026-12-23"
+    },
+    {
+      "candidate_id": "d078-legacy-resource-bb56367f32ac147d",
+      "node_id": "domain-item:d078-spatial-regression-models",
+      "node_kind": "domain_learning_item",
+      "target_name": "Spatial regression: spatial lag and spatial error models",
+      "url": "https://www.stata.com/manuals/sp.pdf",
+      "source_classification": "official_or_primary_documentation",
+      "source_accessed_on": "2026-10-20",
+      "disposition": "promoted_to_typed_resource",
+      "reference_evidence": "same_node_learning_link",
+      "source_pointer_title": "Official documentation / method source",
+      "source_pointer_verified_on": null,
+      "disposition_reason": "Promoted the official Stata Spatial Autoregressive Models manual to the spatial-regression target with a direct PDF page anchor and model-specific spregress locator for lag/error specifications and weights. Public documentation is free; running the examples requires licensed Stata.",
+      "replacement_resource_ids": [
+        "d078-b49-stata-spatial-regression"
+      ],
+      "reviewed_on": "2026-12-25"
+    },
+    {
+      "candidate_id": "d078-legacy-resource-bce57556e7c5389b",
+      "node_id": "area_enrichment_item:d078-human-geography-geographical-random-forest",
+      "node_kind": "area_enrichment_item",
+      "target_name": "Geographical random forest: compare predictions across places",
+      "url": "https://doi.org/10.1080/10106049.2019.1595177",
+      "source_classification": "primary_method_or_peer_reviewed_application",
+      "source_accessed_on": "2026-10-20",
+      "disposition": "replaced_by_verified_resource",
+      "reference_evidence": "same_node_learning_link",
+      "source_pointer_title": "Geographical random forest method paper",
+      "source_pointer_verified_on": "2026-10-20",
+      "disposition_reason": "Replaced the DOI landing page with a publisher-hosted direct PDF of the same peer-reviewed article. The full text is open access under CC BY-NC-ND and studies population modelling in Dakar, Senegal; the typed resource records its African comparative scope and no-redistribution boundary.",
+      "replacement_resource_ids": [
+        "d078-b49-grf-open-access-paper"
+      ],
+      "reviewed_on": "2026-12-25"
+    },
+    {
+      "candidate_id": "d078-legacy-resource-bec982f7de90fccb",
+      "node_id": "area_enrichment_item:d078-social-research-evaluation-qualitative-coding-options",
+      "node_kind": "area_enrichment_item",
+      "target_name": "NVivo or Taguette for documented qualitative coding",
+      "url": "https://community.lumivero.com/s/article/NV15Win-Content-coding-coding?language=en_US",
+      "source_classification": "official_or_primary_documentation",
+      "source_accessed_on": "2026-10-20",
+      "disposition": "replaced_by_verified_resource",
+      "reference_evidence": "raw_graph_url_only",
+      "source_pointer_title": null,
+      "source_pointer_verified_on": null,
+      "disposition_reason": "Replaced the stale NVivo article ID with the attached official NVivo Learning Hub and coding video on the social-research target; software licensing remains separate.",
+      "replacement_resource_ids": [
+        "d078-b11-nvivo-learning-hub",
+        "d078-b11-nvivo-coding-video"
+      ],
+      "reviewed_on": "2026-12-25"
+    },
+    {
+      "candidate_id": "d078-legacy-resource-bf0bc7761abbeb08",
+      "node_id": "domain-item:d078-jasp-tool",
+      "node_kind": "domain_learning_item",
+      "target_name": "JASP for graphical statistical analysis",
+      "url": "https://jasp-stats.org/how-to-use-jasp/",
+      "source_classification": "official_or_primary_documentation",
+      "source_accessed_on": "2026-10-20",
+      "disposition": "replaced_by_verified_resource",
+      "reference_evidence": "same_node_learning_link",
+      "source_pointer_title": "Official documentation / method source",
+      "source_pointer_verified_on": null,
+      "disposition_reason": "Replaced the generic JASP how-to landing page with the attached current getting-started tutorial, resources/manuals page and video library. These direct links give a more useful sequence from first setup to specific analysis guidance.",
+      "replacement_resource_ids": [
+        "d078-b18-jasp-getting-started",
+        "d078-b18-jasp-resources",
+        "d078-b18-jasp-video-library"
+      ],
+      "reviewed_on": "2026-12-25"
+    },
+    {
+      "candidate_id": "d078-legacy-resource-c164af0815de8487",
+      "node_id": "area_enrichment_item:d078-soc-caqdas-taguette-nvivo",
+      "node_kind": "area_enrichment_item",
+      "target_name": "Computer-assisted qualitative analysis (Taguette / NVivo as distinct options)",
+      "url": "https://community.lumivero.com/s/article/NV15Win-Content-coding-coding?language=en_US",
+      "source_classification": "official_or_primary_documentation",
+      "source_accessed_on": "2026-10-20",
+      "disposition": "replaced_by_verified_resource",
+      "reference_evidence": "raw_graph_url_only",
+      "source_pointer_title": null,
+      "source_pointer_verified_on": null,
+      "disposition_reason": "Replaced the stale NVivo article ID with the official NVivo Learning Hub and coding video, now attached to this sociology CAQDAS target alongside Taguette resources.",
+      "replacement_resource_ids": [
+        "d078-b11-nvivo-learning-hub",
+        "d078-b11-nvivo-coding-video"
+      ],
+      "reviewed_on": "2026-12-25"
+    },
+    {
+      "candidate_id": "d078-legacy-resource-c1dbf83c62a9151f",
+      "node_id": "domain-item:d078-multinomial-logistic-regression",
+      "node_kind": "domain_learning_item",
+      "target_name": "Multinomial logistic regression for unordered categorical outcomes",
+      "url": "https://www.statsmodels.org/stable/discretemod.html",
+      "source_classification": "official_or_primary_documentation",
+      "source_accessed_on": "2026-10-20",
+      "disposition": "replaced_by_verified_resource",
+      "reference_evidence": "same_node_learning_link",
+      "source_pointer_title": "Official documentation / method source",
+      "source_pointer_verified_on": null,
+      "disposition_reason": "Replaced the broad discrete-model index with the direct official statsmodels 0.15.0 MNLogit class reference for unordered categorical outcomes. The class page was opened and checked, and its reference follows existing introductory, video and workshop resources.",
+      "replacement_resource_ids": [
+        "d078-b38-statsmodels-mnlogit-api"
+      ],
+      "reviewed_on": "2026-12-23"
+    },
+    {
+      "candidate_id": "d078-legacy-resource-c349b38495c0e4f8",
+      "node_id": "area_tool_option:d078-a04-tool-taguette",
+      "node_kind": "area_tool_option",
+      "target_name": "Taguette",
+      "url": "https://app.taguette.org/",
+      "source_classification": "official_or_primary_documentation",
+      "source_accessed_on": "2026-10-20",
+      "disposition": "replaced_by_verified_resource",
+      "reference_evidence": "same_node_learning_link",
+      "source_pointer_title": "Official documentation: Taguette",
+      "source_pointer_verified_on": "2026-10-20",
+      "disposition_reason": "Replaced the stale Taguette ID with the existing typed free Taguette application attached to the Taguette tool option; the guide, video and practice materials remain separate resources.",
+      "replacement_resource_ids": [
+        "d078-b11-taguette-app"
+      ],
+      "reviewed_on": "2026-12-25"
+    },
+    {
+      "candidate_id": "d078-legacy-resource-c4d4b6f976da8960",
+      "node_id": "domain-item:d078-anova-and-repeated-measures",
+      "node_kind": "domain_learning_item",
+      "target_name": "ANOVA: group, factorial and repeated-measures comparisons",
+      "url": "https://stat.ethz.ch/R-manual/R-devel/library/stats/html/aov.html",
+      "source_classification": "official_or_primary_documentation",
+      "source_accessed_on": "2026-10-20",
+      "disposition": "replaced_by_verified_resource",
+      "reference_evidence": "same_node_learning_link",
+      "source_pointer_title": "Official documentation / method source",
+      "source_pointer_verified_on": null,
+      "disposition_reason": "Replaced the moving R-devel URL with the current R-patched aov() manual page, which documents factorial terms, Error(.) strata and repeated-measures examples. The learner locator retains the official warning about balance and missingness.",
+      "replacement_resource_ids": [
+        "d078-b47-r-aov-reference"
+      ],
+      "reviewed_on": "2026-12-24"
+    },
+    {
+      "candidate_id": "d078-legacy-resource-c824e13720688f34",
+      "node_id": "domain-item:d078-conversation-analysis",
+      "node_kind": "domain_learning_item",
+      "target_name": "Conversation analysis (CA) of talk-in-interaction",
+      "url": "https://www.cambridge.org/core/books/abs/cambridge-handbook-of-language-in-context/conversation-analysis/98C9CEBDFD3DBAF6DC34BE05DAD39D38",
+      "source_classification": "official_or_primary_documentation",
+      "source_accessed_on": "2026-10-20",
+      "disposition": "replaced_by_verified_resource",
+      "reference_evidence": "same_node_learning_link",
+      "source_pointer_title": "Official documentation / method source",
+      "source_pointer_verified_on": null,
+      "disposition_reason": "Replaced the Cambridge handbook abstract/login page with the attached open conversation-analysis book, transcription exercises and introductory video. The exact target bundle already supplies free foundational instruction and practical transcription work.",
+      "replacement_resource_ids": [
+        "d078-b17-ca-introduction-book",
+        "d078-b17-ca-transcription-exercises",
+        "d078-b17-ca-expert-video"
+      ],
+      "reviewed_on": "2026-12-25"
+    },
+    {
+      "candidate_id": "d078-legacy-resource-c9bb28ef8a38422f",
+      "node_id": "domain-item:d078-wilcoxon-rank-tests",
+      "node_kind": "domain_learning_item",
+      "target_name": "Wilcoxon rank-sum and signed-rank tests",
+      "url": "https://www.ibm.com/docs/en/spss-statistics/32.0.0?topic=tests-wilcoxon-subcommand-npar-command",
+      "source_classification": "official_or_primary_documentation",
+      "source_accessed_on": "2026-10-20",
+      "disposition": "promoted_to_typed_resource",
+      "reference_evidence": "same_node_learning_link",
+      "source_pointer_title": "Official documentation / method source",
+      "source_pointer_verified_on": null,
+      "disposition_reason": "Promoted the current IBM SPSS Statistics 32 WILCOXON command reference to a typed advanced document. Its scope is the paired related-samples signed-rank procedure only; the separate independent-samples rank-sum materials remain attached. SPSS execution is separately licensed.",
+      "replacement_resource_ids": [
+        "d078-b48-spss-wilcoxon-reference"
+      ],
+      "reviewed_on": "2026-12-24"
+    },
+    {
+      "candidate_id": "d078-legacy-resource-cbf7697070af4171",
+      "node_id": "domain-item:d078-exploratory-factor-analysis",
+      "node_kind": "domain_learning_item",
+      "target_name": "Exploratory factor analysis (EFA)",
+      "url": "https://stat.ethz.ch/R-manual/R-devel/library/stats/html/factanal.html",
+      "source_classification": "official_or_primary_documentation",
+      "source_accessed_on": "2026-10-20",
+      "disposition": "promoted_to_typed_resource",
+      "reference_evidence": "same_node_learning_link",
+      "source_pointer_title": "Official documentation / method source",
+      "source_pointer_verified_on": null,
+      "disposition_reason": "Promoted as the advanced direct R documentation for exploratory maximum-likelihood factor analysis. The page documents the estimator, rotation, loadings, uniquenesses, scores and Heywood-case warning, and is placed after EFA teaching materials.",
+      "replacement_resource_ids": [
+        "d078-b41-r-factanal-api"
+      ],
+      "reviewed_on": "2026-12-24"
+    },
+    {
+      "candidate_id": "d078-legacy-resource-d00fa2ccbdcbb23e",
+      "node_id": "domain-item:d078-tree-ensemble-prediction",
+      "node_kind": "domain_learning_item",
+      "target_name": "Tree-ensemble machine learning for prediction and classification",
+      "url": "https://scikit-learn.org/stable/modules/generated/sklearn.ensemble.RandomForestClassifier.html",
+      "source_classification": "official_or_primary_documentation",
+      "source_accessed_on": "2026-10-20",
+      "disposition": "promoted_to_typed_resource",
+      "reference_evidence": "same_node_learning_link",
+      "source_pointer_title": "Official documentation / method source",
+      "source_pointer_verified_on": null,
+      "disposition_reason": "Promoted the official stable scikit-learn RandomForestClassifier API as a direct advanced document on the tree-ensemble item. It is explicitly labelled classification-only, separate from regression and the linked Nigerian case-study context.",
+      "replacement_resource_ids": [
+        "d078-b50-sklearn-random-forest-reference"
+      ],
+      "reviewed_on": "2026-12-25"
+    },
+    {
+      "candidate_id": "d078-legacy-resource-d1d736fcfef061bb",
+      "node_id": "domain-item:d078-interpretative-phenomenological-analysis",
+      "node_kind": "domain_learning_item",
+      "target_name": "Interpretative phenomenological analysis (IPA)",
+      "url": "https://ipa.bbk.ac.uk/about-ipa",
+      "source_classification": "official_or_primary_documentation",
+      "source_accessed_on": "2026-10-20",
+      "disposition": "duplicate_of_typed_resource",
+      "reference_evidence": "same_node_learning_link",
+      "source_pointer_title": "Official documentation / method source",
+      "source_pointer_verified_on": null,
+      "disposition_reason": "This is the same Birkbeck Interpretative Phenomenological Analysis introduction already attached to the IPA target as d078-b25-ipa-birkbeck-intro; the only difference is a trailing slash. Keep the typed webpage and its learner locator rather than duplicating it.",
+      "replacement_resource_ids": [
+        "d078-b25-ipa-birkbeck-intro"
+      ],
+      "reviewed_on": "2026-12-25"
+    },
+    {
+      "candidate_id": "d078-legacy-resource-d37a076edf67d07e",
+      "node_id": "area_enrichment_item:d078-econ-llm-evidence-synthesis",
+      "node_kind": "area_enrichment_item",
+      "target_name": "AI-assisted economic evidence discovery and synthesis with source verification",
+      "url": "https://scikit-learn.org/stable/user_guide.html",
+      "source_classification": "official_or_primary_documentation",
+      "source_accessed_on": "2026-10-20",
+      "disposition": "replaced_by_verified_resource",
+      "reference_evidence": "raw_graph_url_only",
+      "source_pointer_title": null,
+      "source_pointer_verified_on": null,
+      "disposition_reason": "The scikit-learn guide covers estimators and predictive model evaluation, not AI-assisted economic evidence discovery. Replaced with the already typed official Hugging Face Pipelines documentation, which directly demonstrates text classification and related NLP inference tasks relevant to source-assisted synthesis; it is an API reference, not a research-quality guarantee.",
+      "replacement_resource_ids": [
+        "d078-b26-hf-transformer-pipelines"
+      ],
+      "reviewed_on": "2026-12-24"
+    },
+    {
+      "candidate_id": "d078-legacy-resource-d80bafb1486c8a6d",
+      "node_id": "domain-item:d078-eviews-tool",
+      "node_kind": "domain_learning_item",
+      "target_name": "EViews for econometric time-series analysis",
+      "url": "https://www.eviews.com/Learning/timeseries.html",
+      "source_classification": "official_or_primary_documentation",
+      "source_accessed_on": "2026-10-20",
+      "disposition": "promoted_to_typed_resource",
+      "reference_evidence": "same_node_learning_link",
+      "source_pointer_title": "Official documentation / method source",
+      "source_pointer_verified_on": null,
+      "disposition_reason": "Promoted the official four-part EViews Time Series Estimation tutorial to a typed intermediate tutorial. Its direct lessons cover simple time-series regression, date dummies/trends/seasonality, serial correlation and ARMA, and heteroskedasticity/autocorrelation; linked practice files are listed. Running EViews examples requires separately licensed software.",
+      "replacement_resource_ids": [
+        "d078-b46-eviews-time-series-tutorial"
+      ],
+      "reviewed_on": "2026-12-24"
+    },
+    {
+      "candidate_id": "d078-legacy-resource-d8270b5710ff9f68",
+      "node_id": "domain-item:d078-ordinal-regression",
+      "node_kind": "domain_learning_item",
+      "target_name": "Ordinal regression for ordered categorical outcomes",
+      "url": "https://www.statsmodels.org/stable/discretemod.html",
+      "source_classification": "official_or_primary_documentation",
+      "source_accessed_on": "2026-10-20",
+      "disposition": "replaced_by_verified_resource",
+      "reference_evidence": "same_node_learning_link",
+      "source_pointer_title": "Official documentation / method source",
+      "source_pointer_verified_on": null,
+      "disposition_reason": "Replaced the broad discrete-model index with the direct official statsmodels 0.15.0 OrderedModel class reference for ordered categorical outcomes. The page was opened and checked for its threshold model, logit/probit choices and no-intercept requirement.",
+      "replacement_resource_ids": [
+        "d078-b38-statsmodels-ordered-model-api"
+      ],
+      "reviewed_on": "2026-12-23"
+    },
+    {
+      "candidate_id": "d078-legacy-resource-dd0748034a698fc9",
+      "node_id": "area_tool_option:d078-hg-tool-geopandas",
+      "node_kind": "area_tool_option",
+      "target_name": "GeoPandas",
+      "url": "https://geopandas.org/en/stable/docs/user_guide/geometric_manipulations.html",
+      "source_classification": "official_or_primary_documentation",
+      "source_accessed_on": "2026-10-20",
+      "disposition": "promoted_to_typed_resource",
+      "reference_evidence": "same_node_learning_link",
+      "source_pointer_title": "Official documentation: GeoPandas",
+      "source_pointer_verified_on": "2026-10-20",
+      "disposition_reason": "Promoted the official GeoPandas geometric-manipulations guide as a free intermediate document on the GeoPandas tool target, with a direct URL and locator for constructive, affine and topology-related geometry operations and a CRS/units caution.",
+      "replacement_resource_ids": [
+        "d078-b49-geopandas-geometries"
+      ],
+      "reviewed_on": "2026-12-25"
+    },
+    {
+      "candidate_id": "d078-legacy-resource-dd2fe21f60732d27",
+      "node_id": "domain-item:d078-multinomial-logistic-regression",
+      "node_kind": "domain_learning_item",
+      "target_name": "Multinomial logistic regression for unordered categorical outcomes",
+      "url": "https://stat.ethz.ch/R-manual/R-devel/library/stats/html/family.html",
+      "source_classification": "official_or_primary_documentation",
+      "source_accessed_on": "2026-10-20",
+      "disposition": "replaced_by_verified_resource",
+      "reference_evidence": "same_node_learning_link",
+      "source_pointer_title": "Official documentation / method source",
+      "source_pointer_verified_on": null,
+      "disposition_reason": "Replaced the generic moving R-devel GLM-family reference on the multinomial-regression item with the current R-patched nnet multinom() manual page. It directly documents unordered multicategory outcomes, log-linear model fitting and predictor-scaling requirements.",
+      "replacement_resource_ids": [
+        "d078-b47-r-multinomial-reference"
+      ],
+      "reviewed_on": "2026-12-24"
+    },
+    {
+      "candidate_id": "d078-legacy-resource-ddfafe77dacb17b2",
+      "node_id": "area_tool_option:d078-a04-tool-nvivo",
+      "node_kind": "area_tool_option",
+      "target_name": "NVivo",
+      "url": "https://community.lumivero.com/s/article/NV15Win-Content-coding-coding?language=en_US",
+      "source_classification": "official_or_primary_documentation",
+      "source_accessed_on": "2026-10-20",
+      "disposition": "replaced_by_verified_resource",
+      "reference_evidence": "same_node_learning_link",
+      "source_pointer_title": "Official documentation: NVivo",
+      "source_pointer_verified_on": "2026-10-20",
+      "disposition_reason": "Replaced the stale NVivo article ID with the attached official NVivo Learning Hub and coding video; these support the NVivo tool option while software licensing remains separate.",
+      "replacement_resource_ids": [
+        "d078-b11-nvivo-learning-hub",
+        "d078-b11-nvivo-coding-video"
+      ],
+      "reviewed_on": "2026-12-25"
+    },
+    {
+      "candidate_id": "d078-legacy-resource-e0f3684be4e940f7",
+      "node_id": "area_tool_option:d078-a04-tool-limesurvey",
+      "node_kind": "area_tool_option",
+      "target_name": "LimeSurvey",
+      "url": "https://www.limesurvey.org/manual/LimeSurvey_Manual",
+      "source_classification": "official_or_primary_documentation",
+      "source_accessed_on": "2026-10-20",
+      "disposition": "duplicate_of_typed_resource",
+      "reference_evidence": "same_node_learning_link",
+      "source_pointer_title": "Official documentation: LimeSurvey",
+      "source_pointer_verified_on": "2026-10-20",
+      "disposition_reason": "This is the same official LimeSurvey manual URL already attached to the LimeSurvey tool target as d078-psych-limesurvey-manual. Retain the typed beginner tutorial; the other area links are complementary questionnaire-design materials, not substitutes for the tool manual.",
+      "replacement_resource_ids": [
+        "d078-psych-limesurvey-manual"
+      ],
+      "reviewed_on": "2026-12-25"
+    },
+    {
+      "candidate_id": "d078-legacy-resource-e2c23353d398e51d",
+      "node_id": "domain-item:d078-exploratory-factor-analysis",
+      "node_kind": "domain_learning_item",
+      "target_name": "Exploratory factor analysis (EFA)",
+      "url": "https://stat.ethz.ch/CRAN/web/packages/psych/refman/psych.html",
+      "source_classification": "official_or_primary_documentation",
+      "source_accessed_on": "2026-10-20",
+      "disposition": "replaced_by_verified_resource",
+      "reference_evidence": "same_node_learning_link",
+      "source_pointer_title": "Official documentation / method source",
+      "source_pointer_verified_on": null,
+      "disposition_reason": "Replaced the older CRAN mirror HTML manual with the current direct CRAN psych 2.6.9 PDF; the EFA bundle now points to the fa() reference section alongside its teaching materials.",
+      "replacement_resource_ids": [
+        "d078-b24-psych-reference-manual"
+      ],
+      "reviewed_on": "2026-12-19"
+    },
+    {
+      "candidate_id": "d078-legacy-resource-e33b7325df6fdeef",
+      "node_id": "domain-item:d078-qualcoder-tool",
+      "node_kind": "domain_learning_item",
+      "target_name": "QualCoder for open-source qualitative analysis",
+      "url": "https://qualcoder.org/",
+      "source_classification": "official_or_primary_documentation",
+      "source_accessed_on": "2026-10-20",
+      "disposition": "replaced_by_verified_resource",
+      "reference_evidence": "same_node_learning_link",
+      "source_pointer_title": "Official documentation / method source",
+      "source_pointer_verified_on": null,
+      "disposition_reason": "Replaced the QualCoder homepage with the attached direct documentation, beginner worked paper and video tutorial. These links lead to instruction and an applied coding walkthrough rather than the project's general landing page.",
+      "replacement_resource_ids": [
+        "d078-b18-qualcoder-docs",
+        "d078-b18-qualcoder-worked-paper",
+        "d078-b18-qualcoder-video"
+      ],
+      "reviewed_on": "2026-12-25"
+    },
+    {
+      "candidate_id": "d078-legacy-resource-e35edc81e087d5de",
+      "node_id": "area_tool_option:d078-a04-tool-psychopy",
+      "node_kind": "area_tool_option",
+      "target_name": "PsychoPy",
+      "url": "https://devdocs.psychopy.org/builder/",
+      "source_classification": "official_or_primary_documentation",
+      "source_accessed_on": "2026-10-20",
+      "disposition": "replaced_by_verified_resource",
+      "reference_evidence": "same_node_learning_link",
+      "source_pointer_title": "Official documentation: PsychoPy",
+      "source_pointer_verified_on": "2026-10-20",
+      "disposition_reason": "Replaced the legacy PsychoPy Builder documentation path with the current official Builder guide and a beginner Stroop build-along. The video is dated and explicitly paired with current Builder documentation.",
+      "replacement_resource_ids": [
+        "d078-b51-psychopy-builder-guide",
+        "d078-b51-psychopy-stroop-video"
+      ],
+      "reviewed_on": "2026-12-25"
+    },
+    {
+      "candidate_id": "d078-legacy-resource-e4859377dd1e17f9",
+      "node_id": "domain-item:d078-survey-data-collection-tool",
+      "node_kind": "domain_learning_item",
+      "target_name": "KoboToolbox for electronic form collection",
+      "url": "https://support.kobotoolbox.org/",
+      "source_classification": "official_or_primary_documentation",
+      "source_accessed_on": "2026-10-20",
+      "disposition": "replaced_by_verified_resource",
+      "reference_evidence": "same_node_learning_link",
+      "source_pointer_title": "Official documentation: KoboToolbox for electronic form collection",
+      "source_pointer_verified_on": "2026-10-20",
+      "disposition_reason": "Replaced the broad KoboToolbox support homepage with the attached Quick Start, direct Formbuilder guide and introductory video. These are target-specific first-use resources already present on the KoboToolbox item.",
+      "replacement_resource_ids": [
+        "d078-b12-kobo-quickstart",
+        "d078-b12-kobo-formbuilder",
+        "d078-b12-kobo-video"
+      ],
+      "reviewed_on": "2026-12-25"
+    },
+    {
+      "candidate_id": "d078-legacy-resource-e515c64e3d7bc66f",
+      "node_id": "area_enrichment_item:d078-social-research-evaluation-spss-quantitative-tool",
+      "node_kind": "area_enrichment_item",
+      "target_name": "IBM SPSS for a justified social-data analysis",
+      "url": "https://www.ibm.com/docs/en/spss-statistics/31.0.0?topic=features-chi-square-test",
+      "source_classification": "official_or_primary_documentation",
+      "source_accessed_on": "2026-10-20",
+      "disposition": "replaced_by_verified_resource",
+      "reference_evidence": "raw_graph_url_only",
+      "source_pointer_title": null,
+      "source_pointer_verified_on": null,
+      "disposition_reason": "The version-31 IBM page is superseded by the current official SPSS Statistics 32 Chi Square Test procedure page. The verified typed resource is attached to the social-research SPSS quantitative-tool route and documents categorical association, available statistics and assumptions. The public documentation is free to read; running SPSS requires Statistics Base Edition or institutional access.",
+      "replacement_resource_ids": [
+        "d078-b30-spss-chi-square-manual"
+      ],
+      "reviewed_on": "2026-12-19"
+    },
+    {
+      "candidate_id": "d078-legacy-resource-e8be7b79b1cde72b",
+      "node_id": "domain-item:d078-critical-discourse-analysis",
+      "node_kind": "domain_learning_item",
+      "target_name": "Critical discourse analysis (CDA)",
+      "url": "https://revistas.usp.br/linhadagua/en/article/view/47728/0",
+      "source_classification": "official_or_primary_documentation",
+      "source_accessed_on": "2026-10-20",
+      "disposition": "replaced_by_verified_resource",
+      "reference_evidence": "same_node_learning_link",
+      "source_pointer_title": "Official documentation / method source",
+      "source_pointer_verified_on": null,
+      "disposition_reason": "The University of São Paulo journal identifies this as a Portuguese (Brazil) translation and labels its PDF access non-commercial; it is not a directly accessible English learning text for this learner bundle. Replaced it with the attached free CDA framework and policy-analysis guide plus the intermediate video, which provide more direct English instruction.",
+      "replacement_resource_ids": [
+        "d078-b17-cda-general-framework",
+        "d078-b17-cda-policy-guide",
+        "d078-b17-cda-manchester-video"
+      ],
+      "reviewed_on": "2026-12-25"
+    },
+    {
+      "candidate_id": "d078-legacy-resource-eac4472cd0000992",
+      "node_id": "domain-item:d078-supervised-machine-learning",
+      "node_kind": "domain_learning_item",
+      "target_name": "Supervised machine learning for social-research prediction and classification",
+      "url": "https://scikit-learn.org/stable/user_guide.html",
+      "source_classification": "official_or_primary_documentation",
+      "source_accessed_on": "2026-10-20",
+      "disposition": "promoted_to_typed_resource",
+      "reference_evidence": "same_node_learning_link",
+      "source_pointer_title": "Official documentation / method source",
+      "source_pointer_verified_on": null,
+      "disposition_reason": "Promoted as the advanced official scikit-learn reference for supervised estimators, model selection/evaluation, common pitfalls and estimator choice. It supplements the existing direct Getting Started and cross-validation lessons without replacing them.",
+      "replacement_resource_ids": [
+        "d078-b42-sklearn-supervised-guide"
+      ],
+      "reviewed_on": "2026-12-24"
+    },
+    {
+      "candidate_id": "d078-legacy-resource-ead72cb2d5cc02bd",
+      "node_id": "domain-item:d078-spatial-regression-models",
+      "node_kind": "domain_learning_item",
+      "target_name": "Spatial regression: spatial lag and spatial error models",
+      "url": "https://geodacenter.github.io/documentation/",
+      "source_classification": "official_or_primary_documentation",
+      "source_accessed_on": "2026-10-20",
+      "disposition": "replaced_by_verified_resource",
+      "reference_evidence": "same_node_learning_link",
+      "source_pointer_title": "Official documentation / method source",
+      "source_pointer_verified_on": null,
+      "disposition_reason": "Replaced the broad GeoDa documentation index with the already-typed direct PySAL spreg tutorials for maximum-likelihood spatial-lag and spatial-error models. Opened both worked notebooks and verified their specifications, code paths and diagnostics; the pages also state that ML examples are pedagogical and discuss preferred alternatives for larger-data estimation.",
+      "replacement_resource_ids": [
+        "d078-b27-pysal-ml-lag",
+        "d078-b27-pysal-ml-error"
+      ],
+      "reviewed_on": "2026-12-24"
+    },
+    {
+      "candidate_id": "d078-legacy-resource-ebef301984b65cde",
+      "node_id": "area_enrichment_item:d078-human-geography-population-qgis-spatial-tool",
+      "node_kind": "area_enrichment_item",
+      "target_name": "QGIS for a human-geography spatial workflow",
+      "url": "https://docs.qgis.org/3.44/en/docs/user_manual/index.html",
+      "source_classification": "official_or_primary_documentation",
+      "source_accessed_on": "2026-10-20",
+      "disposition": "replaced_by_verified_resource",
+      "reference_evidence": "raw_graph_url_only",
+      "source_pointer_title": null,
+      "source_pointer_verified_on": null,
+      "disposition_reason": "Replaced the older QGIS 3.44 manual index with current official QGIS 4.4 user and training manuals plus the exact advanced network-analysis lesson. The same area bundle exposes the free official download page, which distinguishes latest 4.4 from the stability-focused 3.44 LTR, and pairs generic training data with a Nigerian boundary resource.",
+      "replacement_resource_ids": [
+        "d078-b52-human-geography-qgis-user-guide-44",
+        "d078-b52-human-geography-qgis-training-manual-44",
+        "d078-b52-human-geography-qgis-network-analysis-44"
+      ],
+      "reviewed_on": "2026-12-25"
+    },
+    {
+      "candidate_id": "d078-legacy-resource-f0f85c56ee17d0a9",
+      "node_id": "domain-item:d078-statnet-ergm-tool",
+      "node_kind": "domain_learning_item",
+      "target_name": "Statnet ergm for social network models",
+      "url": "https://statnet.org/workshop-ergm/",
+      "source_classification": "official_or_primary_documentation",
+      "source_accessed_on": "2026-10-20",
+      "disposition": "replaced_by_verified_resource",
+      "reference_evidence": "same_node_learning_link",
+      "source_pointer_title": "Official documentation / method source",
+      "source_pointer_verified_on": null,
+      "disposition_reason": "Replaced the generic Statnet workshop index with the already-typed direct HTML tutorial attached to this tool target. The opened page has a 2026-06-22 update, current package setup instructions and hands-on R examples for fitting, checking and simulating ERGMs; its prerequisites remain visible.",
+      "replacement_resource_ids": [
+        "d078-b23-statnet-ergm-tutorial"
+      ],
+      "reviewed_on": "2026-12-24"
+    },
+    {
+      "candidate_id": "d078-legacy-resource-f3d4437b343761d6",
+      "node_id": "domain-item:d078-netlogo-tool",
+      "node_kind": "domain_learning_item",
+      "target_name": "NetLogo for agent-based social simulation",
+      "url": "https://docs.netlogo.org/",
+      "source_classification": "official_or_primary_documentation",
+      "source_accessed_on": "2026-10-20",
+      "disposition": "promoted_to_typed_resource",
+      "reference_evidence": "raw_graph_url_only",
+      "source_pointer_title": null,
+      "source_pointer_verified_on": null,
+      "disposition_reason": "Promoted the current NetLogo 7.0.4 documentation hub into the typed learner bundle with beginner-to-reference locator, free-access, and source provenance metadata.",
+      "replacement_resource_ids": [
+        "d078-b32-netlogo-704-docs"
+      ],
+      "reviewed_on": "2026-12-19"
+    },
+    {
+      "candidate_id": "d078-legacy-resource-f7bbc40f32025de6",
+      "node_id": "area_tool_option:d078-a04-tool-spss",
+      "node_kind": "area_tool_option",
+      "target_name": "SPSS",
+      "url": "https://www.ibm.com/docs/en/spss-statistics/30.0.0?topic=reference-t-test",
+      "source_classification": "official_or_primary_documentation",
+      "source_accessed_on": "2026-10-20",
+      "disposition": "replaced_by_verified_resource",
+      "reference_evidence": "same_node_learning_link",
+      "source_pointer_title": "Official documentation: SPSS",
+      "source_pointer_verified_on": "2026-10-20",
+      "disposition_reason": "The version-30 IBM page is superseded by the current official SPSS Statistics 32 T-TEST command reference. The verified typed resource is attached to this SPSS tool option and covers one-sample, independent-samples and paired-samples syntax. The public documentation is free to read; running SPSS T-TEST requires Statistics Base Edition or institutional access.",
+      "replacement_resource_ids": [
+        "d078-b30-spss-ttest-reference"
+      ],
+      "reviewed_on": "2026-12-19"
+    },
+    {
+      "candidate_id": "d078-legacy-resource-f7c01d4ffd5fffb8",
+      "node_id": "area_enrichment_item:d078-econ-r-python-analysis",
+      "node_kind": "area_enrichment_item",
+      "target_name": "Reproducible economic data analysis (R or Python; select a workflow)",
+      "url": "https://stat.ethz.ch/R-manual/R-devel/library/stats/html/00Index.html",
+      "source_classification": "official_or_primary_documentation",
+      "source_accessed_on": "2026-10-20",
+      "disposition": "replaced_by_verified_resource",
+      "reference_evidence": "raw_graph_url_only",
+      "source_pointer_title": null,
+      "source_pointer_verified_on": null,
+      "disposition_reason": "The R-devel stats 00Index is a broad development-branch index rather than an applied economics tutorial. Replaced it with the current official CRAN R introduction manual, using exact data-import and model-syntax sections as an implementation companion to the existing economics and Nigerian survey-data resources.",
+      "replacement_resource_ids": [
+        "d078-b35-r-introduction-manual"
+      ],
+      "reviewed_on": "2026-12-19"
+    },
+    {
+      "candidate_id": "d078-legacy-resource-f89bc2bf84fd6b3a",
+      "node_id": "domain-item:d078-logistic-regression",
+      "node_kind": "domain_learning_item",
+      "target_name": "Logistic regression for binary outcomes",
+      "url": "https://www.stata.com/features/overview/logistic-regression/",
+      "source_classification": "official_or_primary_documentation",
+      "source_accessed_on": "2026-10-20",
+      "disposition": "promoted_to_typed_resource",
+      "reference_evidence": "same_node_learning_link",
+      "source_pointer_title": "Official documentation / method source",
+      "source_pointer_verified_on": null,
+      "disposition_reason": "Promoted the official Stata logistic-regression page to an intermediate typed document on the binary-logistic item. It contains a worked command/output example, odds-ratio interpretation, predictions and diagnostics. The documentation is free to read; execution requires licensed Stata, so free R and statsmodels alternatives remain available.",
+      "replacement_resource_ids": [
+        "d078-b52-stata-logistic-worked-reference"
+      ],
+      "reviewed_on": "2026-12-25"
+    },
+    {
+      "candidate_id": "d078-legacy-resource-f933537db2bbc052",
+      "node_id": "domain-item:r-statistical-computing",
+      "node_kind": "domain_learning_item",
+      "target_name": "R for statistical computing and data analysis",
+      "url": "https://stat.ethz.ch/R-manual/R-devel/library/stats/html/00Index.html",
+      "source_classification": "official_or_primary_documentation",
+      "source_accessed_on": "2026-10-20",
+      "disposition": "replaced_by_verified_resource",
+      "reference_evidence": "raw_graph_url_only",
+      "source_pointer_title": null,
+      "source_pointer_verified_on": null,
+      "disposition_reason": "The R-devel stats 00Index is a broad development-branch index, not a sequenced introduction to R. Replaced it with the current official CRAN manual, linked to this statistical-computing target with beginner sections and an explicit prior-statistics caveat for its modeling chapter.",
+      "replacement_resource_ids": [
+        "d078-b35-r-introduction-manual"
+      ],
+      "reviewed_on": "2026-12-19"
+    },
+    {
+      "candidate_id": "d078-legacy-resource-fa0b9f6fc85e94c4",
+      "node_id": "area_enrichment_item:d078-soc-quant-text-r",
+      "node_kind": "area_enrichment_item",
+      "target_name": "Quantitative text analysis in R (quanteda) or Python (NLTK/spaCy alternatives)",
+      "url": "https://quanteda.io/",
+      "source_classification": "official_or_primary_documentation",
+      "source_accessed_on": "2026-10-20",
+      "disposition": "replaced_by_verified_resource",
+      "reference_evidence": "raw_graph_url_only",
+      "source_pointer_title": null,
+      "source_pointer_verified_on": null,
+      "disposition_reason": "Replaced the broad quanteda homepage with the attached official beginner Quick Start, free CRAN package, and maintainer tutorial collection. The area card now exposes the R path alongside its Python alternatives; the Quick Start was checked for current install, corpus, token, and document-feature workflow coverage.",
+      "replacement_resource_ids": [
+        "d078-b26-quanteda-quickstart",
+        "d078-b26-quanteda-cran",
+        "d078-b26-quanteda-tutorials"
+      ],
+      "reviewed_on": "2026-12-25"
+    },
+    {
+      "candidate_id": "d078-legacy-resource-fb05d31a5375dea4",
+      "node_id": "domain-item:d078-kendall-rank-correlation",
+      "node_kind": "domain_learning_item",
+      "target_name": "Kendall rank correlation",
+      "url": "https://stat.ethz.ch/R-manual/R-devel/library/stats/html/cor.html",
+      "source_classification": "official_or_primary_documentation",
+      "source_accessed_on": "2026-10-20",
+      "disposition": "replaced_by_verified_resource",
+      "reference_evidence": "same_node_learning_link",
+      "source_pointer_title": "Official documentation / method source",
+      "source_pointer_verified_on": null,
+      "disposition_reason": "Replaced the R-devel URL with the official R-patched stats correlation reference, verified as the current stable help topic and attached to the Kendall method with an item-specific locator.",
+      "replacement_resource_ids": [
+        "d078-b33-r-stats-correlation-manual"
+      ],
+      "reviewed_on": "2026-12-19"
+    },
+    {
+      "candidate_id": "d078-legacy-resource-fb24b5857ce8610f",
+      "node_id": "domain-item:d078-conversation-analysis",
+      "node_kind": "domain_learning_item",
+      "target_name": "Conversation analysis (CA) of talk-in-interaction",
+      "url": "https://methods.sagepub.com/book/mono/embed/conversation-analysis/back-matter/d15",
+      "source_classification": "official_or_primary_documentation",
+      "source_accessed_on": "2026-10-20",
+      "disposition": "replaced_by_verified_resource",
+      "reference_evidence": "same_node_learning_link",
+      "source_pointer_title": "Official documentation / method source",
+      "source_pointer_verified_on": null,
+      "disposition_reason": "Replaced the SAGE back-matter/embed chapter route with the attached open CA book, direct transcription exercise and introductory video. The current bundle provides free learner materials without relying on a publisher page that may require book access.",
+      "replacement_resource_ids": [
+        "d078-b17-ca-introduction-book",
+        "d078-b17-ca-transcription-exercises",
+        "d078-b17-ca-expert-video"
+      ],
+      "reviewed_on": "2026-12-25"
+    },
+    {
+      "candidate_id": "d078-legacy-resource-fb5fa23eb626ae56",
+      "node_id": "domain-item:d078-llm-assisted-text-construct-measurement",
+      "node_kind": "domain_learning_item",
+      "target_name": "LLM-assisted measurement of constructs in social text",
+      "url": "https://aclanthology.org/2025.emnlp-main.1635/",
+      "source_classification": "official_or_primary_documentation",
+      "source_accessed_on": "2026-10-20",
+      "disposition": "duplicate_of_typed_resource",
+      "reference_evidence": "same_node_learning_link",
+      "source_pointer_title": "Official documentation / method source",
+      "source_pointer_verified_on": null,
+      "disposition_reason": "The ACL Anthology HTML landing page is the same EMNLP 2025 paper already attached directly as its PDF and presentation video. Keep the typed document d078-b26-llm-scalar-paper (and companion video) rather than adding a second copy of the same paper.",
+      "replacement_resource_ids": [
+        "d078-b26-llm-scalar-paper"
+      ],
+      "reviewed_on": "2026-12-25"
+    },
+    {
+      "candidate_id": "d078-legacy-resource-fbe87c497652cad2",
+      "node_id": "domain-item:d078-r-mirt-tool",
+      "node_kind": "domain_learning_item",
+      "target_name": "R mirt package for item response theory",
+      "url": "https://stat.ethz.ch/CRAN/web/packages/mirt/refman/mirt.html",
+      "source_classification": "official_or_primary_documentation",
+      "source_accessed_on": "2026-10-20",
+      "disposition": "replaced_by_verified_resource",
+      "reference_evidence": "same_node_learning_link",
+      "source_pointer_title": "Official documentation / method source",
+      "source_pointer_verified_on": null,
+      "disposition_reason": "The older stat.ethz.ch function-reference mirror did not open in the current source check. Replaced it with the direct maintained official mirt() reference, opened and checked for the current IRT models, estimation methods and examples.",
+      "replacement_resource_ids": [
+        "d078-b24-mirt-reference"
+      ],
+      "reviewed_on": "2026-12-24"
+    },
+    {
+      "candidate_id": "d078-legacy-resource-ffc0adadbb632f67",
+      "node_id": "domain-item:d078-maxqda-tool",
+      "node_kind": "domain_learning_item",
+      "target_name": "MAXQDA for qualitative and mixed-methods analysis",
+      "url": "https://www.maxqda.com/products/maxqda",
+      "source_classification": "official_or_primary_documentation",
+      "source_accessed_on": "2026-10-20",
+      "disposition": "promoted_to_typed_resource",
+      "reference_evidence": "same_node_learning_link",
+      "source_pointer_title": "Official documentation / method source",
+      "source_pointer_verified_on": null,
+      "disposition_reason": "Promoted the official MAXQDA product page to a beginner software resource on the MAXQDA tool target. The page provides a direct free-trial entry and links to student/course license information; it is explicitly mixed access rather than labelled free software. The existing manual and video bundle remains the instruction path.",
+      "replacement_resource_ids": [
+        "d078-b52-maxqda-platform-trial"
+      ],
+      "reviewed_on": "2026-12-25"
+    },
+    {
+      "candidate_id": "d078-legacy-resource-fff54dc21f6f53b7",
+      "node_id": "area_tool_option:d078-a04-tool-python",
+      "node_kind": "area_tool_option",
+      "target_name": "Python",
+      "url": "https://docs.python.org/3/tutorial/",
+      "source_classification": "official_or_primary_documentation",
+      "source_accessed_on": "2026-10-20",
+      "disposition": "replaced_by_verified_resource",
+      "reference_evidence": "same_node_learning_link",
+      "source_pointer_title": "Official documentation: Python",
+      "source_pointer_verified_on": "2026-10-20",
+      "disposition_reason": "The official Python Tutorial is verified for a programmer new to Python, not a first programming course; it is attached to this exact Python tool target after the beginner social-science course.",
+      "replacement_resource_ids": [
+        "d078-b36-python-official-tutorial"
+      ],
+      "reviewed_on": "2026-12-20"
+    }
+  ]
+}

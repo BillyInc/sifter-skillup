@@ -53,7 +53,7 @@
     },
     {
       "target_id": "role-item:101:liaise-with-local-authorities-optional",
-      "target_name": "liaise with local authorities",
+      "target_name": "Contact local government offices for task-relevant information",
       "role_ids": [
         "role:D078:11:economic-adviser"
       ],
@@ -131,24 +131,34 @@
       "nigeria_context_required": true,
       "resource_links": [
         {
-          "resource_id": "d078-area-pol-openstax-political-science-textbook",
-          "locator": "Section 1.3, Political Science: The Systematic Study of Politics"
-        },
-        {
-          "resource_id": "d078-area-pol-stanford-solving-public-policy-problems-course",
-          "locator": "Course overview; six-module public-policy problem-solving course"
-        },
-        {
-          "resource_id": "d078-role-policy-nass-legislative-process",
-          "locator": "National Assembly Processes: Lawmaking"
-        },
-        {
           "resource_id": "d078-area-pol-lse-public-policy-definition-video",
-          "locator": "Video: Defining Public Policy"
+          "locator": "Video: Defining Public Policy",
+          "sequence_order": 10
+        },
+        {
+          "resource_id": "d078-area-pol-openstax-political-science-textbook",
+          "locator": "Section 1.3, Political Science: The Systematic Study of Politics",
+          "sequence_order": 20
         },
         {
           "resource_id": "d078-area-pol-noun-pol111-elements-political-science",
-          "locator": "POL111 courseware, Elements of Political Science"
+          "locator": "POL111 courseware, Elements of Political Science",
+          "sequence_order": 30
+        },
+        {
+          "resource_id": "d078-area-pol-stanford-solving-public-policy-problems-course",
+          "locator": "Course overview; six-module public-policy problem-solving course",
+          "sequence_order": 40
+        },
+        {
+          "resource_id": "d078-role-policy-nass-legislative-process",
+          "locator": "National Assembly Processes: Lawmaking",
+          "sequence_order": 50
+        },
+        {
+          "resource_id": "d078-role-ext-nptel-public-policy",
+          "locator": "Use the graduate-level policy-analysis lessons as the advanced rung; compare the course’s India examples with Nigerian policy institutions and the target’s NASS/NOUN links.",
+          "sequence_order": 60
         }
       ]
     },
@@ -166,24 +176,34 @@
       "nigeria_context_required": true,
       "resource_links": [
         {
-          "resource_id": "d078-area-pol-stanford-solving-public-policy-problems-course",
-          "locator": "Course modules on policy problem-solving and evaluation"
-        },
-        {
-          "resource_id": "d078-b14-evaluation-ondo-manual",
-          "locator": "Printed pp. 9–10; results chain, indicators and monitoring and evaluation"
+          "resource_id": "d078-area-pol-budget-office-faq-budget-monitoring",
+          "locator": "FAQ: How can I Monitor the Budget?",
+          "sequence_order": 10
         },
         {
           "resource_id": "d078-area-pol-budget-office-imonitor-portal",
-          "locator": "I-Monitor portal: project implementation monitoring"
+          "locator": "I-Monitor portal: project implementation monitoring",
+          "sequence_order": 20
         },
         {
           "resource_id": "d078-area-pol-stanford-policy-evaluation-video",
-          "locator": "Module 2, policy-problem analysis and social-program evaluation"
+          "locator": "Module 2, policy-problem analysis and social-program evaluation",
+          "sequence_order": 30
         },
         {
-          "resource_id": "d078-area-pol-budget-office-faq-budget-monitoring",
-          "locator": "FAQ: How can I Monitor the Budget?"
+          "resource_id": "d078-area-pol-stanford-solving-public-policy-problems-course",
+          "locator": "Course modules on policy problem-solving and evaluation",
+          "sequence_order": 40
+        },
+        {
+          "resource_id": "d078-b14-evaluation-ondo-manual",
+          "locator": "Printed pp. 9–10; results chain, indicators and monitoring and evaluation",
+          "sequence_order": 50
+        },
+        {
+          "resource_id": "d078-role-ext-nptel-public-policy",
+          "locator": "Focus on implementation, monitoring and evaluation lessons; apply the analytical tools to the Nigerian implementation and budget-monitoring resources already linked here.",
+          "sequence_order": 60
         }
       ]
     },
@@ -327,20 +347,29 @@
       "nigeria_context_required": true,
       "resource_links": [
         {
-          "resource_id": "d078-area-econ-cbn-statistics",
-          "locator": "Data and Statistics index: GDP, prices, exchange rates and monetary series"
-        },
-        {
-          "resource_id": "d078-area-econ-noun-principles-macro",
-          "locator": "ECO 122 modules on national income, inflation, unemployment and growth"
+          "resource_id": "d078-area-econ-core-doing-economics",
+          "locator": "Doing Economics project index and applied data activities",
+          "sequence_order": 10
         },
         {
           "resource_id": "d078-area-econ-imf-fiscal-video",
-          "locator": "Video: Why Government Finance Statistics Manual?"
+          "locator": "Video: Why Government Finance Statistics Manual?",
+          "sequence_order": 20
         },
         {
-          "resource_id": "d078-area-econ-core-doing-economics",
-          "locator": "Doing Economics project index and applied data activities"
+          "resource_id": "d078-area-econ-noun-principles-macro",
+          "locator": "ECO 122 modules on national income, inflation, unemployment and growth",
+          "sequence_order": 30
+        },
+        {
+          "resource_id": "d078-role-ext-nbs-gdp-methodology",
+          "locator": "Study NBS quarterly national accounts and production-approach methods, then interpret recent Nigerian GDP releases with their classifications, revisions and limitations.",
+          "sequence_order": 40
+        },
+        {
+          "resource_id": "d078-area-econ-cbn-statistics",
+          "locator": "Data and Statistics index: GDP, prices, exchange rates and monetary series",
+          "sequence_order": 50
         }
       ]
     },
@@ -360,24 +389,34 @@
       "nigeria_context_required": true,
       "resource_links": [
         {
+          "resource_id": "d078-area-econ-core-data-video",
+          "locator": "Video: Why Economics Needs Data",
+          "sequence_order": 10
+        },
+        {
           "resource_id": "d078-area-econ-core-doing-economics",
-          "locator": "Project index; applied data-analysis projects"
-        },
-        {
-          "resource_id": "d078-area-econ-noun-principles-macro",
-          "locator": "ECO 122 modules on macroeconomic concepts and government"
-        },
-        {
-          "resource_id": "d078-area-econ-cbn-statistics",
-          "locator": "Data and Statistics index: Nigerian macroeconomic series"
+          "locator": "Project index; applied data-analysis projects",
+          "sequence_order": 20
         },
         {
           "resource_id": "d078-area-econ-imf-fiscal-video",
-          "locator": "Video: Why Government Finance Statistics Manual?"
+          "locator": "Video: Why Government Finance Statistics Manual?",
+          "sequence_order": 30
         },
         {
-          "resource_id": "d078-area-econ-core-data-video",
-          "locator": "Video: Why Economics Needs Data"
+          "resource_id": "d078-area-econ-noun-principles-macro",
+          "locator": "ECO 122 modules on macroeconomic concepts and government",
+          "sequence_order": 40
+        },
+        {
+          "resource_id": "d078-role-ext-edo-ppp-economic-case",
+          "locator": "Use the economic-case section to compare alternatives, costs, benefits, externalities and sensitivity; this is an Edo State PPP example, not a nationwide procedure.",
+          "sequence_order": 50
+        },
+        {
+          "resource_id": "d078-area-econ-cbn-statistics",
+          "locator": "Data and Statistics index: Nigerian macroeconomic series",
+          "sequence_order": 60
         }
       ]
     },
@@ -501,24 +540,34 @@
       "nigeria_context_required": true,
       "resource_links": [
         {
-          "resource_id": "d078-role-policy-openlearn-policy-advocacy-course",
-          "locator": "Course learning outcomes; research design, data analysis and written evidence"
-        },
-        {
-          "resource_id": "d078-area-pol-stanford-solving-public-policy-problems-course",
-          "locator": "Course modules on public-policy problem-solving"
+          "resource_id": "d078-area-pol-budget-office-faq-budget-monitoring",
+          "locator": "FAQ: budget preparation, participation and monitoring",
+          "sequence_order": 10
         },
         {
           "resource_id": "d078-area-pol-noun-pol111-elements-political-science",
-          "locator": "POL111 courseware, Elements of Political Science"
+          "locator": "POL111 courseware, Elements of Political Science",
+          "sequence_order": 20
         },
         {
           "resource_id": "d078-area-pol-stanford-policy-evaluation-video",
-          "locator": "Module 2, policy-problem analysis and programme evaluation"
+          "locator": "Module 2, policy-problem analysis and programme evaluation",
+          "sequence_order": 30
         },
         {
-          "resource_id": "d078-area-pol-budget-office-faq-budget-monitoring",
-          "locator": "FAQ: budget preparation, participation and monitoring"
+          "resource_id": "d078-area-pol-stanford-solving-public-policy-problems-course",
+          "locator": "Course modules on public-policy problem-solving",
+          "sequence_order": 40
+        },
+        {
+          "resource_id": "d078-role-policy-openlearn-policy-advocacy-course",
+          "locator": "Course learning outcomes; research design, data analysis and written evidence",
+          "sequence_order": 50
+        },
+        {
+          "resource_id": "d078-role-ext-nptel-public-policy",
+          "locator": "Use the advanced course’s policy problem, analysis, implementation and evaluation lessons; transfer methods cautiously to Nigeria and retain the linked Nigerian sources for local institutions.",
+          "sequence_order": 60
         }
       ]
     },
@@ -605,20 +654,29 @@
       "nigeria_context_required": true,
       "resource_links": [
         {
-          "resource_id": "d078-role-policy-worldbank-risk-assessment-template",
-          "locator": "Annex II: Project Risk Assessment Template; risk matrix and mitigation fields"
+          "resource_id": "d078-method5-scenario-finland-video",
+          "locator": "Video: Alternative Futures—Participatory Scenario Thinking",
+          "sequence_order": 10
         },
         {
           "resource_id": "d078-method5-scenario-gov-toolkit",
-          "locator": "Futures Toolkit, Scenarios section"
+          "locator": "Futures Toolkit, Scenarios section",
+          "sequence_order": 20
         },
         {
-          "resource_id": "d078-method5-scenario-finland-video",
-          "locator": "Video: Alternative Futures—Participatory Scenario Thinking"
+          "resource_id": "d078-role-ext-orange-book-risk",
+          "locator": "Use the current framework to structure risk identification, assessment, treatment, monitoring and reporting; adapt the governance approach rather than presenting UK guidance as Nigerian regulation.",
+          "sequence_order": 30
         },
         {
           "resource_id": "d078-b14-par-katsina-toolkit",
-          "locator": "Printed p. 6; community assessment methods"
+          "locator": "Printed p. 6; community assessment methods",
+          "sequence_order": 40
+        },
+        {
+          "resource_id": "d078-role-policy-worldbank-risk-assessment-template",
+          "locator": "Annex II: Project Risk Assessment Template; risk matrix and mitigation fields",
+          "sequence_order": 50
         }
       ]
     },
@@ -735,6 +793,110 @@
         "access_terms": "Public PDF. The template is project- and sector-specific; link to the original and do not present it as a universal risk standard.",
         "accessed_on": "2026-12-10",
         "verification_status": "World Bank PDF opened; Annex II title, likelihood/impact matrix and mitigation fields checked."
+      }
+    },
+    {
+      "id": "d078-role-ext-nptel-public-policy",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Fundamentals of Public Policy and Analysis: NPTEL course",
+      "provider": "NPTEL / IITs and IISc",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "course",
+      "learningLevel": "advanced",
+      "sequenceOrder": 9000,
+      "url": "https://nptel.ac.in/courses/109107001",
+      "sourceUrl": "https://nptel.ac.in/courses/109107001",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-ext-nptel-public-policy",
+        "source_type": "official graduate-level open course",
+        "locator": "Use the course lessons on policy formulation, policy analysis, implementation, monitoring and evaluation; audit/watch the material rather than treating the course as Nigerian legal guidance.",
+        "access_terms": "Course learning materials are free to audit; account/enrolment requirements and any paid certificate/exam option depend on the current NPTEL run. India-focused examples should be compared with Nigerian institutions and law.",
+        "accessed_on": "2026-12-29",
+        "verification_status": "Official NPTEL course page opened; course identity, free audit route and syllabus details checked."
+      }
+    },
+    {
+      "id": "d078-role-ext-nbs-gdp-methodology",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Nigeria GDP Methodology: quarterly national accounts and production approach",
+      "provider": "National Bureau of Statistics, Nigeria",
+      "region": "nigeria",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 9000,
+      "url": "https://nigerianstat.gov.ng/page/gdp-methodology",
+      "sourceUrl": "https://nigerianstat.gov.ng/page/gdp-methodology",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-ext-nbs-gdp-methodology",
+        "source_type": "official Nigerian statistical methodology",
+        "locator": "Read the QNA overview, SNA 2008/classification notes and production-approach explanation; use the linked methodology to interpret quarterly GDP, not to infer causation from a headline series alone.",
+        "access_terms": "Public NBS methodology page; use current NBS releases and note that statistical series and base years can be revised.",
+        "accessed_on": "2026-12-29",
+        "verification_status": "Official NBS page opened; QNA purpose, standards, source inputs and GDP computation description checked."
+      }
+    },
+    {
+      "id": "d078-role-ext-edo-ppp-economic-case",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Edo State PPP Manual: economic case and cost-benefit appraisal",
+      "provider": "Edo State Government",
+      "region": "nigeria",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 9000,
+      "url": "https://edostate.gov.ng/wp-content/uploads/2025/12/EDSG-PPP-Manual.pdf#page=167",
+      "sourceUrl": "https://edostate.gov.ng/wp-content/uploads/2025/12/EDSG-PPP-Manual.pdf#page=167",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-ext-edo-ppp-economic-case",
+        "source_type": "official Nigerian state public-investment manual",
+        "locator": "Economic-case section: compare options using costs, benefits, externalities and sensitivity analysis; apply it as an Edo State PPP example and check current federal/state rules before operational decisions.",
+        "access_terms": "Publicly posted state manual; its procedures apply to the Edo State PPP context and should not be presented as a nationwide rule. Verify current ICRC and applicable state requirements.",
+        "accessed_on": "2026-12-29",
+        "verification_status": "Official Edo State search result exposed the 2025 manual and economic-case section; direct PDF retrieval was unavailable in the checker."
+      }
+    },
+    {
+      "id": "d078-role-ext-orange-book-risk",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "The Orange Book: Management of Risk principles and processes",
+      "provider": "HM Treasury / GOV.UK",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 9000,
+      "url": "https://www.gov.uk/government/publications/orange-book/the-orange-book-management-of-risk-principles-and-concepts",
+      "sourceUrl": "https://www.gov.uk/government/publications/orange-book/the-orange-book-management-of-risk-principles-and-concepts",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-ext-orange-book-risk",
+        "source_type": "official public-sector risk framework",
+        "locator": "Read the current sections on risk identification/assessment, treatment, monitoring and reporting; use the framework to structure an assessment, then adapt governance and risk appetite to the Nigerian institution.",
+        "access_terms": "Public guidance under the Open Government Licence v3.0 except where third-party material is identified; it is UK government guidance, not Nigerian regulation.",
+        "accessed_on": "2026-12-29",
+        "verification_status": "Official GOV.UK page opened; 18 November 2026 update, risk-process sections and license checked."
       }
     }
   ]

@@ -11,6 +11,7 @@ from d078_role_resource_enrichment import AUDIT_DIR, GRAPH_PATH, ROLE_INVENTORY_
 
 OUTPUT_PATH = AUDIT_DIR / "d078_role_resource_enrichment_2026_12_12_z9_spatial_urban_planning.json"
 ACCESS_DATE = "2026-12-12"
+BATCH_REVIEW_DATE = "2026-12-26"
 
 
 def _resource(
@@ -155,13 +156,15 @@ TARGET_LINKS: dict[str, list[tuple[str, str]]] = {
         ("d078-role-plan-unhabitat-city-leaders-guide", "Extend from mapping to urban planning instruments and city-level implementation."),
     ],
     "role-item:50:urban-planning-optional": [
+        ("d078-b52-human-geography-qgis-download", "Use free QGIS as a no-cost alternative for comparable spatial-analysis practice."),
+        ("d078-b52-human-geography-qgis-training-manual-44", "Follow the free exercises from mapping basics through spatial analysis."),
+        ("d078-b52-human-geography-qgis-user-guide-44", "Use the raster-data and processing sections for the equivalent open workflow."),
         ("d078-role-plan-noun-tpm105-practical-geography", "Build map and settlement-pattern reading skills before planning decisions."),
         ("d078-role-plan-noun-ehs413-urban-sustainable-development", "Study urban growth, regional analysis, sustainable design and land-use policy in an African context."),
         ("d078-role-plan-nigeria-nudp-revised-2023", "Use the revised Nigerian policy as the current national urban-planning framework."),
         ("d078-role-plan-unhabitat-planned-urbanization-video", "Begin with the planning principles lecture on rules, design and finance."),
         ("d078-role-plan-unhabitat-city-leaders-guide", "Use the free guide for city growth, planning instruments and implementation practice."),
         ("d078-role-plan-unhabitat-compact-cities-video", "Explore city-region planning, planned extensions and compact connected growth."),
-        ("d078-area-human-geography-arcgis-spatial-analyst", "Optional spatial-analysis software extension; ArcGIS licensing may be paid or institution-dependent."),
         ("d078-role-plan-plac-nigerian-urban-regional-planning-act", "Consult the Nigerian planning-law text for plan tiers; verify current state/FCT instruments."),
     ],
 }
@@ -237,7 +240,7 @@ def build_batch() -> dict[str, Any]:
             "role_ids": expected["role_ids"],
             "area_ids": expected["area_ids"],
             "quality_review_status": "closed",
-            "quality_reviewed_on": ACCESS_DATE,
+            "quality_reviewed_on": BATCH_REVIEW_DATE,
             "nigeria_context_required": True,
             "resource_links": [
                 {"resource_id": resource_id, "locator": locator}
@@ -277,6 +280,9 @@ def build_batch() -> dict[str, Any]:
         ],
         "targets": ledger_targets,
         "resources": RESOURCES,
+        "superseded_resource_ids_by_target": {
+            "role-item:50:urban-planning-optional": ["d078-area-human-geography-arcgis-spatial-analyst"],
+        },
     }
 
 

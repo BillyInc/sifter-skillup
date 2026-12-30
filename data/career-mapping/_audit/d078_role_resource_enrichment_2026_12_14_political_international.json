@@ -1,0 +1,1276 @@
+{
+  "schema_version": 1,
+  "batch_id": "D078_ROLE_RESOURCE_ENRICHMENT_2026_12_14_POLITICAL_INTERNATIONAL",
+  "content_scope": "resource_links_only",
+  "status": "locally_prepared_not_live",
+  "quality_review_status": "closed",
+  "target_count": 6,
+  "target_count_by_source_node_kind": {
+    "role_item_candidate": 6
+  },
+  "resource_standard": {
+    "minimum_links_per_target": 10,
+    "minimum_distinct_media_types": 4,
+    "minimum_distinct_learning_levels": 4,
+    "required_learning_levels": [
+      "beginner",
+      "intermediate",
+      "advanced",
+      "expert"
+    ],
+    "require_nigeria_specific_link_for": [
+      "role-item:126:foreign-affairs-optional",
+      "role-item:148:international-security-studies-optional",
+      "role-item:87:political-campaigning-optional"
+    ],
+    "sequence_order": "beginner-to-expert with all primary/current Nigerian authorities distinguished from comparative foundations"
+  },
+  "sources_reused_from": [],
+  "targets": [
+    {
+      "target_id": "role-item:118:european-political-studies-optional",
+      "target_name": "european political studies",
+      "role_ids": [
+        "role:D078:10:political-scientist"
+      ],
+      "area_ids": [
+        "D078:politics-governance-public-policy"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-14",
+      "nigeria_context_required": false,
+      "resource_links": [
+        {
+          "resource_id": "d078-role-politics-eu-parliament-short-videos",
+          "locator": "Begin with short official videos on Parliament, elections and EU decision-making."
+        },
+        {
+          "resource_id": "d078-role-politics-eu-democracy-video",
+          "locator": "Then examine the Parliament's explainer on election integrity and foreign interference."
+        },
+        {
+          "resource_id": "d078-role-politics-european-parliament-explainer",
+          "locator": "Use the EPRS briefing to map Parliament's structure, political groups and powers."
+        },
+        {
+          "resource_id": "d078-role-politics-europe-in-the-world-textbook",
+          "locator": "Study the open textbook for deeper theory and evidence on European integration and external action."
+        },
+        {
+          "resource_id": "d078-role-politics-eu-international-affairs-mooc",
+          "locator": "Take the self-paced course; auditing is free and certification is optional and paid."
+        },
+        {
+          "resource_id": "d078-role-politics-european-parliament-roleplay",
+          "locator": "Practise institutional bargaining by debating and voting in the free Parliament simulation."
+        },
+        {
+          "resource_id": "d078-role-politics-european-citizens-initiative-toolkit",
+          "locator": "Use the toolkit's structured activity to trace citizen participation into EU policy."
+        },
+        {
+          "resource_id": "d078-role-politics-european-election-results-data",
+          "locator": "Compare election results, party groups and turnout; document year, country and format."
+        },
+        {
+          "resource_id": "d078-role-politics-eurobarometer-data",
+          "locator": "For advanced analysis, inspect survey instruments, field dates, samples and weighting first."
+        },
+        {
+          "resource_id": "d078-role-politics-european-parliament-political-groups",
+          "locator": "Check current political-group membership because it changes across Parliament terms."
+        }
+      ]
+    },
+    {
+      "target_id": "role-item:89:european-political-studies-optional",
+      "target_name": "european political studies",
+      "role_ids": [
+        "role:D078:10:political-scientist"
+      ],
+      "area_ids": [
+        "D078:politics-governance-public-policy"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-14",
+      "nigeria_context_required": false,
+      "resource_links": [
+        {
+          "resource_id": "d078-role-politics-eu-parliament-short-videos",
+          "locator": "Begin with short official videos on Parliament, elections and EU decision-making."
+        },
+        {
+          "resource_id": "d078-role-politics-eu-democracy-video",
+          "locator": "Then examine the Parliament's explainer on election integrity and foreign interference."
+        },
+        {
+          "resource_id": "d078-role-politics-european-parliament-explainer",
+          "locator": "Use the EPRS briefing to map Parliament's structure, political groups and powers."
+        },
+        {
+          "resource_id": "d078-role-politics-europe-in-the-world-textbook",
+          "locator": "Study the open textbook for deeper theory and evidence on European integration and external action."
+        },
+        {
+          "resource_id": "d078-role-politics-eu-international-affairs-mooc",
+          "locator": "Take the self-paced course; auditing is free and certification is optional and paid."
+        },
+        {
+          "resource_id": "d078-role-politics-european-parliament-roleplay",
+          "locator": "Practise institutional bargaining by debating and voting in the free Parliament simulation."
+        },
+        {
+          "resource_id": "d078-role-politics-european-citizens-initiative-toolkit",
+          "locator": "Use the toolkit's structured activity to trace citizen participation into EU policy."
+        },
+        {
+          "resource_id": "d078-role-politics-european-election-results-data",
+          "locator": "Compare election results, party groups and turnout; document year, country and format."
+        },
+        {
+          "resource_id": "d078-role-politics-eurobarometer-data",
+          "locator": "For advanced analysis, inspect survey instruments, field dates, samples and weighting first."
+        },
+        {
+          "resource_id": "d078-role-politics-european-parliament-political-groups",
+          "locator": "Check current political-group membership because it changes across Parliament terms."
+        }
+      ]
+    },
+    {
+      "target_id": "role-item:25:european-integration-optional",
+      "target_name": "European integration",
+      "role_ids": [
+        "role:D078:10:political-scientist",
+        "role:D078:3:sociologist"
+      ],
+      "area_ids": [
+        "D078:politics-governance-public-policy",
+        "D078:sociology-social-anthropology"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-14",
+      "nigeria_context_required": false,
+      "resource_links": [
+        {
+          "resource_id": "d078-role-politics-eu-parliament-short-videos",
+          "locator": "Begin with short official videos on Parliament, elections and EU decision-making."
+        },
+        {
+          "resource_id": "d078-role-politics-eu-democracy-video",
+          "locator": "Then examine the Parliament's explainer on election integrity and foreign interference."
+        },
+        {
+          "resource_id": "d078-role-politics-european-parliament-explainer",
+          "locator": "Use the EPRS briefing to map Parliament's structure, political groups and powers."
+        },
+        {
+          "resource_id": "d078-role-politics-europe-in-the-world-textbook",
+          "locator": "Study the open textbook for deeper theory and evidence on European integration and external action."
+        },
+        {
+          "resource_id": "d078-role-politics-eu-international-affairs-mooc",
+          "locator": "Take the self-paced course; auditing is free and certification is optional and paid."
+        },
+        {
+          "resource_id": "d078-role-politics-european-parliament-roleplay",
+          "locator": "Practise institutional bargaining by debating and voting in the free Parliament simulation."
+        },
+        {
+          "resource_id": "d078-role-politics-european-citizens-initiative-toolkit",
+          "locator": "Use the toolkit's structured activity to trace citizen participation into EU policy."
+        },
+        {
+          "resource_id": "d078-role-politics-european-election-results-data",
+          "locator": "Compare election results, party groups and turnout; document year, country and format."
+        },
+        {
+          "resource_id": "d078-role-politics-eurobarometer-data",
+          "locator": "For advanced analysis, inspect survey instruments, field dates, samples and weighting first."
+        },
+        {
+          "resource_id": "d078-role-politics-european-parliament-political-groups",
+          "locator": "Check current political-group membership because it changes across Parliament terms."
+        }
+      ]
+    },
+    {
+      "target_id": "role-item:126:foreign-affairs-optional",
+      "target_name": "foreign affairs",
+      "role_ids": [
+        "role:D078:10:political-scientist"
+      ],
+      "area_ids": [
+        "D078:politics-governance-public-policy"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-14",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-role-politics-noun-nigeria-foreign-policy-videos",
+          "locator": "Start with the Nigeria-specific NOUN video lessons; account access may be needed."
+        },
+        {
+          "resource_id": "d078-role-politics-nigeria-4d-foreign-policy",
+          "locator": "Read this as the Ministry's current official policy description, then seek independent evaluation."
+        },
+        {
+          "resource_id": "d078-role-politics-openlearn-introducing-ir",
+          "locator": "Build the international-relations foundation with this free undergraduate-level course."
+        },
+        {
+          "resource_id": "d078-role-politics-europe-in-the-world-textbook",
+          "locator": "Use selected open-textbook chapters as comparative, non-Nigerian foreign-policy cases."
+        },
+        {
+          "resource_id": "d078-role-politics-noun-pol854-guide",
+          "locator": "Use POL854 for Nigerian foreign-policy-analysis foundations; check current details elsewhere."
+        },
+        {
+          "resource_id": "d078-role-politics-eu-international-affairs-mooc",
+          "locator": "Compare foreign-policy actors and tools through the free-to-audit EU external-action course."
+        },
+        {
+          "resource_id": "d078-role-politics-niia-foreign-policy-lecture-report",
+          "locator": "Read NIIA's report on the UN, diplomacy and Nigeria's global role."
+        },
+        {
+          "resource_id": "d078-role-politics-niia-foreign-policy-news-video",
+          "locator": "Watch the short NIIA event report, distinguishing news framing from primary evidence."
+        },
+        {
+          "resource_id": "d078-role-politics-nigeria-foreign-policy-open-article-2023",
+          "locator": "Critically review the Nigeria-Africa analysis and keep its 2010-2022 period in view."
+        },
+        {
+          "resource_id": "d078-role-politics-nigeria-foreign-policy-open-article-2025",
+          "locator": "Compare this recent scholarly interpretation with official texts and other research."
+        }
+      ]
+    },
+    {
+      "target_id": "role-item:148:international-security-studies-optional",
+      "target_name": "international security studies",
+      "role_ids": [
+        "role:D078:1:criminologist"
+      ],
+      "area_ids": [
+        "D078:psychology-social-behaviour",
+        "D078:sociology-social-anthropology"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-14",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-role-politics-noun-nigeria-foreign-policy-videos",
+          "locator": "Use the listed lesson on Nigeria's peace-and-security role in Africa; login may be required."
+        },
+        {
+          "resource_id": "d078-role-security-un-peacekeeping-video",
+          "locator": "Begin with the UN's concise explanation of how peacekeeping missions are authorized."
+        },
+        {
+          "resource_id": "d078-role-politics-openlearn-introducing-ir",
+          "locator": "Review free foundations on international actors, conflict, peace and security."
+        },
+        {
+          "resource_id": "d078-role-security-noun-pcr417-courseware",
+          "locator": "Study NOUN's Nigerian undergraduate courseware as a foundation, not current legal authority."
+        },
+        {
+          "resource_id": "d078-role-politics-niia-foreign-policy-lecture-report",
+          "locator": "Anchor a Nigerian case in NIIA's report on diplomacy, the UN and world order."
+        },
+        {
+          "resource_id": "d078-role-security-unodc-public-organized-crime-course",
+          "locator": "Complete the public organized-crime module; free access requires UNODC registration."
+        },
+        {
+          "resource_id": "d078-role-security-uncclearn-climate-security-course",
+          "locator": "Use this focused course to analyse climate-related risk and conflict-prevention claims."
+        },
+        {
+          "resource_id": "d078-role-security-human-security-open-textbook",
+          "locator": "Read human-security chapters for an interdisciplinary framework; digital access is free."
+        },
+        {
+          "resource_id": "d078-role-security-unodc-tertiary-organized-crime-modules",
+          "locator": "Use advanced teaching modules on transnational crime, cooperation and justice responses."
+        },
+        {
+          "resource_id": "d078-role-security-unssc-pki-fundamentals-non-un",
+          "locator": "For advanced context, study UN-mandated peacekeeping intelligence; this is not police training."
+        }
+      ]
+    },
+    {
+      "target_id": "role-item:87:political-campaigning-optional",
+      "target_name": "political campaigning",
+      "role_ids": [
+        "role:D078:10:political-scientist"
+      ],
+      "area_ids": [
+        "D078:politics-governance-public-policy"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-14",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-role-politics-idea-why-money-politics-video",
+          "locator": "Start with the short introduction to why political finance matters."
+        },
+        {
+          "resource_id": "d078-role-politics-ndi-campaign-skills-101",
+          "locator": "Use NDI's planning page for research prompts, timelines, budgets and campaign worksheets."
+        },
+        {
+          "resource_id": "d078-role-politics-inec-party-documents",
+          "locator": "Open INEC's current party-document index and record the issue date of every rule."
+        },
+        {
+          "resource_id": "d078-role-politics-inec-party-regulations-2026",
+          "locator": "Read the 2026 Nigerian party and campaign rules before any local application."
+        },
+        {
+          "resource_id": "d078-role-politics-ndi-campaign-skills-handbook",
+          "locator": "Work through the comparative handbook's campaign planning, research and communication chapters."
+        },
+        {
+          "resource_id": "d078-role-politics-ndi-research-strategy-module",
+          "locator": "Practise research and strategy planning while respecting privacy and non-discrimination."
+        },
+        {
+          "resource_id": "d078-role-politics-idea-political-finance-handbook",
+          "locator": "Study comparative political-finance options, including Africa-focused material."
+        },
+        {
+          "resource_id": "d078-role-politics-ndi-campaign-planning-trainer-guide",
+          "locator": "Use the advanced guide to structure goals, teams, budgets, schedules and monitoring."
+        },
+        {
+          "resource_id": "d078-role-politics-idea-political-finance-database",
+          "locator": "Compare formal finance rules across countries; do not infer compliance from laws alone."
+        },
+        {
+          "resource_id": "d078-role-politics-uctv-political-messaging-lecture",
+          "locator": "Analyse the university lecture as a comparative case, not Nigerian campaign advice."
+        }
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "id": "d078-role-politics-eu-parliament-short-videos",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Short Videos Explaining How the European Parliament Works",
+      "provider": "European Parliament / European Commission Learning Corner",
+      "region": "europe",
+      "accessType": "free",
+      "mediaType": "video",
+      "learningLevel": "beginner",
+      "sequenceOrder": 10,
+      "url": "https://learning-corner.learning.europa.eu/learning-materials/short-videos-explaining-how-european-parliament-works_en",
+      "sourceUrl": "https://learning-corner.learning.europa.eu/learning-materials/short-videos-explaining-how-european-parliament-works_en",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-politics-eu-parliament-short-videos",
+        "source_type": "official European Parliament educational video page",
+        "locator": "Short Videos Explaining How the European Parliament Works",
+        "access_terms": "Free official learning-corner videos; watch for updated titles and dates because the page may refresh its video collection.",
+        "accessed_on": "2026-12-14",
+        "verification_status": "The official EU Learning Corner page identifies the resource as video and describes short explainers on Parliament and EU democracy."
+      }
+    },
+    {
+      "id": "d078-role-politics-eu-democracy-video",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Explained: How to Protect European Democracy",
+      "provider": "European Parliament",
+      "region": "europe",
+      "accessType": "free",
+      "mediaType": "video",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 20,
+      "url": "https://www.youtube.com/watch?v=q-dwDdrCyqs",
+      "sourceUrl": "https://www.youtube.com/watch?v=q-dwDdrCyqs",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-politics-eu-democracy-video",
+        "source_type": "official European Parliament YouTube video",
+        "locator": "Explained: How to Protect European Democracy",
+        "access_terms": "Free public European Parliament YouTube video; platform advertising and account prompts may vary.",
+        "accessed_on": "2026-12-14",
+        "verification_status": "The verified European Parliament channel identifies this video as an explainer on disinformation, foreign interference and defending elections."
+      }
+    },
+    {
+      "id": "d078-role-politics-european-parliament-explainer",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "The European Parliament: An Explainer",
+      "provider": "European Parliamentary Research Service",
+      "region": "europe",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "beginner",
+      "sequenceOrder": 30,
+      "url": "https://www.europarl.europa.eu/EPRS/EPRS-Briefing-637936-European-Parliament_US%20explainer-FINAL.pdf",
+      "sourceUrl": "https://www.europarl.europa.eu/EPRS/EPRS-Briefing-637936-European-Parliament_US%20explainer-FINAL.pdf",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-politics-european-parliament-explainer",
+        "source_type": "official European Parliamentary Research Service PDF",
+        "locator": "The European Parliament: An Explainer",
+        "access_terms": "Free official PDF briefing; use it for institutional structure and verify later institutional changes against current Parliament materials.",
+        "accessed_on": "2026-12-14",
+        "verification_status": "The EPRS PDF explains Parliament's organization, political groups and decision-making; direct PDF endpoint opened."
+      }
+    },
+    {
+      "id": "d078-role-politics-europe-in-the-world-textbook",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Europe in the World: Open Textbook on EU External Action",
+      "provider": "EU-RENEW Research and Education Network",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "book",
+      "learningLevel": "advanced",
+      "sequenceOrder": 40,
+      "url": "https://eu-renew.eu/wp-content/uploads/2026/03/EU-RENEW-Textbook-Europe-in-the-World.pdf",
+      "sourceUrl": "https://eu-renew.eu/textbook/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-politics-europe-in-the-world-textbook",
+        "source_type": "EU-funded Jean Monnet policy-network open textbook PDF",
+        "locator": "Europe in the World: Open Textbook on EU External Action",
+        "access_terms": "Free open-access 259-page digital textbook with no registration or paywall; print copies may have separate costs.",
+        "accessed_on": "2026-12-14",
+        "verification_status": "The project page confirms undergraduate and early-postgraduate audiences, free download, open access and chapters on EU external action."
+      }
+    },
+    {
+      "id": "d078-role-politics-eu-international-affairs-mooc",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "The European Union and International Affairs MOOC",
+      "provider": "EU-RENEW Research and Education Network",
+      "region": "global",
+      "accessType": "mixed",
+      "mediaType": "course",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 50,
+      "url": "https://eu-renew.eu/mooc/",
+      "sourceUrl": "https://eu-renew.eu/mooc/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-politics-eu-international-affairs-mooc",
+        "source_type": "official open course page for EU external action",
+        "locator": "The European Union and International Affairs MOOC",
+        "access_terms": "Self-paced four-week MOOC is free to audit; a certificate is paid. The accompanying textbook is separately free and open access.",
+        "accessed_on": "2026-12-14",
+        "verification_status": "The project page specifies self-paced duration, free auditing, paid certificate option and the companion open textbook."
+      }
+    },
+    {
+      "id": "d078-role-politics-european-parliament-roleplay",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Virtual Role-Play Game of the European Parliament",
+      "provider": "European Parliament Learning Corner",
+      "region": "europe",
+      "accessType": "free",
+      "mediaType": "practice",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 60,
+      "url": "https://learning-corner.learning.europa.eu/learning-materials/virtual-role-play-game-european-parliament_en",
+      "sourceUrl": "https://learning-corner.learning.europa.eu/learning-materials/virtual-role-play-game-european-parliament_en",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-politics-european-parliament-roleplay",
+        "source_type": "official European Parliament interactive learning game",
+        "locator": "Virtual Role-Play Game of the European Parliament",
+        "access_terms": "The online role-play and facilitator materials are free; group play requires internet access and works best with a facilitator.",
+        "accessed_on": "2026-12-14",
+        "verification_status": "The official page describes a free, roughly 60-minute Parliament simulation with debate, negotiation and voting."
+      }
+    },
+    {
+      "id": "d078-role-politics-european-citizens-initiative-toolkit",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "European Citizens' Initiative Educational Toolkit",
+      "provider": "European Commission",
+      "region": "europe",
+      "accessType": "free",
+      "mediaType": "practice",
+      "learningLevel": "advanced",
+      "sequenceOrder": 70,
+      "url": "https://citizens-initiative.europa.eu/eci-school/eci-educational-toolkit_en",
+      "sourceUrl": "https://citizens-initiative.europa.eu/eci-school/eci-educational-toolkit_en",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-politics-european-citizens-initiative-toolkit",
+        "source_type": "official European Commission civic-education toolkit",
+        "locator": "European Citizens' Initiative Educational Toolkit",
+        "access_terms": "Free multilingual learning toolkit with a downloadable student pack; use it as a structured participation exercise, not as a Nigerian legal guide.",
+        "accessed_on": "2026-12-14",
+        "verification_status": "The page describes a student pack, educational activities and direct EU source materials about democratic participation."
+      }
+    },
+    {
+      "id": "d078-role-politics-european-election-results-data",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "European Parliament Election Results: Downloadable Data",
+      "provider": "European Parliament",
+      "region": "europe",
+      "accessType": "free",
+      "mediaType": "dataset",
+      "learningLevel": "advanced",
+      "sequenceOrder": 80,
+      "url": "https://results.elections.europa.eu/en/tools/download-datasheets/",
+      "sourceUrl": "https://results.elections.europa.eu/en/tools/download-datasheets/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-politics-european-election-results-data",
+        "source_type": "official European Parliament election-results dataset page",
+        "locator": "European Parliament Election Results: Downloadable Data",
+        "access_terms": "Public election data are downloadable in structured formats; check election year, coverage and accompanying data signatures before analysis.",
+        "accessed_on": "2026-12-14",
+        "verification_status": "The official results portal provides downloadable election data for European elections since 1979 in multiple formats."
+      }
+    },
+    {
+      "id": "d078-role-politics-eurobarometer-data",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Eurobarometer Public-Opinion Survey Data",
+      "provider": "European Commission and European Parliament",
+      "region": "europe",
+      "accessType": "free",
+      "mediaType": "dataset",
+      "learningLevel": "expert",
+      "sequenceOrder": 90,
+      "url": "https://eurobarometer.europa.eu/",
+      "sourceUrl": "https://eurobarometer.europa.eu/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-politics-eurobarometer-data",
+        "source_type": "official EU inter-institutional public-opinion survey and data portal",
+        "locator": "Eurobarometer Public-Opinion Survey Data",
+        "access_terms": "Public survey results and datasets; check questionnaire, field dates, sampling, weighting and comparability before interpreting trends.",
+        "accessed_on": "2026-12-14",
+        "verification_status": "The official portal identifies the inter-institutional Eurobarometer dataset collection and public-opinion survey records."
+      }
+    },
+    {
+      "id": "d078-role-politics-european-parliament-political-groups",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Political Groups in the European Parliament",
+      "provider": "European Parliament",
+      "region": "europe",
+      "accessType": "free",
+      "mediaType": "webpage",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 100,
+      "url": "https://www.europarl.europa.eu/about-parliament/en/organisation-and-rules/organisation/political-groups",
+      "sourceUrl": "https://www.europarl.europa.eu/about-parliament/en/organisation-and-rules/organisation/political-groups",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-politics-european-parliament-political-groups",
+        "source_type": "official European Parliament political-groups reference page",
+        "locator": "Political Groups in the European Parliament",
+        "access_terms": "Free official institutional page; group composition and names change across parliamentary terms.",
+        "accessed_on": "2026-12-14",
+        "verification_status": "The Parliament page lists the political groups and links to their current institutional profiles."
+      }
+    },
+    {
+      "id": "d078-role-politics-noun-nigeria-foreign-policy-videos",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "INR391 Nigeria's Foreign Policy: NOUN Lesson Videos",
+      "provider": "National Open University of Nigeria",
+      "region": "nigeria",
+      "accessType": "mixed",
+      "mediaType": "video",
+      "learningLevel": "beginner",
+      "sequenceOrder": 10,
+      "url": "https://videos.nou.edu.ng/node/5538",
+      "sourceUrl": "https://videos.nou.edu.ng/node/5538",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-politics-noun-nigeria-foreign-policy-videos",
+        "source_type": "official Nigerian university instructional-video course page",
+        "locator": "INR391 Nigeria's Foreign Policy: NOUN Lesson Videos",
+        "access_terms": "The NOUN page lists short lesson videos and displays Login/Register; playback was not verified without an account. Link out only; do not copy or host the videos.",
+        "accessed_on": "2026-12-14",
+        "verification_status": "The NOUN page identifies INR391 and lists videos on foreign-policy history, determinants, implementation and Nigeria's peace-and-security role."
+      }
+    },
+    {
+      "id": "d078-role-politics-noun-pol854-guide",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "POL854 Foreign Policy Analysis and Nigeria's External Relations",
+      "provider": "National Open University of Nigeria",
+      "region": "nigeria",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 40,
+      "url": "https://nou.edu.ng/coursewarecontent/POL%20854.pdf",
+      "sourceUrl": "https://nou.edu.ng/coursewarecontent/POL%20854.pdf",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-politics-noun-pol854-guide",
+        "source_type": "official Nigerian university courseware PDF",
+        "locator": "POL854 Foreign Policy Analysis and Nigeria's External Relations",
+        "access_terms": "The official NOUN course-guide PDF is directly accessible; examples are partly historical, so validate present policy and current legal claims against current sources.",
+        "accessed_on": "2026-12-14",
+        "verification_status": "The NOUN PDF identifies POL854 and contains units on Nigeria's foreign-policy analysis, objectives and external relations."
+      }
+    },
+    {
+      "id": "d078-role-politics-nigeria-4d-foreign-policy",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Nigeria's 4D Foreign Policy Framework",
+      "provider": "Federal Ministry of Foreign Affairs, Nigeria",
+      "region": "nigeria",
+      "accessType": "free",
+      "mediaType": "webpage",
+      "learningLevel": "beginner",
+      "sequenceOrder": 20,
+      "url": "https://foreignaffairs.gov.ng/policy/",
+      "sourceUrl": "https://foreignaffairs.gov.ng/policy/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-politics-nigeria-4d-foreign-policy",
+        "source_type": "official Nigerian Ministry of Foreign Affairs policy page",
+        "locator": "Nigeria's 4D Foreign Policy Framework",
+        "access_terms": "Free current government policy page; treat it as the Ministry's official self-description, not independent evaluation or neutral evidence of outcomes.",
+        "accessed_on": "2026-12-14",
+        "verification_status": "The Ministry page describes the 4D framework and constitutional foreign-policy objectives."
+      }
+    },
+    {
+      "id": "d078-role-politics-niia-foreign-policy-lecture-report",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "NIIA Foreign Policy Lecture: Relevance of the UN in World Order",
+      "provider": "Nigerian Institute of International Affairs",
+      "region": "nigeria",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 50,
+      "url": "https://niia.gov.ng/wp-content/uploads/2025/11/FP-LECTURE-SERIES-Prof-Tijani-Bande.pdf",
+      "sourceUrl": "https://niia.gov.ng/report-on-the-2nd-foreign-policy-lecture/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-politics-niia-foreign-policy-lecture-report",
+        "source_type": "official Nigerian foreign-policy institute lecture report PDF",
+        "locator": "NIIA Foreign Policy Lecture: Relevance of the UN in World Order",
+        "access_terms": "Free report from an NIIA lecture; use it as an institutional event record and compare its claims with research and primary policy documents.",
+        "accessed_on": "2026-12-14",
+        "verification_status": "The NIIA report identifies its 2025 foreign-policy lecture on the UN's role in world order and Nigeria's diplomacy and peacekeeping."
+      }
+    },
+    {
+      "id": "d078-role-politics-niia-foreign-policy-news-video",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Nigeria's Foreign Policy Faces Global Reassessment",
+      "provider": "News Central TV",
+      "region": "nigeria",
+      "accessType": "free",
+      "mediaType": "video",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 60,
+      "url": "https://www.youtube.com/watch?v=AdovkAgLyXs",
+      "sourceUrl": "https://www.youtube.com/watch?v=AdovkAgLyXs",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-politics-niia-foreign-policy-news-video",
+        "source_type": "verified Nigerian news-channel video report of an NIIA lecture",
+        "locator": "Nigeria's Foreign Policy Faces Global Reassessment",
+        "access_terms": "Free YouTube news report from an NIIA lecture event; it is short editorial coverage, not a full lecture or substitute for primary sources.",
+        "accessed_on": "2026-12-14",
+        "verification_status": "The verified News Central channel describes this report as coverage of NIIA's foreign-policy lecture on Nigeria's global role."
+      }
+    },
+    {
+      "id": "d078-role-politics-nigeria-foreign-policy-open-article-2023",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Nigeria's Foreign-Policy Role in Africa's Development, 2010–2022",
+      "provider": "People Centred: The Journal of Development Administration / African Journals Online",
+      "region": "nigeria",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "advanced",
+      "sequenceOrder": 90,
+      "url": "https://jda.africasocialwork.net/wp-content/uploads/2023/12/832-An-Appraisal-of-Nigerias-Foreign-Policy-Role-in-Africas-Development-2010-2022.pdf",
+      "sourceUrl": "https://www.ajol.info/index.php/jda/article/view/261256",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-politics-nigeria-foreign-policy-open-article-2023",
+        "source_type": "peer-reviewed open-access Nigerian foreign-policy research article PDF",
+        "locator": "Nigeria's Foreign-Policy Role in Africa's Development, 2010–2022",
+        "access_terms": "Open-access article under CC BY-NC 4.0; cite the authors, do not reuse commercially, and keep the article's 2010–2022 study period visible.",
+        "accessed_on": "2026-12-14",
+        "verification_status": "The journal PDF identifies the article, University of Nigeria author affiliation, 2010–2022 scope and CC BY-NC 4.0 terms."
+      }
+    },
+    {
+      "id": "d078-role-politics-nigeria-foreign-policy-open-article-2025",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Assessing Nigeria's Foreign Policy: First Two Years of the Tinubu Administration",
+      "provider": "African Journal of Politics and Administrative Studies / African Journals Online",
+      "region": "nigeria",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "expert",
+      "sequenceOrder": 100,
+      "url": "https://www.ajol.info/index.php/ajpas/article/view/311953",
+      "sourceUrl": "https://www.ajol.info/index.php/ajpas/article/view/311953",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-politics-nigeria-foreign-policy-open-article-2025",
+        "source_type": "open-access Nigerian foreign-policy research article page",
+        "locator": "Assessing Nigeria's Foreign Policy: First Two Years of the Tinubu Administration",
+        "access_terms": "Open-access 2025 article page with PDF download and CC BY 4.0 terms; treat it as a scholarly argument, not settled consensus, and check its period and evidence.",
+        "accessed_on": "2026-12-14",
+        "verification_status": "The AJOL record identifies a 2025 open-access article, its authors, two-year policy scope and CC BY 4.0 license."
+      }
+    },
+    {
+      "id": "d078-role-politics-openlearn-introducing-ir",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Introducing International Relations",
+      "provider": "Open University OpenLearn",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "course",
+      "learningLevel": "beginner",
+      "sequenceOrder": 30,
+      "url": "https://www.open.edu/openlearn/society-politics-law/introducing-international-relations/content-section-0",
+      "sourceUrl": "https://www.open.edu/openlearn/society-politics-law/introducing-international-relations/content-section-0",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-politics-openlearn-introducing-ir",
+        "source_type": "free Open University online introductory course",
+        "locator": "Introducing International Relations",
+        "access_terms": "Free OpenLearn course adapted from an undergraduate Open University module; optional progress and badges may require a free account.",
+        "accessed_on": "2026-12-14",
+        "verification_status": "The OpenLearn course page identifies undergraduate source material and a free course under a Creative Commons license."
+      }
+    },
+    {
+      "id": "d078-role-security-un-peacekeeping-video",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "UN Peacekeeping: How Do They Decide to Start a New Mission?",
+      "provider": "United Nations Department of Peace Operations",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "video",
+      "learningLevel": "beginner",
+      "sequenceOrder": 10,
+      "url": "https://www.youtube.com/watch?v=MiubA5lY2FY",
+      "sourceUrl": "https://www.youtube.com/watch?v=MiubA5lY2FY",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-security-un-peacekeeping-video",
+        "source_type": "official United Nations educational video",
+        "locator": "UN Peacekeeping: How Do They Decide to Start a New Mission?",
+        "access_terms": "Free official UN YouTube explainer; use it for UN mandate basics, not as operational training or a substitute for Security Council mandates.",
+        "accessed_on": "2026-12-14",
+        "verification_status": "The verified UN channel identifies the speaker as a Department of Peace Operations communications lead explaining how missions are authorized."
+      }
+    },
+    {
+      "id": "d078-role-security-noun-pcr417-courseware",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "PCR417 International Relations and Security",
+      "provider": "National Open University of Nigeria",
+      "region": "nigeria",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 40,
+      "url": "https://nou.edu.ng/coursewarecontent/PCR%20417%20International%20Relations%20and%20Security.pdf",
+      "sourceUrl": "https://nou.edu.ng/coursewarecontent/PCR%20417%20International%20Relations%20and%20Security.pdf",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-security-noun-pcr417-courseware",
+        "source_type": "official Nigerian university course guide PDF",
+        "locator": "PCR417 International Relations and Security",
+        "access_terms": "Free official NOUN courseware PDF; use as a Nigerian undergraduate foundation and verify contemporary legal, policy and conflict claims with current primary sources.",
+        "accessed_on": "2026-12-14",
+        "verification_status": "The NOUN PDF identifies PCR417 as an undergraduate course on international relations and security and outlines its unit structure."
+      }
+    },
+    {
+      "id": "d078-role-security-unodc-public-organized-crime-course",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "UNODC Public eLearning: Organized Crime",
+      "provider": "United Nations Office on Drugs and Crime",
+      "region": "global",
+      "accessType": "mixed",
+      "mediaType": "course",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 50,
+      "url": "https://www.unodc.org/elearning/en/courses/public.html",
+      "sourceUrl": "https://www.unodc.org/elearning/en/courses/public.html",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-security-unodc-public-organized-crime-course",
+        "source_type": "official UNODC public self-paced course catalogue",
+        "locator": "UNODC Public eLearning: Organized Crime",
+        "access_terms": "The public course is free after self-registration; access requires an email account and platform login. Restricted institutional courses are not included.",
+        "accessed_on": "2026-12-14",
+        "verification_status": "UNODC states that public-area self-paced modules are free after registration and lists a 90-minute organized-crime course."
+      }
+    },
+    {
+      "id": "d078-role-security-unodc-tertiary-organized-crime-modules",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "UNODC University Teaching Modules on Organized Crime",
+      "provider": "United Nations Office on Drugs and Crime Education for Justice Initiative",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "expert",
+      "sequenceOrder": 80,
+      "url": "https://sherloc.unodc.org/cld/en/education/tertiary/organized-crime.html",
+      "sourceUrl": "https://sherloc.unodc.org/cld/en/education/tertiary/organized-crime.html",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-security-unodc-tertiary-organized-crime-modules",
+        "source_type": "UNODC tertiary teaching-module collection",
+        "locator": "UNODC University Teaching Modules on Organized Crime",
+        "access_terms": "Free open-source teaching modules for tertiary education; materials are designed for teaching and adaptation, so follow the stated reuse terms and attribute sources.",
+        "accessed_on": "2026-12-14",
+        "verification_status": "The UNODC page describes multidisciplinary tertiary modules on organized crime, international cooperation and criminal-justice responses."
+      }
+    },
+    {
+      "id": "d078-role-security-unssc-pki-fundamentals-non-un",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Peacekeeping-Intelligence Fundamentals for Non-UN Learners",
+      "provider": "United Nations System Staff College / UN SDG:Learn",
+      "region": "global",
+      "accessType": "mixed",
+      "mediaType": "course",
+      "learningLevel": "advanced",
+      "sequenceOrder": 100,
+      "url": "https://www.unsdglearn.org/courses/peacekeeping-intelligence-fundamentals-non-un/",
+      "sourceUrl": "https://www.unsdglearn.org/courses/peacekeeping-intelligence-fundamentals-non-un/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-security-unssc-pki-fundamentals-non-un",
+        "source_type": "official UN-system self-paced course listing for non-UN audiences",
+        "locator": "Peacekeeping-Intelligence Fundamentals for Non-UN Learners",
+        "access_terms": "Course is free and open to non-UN learners; registration is needed. It concerns peacekeeping-intelligence within UN mandates, not clandestine or general law-enforcement intelligence.",
+        "accessed_on": "2026-12-14",
+        "verification_status": "The UN SDG:Learn listing marks the course free, self-paced and advanced and describes its UN peacekeeping scope."
+      }
+    },
+    {
+      "id": "d078-role-security-uncclearn-climate-security-course",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Climate Change, Peace and Security: Integrated-Lens Course",
+      "provider": "UN CC:Learn, UN Women, UNEP and UN Climate Security Mechanism",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "course",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 60,
+      "url": "https://www.uncclearn.org/courses/climate-change-peace-and-security-understanding-climate-related-security-risks-through-an-integrated-lens/",
+      "sourceUrl": "https://www.uncclearn.org/courses/climate-change-peace-and-security-understanding-climate-related-security-risks-through-an-integrated-lens/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-security-uncclearn-climate-security-course",
+        "source_type": "UN system online course on climate-related peace and security risks",
+        "locator": "Climate Change, Peace and Security: Integrated-Lens Course",
+        "access_terms": "Free self-paced course; check current enrolment and any account requirements. It covers climate-related security analysis, not a general criminology or conflict-causality course.",
+        "accessed_on": "2026-12-14",
+        "verification_status": "The course page describes analysis of climate, peace and security interlinkages and conflict-prevention approaches."
+      }
+    },
+    {
+      "id": "d078-role-security-human-security-open-textbook",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Human Security in World Affairs: Problems and Opportunities",
+      "provider": "BCcampus Open Education and University of Northern British Columbia",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "book",
+      "learningLevel": "advanced",
+      "sequenceOrder": 70,
+      "url": "https://www.opentextbc.ca/humansecurity/open/download?type=pdf",
+      "sourceUrl": "https://humansecurity.opened.ca/textbook-of-human-security/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-security-human-security-open-textbook",
+        "source_type": "university-published open textbook PDF",
+        "locator": "Human Security in World Affairs: Problems and Opportunities",
+        "access_terms": "Open textbook is free to read and download; print copies may cost money. Its human-security lens is interdisciplinary and comparative, not Nigeria-specific.",
+        "accessed_on": "2026-12-14",
+        "verification_status": "The publisher identifies a freely available open textbook used from senior undergraduate level and above."
+      }
+    },
+    {
+      "id": "d078-role-politics-inec-party-regulations-2026",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Regulations and Guidelines for Political Parties, 2026",
+      "provider": "Independent National Electoral Commission, Nigeria",
+      "region": "nigeria",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "beginner",
+      "sequenceOrder": 40,
+      "url": "https://inecnigeria.org/documents/parties/Regulations-and-Guidelines-2026_UPDATED.pdf",
+      "sourceUrl": "https://inecnigeria.org/documents/parties/Regulations-and-Guidelines-2026_UPDATED.pdf",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-politics-inec-party-regulations-2026",
+        "source_type": "official Nigerian election-regulator political-party regulations PDF",
+        "locator": "Regulations and Guidelines for Political Parties, 2026",
+        "access_terms": "Free official 2026 INEC PDF; election law and timetables can change, so check the current INEC version before any practical use.",
+        "accessed_on": "2026-12-14",
+        "verification_status": "The INEC PDF contains current party and campaign rules, including rallies, campaign timing, finance and compliance obligations."
+      }
+    },
+    {
+      "id": "d078-role-politics-inec-party-documents",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "INEC Political Party Documents and Current Guidelines",
+      "provider": "Independent National Electoral Commission, Nigeria",
+      "region": "nigeria",
+      "accessType": "free",
+      "mediaType": "webpage",
+      "learningLevel": "beginner",
+      "sequenceOrder": 30,
+      "url": "https://inecnigeria.org/parties/documents",
+      "sourceUrl": "https://inecnigeria.org/parties/documents",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-politics-inec-party-documents",
+        "source_type": "official INEC political-party regulatory-document page",
+        "locator": "INEC Political Party Documents and Current Guidelines",
+        "access_terms": "Free official documents page; it is a changing index, so select and retain the dated document that applies to the election being studied.",
+        "accessed_on": "2026-12-14",
+        "verification_status": "The page identifies current statutory regulations, guidelines and political-party documents issued by INEC."
+      }
+    },
+    {
+      "id": "d078-role-politics-ndi-campaign-skills-101",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Campaign Skills 101: NDI Planning and Research Handouts",
+      "provider": "National Democratic Institute",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "webpage",
+      "learningLevel": "beginner",
+      "sequenceOrder": 20,
+      "url": "https://ndi.org/dcc-campaign101",
+      "sourceUrl": "https://ndi.org/dcc-campaign101",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-politics-ndi-campaign-skills-101",
+        "source_type": "NDI campaign-skills training resource page",
+        "locator": "Campaign Skills 101: NDI Planning and Research Handouts",
+        "access_terms": "Free NDI resource page with campaign-planning materials and worksheets; its examples are comparative, not Nigerian legal or election guidance.",
+        "accessed_on": "2026-12-14",
+        "verification_status": "The NDI page lists campaign research, voter contact, budget, timeline and plan templates."
+      }
+    },
+    {
+      "id": "d078-role-politics-ndi-campaign-skills-handbook",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Campaign Skills Handbook",
+      "provider": "National Democratic Institute",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "book",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 50,
+      "url": "https://www.ndi.org/sites/default/files/Campaign%20Skills%20Handbook_EN.pdf",
+      "sourceUrl": "https://www.ndi.org/sites/default/files/Campaign%20Skills%20Handbook_EN.pdf",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-politics-ndi-campaign-skills-handbook",
+        "source_type": "NDI campaign-training handbook PDF",
+        "locator": "Campaign Skills Handbook",
+        "access_terms": "Free NDI handbook PDF; the material is older and international/comparative. Use it for planning foundations, not current Nigerian law or current platform practices.",
+        "accessed_on": "2026-12-14",
+        "verification_status": "The NDI PDF identifies an 11-module handbook for campaign research, strategy, messaging and planning."
+      }
+    },
+    {
+      "id": "d078-role-politics-ndi-research-strategy-module",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Campaign Skills Module 3: Research, Strategy and Targeting",
+      "provider": "National Democratic Institute",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 60,
+      "url": "https://www.ndi.org/sites/default/files/Module%203_Research%2C%20Strategy%20and%20Targeting_EN.pdf",
+      "sourceUrl": "https://www.ndi.org/sites/default/files/Module%203_Research%2C%20Strategy%20and%20Targeting_EN.pdf",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-politics-ndi-research-strategy-module",
+        "source_type": "NDI campaign research and strategy training module PDF",
+        "locator": "Campaign Skills Module 3: Research, Strategy and Targeting",
+        "access_terms": "Free NDI training PDF; apply its research structure with lawful, consent-aware and non-discriminatory data practices, and localize all examples.",
+        "accessed_on": "2026-12-14",
+        "verification_status": "The NDI module covers campaign research, strategic choices and targeting as a structured training unit."
+      }
+    },
+    {
+      "id": "d078-role-politics-ndi-campaign-planning-trainer-guide",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Campaign Skills Trainer's Guide: Campaign Planning Module",
+      "provider": "National Democratic Institute",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "advanced",
+      "sequenceOrder": 80,
+      "url": "https://www.ndi.org/sites/default/files/sites/default/files/Campaign-Skills-Trainers-Guide-ENG_1.pdf",
+      "sourceUrl": "https://www.ndi.org/sites/default/files/sites/default/files/Campaign-Skills-Trainers-Guide-ENG_1.pdf",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-politics-ndi-campaign-planning-trainer-guide",
+        "source_type": "NDI campaign-planning trainer guide PDF",
+        "locator": "Campaign Skills Trainer's Guide: Campaign Planning Module",
+        "access_terms": "Free training-guide PDF; it is an older comparative resource and should be adapted to current law, local political context and ethical practice.",
+        "accessed_on": "2026-12-14",
+        "verification_status": "The NDI guide's campaign-planning module covers goals, strategy, timing, budgets, staffing and resource management."
+      }
+    },
+    {
+      "id": "d078-role-politics-idea-political-finance-handbook",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Funding of Political Parties and Election Campaigns: Political Finance Handbook",
+      "provider": "International Institute for Democracy and Electoral Assistance",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "book",
+      "learningLevel": "advanced",
+      "sequenceOrder": 70,
+      "url": "https://www.idea.int/sites/default/files/publications/funding-of-political-parties-and-election-campaigns.pdf",
+      "sourceUrl": "https://www.idea.int/publications/catalogue/funding-political-parties-and-election-campaigns-handbook-political-finance",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-politics-idea-political-finance-handbook",
+        "source_type": "International IDEA comparative political-finance handbook PDF",
+        "locator": "Funding of Political Parties and Election Campaigns: Political Finance Handbook",
+        "access_terms": "Free 458-page comparative handbook PDF; use its Africa and regional chapters for concepts, then check current Nigerian legal rules separately.",
+        "accessed_on": "2026-12-14",
+        "verification_status": "International IDEA hosts the downloadable handbook and lists chapters on political finance, Africa and multiple regions."
+      }
+    },
+    {
+      "id": "d078-role-politics-idea-political-finance-database",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "International IDEA Political Finance Database",
+      "provider": "International Institute for Democracy and Electoral Assistance",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "dataset",
+      "learningLevel": "expert",
+      "sequenceOrder": 90,
+      "url": "https://www.idea.int/data-tools/data/political-finance-database",
+      "sourceUrl": "https://www.idea.int/data-tools/data/political-finance-database",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-politics-idea-political-finance-database",
+        "source_type": "International IDEA comparative political-finance data tool",
+        "locator": "International IDEA Political Finance Database",
+        "access_terms": "Free comparative database of political-finance regulations; it tracks formal rules, not compliance, and the publisher notes that entries may lag or contain errors.",
+        "accessed_on": "2026-12-14",
+        "verification_status": "The database supports country comparison and data downloads and cautions that legislation does not prove compliance or enforcement."
+      }
+    },
+    {
+      "id": "d078-role-politics-idea-why-money-politics-video",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Why Does Money in Politics Matter for Democracy?",
+      "provider": "International Institute for Democracy and Electoral Assistance",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "video",
+      "learningLevel": "beginner",
+      "sequenceOrder": 10,
+      "url": "https://www.youtube.com/watch?v=FRmeoMHE_K4",
+      "sourceUrl": "https://www.youtube.com/watch?v=FRmeoMHE_K4",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-politics-idea-why-money-politics-video",
+        "source_type": "International IDEA educational video on political finance",
+        "locator": "Why Does Money in Politics Matter for Democracy?",
+        "access_terms": "Free International IDEA YouTube explainer; use it as an introduction and compare its framing with research and Nigerian regulation.",
+        "accessed_on": "2026-12-14",
+        "verification_status": "The video description identifies International IDEA's political-finance work and the role of money in politics."
+      }
+    },
+    {
+      "id": "d078-role-politics-uctv-political-messaging-lecture",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Political Messaging and Strategy: University Lecture",
+      "provider": "University of California Television",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "video",
+      "learningLevel": "expert",
+      "sequenceOrder": 100,
+      "url": "https://www.youtube.com/watch?v=uYcdxfDiiN8",
+      "sourceUrl": "https://www.youtube.com/watch?v=uYcdxfDiiN8",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-politics-uctv-political-messaging-lecture",
+        "source_type": "University of California public-service lecture video",
+        "locator": "Political Messaging and Strategy: University Lecture",
+        "access_terms": "Free university public-service lecture using a California ballot-measure case; treat its U.S. example as comparative, not a campaign template for Nigeria.",
+        "accessed_on": "2026-12-14",
+        "verification_status": "UCTV describes its election programming as university teaching and public-service media; the lecture uses a specific California case."
+      }
+    }
+  ]
+}

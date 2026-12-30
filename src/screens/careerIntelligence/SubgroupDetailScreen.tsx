@@ -106,6 +106,7 @@ export default function SubgroupDetailScreen() {
         domainOverviewAlreadyPresented={(Array.isArray(params.d078_domain_overview_seen) ? params.d078_domain_overview_seen[0] : params.d078_domain_overview_seen) === "1"}
         roles={roles}
         guidanceContext={guidanceContext}
+        programmeConnection={programmeConnection}
         areaResources={subgroup.resources}
         domainResources={state.data?.resources}
       />}</D078RuntimeBoundary> : <SubgroupBody subgroup={subgroup} domain={state.data} roles={roles} programmeConnection={programmeConnection} guidanceContext={guidanceContext} router={router} exploreNav={exploreNav} targetStudentId={targetStudentId} />) : (

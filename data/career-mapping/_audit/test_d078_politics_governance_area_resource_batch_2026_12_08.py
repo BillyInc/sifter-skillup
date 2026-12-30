@@ -95,6 +95,10 @@ class D078PoliticsGovernanceAreaResourceBatchTests(unittest.TestCase):
         rayyan = by_id["d078-area-pol-rayyan-official-getting-started-help"]
         self.assertEqual(rayyan["accessType"], "mixed")
         self.assertIn("free-plan limits", rayyan["sourceProvenance"]["access_terms"])
+        imonitor = by_id["d078-area-pol-budget-office-imonitor-portal"]
+        self.assertEqual(imonitor["accessType"], "free")
+        self.assertIn("2018 submissions", imonitor["sourceProvenance"]["locator"])
+        self.assertIn("before submitting personal information", imonitor["sourceProvenance"]["access_terms"])
         youtube = by_id["d078-area-pol-lse-public-policy-definition-video"]
         self.assertEqual(youtube["mediaType"], "video")
         self.assertIn("not_independently_verified", youtube["sourceProvenance"]["verification_status"])

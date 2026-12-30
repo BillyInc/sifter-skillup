@@ -9,12 +9,13 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 const { spawn } = require("node:child_process");
+const zlib = require("node:zlib");
 const WebSocket = require("ws");
 
 const root = path.resolve(__dirname, "..");
 const graph = require(path.join(root, "src/data/d078MethodAwareUiData.json"));
-const curriculum = require(path.join(root, "data/career-mapping/_audit/sociology_curriculum_contract_2026-09-17.json"));
-const origin = process.env.D078_ACCEPTANCE_ORIGIN || "http://127.0.0.1:5174";
+const curriculum = JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(root, "data/career-mapping/_audit/sociology_curriculum_contract_2026-09-17.json.gz"))));
+const origin = process.env.D078_ACCEPTANCE_ORIGIN || "http://127.0.0.1:5173";
 const apiOrigin = "http://127.0.0.1:8000";
 const outputDir = path.resolve(root, process.env.D078_ACCEPTANCE_OUTPUT || "artifacts/d078-browser-acceptance");
 const programmeId = "87c25d7f-86fb-5f4e-85f6-c0fd1fd4222e";
@@ -33,12 +34,7 @@ const roleKeyById = new Map(roleNodes.map((node) => [node.id, `D078|${slug(node.
 const roleByKey = new Map(roleNodes.map((node) => [roleKeyById.get(node.id), node]));
 const areaIdByNodeId = new Map(areaNodes.map((node) => [node.id, node.area_id]));
 
-function courseTitleMap() {
-  return new Map(curriculum.programme.courses.map((course) => [course.code.toLocaleLowerCase(), course.title]));
-}
-
 function makeCurriculumThemes() {
-  const titles = courseTitleMap();
   return Object.values(graphNodes).filter((node) => node.kind === "programme_theme").map((theme) => ({
     themeKey: theme.id.split(":").at(-1),
     title: theme.label,
@@ -58,28 +54,20 @@ function makeCurriculumThemes() {
       publisher: "National Universities Commission",
       jurisdiction: "Nigeria",
     },
-    _courseTitleMap: titles,
-  })).map(({ _courseTitleMap, ...theme }) => theme);
+  }));
 }
 
 const programmeThemes = makeCurriculumThemes();
-const programmeOutcomes = (curriculum.curriculumOutcomes?.rows || []).filter((row) => row.studentDisplay !== false && row.dataState === "source_backed");
-const matchedOutcomeIds = new Set(graph.programme_transition.matched_transfer_outcome_ids || []);
-const themesByKey = new Map(programmeThemes.map((theme) => [theme.themeKey, theme]));
-const themeIdByOutcome = new Map();
-// Outcome/theme grouping is retained in the source contract's explicit
-// downstream map when available. Graph route edges provide only the matched
-// IDs, so unmatched course outcomes remain in course context without being
-// assigned to an invented theme here.
-for (const outcome of programmeOutcomes) {
-  const graphId = `programme-outcome:sociology:${outcome.outcomeId}`;
-  if (!matchedOutcomeIds.has(graphId)) continue;
-  const matchingTheme = [...themesByKey.values()].find((theme) => {
-    const anchors = theme.courseAnchors || [];
-    return anchors.some((anchor) => String(anchor.courseCode).toLowerCase() === String(outcome.courseCode).toLowerCase());
-  });
-  if (matchingTheme) themeIdByOutcome.set(graphId, matchingTheme.themeKey);
-}
+const programmeOutcomes = (curriculum.curriculumOutcomes?.rows || [])
+  .filter((row) => row.studentDisplay !== false && row.dataState === "source_backed")
+  .map((row) => ({
+    outcomeId: `programme-outcome:sociology:${row.outcomeId}`,
+    courseCode: row.sourceLocator?.courseCode,
+    courseTitle: curriculum.programme.courses.find((course) => course.code === row.sourceLocator?.courseCode)?.title
+      || row.sourceLocator?.courseTitle,
+    studentText: row.studentText,
+    sourceLocator: row.sourceLocator,
+  }));
 
 const sociologyThemeKeys = new Set(programmeThemes.map((theme) => theme.themeKey));
 const directTransferThemes = graph.programme_transition.evidence_matched_theme_ids
@@ -87,7 +75,7 @@ const directTransferThemes = graph.programme_transition.evidence_matched_theme_i
 
 function connectionFor(domainName = "Social Sciences") {
   return {
-    programmeId,
+    programmeId: "programme:social-sciences:sociology",
     programmeName: "Sociology",
     relationship: "direct",
     explanation: "Your Sociology studies connect to this field through reviewed course and outcome evidence.",
@@ -99,23 +87,13 @@ function connectionFor(domainName = "Social Sciences") {
     curriculumCourseCount: curriculum.programme.courseCount,
     courseAnchorQuality: "reviewed",
     courseAnchors: [],
-    curriculumOutcomes: [],
+    curriculumOutcomes: programmeOutcomes,
     programmeCurriculumThemes: programmeThemes.map((theme) => ({
       ...theme,
       directTransferEvidenceStatus: directTransferThemes.includes(theme.themeKey)
         ? "matched" : "no_exact_match_in_current_transfer_record",
-      matchedOutcomeIds: programmeOutcomes
-        .filter((outcome) => themeIdByOutcome.get(`programme-outcome:sociology:${outcome.outcomeId}`) === theme.themeKey)
-        .map((outcome) => `programme-outcome:sociology:${outcome.outcomeId}`),
-      programmeOutcomes: programmeOutcomes
-        .filter((outcome) => themeIdByOutcome.get(`programme-outcome:sociology:${outcome.outcomeId}`) === theme.themeKey)
-        .map((outcome) => ({
-          outcomeId: `programme-outcome:sociology:${outcome.outcomeId}`,
-          courseCode: outcome.courseCode,
-          courseTitle: outcome.sourceLocator?.courseTitle || null,
-          studentText: outcome.studentText,
-          sourceLocator: outcome.sourceLocator,
-        })),
+      matchedOutcomeIds: [],
+      programmeOutcomes: [],
     })),
     transferableEvidence: [],
     mappingSource: "Local browser acceptance fixture from checked-in reviewed contract",
@@ -137,22 +115,30 @@ function resourceRows(owner, nodeIds) {
   for (const id of new Set(nodeIds)) {
     const node = graphNodes[id];
     if (!node) continue;
-    for (const entry of [...(node.learning_links || []), ...(node.resources || [])]) {
+    const entries = Array.isArray(node.resources) && node.resources.length ? node.resources : node.learning_links || [];
+    for (const entry of entries) {
       if (!entry.url) continue;
       rows.push({
-        id: `acceptance:${id}:${rows.length + 1}`,
+        id: `acceptance:${id}:${entry.id || rows.length + 1}`,
+        canonicalResourceId: entry.id || null,
+        targetNodeId: id,
         domainId: "D078",
-        ownershipScope: owner,
-        reviewStatus: "approved_guidance_v1",
-        resourceType: resourceType(node),
-        targetName: node.label,
-        provider: entry.publisher || entry.label || "Official provider or public-sector source",
-        region: "global",
-        accessType: "free",
+        ownershipScope: entry.ownershipScope || owner,
+        reviewStatus: entry.reviewStatus || "review_only",
+        resourceType: entry.resourceType || resourceType(node),
+        targetName: entry.targetName || entry.label || node.label,
+        provider: entry.provider || entry.publisher || entry.label || "Official provider or public-sector source",
+        region: entry.region || "global",
+        accessType: entry.accessType || "dynamic",
+        delivery: entry.delivery || null,
+        mediaType: entry.mediaType || null,
+        learningLevel: entry.learningLevel || null,
+        sequenceOrder: entry.sequenceOrder ?? null,
         url: entry.url,
-        sourceUrl: entry.url,
-        sourceConfidence: "source_backed",
-        dataState: "source_backed",
+        sourceUrl: entry.sourceUrl || entry.url,
+        sourceConfidence: entry.sourceConfidence || "source_backed",
+        dataState: entry.dataState || "source_backed",
+        sourceProvenance: entry.sourceProvenance || {},
         description: entry.description || "",
       });
     }
@@ -245,6 +231,7 @@ const saved = {
   },
 };
 let savedWriteBody;
+let savedItems = [];
 const programme = {
   id: programmeId,
   name: "Sociology",
@@ -256,7 +243,7 @@ const programme = {
   durationYears: curriculum.programme.durationYears,
   overview: "A source-backed Sociology programme preview for local browser acceptance.",
   curriculumContract: { status: "available", outcomes: [], abilities: [], programmeThemes: [] },
-  resources: [],
+  resources: resourceRows("programme", ["programme:social-sciences:sociology"]),
   domains: [{
     domainId: "D078",
     domainName: "Social Sciences",
@@ -285,7 +272,29 @@ function responseFor(request) {
     onboarding_completed: true,
   });
   if (url.pathname === "/api/student/starting-point" && method === "GET") return okState({ userType: "student", programmeName: "Sociology" });
-  if (url.pathname === "/api/career/saved" && method === "GET") return okState([]);
+  if (url.pathname === "/api/analytics/learning-interest/event" && method === "POST") return okState({ recorded: true });
+  if (url.pathname === "/api/career/saved" && method === "GET") return okState(savedItems);
+  if (url.pathname === "/api/career/notes" && method === "GET") return okState([]);
+  if (url.pathname === "/api/career/saved" && method === "POST") {
+    let parsed = {};
+    try { parsed = JSON.parse(request.postData || "{}"); } catch {}
+    const existing = savedItems.find((item) => item.entityType === parsed.entityType && item.entityId === parsed.entityId);
+    if (existing) return okState(existing);
+    const item = {
+      id: `acceptance-saved-${savedItems.length + 1}`,
+      entityType: parsed.entityType,
+      entityId: parsed.entityId,
+      label: parsed.label,
+      createdAt: new Date().toISOString(),
+    };
+    savedItems.push(item);
+    return okState(item);
+  }
+  if (url.pathname.startsWith("/api/career/saved/") && method === "DELETE") {
+    const savedId = decodeURIComponent(url.pathname.split("/").at(-1));
+    savedItems = savedItems.filter((item) => item.id !== savedId);
+    return okState(null);
+  }
   if (url.pathname === `/api/career/programmes/${programmeId}` && method === "GET") return okState(programme);
   if (url.pathname === "/api/career/programmes" && method === "GET") return okState([]);
   if (url.pathname.includes("jamb-programmes") && method === "GET") return okState([]);
@@ -302,7 +311,7 @@ function responseFor(request) {
       optionalSkills: [],
       tools: [],
       certifications: [],
-      resources: [],
+      resources: resourceRows("role", [role.id]),
     });
   }
   if (url.pathname === "/api/student/guidance-path" && method === "GET") return okState(saved.path ? { path: saved.path } : null);
@@ -474,6 +483,11 @@ async function assertButtonUnavailable(accessibleLabel) {
   const found = await evaluate(`(() => [...document.querySelectorAll('button,[role="button"]')].some((node) => node.getAttribute('aria-label') === ${label}))()`);
   if (found) throw new Error(`Unsupported accessible action is visible: ${accessibleLabel}`);
 }
+async function assertResourceOpenButton(resourceTitle) {
+  const title = JSON.stringify(resourceTitle);
+  const found = await evaluate(`(() => [...document.querySelectorAll('button,[role="button"]')].some((node) => (node.getAttribute('aria-label') || '').includes(${title}) && (node.getAttribute('aria-label') || '').endsWith('. Open.')))()`);
+  if (!found) throw new Error(`Direct Open action is missing for learning resource: ${resourceTitle}`);
+}
 async function waitForButton(accessibleLabel, timeoutMs = 18000) {
   const label = JSON.stringify(accessibleLabel);
   return waitFor(`() => [...document.querySelectorAll('button,[role="button"]')].some((node) => node.getAttribute('aria-label') === ${label})`, `button ${accessibleLabel}`, timeoutMs);
@@ -500,13 +514,41 @@ async function clickButton(accessibleLabel) {
   return found;
 }
 
+async function clickWithinTestId(testId, accessibleLabel) {
+  const found = await evaluate(`(() => {
+    const root = document.querySelector('[data-testid="${testId}"]');
+    if (!root) return false;
+    const wanted = ${JSON.stringify(accessibleLabel)};
+    const controls = [...root.querySelectorAll('button,[role="button"],a,[role="link"]')];
+    const control = controls.find((node) => node.getAttribute('aria-label') === wanted)
+      || controls.find((node) => node.innerText.trim() === wanted);
+    if (!control) return false;
+    control.click();
+    return true;
+  })()`);
+  if (!found) throw new Error(`Rendered control not found inside ${testId}: ${accessibleLabel}`);
+  await wait(100);
+}
+
+async function clickAccessibleControl(accessibleLabel) {
+  const found = await evaluate(`(() => {
+    const wanted = ${JSON.stringify(accessibleLabel)};
+    const control = [...document.querySelectorAll('[aria-label]')].find((node) => node.getAttribute('aria-label') === wanted);
+    if (!control) return false;
+    control.click();
+    return true;
+  })()`);
+  if (!found) throw new Error(`Rendered accessible control not found: ${accessibleLabel}`);
+  await wait(100);
+}
+
 async function clickText(text) {
   return clickButton(text);
 }
 
 async function waitForRenderedText(text, timeoutMs = 18000) {
   const quoted = JSON.stringify(text);
-  return waitFor(`() => (document.body?.innerText || '').includes(${quoted})`, `rendered text ${text}`, timeoutMs);
+  return waitFor(`() => (document.body?.innerText || '').includes(${quoted}) || (document.body?.textContent || '').includes(${quoted})`, `rendered text ${text}`, timeoutMs);
 }
 
 async function screenshot(name) {
@@ -521,6 +563,252 @@ async function navigate(url) {
   await waitFor("() => !!document.body && document.readyState !== 'loading'", "document interactive", 15000);
   await waitFor("() => !document.body?.innerText?.includes('Opening sign in') && !document.body?.innerText?.includes('Loading domain details')", "route settled", 15000).catch(() => undefined);
   await wait(350);
+}
+
+async function runResourceFocusedAcceptance(record) {
+  const params = new URLSearchParams({
+    programme_id: programmeId,
+    user_type: "student",
+    journey_mode: "undergraduate_career",
+  });
+  await cdp("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true, screenWidth: 390, screenHeight: 844 });
+  await navigate(`${origin}/explore/domain/D078?${params}`);
+  await waitForRenderedText("What the social sciences study", 60000);
+  await clickMethod("Interviews");
+  await waitForRenderedText("Sociology and Social Anthropology", 30000);
+  await clickButton("Select area Sociology and Social Anthropology");
+  await waitForRenderedText("Roles in this area for your selected methods", 30000);
+  await clickAccessibleControl("Select Sociology and Social Anthropology");
+  await screenshot("resource-focused-01-inline-curriculum-area-map");
+  await assertContains("Where Sociology curriculum connects to Sociology and Social Anthropology");
+  await assertContains("SOC 301");
+  await assertContains("Methods of Social Research and Statistics");
+  await assertContains("You will learn to apply the essence of integrity in data collection");
+  await assertContains("How this outcome applies to Sociology and Social Anthropology");
+  await assertContains("Additional applied learning connected to this area");
+  const sociologyAreaNode = areaNodes.find((node) => node.area_id === "D078:sociology-social-anthropology");
+  const areaIntroVideo = sociologyAreaNode?.resources?.find((resource) => resource.mediaType === "video");
+  if (!areaIntroVideo) throw new Error("Sociology area has no direct introductory video resource.");
+  await assertContains(areaIntroVideo.targetName, "Sociology area introduction video");
+  await assertResourceOpenButton(areaIntroVideo.targetName);
+  record(1, "Inline course/outcome mapping and area introduction resource", true, {
+    course: "SOC 301",
+    outcomeId: "programme-outcome:sociology:SOC 301:8",
+    area: "Sociology and Social Anthropology",
+    additionalAppliedLearningVisible: true,
+    separateSelectionRoute: false,
+    areaIntroductionVideo: areaIntroVideo.targetName,
+    areaVideoHasDirectOpenAction: true,
+  });
+
+  const trayButton = await waitFor(`() => [...document.querySelectorAll('button,[role="button"]')]
+    .map(node=>node.getAttribute('aria-label')||'')
+    .find(label=>label === 'Expand learning plan tray') || false`, "D078 learning tray expand control");
+  await clickButton(trayButton);
+  await waitForRenderedText("Learning resources carried on this route", 15000);
+  await waitForRenderedText("Open or save these learning resources", 15000);
+  await screenshot("resource-focused-02-learning-tray");
+  record(2, "Selected area resources are carried into the learning tray", true, {
+    trayHeadingVisible: true,
+    resourceActionsVisible: true,
+    area: "Sociology and Social Anthropology",
+  });
+
+  const areaNode = areaNodes.find((node) => node.area_id === "D078:sociology-social-anthropology");
+  const interviewNode = graphNodes["domain-item:d078-interviews"];
+  const areaResources = areaNode?.resources || [];
+  const routeResources = [...(interviewNode?.resources || []), ...areaResources];
+  const levelRank = { beginner: 0, intermediate: 1, advanced: 2, expert: 3, all_levels: 4 };
+  const orderedResources = routeResources.sort((left, right) =>
+    (levelRank[left.learningLevel] ?? Number.MAX_SAFE_INTEGER) - (levelRank[right.learningLevel] ?? Number.MAX_SAFE_INTEGER)
+      || (left.sequenceOrder ?? Number.MAX_SAFE_INTEGER) - (right.sequenceOrder ?? Number.MAX_SAFE_INTEGER));
+  if (!orderedResources.length) throw new Error("The selected method and area resource bundles are empty.");
+  const seeAllLabel = await evaluate(`(() => [...(document.querySelector('[data-testid="d078-tray-learning-resources"]')?.querySelectorAll('button,[role="button"]') || [])]
+    .map(node=>node.innerText.trim())
+    .find(label=>/^See all \\d+ resources$/.test(label)) || null)()`);
+  if (seeAllLabel) await clickWithinTestId("d078-tray-learning-resources", seeAllLabel);
+  const expandedTrayText = await evaluate(`document.querySelector(${JSON.stringify('[data-testid="d078-tray-learning-resources"]')})?.innerText || ''`);
+  const expectedMediaLabels = ["Books", "Docs", "Videos", "Courses"];
+  const expectedLevels = ["Beginner", "Intermediate", "Advanced"];
+  const visibleTypes = expectedMediaLabels.filter((value) => expandedTrayText.includes(value));
+  const visibleLevels = expectedLevels.filter((value) => expandedTrayText.includes(value));
+  const renderedOrder = await evaluate(`(() => {
+    const root = document.querySelector(${JSON.stringify('[data-testid="d078-tray-learning-resources"]')});
+    const text = root?.innerText || '';
+    return ${JSON.stringify(orderedResources.map((resource) => resource.targetName))}.map((name) => text.indexOf(name));
+  })()`);
+  const orderCorrect = Array.isArray(renderedOrder) && renderedOrder.length === orderedResources.length
+    && renderedOrder.every((position, index) => position >= 0 && (index === 0 || renderedOrder[index - 1] <= position));
+  const resourceOrderEvidence = orderedResources.map((resource) => ({
+    id: resource.id,
+    targetName: resource.targetName,
+    mediaType: resource.mediaType,
+    learningLevel: resource.learningLevel,
+    sequenceOrder: resource.sequenceOrder,
+    accessType: resource.accessType,
+    url: resource.url,
+  }));
+  const mediaAndLevelCoverage = expectedMediaLabels.every((value) => visibleTypes.includes(value))
+    && expectedLevels.every((value) => visibleLevels.includes(value));
+  const firstResource = orderedResources[0];
+  await clickWithinTestId("d078-tray-learning-resources", "Open learning link");
+  await waitForRenderedText(new URL(firstResource.url).hostname.replace(/^www\./, ""), 10000);
+  await clickButton("Open site");
+  await waitFor(`() => (window.__d078OpenedLinks || []).includes(${JSON.stringify(firstResource.url)})`, "direct resource URL opens from the product");
+  const openedFromProduct = await evaluate("(window.__d078OpenedLinks || []).at(-1)");
+  record(3, "Resource type/level labels, ordering and direct external link are correct", mediaAndLevelCoverage && orderCorrect && openedFromProduct === firstResource.url, {
+    expectedMediaLabels,
+    visibleMediaLabels: visibleTypes,
+    expectedLevels,
+    visibleLevels,
+    resourceOrderPositions: renderedOrder,
+    orderCorrect,
+    canonicalResourceOrder: resourceOrderEvidence,
+    openedFromProduct,
+    firstCanonicalResourceUrl: firstResource.url,
+    accessLabelsIncludeFree: expandedTrayText.includes("Free to access"),
+  });
+
+  await clickWithinTestId("d078-tray-learning-resources", "Save resource");
+  await waitForRenderedText("Saved to My World", 12000);
+  const savedResource = await waitForNode(
+    () => savedItems.find((item) => item.entityType === "resource"),
+    "saved learning resource record",
+  );
+  await navigate(`${origin}/myworld`);
+  await waitForRenderedText("Saved learning", 30000);
+  await assertContains(savedResource.label, "saved resource in My World");
+  await screenshot("resource-focused-03-my-world-saved");
+  await clickButton(`Open ${savedResource.label}`);
+  await waitFor(`() => (window.__d078OpenedLinks || []).includes(${JSON.stringify(savedResource.entityId)})`, "My World opens the saved resource URL");
+  const openedFromMyWorld = await evaluate("(window.__d078OpenedLinks || []).at(-1)");
+  await clickButton(`Remove ${savedResource.label}`);
+  await waitForNode(() => savedItems.length === 0, "saved learning resource removal");
+  await waitForRenderedText(`${savedResource.label} removed from My World`, 12000);
+  await screenshot("resource-focused-04-my-world-removed");
+  record(4, "Save, reopen and remove a learning resource in My World", openedFromMyWorld === savedResource.entityId && savedItems.length === 0, {
+    savedItemId: savedResource.id,
+    entityType: savedResource.entityType,
+    savedResourceUrl: savedResource.entityId,
+    openedFromMyWorld,
+    removed: savedItems.length === 0,
+  });
+
+  await navigate(`${origin}/explore/domain/D078?${params}`);
+  await waitForRenderedText("What the social sciences study", 30000);
+  await clickMethod("Interviews");
+  await waitForRenderedText("Sociology and Social Anthropology", 30000);
+  await clickButton("Select area Sociology and Social Anthropology");
+  await waitForRenderedText("Roles in this area for your selected methods", 30000);
+  await clickAccessibleControl("Select Sociology and Social Anthropology");
+  const mobileInitialMetrics = await overflowMetrics();
+  if (mobileInitialMetrics.horizontalOverflow) throw new Error(`Horizontal overflow before opening the mobile tray: ${JSON.stringify(mobileInitialMetrics)}`);
+  const mobileTrayLabel = await waitFor(`() => [...document.querySelectorAll('button,[role="button"]')]
+    .map(node=>node.getAttribute('aria-label')||'')
+    .find(label=>label === 'Expand learning plan tray') || false`, "mobile D078 learning tray expand control");
+  await clickButton(mobileTrayLabel);
+  await waitForRenderedText("Learning resources carried on this route", 15000);
+  const mobileSeeAllLabel = await evaluate(`(() => [...(document.querySelector('[data-testid="d078-tray-learning-resources"]')?.querySelectorAll('button,[role="button"]') || [])]
+    .map(node => node.innerText.trim())
+    .find(label => /^See all \\d+ resources$/.test(label)) || null)()`);
+  if (mobileSeeAllLabel) await clickWithinTestId("d078-tray-learning-resources", mobileSeeAllLabel);
+  const mobileText = await bodyText();
+  const mobileResourceDetails = await evaluate(`(() => {
+    const root = document.querySelector('[data-testid="d078-tray-learning-resources"]');
+    const text = root?.innerText || '';
+    const controls = [...(root?.querySelectorAll('button,[role="button"],a,[role="link"]') || [])]
+      .map(node => node.getAttribute('aria-label') || node.innerText.trim())
+      .filter(Boolean);
+    return {
+      rootFound: Boolean(root),
+      titleVisible: text.includes('Open or save these learning resources'),
+      videosVisible: text.includes('Videos'),
+      docsVisible: text.includes('Docs'),
+      textLength: text.length,
+      openActionVisible: controls.some(label => label.includes('Open learning link')),
+      saveActionVisible: controls.some(label => label.includes('Save resource')),
+      controlCount: controls.length,
+    };
+  })()`);
+  const mobileMetrics = await overflowMetrics();
+  const mobileResourcesVisible = mobileResourceDetails.rootFound
+    && mobileResourceDetails.textLength > 0
+    && mobileResourceDetails.videosVisible
+    && mobileResourceDetails.docsVisible
+    && mobileResourceDetails.openActionVisible
+    && mobileResourceDetails.saveActionVisible;
+  if (mobileMetrics.horizontalOverflow) throw new Error(`Horizontal overflow in the mobile resource tray: ${JSON.stringify(mobileMetrics)}`);
+  await screenshot("resource-focused-05-mobile-learning-tray");
+  record(5, "Mobile tray keeps learning resources visible without horizontal overflow", mobileResourcesVisible, {
+    viewport: mobileMetrics.viewport,
+    horizontalOverflow: mobileMetrics.horizontalOverflow,
+    resourceActionsVisible: mobileResourcesVisible,
+    mobileResourceDetails,
+    bodyHasResourceTitle: mobileText.includes("Open or save these learning resources"),
+  });
+
+}
+
+async function runRoleResourceFocusedAcceptance(record) {
+  let index = 0;
+  for (const role of roleNodes) {
+    const roleIntroVideo = role.resources?.find((resource) => resource.resourceType === "role_reference" && resource.mediaType === "video");
+    if (!roleIntroVideo) throw new Error(`${role.label} role has no direct introductory video resource.`);
+    let candidate;
+    for (const roleRoute of graph.method_area_role_routes.filter((row) => row.role_id === role.id)) {
+      const areaRoute = graph.method_area_routes.find((row) => row.method_id === roleRoute.method_id && row.area_id === roleRoute.area_id);
+      for (const familyId of areaRoute?.task_family_ids || []) {
+        const supportedTask = graph.typed_relationship_edges.find((edge) => edge.relationship === "area_task_family_supports_role_task"
+          && edge.sourceId === familyId
+          && graph.nodes_by_id[edge.targetId]?.role_id === role.id);
+        if (supportedTask) {
+          candidate = { methodId: roleRoute.method_id, areaId: roleRoute.area_id, familyId };
+          break;
+        }
+      }
+      if (candidate) break;
+    }
+    if (!candidate) throw new Error(`${role.label} has no reviewed method→area→task→role acceptance route.`);
+    const roleSelection = {
+      methodIds: [candidate.methodId],
+      combinationIds: [],
+      componentMethodIds: {},
+      areaId: candidate.areaId,
+      roleId: role.id,
+      addedItemIds: [],
+      taskFamilyIdsByArea: { [candidate.areaId]: [candidate.familyId] },
+    };
+    const roleParams = new URLSearchParams({
+      programme_id: programmeId,
+      domain_id: "D078",
+      area_id: candidate.areaId,
+      user_type: "student",
+      journey_mode: "undergraduate_career",
+      d078_role_id: role.id,
+      d078_domain_overview_seen: "1",
+      d078_selection: JSON.stringify(roleSelection),
+    });
+    const roleRouteKey = roleKeyById.get(role.id);
+    if (!roleRouteKey) throw new Error(`${role.label} has no canonical route key.`);
+    await navigate(`${origin}/explore/role/${encodeURIComponent(roleRouteKey)}?${roleParams}`);
+    await waitForRenderedText("Learning resources for this role", 30000);
+    await assertContains(role.label, `${role.label} role title`);
+    await assertContains(roleIntroVideo.targetName, `${role.label} introduction video`);
+    await assertResourceOpenButton(roleIntroVideo.targetName);
+    await assertContains("Videos", `${role.label} introduction video type badge`);
+    index += 1;
+    if (role.label === "sociologist") await screenshot("role-resource-focused-sociologist-intro-video");
+    record(index, "Role introduction explains the role with a directly openable video", true, {
+      role: role.label,
+      methodId: candidate.methodId,
+      areaId: candidate.areaId,
+      taskFamilyId: candidate.familyId,
+      resource: roleIntroVideo.targetName,
+      mediaType: roleIntroVideo.mediaType,
+      learningLevel: roleIntroVideo.learningLevel,
+      directOpenActionVisible: true,
+    });
+  }
 }
 
 async function areaLabels() {
@@ -609,7 +897,7 @@ async function main() {
     browser = spawn(edgePath, [
       ...(headed ? [] : ["--headless=new", "--disable-gpu"]),
       "--no-first-run", "--disable-extensions",
-      ...(disableSkiaGraphite ? ["--disable-features=SkiaGraphite"] : []),
+      ...(disableSkiaGraphite ? ["--disable-gpu-compositing", "--disable-features=SkiaGraphite,Vulkan,UseSkiaRenderer"] : []),
       `--user-data-dir=${userDataDir}`, `--remote-debugging-port=${port}`,
       "--remote-allow-origins=*", "--window-size=1440,1000", "about:blank",
     ], { stdio: ["ignore", "ignore", "pipe"], windowsHide: !headed });
@@ -640,13 +928,77 @@ async function main() {
   await cdp("Runtime.enable");
   await cdp("Network.enable");
   await cdp("Log.enable");
-  await cdp("Page.addScriptToEvaluateOnNewDocument", { source: 'localStorage.setItem("sifter_auth_token_v2", "d078-local-browser-acceptance-token");' });
+  await cdp("Page.addScriptToEvaluateOnNewDocument", { source: 'localStorage.setItem("sifter_auth_token_v2", "d078-local-browser-acceptance-token"); window.__d078OpenedLinks = []; window.open = (url) => { window.__d078OpenedLinks.push(String(url)); return null; };' });
   await cdp("Fetch.enable", { patterns: [{ urlPattern: `${apiOrigin}/*`, requestStage: "Request" }] });
   await cdp("Emulation.setDeviceMetricsOverride", { width: 1440, height: 1000, deviceScaleFactor: 1, mobile: false });
-  await navigate(`${origin}/explore/programme/${programmeId}?user_type=student&journey_mode=undergraduate_career`);
-
   checklist.length = 0;
   const record = (id, name, proof, detail) => checklist.push({ id, name, result: proof ? "PASS" : "FAIL", evidence: detail });
+
+  if (process.argv.includes("--role-resource-focused")) {
+    await runRoleResourceFocusedAcceptance(record);
+    const failedMockCalls = apiHits.filter((hit) => hit.path !== "/api/users/me"
+      && !hit.path.includes("/api/career/programmes")
+      && !hit.path.includes("/api/career/jamb-programmes")
+      && hit.path !== "/api/career/domains/D078"
+      && !hit.path.startsWith("/api/career/saved")
+      && hit.path !== "/api/career/notes"
+      && !hit.path.startsWith("/api/career/roles/")
+      && hit.path !== "/api/student/guidance-path"
+      && hit.path !== "/api/analytics/learning-interest/event");
+    const passed = checklist.filter((item) => item.result === "PASS").length;
+    const report = {
+      generatedAt: new Date().toISOString(),
+      browser: version.Browser,
+      origin,
+      scope: "bounded role-introduction resource acceptance; not the full D078 route suite",
+      fixtureMode: "isolated local browser fixture from the canonical D078 graph and reviewed Sociology curriculum contract",
+      liveApiVerified: false,
+      liveApiBlocker: "This harness intercepts API responses with isolated fixture data and does not verify the live API or database.",
+      checklistSummary: { status: passed === roleNodes.length && failedMockCalls.length === 0 ? "passed" : "failed", passed, expected: roleNodes.length, unmockedApiCallCount: failedMockCalls.length },
+      checklist,
+      screenshots: screenshotsCaptured,
+      apiRequestsIntercepted: apiHits,
+      unmockedApiCalls: failedMockCalls,
+    };
+    fs.writeFileSync(path.join(outputDir, "acceptance-report.json"), `${JSON.stringify(report, null, 2)}\n`);
+    console.log(JSON.stringify({ reportPath: path.join(outputDir, "acceptance-report.json"), browser: report.browser, checklistSummary: report.checklistSummary, screenshots: screenshotsCaptured.length, liveApiVerified: false }, null, 2));
+    if (report.checklistSummary.status !== "passed") process.exitCode = 1;
+    return;
+  }
+
+  if (process.argv.includes("--resource-focused")) {
+    await runResourceFocusedAcceptance(record);
+    const failedMockCalls = apiHits.filter((hit) => hit.path !== "/api/users/me"
+      && !hit.path.includes("/api/career/programmes")
+      && !hit.path.includes("/api/career/jamb-programmes")
+      && hit.path !== "/api/career/domains/D078"
+      && !hit.path.startsWith("/api/career/saved")
+      && hit.path !== "/api/career/notes"
+      && !hit.path.startsWith("/api/career/roles/")
+      && hit.path !== "/api/student/guidance-path"
+      && hit.path !== "/api/analytics/learning-interest/event");
+    const passed = checklist.filter((item) => item.result === "PASS").length;
+    const report = {
+      generatedAt: new Date().toISOString(),
+      browser: version.Browser,
+      origin,
+      scope: "bounded resource-focused acceptance; not the full D078 route suite",
+      fixtureMode: "isolated local browser fixture from the canonical D078 graph and reviewed Sociology curriculum contract",
+      liveApiVerified: false,
+      liveApiBlocker: "This harness intercepts API responses with isolated fixture data and does not verify the live API or database.",
+      checklistSummary: { status: passed === 5 && failedMockCalls.length === 0 ? "passed" : "failed", passed, expected: 5, unmockedApiCallCount: failedMockCalls.length },
+      checklist,
+      screenshots: screenshotsCaptured,
+      apiRequestsIntercepted: apiHits,
+      unmockedApiCalls: failedMockCalls,
+    };
+    fs.writeFileSync(path.join(outputDir, "acceptance-report.json"), `${JSON.stringify(report, null, 2)}\n`);
+    console.log(JSON.stringify({ reportPath: path.join(outputDir, "acceptance-report.json"), browser: report.browser, checklistSummary: report.checklistSummary, screenshots: screenshotsCaptured.length, liveApiVerified: false }, null, 2));
+    if (report.checklistSummary.status !== "passed") process.exitCode = 1;
+    return;
+  }
+
+  await navigate(`${origin}/explore/programme/${programmeId}?user_type=student&journey_mode=undergraduate_career`);
 
   await waitForRenderedText("See how Sociology continues in this field", 30000).catch(async () => {
     // A fresh Vite/HMR startup can briefly leave the programme route in its
@@ -656,13 +1008,13 @@ async function main() {
     await waitForRenderedText("See how Sociology continues in this field", 30000);
   });
   await clickText("See how Sociology continues in this field");
-  await waitForRenderedText("Why your Sociology studies connect", 30000).catch(async () => {
+  await waitForRenderedText("What the social sciences study", 30000).catch(async () => {
     // The local career-detail cache can briefly produce a shell on its first
     // route transition while the intercepted fixture request is resolving.
     // Retry the exact current URL once; do not substitute another route.
     const currentUrl = await evaluate("location.href");
     await navigate(currentUrl);
-    await waitForRenderedText("Why your Sociology studies connect", 30000);
+    await waitForRenderedText("What the social sciences study", 30000);
   });
   await clickText("See all 14 programme themes");
   await waitForRenderedText("Technology and information");
@@ -676,7 +1028,7 @@ async function main() {
     themesVisible: foundThemes,
   });
 
-  await assertContains("How you will investigate");
+  await assertContains("How researchers study social questions");
   await assertAreaSet([]);
   record(2, "No areas before method/design selection", true, { areas: [] });
 
@@ -687,7 +1039,7 @@ async function main() {
   await screenshot("desktop-02-interviews");
   record(3, "Interviews exact areas", true, { areas: interviewAreas });
 
-  await clickMethod("Interviews", true);
+  await clickText("Clear selected methods");
   await waitFor(() => document.body && !document.body.innerText.includes("Sociology and Social Anthropology"), "Interviews deselection clears area cards");
   await assertAreaSet([]);
   await screenshot("desktop-02-interviews-deselected");
@@ -700,18 +1052,19 @@ async function main() {
   await screenshot("desktop-03-spatial");
   record(5, "Spatial exact areas", true, { areas: spatialAreas });
 
-  await clickMethod("Interviews");
-  const union = ["Computational and Digital Social Science", "Human Geography and Population Studies", ...interviewAreas];
-  await waitFor(`() => {
-    const body = document.body?.innerText || "";
-    return ${JSON.stringify(union)}.every((area) => body.includes(area));
-  }`, "Interviews + Spatial projected area union");
-  const interviewSpatialUnion = await areaLabels();
-  if (union.some((area) => !interviewSpatialUnion.includes(area)) || interviewSpatialUnion.length !== union.length || interviewSpatialUnion.includes("Economics and Applied Economic Analysis")) {
-    throw new Error(`Interviews + Spatial union mismatch: ${JSON.stringify(interviewSpatialUnion)}`);
-  }
-  await screenshot("desktop-04-interviews-spatial-union");
-  record(6, "Interviews + Spatial union without unsupported areas", true, { areas: interviewSpatialUnion, economicsAbsent: true });
+  const spatialMethodLabel = "Spatial analysis and mapping with suitable social data";
+  await waitForRenderedText("The graph has no reviewed combined design for this method.");
+  await assertContains("The graph has no reviewed combined design for this method.");
+  await assertButtonUnavailable(`Add another method to ${spatialMethodLabel}`);
+  await assertAreaSet(spatialAreas, ["Sociology and Social Anthropology", "Economics and Applied Economic Analysis"]);
+  await screenshot("desktop-04-spatial-no-unreviewed-combination");
+  record(6, "No unsupported second method or additive route is offered", true, {
+    selectedMethod: spatialMethodLabel,
+    supportedAreas: spatialAreas,
+    unsupportedAreasAbsent: ["Sociology and Social Anthropology", "Economics and Applied Economic Analysis"],
+    combinationExplanationVisible: true,
+    addAnotherMethodControlAbsent: true,
+  });
 
   let clearControlAvailable = true;
   try { await clickText("Clear selected methods"); }
@@ -744,12 +1097,25 @@ async function main() {
   const combination = Object.values(graph.combination_designs).find((item) => item.id === "combo:interview-and-observation");
   if (!combination) throw new Error("Canonical graph lacks combo:interview-and-observation.");
   const comboLabel = graphNodes[combination.id]?.label || "Compare what people say with situated observation";
+  const componentMethodIds = combination.required_method_ids || [];
+  let firstSelectedMethodLabel = "";
+  for (const methodId of componentMethodIds) {
+    const methodLabel = graphNodes[methodId]?.label;
+    if (!methodLabel) throw new Error(`Combination component method is missing: ${methodId}`);
+    if (firstSelectedMethodLabel) {
+      const addMethodLabel = `Add another method to ${firstSelectedMethodLabel}`;
+      await waitForButton(addMethodLabel);
+      await clickButton(addMethodLabel);
+    }
+    await clickMethod(methodLabel);
+    firstSelectedMethodLabel ||= methodLabel;
+  }
+  await waitForRenderedText(comboLabel);
   const comboButton = `Select ${comboLabel}`;
   await clickButton(comboButton);
-  const comboAreas = ["Human Geography and Population Studies", "Politics, Governance and Public Policy", "Social Behaviour and Interaction", "Social Research and Evaluation", "Sociology and Social Anthropology"];
+  const comboAreas = ["Social Behaviour and Interaction", "Social Research and Evaluation", "Sociology and Social Anthropology"];
   await waitForRenderedText(comboAreas.at(-1));
   await assertAreaSet(comboAreas, ["Computational and Digital Social Science", "Economics and Applied Economic Analysis"]);
-  const componentMethodIds = combination.required_method_ids || [];
   const methodNodes = graph.method_node_ids.map((id) => graphNodes[id]);
   const componentLabels = [...new Set([...componentMethodIds, ...(combination.selectable_component_method_ids || [])])]
     .map((id) => graphNodes[id]?.label).filter(Boolean);
@@ -762,7 +1128,7 @@ async function main() {
   await screenshot("desktop-05-interview-observation-combination");
   record(8, "Named combination uses its declared areas without selecting component method toggles", true, { combination: comboLabel, areas: comboAreas, memberMethodIds: componentMethodIds, methodTogglesOff: memberTogglesOff });
 
-  await clickText("Clear selected methods");
+  await clickText("Clear selected design");
   await waitFor(`() => {
     try {
       const selection = JSON.parse(new URLSearchParams(location.search).get("d078_selection") || "{}");
@@ -776,6 +1142,22 @@ async function main() {
   await waitForRenderedText("Sociology and Social Anthropology");
   await clickButton("Select area Sociology and Social Anthropology");
   await waitForRenderedText("Roles in this area for your selected methods");
+  const sociologistGraphNode = roleNodes.find((node) => slug(node.label) === "sociologist");
+  const interviewAreaRoute = graph.method_area_routes.find((row) => row.method_id === "domain-item:d078-interviews"
+    && row.area_id === "D078:sociology-social-anthropology");
+  const sociologistTaskFamilyId = interviewAreaRoute?.task_family_ids.find((familyId) => graph.typed_relationship_edges.some((edge) =>
+    edge.relationship === "area_task_family_supports_role_task"
+    && edge.sourceId === familyId
+    && graph.nodes_by_id[edge.targetId]?.role_id === sociologistGraphNode?.id));
+  const sociologistTaskFamilyLabel = sociologistTaskFamilyId ? graphNodes[sociologistTaskFamilyId]?.label : null;
+  if (!sociologistTaskFamilyLabel) throw new Error("Interviews has no reviewed Sociology work focus connected to Sociologist.");
+  await clickButton(`Select work focus: ${sociologistTaskFamilyLabel}`);
+  await waitForButton("Select role Sociologist");
+  const sociologyAreaNode = areaNodes.find((node) => node.area_id === "D078:sociology-social-anthropology");
+  const areaIntroVideo = sociologyAreaNode?.resources?.find((resource) => resource.mediaType === "video");
+  if (!areaIntroVideo) throw new Error("Sociology area has no direct introductory video resource.");
+  await assertContains(areaIntroVideo.targetName, "Sociology area introduction video");
+  await assertResourceOpenButton(areaIntroVideo.targetName);
   await assertContains("Sociologist");
   await assertButtonAvailable("Select role Sociologist");
   await assertButtonUnavailable("Select role Statistician");
@@ -784,16 +1166,27 @@ async function main() {
   const roleOpenFocus = await safeKeyboardFocus("Select role Sociologist");
   await closeSearchOverlayIfOpen();
   await clickButton("Select role Sociologist");
-  await waitForRenderedText("Sociologist");
+  await waitForRenderedText("Learning resources for this role");
   await assertContains("Sociology and Social Anthropology");
+  const sociologistNode = sociologistGraphNode;
+  const roleIntroVideo = sociologistNode?.resources?.find((resource) => resource.resourceType === "role_reference" && resource.mediaType === "video");
+  if (!roleIntroVideo) throw new Error("Sociologist role has no direct introductory video resource.");
+  await assertContains("Learning resources for this role");
+  await assertContains(roleIntroVideo.targetName, "Sociologist role introduction video");
+  await assertResourceOpenButton(roleIntroVideo.targetName);
   await screenshot("desktop-07-sociologist-role");
   record(9, "Open a supported role from its selected area", true, {
     role: "Sociologist",
-    area: "Sociology and Social Anthropology",
+    includedScopes: ["selected method", "selected area"],
     visibleAreaRole: "Sociologist",
     unsupportedRoleAbsent: "Statistician",
+    areaIntroductionResource: areaIntroVideo.targetName,
+    roleIntroductionResource: roleIntroVideo.targetName,
+    bothHaveDirectOpenActions: true,
   });
 
+  await clickButton("Back to Sociology and Social Anthropology");
+  await waitForRenderedText("Roles in this area for your selected methods");
   await clickButton("Remove Interviews from your selected approaches");
   const undoButton = await waitFor(`() => {
     const node = [...document.querySelectorAll('button,[role="button"]')].find((candidate) => candidate.innerText.trim() === "Undo");
@@ -904,7 +1297,8 @@ async function main() {
   const reopenedUrl = new URL(await evaluate("location.href"));
   const reopenedSelection = JSON.parse(reopenedUrl.searchParams.get("d078_selection") || "{}");
   const d078ReopenedInJourney = editableCopy.includes("Why your Sociology studies connect")
-    || editableCopy.includes("How you will investigate");
+    || editableCopy.includes("What the social sciences study")
+    || editableCopy.includes("How researchers study social questions");
   const savedStopPointRestored = d078ReopenedInJourney
     && reopenedSelection.methodIds?.includes("domain-item:d078-interviews")
     && reopenedSelection.areaId === savedSelection.areaId
@@ -964,7 +1358,7 @@ async function main() {
     journey_mode: "undergraduate_career",
   });
   await navigate(`${origin}/explore/domain/D078?${emptyPickerParams}`);
-  await waitForRenderedText("Why your Sociology studies connect", 30000);
+  await waitForRenderedText("What the social sciences study", 30000);
   await waitForRenderedText("Choose one or more ways to investigate.");
   const selectSize = await buttonDimensions("Select Interviews");
   const selectFocus = await safeKeyboardFocus("Select Interviews");
@@ -976,28 +1370,31 @@ async function main() {
   await clickButton(nvivoCard);
   await waitForRenderedText("Learning resources");
   const nvivoTitle = "NVivo for organizing and coding substantial qualitative material";
-  const firstNvivoResource = domain.resources.find((resource) => resource.targetName === nvivoTitle);
+  const routeResourceNode = graphNodes["domain-item:d078-nvivo-tool"];
+  const nvivoResourceEntries = routeResourceNode?.resources || [];
+  const firstNvivoResource = nvivoResourceEntries.find((resource) => resource.id === "d078-b11-nvivo-coding-video");
   if (!firstNvivoResource) throw new Error("The canonical NVivo tool has no source-backed learning-resource fixture.");
   const resourceProvider = firstNvivoResource.provider || firstNvivoResource.targetName;
-  const resourceLabel = `Tool guide. ${nvivoTitle}. ${resourceProvider}. Free to access. Open.`;
+  const resourceTitle = firstNvivoResource.targetName;
+  const resourceLabel = `Learning resource. ${resourceTitle}. ${resourceProvider}. Free to access. Open.`;
   const resourceOpenSize = await buttonDimensions(resourceLabel);
   const resourceFocus = resourceOpenSize ? await safeKeyboardFocus(resourceLabel) : null;
   await closeSearchOverlayIfOpen();
   const resourceRow = await evaluate(`(() => {
-    const titleText=${JSON.stringify(nvivoTitle)};
+    const titleText=${JSON.stringify(resourceTitle)};
     const button=[...document.querySelectorAll('button,[role="button"]')].find(n=>n.getAttribute('aria-label')===${JSON.stringify(resourceLabel)});
     if(!button)return null;
     let row=button.parentElement;
     while(row&&row!==document.body){
       const r=row.getBoundingClientRect();
       const text=row.innerText||"";
-      if(getComputedStyle(row).display==="flex"&&r.height>=40&&r.height<=160&&text.includes("Tool guide")&&text.includes(titleText))break;
+      if(getComputedStyle(row).display==="flex"&&r.height>=40&&r.height<=160&&text.includes("Learning resource")&&text.includes(titleText))break;
       row=row.parentElement;
     }
     if(!row||row===document.body)return null;
     const r=row.getBoundingClientRect();
     const descendants=[...row.querySelectorAll('*')];
-    const chip=descendants.find(n=>n.textContent.trim()==="Tool guide");
+    const chip=descendants.find(n=>n.textContent.trim()==="Learning resource");
     const title=descendants.find(n=>n.textContent.trim()===titleText);
     const chipRect=chip?.getBoundingClientRect();
     const titleRect=title?.getBoundingClientRect();
@@ -1009,21 +1406,100 @@ async function main() {
     return {titleVisible:[...document.querySelectorAll('*')].some(n=>n.textContent.trim()==="NVivo for organizing and coding substantial qualitative material"),seeMoreButton:button?.getAttribute('aria-label')||null,cardText:card?.innerText?.slice(0,1800)||null,learningResourcesVisible:(document.body?.innerText||'').includes('Learning resources'),openButtons:[...document.querySelectorAll('button,[role="button"]')].filter(n=>(n.getAttribute('aria-label')||'').endsWith('. Open.')).map(n=>n.getAttribute('aria-label'))};
   })()`);
   const resourceRowPassed = Boolean(resourceRow && resourceRow.height <= 100 && resourceRow.display === "flex"
-    && resourceRow.text.includes("Tool guide") && Math.abs(resourceRow.chipY - resourceRow.titleY) <= 12
+    && resourceRow.text.includes("Learning resource") && Math.abs(resourceRow.chipY - resourceRow.titleY) <= 12
     && resourceRow.titleX >= resourceRow.chipRight);
   await screenshot("desktop-11-resource-row");
+
+  const learningLevelRank = { beginner: 0, intermediate: 1, advanced: 2, expert: 3, all_levels: 4 };
+  const expectedNvivoOrder = [...nvivoResourceEntries]
+    .sort((left, right) => (learningLevelRank[left.learningLevel] ?? Number.MAX_SAFE_INTEGER) - (learningLevelRank[right.learningLevel] ?? Number.MAX_SAFE_INTEGER)
+      || (left.sequenceOrder ?? Number.MAX_SAFE_INTEGER) - (right.sequenceOrder ?? Number.MAX_SAFE_INTEGER))
+    .map((resource) => resource.targetName);
+  const renderedNvivoOrder = await evaluate(`(() => {
+    const titles=${JSON.stringify(expectedNvivoOrder)};
+    return titles.map(title=>{
+      const button=[...document.querySelectorAll('button,[role="button"]')].find(n=>(n.getAttribute('aria-label')||'').includes(title)&&(n.getAttribute('aria-label')||'').endsWith('. Open.'));
+      return button?{title,y:button.getBoundingClientRect().y}:null;
+    }).filter(Boolean).sort((left,right)=>left.y-right.y).map(item=>item.title);
+  })()`);
+  const directResourceUrl = new URL(firstNvivoResource.url);
+  const nvivoPageText = await bodyText();
+  const resourceMetadataPassed = JSON.stringify(renderedNvivoOrder) === JSON.stringify(expectedNvivoOrder)
+    && ["Courses", "Videos", "Tutorials", "Beginner", "Intermediate", "Free and paid options"].every((value) => nvivoPageText.includes(value))
+    && directResourceUrl.protocol === "https:"
+    && directResourceUrl.hostname.endsWith("youtube.com")
+    && firstNvivoResource.sourceUrl === firstNvivoResource.url;
+  await clickButton(resourceLabel);
+  await waitForRenderedText("youtube.com", 10000);
+  await assertButtonAvailable("Open site");
+  await clickButton("Stay here");
+  record(16, "Canonical media badges, access labels, order and direct destination", resourceMetadataPassed, {
+    resourceIds: nvivoResourceEntries.map((resource) => resource.id),
+    expectedOrder: expectedNvivoOrder,
+    renderedOrder: renderedNvivoOrder,
+    visibleMediaAndLevelLabels: ["Courses", "Videos", "Tutorials", "Beginner", "Intermediate"],
+    mixedAccessLabelVisible: nvivoPageText.includes("Free and paid options"),
+    directVideoUrl: firstNvivoResource.url,
+    directVideoHost: directResourceUrl.hostname,
+    externalConfirmationShowsDestination: true,
+  });
+
+  await clickButton(`Save ${resourceTitle}`);
+  await waitForRenderedText("Saved to My World", 10000);
+  const savedResourceItem = await waitForNode(
+    () => savedItems.find((item) => item.entityType === "resource" && item.entityId === firstNvivoResource.url),
+    "canonical NVivo resource in isolated saved-items API",
+  );
+  await navigate(`${origin}/myworld`);
+  await waitForRenderedText("Saved learning", 30000);
+  await assertContains(resourceTitle, "saved resource title in My World");
+  await screenshot("desktop-13-resource-saved-my-world");
+  await clickButton(`Open ${resourceTitle}`);
+  await waitFor(`() => (window.__d078OpenedLinks || []).includes(${JSON.stringify(firstNvivoResource.url)})`, "My World opens the saved canonical resource URL");
+  const openedSavedResourceUrl = await evaluate("(window.__d078OpenedLinks || []).at(-1)");
+  await clickButton(`Remove ${resourceTitle}`);
+  await waitForNode(() => savedItems.length === 0, "saved NVivo resource removed from isolated API");
+  await waitFor(`() => !(document.body?.innerText || '').includes(${JSON.stringify(resourceTitle)})`, "removed resource disappears from My World");
+  await screenshot("desktop-15-resource-removed-my-world");
+  record(17, "Save, open and remove a resource through My World", openedSavedResourceUrl === firstNvivoResource.url && savedItems.length === 0, {
+    savedItemId: savedResourceItem.id,
+    savedEntityType: savedResourceItem.entityType,
+    savedEntityUrl: savedResourceItem.entityId,
+    reopenedUrl: openedSavedResourceUrl,
+    removedFromSavedItems: savedItems.length === 0,
+    savedGroupVisible: true,
+  });
+
+  await navigate(`${origin}/explore/domain/D078?${emptyPickerParams}`);
+  await waitForRenderedText("What the social sciences study", 30000);
+  await clickMethod("Interviews");
+  await waitForRenderedText("Sociology and Social Anthropology");
 
   const openAreaSize = await buttonDimensions("Select area Sociology and Social Anthropology");
   const openAreaFocus = await safeKeyboardFocus("Select area Sociology and Social Anthropology");
   await closeSearchOverlayIfOpen();
   await clickButton("Select area Sociology and Social Anthropology");
   await waitForRenderedText("Roles in this area for your selected methods");
+  await assertContains("Where Sociology curriculum connects to Sociology and Social Anthropology");
+  await assertContains("SOC 301 — Methods of Social Research and Statistics");
+  await assertContains("You will learn to apply the essence of integrity in data collection");
+  await assertContains("How this outcome applies to Sociology and Social Anthropology");
+  await assertContains("Additional applied learning connected to this area");
+  await screenshot("desktop-14-sociology-course-outcome-area-map");
+  record(18, "Source-backed course outcomes connect inline to the area", true, {
+    programme: "Sociology",
+    area: "Sociology and Social Anthropology",
+    course: "SOC 301",
+    outcomeId: "programme-outcome:sociology:SOC 301:8",
+    outcomeTextVisible: true,
+    applicationAndAdditionalLearningVisible: true,
+    separateSelectionRouteCreated: false,
+  });
   const backSize = await buttonDimensions("Back to Social Sciences domain");
   const backFocus = await safeKeyboardFocus("Back to Social Sciences domain");
   await closeSearchOverlayIfOpen();
   await assertButtonAvailable("Select role Sociologist");
   const saveSize = desktopSaveDimensions;
-  const routeResourceNode = graphNodes["domain-item:d078-nvivo-tool"];
   if (!routeResourceNode?.resources?.some((entry) => entry.url)) throw new Error("Expected canonical graph fixture resource is missing.");
   const allTargetMetrics = { select: selectSize, openArea: openAreaSize, back: backSize, save: saveSize, resourceOpen: resourceOpenSize };
   const sizeTargetsPassed = Object.values(allTargetMetrics).every((metric) => metric && metric.height >= 44 && metric.width >= 44);
@@ -1035,7 +1511,7 @@ async function main() {
     focus: { select: selectFocus, openArea: openAreaFocus, back: backFocus, resourceOpen: resourceFocus, roleOpen: roleOpenFocus },
   });
 
-  const nvivoFixtureResources = domain.resources.filter((resource) => resource.targetName === "NVivo for organizing and coding substantial qualitative material");
+  const nvivoFixtureResources = nvivoResourceEntries;
   record(14, "Learning resource uses one compact row with type chip beside title", resourceRowPassed, {
     fixtureResourceCount: nvivoFixtureResources.length,
     fixtureResourceUrls: nvivoFixtureResources.map((resource) => resource.url),
@@ -1052,13 +1528,13 @@ async function main() {
 
   await cdp("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true, screenWidth: 390, screenHeight: 844 });
   await navigate(`${origin}${storedD078Path}`);
-  await waitForRenderedText("Why your Sociology studies connect", 30000);
-  await waitFor(() => document.body && document.body.innerText.includes("How you will investigate"), "mobile picker");
+  await waitForRenderedText("What the social sciences study", 30000);
+  await waitFor(() => document.body && document.body.innerText.includes("How researchers study social questions"), "mobile picker");
   const mobileInitialMetrics = await overflowMetrics();
   if (mobileInitialMetrics.horizontalOverflow) throw new Error(`Horizontal overflow on mobile field state: ${JSON.stringify(mobileInitialMetrics)}`);
   await screenshot("mobile-01-field");
   await clickMethod("Interviews");
-  await waitForButton("Deselect Interviews", 10000);
+  await waitForButton("Clear selected methods", 10000);
   await waitForRenderedText("Sociology and Social Anthropology");
   const mobileSelectedMetrics = await overflowMetrics();
   if (mobileSelectedMetrics.horizontalOverflow) throw new Error(`Horizontal overflow on mobile selected route: ${JSON.stringify(mobileSelectedMetrics)}`);
@@ -1078,7 +1554,8 @@ async function main() {
   const mobileTrayOpen = mobileTrayButtonState.label;
   if (!mobileTrayOpen) throw new Error("Mobile learning tray trigger is absent.");
   const mobileSelectionState = await evaluate(`(() => ({
-    selectedMethodButtons:[...document.querySelectorAll('button,[role="button"]')].filter(n=>(n.getAttribute('aria-label')||'')==="Deselect Interviews").map(n=>n.getAttribute('aria-label')),
+    selectedMethodHeadingVisible:(document.body?.innerText||'').includes('Your selected method'),
+    clearSelectionButton:[...document.querySelectorAll('button,[role="button"]')].some(n=>(n.getAttribute('aria-label')||'')==="Clear selected methods"),
     selectedApproachText:(document.body?.innerText||'').includes('Interviews'),
     trayTrigger:${visibleMobileTray}?.getAttribute('aria-label')||null,
     allTrayTriggers:[...document.querySelectorAll('button,[role="button"]')].filter(n=>(n.getAttribute('aria-label')||'').includes('Open learning plan tray')).map(n=>{const r=n.getBoundingClientRect();const s=getComputedStyle(n);return {label:n.getAttribute('aria-label'),x:r.x,y:r.y,width:r.width,height:r.height,visible:r.width>0&&r.height>0&&s.display!=="none"&&s.visibility!=="hidden"&&Number(s.opacity)>0}}),
@@ -1087,6 +1564,9 @@ async function main() {
   const mobileTrayExpanded = await waitFor(() => document.body
     && document.body.innerText.includes("Your selected approaches")
     && document.body.innerText.includes("Interviews"), "mobile tray shows the selected approach", 15000).catch(() => false);
+  const mobileTrayText = await bodyText();
+  const mobileTrayResourcesVisible = mobileTrayText.includes("Learning resources carried on this route")
+    && mobileTrayText.includes("Open or save these learning resources");
   const mobileTrayMetrics = await overflowMetrics();
   if (mobileTrayMetrics.horizontalOverflow) throw new Error(`Horizontal overflow in mobile tray: ${JSON.stringify(mobileTrayMetrics)}`);
   // The tray uses the agreed slide-up transition. Text appears as soon as the
@@ -1119,17 +1599,17 @@ async function main() {
   })()`);
   await screenshot("mobile-02-learning-tray");
   const mobileTrayPlacementPassed = mobileSelectionState.trayTrigger?.includes("1 selected item") === true
-    && mobileTrayExpanded && mobileTrayPanel?.withinViewport === true;
-  record("mobile", "Mobile tray placement and responsive overflow", mobileTrayPlacementPassed, { initial: mobileInitialMetrics, selectedRoute: mobileSelectedMetrics, selectedMethodState: mobileSelectionState, visibleTriggerState: mobileTrayButtonState, trayExpanded: mobileTrayMetrics, trayPanel: mobileTrayPanel, modalOpened: mobileTrayExpanded, trigger: mobileTrayOpen, selectedApproachVisible: mobileTrayExpanded, screenshots: ["mobile-01-field.png", "mobile-02-learning-tray.png"] });
+    && mobileTrayExpanded && mobileTrayPanel?.withinViewport === true && mobileTrayResourcesVisible;
+  record("mobile", "Mobile tray placement and carried learning resources", mobileTrayPlacementPassed, { initial: mobileInitialMetrics, selectedRoute: mobileSelectedMetrics, selectedMethodState: mobileSelectionState, visibleTriggerState: mobileTrayButtonState, trayExpanded: mobileTrayMetrics, trayPanel: mobileTrayPanel, modalOpened: mobileTrayExpanded, trigger: mobileTrayOpen, selectedApproachVisible: mobileTrayExpanded, resourcesVisible: mobileTrayResourcesVisible, screenshots: ["mobile-01-field.png", "mobile-02-learning-tray.png"] });
 
   await cdp("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
   await cdp("Emulation.setDeviceMetricsOverride", { width: 1440, height: 1000, deviceScaleFactor: 1, mobile: false });
   await navigate(`${origin}${storedD078Path}`);
-  await waitForRenderedText("Why your Sociology studies connect", 30000);
+  await waitForRenderedText("What the social sciences study", 30000);
   await waitForButton("Select Interviews", 30000);
   await clickMethod("Interviews");
-  await waitForButton("Deselect Interviews", 30000);
-  await clickMethod("Interviews", true);
+  await waitForButton("Clear selected methods", 30000);
+  await clickText("Clear selected methods");
   await waitFor(() => document.body && !document.body.innerText.includes("Sociology and Social Anthropology"), "remove restored method for reduced-motion check");
   await clickMethod("Interviews");
   const reducedMotionAnimation = await evaluate(`(() => [...document.querySelectorAll('*')].filter(n=>n.getAnimations).flatMap(n=>n.getAnimations()).map(a=>({playState:a.playState,duration:a.effect?.getTiming?.().duration})).slice(0,10))()`);
@@ -1141,6 +1621,8 @@ async function main() {
     && !hit.path.includes("/api/career/programmes")
     && !hit.path.includes("/api/career/jamb-programmes")
     && hit.path !== "/api/career/domains/D078"
+    && hit.path !== "/api/analytics/learning-interest/event"
+    && !hit.path.startsWith("/api/career/saved")
     && !hit.path.startsWith("/api/career/roles/")
     && hit.path !== "/api/student/guidance-path");
   const report = {
@@ -1170,7 +1652,7 @@ async function main() {
     3: ["desktop-02-interviews.png"],
     4: ["desktop-02-interviews-deselected.png"],
     5: ["desktop-03-spatial.png"],
-    6: ["desktop-04-interviews-spatial-union.png"],
+    6: ["desktop-04-spatial-no-unreviewed-combination.png"],
     7: ["desktop-04-clear-to-no-selection.png"],
     8: ["desktop-05-interview-observation-combination.png"],
     9: ["desktop-06-sociology-area.png", "desktop-07-sociologist-role.png"],
@@ -1180,13 +1662,21 @@ async function main() {
     13: ["desktop-02-interviews.png", "desktop-06-sociology-area.png", "desktop-07-sociologist-role.png", "desktop-11-resource-row.png"],
     14: ["desktop-11-resource-row.png"],
     15: ["desktop-07-sociologist-role.png"],
+    16: ["desktop-11-resource-row.png"],
+    17: ["desktop-13-resource-saved-my-world.png", "desktop-15-resource-removed-my-world.png"],
+    18: ["desktop-14-sociology-course-outcome-area-map.png"],
     mobile: ["mobile-01-field.png", "mobile-02-learning-tray.png"],
     motion: ["desktop-11-reduced-motion.png"],
   };
   for (const item of checklist) item.evidence.screenshots = evidenceScreenshots[item.id] ?? [];
-  if (checklist.filter((item) => item.result === "PASS" && typeof item.id === "number").length !== 15) {
-    report.checklistSummary = "incomplete";
-  }
+  const numericChecks = checklist.filter((item) => typeof item.id === "number");
+  const passedNumericChecks = numericChecks.filter((item) => item.result === "PASS").length;
+  report.checklistSummary = {
+    status: passedNumericChecks === 18 && failedMockCalls.length === 0 ? "passed" : "failed",
+    passed: passedNumericChecks,
+    expected: 18,
+    unmockedApiCallCount: failedMockCalls.length,
+  };
   fs.writeFileSync(path.join(outputDir, "acceptance-report.json"), `${JSON.stringify(report, null, 2)}\n`);
   console.log(JSON.stringify({
     reportPath: path.join(outputDir, "acceptance-report.json"),
@@ -1195,6 +1685,7 @@ async function main() {
     screenshots: report.screenshots.length,
     liveApiVerified: report.liveApiVerified,
   }, null, 2));
+  if (report.checklistSummary.status !== "passed") process.exitCode = 1;
 }
 
 main().catch(async (error) => {

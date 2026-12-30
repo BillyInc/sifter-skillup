@@ -174,26 +174,26 @@
       "ownershipScope": "domain",
       "reviewStatus": "approved_guidance_v1",
       "resourceType": "skill_learning",
-      "targetName": "National Archives of Nigeria: collections and digitised records",
+      "targetName": "National Archives of Nigeria: searchable public archival catalogue",
       "provider": "National Archives of Nigeria",
       "region": "nigeria",
-      "accessType": "dynamic",
-      "delivery": "Official digitised-record access requires account registration including a National Identification Number; any fees or collection-level access limits are not stated on the login page.",
+      "accessType": "free",
+      "delivery": "Public searchable descriptions of archival holdings; the catalogue states that public visitors do not need to log in. This link opens the catalogue, not guaranteed full-text scans or downloads. Item-level access and reproduction conditions may differ.",
       "mediaType": "webpage",
       "learningLevel": "all_levels",
       "sequenceOrder": 30,
-      "url": "https://nationalarchives.gov.ng/login",
-      "sourceUrl": "https://nationalarchives.gov.ng/",
+      "url": "https://nationalarchivesofnigeria.org/index.php/informationobject/browse?sf_culture=en&sort=title&sortDir=asc",
+      "sourceUrl": "https://nationalarchivesofnigeria.org/index.php/privacy",
       "sourceConfidence": "high",
       "dataState": "source_backed",
       "sourceProvenance": {
-        "source_id": "national-archives-of-nigeria-official-site",
-        "source_type": "official national archival portal",
-        "locator": "Official login page for access to digitised records and repository collections; linked registration page requires a National Identification Number.",
-        "access_terms": "Login/register gate; registration asks for a National Identification Number. Fees and collection-level conditions are not stated; do not present this as unrestricted or confirmed-free access.",
+        "source_id": "national-archives-of-nigeria-public-atom-catalogue",
+        "source_type": "National Archives of Nigeria public archival catalogue",
+        "locator": "Searchable catalogue of archival descriptions, sorted by title. The AtoM privacy page states that public users are not asked to log in or provide personally identifying information.",
+        "access_terms": "Public catalogue browsing is free and does not require an account. The catalogue describes holdings; full-text scans, digital objects, reproduction and item-level access may have separate conditions and are not represented as free by this record.",
         "scope_note": "Nigerian collections provide local research context but are selective, not a complete record of society; verify each item and its catalogue context.",
-        "accessed_on": "2026-12-01",
-        "verification_status": "official_login_and_registration_pages_checked_nin_required_fees_unclear"
+        "accessed_on": "2026-12-29",
+        "verification_status": "public_catalogue_search_results_and_privacy_statement_checked;public_browsing_no_login;item_level_access_not_claimed"
       }
     },
     {
@@ -747,7 +747,7 @@
         },
         {
           "resource_id": "d078-method2-nigeria-archives",
-          "locator": "Search Digitised Archives and Archival Holdings sections."
+          "locator": "Public catalogue browse page sorted by title; use its search and filters to inspect archival descriptions. Public browsing does not require login; digital objects and reproductions may have separate access terms."
         },
         {
           "resource_id": "d078-method2-open-qualitative-textbook",
@@ -755,7 +755,7 @@
         },
         {
           "resource_id": "d078-method2-nigeria-archives",
-          "locator": "Archival Holdings and Search Digitised Archives entry points."
+          "locator": "Public catalogue browse page sorted by title; use its search and filters to inspect archival descriptions. Public browsing does not require login; digital objects and reproductions may have separate access terms."
         },
         {
           "resource_id": "d078-method2-nigeria-archives-video",
@@ -763,7 +763,7 @@
         },
         {
           "resource_id": "d078-method2-nigeria-archives",
-          "locator": "Site description of holdings and ongoing digitisation across collections."
+          "locator": "Public catalogue browse page sorted by title; use its search and filters to inspect archival descriptions. Public browsing does not require login; digital objects and reproductions may have separate access terms."
         },
         {
           "resource_id": "d078-method2-basel-source-analysis",
@@ -857,7 +857,7 @@
         },
         {
           "resource_id": "d078-method2-nigeria-archives",
-          "locator": "Search Digitised Archives and collection descriptions."
+          "locator": "Public catalogue browse page sorted by title; use its search and filters to inspect archival descriptions. Public browsing does not require login; digital objects and reproductions may have separate access terms."
         },
         {
           "resource_id": "d078-method2-ethnographic-document-analysis",

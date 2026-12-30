@@ -20,6 +20,7 @@ export interface LearningResourcesBlockProps {
   presentation?: "standard" | "buttons" | "compact";
   buttonLabel?: string;
   contextLevel?: "programme" | "domain" | "subgroup" | "role";
+  testID?: string;
 }
 
 const RESOURCE_OWNERS_BY_SURFACE: Record<NonNullable<LearningResourcesBlockProps["contextLevel"]>, string[]> = {
@@ -120,6 +121,7 @@ export function LearningResourcesBlock({
   presentation = "standard",
   buttonLabel = "Learn more",
   contextLevel,
+  testID,
 }: LearningResourcesBlockProps) {
   const { colors } = useTheme();
   const list = useSavedItems();
@@ -203,7 +205,7 @@ export function LearningResourcesBlock({
     return (
       <View style={[styles.compactContainer, style]}>
         <Text accessibilityRole="header" style={[styles.compactTitle, { color: colors.textRole.primary }, CompassFonts.bodySemibold]}>{title}</Text>
-        <Text style={[styles.compactIntro, { color: colors.textRole.secondary }]}>Each link is a separate optional resource. Open one if it fits what you want to learn now.</Text>
+        <Text style={[styles.compactIntro, { color: colors.textRole.secondary }]}>Each link is optional. Its title and “Where to start” note show what it covers and where to begin.</Text>
         <View style={styles.compactRows}>
           {visibleResources.map((resource) => (
             <View key={`${resource.url}|${resource.sourceProvenance?.locator ?? resource.targetName}`} style={styles.compactResource}>
@@ -233,7 +235,7 @@ export function LearningResourcesBlock({
   }
 
   return (
-    <View style={[styles.container, style]}>
+      <View testID={testID} style={[styles.container, style]}>
       <SectionLabel>{title}</SectionLabel>
       <Text style={[styles.intro, { color: colors.textRole.muted }]}>
         Each link is shown for the specific programme, field, skill, tool or role it supports. Check its note to see why it is relevant and what it helps you explore.
@@ -283,7 +285,7 @@ export function LearningResourcesBlock({
                 <Pressable
                   accessibilityRole="button"
                   onPress={(event) => {
-                    event.stopPropagation();
+                    event?.stopPropagation?.();
                     void saveResource(resource);
                   }}
                   accessibilityLabel={wordFor(resource.url) === "Save" ? "Save resource" : `Resource ${wordFor(resource.url).toLowerCase()}`}

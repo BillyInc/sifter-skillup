@@ -142,7 +142,7 @@ TARGET_LINKS: dict[str, list[tuple[str, str]]] = {
         ("d078-role-applied-openintro-statistics-book", "OpenIntro contents and exercises on exploratory analysis, regression and inference."),
         ("d078-area-econ-core-doing-economics", "Doing Economics project index: applied data work and analysis tasks."),
         ("d078-area-econ-cbn-statistics", "CBN Data and Statistics index: Nigerian economic data series."),
-        ("d078-area-econ-noun-national-income-video", "ECO712 lesson: National Income Accounting, two-sector economy; 08:48."),
+        ("d078-area-econ-nbs-gdp-rebasing-video", "NBS Data Dive: GDP rebasing context for Nigerian measurement; not a quantitative-method tutorial."),
     ],
 }
 

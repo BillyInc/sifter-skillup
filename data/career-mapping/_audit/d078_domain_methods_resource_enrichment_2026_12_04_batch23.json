@@ -248,10 +248,10 @@
       "sourceProvenance": {
         "source_id": "statnet-official-ergm-self-study-tutorial",
         "source_type": "official open-source software workshop tutorial",
-        "locator": "Self-study tutorial with example data and code: model specification, estimation, interpretation, convergence, goodness-of-fit, model comparison, and simulation.",
+        "locator": "Direct self-study HTML tutorial with example data and code: ERGM specification, estimation, interpretation, diagnostics, model comparison and simulation. The page was updated 2026-06-22 and assumes R, network-methods and statistical-modeling familiarity.",
         "access_terms": "Free public tutorial; executing examples requires R and the open-source network and ergm packages.",
-        "accessed_on": "2026-12-04",
-        "verification_status": "official_tutorial_opened_prerequisites_and_workflow_checked"
+        "accessed_on": "2026-12-24",
+        "verification_status": "official_direct_html_tutorial_opened_current_update_prerequisites_and_workflow_checked"
       }
     },
     {
@@ -468,7 +468,7 @@
       "node_id": "domain-item:d078-exponential-random-graph-models",
       "resources": [
         {"resource_id": "d078-b23-chass-ergm-video", "locator": "Lecture sections introducing ERGM, QAP and SAOM, with sociological and organizational-network examples."},
-        {"resource_id": "d078-b23-statnet-ergm-tutorial", "locator": "Self-study sections on ERGM model specification, estimation, interpretation, diagnostics, comparison and simulation."},
+        {"resource_id": "d078-b23-statnet-ergm-tutorial", "locator": "Direct self-study HTML sections on ERGM model specification, estimation, interpretation, diagnostics, comparison and simulation. Updated 2026-06-22; assumes R, network-methods and statistical-modeling familiarity."},
         {"resource_id": "d078-b23-cran-ergm-vignette", "locator": "Sections 1–2 and worked model examples: ERGM terms, network inputs, fitting and interpretation."},
         {"resource_id": "d078-b23-statnet-advanced-ergm-tutorial", "locator": "Advanced sections on structural constraints, estimation tuning, term operators, missingness and multilayer/multimode ERGMs."}
       ]
@@ -477,7 +477,7 @@
       "node_id": "domain-item:d078-statnet-ergm-tool",
       "resources": [
         {"resource_id": "d078-b23-cran-ergm-package", "locator": "Package overview, installation metadata, reference manual, vignettes and source links."},
-        {"resource_id": "d078-b23-statnet-ergm-tutorial", "locator": "Official tool walkthrough using example data and executable R code for fitting and checking ERGMs."},
+        {"resource_id": "d078-b23-statnet-ergm-tutorial", "locator": "Direct tool walkthrough with example data and executable R code for fitting and checking ERGMs. Updated 2026-06-22; current installation/API notes are on the same tutorial page."},
         {"resource_id": "d078-b23-cran-ergm-vignette", "locator": "Installation commands and worked examples using the ergm package in R."},
         {"resource_id": "d078-b23-cran-ergm-reference-manual", "locator": "ergm() reference entry: formula, response, reference measures, constraints, estimation and control options."}
       ]

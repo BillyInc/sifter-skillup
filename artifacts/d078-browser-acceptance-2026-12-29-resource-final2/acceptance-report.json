@@ -1,0 +1,550 @@
+{
+  "generatedAt": "2026-12-29T18:21:43.633Z",
+  "browser": "Edg/159.0.4402.78",
+  "origin": "http://127.0.0.1:5173",
+  "scope": "bounded resource-focused acceptance; not the full D078 route suite",
+  "fixtureMode": "isolated local browser fixture from the canonical D078 graph and reviewed Sociology curriculum contract",
+  "liveApiVerified": false,
+  "liveApiBlocker": "This harness intercepts API responses with isolated fixture data and does not verify the live API or database.",
+  "checklistSummary": {
+    "status": "passed",
+    "passed": 5,
+    "expected": 5,
+    "unmockedApiCallCount": 0
+  },
+  "checklist": [
+    {
+      "id": 1,
+      "name": "Inline course/outcome mapping and area introduction resource",
+      "result": "PASS",
+      "evidence": {
+        "course": "SOC 301",
+        "outcomeId": "programme-outcome:sociology:SOC 301:8",
+        "area": "Sociology and Social Anthropology",
+        "additionalAppliedLearningVisible": true,
+        "separateSelectionRoute": false,
+        "areaIntroductionVideo": "Sociology and Social Anthropology: The social world (OpenLearn introductory video)",
+        "areaVideoHasDirectOpenAction": true
+      }
+    },
+    {
+      "id": 2,
+      "name": "Selected area resources are carried into the learning tray",
+      "result": "PASS",
+      "evidence": {
+        "trayHeadingVisible": true,
+        "resourceActionsVisible": true,
+        "area": "Sociology and Social Anthropology"
+      }
+    },
+    {
+      "id": 3,
+      "name": "Resource type/level labels, ordering and direct external link are correct",
+      "result": "PASS",
+      "evidence": {
+        "expectedMediaLabels": [
+          "Books",
+          "Docs",
+          "Videos",
+          "Courses"
+        ],
+        "visibleMediaLabels": [
+          "Books",
+          "Docs",
+          "Videos",
+          "Courses"
+        ],
+        "expectedLevels": [
+          "Beginner",
+          "Intermediate",
+          "Advanced"
+        ],
+        "visibleLevels": [
+          "Beginner",
+          "Intermediate",
+          "Advanced"
+        ],
+        "resourceOrderPositions": [
+          271,
+          607,
+          840,
+          1162,
+          1461,
+          1674,
+          1965,
+          2287,
+          2586,
+          2952,
+          3290,
+          3568,
+          3831,
+          4185,
+          4485,
+          4914,
+          5252
+        ],
+        "orderCorrect": true,
+        "canonicalResourceOrder": [
+          {
+            "id": "d078-b21-interview-probing-video",
+            "targetName": "Interviews: Probing and prompting — UvA Qualitative Methods 4.5",
+            "mediaType": "video",
+            "learningLevel": "beginner",
+            "sequenceOrder": 10,
+            "accessType": "free",
+            "url": "https://www.youtube.com/watch?v=8h4ky2im3xU"
+          },
+          {
+            "id": "d078-method-openstax-sociology",
+            "targetName": "Interviews: OpenStax Introduction to Sociology 3e: Research Methods",
+            "mediaType": "book",
+            "learningLevel": "beginner",
+            "sequenceOrder": 10,
+            "accessType": "free",
+            "url": "https://openstax.org/books/introduction-sociology-3e/pages/2-2-research-methods"
+          },
+          {
+            "id": "d078-domain-openlearn-social-world-video",
+            "targetName": "Sociology and Social Anthropology: The social world (OpenLearn introductory video)",
+            "mediaType": "video",
+            "learningLevel": "beginner",
+            "sequenceOrder": 10,
+            "accessType": "free",
+            "url": "https://www.open.edu/openlearn/society-politics-law/you-and-your-world-introducing-the-social-sciences/content-section-3"
+          },
+          {
+            "id": "d078-b10-interviews-yale-basics-video",
+            "targetName": "Interviews: Fundamentals of Qualitative Research Methods: Interviews (Module 3)",
+            "mediaType": "video",
+            "learningLevel": "beginner",
+            "sequenceOrder": 15,
+            "accessType": "free",
+            "url": "https://www.youtube.com/watch?v=6PhcglOGFg8"
+          },
+          {
+            "id": "d078-method-openlearn-interviews",
+            "targetName": "Interviews: OpenLearn: Conducting Qualitative Interviews",
+            "mediaType": "course",
+            "learningLevel": "beginner",
+            "sequenceOrder": 20,
+            "accessType": "free",
+            "url": "https://www.open.edu/openlearn/education-development/conducting-qualitative-interviews-introduction/content-section-0"
+          },
+          {
+            "id": "d078-b10-interviews-pressbooks-conducting",
+            "targetName": "Interviews: 10.4 Conducting In-depth Interviews",
+            "mediaType": "book",
+            "learningLevel": "beginner",
+            "sequenceOrder": 25,
+            "accessType": "free",
+            "url": "https://viva.pressbooks.pub/sociology-research-methods/chapter/10-4-conducting-in-depth-interviews/"
+          },
+          {
+            "id": "d078-society-noun-video",
+            "targetName": "Sociology and Social Anthropology: NOUN CSS111: Introduction to Sociology video",
+            "mediaType": "video",
+            "learningLevel": "beginner",
+            "sequenceOrder": 50,
+            "accessType": "free",
+            "url": "https://www.youtube.com/watch?v=kvAXOBnGEX4"
+          },
+          {
+            "id": "d078-domain-openstax-sociology-intro",
+            "targetName": "Sociology and Social Anthropology: What Is Sociology? (OpenStax Introduction to Sociology 3e)",
+            "mediaType": "book",
+            "learningLevel": "beginner",
+            "sequenceOrder": 60,
+            "accessType": "free",
+            "url": "https://openstax.org/books/introduction-sociology-3e/pages/1-1-what-is-sociology"
+          },
+          {
+            "id": "d078-domain-noun-css111-intro-sociology",
+            "targetName": "Sociology and Social Anthropology: CSS 111 Introduction to Sociology (NOUN courseware)",
+            "mediaType": "document",
+            "learningLevel": "beginner",
+            "sequenceOrder": 120,
+            "accessType": "free",
+            "url": "https://nou.edu.ng/coursewarecontent/CSS111%20INTRODUCTION%20%20TO%20SOCIOLOGY.pdf"
+          },
+          {
+            "id": "d078-b21-interview-probing-tactics-video",
+            "targetName": "Interviews: Probing tactics — UvA Qualitative Methods 4.6",
+            "mediaType": "video",
+            "learningLevel": "intermediate",
+            "sequenceOrder": 20,
+            "accessType": "free",
+            "url": "https://www.youtube.com/watch?v=976zp84bQcw"
+          },
+          {
+            "id": "d078-b10-interviews-uva-probing-video",
+            "targetName": "Interviews: 4.5 Probing and prompting",
+            "mediaType": "video",
+            "learningLevel": "intermediate",
+            "sequenceOrder": 40,
+            "accessType": "free",
+            "url": "https://www.youtube.com/watch?v=8h4ky2im3xU"
+          },
+          {
+            "id": "d078-method-noun-css331",
+            "targetName": "Interviews: NOUN CSS331: Methods of Social Research",
+            "mediaType": "document",
+            "learningLevel": "intermediate",
+            "sequenceOrder": 40,
+            "accessType": "free",
+            "url": "https://nou.edu.ng/coursewarecontent/CSS%20331.pdf"
+          },
+          {
+            "id": "d078-b10-interviews-noun-ethics",
+            "targetName": "Interviews: NOUN Policy on Research Ethics and Procedure",
+            "mediaType": "document",
+            "learningLevel": "intermediate",
+            "sequenceOrder": 50,
+            "accessType": "free",
+            "url": "https://researchadministration.nou.edu.ng/wp-content/uploads/2021/06/Research-Ethics-Policy-Final-2.pdf"
+          },
+          {
+            "id": "d078-b10-interviews-leicester-oral-history-video",
+            "targetName": "Interviews: How to Record an Oral History Interview",
+            "mediaType": "video",
+            "learningLevel": "intermediate",
+            "sequenceOrder": 55,
+            "accessType": "free",
+            "url": "https://www.youtube.com/watch?v=jTCzxWt1RQk"
+          },
+          {
+            "id": "d078-domain-noun-css331-social-research",
+            "targetName": "Sociology and Social Anthropology: CSS331 Methods of Social Research (NOUN courseware)",
+            "mediaType": "document",
+            "learningLevel": "intermediate",
+            "sequenceOrder": 90,
+            "accessType": "free",
+            "url": "https://nou.edu.ng/coursewarecontent/CSS%20331.pdf"
+          },
+          {
+            "id": "d078-method-ukds-interview-methods",
+            "targetName": "Interviews: UK Data Service: Teaching Resource—Interview Methods",
+            "mediaType": "document",
+            "learningLevel": "advanced",
+            "sequenceOrder": 60,
+            "accessType": "free",
+            "url": "https://ukdataservice.ac.uk/app/uploads/teachingresourceinterviewmethods.pdf"
+          },
+          {
+            "id": "d078-area-soc-open-qualitative-research-practical-guide",
+            "targetName": "Sociology and Social Anthropology: Qualitative Research: A Practical Guide for Researchers and Practitioners (open textbook)",
+            "mediaType": "book",
+            "learningLevel": "advanced",
+            "sequenceOrder": 85,
+            "accessType": "free",
+            "url": "https://oercollective.caul.edu.au/qualitative-research/open/download?type=print_pdf#page=2"
+          }
+        ],
+        "openedFromProduct": "https://www.youtube.com/watch?v=8h4ky2im3xU",
+        "firstCanonicalResourceUrl": "https://www.youtube.com/watch?v=8h4ky2im3xU",
+        "accessLabelsIncludeFree": true
+      }
+    },
+    {
+      "id": 4,
+      "name": "Save, reopen and remove a learning resource in My World",
+      "result": "PASS",
+      "evidence": {
+        "savedItemId": "acceptance-saved-1",
+        "entityType": "resource",
+        "savedResourceUrl": "https://www.youtube.com/watch?v=8h4ky2im3xU",
+        "openedFromMyWorld": "https://www.youtube.com/watch?v=8h4ky2im3xU",
+        "removed": true
+      }
+    },
+    {
+      "id": 5,
+      "name": "Mobile tray keeps learning resources visible without horizontal overflow",
+      "result": "PASS",
+      "evidence": {
+        "viewport": {
+          "width": 390,
+          "height": 844
+        },
+        "horizontalOverflow": false,
+        "resourceActionsVisible": true,
+        "mobileResourceDetails": {
+          "rootFound": true,
+          "titleVisible": false,
+          "videosVisible": true,
+          "docsVisible": true,
+          "textLength": 6082,
+          "openActionVisible": true,
+          "saveActionVisible": true,
+          "controlCount": 52
+        },
+        "bodyHasResourceTitle": false
+      }
+    }
+  ],
+  "screenshots": [
+    "resource-focused-01-inline-curriculum-area-map.png",
+    "resource-focused-02-learning-tray.png",
+    "resource-focused-03-my-world-saved.png",
+    "resource-focused-04-my-world-removed.png",
+    "resource-focused-05-mobile-learning-tray.png"
+  ],
+  "apiRequestsIntercepted": [
+    {
+      "method": "OPTIONS",
+      "path": "/api/users/me"
+    },
+    {
+      "method": "GET",
+      "path": "/api/users/me"
+    },
+    {
+      "method": "OPTIONS",
+      "path": "/api/career/saved"
+    },
+    {
+      "method": "OPTIONS",
+      "path": "/api/career/domains/D078"
+    },
+    {
+      "method": "GET",
+      "path": "/api/career/saved"
+    },
+    {
+      "method": "GET",
+      "path": "/api/career/domains/D078"
+    },
+    {
+      "method": "OPTIONS",
+      "path": "/api/career/saved"
+    },
+    {
+      "method": "OPTIONS",
+      "path": "/api/student/guidance-path"
+    },
+    {
+      "method": "GET",
+      "path": "/api/career/saved"
+    },
+    {
+      "method": "GET",
+      "path": "/api/student/guidance-path"
+    },
+    {
+      "method": "OPTIONS",
+      "path": "/api/analytics/learning-interest/event"
+    },
+    {
+      "method": "POST",
+      "path": "/api/analytics/learning-interest/event"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/student/guidance-path"
+    },
+    {
+      "method": "POST",
+      "path": "/api/analytics/learning-interest/event"
+    },
+    {
+      "method": "GET",
+      "path": "/api/career/saved"
+    },
+    {
+      "method": "OPTIONS",
+      "path": "/api/career/domains/D078"
+    },
+    {
+      "method": "GET",
+      "path": "/api/career/domains/D078"
+    },
+    {
+      "method": "OPTIONS",
+      "path": "/api/career/saved"
+    },
+    {
+      "method": "OPTIONS",
+      "path": "/api/student/guidance-path"
+    },
+    {
+      "method": "GET",
+      "path": "/api/career/saved"
+    },
+    {
+      "method": "GET",
+      "path": "/api/student/guidance-path"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/student/guidance-path"
+    },
+    {
+      "method": "GET",
+      "path": "/api/student/guidance-path"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/student/guidance-path"
+    },
+    {
+      "method": "GET",
+      "path": "/api/career/saved"
+    },
+    {
+      "method": "OPTIONS",
+      "path": "/api/career/saved"
+    },
+    {
+      "method": "POST",
+      "path": "/api/career/saved"
+    },
+    {
+      "method": "OPTIONS",
+      "path": "/api/users/me"
+    },
+    {
+      "method": "GET",
+      "path": "/api/users/me"
+    },
+    {
+      "method": "OPTIONS",
+      "path": "/api/career/notes"
+    },
+    {
+      "method": "OPTIONS",
+      "path": "/api/career/notes"
+    },
+    {
+      "method": "OPTIONS",
+      "path": "/api/student/guidance-path"
+    },
+    {
+      "method": "GET",
+      "path": "/api/career/saved"
+    },
+    {
+      "method": "GET",
+      "path": "/api/career/notes"
+    },
+    {
+      "method": "GET",
+      "path": "/api/career/notes"
+    },
+    {
+      "method": "GET",
+      "path": "/api/student/guidance-path"
+    },
+    {
+      "method": "OPTIONS",
+      "path": "/api/career/saved/acceptance-saved-1"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/career/saved/acceptance-saved-1"
+    },
+    {
+      "method": "GET",
+      "path": "/api/career/notes"
+    },
+    {
+      "method": "GET",
+      "path": "/api/career/saved"
+    },
+    {
+      "method": "GET",
+      "path": "/api/users/me"
+    },
+    {
+      "method": "OPTIONS",
+      "path": "/api/career/saved"
+    },
+    {
+      "method": "OPTIONS",
+      "path": "/api/career/domains/D078"
+    },
+    {
+      "method": "GET",
+      "path": "/api/career/saved"
+    },
+    {
+      "method": "GET",
+      "path": "/api/career/domains/D078"
+    },
+    {
+      "method": "OPTIONS",
+      "path": "/api/career/saved"
+    },
+    {
+      "method": "OPTIONS",
+      "path": "/api/student/guidance-path"
+    },
+    {
+      "method": "GET",
+      "path": "/api/career/saved"
+    },
+    {
+      "method": "GET",
+      "path": "/api/student/guidance-path"
+    },
+    {
+      "method": "OPTIONS",
+      "path": "/api/analytics/learning-interest/event"
+    },
+    {
+      "method": "POST",
+      "path": "/api/analytics/learning-interest/event"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/student/guidance-path"
+    },
+    {
+      "method": "POST",
+      "path": "/api/analytics/learning-interest/event"
+    },
+    {
+      "method": "GET",
+      "path": "/api/career/saved"
+    },
+    {
+      "method": "OPTIONS",
+      "path": "/api/career/domains/D078"
+    },
+    {
+      "method": "GET",
+      "path": "/api/career/domains/D078"
+    },
+    {
+      "method": "OPTIONS",
+      "path": "/api/career/saved"
+    },
+    {
+      "method": "OPTIONS",
+      "path": "/api/student/guidance-path"
+    },
+    {
+      "method": "GET",
+      "path": "/api/career/saved"
+    },
+    {
+      "method": "GET",
+      "path": "/api/student/guidance-path"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/student/guidance-path"
+    },
+    {
+      "method": "GET",
+      "path": "/api/student/guidance-path"
+    },
+    {
+      "method": "GET",
+      "path": "/api/career/saved"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/student/guidance-path"
+    }
+  ],
+  "unmockedApiCalls": []
+}

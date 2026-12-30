@@ -1,0 +1,59 @@
+{
+  "schema_version": 1,
+  "batch_id": "d078_domain_methods_resource_enrichment_2026_12_24_batch44",
+  "content_scope": "resource_links_only",
+  "target_count": 1,
+  "status": "locally_prepared_not_live",
+  "quality_review_status": "closed",
+  "merge_existing_resources": true,
+  "targets": [
+    {
+      "item_key": "d078-spacy-tool",
+      "node_id": "domain-item:d078-spacy-tool",
+      "item_name": "spaCy for natural-language processing",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-24",
+      "nigeria_context_required": false,
+      "resource_ids": ["d078-b44-spacy-linguistic-features"]
+    }
+  ],
+  "resources": [
+    {
+      "id": "d078-b44-spacy-linguistic-features",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "spaCy Linguistic Features: tokenization, annotations and syntax",
+      "provider": "spaCy / Explosion",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 35,
+      "url": "https://spacy.io/usage/linguistic-features",
+      "sourceUrl": "https://spacy.io/usage/linguistic-features",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "spacy-official-linguistic-features-usage-guide",
+        "source_type": "official natural-language-processing documentation",
+        "locator": "Linguistic Features guide sections on tokenization, part-of-speech tagging, morphology, lemmatization, dependency parsing and named entities, with runnable code examples.",
+        "access_terms": "Free public documentation. spaCy is open-source software; pretrained model and language-data terms may vary by package.",
+        "accessed_on": "2026-12-24",
+        "verification_status": "official_guide_opened_sections_and_code_examples_checked"
+      }
+    }
+  ],
+  "item_resource_mappings": [
+    {
+      "node_id": "domain-item:d078-spacy-tool",
+      "resources": [
+        {
+          "resource_id": "d078-b44-spacy-linguistic-features",
+          "locator": "Official guide sections on tokenization, part-of-speech tagging, morphology, lemmatization, dependency parsing and named entities; includes Python examples showing the Doc/Token annotations produced by spaCy. Use as a feature-level reference after the introductory guide and course video."
+        }
+      ]
+    }
+  ]
+}

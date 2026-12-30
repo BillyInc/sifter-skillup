@@ -153,8 +153,8 @@
       "targetName": "Python for Everybody free online course",
       "provider": "Charles R. Severance / University of Michigan",
       "region": "global",
-      "accessType": "dynamic",
-      "delivery": "Course site with free materials, lectures, book, exercises and autograded assignments; account enables course-tracking features.",
+      "accessType": "mixed",
+      "delivery": "Free materials, lectures, book and assignments are directly available; a free account enables the gradebook, autograded assignments, discussion and badges. The site announces course-content updates beginning 15 January 2027.",
       "mediaType": "course",
       "learningLevel": "beginner",
       "sequenceOrder": 20,
@@ -166,9 +166,9 @@
         "source_id": "umich-py4e-free-course",
         "source_type": "University of Michigan free online course site",
         "locator": "Course home: free learning materials, lectures, book and assignments; the course site describes its global online course and autograder features.",
-        "access_terms": "Learning materials are free. Creating an account is required for gradebook, autograded assignments and discussion features; verify current site availability.",
-        "accessed_on": "2026-12-02",
-        "verification_status": "official_course_site_listing_checked_for_materials_and_account_features"
+        "access_terms": "Free materials and lectures are available without sign-in; a free account is required for gradebook, autograded assignments, discussion and badges. The site announced content updates beginning 15 January 2027.",
+        "accessed_on": "2026-12-26",
+        "verification_status": "official_course_home_checked_for_free_materials_optional_account_and_scheduled_content_update"
       }
     },
     {
@@ -180,8 +180,8 @@
       "targetName": "Python for Everybody: full university Python course",
       "provider": "freeCodeCamp.org (Charles Severance course recording)",
       "region": "global",
-      "accessType": "dynamic",
-      "delivery": "Direct YouTube watch link to a full-course video; use the University of Michigan course site for the associated book and exercises.",
+      "accessType": "free",
+      "delivery": "Free public full-course video paired with the free University of Michigan PY4E book, lectures and exercises; use the official course site for the current course materials and update notices.",
       "mediaType": "video",
       "learningLevel": "beginner",
       "sequenceOrder": 30,
@@ -193,9 +193,9 @@
         "source_id": "freecodecamp-python-for-everybody-video",
         "source_type": "third-party YouTube course-video listing",
         "locator": "YouTube listing title identifies a full University Python course, based on Charles Severance's Python for Everybody materials.",
-        "access_terms": "Public YouTube listing; player playback, captions, duration and current availability were not verified. The official course site remains the authoritative companion for text and exercises.",
-        "accessed_on": "2026-12-02",
-        "verification_status": "video_listing_title_and_course_identity_checked_player_not_rendered"
+        "access_terms": "The public YouTube course video is free to watch; the official PY4E site separately provides free learning materials. The YouTube page is an older course recording, so use the official site for current materials and update notices.",
+        "accessed_on": "2026-12-26",
+        "verification_status": "public_full_course_video_and_official_free_py4e_materials_checked"
       }
     },
     {
@@ -261,8 +261,8 @@
       "targetName": "Linear regression in Python with statsmodels",
       "provider": "Data Science For Everyone",
       "region": "global",
-      "accessType": "dynamic",
-      "delivery": "Direct YouTube watch link to a worked linear-regression tutorial using statsmodels.",
+      "accessType": "free",
+      "delivery": "Free public worked video on OLS linear regression in Python, followed by official statsmodels documentation and examples for version-specific details.",
       "mediaType": "video",
       "learningLevel": "intermediate",
       "sequenceOrder": 30,
@@ -274,9 +274,9 @@
         "source_id": "data-science-for-everyone-statsmodels-linear-regression-video",
         "source_type": "YouTube tutorial listing by an independent educational channel",
         "locator": "Video listing and chapters describe simple and multiple linear regression, OLS fitting, regression output and model evaluation.",
-        "access_terms": "Public YouTube listing; player playback, captions and current availability were not verified. Pair with the official statsmodels documentation for exact API details.",
-        "accessed_on": "2026-12-02",
-        "verification_status": "video_listing_title_description_and_chapter_metadata_checked_player_not_rendered"
+        "access_terms": "Public YouTube video listing with no paid course gate stated. Pair with the free official statsmodels documentation for current API details; captions were not independently checked.",
+        "accessed_on": "2026-12-26",
+        "verification_status": "public_video_title_and_regression_scope_and_official_statsmodels_companion_checked"
       }
     },
     {
@@ -396,8 +396,8 @@
       "targetName": "Why Randomize?",
       "provider": "J-PAL",
       "region": "global",
-      "accessType": "dynamic",
-      "delivery": "Direct YouTube watch link from J-PAL's channel about randomized evaluation and causal impact.",
+      "accessType": "free",
+      "delivery": "Free public J-PAL explainer video on randomized evaluations and causal impact; use the linked J-PAL methods materials to study assumptions, limits and alternatives.",
       "mediaType": "video",
       "learningLevel": "beginner",
       "sequenceOrder": 20,
@@ -409,9 +409,9 @@
         "source_id": "jpal-why-randomize-video",
         "source_type": "official J-PAL YouTube video listing",
         "locator": "Video listing title and J-PAL description: randomized evaluations and estimating the causal impact of an intervention.",
-        "access_terms": "Public YouTube listing; playback, duration and captions were not verified in the source checker and may vary by platform or region.",
-        "accessed_on": "2026-12-02",
-        "verification_status": "official_channel_listing_and_description_checked_watch_page_metadata_not_rendered"
+        "access_terms": "J-PAL's public YouTube video is free to watch; the provider's page and description identify the randomized-evaluation topic. Captions and regional playback were not independently checked.",
+        "accessed_on": "2026-12-26",
+        "verification_status": "official_jpal_video_listing_and_public_why_randomize_resource_checked"
       }
     },
     {
@@ -477,8 +477,8 @@
       "targetName": "Focus groups: when to use them as a data-collection method",
       "provider": "University of Wisconsin-Madison Division of Extension",
       "region": "global",
-      "accessType": "dynamic",
-      "delivery": "Direct YouTube watch link to an introductory Extension discussion of focus-group use.",
+      "accessType": "free",
+      "delivery": "Free public University of Wisconsin Extension introduction to choosing focus groups, their value and group interaction; the provider notes that complete captions can be requested if needed.",
       "mediaType": "video",
       "learningLevel": "beginner",
       "sequenceOrder": 20,
@@ -490,9 +490,9 @@
         "source_id": "uw-madison-extension-when-to-use-focus-groups-video",
         "source_type": "university Extension YouTube video listing",
         "locator": "Video listing description identifies an introductory discussion of when focus groups are useful as a data-collection method.",
-        "access_terms": "Public YouTube listing; player playback, duration and caption availability were not verified and should be checked before publication.",
-        "accessed_on": "2026-12-02",
-        "verification_status": "university_extension_listing_metadata_checked_player_not_rendered"
+        "access_terms": "The University of Wisconsin-Madison Division of Extension's public YouTube video is free to watch. The listing describes its scope and provides an accessibility contact for complete captions or alternative formats.",
+        "accessed_on": "2026-12-26",
+        "verification_status": "official_extension_video_listing_and_description_and_caption_request_route_checked"
       }
     }
   ],

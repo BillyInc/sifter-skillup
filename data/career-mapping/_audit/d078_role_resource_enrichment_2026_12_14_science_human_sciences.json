@@ -1,0 +1,2726 @@
+{
+  "schema_version": 1,
+  "batch_id": "D078_ROLE_RESOURCE_ENRICHMENT_2026_12_14_SCIENCE_HUMAN_SCIENCES",
+  "content_scope": "resource_links_only",
+  "status": "locally_prepared_not_live",
+  "quality_review_status": "closed",
+  "target_count": 15,
+  "target_count_by_source_node_kind": {
+    "role_item_candidate": 15
+  },
+  "resource_standard": {
+    "minimum_links_per_target": 10,
+    "minimum_distinct_media_types": 4,
+    "minimum_distinct_learning_levels": 4,
+    "required_learning_levels": [
+      "beginner",
+      "intermediate",
+      "advanced",
+      "expert"
+    ],
+    "require_nigeria_specific_link_for": [
+      "role-item:102:genomics-essential",
+      "role-item:111:interpret-pedigree-charts-essential",
+      "role-item:117:ethics-optional",
+      "role-item:121:experimental-psychology-optional",
+      "role-item:128:forensic-psychiatry-essential",
+      "role-item:132:genomics-essential",
+      "role-item:135:geological-time-scale-optional",
+      "role-item:136:geology-optional",
+      "role-item:152:interpret-pedigree-charts-essential",
+      "role-item:34:osteology-optional",
+      "role-item:62:applied-zoology-optional",
+      "role-item:70:biology-essential",
+      "role-item:71:biology-optional",
+      "role-item:83:conduct-psychological-research-optional",
+      "role-item:86:conservation-techniques-optional"
+    ],
+    "sequence_order": "beginner-to-expert; local sources are distinguished from international foundations, and specialist or clinical boundaries remain explicit"
+  },
+  "superseded_resource_ids_by_target": {
+    "role-item:70:biology-essential": [
+      "d078-science-biology-openstax",
+      "d078-science-biology-ecology",
+      "d078-science-biology-behaviour",
+      "d078-science-biology-usgs-ecosystems",
+      "d078-science-biology-mit-animal-behavior",
+      "d078-science-biology-aza-methods",
+      "d078-science-biology-sampling-practice",
+      "d078-science-biology-gbif-nigeria",
+      "d078-science-biology-ncf-birds",
+      "d078-science-biology-ncf-report"
+    ],
+    "role-item:71:biology-optional": [
+      "d078-science-biology-openstax",
+      "d078-science-biology-ecology",
+      "d078-science-biology-behaviour",
+      "d078-science-biology-usgs-ecosystems",
+      "d078-science-biology-mit-animal-behavior",
+      "d078-science-biology-aza-methods",
+      "d078-science-biology-sampling-practice",
+      "d078-science-biology-gbif-nigeria",
+      "d078-science-biology-ncf-birds",
+      "d078-science-biology-ncf-report",
+      "d078-thanatology-biology-wh-anacod"
+    ]
+  },
+  "sources_reused_from": [],
+  "targets": [
+    {
+      "target_id": "role-item:102:genomics-essential",
+      "target_name": "genomics",
+      "role_ids": [
+        "role:D078:12:genealogist"
+      ],
+      "area_ids": [
+        "D078:human-geography-population",
+        "D078:sociology-social-anthropology"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-14",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-science-genomics-nhgri-guide",
+          "locator": "Genomics and family-pedigree evidence: A Brief Guide to Genomics"
+        },
+        {
+          "resource_id": "d078-science-genomics-nhgri-sequencing-video",
+          "locator": "Genomics and family-pedigree evidence: How to Sequence a Human Genome in 7 Easy Steps"
+        },
+        {
+          "resource_id": "d078-science-genomics-dna-from-beginning",
+          "locator": "Genomics and family-pedigree evidence: DNA from the Beginning: Genetics Animations and Activities"
+        },
+        {
+          "resource_id": "d078-science-genomics-ncbi-pedigree",
+          "locator": "Genomics and family-pedigree evidence: Pedigree and Family-History Taking"
+        },
+        {
+          "resource_id": "d078-science-genomics-medportal-pedigree",
+          "locator": "Genomics and family-pedigree evidence: Pedigree Analysis: Team-Based Learning Activity"
+        },
+        {
+          "resource_id": "d078-science-genomics-ebi-variation",
+          "locator": "Genomics and family-pedigree evidence: Human Genetic Variation: Introduction"
+        },
+        {
+          "resource_id": "d078-science-genomics-ebi-intro-bioinformatics",
+          "locator": "Genomics and family-pedigree evidence: Introductory Bioinformatics Learning Pathway"
+        },
+        {
+          "resource_id": "d078-science-genomics-igsr-data",
+          "locator": "Genomics and family-pedigree evidence: International Genome Sample Resource: Data and Yoruba-in-Ibadan Samples"
+        },
+        {
+          "resource_id": "d078-science-genomics-h3africa-consent",
+          "locator": "Genomics and family-pedigree evidence: H3Africa Guidelines for Informed Consent"
+        },
+        {
+          "resource_id": "d078-science-genomics-nigeria-data-act",
+          "locator": "Genomics and family-pedigree evidence: Nigeria Data Protection Act 2023"
+        }
+      ]
+    },
+    {
+      "target_id": "role-item:132:genomics-essential",
+      "target_name": "genomics",
+      "role_ids": [
+        "role:D078:12:genealogist"
+      ],
+      "area_ids": [
+        "D078:human-geography-population",
+        "D078:sociology-social-anthropology"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-14",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-science-genomics-nhgri-guide",
+          "locator": "Genomics and family-pedigree evidence: A Brief Guide to Genomics"
+        },
+        {
+          "resource_id": "d078-science-genomics-nhgri-sequencing-video",
+          "locator": "Genomics and family-pedigree evidence: How to Sequence a Human Genome in 7 Easy Steps"
+        },
+        {
+          "resource_id": "d078-science-genomics-dna-from-beginning",
+          "locator": "Genomics and family-pedigree evidence: DNA from the Beginning: Genetics Animations and Activities"
+        },
+        {
+          "resource_id": "d078-science-genomics-ncbi-pedigree",
+          "locator": "Genomics and family-pedigree evidence: Pedigree and Family-History Taking"
+        },
+        {
+          "resource_id": "d078-science-genomics-medportal-pedigree",
+          "locator": "Genomics and family-pedigree evidence: Pedigree Analysis: Team-Based Learning Activity"
+        },
+        {
+          "resource_id": "d078-science-genomics-ebi-variation",
+          "locator": "Genomics and family-pedigree evidence: Human Genetic Variation: Introduction"
+        },
+        {
+          "resource_id": "d078-science-genomics-ebi-intro-bioinformatics",
+          "locator": "Genomics and family-pedigree evidence: Introductory Bioinformatics Learning Pathway"
+        },
+        {
+          "resource_id": "d078-science-genomics-igsr-data",
+          "locator": "Genomics and family-pedigree evidence: International Genome Sample Resource: Data and Yoruba-in-Ibadan Samples"
+        },
+        {
+          "resource_id": "d078-science-genomics-h3africa-consent",
+          "locator": "Genomics and family-pedigree evidence: H3Africa Guidelines for Informed Consent"
+        },
+        {
+          "resource_id": "d078-science-genomics-nigeria-data-act",
+          "locator": "Genomics and family-pedigree evidence: Nigeria Data Protection Act 2023"
+        }
+      ]
+    },
+    {
+      "target_id": "role-item:111:interpret-pedigree-charts-essential",
+      "target_name": "interpret pedigree charts",
+      "role_ids": [
+        "role:D078:12:genealogist"
+      ],
+      "area_ids": [
+        "D078:human-geography-population",
+        "D078:sociology-social-anthropology"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-14",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-science-genomics-nhgri-guide",
+          "locator": "Genomics and family-pedigree evidence: A Brief Guide to Genomics"
+        },
+        {
+          "resource_id": "d078-science-genomics-nhgri-sequencing-video",
+          "locator": "Genomics and family-pedigree evidence: How to Sequence a Human Genome in 7 Easy Steps"
+        },
+        {
+          "resource_id": "d078-science-genomics-dna-from-beginning",
+          "locator": "Genomics and family-pedigree evidence: DNA from the Beginning: Genetics Animations and Activities"
+        },
+        {
+          "resource_id": "d078-science-genomics-ncbi-pedigree",
+          "locator": "Genomics and family-pedigree evidence: Pedigree and Family-History Taking"
+        },
+        {
+          "resource_id": "d078-science-genomics-medportal-pedigree",
+          "locator": "Genomics and family-pedigree evidence: Pedigree Analysis: Team-Based Learning Activity"
+        },
+        {
+          "resource_id": "d078-science-genomics-ebi-variation",
+          "locator": "Genomics and family-pedigree evidence: Human Genetic Variation: Introduction"
+        },
+        {
+          "resource_id": "d078-science-genomics-ebi-intro-bioinformatics",
+          "locator": "Genomics and family-pedigree evidence: Introductory Bioinformatics Learning Pathway"
+        },
+        {
+          "resource_id": "d078-science-genomics-igsr-data",
+          "locator": "Genomics and family-pedigree evidence: International Genome Sample Resource: Data and Yoruba-in-Ibadan Samples"
+        },
+        {
+          "resource_id": "d078-science-genomics-h3africa-consent",
+          "locator": "Genomics and family-pedigree evidence: H3Africa Guidelines for Informed Consent"
+        },
+        {
+          "resource_id": "d078-science-genomics-nigeria-data-act",
+          "locator": "Genomics and family-pedigree evidence: Nigeria Data Protection Act 2023"
+        }
+      ]
+    },
+    {
+      "target_id": "role-item:152:interpret-pedigree-charts-essential",
+      "target_name": "interpret pedigree charts",
+      "role_ids": [
+        "role:D078:12:genealogist"
+      ],
+      "area_ids": [
+        "D078:human-geography-population",
+        "D078:sociology-social-anthropology"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-14",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-science-genomics-nhgri-guide",
+          "locator": "Genomics and family-pedigree evidence: A Brief Guide to Genomics"
+        },
+        {
+          "resource_id": "d078-science-genomics-nhgri-sequencing-video",
+          "locator": "Genomics and family-pedigree evidence: How to Sequence a Human Genome in 7 Easy Steps"
+        },
+        {
+          "resource_id": "d078-science-genomics-dna-from-beginning",
+          "locator": "Genomics and family-pedigree evidence: DNA from the Beginning: Genetics Animations and Activities"
+        },
+        {
+          "resource_id": "d078-science-genomics-ncbi-pedigree",
+          "locator": "Genomics and family-pedigree evidence: Pedigree and Family-History Taking"
+        },
+        {
+          "resource_id": "d078-science-genomics-medportal-pedigree",
+          "locator": "Genomics and family-pedigree evidence: Pedigree Analysis: Team-Based Learning Activity"
+        },
+        {
+          "resource_id": "d078-science-genomics-ebi-variation",
+          "locator": "Genomics and family-pedigree evidence: Human Genetic Variation: Introduction"
+        },
+        {
+          "resource_id": "d078-science-genomics-ebi-intro-bioinformatics",
+          "locator": "Genomics and family-pedigree evidence: Introductory Bioinformatics Learning Pathway"
+        },
+        {
+          "resource_id": "d078-science-genomics-igsr-data",
+          "locator": "Genomics and family-pedigree evidence: International Genome Sample Resource: Data and Yoruba-in-Ibadan Samples"
+        },
+        {
+          "resource_id": "d078-science-genomics-h3africa-consent",
+          "locator": "Genomics and family-pedigree evidence: H3Africa Guidelines for Informed Consent"
+        },
+        {
+          "resource_id": "d078-science-genomics-nigeria-data-act",
+          "locator": "Genomics and family-pedigree evidence: Nigeria Data Protection Act 2023"
+        }
+      ]
+    },
+    {
+      "target_id": "role-item:117:ethics-optional",
+      "target_name": "ethics",
+      "role_ids": [
+        "role:D078:15:thanatology-researcher"
+      ],
+      "area_ids": [
+        "D078:psychology-social-behaviour",
+        "D078:sociology-social-anthropology"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-14",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-science-psych-openstax-research",
+          "locator": "Psychology research, ethics and forensic-psychiatry boundaries: Psychology 2e: Approaches to Research"
+        },
+        {
+          "resource_id": "d078-science-psych-experiments-video",
+          "locator": "Psychology research, ethics and forensic-psychiatry boundaries: Methods of Testing in Psychology: Observation, Self-Report and Exp"
+        },
+        {
+          "resource_id": "d078-science-psych-openstax-ethics",
+          "locator": "Psychology research, ethics and forensic-psychiatry boundaries: Psychology 2e: Ethics in Research"
+        },
+        {
+          "resource_id": "d078-science-psych-nhrec-code",
+          "locator": "Psychology research, ethics and forensic-psychiatry boundaries: National Code for Health Research Ethics"
+        },
+        {
+          "resource_id": "d078-science-psych-rcpsych-video",
+          "locator": "Psychology research, ethics and forensic-psychiatry boundaries: What Is Forensic Psychiatry?"
+        },
+        {
+          "resource_id": "d078-science-psych-nigeria-mental-health-act",
+          "locator": "Psychology research, ethics and forensic-psychiatry boundaries: National Mental Health Act: Official Nigerian Ministry Policy Inde"
+        },
+        {
+          "resource_id": "d078-science-psych-apa-code",
+          "locator": "Psychology research, ethics and forensic-psychiatry boundaries: Ethical Principles of Psychologists and Code of Conduct"
+        },
+        {
+          "resource_id": "d078-science-psych-openstax-full",
+          "locator": "Psychology research, ethics and forensic-psychiatry boundaries: Psychology 2e: Open Textbook"
+        },
+        {
+          "resource_id": "d078-science-psych-forensic-curriculum",
+          "locator": "Psychology research, ethics and forensic-psychiatry boundaries: Forensic Psychiatry Specialty Curriculum"
+        },
+        {
+          "resource_id": "d078-science-psych-rcpsych-specialty",
+          "locator": "Psychology research, ethics and forensic-psychiatry boundaries: Forensic Psychiatry: Specialty Overview"
+        }
+      ]
+    },
+    {
+      "target_id": "role-item:121:experimental-psychology-optional",
+      "target_name": "experimental psychology",
+      "role_ids": [
+        "role:D078:9:behavioural-scientist"
+      ],
+      "area_ids": [
+        "D078:psychology-social-behaviour"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-14",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-science-psych-openstax-research",
+          "locator": "Psychology research, ethics and forensic-psychiatry boundaries: Psychology 2e: Approaches to Research"
+        },
+        {
+          "resource_id": "d078-science-psych-experiments-video",
+          "locator": "Psychology research, ethics and forensic-psychiatry boundaries: Methods of Testing in Psychology: Observation, Self-Report and Exp"
+        },
+        {
+          "resource_id": "d078-science-psych-openstax-ethics",
+          "locator": "Psychology research, ethics and forensic-psychiatry boundaries: Psychology 2e: Ethics in Research"
+        },
+        {
+          "resource_id": "d078-science-psych-nhrec-code",
+          "locator": "Psychology research, ethics and forensic-psychiatry boundaries: National Code for Health Research Ethics"
+        },
+        {
+          "resource_id": "d078-science-psych-rcpsych-video",
+          "locator": "Psychology research, ethics and forensic-psychiatry boundaries: What Is Forensic Psychiatry?"
+        },
+        {
+          "resource_id": "d078-science-psych-nigeria-mental-health-act",
+          "locator": "Psychology research, ethics and forensic-psychiatry boundaries: National Mental Health Act: Official Nigerian Ministry Policy Inde"
+        },
+        {
+          "resource_id": "d078-science-psych-apa-code",
+          "locator": "Psychology research, ethics and forensic-psychiatry boundaries: Ethical Principles of Psychologists and Code of Conduct"
+        },
+        {
+          "resource_id": "d078-science-psych-openstax-full",
+          "locator": "Psychology research, ethics and forensic-psychiatry boundaries: Psychology 2e: Open Textbook"
+        },
+        {
+          "resource_id": "d078-science-psych-forensic-curriculum",
+          "locator": "Psychology research, ethics and forensic-psychiatry boundaries: Forensic Psychiatry Specialty Curriculum"
+        },
+        {
+          "resource_id": "d078-science-psych-rcpsych-specialty",
+          "locator": "Psychology research, ethics and forensic-psychiatry boundaries: Forensic Psychiatry: Specialty Overview"
+        }
+      ]
+    },
+    {
+      "target_id": "role-item:128:forensic-psychiatry-essential",
+      "target_name": "forensic psychiatry",
+      "role_ids": [
+        "role:D078:1:criminologist"
+      ],
+      "area_ids": [
+        "D078:psychology-social-behaviour",
+        "D078:sociology-social-anthropology"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-14",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-science-psych-openstax-research",
+          "locator": "Psychology research, ethics and forensic-psychiatry boundaries: Psychology 2e: Approaches to Research"
+        },
+        {
+          "resource_id": "d078-science-psych-experiments-video",
+          "locator": "Psychology research, ethics and forensic-psychiatry boundaries: Methods of Testing in Psychology: Observation, Self-Report and Exp"
+        },
+        {
+          "resource_id": "d078-science-psych-openstax-ethics",
+          "locator": "Psychology research, ethics and forensic-psychiatry boundaries: Psychology 2e: Ethics in Research"
+        },
+        {
+          "resource_id": "d078-science-psych-nhrec-code",
+          "locator": "Psychology research, ethics and forensic-psychiatry boundaries: National Code for Health Research Ethics"
+        },
+        {
+          "resource_id": "d078-science-psych-rcpsych-video",
+          "locator": "Psychology research, ethics and forensic-psychiatry boundaries: What Is Forensic Psychiatry?"
+        },
+        {
+          "resource_id": "d078-science-psych-nigeria-mental-health-act",
+          "locator": "Psychology research, ethics and forensic-psychiatry boundaries: National Mental Health Act: Official Nigerian Ministry Policy Inde"
+        },
+        {
+          "resource_id": "d078-science-psych-apa-code",
+          "locator": "Psychology research, ethics and forensic-psychiatry boundaries: Ethical Principles of Psychologists and Code of Conduct"
+        },
+        {
+          "resource_id": "d078-science-psych-openstax-full",
+          "locator": "Psychology research, ethics and forensic-psychiatry boundaries: Psychology 2e: Open Textbook"
+        },
+        {
+          "resource_id": "d078-science-psych-forensic-curriculum",
+          "locator": "Psychology research, ethics and forensic-psychiatry boundaries: Forensic Psychiatry Specialty Curriculum"
+        },
+        {
+          "resource_id": "d078-science-psych-rcpsych-specialty",
+          "locator": "Psychology research, ethics and forensic-psychiatry boundaries: Forensic Psychiatry: Specialty Overview"
+        }
+      ]
+    },
+    {
+      "target_id": "role-item:83:conduct-psychological-research-optional",
+      "target_name": "conduct psychological research",
+      "role_ids": [
+        "role:D078:15:thanatology-researcher"
+      ],
+      "area_ids": [
+        "D078:psychology-social-behaviour",
+        "D078:sociology-social-anthropology"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-14",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-science-psych-openstax-research",
+          "locator": "Psychology research, ethics and forensic-psychiatry boundaries: Psychology 2e: Approaches to Research"
+        },
+        {
+          "resource_id": "d078-science-psych-experiments-video",
+          "locator": "Psychology research, ethics and forensic-psychiatry boundaries: Methods of Testing in Psychology: Observation, Self-Report and Exp"
+        },
+        {
+          "resource_id": "d078-science-psych-openstax-ethics",
+          "locator": "Psychology research, ethics and forensic-psychiatry boundaries: Psychology 2e: Ethics in Research"
+        },
+        {
+          "resource_id": "d078-science-psych-nhrec-code",
+          "locator": "Psychology research, ethics and forensic-psychiatry boundaries: National Code for Health Research Ethics"
+        },
+        {
+          "resource_id": "d078-science-psych-rcpsych-video",
+          "locator": "Psychology research, ethics and forensic-psychiatry boundaries: What Is Forensic Psychiatry?"
+        },
+        {
+          "resource_id": "d078-science-psych-nigeria-mental-health-act",
+          "locator": "Psychology research, ethics and forensic-psychiatry boundaries: National Mental Health Act: Official Nigerian Ministry Policy Inde"
+        },
+        {
+          "resource_id": "d078-science-psych-apa-code",
+          "locator": "Psychology research, ethics and forensic-psychiatry boundaries: Ethical Principles of Psychologists and Code of Conduct"
+        },
+        {
+          "resource_id": "d078-science-psych-openstax-full",
+          "locator": "Psychology research, ethics and forensic-psychiatry boundaries: Psychology 2e: Open Textbook"
+        },
+        {
+          "resource_id": "d078-science-psych-forensic-curriculum",
+          "locator": "Psychology research, ethics and forensic-psychiatry boundaries: Forensic Psychiatry Specialty Curriculum"
+        },
+        {
+          "resource_id": "d078-science-psych-rcpsych-specialty",
+          "locator": "Psychology research, ethics and forensic-psychiatry boundaries: Forensic Psychiatry: Specialty Overview"
+        }
+      ]
+    },
+    {
+      "target_id": "role-item:34:osteology-optional",
+      "target_name": "osteology",
+      "role_ids": [
+        "role:D078:19:anthropologist",
+        "role:D078:6:archaeologist"
+      ],
+      "area_ids": [
+        "D078:sociology-social-anthropology"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-14",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-science-arch-onlaah-course",
+          "locator": "Archaeology, osteology, conservation and geological-time context: African Archaeology and Heritage MOOC"
+        },
+        {
+          "resource_id": "d078-science-arch-onlaah-video",
+          "locator": "Archaeology, osteology, conservation and geological-time context: Online Learning on African Archaeology and Heritage: Introductio"
+        },
+        {
+          "resource_id": "d078-science-arch-coursera",
+          "locator": "Archaeology, osteology, conservation and geological-time context: Archaeology and Heritage of Africa"
+        },
+        {
+          "resource_id": "d078-science-arch-openlearn-thugga",
+          "locator": "Archaeology, osteology, conservation and geological-time context: Exploring a Romano-African City: Thugga"
+        },
+        {
+          "resource_id": "d078-science-arch-osteology-text",
+          "locator": "Archaeology, osteology, conservation and geological-time context: Introduction to Human Osteology"
+        },
+        {
+          "resource_id": "d078-science-arch-bioarchaeology",
+          "locator": "Archaeology, osteology, conservation and geological-time context: Bioarchaeology: Interpreting Human Behaviour from Skeletal Remai"
+        },
+        {
+          "resource_id": "d078-science-arch-iccrom-conservation",
+          "locator": "Archaeology, osteology, conservation and geological-time context: Conservation and Management of Archaeological Sites and Artefact"
+        },
+        {
+          "resource_id": "d078-science-arch-nigeria-act",
+          "locator": "Archaeology, osteology, conservation and geological-time context: National Commission for Museums and Monuments Act"
+        },
+        {
+          "resource_id": "d078-science-arch-ics-chart",
+          "locator": "Archaeology, osteology, conservation and geological-time context: International Chronostratigraphic Chart 2026/06"
+        },
+        {
+          "resource_id": "d078-science-arch-usgs-time",
+          "locator": "Archaeology, osteology, conservation and geological-time context: Fossils, Rocks and Time"
+        }
+      ]
+    },
+    {
+      "target_id": "role-item:135:geological-time-scale-optional",
+      "target_name": "geological time scale",
+      "role_ids": [
+        "role:D078:6:archaeologist"
+      ],
+      "area_ids": [
+        "D078:sociology-social-anthropology"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-14",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-science-arch-onlaah-course",
+          "locator": "Archaeology, osteology, conservation and geological-time context: African Archaeology and Heritage MOOC"
+        },
+        {
+          "resource_id": "d078-science-arch-onlaah-video",
+          "locator": "Archaeology, osteology, conservation and geological-time context: Online Learning on African Archaeology and Heritage: Introductio"
+        },
+        {
+          "resource_id": "d078-science-arch-coursera",
+          "locator": "Archaeology, osteology, conservation and geological-time context: Archaeology and Heritage of Africa"
+        },
+        {
+          "resource_id": "d078-science-arch-openlearn-thugga",
+          "locator": "Archaeology, osteology, conservation and geological-time context: Exploring a Romano-African City: Thugga"
+        },
+        {
+          "resource_id": "d078-science-arch-osteology-text",
+          "locator": "Archaeology, osteology, conservation and geological-time context: Introduction to Human Osteology"
+        },
+        {
+          "resource_id": "d078-science-arch-bioarchaeology",
+          "locator": "Archaeology, osteology, conservation and geological-time context: Bioarchaeology: Interpreting Human Behaviour from Skeletal Remai"
+        },
+        {
+          "resource_id": "d078-science-arch-iccrom-conservation",
+          "locator": "Archaeology, osteology, conservation and geological-time context: Conservation and Management of Archaeological Sites and Artefact"
+        },
+        {
+          "resource_id": "d078-science-arch-nigeria-act",
+          "locator": "Archaeology, osteology, conservation and geological-time context: National Commission for Museums and Monuments Act"
+        },
+        {
+          "resource_id": "d078-science-arch-ics-chart",
+          "locator": "Archaeology, osteology, conservation and geological-time context: International Chronostratigraphic Chart 2026/06"
+        },
+        {
+          "resource_id": "d078-science-arch-usgs-time",
+          "locator": "Archaeology, osteology, conservation and geological-time context: Fossils, Rocks and Time"
+        }
+      ]
+    },
+    {
+      "target_id": "role-item:86:conservation-techniques-optional",
+      "target_name": "conservation techniques",
+      "role_ids": [
+        "role:D078:6:archaeologist"
+      ],
+      "area_ids": [
+        "D078:sociology-social-anthropology"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-14",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-science-arch-onlaah-course",
+          "locator": "Archaeology, osteology, conservation and geological-time context: African Archaeology and Heritage MOOC"
+        },
+        {
+          "resource_id": "d078-science-arch-onlaah-video",
+          "locator": "Archaeology, osteology, conservation and geological-time context: Online Learning on African Archaeology and Heritage: Introductio"
+        },
+        {
+          "resource_id": "d078-science-arch-coursera",
+          "locator": "Archaeology, osteology, conservation and geological-time context: Archaeology and Heritage of Africa"
+        },
+        {
+          "resource_id": "d078-science-arch-openlearn-thugga",
+          "locator": "Archaeology, osteology, conservation and geological-time context: Exploring a Romano-African City: Thugga"
+        },
+        {
+          "resource_id": "d078-science-arch-osteology-text",
+          "locator": "Archaeology, osteology, conservation and geological-time context: Introduction to Human Osteology"
+        },
+        {
+          "resource_id": "d078-science-arch-bioarchaeology",
+          "locator": "Archaeology, osteology, conservation and geological-time context: Bioarchaeology: Interpreting Human Behaviour from Skeletal Remai"
+        },
+        {
+          "resource_id": "d078-science-arch-iccrom-conservation",
+          "locator": "Archaeology, osteology, conservation and geological-time context: Conservation and Management of Archaeological Sites and Artefact"
+        },
+        {
+          "resource_id": "d078-science-arch-nigeria-act",
+          "locator": "Archaeology, osteology, conservation and geological-time context: National Commission for Museums and Monuments Act"
+        },
+        {
+          "resource_id": "d078-science-arch-ics-chart",
+          "locator": "Archaeology, osteology, conservation and geological-time context: International Chronostratigraphic Chart 2026/06"
+        },
+        {
+          "resource_id": "d078-science-arch-usgs-time",
+          "locator": "Archaeology, osteology, conservation and geological-time context: Fossils, Rocks and Time"
+        }
+      ]
+    },
+    {
+      "target_id": "role-item:136:geology-optional",
+      "target_name": "geology",
+      "role_ids": [
+        "role:D078:22:geographer"
+      ],
+      "area_ids": [
+        "D078:human-geography-population"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-14",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-science-geology-open-text",
+          "locator": "Geology as context for human geography and Nigerian place-based analysis: An Introduction to Geology: Open Textbook"
+        },
+        {
+          "resource_id": "d078-science-geology-usgs-videos",
+          "locator": "Geology as context for human geography and Nigerian place-based analysis: USGS Educational Videos and Animations: Geology"
+        },
+        {
+          "resource_id": "d078-science-geology-ics-chart",
+          "locator": "Geology as context for human geography and Nigerian place-based analysis: International Chronostratigraphic Chart 2026/06"
+        },
+        {
+          "resource_id": "d078-science-geology-usgs-time-intro",
+          "locator": "Geology as context for human geography and Nigerian place-based analysis: How Was the Geologic Time Scale Made?"
+        },
+        {
+          "resource_id": "d078-science-geology-mit-video",
+          "locator": "Geology as context for human geography and Nigerian place-based analysis: Geologic Time: The Ticking of Our Planet's 4.6 Billion Y"
+        },
+        {
+          "resource_id": "d078-science-geology-ngsa-mapping",
+          "locator": "Geology as context for human geography and Nigerian place-based analysis: Geological Mapping in Nigeria"
+        },
+        {
+          "resource_id": "d078-science-geology-ngsa-national-map",
+          "locator": "Geology as context for human geography and Nigerian place-based analysis: Litho-Structural Map of Nigeria"
+        },
+        {
+          "resource_id": "d078-science-geology-ngsa-geodata",
+          "locator": "Geology as context for human geography and Nigerian place-based analysis: Nigeria Geological Survey Agency GeoData Centre"
+        },
+        {
+          "resource_id": "d078-science-geology-openlearn",
+          "locator": "Geology as context for human geography and Nigerian place-based analysis: An Introduction to Geology"
+        },
+        {
+          "resource_id": "d078-science-geology-ngsa-maps",
+          "locator": "Geology as context for human geography and Nigerian place-based analysis: Geological Maps of Nigeria"
+        }
+      ]
+    },
+    {
+      "target_id": "role-item:62:applied-zoology-optional",
+      "target_name": "applied zoology",
+      "role_ids": [
+        "role:D078:9:behavioural-scientist"
+      ],
+      "area_ids": [
+        "D078:psychology-social-behaviour"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-14",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-science-biology-openstax",
+          "locator": "Applied zoology only when the named task concerns animal behaviour or human–animal relations: Biology 2e: Open Textbook"
+        },
+        {
+          "resource_id": "d078-science-biology-ecology",
+          "locator": "Applied zoology only when the named task concerns animal behaviour or human–animal relations: Biology 2e: The Scope of Ecology"
+        },
+        {
+          "resource_id": "d078-science-biology-behaviour",
+          "locator": "Applied zoology only when the named task concerns animal behaviour or human–animal relations: Biology 2e: Behavioral Biology"
+        },
+        {
+          "resource_id": "d078-science-biology-usgs-ecosystems",
+          "locator": "Applied zoology only when the named task concerns animal behaviour or human–animal relations: Ecosystems Education: Ecology, Ecosy"
+        },
+        {
+          "resource_id": "d078-science-biology-mit-animal-behavior",
+          "locator": "Applied zoology only when the named task concerns animal behaviour or human–animal relations: MIT 9.20: Introduction to Animal Beh"
+        },
+        {
+          "resource_id": "d078-science-biology-aza-methods",
+          "locator": "Applied zoology only when the named task concerns animal behaviour or human–animal relations: Methods for Animal Behavior Research"
+        },
+        {
+          "resource_id": "d078-science-biology-sampling-practice",
+          "locator": "Applied zoology only when the named task concerns animal behaviour or human–animal relations: Animal Behaviour Sampling: Student P"
+        },
+        {
+          "resource_id": "d078-science-biology-gbif-nigeria",
+          "locator": "Applied zoology only when the named task concerns animal behaviour or human–animal relations: GBIF Biodiversity Occurrence Data fo"
+        },
+        {
+          "resource_id": "d078-science-biology-ncf-birds",
+          "locator": "Applied zoology only when the named task concerns animal behaviour or human–animal relations: Nigerian Conservation Foundation: Bi"
+        },
+        {
+          "resource_id": "d078-science-biology-ncf-report",
+          "locator": "Applied zoology only when the named task concerns animal behaviour or human–animal relations: Nigeria Conservation Foundation 2024"
+        }
+      ]
+    },
+    {
+      "target_id": "role-item:70:biology-essential",
+      "target_name": "biology",
+      "role_ids": [
+        "role:D078:9:behavioural-scientist"
+      ],
+      "area_ids": [
+        "D078:psychology-social-behaviour"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-15",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-socialbiology-openstax-psychology",
+          "locator": "Conditional biological evidence for social-behaviour research; use only when the question and evidence require it: Psychology 2e: "
+        },
+        {
+          "resource_id": "d078-socialbiology-human-genetics",
+          "locator": "Conditional biological evidence for social-behaviour research; use only when the question and evidence require it: Psychology 2e: "
+        },
+        {
+          "resource_id": "d078-socialbiology-nervous-system",
+          "locator": "Conditional biological evidence for social-behaviour research; use only when the question and evidence require it: Psychology 2e: "
+        },
+        {
+          "resource_id": "d078-socialbiology-noba-social-neuroscience",
+          "locator": "Conditional biological evidence for social-behaviour research; use only when the question and evidence require it: Social Neurosci"
+        },
+        {
+          "resource_id": "d078-socialbiology-mit-brain-video",
+          "locator": "Conditional biological evidence for social-behaviour research; use only when the question and evidence require it: MIT 9.00SC Lect"
+        },
+        {
+          "resource_id": "d078-socialbiology-mit-emotion-video",
+          "locator": "Conditional biological evidence for social-behaviour research; use only when the question and evidence require it: MIT 9.00SC: Emo"
+        },
+        {
+          "resource_id": "d078-socialbiology-computational-methods",
+          "locator": "Conditional biological evidence for social-behaviour research; use only when the question and evidence require it: Computational M"
+        },
+        {
+          "resource_id": "d078-socialbiology-nhrec-code",
+          "locator": "Conditional biological evidence for social-behaviour research; use only when the question and evidence require it: National Code f"
+        },
+        {
+          "resource_id": "d078-socialbiology-deep-social-neuroscience",
+          "locator": "Conditional biological evidence for social-behaviour research; use only when the question and evidence require it: Deep Social Neu"
+        },
+        {
+          "resource_id": "d078-socialbiology-nigeria-data-protection",
+          "locator": "Conditional biological evidence for social-behaviour research; use only when the question and evidence require it: Nigeria Data Pr"
+        }
+      ]
+    },
+    {
+      "target_id": "role-item:71:biology-optional",
+      "target_name": "biology",
+      "role_ids": [
+        "role:D078:15:thanatology-researcher"
+      ],
+      "area_ids": [
+        "D078:psychology-social-behaviour",
+        "D078:sociology-social-anthropology"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-15",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-thanatology-biology-who-cause-death",
+          "locator": "Conditional biology for thanatology: distinguish mortality measures from social meanings; no medical certification: WHO Cause-of-D"
+        },
+        {
+          "resource_id": "d078-thanatology-biology-who-intro-video",
+          "locator": "Conditional biology for thanatology: distinguish mortality measures from social meanings; no medical certification: Welcome to the"
+        },
+        {
+          "resource_id": "d078-thanatology-biology-nbs-bulletin",
+          "locator": "Conditional biology for thanatology: distinguish mortality measures from social meanings; no medical certification: Nigeria Demogr"
+        },
+        {
+          "resource_id": "d078-thanatology-biology-npc-vitalreg",
+          "locator": "Conditional biology for thanatology: distinguish mortality measures from social meanings; no medical certification: Nigeria VitalR"
+        },
+        {
+          "resource_id": "d078-thanatology-biology-nan-ecrvs-video",
+          "locator": "Conditional biology for thanatology: distinguish mortality measures from social meanings; no medical certification: NPC Rolls Out "
+        },
+        {
+          "resource_id": "d078-thanatology-biology-un-vital-statistics",
+          "locator": "Conditional biology for thanatology: distinguish mortality measures from social meanings; no medical certification: Principles and"
+        },
+        {
+          "resource_id": "d078-thanatology-biology-who-mortality-database",
+          "locator": "Conditional biology for thanatology: distinguish mortality measures from social meanings; no medical certification: WHO Mortality "
+        },
+        {
+          "resource_id": "d078-thanatology-biology-who-score-nigeria",
+          "locator": "Conditional biology for thanatology: distinguish mortality measures from social meanings; no medical certification: WHO SCORE 2025"
+        },
+        {
+          "resource_id": "d078-thanatology-biology-who-icd-guide",
+          "locator": "Conditional biology for thanatology: distinguish mortality measures from social meanings; no medical certification: ICD-11 Referen"
+        },
+        {
+          "resource_id": "d078-thanatology-biology-who-anacod",
+          "locator": "Conditional biology for thanatology: distinguish mortality measures from social meanings; no medical certification: WHO ANACoD-3: "
+        }
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "id": "d078-science-genomics-nhgri-guide",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "A Brief Guide to Genomics",
+      "provider": "National Human Genome Research Institute",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "webpage",
+      "learningLevel": "beginner",
+      "sequenceOrder": 10,
+      "url": "https://www.genome.gov/about-genomics/fact-sheets/A-Brief-Guide-to-Genomics",
+      "sourceUrl": "https://www.genome.gov/about-genomics/fact-sheets/A-Brief-Guide-to-Genomics",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-science-genomics-nhgri-guide",
+        "source_type": "official NHGRI educational fact sheet",
+        "locator": "A Brief Guide to Genomics",
+        "access_terms": "Free public educational fact sheet; health-related examples are explanatory and are not individual medical advice.",
+        "accessed_on": "2026-12-14",
+        "verification_status": "NHGRI page explains DNA, genes, genomes, variation and sequencing for general readers."
+      }
+    },
+    {
+      "id": "d078-science-genomics-nhgri-sequencing-video",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "How to Sequence a Human Genome in 7 Easy Steps",
+      "provider": "National Human Genome Research Institute",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "video",
+      "learningLevel": "beginner",
+      "sequenceOrder": 20,
+      "url": "https://www.youtube.com/watch?v=UDqW_0bKAH8",
+      "sourceUrl": "https://www.youtube.com/watch?v=UDqW_0bKAH8",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-science-genomics-nhgri-sequencing-video",
+        "source_type": "official NHGRI video",
+        "locator": "How to Sequence a Human Genome in 7 Easy Steps",
+        "access_terms": "Free public NHGRI video; YouTube advertising and account prompts may vary.",
+        "accessed_on": "2026-12-14",
+        "verification_status": "NHGRI describes researchers demonstrating DNA extraction, sequencing and data interpretation."
+      }
+    },
+    {
+      "id": "d078-science-genomics-dna-from-beginning",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "DNA from the Beginning: Genetics Animations and Activities",
+      "provider": "Cold Spring Harbor Laboratory DNA Learning Center",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "practice",
+      "learningLevel": "beginner",
+      "sequenceOrder": 30,
+      "url": "https://www.dnaftb.org/",
+      "sourceUrl": "https://www.dnaftb.org/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-science-genomics-dna-from-beginning",
+        "source_type": "institutional genetics learning resource",
+        "locator": "DNA from the Beginning: Genetics Animations and Activities",
+        "access_terms": "Free educational animations, interviews and problems; use for conceptual learning, not clinical interpretation.",
+        "accessed_on": "2026-12-14",
+        "verification_status": "The educational site organizes genetics concepts through animations, evidence, biographies and problem activities."
+      }
+    },
+    {
+      "id": "d078-science-genomics-ncbi-pedigree",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Pedigree and Family-History Taking",
+      "provider": "NCBI Bookshelf / National Library of Medicine",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "book",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 40,
+      "url": "https://www.ncbi.nlm.nih.gov/books/NBK132143/",
+      "sourceUrl": "https://www.ncbi.nlm.nih.gov/books/NBK132143/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-science-genomics-ncbi-pedigree",
+        "source_type": "NCBI Bookshelf chapter",
+        "locator": "Pedigree and Family-History Taking",
+        "access_terms": "Free NCBI Bookshelf chapter; its clinical examples are for education and do not authorize diagnosis or disclosure of family health data.",
+        "accessed_on": "2026-12-14",
+        "verification_status": "The chapter explains standardized pedigree symbols and family-history documentation."
+      }
+    },
+    {
+      "id": "d078-science-genomics-medportal-pedigree",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Pedigree Analysis: Team-Based Learning Activity",
+      "provider": "MedEdPORTAL",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "practice",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 50,
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6342058/",
+      "sourceUrl": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6342058/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-science-genomics-medportal-pedigree",
+        "source_type": "open-access peer-reviewed teaching activity",
+        "locator": "Pedigree Analysis: Team-Based Learning Activity",
+        "access_terms": "Open-access educational activity; adapt only with appropriate instructor review and do not infer an individual's diagnosis.",
+        "accessed_on": "2026-12-14",
+        "verification_status": "The resource supplies preparation and application exercises on basic genetics and pedigree analysis."
+      }
+    },
+    {
+      "id": "d078-science-genomics-ebi-variation",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Human Genetic Variation: Introduction",
+      "provider": "EMBL-European Bioinformatics Institute",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "course",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 60,
+      "url": "https://www.ebi.ac.uk/training/online/courses/human-genetic-variation-introduction/",
+      "sourceUrl": "https://www.ebi.ac.uk/training/online/courses/human-genetic-variation-introduction/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-science-genomics-ebi-variation",
+        "source_type": "official EMBL-EBI self-paced course",
+        "locator": "Human Genetic Variation: Introduction",
+        "access_terms": "Self-paced course materials are free and CC BY 4.0 except where a page states otherwise; registration is optional for access.",
+        "accessed_on": "2026-12-14",
+        "verification_status": "The course includes videos, activities and quizzes on genetic variants, study types and data formats."
+      }
+    },
+    {
+      "id": "d078-science-genomics-ebi-intro-bioinformatics",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Introductory Bioinformatics Learning Pathway",
+      "provider": "EMBL-European Bioinformatics Institute",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "course",
+      "learningLevel": "advanced",
+      "sequenceOrder": 70,
+      "url": "https://www.ebi.ac.uk/training/online/courses/introductory-bioinformatics-pathway/",
+      "sourceUrl": "https://www.ebi.ac.uk/training/online/courses/introductory-bioinformatics-pathway/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-science-genomics-ebi-intro-bioinformatics",
+        "source_type": "official EMBL-EBI training pathway",
+        "locator": "Introductory Bioinformatics Learning Pathway",
+        "access_terms": "Free self-paced online training; individual course tools may have their own terms.",
+        "accessed_on": "2026-12-14",
+        "verification_status": "EMBL-EBI identifies the pathway as free online training in introductory bioinformatics."
+      }
+    },
+    {
+      "id": "d078-science-genomics-igsr-data",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "International Genome Sample Resource: Data and Yoruba-in-Ibadan Samples",
+      "provider": "International Genome Sample Resource / EMBL-EBI",
+      "region": "africa",
+      "accessType": "free",
+      "mediaType": "dataset",
+      "learningLevel": "advanced",
+      "sequenceOrder": 80,
+      "url": "https://www.internationalgenome.org/data/",
+      "sourceUrl": "https://www.internationalgenome.org/data/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-science-genomics-igsr-data",
+        "source_type": "official open genomic data portal",
+        "locator": "International Genome Sample Resource: Data and Yoruba-in-Ibadan Samples",
+        "access_terms": "Open research data with reuse and citation terms; data downloads may be large. Yoruba-in-Ibadan is one sample population, not a proxy for all Nigerians or Yoruba people.",
+        "accessed_on": "2026-12-14",
+        "verification_status": "The portal supports browsing by population, data type and collection and includes Yoruba-in-Ibadan samples."
+      }
+    },
+    {
+      "id": "d078-science-genomics-h3africa-consent",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "H3Africa Guidelines for Informed Consent",
+      "provider": "Human Heredity and Health in Africa Consortium",
+      "region": "africa",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "expert",
+      "sequenceOrder": 90,
+      "url": "https://h3africa.org/wp-content/uploads/2019/07/H3Africa-IC-Guideline-3rd-Edition-.pdf",
+      "sourceUrl": "https://h3africa.org/wp-content/uploads/2019/07/H3Africa-IC-Guideline-3rd-Edition-.pdf",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-science-genomics-h3africa-consent",
+        "source_type": "H3Africa research ethics guidance PDF",
+        "locator": "H3Africa Guidelines for Informed Consent",
+        "access_terms": "Free consortium guidance for research education; apply alongside current Nigerian law, local ethics review and participant-specific consent.",
+        "accessed_on": "2026-12-14",
+        "verification_status": "The guideline addresses genomic data and biospecimen sharing, consent, community engagement and privacy in African research."
+      }
+    },
+    {
+      "id": "d078-science-genomics-nigeria-data-act",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Nigeria Data Protection Act 2023",
+      "provider": "Nigeria Data Protection Commission",
+      "region": "nigeria",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "expert",
+      "sequenceOrder": 100,
+      "url": "https://ndpc.gov.ng/wp-content/uploads/2024/03/Nigeria_Data_Protection_Act_2023.pdf",
+      "sourceUrl": "https://ndpc.gov.ng/wp-content/uploads/2024/03/Nigeria_Data_Protection_Act_2023.pdf",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-science-genomics-nigeria-data-act",
+        "source_type": "official Nigerian legislation PDF",
+        "locator": "Nigeria Data Protection Act 2023",
+        "access_terms": "Free official Act text; check the Commission's current guidance and obtain qualified legal advice for operational compliance.",
+        "accessed_on": "2026-12-14",
+        "verification_status": "The Act text identifies genetic and biometric data as sensitive personal data in the specified statutory context."
+      }
+    },
+    {
+      "id": "d078-science-psych-openstax-research",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Psychology 2e: Approaches to Research",
+      "provider": "OpenStax / Rice University",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "book",
+      "learningLevel": "beginner",
+      "sequenceOrder": 10,
+      "url": "https://openstax.org/books/psychology-2e/pages/2-2-approaches-to-research",
+      "sourceUrl": "https://openstax.org/books/psychology-2e/pages/2-2-approaches-to-research",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-science-psych-openstax-research",
+        "source_type": "OpenStax open textbook chapter",
+        "locator": "Psychology 2e: Approaches to Research",
+        "access_terms": "Free open textbook; examples are largely US-based and should not be treated as Nigerian ethics or law.",
+        "accessed_on": "2026-12-14",
+        "verification_status": "The section compares experiments, surveys, observation and archival methods and their limits."
+      }
+    },
+    {
+      "id": "d078-science-psych-experiments-video",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Methods of Testing in Psychology: Observation, Self-Report and Experimentation",
+      "provider": "Professor Dave Explains",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "video",
+      "learningLevel": "beginner",
+      "sequenceOrder": 20,
+      "url": "https://www.youtube.com/watch?v=DcxL7hhVruk",
+      "sourceUrl": "https://www.youtube.com/watch?v=DcxL7hhVruk",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-science-psych-experiments-video",
+        "source_type": "public educational psychology video",
+        "locator": "Methods of Testing in Psychology: Observation, Self-Report and Experimentation",
+        "access_terms": "Free public video; platform advertising and account prompts may vary.",
+        "accessed_on": "2026-12-14",
+        "verification_status": "The video directly compares observation, self-report and experimental approaches in psychology."
+      }
+    },
+    {
+      "id": "d078-science-psych-openstax-ethics",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Psychology 2e: Ethics in Research",
+      "provider": "OpenStax / Rice University",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "webpage",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 30,
+      "url": "https://openstax.org/books/psychology-2e/pages/2-4-ethics",
+      "sourceUrl": "https://openstax.org/books/psychology-2e/pages/2-4-ethics",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-science-psych-openstax-ethics",
+        "source_type": "OpenStax ethics section",
+        "locator": "Psychology 2e: Ethics in Research",
+        "access_terms": "Free open-textbook section; US institutional-review terminology is comparative, not a substitute for Nigerian review rules.",
+        "accessed_on": "2026-12-14",
+        "verification_status": "The section covers voluntary participation, informed consent, debriefing and ethical review in experiments."
+      }
+    },
+    {
+      "id": "d078-science-psych-nhrec-code",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "National Code for Health Research Ethics",
+      "provider": "National Health Research Ethics Committee of Nigeria",
+      "region": "nigeria",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 40,
+      "url": "https://www.nhrec.net/nhrec/National_Code_for_Health_Research_Ethics_v7.0.pdf",
+      "sourceUrl": "https://www.nhrec.net/nhrec/National_Code_for_Health_Research_Ethics_v7.0.pdf",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-science-psych-nhrec-code",
+        "source_type": "official Nigerian research ethics code",
+        "locator": "National Code for Health Research Ethics",
+        "access_terms": "Free official Nigerian code; its stated scope is health research involving human participants and it does not automatically govern every non-health social-science project.",
+        "accessed_on": "2026-12-14",
+        "verification_status": "The current code states its scope and Nigerian requirements for health research involving human participants."
+      }
+    },
+    {
+      "id": "d078-science-psych-rcpsych-video",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "What Is Forensic Psychiatry?",
+      "provider": "Royal College of Psychiatrists",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "video",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 50,
+      "url": "https://www.youtube.com/watch?v=X-b6WMta-vA",
+      "sourceUrl": "https://www.youtube.com/watch?v=X-b6WMta-vA",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-science-psych-rcpsych-video",
+        "source_type": "official Royal College of Psychiatrists video",
+        "locator": "What Is Forensic Psychiatry?",
+        "access_terms": "Free public professional-college video; UK institutional context is comparative.",
+        "accessed_on": "2026-12-14",
+        "verification_status": "The College video introduces the medical specialty and its relationship to law and psychiatry."
+      }
+    },
+    {
+      "id": "d078-science-psych-nigeria-mental-health-act",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "National Mental Health Act: Official Nigerian Ministry Policy Index",
+      "provider": "Federal Ministry of Health and Social Welfare, Nigeria",
+      "region": "nigeria",
+      "accessType": "free",
+      "mediaType": "webpage",
+      "learningLevel": "advanced",
+      "sequenceOrder": 60,
+      "url": "https://health.gov.ng/public-health-policies/",
+      "sourceUrl": "https://health.gov.ng/public-health-policies/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-science-psych-nigeria-mental-health-act",
+        "source_type": "official Federal Ministry of Health policy index",
+        "locator": "National Mental Health Act: Official Nigerian Ministry Policy Index",
+        "access_terms": "Free Nigerian government policy index with a direct download link; verify the current text and any subsequent regulations before legal use.",
+        "accessed_on": "2026-12-14",
+        "verification_status": "The Ministry's public-health policy index lists its National Mental Health Act document."
+      }
+    },
+    {
+      "id": "d078-science-psych-apa-code",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Ethical Principles of Psychologists and Code of Conduct",
+      "provider": "American Psychological Association",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "advanced",
+      "sequenceOrder": 70,
+      "url": "https://www.apa.org/ethics/code/principles.pdf",
+      "sourceUrl": "https://www.apa.org/ethics/code/principles.pdf",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-science-psych-apa-code",
+        "source_type": "APA professional ethics code",
+        "locator": "Ethical Principles of Psychologists and Code of Conduct",
+        "access_terms": "Free professional ethics code for comparative study; it is not Nigerian law and the APA periodically revises its standards.",
+        "accessed_on": "2026-12-14",
+        "verification_status": "The code addresses informed consent, participant withdrawal, privacy, risk and experimental-treatment disclosure."
+      }
+    },
+    {
+      "id": "d078-science-psych-openstax-full",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Psychology 2e: Open Textbook",
+      "provider": "OpenStax / Rice University",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "book",
+      "learningLevel": "advanced",
+      "sequenceOrder": 80,
+      "url": "https://openstax.org/details/books/psychology-2e",
+      "sourceUrl": "https://openstax.org/details/books/psychology-2e",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-science-psych-openstax-full",
+        "source_type": "OpenStax textbook",
+        "locator": "Psychology 2e: Open Textbook",
+        "access_terms": "Free web and PDF textbook; use its research-methods and social-behavioural chapters as academic foundations.",
+        "accessed_on": "2026-12-14",
+        "verification_status": "OpenStax provides the complete free psychology textbook and chapter materials."
+      }
+    },
+    {
+      "id": "d078-science-psych-forensic-curriculum",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Forensic Psychiatry Specialty Curriculum",
+      "provider": "Royal College of Psychiatrists",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "expert",
+      "sequenceOrder": 90,
+      "url": "https://www.rcpsych.ac.uk/docs/default-source/training/curricula-and-guidance/2022-curricula/forensic-psychiatry-curriculum-final-16-june-22.pdf",
+      "sourceUrl": "https://www.rcpsych.ac.uk/docs/default-source/training/curricula-and-guidance/2022-curricula/forensic-psychiatry-curriculum-final-16-june-22.pdf",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-science-psych-forensic-curriculum",
+        "source_type": "professional specialty curriculum PDF",
+        "locator": "Forensic Psychiatry Specialty Curriculum",
+        "access_terms": "Free UK postgraduate specialist curriculum; included to define the advanced medical boundary, not as an undergraduate qualification route.",
+        "accessed_on": "2026-12-14",
+        "verification_status": "The curriculum describes specialist clinical and legal capabilities required of forensic psychiatrists."
+      }
+    },
+    {
+      "id": "d078-science-psych-rcpsych-specialty",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Forensic Psychiatry: Specialty Overview",
+      "provider": "Royal College of Psychiatrists",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "webpage",
+      "learningLevel": "expert",
+      "sequenceOrder": 100,
+      "url": "https://www.rcpsych.ac.uk/members/your-faculties/forensic-psychiatry/about-us",
+      "sourceUrl": "https://www.rcpsych.ac.uk/members/your-faculties/forensic-psychiatry/about-us",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-science-psych-rcpsych-specialty",
+        "source_type": "professional faculty overview",
+        "locator": "Forensic Psychiatry: Specialty Overview",
+        "access_terms": "Free professional-college overview; UK practice is comparative and specialist.",
+        "accessed_on": "2026-12-14",
+        "verification_status": "The College describes forensic psychiatry as a medical specialty involving mental health, justice systems and clinical care."
+      }
+    },
+    {
+      "id": "d078-science-arch-onlaah-course",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "African Archaeology and Heritage MOOC",
+      "provider": "Online Learning on African Archaeology and Heritage",
+      "region": "africa",
+      "accessType": "free",
+      "mediaType": "course",
+      "learningLevel": "beginner",
+      "sequenceOrder": 10,
+      "url": "https://www.onlaah.com/",
+      "sourceUrl": "https://www.onlaah.com/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-science-arch-onlaah-course",
+        "source_type": "official African archaeology MOOC hub",
+        "locator": "African Archaeology and Heritage MOOC",
+        "access_terms": "Course is offered free to everyone through its Coursera platform; platform registration may be requested.",
+        "accessed_on": "2026-12-14",
+        "verification_status": "The project page links its open course and describes African archaeology and heritage learning."
+      }
+    },
+    {
+      "id": "d078-science-arch-onlaah-video",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Online Learning on African Archaeology and Heritage: Introduction",
+      "provider": "German Archaeological Institute",
+      "region": "africa",
+      "accessType": "free",
+      "mediaType": "video",
+      "learningLevel": "beginner",
+      "sequenceOrder": 20,
+      "url": "https://www.youtube.com/watch?v=AMBHIjOqnzI",
+      "sourceUrl": "https://www.youtube.com/watch?v=AMBHIjOqnzI",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-science-arch-onlaah-video",
+        "source_type": "official project-introduction video",
+        "locator": "Online Learning on African Archaeology and Heritage: Introduction",
+        "access_terms": "Free public project-introduction video; it introduces the learning initiative rather than teaching excavation skills.",
+        "accessed_on": "2026-12-14",
+        "verification_status": "The video describes the accessible African archaeology and heritage MOOC initiative."
+      }
+    },
+    {
+      "id": "d078-science-arch-coursera",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Archaeology and Heritage of Africa",
+      "provider": "Universitat Autonoma de Barcelona / ONLAAH",
+      "region": "africa",
+      "accessType": "mixed",
+      "mediaType": "course",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 30,
+      "url": "https://www.coursera.org/learn/archaeology-heritage-africa",
+      "sourceUrl": "https://www.coursera.org/learn/archaeology-heritage-africa",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-science-arch-coursera",
+        "source_type": "university-led open online course",
+        "locator": "Archaeology and Heritage of Africa",
+        "access_terms": "Course learning content is open access; Coursera account or paid certificate prompts may vary by platform and region.",
+        "accessed_on": "2026-12-14",
+        "verification_status": "The course covers African archaeology, methods, heritage management and case studies."
+      }
+    },
+    {
+      "id": "d078-science-arch-openlearn-thugga",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Exploring a Romano-African City: Thugga",
+      "provider": "The Open University OpenLearn",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "course",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 40,
+      "url": "https://www.open.edu/openlearn/history-the-arts/history/exploring-romano-african-city-thugga/content-section-0?intro=1",
+      "sourceUrl": "https://www.open.edu/openlearn/history-the-arts/history/exploring-romano-african-city-thugga/content-section-0?intro=1",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-science-arch-openlearn-thugga",
+        "source_type": "Open University free course",
+        "locator": "Exploring a Romano-African City: Thugga",
+        "access_terms": "Free OpenLearn course with readings and videos; use as a comparative North African case, not Nigerian site evidence.",
+        "accessed_on": "2026-12-14",
+        "verification_status": "The course uses archaeology, history and audiovisual material to analyse Roman and indigenous North African contexts."
+      }
+    },
+    {
+      "id": "d078-science-arch-osteology-text",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Introduction to Human Osteology",
+      "provider": "Grand Valley State University ScholarWorks",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "book",
+      "learningLevel": "advanced",
+      "sequenceOrder": 50,
+      "url": "https://scholarworks.gvsu.edu/books/4/",
+      "sourceUrl": "https://scholarworks.gvsu.edu/books/4/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-science-arch-osteology-text",
+        "source_type": "open-access university textbook",
+        "locator": "Introduction to Human Osteology",
+        "access_terms": "Open textbook under CC BY-NC 4.0; human remains images may be sensitive, and methods require appropriate training, permissions and context.",
+        "accessed_on": "2026-12-14",
+        "verification_status": "The book explains basic human osteology for archaeological and forensic anthropology settings."
+      }
+    },
+    {
+      "id": "d078-science-arch-bioarchaeology",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Bioarchaeology: Interpreting Human Behaviour from Skeletal Remains",
+      "provider": "Social Sciences LibreTexts",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "webpage",
+      "learningLevel": "advanced",
+      "sequenceOrder": 60,
+      "url": "https://socialsci.libretexts.org/Bookshelves/Anthropology/Archaeology/Traces_-_An_Open_Introduction_to_Archaeology/02%3A_Getting_in_the_Dirt-_How_do_we_do_archaeology/2.07%3A_Bioarchaeology-_Interpreting_Human_Behavior_From_Skeletal_Remains",
+      "sourceUrl": "https://socialsci.libretexts.org/Bookshelves/Anthropology/Archaeology/Traces_-_An_Open_Introduction_to_Archaeology/02%3A_Getting_in_the_Dirt-_How_do_we_do_archaeology/2.07%3A_Bioarchaeology-_Interpreting_Human_Behavior_From_Skeletal_Remains",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-science-arch-bioarchaeology",
+        "source_type": "open archaeology textbook chapter",
+        "locator": "Bioarchaeology: Interpreting Human Behaviour from Skeletal Remains",
+        "access_terms": "Free open educational chapter; it is an interpretive overview, not permission or practical certification to recover or handle remains.",
+        "accessed_on": "2026-12-14",
+        "verification_status": "The chapter situates human remains in archaeological context and links to open osteology learning materials."
+      }
+    },
+    {
+      "id": "d078-science-arch-iccrom-conservation",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Conservation and Management of Archaeological Sites and Artefacts",
+      "provider": "ICCROM / ACCU Nara",
+      "region": "global",
+      "accessType": "mixed",
+      "mediaType": "course",
+      "learningLevel": "advanced",
+      "sequenceOrder": 70,
+      "url": "https://www.iccrom.org/courses/conservation-and-management-archaeological-sites-and-artefacts",
+      "sourceUrl": "https://www.iccrom.org/courses/conservation-and-management-archaeological-sites-and-artefacts",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-science-arch-iccrom-conservation",
+        "source_type": "international heritage conservation training page",
+        "locator": "Conservation and Management of Archaeological Sites and Artefacts",
+        "access_terms": "The programme is free when offered but is selective, cohort-based and aimed at experienced heritage professionals; current availability may vary.",
+        "accessed_on": "2026-12-14",
+        "verification_status": "The course covers survey, excavation documentation, interpretation, management and conservation of archaeological sites and artefacts."
+      }
+    },
+    {
+      "id": "d078-science-arch-nigeria-act",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "National Commission for Museums and Monuments Act",
+      "provider": "Laws of the Federation of Nigeria / Policy and Legal Advocacy Centre",
+      "region": "nigeria",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "expert",
+      "sequenceOrder": 80,
+      "url": "https://placng.org/lawsofnigeria/laws/N19.pdf",
+      "sourceUrl": "https://placng.org/lawsofnigeria/laws/N19.pdf",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-science-arch-nigeria-act",
+        "source_type": "Nigerian legislation text",
+        "locator": "National Commission for Museums and Monuments Act",
+        "access_terms": "Free legal text hosted by a Nigerian legal-policy repository; confirm current amendments and obtain qualified legal advice before fieldwork.",
+        "accessed_on": "2026-12-14",
+        "verification_status": "The Act addresses antiquities, excavation permits, archaeological discoveries and the Commission's authority."
+      }
+    },
+    {
+      "id": "d078-science-arch-ics-chart",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "International Chronostratigraphic Chart 2026/06",
+      "provider": "International Commission on Stratigraphy",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "expert",
+      "sequenceOrder": 90,
+      "url": "https://stratigraphy.org/ICSchart/ChronostratChart2026-06.pdf",
+      "sourceUrl": "https://stratigraphy.org/ICSchart/ChronostratChart2026-06.pdf",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-science-arch-ics-chart",
+        "source_type": "official international scientific standard chart",
+        "locator": "International Chronostratigraphic Chart 2026/06",
+        "access_terms": "Free official chart; numerical ages can be revised and the chart does not date an archaeological artefact by itself.",
+        "accessed_on": "2026-12-14",
+        "verification_status": "The ICS identifies this as its current 2026/06 chart and explains that boundaries and numerical ages have different evidential status."
+      }
+    },
+    {
+      "id": "d078-science-arch-usgs-time",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Fossils, Rocks and Time",
+      "provider": "U.S. Geological Survey",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "webpage",
+      "learningLevel": "expert",
+      "sequenceOrder": 100,
+      "url": "https://pubs.usgs.gov/gip/fossils/scale.html",
+      "sourceUrl": "https://pubs.usgs.gov/gip/fossils/scale.html",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-science-arch-usgs-time",
+        "source_type": "official USGS educational publication",
+        "locator": "Fossils, Rocks and Time",
+        "access_terms": "Free educational USGS material; it explains geological time, not archaeological dating of an individual object.",
+        "accessed_on": "2026-12-14",
+        "verification_status": "The page explains how geologic intervals and fossils help organize Earth's history."
+      }
+    },
+    {
+      "id": "d078-science-geology-open-text",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "An Introduction to Geology: Open Textbook",
+      "provider": "Colorado Community College System Pressbooks",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "book",
+      "learningLevel": "beginner",
+      "sequenceOrder": 10,
+      "url": "https://pressbooks.ccconline.org/accintrogeology/",
+      "sourceUrl": "https://pressbooks.ccconline.org/accintrogeology/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-science-geology-open-text",
+        "source_type": "open college geology textbook",
+        "locator": "An Introduction to Geology: Open Textbook",
+        "access_terms": "Free college-level open textbook; apply geologic interpretation only where the human-geography question calls for it.",
+        "accessed_on": "2026-12-14",
+        "verification_status": "The textbook covers introductory geology, geologic time and Earth history."
+      }
+    },
+    {
+      "id": "d078-science-geology-usgs-videos",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "USGS Educational Videos and Animations: Geology",
+      "provider": "U.S. Geological Survey",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "video",
+      "learningLevel": "beginner",
+      "sequenceOrder": 20,
+      "url": "https://www.usgs.gov/educational-resources/usgs-educational-videos-and-animations",
+      "sourceUrl": "https://www.usgs.gov/educational-resources/usgs-educational-videos-and-animations",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-science-geology-usgs-videos",
+        "source_type": "official government video collection",
+        "locator": "USGS Educational Videos and Animations: Geology",
+        "access_terms": "Free USGS educational videos with captions or associated text; examples may be US-specific.",
+        "accessed_on": "2026-12-14",
+        "verification_status": "The USGS collection includes teaching videos on geology, earthquakes, landslides, mapping and earth science."
+      }
+    },
+    {
+      "id": "d078-science-geology-ics-chart",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "International Chronostratigraphic Chart 2026/06",
+      "provider": "International Commission on Stratigraphy",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "beginner",
+      "sequenceOrder": 30,
+      "url": "https://stratigraphy.org/ICSchart/ChronostratChart2026-06.pdf",
+      "sourceUrl": "https://stratigraphy.org/ICSchart/ChronostratChart2026-06.pdf",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-science-geology-ics-chart",
+        "source_type": "official scientific reference chart",
+        "locator": "International Chronostratigraphic Chart 2026/06",
+        "access_terms": "Free authoritative chart; use the version date because the international standard is periodically updated.",
+        "accessed_on": "2026-12-14",
+        "verification_status": "The chart identifies formal geological time units and current consensus numerical ages."
+      }
+    },
+    {
+      "id": "d078-science-geology-usgs-time-intro",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "How Was the Geologic Time Scale Made?",
+      "provider": "U.S. Geological Survey",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "webpage",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 40,
+      "url": "https://www.usgs.gov/youth-and-education-in-science/introduction",
+      "sourceUrl": "https://www.usgs.gov/youth-and-education-in-science/introduction",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-science-geology-usgs-time-intro",
+        "source_type": "official USGS education page",
+        "locator": "How Was the Geologic Time Scale Made?",
+        "access_terms": "Free USGS educational explanation; a simplified teaching aid, not a substitute for the current ICS chart.",
+        "accessed_on": "2026-12-14",
+        "verification_status": "The page introduces how the geologic time scale was constructed and used."
+      }
+    },
+    {
+      "id": "d078-science-geology-mit-video",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Geologic Time: The Ticking of Our Planet's 4.6 Billion Year Clock",
+      "provider": "MIT BLOSSOMS",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "video",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 50,
+      "url": "https://web.mit.edu/blossoms/videos/lessons/geologic_time_ticking_our_planet%E2%80%99s_46_billion_year_clock/",
+      "sourceUrl": "https://web.mit.edu/blossoms/videos/lessons/geologic_time_ticking_our_planet%E2%80%99s_46_billion_year_clock/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-science-geology-mit-video",
+        "source_type": "MIT educational video lesson",
+        "locator": "Geologic Time: The Ticking of Our Planet's 4.6 Billion Year Clock",
+        "access_terms": "Free video lesson; its page flags a specific incorrect pyramids date, so avoid repeating that example and use the ICS chart for current ages.",
+        "accessed_on": "2026-12-14",
+        "verification_status": "The lesson uses a video and activities to build a conceptual understanding of deep time."
+      }
+    },
+    {
+      "id": "d078-science-geology-ngsa-mapping",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Geological Mapping in Nigeria",
+      "provider": "Nigerian Geological Survey Agency",
+      "region": "nigeria",
+      "accessType": "free",
+      "mediaType": "webpage",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 60,
+      "url": "https://ngsa.gov.ng/geological-mapping/",
+      "sourceUrl": "https://ngsa.gov.ng/geological-mapping/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-science-geology-ngsa-mapping",
+        "source_type": "official Nigerian geological survey information",
+        "locator": "Geological Mapping in Nigeria",
+        "access_terms": "Free government information page; detailed state geological sheets may be available for purchase.",
+        "accessed_on": "2026-12-14",
+        "verification_status": "NGSA describes geological mapping and national geological-map products."
+      }
+    },
+    {
+      "id": "d078-science-geology-ngsa-national-map",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Litho-Structural Map of Nigeria",
+      "provider": "Nigerian Geological Survey Agency",
+      "region": "nigeria",
+      "accessType": "free",
+      "mediaType": "dataset",
+      "learningLevel": "advanced",
+      "sequenceOrder": 70,
+      "url": "https://ngsa.gov.ng/wp-content/uploads/2023/07/NGSA-National-Map-2m-Litho-structural-Map-FINAL.pdf",
+      "sourceUrl": "https://ngsa.gov.ng/wp-content/uploads/2023/07/NGSA-National-Map-2m-Litho-structural-Map-FINAL.pdf",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-science-geology-ngsa-national-map",
+        "source_type": "official NGSA map PDF",
+        "locator": "Litho-Structural Map of Nigeria",
+        "access_terms": "Free national-scale map; scale and intended geoscientific use limit local parcel or community-level inference.",
+        "accessed_on": "2026-12-14",
+        "verification_status": "The map combines national geological and geophysical interpretation at 1:2,000,000 scale."
+      }
+    },
+    {
+      "id": "d078-science-geology-ngsa-geodata",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Nigeria Geological Survey Agency GeoData Centre",
+      "provider": "Nigerian Geological Survey Agency",
+      "region": "nigeria",
+      "accessType": "mixed",
+      "mediaType": "dataset",
+      "learningLevel": "advanced",
+      "sequenceOrder": 80,
+      "url": "https://ngsa.gov.ng/geodata-centre/",
+      "sourceUrl": "https://ngsa.gov.ng/geodata-centre/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-science-geology-ngsa-geodata",
+        "source_type": "official Nigerian geoscience data portal",
+        "locator": "Nigeria Geological Survey Agency GeoData Centre",
+        "access_terms": "Authoritative Nigerian geoscience repository; some data access, formats or services may be subject to specific terms.",
+        "accessed_on": "2026-12-14",
+        "verification_status": "The centre describes its repository of Nigerian geological maps, geochemical, aeromagnetic and mineral-resource data."
+      }
+    },
+    {
+      "id": "d078-science-geology-openlearn",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "An Introduction to Geology",
+      "provider": "The Open University OpenLearn",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "course",
+      "learningLevel": "advanced",
+      "sequenceOrder": 90,
+      "url": "https://www.open.edu/openlearn/science-maths-technology/an-introduction-geology",
+      "sourceUrl": "https://www.open.edu/openlearn/science-maths-technology/an-introduction-geology",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-science-geology-openlearn",
+        "source_type": "Open University free course",
+        "locator": "An Introduction to Geology",
+        "access_terms": "Free OpenLearn course; its broad geology is a supplement to, not a replacement for, specialist Nigerian geospatial and hazard evidence.",
+        "accessed_on": "2026-12-14",
+        "verification_status": "The course introduces geological processes, rock types and society's use of natural resources."
+      }
+    },
+    {
+      "id": "d078-science-geology-ngsa-maps",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Geological Maps of Nigeria",
+      "provider": "Nigerian Geological Survey Agency",
+      "region": "nigeria",
+      "accessType": "mixed",
+      "mediaType": "webpage",
+      "learningLevel": "expert",
+      "sequenceOrder": 100,
+      "url": "https://ngsa.gov.ng/geological-maps/",
+      "sourceUrl": "https://ngsa.gov.ng/geological-maps/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-science-geology-ngsa-maps",
+        "source_type": "official Nigerian geological map catalogue",
+        "locator": "Geological Maps of Nigeria",
+        "access_terms": "Official map index; some state map sheets are available for purchase and coverage/scale must be checked before use.",
+        "accessed_on": "2026-12-14",
+        "verification_status": "The page lists Nigerian geological map resources and identifies map products available from the Agency."
+      }
+    },
+    {
+      "id": "d078-science-biology-openstax",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Biology 2e: Open Textbook",
+      "provider": "OpenStax / Rice University",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "book",
+      "learningLevel": "beginner",
+      "sequenceOrder": 10,
+      "url": "https://openstax.org/books/biology-2e/pages/preface",
+      "sourceUrl": "https://openstax.org/books/biology-2e/pages/preface",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-science-biology-openstax",
+        "source_type": "OpenStax biology textbook",
+        "locator": "Biology 2e: Open Textbook",
+        "access_terms": "Free web and PDF textbook; use relevant foundations without implying that a social-science role is clinical or laboratory practice.",
+        "accessed_on": "2026-12-14",
+        "verification_status": "OpenStax describes broad coverage of genetics, organismal biology, evolution and ecology."
+      }
+    },
+    {
+      "id": "d078-science-biology-ecology",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Biology 2e: The Scope of Ecology",
+      "provider": "OpenStax / Rice University",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "webpage",
+      "learningLevel": "beginner",
+      "sequenceOrder": 20,
+      "url": "https://openstax.org/books/biology-2e/pages/44-1-the-scope-of-ecology",
+      "sourceUrl": "https://openstax.org/books/biology-2e/pages/44-1-the-scope-of-ecology",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-science-biology-ecology",
+        "source_type": "OpenStax ecology chapter",
+        "locator": "Biology 2e: The Scope of Ecology",
+        "access_terms": "Free chapter section; apply ecology when the research question includes human-environment or animal-environment relations.",
+        "accessed_on": "2026-12-14",
+        "verification_status": "The section introduces ecological levels, organisms and environmental interactions."
+      }
+    },
+    {
+      "id": "d078-science-biology-behaviour",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Biology 2e: Behavioral Biology",
+      "provider": "OpenStax / Rice University",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "webpage",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 30,
+      "url": "https://openstax.org/books/biology-2e/pages/45-7-behavioral-biology-proximate-and-ultimate-causes-of-behavior",
+      "sourceUrl": "https://openstax.org/books/biology-2e/pages/45-7-behavioral-biology-proximate-and-ultimate-causes-of-behavior",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-science-biology-behaviour",
+        "source_type": "OpenStax animal-behaviour section",
+        "locator": "Biology 2e: Behavioral Biology",
+        "access_terms": "Free textbook section; animal behaviour concepts are not automatically transferable to human behaviour without an appropriate theory and design.",
+        "accessed_on": "2026-12-14",
+        "verification_status": "The chapter addresses proximate and ultimate explanations, learning, communication and animal behaviour."
+      }
+    },
+    {
+      "id": "d078-science-biology-usgs-ecosystems",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Ecosystems Education: Ecology, Ecosystems and Biology",
+      "provider": "U.S. Geological Survey",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "webpage",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 40,
+      "url": "https://www.usgs.gov/educational-resources/ecosystems-education",
+      "sourceUrl": "https://www.usgs.gov/educational-resources/ecosystems-education",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-science-biology-usgs-ecosystems",
+        "source_type": "official USGS education page",
+        "locator": "Ecosystems Education: Ecology, Ecosystems and Biology",
+        "access_terms": "Free USGS educational resource page; the Agency notes that it is updating education pages, so the availability of specific activities may vary.",
+        "accessed_on": "2026-12-14",
+        "verification_status": "The page identifies its ecology and ecosystems topic and links to selected materials while its education pages are being updated."
+      }
+    },
+    {
+      "id": "d078-science-biology-mit-animal-behavior",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "MIT 9.20: Introduction to Animal Behavior",
+      "provider": "MIT OpenCourseWare",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "video",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 50,
+      "url": "https://www.youtube.com/watch?v=CqJkz9SfGk4",
+      "sourceUrl": "https://www.youtube.com/watch?v=CqJkz9SfGk4",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-science-biology-mit-animal-behavior",
+        "source_type": "official MIT OpenCourseWare lecture",
+        "locator": "MIT 9.20: Introduction to Animal Behavior",
+        "access_terms": "Free public MIT OpenCourseWare lecture; YouTube access and advertising may vary.",
+        "accessed_on": "2026-12-14",
+        "verification_status": "The lecture introduces approaches to studying animal behaviour and links to the full course."
+      }
+    },
+    {
+      "id": "d078-science-biology-aza-methods",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Methods for Animal Behavior Research",
+      "provider": "Association of Zoos and Aquariums",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "course",
+      "learningLevel": "advanced",
+      "sequenceOrder": 60,
+      "url": "https://www.aza.org/methods-for-animal-behavior-research",
+      "sourceUrl": "https://www.aza.org/methods-for-animal-behavior-research",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-science-biology-aza-methods",
+        "source_type": "professional association educational tutorial",
+        "locator": "Methods for Animal Behavior Research",
+        "access_terms": "Free undergraduate-level online tutorial with chapter materials and supplementary PDFs; do not conduct animal studies without ethics approval and appropriate expertise.",
+        "accessed_on": "2026-12-14",
+        "verification_status": "The tutorial covers successive stages of animal-behaviour research and includes video samples."
+      }
+    },
+    {
+      "id": "d078-science-biology-sampling-practice",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Animal Behaviour Sampling: Student Practice Video",
+      "provider": "Animal Behavior Society",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "practice",
+      "learningLevel": "advanced",
+      "sequenceOrder": 70,
+      "url": "https://www.youtube.com/watch?v=ay-7LNMab40",
+      "sourceUrl": "https://www.youtube.com/watch?v=ay-7LNMab40",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-science-biology-sampling-practice",
+        "source_type": "animal-behaviour observation training video",
+        "locator": "Animal Behaviour Sampling: Student Practice Video",
+        "access_terms": "Free student practice video; use only as an observation exercise and do not disturb or manipulate wildlife.",
+        "accessed_on": "2026-12-14",
+        "verification_status": "The resource directs students to develop a research question and ethogram before practicing observation."
+      }
+    },
+    {
+      "id": "d078-science-biology-gbif-nigeria",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "GBIF Biodiversity Occurrence Data for Nigeria",
+      "provider": "Global Biodiversity Information Facility",
+      "region": "nigeria",
+      "accessType": "free",
+      "mediaType": "dataset",
+      "learningLevel": "advanced",
+      "sequenceOrder": 80,
+      "url": "https://www.gbif.org/country/NG/about",
+      "sourceUrl": "https://www.gbif.org/country/NG/about",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-science-biology-gbif-nigeria",
+        "source_type": "international open biodiversity data portal",
+        "locator": "GBIF Biodiversity Occurrence Data for Nigeria",
+        "access_terms": "Open occurrence data have publisher-specific licenses, uneven coverage and sampling biases; inspect each dataset's license and metadata.",
+        "accessed_on": "2026-12-14",
+        "verification_status": "The Nigeria profile summarizes species occurrence records, geographic coverage and data publishers."
+      }
+    },
+    {
+      "id": "d078-science-biology-ncf-birds",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Nigerian Conservation Foundation: Birds of Nigeria Dataset",
+      "provider": "Nigerian Conservation Foundation / GBIF",
+      "region": "nigeria",
+      "accessType": "free",
+      "mediaType": "dataset",
+      "learningLevel": "expert",
+      "sequenceOrder": 90,
+      "url": "https://www.gbif.org/dataset/ddb362fd-38cf-4bac-b7a2-19c614fcfae9",
+      "sourceUrl": "https://www.gbif.org/dataset/ddb362fd-38cf-4bac-b7a2-19c614fcfae9",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-science-biology-ncf-birds",
+        "source_type": "Nigeria biodiversity occurrence dataset",
+        "locator": "Nigerian Conservation Foundation: Birds of Nigeria Dataset",
+        "access_terms": "Public biodiversity records with their own metadata and reuse license; spatial and taxonomic gaps must be reported.",
+        "accessed_on": "2026-12-14",
+        "verification_status": "The dataset project digitizes Nigerian bird and protected-area evidence for open biodiversity use."
+      }
+    },
+    {
+      "id": "d078-science-biology-ncf-report",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Nigeria Conservation Foundation 2024 Impact Report",
+      "provider": "Nigerian Conservation Foundation",
+      "region": "nigeria",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "expert",
+      "sequenceOrder": 100,
+      "url": "https://ncfnigeria.org/wp-content/uploads/2025/07/NCF-2024-Impact-Report.pdf",
+      "sourceUrl": "https://ncfnigeria.org/wp-content/uploads/2025/07/NCF-2024-Impact-Report.pdf",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-science-biology-ncf-report",
+        "source_type": "Nigerian conservation organization report",
+        "locator": "Nigeria Conservation Foundation 2024 Impact Report",
+        "access_terms": "Free organizational report; treat it as the Foundation's account of its work and distinguish advocacy claims from independently evaluated outcomes.",
+        "accessed_on": "2026-12-14",
+        "verification_status": "The report describes NCF's Nigeria biodiversity and conservation work."
+      }
+    },
+    {
+      "id": "d078-socialbiology-openstax-psychology",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Psychology 2e: Biological Bases of Behavior",
+      "provider": "OpenStax / Rice University",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "book",
+      "learningLevel": "beginner",
+      "sequenceOrder": 10,
+      "url": "https://openstax.org/books/psychology-2e/pages/3-introduction",
+      "sourceUrl": "https://openstax.org/books/psychology-2e/pages/3-introduction",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-socialbiology-openstax-psychology",
+        "source_type": "OpenStax open textbook chapter",
+        "locator": "Psychology 2e: Biological Bases of Behavior",
+        "access_terms": "Free open textbook chapter; use as biological background only when the social-behaviour question warrants it, not as a clinical or causal shortcut.",
+        "accessed_on": "2026-12-15",
+        "verification_status": "OpenStax introduces genetics, nervous-system function and endocrine systems as biological mechanisms studied in psychology."
+      }
+    },
+    {
+      "id": "d078-socialbiology-human-genetics",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Psychology 2e: Human Genetics, Genes and Environment",
+      "provider": "OpenStax / Rice University",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "webpage",
+      "learningLevel": "beginner",
+      "sequenceOrder": 20,
+      "url": "https://openstax.org/books/psychology-2e/pages/3-1-human-genetics",
+      "sourceUrl": "https://openstax.org/books/psychology-2e/pages/3-1-human-genetics",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-socialbiology-human-genetics",
+        "source_type": "OpenStax textbook section",
+        "locator": "Psychology 2e: Human Genetics, Genes and Environment",
+        "access_terms": "Free textbook section; it emphasizes gene-environment interaction and does not justify genetic determinism or group-level biological stereotyping.",
+        "accessed_on": "2026-12-15",
+        "verification_status": "The section introduces genotype, phenotype, evolution and gene-environment interaction in behavior research."
+      }
+    },
+    {
+      "id": "d078-socialbiology-nervous-system",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Psychology 2e: Cells of the Nervous System",
+      "provider": "OpenStax / Rice University",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "webpage",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 30,
+      "url": "https://openstax.org/books/psychology-2e/pages/3-2-cells-of-the-nervous-system",
+      "sourceUrl": "https://openstax.org/books/psychology-2e/pages/3-2-cells-of-the-nervous-system",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-socialbiology-nervous-system",
+        "source_type": "OpenStax textbook section",
+        "locator": "Psychology 2e: Cells of the Nervous System",
+        "access_terms": "Free textbook section; use for foundational vocabulary, not diagnosis, treatment or claims that neural correlates explain social institutions.",
+        "accessed_on": "2026-12-15",
+        "verification_status": "The section explains neurons, signaling and neurotransmission as introductory biological mechanisms."
+      }
+    },
+    {
+      "id": "d078-socialbiology-noba-social-neuroscience",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Social Neuroscience: Linking Biological and Social Levels",
+      "provider": "Noba Project / University of Colorado Boulder and University of Delaware",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "webpage",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 40,
+      "url": "https://nobaproject.com/modules/social-neuroscience",
+      "sourceUrl": "https://nobaproject.com/modules/social-neuroscience",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-socialbiology-noba-social-neuroscience",
+        "source_type": "open educational psychology module",
+        "locator": "Social Neuroscience: Linking Biological and Social Levels",
+        "access_terms": "Free educational module; treat neural and physiological measures as one level of evidence alongside social context and behavior.",
+        "accessed_on": "2026-12-15",
+        "verification_status": "The module defines social neuroscience and explains reciprocal links among social processes, physiology and behavior."
+      }
+    },
+    {
+      "id": "d078-socialbiology-mit-brain-video",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "MIT 9.00SC Lecture 3: Brain Structure and Functions",
+      "provider": "MIT OpenCourseWare",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "video",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 50,
+      "url": "https://www.youtube.com/watch?v=SjjGiqf96rI",
+      "sourceUrl": "https://www.youtube.com/watch?v=SjjGiqf96rI",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-socialbiology-mit-brain-video",
+        "source_type": "official MIT OpenCourseWare lecture video",
+        "locator": "MIT 9.00SC Lecture 3: Brain Structure and Functions",
+        "access_terms": "Free MIT OpenCourseWare lecture under CC BY-NC-SA; YouTube access, captions and advertising may vary.",
+        "accessed_on": "2026-12-15",
+        "verification_status": "MIT identifies this as Lecture 3 on brain structure and functions in its undergraduate Introduction to Psychology course."
+      }
+    },
+    {
+      "id": "d078-socialbiology-mit-emotion-video",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "MIT 9.00SC: Emotion and Motivation",
+      "provider": "MIT OpenCourseWare",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "video",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 60,
+      "url": "https://ocw.mit.edu/courses/9-00sc-introduction-to-psychology-fall-2011/pages/emotion-motivation/",
+      "sourceUrl": "https://ocw.mit.edu/courses/9-00sc-introduction-to-psychology-fall-2011/pages/emotion-motivation/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-socialbiology-mit-emotion-video",
+        "source_type": "official MIT OpenCourseWare lecture page",
+        "locator": "MIT 9.00SC: Emotion and Motivation",
+        "access_terms": "Free OpenCourseWare lecture page with video and readings; use as an introductory account, not as a clinical assessment resource.",
+        "accessed_on": "2026-12-15",
+        "verification_status": "The lecture discusses emotion, its expression and brain systems involved in emotional processing and regulation."
+      }
+    },
+    {
+      "id": "d078-socialbiology-computational-methods",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Computational Methods in Social Neuroscience: Recent Advances",
+      "provider": "National Library of Medicine / PubMed Central",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "advanced",
+      "sequenceOrder": 70,
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8343570/",
+      "sourceUrl": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8343570/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-socialbiology-computational-methods",
+        "source_type": "peer-reviewed open-access methods review",
+        "locator": "Computational Methods in Social Neuroscience: Recent Advances",
+        "access_terms": "Free open-access review; methods and findings are specialized and should be read with attention to design, measurement and inference limits.",
+        "accessed_on": "2026-12-15",
+        "verification_status": "The review surveys computational models, neuroimaging, behavioral measures and current methodological directions in social neuroscience."
+      }
+    },
+    {
+      "id": "d078-socialbiology-nhrec-code",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "National Code for Health Research Ethics in Nigeria",
+      "provider": "National Health Research Ethics Committee of Nigeria",
+      "region": "nigeria",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "advanced",
+      "sequenceOrder": 80,
+      "url": "https://www.nhrec.net/nhrec/National_Code_for_Health_Research_Ethics_v7.0.pdf",
+      "sourceUrl": "https://www.nhrec.net/nhrec/National_Code_for_Health_Research_Ethics_v7.0.pdf",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-socialbiology-nhrec-code",
+        "source_type": "official Nigerian research ethics code",
+        "locator": "National Code for Health Research Ethics in Nigeria",
+        "access_terms": "Official Nigerian code; applies to health research involving human participants in Nigeria and is not automatically the governing code for every social-science project.",
+        "accessed_on": "2026-12-15",
+        "verification_status": "The code specifies its scope and requirements for health research involving human participants in Nigeria."
+      }
+    },
+    {
+      "id": "d078-socialbiology-deep-social-neuroscience",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Deep Social Neuroscience: Promise and Peril of Neural Networks",
+      "provider": "National Library of Medicine / PubMed Central",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "expert",
+      "sequenceOrder": 90,
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10880882/",
+      "sourceUrl": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10880882/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-socialbiology-deep-social-neuroscience",
+        "source_type": "peer-reviewed open-access methods review",
+        "locator": "Deep Social Neuroscience: Promise and Peril of Neural Networks",
+        "access_terms": "Free open-access review; an advanced methods discussion, not a recommendation to collect neural data or use predictive models in student projects.",
+        "accessed_on": "2026-12-15",
+        "verification_status": "The paper explains possible neural-network uses in social neuroscience and the associated methodological risks."
+      }
+    },
+    {
+      "id": "d078-socialbiology-nigeria-data-protection",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Nigeria Data Protection Act 2023: Health and Genetic Data",
+      "provider": "Nigeria Data Protection Commission",
+      "region": "nigeria",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "expert",
+      "sequenceOrder": 100,
+      "url": "https://ndpc.gov.ng/wp-content/uploads/2024/03/Nigeria_Data_Protection_Act_2023.pdf",
+      "sourceUrl": "https://ndpc.gov.ng/wp-content/uploads/2024/03/Nigeria_Data_Protection_Act_2023.pdf",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-socialbiology-nigeria-data-protection",
+        "source_type": "official Nigerian legislation PDF",
+        "locator": "Nigeria Data Protection Act 2023: Health and Genetic Data",
+        "access_terms": "Official Act text; use for legal literacy and refer operational questions to current Commission guidance or qualified counsel.",
+        "accessed_on": "2026-12-15",
+        "verification_status": "The Act defines personal and sensitive personal data and includes health status and specified genetic or biometric data."
+      }
+    },
+    {
+      "id": "d078-thanatology-biology-who-cause-death",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "WHO Cause-of-Death Overview: From Measurement to Statistics",
+      "provider": "World Health Organization",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "webpage",
+      "learningLevel": "beginner",
+      "sequenceOrder": 10,
+      "url": "https://www.who.int/standards/classifications/classification-of-diseases/cause-of-death",
+      "sourceUrl": "https://www.who.int/standards/classifications/classification-of-diseases/cause-of-death",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-thanatology-biology-who-cause-death",
+        "source_type": "official WHO cause-of-death resource",
+        "locator": "WHO Cause-of-Death Overview: From Measurement to Statistics",
+        "access_terms": "Free WHO overview; use to distinguish biological cause-of-death recording from social meanings, rituals and bereavement; certification remains a medical responsibility.",
+        "accessed_on": "2026-12-15",
+        "verification_status": "WHO outlines the capture, coding, selection and analysis pipeline and states that medical certification is the responsibility of the practitioner."
+      }
+    },
+    {
+      "id": "d078-thanatology-biology-who-intro-video",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Welcome to the ICD Universe: Introduction to ICD-11",
+      "provider": "WHO International Classification of Diseases",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "video",
+      "learningLevel": "beginner",
+      "sequenceOrder": 20,
+      "url": "https://www.youtube.com/watch?v=jPW0sahWWg0",
+      "sourceUrl": "https://www.youtube.com/watch?v=jPW0sahWWg0",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-thanatology-biology-who-intro-video",
+        "source_type": "official WHO ICD-11 video",
+        "locator": "Welcome to the ICD Universe: Introduction to ICD-11",
+        "access_terms": "Free public WHOICD11 video; YouTube access, captions and advertising may vary. It introduces classification, not medical practice.",
+        "accessed_on": "2026-12-15",
+        "verification_status": "The official WHOICD11 channel describes this short video as a general introduction to ICD-11 and its purpose."
+      }
+    },
+    {
+      "id": "d078-thanatology-biology-nbs-bulletin",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Nigeria Demographic Statistical Bulletin 2022: Historical Mortality Tables",
+      "provider": "National Bureau of Statistics Nigeria",
+      "region": "nigeria",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 30,
+      "url": "https://www.nigerianstat.gov.ng/pdfuploads/DEMOGRAPHIC_BULLETIN_2022_FINAL.pdf#page=32",
+      "sourceUrl": "https://www.nigerianstat.gov.ng/pdfuploads/DEMOGRAPHIC_BULLETIN_2022_FINAL.pdf#page=32",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-thanatology-biology-nbs-bulletin",
+        "source_type": "official Nigerian statistical bulletin PDF",
+        "locator": "Nigeria Demographic Statistical Bulletin 2022: Historical Mortality Tables",
+        "access_terms": "Free official Nigerian bulletin; the linked tables report historical estimates through 2022 and must not be represented as current death-registration completeness or present-day rates.",
+        "accessed_on": "2026-12-15",
+        "verification_status": "The bulletin includes state-level crude death-rate tables for 2015–2022 and documents the referenced National Population Commission source."
+      }
+    },
+    {
+      "id": "d078-thanatology-biology-npc-vitalreg",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Nigeria VitalReg and Electronic Civil Registration: NPC Overview",
+      "provider": "National Population Commission Nigeria",
+      "region": "nigeria",
+      "accessType": "free",
+      "mediaType": "webpage",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 40,
+      "url": "https://www.nationalpopulation.gov.ng/news/npc-barnksforte-unicef-partner-to-improve-vitalreg-system-in-nigeria",
+      "sourceUrl": "https://www.nationalpopulation.gov.ng/news/npc-barnksforte-unicef-partner-to-improve-vitalreg-system-in-nigeria",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-thanatology-biology-npc-vitalreg",
+        "source_type": "official Nigerian Population Commission explainer",
+        "locator": "Nigeria VitalReg and Electronic Civil Registration: NPC Overview",
+        "access_terms": "Free official NPC explainer on VitalReg and e-CRVS; use for institutional context, not as a mortality dataset or a current completeness estimate.",
+        "accessed_on": "2026-12-15",
+        "verification_status": "NPC describes the VitalReg system and its intended role in recording civil events including deaths and supporting vital statistics."
+      }
+    },
+    {
+      "id": "d078-thanatology-biology-nan-ecrvs-video",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "NPC Rolls Out Digital Birth and Death Registration in Oyo",
+      "provider": "News Agency of Nigeria",
+      "region": "nigeria",
+      "accessType": "free",
+      "mediaType": "video",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 50,
+      "url": "https://www.youtube.com/watch?v=bAItIKdLHOo",
+      "sourceUrl": "https://www.youtube.com/watch?v=bAItIKdLHOo",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-thanatology-biology-nan-ecrvs-video",
+        "source_type": "Nigerian news-agency video report",
+        "locator": "NPC Rolls Out Digital Birth and Death Registration in Oyo",
+        "access_terms": "Free public News Agency of Nigeria report; this concerns the Oyo rollout and must not be generalized into a national mortality-coverage estimate.",
+        "accessed_on": "2026-12-15",
+        "verification_status": "The report covers NPC's 2026 electronic civil-registration rollout in Oyo State."
+      }
+    },
+    {
+      "id": "d078-thanatology-biology-un-vital-statistics",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Principles and Recommendations for a Vital Statistics System, Revision 3",
+      "provider": "United Nations Statistics Division",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "book",
+      "learningLevel": "advanced",
+      "sequenceOrder": 60,
+      "url": "https://unstats.un.org/unsd/demographic/standmeth/principles/M19Rev3en.pdf",
+      "sourceUrl": "https://unstats.un.org/unsd/demographic/standmeth/principles/M19Rev3en.pdf",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-thanatology-biology-un-vital-statistics",
+        "source_type": "United Nations statistical handbook PDF",
+        "locator": "Principles and Recommendations for a Vital Statistics System, Revision 3",
+        "access_terms": "Free UN statistical standard; it is a system-design reference, not Nigerian law or a clinical cause-of-death manual.",
+        "accessed_on": "2026-12-15",
+        "verification_status": "The revision covers vital-statistics systems, civil registration, complementary sources and quality assurance."
+      }
+    },
+    {
+      "id": "d078-thanatology-biology-who-mortality-database",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "WHO Mortality Database: Country, Age, Sex and Cause Data",
+      "provider": "World Health Organization",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "dataset",
+      "learningLevel": "advanced",
+      "sequenceOrder": 70,
+      "url": "https://www.who.int/data/data-collection-tools/who-mortality-database",
+      "sourceUrl": "https://www.who.int/data/data-collection-tools/who-mortality-database",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-thanatology-biology-who-mortality-database",
+        "source_type": "official WHO mortality data portal",
+        "locator": "WHO Mortality Database: Country, Age, Sex and Cause Data",
+        "access_terms": "Free WHO data and documentation; country coverage and completeness vary, and users must inspect metadata, ICD revisions and source notes before comparing trends.",
+        "accessed_on": "2026-12-15",
+        "verification_status": "WHO describes the database as detailed national data transmitted by competent authorities and provides download files and documentation."
+      }
+    },
+    {
+      "id": "d078-thanatology-biology-who-score-nigeria",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "WHO SCORE 2025: Nigeria Health-Data System Assessment",
+      "provider": "World Health Organization",
+      "region": "nigeria",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "advanced",
+      "sequenceOrder": 80,
+      "url": "https://cdn-auth-cms.who.int/media/aut/docs/default-source/documents/ddi/score/country-profiles-2025/nga_who_score_2025_en.pdf#page=8",
+      "sourceUrl": "https://cdn-auth-cms.who.int/media/aut/docs/default-source/documents/ddi/score/country-profiles-2025/nga_who_score_2025_en.pdf#page=8",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-thanatology-biology-who-score-nigeria",
+        "source_type": "official WHO Nigeria SCORE country-profile PDF",
+        "locator": "WHO SCORE 2025: Nigeria Health-Data System Assessment",
+        "access_terms": "Free WHO assessment covering data from 2018–2024; use to assess data-system availability and quality, not as an individual-level mortality dataset.",
+        "accessed_on": "2026-12-15",
+        "verification_status": "The profile reports Nigeria's SCORE assessment and availability of health-data indicators, including mortality-related system measures."
+      }
+    },
+    {
+      "id": "d078-thanatology-biology-who-icd-guide",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "ICD-11 Reference Guide: Mortality and Cause-of-Death Data",
+      "provider": "World Health Organization",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "expert",
+      "sequenceOrder": 90,
+      "url": "https://icdcdn.who.int/icd11referenceguide/en/html/index.html",
+      "sourceUrl": "https://icdcdn.who.int/icd11referenceguide/en/html/index.html",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-thanatology-biology-who-icd-guide",
+        "source_type": "official WHO ICD-11 reference guide",
+        "locator": "ICD-11 Reference Guide: Mortality and Cause-of-Death Data",
+        "access_terms": "Free WHO reference guide; its page is marked draft. Use as a technical reference for interpreting classified data, never to certify a death or make a medical determination.",
+        "accessed_on": "2026-12-15",
+        "verification_status": "The guide includes mortality statistics, underlying-cause concepts, verbal autopsy and digital reporting sections; the hosted guide is labelled draft."
+      }
+    },
+    {
+      "id": "d078-thanatology-biology-who-anacod",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "WHO ANACoD-3: Analysing Mortality Levels and Causes of Death",
+      "provider": "World Health Organization",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "software",
+      "learningLevel": "expert",
+      "sequenceOrder": 100,
+      "url": "https://anacod-cdn.azureedge.net/v11/",
+      "sourceUrl": "https://anacod-cdn.azureedge.net/v11/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-thanatology-biology-who-anacod",
+        "source_type": "official WHO mortality-analysis tool",
+        "locator": "WHO ANACoD-3: Analysing Mortality Levels and Causes of Death",
+        "access_terms": "Free data-analysis tool for advanced users with population and mortality data; it supports quality and trend checks, not cause-of-death certification or clinical judgement.",
+        "accessed_on": "2026-12-15",
+        "verification_status": "WHO describes ANACoD-3 as supporting completeness checks, plausibility analysis and multi-period mortality trends."
+      }
+    }
+  ]
+}

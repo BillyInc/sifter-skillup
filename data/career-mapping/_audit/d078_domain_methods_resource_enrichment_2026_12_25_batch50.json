@@ -1,0 +1,279 @@
+{
+  "schema_version": 1,
+  "batch_id": "d078_domain_methods_resource_enrichment_2026_12_25_batch50",
+  "content_scope": "resource_links_only",
+  "target_count": 6,
+  "status": "locally_prepared_not_live",
+  "quality_review_status": "closed",
+  "merge_existing_resources": true,
+  "targets": [
+    {
+      "item_key": "d078-atlasti-tool",
+      "node_id": "domain-item:d078-atlasti-tool",
+      "item_name": "ATLAS.ti for qualitative data coding and retrieval",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-25",
+      "nigeria_context_required": false,
+      "resource_ids": ["d078-b50-atlasti-query-manual"]
+    },
+    {
+      "item_key": "d078-huggingface-transformers-tool",
+      "node_id": "domain-item:d078-huggingface-transformers-tool",
+      "item_name": "Hugging Face Transformers for pretrained NLP models",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-25",
+      "nigeria_context_required": false,
+      "resource_ids": ["d078-b50-hf-pipelines-reference"]
+    },
+    {
+      "item_key": "d078-regularized-linear-regression",
+      "node_id": "domain-item:d078-regularized-linear-regression",
+      "item_name": "Regularized linear regression: ridge, LASSO and elastic net",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-25",
+      "nigeria_context_required": true,
+      "resource_ids": ["d078-b50-sklearn-linear-models-guide"]
+    },
+    {
+      "item_key": "d078-linear-regression-ols",
+      "node_id": "domain-item:d078-linear-regression-ols",
+      "item_name": "Simple and multiple linear regression (ordinary least squares)",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-25",
+      "nigeria_context_required": true,
+      "resource_ids": ["d078-b50-statsmodels-linear-regression", "d078-b50-statsmodels-regression-diagnostics", "d078-b50-nbs-nlss-2018-19"]
+    },
+    {
+      "item_key": "d078-tree-ensemble-prediction",
+      "node_id": "domain-item:d078-tree-ensemble-prediction",
+      "item_name": "Tree-ensemble machine learning for prediction and classification",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-25",
+      "nigeria_context_required": true,
+      "resource_ids": ["d078-b50-sklearn-random-forest-reference"]
+    },
+    {
+      "item_key": "d078-econ-nigeria-microdata",
+      "node_id": "area_enrichment_item:d078-econ-nigeria-microdata",
+      "item_name": "Use Nigerian official survey and macroeconomic data with design-aware interpretation",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-25",
+      "nigeria_context_required": true,
+      "resource_ids": ["d078-b50-nbs-nlss-2018-19"]
+    }
+  ],
+  "item_resource_mappings": [
+    {
+      "node_id": "domain-item:d078-atlasti-tool",
+      "resources": [{"resource_id": "d078-b50-atlasti-query-manual", "locator": "Current ATLAS.ti 26 Windows manual, Further Data Analysis: Boolean/proximity query, query restrictions by document groups, co-occurrence and code-document tables, smart codes and global filters. This is documentation for the licensed tool, not a free ATLAS.ti software claim."}]
+    },
+    {
+      "node_id": "domain-item:d078-huggingface-transformers-tool",
+      "resources": [{"resource_id": "d078-b50-hf-pipelines-reference", "locator": "Official Transformers Pipelines reference: pipeline() and task-specific NLP wrappers, named-entity recognition, text classification, batching, model/tokenizer selection and trust_remote_code safety. Model licences, hosted inference prices and hardware needs vary; inspect each model card before use."}]
+    },
+    {
+      "node_id": "domain-item:d078-regularized-linear-regression",
+      "resources": [{"resource_id": "d078-b50-sklearn-linear-models-guide", "locator": "Current scikit-learn Linear Models guide: OLS, Ridge, Lasso and ElasticNet objectives, shrinkage/sparsity, parameter selection and model examples. Standardize predictors where appropriate and tune penalties using validation data rather than interpreting penalized coefficients as ordinary OLS estimates."}]
+    },
+    {
+      "node_id": "domain-item:d078-linear-regression-ols",
+      "resources": [
+        {"resource_id": "d078-b50-statsmodels-linear-regression", "locator": "Official statsmodels 0.15.0 Linear Regression guide: OLS, WLS, GLS and GLSAR model families, API structure and fitted-model example. Use the diagnostics guide next; assess design, assumptions and uncertainty rather than treating a fit summary as causal evidence."},
+        {"resource_id": "d078-b50-statsmodels-regression-diagnostics", "locator": "Official statsmodels 0.15.0 Regression Diagnostics and Specification Tests: heteroscedasticity, serial autocorrelation for time-ordered observations, non-linearity, parameter stability, normality, influence and outlier diagnostics. Choose tests to match the design; diagnostics do not automatically repair misspecification."},
+        {"resource_id": "d078-b50-nbs-nlss-2018-19", "locator": "Nigeria application dataset: the NBS NLSS 2018/19 is a complex household survey, not an IID convenience sample. Before using OLS on its microdata, inspect the technical documentation and account for the sample design, weights, clustering, unit of analysis and outcome-specific measurement; catalog access may require registration."}
+      ]
+    },
+    {
+      "node_id": "domain-item:d078-tree-ensemble-prediction",
+      "resources": [{"resource_id": "d078-b50-sklearn-random-forest-reference", "locator": "Current scikit-learn RandomForestClassifier API: bootstrap aggregation, split criteria, missing-value behavior, class weighting, sample controls and complexity cautions. This page documents classification; use a RandomForestRegressor reference for continuous outcomes."}]
+    },
+    {
+      "node_id": "area_enrichment_item:d078-econ-nigeria-microdata",
+      "resources": [{"resource_id": "d078-b50-nbs-nlss-2018-19", "locator": "National Bureau of Statistics Nigeria Living Standards Survey 2018-2019 (NGA-NBS-NLSS-2018-v01): national household, individual and community survey with demographic, education, health, labour, expenditure, enterprise, housing and agriculture modules. This is a 2018/19 vintage, not current 2026 indicators; consult survey design, weights, questionnaire, metadata and access terms before analysis. The catalog is public; microdata may require account/login and applicable NBS conditions."}]
+    }
+  ],
+  "resources": [
+    {
+      "id": "d078-b50-atlasti-query-manual",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "ATLAS.ti 26 Windows manual: querying coded qualitative data",
+      "provider": "ATLAS.ti",
+      "region": "global",
+      "accessType": "mixed",
+      "mediaType": "document",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 55,
+      "url": "https://manuals.atlasti.com/Win/en/manual/Querying/QueryingData.html",
+      "sourceUrl": "https://manuals.atlasti.com/Win/en/manual/Querying/QueryingData.html",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "atlas-ti-26-querying-data-manual",
+        "source_type": "official ATLAS.ti 26 Windows user manual",
+        "locator": "Further Data Analysis: query tool, Boolean/proximity operators, code co-occurrence, code-document table, smart codes and global filters.",
+        "access_terms": "Public documentation page is free to read; using ATLAS.ti itself requires the applicable paid/institutional license or trial terms.",
+        "accessed_on": "2026-12-25",
+        "verification_status": "official_atlasti_26_manual_opened_and_query_analysis_scope_checked"
+      }
+    },
+    {
+      "id": "d078-b50-hf-pipelines-reference",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Hugging Face Transformers Pipelines: task-specific NLP inference reference",
+      "provider": "Hugging Face",
+      "region": "global",
+      "accessType": "mixed",
+      "mediaType": "document",
+      "learningLevel": "advanced",
+      "sequenceOrder": 60,
+      "url": "https://huggingface.co/docs/transformers/main_classes/pipelines",
+      "sourceUrl": "https://huggingface.co/docs/transformers/main_classes/pipelines",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "huggingface-transformers-pipelines-reference-2026",
+        "source_type": "official Transformers library API documentation",
+        "locator": "Pipelines overview, task-specific text/NLP tasks, setup examples, batching, model selection and remote-code security guidance.",
+        "access_terms": "Documentation and library are publicly available; each hosted model, weights, inference endpoint and compute option has separate licence, price and hardware terms.",
+        "accessed_on": "2026-12-25",
+        "verification_status": "official_transformers_pipelines_docs_opened_and_task_batching_and_remote_code_safety_checked"
+      }
+    },
+    {
+      "id": "d078-b50-sklearn-linear-models-guide",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "scikit-learn 1.10 Linear Models user guide: Ridge, Lasso and ElasticNet",
+      "provider": "scikit-learn",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "advanced",
+      "sequenceOrder": 60,
+      "url": "https://scikit-learn.org/stable/modules/linear_model.html",
+      "sourceUrl": "https://scikit-learn.org/stable/modules/linear_model.html",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "scikit-learn-110-linear-models-guide",
+        "source_type": "official scikit-learn stable user-guide documentation",
+        "locator": "Linear Models section: ordinary least squares, Ridge, Lasso and ElasticNet, estimator examples and regularization/model-selection caveats.",
+        "access_terms": "Free public documentation; scikit-learn is open-source software.",
+        "accessed_on": "2026-12-25",
+        "verification_status": "official_stable_linear_models_guide_opened_and_ridge_lasso_elasticnet_scope_checked"
+      }
+    },
+    {
+      "id": "d078-b50-statsmodels-linear-regression",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "statsmodels 0.15.0 Linear Regression guide: OLS, WLS, GLS and GLSAR",
+      "provider": "statsmodels",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 55,
+      "url": "https://www.statsmodels.org/stable/regression.html",
+      "sourceUrl": "https://www.statsmodels.org/stable/regression.html",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "statsmodels-015-linear-regression-guide",
+        "source_type": "official statsmodels 0.15.0 documentation",
+        "locator": "Linear Regression module overview and worked OLS example; links to OLS, WLS, GLS and GLSAR reference pages.",
+        "access_terms": "Free public documentation; statsmodels is open-source software.",
+        "accessed_on": "2026-12-25",
+        "verification_status": "official_statsmodels_015_regression_guide_opened_and_ols_wls_gls_glsar_scope_checked"
+      }
+    },
+    {
+      "id": "d078-b50-statsmodels-regression-diagnostics",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "statsmodels 0.15.0 Regression Diagnostics and Specification Tests",
+      "provider": "statsmodels",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "advanced",
+      "sequenceOrder": 70,
+      "url": "https://www.statsmodels.org/stable/diagnostic.html",
+      "sourceUrl": "https://www.statsmodels.org/stable/diagnostic.html",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "statsmodels-015-regression-diagnostics-guide",
+        "source_type": "official statsmodels 0.15.0 documentation",
+        "locator": "Heteroscedasticity, serial-correlation, nonlinearity, parameter stability, normality and influence/outlier diagnostic sections.",
+        "access_terms": "Free public documentation; statsmodels is open-source software. Time-order assumptions and test-specific limitations are documented on the page.",
+        "accessed_on": "2026-12-25",
+        "verification_status": "official_statsmodels_015_diagnostics_page_opened_and_assumptions_test_families_checked"
+      }
+    },
+    {
+      "id": "d078-b50-sklearn-random-forest-reference",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "scikit-learn 1.10 RandomForestClassifier API reference",
+      "provider": "scikit-learn",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "advanced",
+      "sequenceOrder": 60,
+      "url": "https://scikit-learn.org/stable/modules/generated/sklearn.ensemble.RandomForestClassifier.html",
+      "sourceUrl": "https://scikit-learn.org/stable/modules/generated/sklearn.ensemble.RandomForestClassifier.html",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "scikit-learn-110-random-forest-classifier-api",
+        "source_type": "official scikit-learn stable estimator API documentation",
+        "locator": "RandomForestClassifier definition, bootstrap/averaging, parameters, missing-value support, model complexity and example.",
+        "access_terms": "Free public documentation; scikit-learn is open-source software. This page covers classification; regression uses a separate estimator.",
+        "accessed_on": "2026-12-25",
+        "verification_status": "official_stable_random_forest_classifier_api_opened_and_classification_scope_checked"
+      }
+    },
+    {
+      "id": "d078-b50-nbs-nlss-2018-19",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "NBS Nigeria Living Standards Survey 2018-2019: official microdata catalog",
+      "provider": "National Bureau of Statistics / World Bank",
+      "region": "nigeria",
+      "accessType": "mixed",
+      "mediaType": "dataset",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 50,
+      "url": "https://microdata.nigerianstat.gov.ng/index.php/catalog/68",
+      "sourceUrl": "https://microdata.nigerianstat.gov.ng/index.php/catalog/68",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "nbs-nlss-2018-19-official-catalog-68",
+        "source_type": "official National Bureau of Statistics Nigeria Microdata Catalog record",
+        "locator": "NGA-NBS-NLSS-2018-v01 metadata, national coverage, household/individual/community units, survey modules, related questionnaires, report and technical documents.",
+        "access_terms": "Public catalog metadata and listed documentation are accessible; the site exposes Register/Login and microdata access may require an account and applicable NBS conditions. Survey reference period is 2018-2019.",
+        "accessed_on": "2026-12-25",
+        "verification_status": "official_nbs_catalog_opened_and_nlss_population_scope_vintage_modules_and_account_gate_checked"
+      }
+    }
+  ]
+}

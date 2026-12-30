@@ -1,0 +1,61 @@
+{
+  "schema_version": "2026-12-18.d078-domain-method-resource-enrichment.v1",
+  "batch_id": "d078-netlogo-current-documentation-batch32-2026-12-18",
+  "content_scope": "resource_links_only",
+  "target_count": 1,
+  "status": "locally_prepared_not_live",
+  "quality_review_status": "closed_for_this_bounded_batch",
+  "merge_existing_resources": true,
+  "targets": [
+    {
+      "item_key": "d078-netlogo-tool",
+      "node_id": "domain-item:d078-netlogo-tool",
+      "item_name": "NetLogo for agent-based social simulation",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-18",
+      "nigeria_context_required": false,
+      "resource_ids": [
+        "d078-b32-netlogo-704-docs"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "id": "d078-b32-netlogo-704-docs",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "NetLogo 7.0.4 Documentation and Beginner's Guide",
+      "provider": "Center for Connected Learning and Computer-Based Modeling, Northwestern University",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "all_levels",
+      "sequenceOrder": 40,
+      "url": "https://docs.netlogo.org/",
+      "sourceUrl": "https://docs.netlogo.org/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "netlogo-documentation-7-0-4",
+        "source_type": "official software documentation",
+        "locator": "NetLogo 7.0.4 documentation index; Beginner's Guide links to Start Here: Tutorial Models and Your First NetLogo Model; the index also links to the programming guide and dictionary reference.",
+        "access_terms": "Free public documentation. NetLogo is free software; documentation reuse remains subject to its published terms.",
+        "accessed_on": "2026-12-18",
+        "verification_status": "official_netlogo_7_0_4_docs_opened_and_beginner_reference_links_checked"
+      }
+    }
+  ],
+  "item_resource_mappings": [
+    {
+      "node_id": "domain-item:d078-netlogo-tool",
+      "resources": [
+        {
+          "resource_id": "d078-b32-netlogo-704-docs",
+          "locator": "NetLogo 7.0.4 documentation index; beginner guide and first-model links, plus programming and dictionary references. This is a current documentation hub; use the linked beginner tutorial before consulting advanced reference material."
+        }
+      ]
+    }
+  ]
+}

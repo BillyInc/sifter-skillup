@@ -52,6 +52,11 @@ describe("D078 compact resource row", () => {
     expect(screen.queryByRole("button", { name: /Open/ })).toBeNull();
   });
 
+  it("labels mixed access as including free and paid options", () => {
+    render(<ThemeProvider><CompactResourceRow resource={resource({ accessType: "mixed" })} contextLevel="domain" /></ThemeProvider>);
+    expect(screen.getByRole("button", { name: "Learning resource. Interview guide for social research. Open Research Library. Free and paid options. Open." })).toBeTruthy();
+  });
+
   it("moves Save below the row when narrow and keeps it inline when the column has room", () => {
     const narrowRender = render(<ThemeProvider><CompactResourceRow resource={resource()} contextLevel="domain" onSave={() => undefined} /></ThemeProvider>);
     const container = screen.getByTestId("compact-resource-row-container");

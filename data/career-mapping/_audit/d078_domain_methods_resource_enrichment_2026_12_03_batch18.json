@@ -480,7 +480,7 @@
       "accessType": "free",
       "delivery": "Official project documentation for installing and using the open-source qualitative data analysis application.",
       "mediaType": "webpage",
-      "learningLevel": "beginner",
+      "learningLevel": "advanced",
       "sequenceOrder": 10,
       "url": "https://qualcoder.org/doc/en/",
       "sourceUrl": "https://qualcoder.org/doc/en/",
@@ -507,7 +507,7 @@
       "accessType": "free",
       "delivery": "Open methods article with a worked example of open coding of textual data using QualCoder.",
       "mediaType": "document",
-      "learningLevel": "beginner",
+      "learningLevel": "intermediate",
       "sequenceOrder": 20,
       "url": "https://www.ajqr.org/download/introduction-to-qualitative-data-analysis-and-coding-with-qualcoder-13230.pdf",
       "sourceUrl": "https://www.ajqr.org/download/introduction-to-qualitative-data-analysis-and-coding-with-qualcoder-13230.pdf",
@@ -528,25 +528,25 @@
       "ownershipScope": "domain",
       "reviewStatus": "approved_guidance_v1",
       "resourceType": "skill_learning",
-      "targetName": "QualCoder 3.5 Tutorial",
-      "provider": "Colin Curtain / QualCoder Project video index",
+      "targetName": "QualCoder 4.0: official feature overview",
+      "provider": "QualCoder project",
       "region": "global",
       "accessType": "free",
-      "delivery": "Linked tutorial video for QualCoder 3.5; newer releases may differ in interface and features; playback was not independently verified.",
+      "delivery": "Official project resources page links this 10-minute QualCoder 4.0 overview, auto-dubbed in English and covering multiple features; player playback was not independently verified.",
       "mediaType": "video",
       "learningLevel": "beginner",
       "sequenceOrder": 30,
-      "url": "https://www.youtube.com/watch?v=wj5fY4F5Jxo",
-      "sourceUrl": "https://qualcoder.org/doc/en/7.2.-QualCoder-Video-Tutorials/",
-      "sourceConfidence": "medium",
+      "url": "https://www.youtube.com/watch?v=xoJUOORMOHg",
+      "sourceUrl": "https://qualcoder.org/ressources/",
+      "sourceConfidence": "high",
       "dataState": "source_backed",
       "sourceProvenance": {
-        "source_id": "qualcoder-project-index-linked-3-5-tutorial",
-        "source_type": "project-indexed qualitative-software tutorial video",
-        "locator": "QualCoder project video index links to this tutorial under its 3.5 materials; use current official documentation for current-release differences.",
-        "access_terms": "Public YouTube viewing; platform terms apply; this tutorial covers an older software release and playback was not independently verified.",
-        "accessed_on": "2026-12-03",
-        "verification_status": "official_project_video_index_link_and_video_title_checked_player_not_playback_verified"
+        "source_id": "qualcoder-project-resources-4-0-video",
+        "source_type": "official project resources page and linked video",
+        "locator": "Official resources page labels the English-dubbed QualCoder 4.0 video as a 10-minute overview covering multiple features.",
+        "access_terms": "Public project page links a public YouTube video; platform access, captions and playback can vary by region and were not independently verified.",
+        "accessed_on": "2026-12-26",
+        "verification_status": "official_project_page_and_4_0_video_embed_id_checked_player_not_playback_verified"
       }
     }
   ],
@@ -594,9 +594,9 @@
     {
       "node_id": "domain-item:d078-qualcoder-tool",
       "resources": [
-        {"resource_id": "d078-b18-qualcoder-docs", "locator": "Official project documentation for current QualCoder usage and supported data formats."},
-        {"resource_id": "d078-b18-qualcoder-worked-paper", "locator": "Worked academic article demonstrating open coding of text with QualCoder."},
-        {"resource_id": "d078-b18-qualcoder-video", "locator": "Project-indexed QualCoder 3.5 tutorial video; interface may differ from current release."}
+        {"resource_id": "d078-b18-qualcoder-docs", "locator": "Use the official current manual for advanced coding, mixed-media imports, code hierarchy, analysis, reporting, graphs, export and project management; check the installed version for interface differences."},
+        {"resource_id": "d078-b18-qualcoder-worked-paper", "locator": "Follow the worked open-coding example from research question and text import through code application and analytic interpretation."},
+        {"resource_id": "d078-b18-qualcoder-video", "locator": "Start with the project-linked 10-minute QualCoder 4.0 overview; use the manual for feature-specific steps and verify version-specific screens."}
       ]
     }
   ]

@@ -1,0 +1,463 @@
+{
+  "schema_version": "d078_domain_methods_resource_enrichment_v1",
+  "batch_id": "d078_domain_methods_resource_enrichment_2026_12_25_batch51",
+  "content_scope": "resource_links_only",
+  "target_count": 3,
+  "status": "locally_prepared_not_live",
+  "quality_review_status": "closed",
+  "merge_existing_resources": true,
+  "targets": [
+    {
+      "item_key": "d078-a04-tool-psytoolkit",
+      "node_id": "area_tool_option:d078-a04-tool-psytoolkit",
+      "item_name": "PsyToolkit",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-25",
+      "nigeria_context_required": false,
+      "resource_ids": [
+        "d078-b51-psytoolkit-web-platform",
+        "d078-b51-psytoolkit-experiment-library",
+        "d078-b51-psytoolkit-online-survey-video",
+        "d078-b51-psytoolkit-copy-experiment-video"
+      ]
+    },
+    {
+      "item_key": "d078-a04-tool-opensesame",
+      "node_id": "area_tool_option:d078-a04-tool-opensesame",
+      "item_name": "OpenSesame",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-25",
+      "nigeria_context_required": false,
+      "resource_ids": [
+        "d078-b51-opensesame-download",
+        "d078-b51-opensesame-beginner-experiment-video",
+        "d078-b51-opensesame-intermediate-python-tutorial"
+      ]
+    },
+    {
+      "item_key": "d078-a04-tool-psychopy",
+      "node_id": "area_tool_option:d078-a04-tool-psychopy",
+      "item_name": "PsychoPy",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-25",
+      "nigeria_context_required": false,
+      "resource_ids": [
+        "d078-b51-psychopy-download",
+        "d078-b51-psychopy-getting-started",
+        "d078-b51-psychopy-stroop-video",
+        "d078-b51-psychopy-python-course",
+        "d078-b51-psychopy-builder-guide",
+        "d078-b51-psychopy-learning-pathways"
+      ]
+    }
+  ],
+  "item_resource_mappings": [
+    {
+      "node_id": "area_tool_option:d078-a04-tool-psytoolkit",
+      "resources": [
+        {
+          "resource_id": "d078-b51-psytoolkit-web-platform",
+          "locator": "Official web platform entry for creating, managing, and running PsyToolkit experiments and surveys. A free account is available, but the platform states that use is free for university students/researchers and other users may need a license."
+        },
+        {
+          "resource_id": "d078-b51-psytoolkit-experiment-library",
+          "locator": "Begin with the free official experiment library: try cognitive-experiment demonstrations in the browser, read the accompanying explanations/references, then inspect or download example code. The library says running demonstrations requires no login; a free account is needed to use the web-based authoring environment."
+        },
+        {
+          "resource_id": "d078-b51-psytoolkit-online-survey-video",
+          "locator": "Short official introductory video focused on online PsyToolkit surveys. Use as a first-look before the lessons and hands-on library; verify current account and data-handling terms before collecting participant data."
+        },
+        {
+          "resource_id": "d078-b51-psytoolkit-copy-experiment-video",
+          "locator": "Official walkthrough for copying an experiment-library example into a PsyToolkit account and adapting it. Follow with the current library entry and check its task design, timing, consent, and data protections before reuse."
+        }
+      ]
+    },
+    {
+      "node_id": "area_tool_option:d078-a04-tool-opensesame",
+      "resources": [
+        {
+          "resource_id": "d078-b51-opensesame-download",
+          "locator": "Official download page for the stable OpenSesame desktop application and platform-specific installation options. The software is free; platform and hardware compatibility should be checked before installation."
+        },
+        {
+          "resource_id": "d078-b51-opensesame-beginner-experiment-video",
+          "locator": "The official OpenSesame beginner gaze-cuing tutorial embeds this short video as ‘Experimental logic and design.’ Pair it with the existing free beginner tutorial, which builds a complete GUI experiment and explains trial structure, variables, responses, and logging."
+        },
+        {
+          "resource_id": "d078-b51-opensesame-intermediate-python-tutorial",
+          "locator": "Intermediate visual-search experiment tutorial using Python scripts and variables. Requires basic programming concepts; Python scripts are not supported by OSWeb online experiments, where JavaScript is needed instead."
+        }
+      ]
+    },
+    {
+      "node_id": "area_tool_option:d078-a04-tool-psychopy",
+      "resources": [
+        {
+          "resource_id": "d078-b51-psychopy-download",
+          "locator": "Official installation page: use PsychoPy Standalone (Stable) rather than the Studio beta for a conservative first setup; it lists OS-specific releases and current Python compatibility. Online hosting is separate."
+        },
+        {
+          "resource_id": "d078-b51-psychopy-getting-started",
+          "locator": "Current official getting-started guide: learn Builder versus Coder, run a first Builder task, then inspect the generated Python and continue to the API/reference material."
+        },
+        {
+          "resource_id": "d078-b51-psychopy-stroop-video",
+          "locator": "Free 15-minute beginner walkthrough by the PsychoPy channel, building a Stroop task from scratch. Recorded in 2012, so treat it as a conceptual build-along and use the current official Builder guide for changed interface details."
+        },
+        {
+          "resource_id": "d078-b51-psychopy-python-course",
+          "locator": "Open two-week University of Amsterdam course: Python foundations followed by PsychoPy Builder and Coder, worked tutorials, exercises, and a from-scratch experiment. Assumes basic programming concepts; Python itself is not a prerequisite."
+        },
+        {
+          "resource_id": "d078-b51-psychopy-builder-guide",
+          "locator": "Current official Builder guide for designing GUI experiments and online/PsychoJS workflows. It notes that online compatibility should be checked for the planned task and deployment platform."
+        },
+        {
+          "resource_id": "d078-b51-psychopy-learning-pathways",
+          "locator": "Official teaching-and-learning index for further Builder, professional, specialist, Coder, and video materials. Use after the direct beginner guide/course to select the needed advanced path; it is an index, not a standalone course."
+        }
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "id": "d078-b51-psytoolkit-web-platform",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "PsyToolkit 3.7.8 web platform for experiment and survey authoring",
+      "provider": "PsyToolkit",
+      "region": "global",
+      "accessType": "mixed",
+      "mediaType": "software",
+      "learningLevel": "beginner",
+      "sequenceOrder": 5,
+      "url": "https://www.psytoolkit.org/c/3.7.8/",
+      "sourceUrl": "https://www.psytoolkit.org/c/3.7.8/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "psytoolkit-3-7-8-official-web-platform",
+        "source_type": "official PsyToolkit account and web-authoring entry",
+        "locator": "Current platform login/registration page for creating, managing, and running PsyToolkit studies.",
+        "access_terms": "Free account registration; PsyToolkit states that university students and researchers may use the platform free, while users outside universities may need to request a license.",
+        "accessed_on": "2026-12-25",
+        "verification_status": "official_3_7_8_platform_page_opened_and_free_account_and_license_boundary_checked"
+      }
+    },
+    {
+      "id": "d078-b51-psytoolkit-experiment-library",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "PsyToolkit experiment library: run and adapt cognitive task examples",
+      "provider": "PsyToolkit",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "tutorial",
+      "learningLevel": "beginner",
+      "sequenceOrder": 10,
+      "url": "https://www.psytoolkit.org/experiment-library/",
+      "sourceUrl": "https://www.psytoolkit.org/experiment-library/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "psytoolkit-official-experiment-library-2026-12-25",
+        "source_type": "official PsyToolkit experiment library",
+        "locator": "More than 50 browser-runnable experiments with explanations, references, and reusable/downloadable code; page states demos need no login or other software.",
+        "access_terms": "Free to browse and run demonstrations; authoring in a PsyToolkit account requires free registration. The platform is free for university students and researchers; other users may need a license.",
+        "accessed_on": "2026-12-25",
+        "verification_status": "official_library_page_opened_and_demo_login_and_code_scope_checked"
+      }
+    },
+    {
+      "id": "d078-b51-psytoolkit-online-survey-video",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "PsyToolkit: short introduction to online surveys",
+      "provider": "PsyToolkit",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "video",
+      "learningLevel": "beginner",
+      "sequenceOrder": 15,
+      "url": "https://www.youtube.com/watch?v=nK9rID5V0XI",
+      "sourceUrl": "https://www.youtube.com/watch?v=nK9rID5V0XI",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "psytoolkit-official-online-survey-video",
+        "source_type": "official video linked by the PsyToolkit About page",
+        "locator": "The official About page labels this as a short video about online PsyToolkit surveys.",
+        "access_terms": "Free public YouTube video; creating surveys or collecting data may require account registration and review of current platform/privacy terms.",
+        "accessed_on": "2026-12-25",
+        "verification_status": "official_about_page_link_opened_and_video_purpose_checked"
+      }
+    },
+    {
+      "id": "d078-b51-psytoolkit-copy-experiment-video",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "PsyToolkit: copy and adapt an experiment-library example",
+      "provider": "PsyToolkit",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "video",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 25,
+      "url": "https://www.youtube.com/watch?v=VIf-UuLbi3Y",
+      "sourceUrl": "https://www.youtube.com/watch?v=VIf-UuLbi3Y",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "psytoolkit-official-copy-library-video",
+        "source_type": "PsyToolkit YouTube tutorial",
+        "locator": "Official video explains copying an experiment from the library into the learner's own account and changing it.",
+        "access_terms": "Free public video; a free PsyToolkit account is needed to copy and edit examples in the online authoring environment.",
+        "accessed_on": "2026-12-25",
+        "verification_status": "official_psytoolkit_video_page_opened_and_copy_adapt_scope_checked"
+      }
+    },
+    {
+      "id": "d078-b51-opensesame-beginner-experiment-video",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "OpenSesame beginner tutorial video: experimental logic and design",
+      "provider": "OpenSesame documentation",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "video",
+      "learningLevel": "beginner",
+      "sequenceOrder": 10,
+      "url": "https://www.youtube.com/watch?v=aWvibRH6D4E",
+      "sourceUrl": "https://www.youtube.com/watch?v=aWvibRH6D4E",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "opensesame-official-beginner-tutorial-embedded-video",
+        "source_type": "video embedded in official OpenSesame 4.1 beginner tutorial",
+        "locator": "Official tutorial captions the embed ‘Experimental logic and design’ and situates it in a beginner gaze-cuing experiment.",
+        "access_terms": "Free public video; pair with the free official tutorial and check current software version before following interface steps.",
+        "accessed_on": "2026-12-25",
+        "verification_status": "official_beginner_tutorial_opened_and_embedded_video_role_checked"
+      }
+    },
+    {
+      "id": "d078-b51-opensesame-download",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "OpenSesame 4.1: official free software download and installation",
+      "provider": "OpenSesame documentation",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "software",
+      "learningLevel": "beginner",
+      "sequenceOrder": 5,
+      "url": "https://osdoc.cogsci.nl/download/",
+      "sourceUrl": "https://osdoc.cogsci.nl/download/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "opensesame-4-1-official-download-and-installation",
+        "source_type": "official OpenSesame documentation download page",
+        "locator": "Stable 4.1 release, Windows/macOS/Linux and advanced installation options.",
+        "access_terms": "Free software; the official OpenSesame 4.1 documentation identifies the software as GPLv3. Optional AI-copilot services may have separate subscription terms.",
+        "accessed_on": "2026-12-25",
+        "verification_status": "official_download_page_opened_and_stable_version_license_and_optional_paid_service_checked"
+      }
+    },
+    {
+      "id": "d078-b51-opensesame-intermediate-python-tutorial",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "OpenSesame intermediate Python visual-search tutorial",
+      "provider": "OpenSesame documentation",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "tutorial",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 30,
+      "url": "https://osdoc.cogsci.nl/4.1/tutorials/intermediate/",
+      "sourceUrl": "https://osdoc.cogsci.nl/4.1/tutorials/intermediate/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "opensesame-4-1-intermediate-python-visual-search-tutorial",
+        "source_type": "official OpenSesame 4.1 intermediate tutorial",
+        "locator": "Hands-on visual-search task using Python scripting, variables, and experiment structure.",
+        "access_terms": "Free public documentation. Basic programming concepts are assumed; Python scripts do not run in OSWeb online experiments, which require JavaScript.",
+        "accessed_on": "2026-12-25",
+        "verification_status": "official_intermediate_tutorial_opened_and_python_osweb_boundary_checked"
+      }
+    },
+    {
+      "id": "d078-b51-psychopy-getting-started",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "PsychoPy 2026.1.0 Getting Started guide",
+      "provider": "Open Science Tools / PsychoPy",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "tutorial",
+      "learningLevel": "beginner",
+      "sequenceOrder": 10,
+      "url": "https://devdocs.psychopy.org/gettingStarted.html",
+      "sourceUrl": "https://devdocs.psychopy.org/gettingStarted.html",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "psychopy-2026-1-getting-started-official",
+        "source_type": "official PsychoPy v2026.1.0 getting-started documentation",
+        "locator": "Builder/Coder overview, first Builder task, Builder-to-Coder workflow, and next-step manual/API guidance. This documentation page is labeled v2026.1.0; compare interface-specific steps with the separately linked current installation page.",
+        "access_terms": "Free public documentation; PsychoPy is free/open-source software. The linked installation page now lists stable 2026.2.5. Online study hosting and participant recruitment may involve separate service terms or costs.",
+        "accessed_on": "2026-12-25",
+        "verification_status": "official_2026_1_0_guide_opened_and_builder_coder_sequence_checked"
+      }
+    },
+    {
+      "id": "d078-b51-psychopy-stroop-video",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Build your first PsychoPy experiment: Stroop task video",
+      "provider": "PsychoPy",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "video",
+      "learningLevel": "beginner",
+      "sequenceOrder": 20,
+      "url": "https://www.youtube.com/watch?v=VV6qhuQgsiI",
+      "sourceUrl": "https://www.youtube.com/watch?v=VV6qhuQgsiI",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "psychopy-channel-build-first-stroop-video",
+        "source_type": "PsychoPy YouTube channel tutorial",
+        "locator": "Approximately 15-minute build-from-scratch Stroop experiment; the official PsychoPy teaching page also points learners to its YouTube tutorials.",
+        "access_terms": "Free public YouTube video. Recorded in 2012; interface details may differ from current PsychoPy, so use current documentation for steps and terminology.",
+        "accessed_on": "2026-12-25",
+        "verification_status": "official_channel_video_search_result_and_official_teaching_index_checked"
+      }
+    },
+    {
+      "id": "d078-b51-psychopy-download",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "PsychoPy 2026.2.5: official stable installation page",
+      "provider": "Open Science Tools / PsychoPy",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "software",
+      "learningLevel": "beginner",
+      "sequenceOrder": 5,
+      "url": "https://psychopy.org/download.html",
+      "sourceUrl": "https://psychopy.org/download.html",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "psychopy-2026-2-5-official-installation",
+        "source_type": "official PsychoPy installation page",
+        "locator": "OS-specific installation options and current stable Standalone release; page distinguishes Stable Standalone from beta PsychoPy Studio.",
+        "access_terms": "PsychoPy is distributed under GPL-3.0. Pavlovia hosting, participant recruitment, and third-party services may have separate terms or costs.",
+        "accessed_on": "2026-12-25",
+        "verification_status": "official_installation_page_opened_stable_vs_beta_and_license_checked"
+      }
+    },
+    {
+      "id": "d078-b51-psychopy-python-course",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "University of Amsterdam open Python and PsychoPy course",
+      "provider": "University of Amsterdam Research Master Psychology / Lukas Snoek",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "course",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 30,
+      "url": "https://lukas-snoek.com/introPy/",
+      "sourceUrl": "https://lukas-snoek.com/introPy/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "uva-intropy-python-psychopy-course",
+        "source_type": "open University of Amsterdam Research Master course materials",
+        "locator": "Two-week materials: Python fundamentals, data handling/visualisation, then PsychoPy Builder and Coder tutorials, exercises, and a from-scratch experiment.",
+        "access_terms": "Free public course materials. Assumes general programming concepts (variables, conditionals, loops, functions); Python itself is not required. The course's original assessment rules do not apply to independent learners.",
+        "accessed_on": "2026-12-25",
+        "verification_status": "course_site_opened_and_prerequisite_builder_coder_curriculum_checked"
+      }
+    },
+    {
+      "id": "d078-b51-psychopy-builder-guide",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "PsychoPy Builder: official GUI and online experiment guide",
+      "provider": "Open Science Tools / PsychoPy",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 40,
+      "url": "https://psychopy.org/builder/",
+      "sourceUrl": "https://psychopy.org/builder/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "psychopy-official-builder-docs",
+        "source_type": "official PsychoPy Builder documentation",
+        "locator": "Current Builder workflow, experiment construction, online browser/PsychoJS route, and linked tutorials/recipes.",
+        "access_terms": "Free public documentation. Check current online compatibility and Pavlovia hosting terms before deployment; local Builder use is not equivalent to online hosting.",
+        "accessed_on": "2026-12-25",
+        "verification_status": "official_builder_docs_opened_and_online_deployment_caveat_checked"
+      }
+    },
+    {
+      "id": "d078-b51-psychopy-learning-pathways",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "PsychoPy official learning paths: Builder, professional, specialist, and Coder",
+      "provider": "Open Science Tools / PsychoPy",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "webpage",
+      "learningLevel": "all_levels",
+      "sequenceOrder": 50,
+      "url": "https://devdocs.psychopy.org/teaching/index.html",
+      "sourceUrl": "https://devdocs.psychopy.org/teaching/index.html",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "psychopy-official-teaching-resources-2026-1",
+        "source_type": "official PsychoPy v2026.1.0 teaching and learning index",
+        "locator": "v2026.1.0 teaching index linking Builder videos, beginner/professional/specialist materials, open course resources, Coder courses, and experiment recipes. Cross-check version-specific instructions with the linked current installation page.",
+        "access_terms": "Free public index; linked third-party courses and hosting platforms may have their own access terms. The index is a v2026.1.0 documentation snapshot.",
+        "accessed_on": "2026-12-25",
+        "verification_status": "official_learning_index_opened_and_levelled_material_links_checked"
+      }
+    }
+  ]
+}

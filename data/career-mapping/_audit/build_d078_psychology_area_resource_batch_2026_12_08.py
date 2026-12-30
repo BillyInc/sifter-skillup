@@ -14,8 +14,52 @@ from d078_area_resource_enrichment import (
 
 
 OUTPUT_PATH = AUDIT_DIR / "d078_area_resource_enrichment_2026_12_08_psychology.json"
+SUPPLEMENTAL_RESOURCE_LEDGER_PATHS = [
+    AUDIT_DIR / "d078_domain_methods_resource_enrichment_2026_12_24_batch45.json",
+    AUDIT_DIR / "d078_domain_methods_resource_enrichment_2026_12_25_batch51.json",
+]
 AREA_ID = "D078:psychology-social-behaviour"
 REVIEW_DATE = "2026-12-08"
+TARGET_REVIEW_DATES = {
+    "area_tool_option:d078-a04-tool-spss": "2026-12-19",
+    "area_tool_option:d078-a04-tool-r": "2026-12-19",
+    "area_tool_option:d078-a04-tool-python": "2026-12-20",
+    "area_tool_option:d078-a04-tool-stata": "2026-12-24",
+    "area_enrichment_item:d078-a34-a04-method-conflict-analysis": "2026-12-29",
+    "area_tool_option:d078-a04-tool-opensesame": "2026-12-29",
+    "area_tool_option:d078-a04-tool-psychopy": "2026-12-29",
+    "area_tool_option:d078-a04-tool-psytoolkit": "2026-12-29",
+    "area-task:d078-psychology-social-behaviour-behavioural-insights-intervention": "2026-12-29",
+    "area-task:d078-psychology-social-behaviour-behavioural-research-design": "2026-12-29",
+    "area-task:d078-psychology-social-behaviour-core-task-family": "2026-12-29",
+    "area-task:d078-psychology-social-behaviour-qualitative-group-inquiry": "2026-12-29",
+    "area-task:d078-social-behaviour-interaction-digital-trace-and-online-network-research": "2026-12-29",
+    "area_enrichment_item:d078-a04-competency-digital-data-provenance": "2026-12-29",
+    "area_enrichment_item:d078-a04-knowledge-behavioural-constructs": "2026-12-29",
+    "area_enrichment_item:d078-a04-method-behavioural-research-design": "2026-12-29",
+    "area_enrichment_item:d078-a04-method-digital-trace-inquiry": "2026-12-29",
+    "area_enrichment_item:d078-a04-method-qualitative-group-inquiry": "2026-12-29",
+    "area_enrichment_item:d078-a04-tool-nvivo-tagging": "2026-12-29",
+    "area_enrichment_item:d078-a04-tools-quantitative-alternatives": "2026-12-29",
+    "area_enrichment_item:d078-a34-a04-competency-contextual-intervention-evaluation": "2026-12-29",
+    "area_enrichment_item:d078-a34-a04-method-behavioural-insights-cycle": "2026-12-29",
+    "area_tool_option:d078-a04-tool-nvivo": "2026-12-29",
+    "area_tool_option:d078-a04-tool-taguette": "2026-12-29",
+}
+TARGET_RESOURCE_LOCATOR_OVERRIDES = {
+    "area_tool_option:d078-a04-tool-r": {
+        "d078-b35-r-introduction-manual": "Official R manual: sections 1.5-1.6 for first use, Chapter 2 for objects, section 6.3 for data frames, section 7.1 for reading files, and Chapter 11 for model syntax. Chapter 11 presumes prior statistical methodology. Use these foundations before the psych-specific scoring vignette, reference manual and Nigerian validation application. Target: R.",
+    },
+    "area_tool_option:d078-a04-tool-python": {
+        "d078-b36-python-official-tutorial": "Official Python Tutorial, sections 1-10, for a programmer new to Python; it assumes basic programming experience. Place after the linked Data Carpentry Python-for-social-science course, then use the Nigerian survey panel and social-text exercises to practise. Target: Python.",
+    },
+    "area_tool_option:d078-a04-tool-stata": {
+        "d078-b45-stata-basics-tutorial": "Use the official worked beginner tasks for interface and command foundations before the existing start/import videos, then practise with the Nigeria GHS panel dataset. Target: Stata.",
+        "d078-b45-stata-panel-webinar-video": "StataCorp recording demonstrates linear and nonlinear panel models and dynamic panel estimation; pair with the already attached Nigeria General Household Survey Panel Wave 5. Running examples requires licensed Stata. Target: Stata.",
+        "d078-b45-stata-arima-video": "Official StataCorp ARMA/ARIMA walkthrough from 2013; use for the core workflow and verify current options in the Stata 19 manual. Target: Stata.",
+        "d078-b45-stata-time-series-manual": "Stata 19 reference sections on ARFIMA, ARIMA/ARMAX, lag selection, forecasts and diagnostics; advanced lookup rather than a first lesson. Running examples requires licensed Stata. Target: Stata.",
+    },
+}
 
 
 def _new_resource(
@@ -33,6 +77,8 @@ def _new_resource(
     verification_status: str,
     access_type: str = "free",
     confidence: str = "high",
+    accessed_on: str = REVIEW_DATE,
+    sequence_order: int | None = None,
 ) -> dict[str, Any]:
     return {
         "id": resource_id,
@@ -46,7 +92,7 @@ def _new_resource(
         "accessType": access_type,
         "mediaType": media_type,
         "learningLevel": level,
-        "sequenceOrder": 300 + len(NEW_RESOURCES),
+        "sequenceOrder": sequence_order if sequence_order is not None else 300 + len(NEW_RESOURCES),
         "url": url,
         "sourceUrl": url,
         "sourceConfidence": confidence,
@@ -56,7 +102,7 @@ def _new_resource(
             "source_type": source_type,
             "locator": locator,
             "access_terms": access_terms,
-            "accessed_on": REVIEW_DATE,
+            "accessed_on": accessed_on,
             "verification_status": verification_status,
         },
     }
@@ -316,6 +362,96 @@ SOURCE_ROWS = [
         "medium",
     ),
     (
+        "d078-psych-drc-conflict-analysis-guidelines",
+        "Conflict Analysis Guidelines: context, actors, dynamics and conflict sensitivity",
+        "Danish Refugee Council",
+        "global",
+        "document",
+        "intermediate",
+        "https://pro.drc.ngo/media/ls2omgvy/conflict-analysis-guidelines-public-version.pdf#page=14",
+        "drc-conflict-analysis-guidelines-public-version",
+        "humanitarian conflict-analysis practice guide",
+        "Intermediate bridge from the introductory Do No Harm video to advanced conflict-analysis evidence: use its actor mapping and context-specific Dividers/Connectors categories, then move into causes, conflict dynamics, scenarios and recommendations. The guide recommends triangulation and validation; apply the framework to a specific Nigerian context only with current, locally verified sources.",
+        "Free public PDF access. Copyright and reuse terms apply; link to the publisher instead of rehosting. It is practice guidance, not Nigerian law, security advice or a substitute for local consultation.",
+        "official_DRC_public_guidelines_opened_actor_analysis_dividers_connectors_triangulation_and_recommendations_checked",
+        "free",
+        "high",
+        "2026-12-29",
+        55,
+    ),
+    (
+        "d078-psych-opensesame-advanced-attentional-blink-tutorial",
+        "Build an Attentional-Blink Experiment (OpenSesame advanced tutorial)",
+        "OpenSesame / Centre for Cognitive Science, University of Groningen",
+        "global",
+        "tutorial",
+        "advanced",
+        "https://osdoc.cogsci.nl/4.1/tutorials/advanced/",
+        "opensesame-official-advanced-attentional-blink-tutorial",
+        "official open-source experiment-builder tutorial",
+        "Advanced worked experiment adds Python scripting, randomized rapid-serial-visual-presentation stimulus construction, counterbalancing and timing checks. Start after the gaze-cuing beginner tutorial and Python intermediate tutorial; treat this as an experiment-building example, not a validated assessment or a ready-to-run human-subject protocol.",
+        "Free official documentation and open-source software. Any participant study still requires appropriate ethics review, consent and timing validation on the target hardware.",
+        "official_OpenSesame_advanced_tutorial_opened_scripting_counterbalancing_and_timing_sections_checked",
+        "free",
+        "high",
+        "2026-12-29",
+        85,
+    ),
+    (
+        "d078-psych-psychopy-advanced-online-workflows",
+        "Advanced Features for Online Experiments (PsychoPy)",
+        "PsychoPy project",
+        "global",
+        "tutorial",
+        "advanced",
+        "https://devdocs.psychopy.org/online/advanced-features-online.html",
+        "psychopy-official-advanced-online-experiment-workflows",
+        "official experiment-builder and online-research documentation",
+        "Advanced extension covering automatic counterbalancing, participant information across sessions, multi-session and multiplayer designs, webcam-based eye/face tools and custom code components. Use after Builder/Coder foundations; webcam use requires informed consent, and online hosting or external services may have separate availability and costs.",
+        "Free public documentation. PsychoPy is open source; Pavlovia hosting and third-party services may have separate terms, limits or fees. This is an implementation guide, not ethics approval or a claim that online measures are valid for every population/device.",
+        "official_PsychoPy_advanced_online_docs_opened_counterbalancing_multisession_and_custom_code_scope_checked",
+        "free",
+        "high",
+        "2026-12-29",
+        85,
+    ),
+    (
+        "d078-psych-psytoolkit-experiment-scripting-reference",
+        "PsyToolkit experiment scripting: control flow, loops, randomization and data output",
+        "PsyToolkit",
+        "global",
+        "document",
+        "advanced",
+        "https://www.psytoolkit.org/features.html",
+        "psytoolkit-official-experiment-scripting-feature-reference",
+        "official experiment-software documentation",
+        "Use as an advanced feature map after the beginner platform and experiment-library walkthroughs: the official page documents conditional control, for/while loops, trial and condition ordering, randomization, stimulus/response handling, timing and data output. It is a capability overview, so pair it with the linked task-switching source-code example rather than treating this page alone as a programming course.",
+        "Free public documentation. PsyToolkit describes online and offline experiment workflows; account, data-storage and service terms should be checked before real participant collection.",
+        "official_PsyToolkit_features_page_opened_script_control_loops_randomization_and_data_output_checked",
+        "free",
+        "high",
+        "2026-12-29",
+        80,
+    ),
+    (
+        "d078-psych-psytoolkit-task-switching-source-code",
+        "Task-Switching Experiment: runnable example, source code and data-output guide (PsyToolkit)",
+        "PsyToolkit",
+        "global",
+        "tutorial",
+        "advanced",
+        "https://us.psytoolkit.org/experiment-library/taskswitching.html",
+        "psytoolkit-official-task-switching-source-code-and-data-guide",
+        "official cognitive-experiment example and source-code tutorial",
+        "Inspect or run the task-switching demonstration, open/download its source code and examine how block type, task-switch/repeat status, correctness and response time are represented in the output. Use as an advanced code-reading and data-schema exercise after the experiment-library introduction; do not treat the demo as a validated diagnostic or a participant-ready study.",
+        "Free public demonstration, source-code page and downloadable example. Reuse and research-service terms still apply; any participant study requires independent design, ethics and data-protection review.",
+        "official_PsyToolkit_task_switching_page_opened_demo_code_download_and_output_columns_checked",
+        "free",
+        "high",
+        "2026-12-29",
+        85,
+    ),
+    (
         "d078-psych-opensesame-beginner-tutorial",
         "Build a Gaze-Cuing Experiment (OpenSesame beginner tutorial)",
         "OpenSesame / Centre for Cognitive Science, University of Groningen",
@@ -360,20 +496,76 @@ SOURCE_ROWS = [
         "high",
     ),
     (
-        "d078-psych-psytoolkit-experiment-library",
-        "PsyToolkit experiment library, questionnaires and tutorials",
-        "PsyToolkit",
+        "d078-psych-experimentology-open-textbook",
+        "Experimentology: An Open Science Approach to Experimental Psychology Methods",
+        "Stanford University / MIT Press",
         "global",
-        "tutorial",
-        "beginner",
-        "https://psytoolkit.org/",
-        "psytoolkit-official-experiment-library-and-learning-guides",
-        "official psychology-experiment and survey learning platform",
-        "Landing page links a library of browser-run cognitive experiments, questionnaire/experiment authoring guides, R introductions and video-supported project tutorials; library examples can be run for learning without treating the results as clinical assessments.",
-        "The site describes a free account for some documentation and functions; registration is required for some content. Confirm current terms before creating a study or collecting participant data.",
-        "official_PsyToolkit_homepage_opened_experiment_library_tutorials_and_registration_limitations_checked",
-        "mixed",
+        "book",
+        "advanced",
+        "https://experimentology.io/",
+        "experimentology-open-science-experimental-psychology-methods-2025",
+        "open-access university-published methods textbook",
+        "Advanced-undergraduate and graduate-level experimental workflow: theory, replication, ethics, estimation, inference, models, measurement, design, sampling, preregistration, data collection, project management, reporting and meta-analysis. It is an experimental-methods path, not a complete guide to observational, survey or qualitative designs; introductory statistics and some R familiarity make technical chapters easier.",
+        "Full web textbook is free to read and licensed CC BY-NC 4.0. R is used in examples; the book is not Nigeria-specific population evidence.",
+        "official_Experimentology_site_opened_updated_2026_11_09_chapters_audience_scope_and_license_checked",
+        "free",
         "high",
+        "2026-12-29",
+        85,
+    ),
+    (
+        "d078-psych-digital-trace-introduction-video",
+        "Digital Trace Data Introduction (SICSS / Oxford lecture)",
+        "Summer Institute in Computational Social Science / University of Oxford",
+        "global",
+        "video",
+        "beginner",
+        "https://www.youtube.com/watch?v=eQ1BarWTRxo",
+        "sicss-oxford-ridhi-kashyap-digital-trace-data-introduction-2022",
+        "university summer-institute introductory lecture",
+        "One-hour conceptual introduction by social demographer Ridhi Kashyap: what digital trace data are and how social scientists can use them to ask research questions. Start here before the existing course on data quality, collection and ethics; it is not a scraping tutorial or a substitute for provenance and privacy review.",
+        "Public YouTube lecture is free to view. The official SICSS page lists a 1:00:36 duration; playback, captions and current platform conditions should be checked by the learner.",
+        "official_SICSS_Oxford_lecture_page_and_public_YouTube_listing_checked_for_speaker_scope_and_duration",
+        "free",
+        "high",
+        "2026-12-29",
+        5,
+    ),
+    (
+        "d078-psych-east-behavioural-insights-guide",
+        "EAST: Four Simple Ways to Apply Behavioural Insights",
+        "The Behavioural Insights Team",
+        "global",
+        "document",
+        "beginner",
+        "https://behaviorchange.hee.nhs.uk/downloads/toolkit/BIT-Publication-EAST_FA_WEB%2818%29.pdf",
+        "behavioural-insights-team-east-framework-policy-guide",
+        "behavioural-insights practice guide",
+        "Beginner entry to Easy, Attractive, Social and Timely principles; the later application section advises defining an observable outcome, understanding people and context, building an intervention, and testing, learning and adapting. It explicitly is not comprehensive: treat the framework as an idea-generating aid, not evidence that a proposed intervention works.",
+        "The hosted PDF is free to read. Copyright is reserved by the Behavioural Insights Team; link to it rather than rehosting or reproducing. Its examples are not Nigerian outcome evidence, so adapt only after local context research and evaluation.",
+        "public_hosted_EAST_PDF_opened_principles_context_testing_noncomprehensive_scope_and_rights_notice_checked",
+        "free",
+        "high",
+        "2026-12-29",
+        5,
+    ),
+    (
+        "d078-psych-nvivo-advanced-open-access-book",
+        "Doing Qualitative Data Analysis with NVivo",
+        "Dimitri Mortelmans / Springer Nature",
+        "global",
+        "book",
+        "advanced",
+        "https://link.springer.com/content/pdf/10.1007/978-3-031-66014-6.pdf",
+        "mortelmans-doing-qualitative-data-analysis-with-nvivo-open-access-2025",
+        "open-access social-science methods textbook",
+        "Advanced extension after the introductory NVivo tutorials: project/data management, coding, case classifications, queries, matrices, visualisation and reporting. Chapter 15 treats focus-group transcripts as two linked analytic levels (group and participant) and demonstrates query choices; it supports analysis, not participant recruitment or moderation.",
+        "Publisher-hosted full PDF is open access under CC BY 4.0. Reading is free; NVivo itself is proprietary and may require institutional, trial or paid access. Check third-party image notices before reuse.",
+        "Springer_book_and_focus_group_chapter_search_results_checked_for_full_open_access_direct_PDF_advanced_topics_and_CC_BY_4_0",
+        "free",
+        "high",
+        "2026-12-29",
+        85,
     ),
 ]
 
@@ -395,6 +587,7 @@ TARGET_RESOURCES = {
         "d078-b21-qual-research-ethics-noun", "d078-psych-noun-pad251-courseware",
     ],
     "area_enrichment_item:d078-a04-competency-digital-data-provenance": [
+        "d078-psych-digital-trace-introduction-video",
         "d078-method4-digital-course", "d078-method4-digital-aoir-guidelines",
         "d078-method4-digital-nigeria-law", "d078-method4-data-nbs-privacy-policy",
         "d078-b26-naijasenti-paper", "d078-b26-naijasenti-data",
@@ -412,7 +605,7 @@ TARGET_RESOURCES = {
     "area_enrichment_item:d078-a04-knowledge-behavioural-constructs": [
         "d078-psych-noun-pad251-courseware", "d078-psych-openstax-social-psychology",
         "d078-psych-noba-introduction", "d078-psych-spsp-intro-video",
-        "d078-psych-unn-psychology-course-modules",
+        "d078-psych-unn-psychology-course-modules", "d078-psych-experimentology-open-textbook",
     ],
     "area_enrichment_item:d078-a04-knowledge-identity-groups-context": [
         "d078-psych-noun-pad251-courseware", "d078-psych-openstax-social-psychology",
@@ -423,6 +616,7 @@ TARGET_RESOURCES = {
         "d078-domain-noun-css331-social-research", "d078-method3-measure-openstax",
         "d078-psych-opensesame-beginner-tutorial", "d078-psych-psychopy-how-to-guides",
         "d078-method2-open-qualitative-textbook", "d078-b27-nbs-ghs-panel",
+        "d078-psych-experimentology-open-textbook",
     ],
     "area_enrichment_item:d078-a04-method-comparative-mixed-analysis": [
         "d078-domain-noun-css331-social-research", "d078-b21-mixed-methods-uva-mixing",
@@ -435,6 +629,7 @@ TARGET_RESOURCES = {
         "d078-method-nbs-time-use-household-questionnaire", "d078-b14-measurement-ncrm-video",
     ],
     "area_enrichment_item:d078-a04-method-digital-trace-inquiry": [
+        "d078-psych-digital-trace-introduction-video",
         "d078-method4-digital-course", "d078-method4-digital-aoir-guidelines",
         "d078-method4-digital-nigeria-law", "d078-b26-naijasenti-paper",
         "d078-b26-naijasenti-data", "d078-b9-sklearn-social-text-context",
@@ -458,6 +653,7 @@ TARGET_RESOURCES = {
         "d078-domain-noun-css331-social-research", "d078-method2-open-qualitative-textbook",
         "d078-method-openlearn-interviews", "d078-method2-sage-qualitative-video",
         "d078-b25-ipa-nigeria-case", "d078-b21-qual-research-ethics-noun",
+        "d078-psych-nvivo-advanced-open-access-book",
     ],
     "area_enrichment_item:d078-a04-skill-cognitive-pretesting-and-equivalence": [
         "d078-psych-itc-test-adaptation-guidelines", "d078-b24-nigeria-language-validation",
@@ -475,14 +671,19 @@ TARGET_RESOURCES = {
         "d078-b24-nigeria-language-validation", "d078-b15-nbs-ghs-panel",
     ],
     "area_enrichment_item:d078-a04-tool-nvivo-tagging": [
+        "d078-b11-taguette-app",
         "d078-b11-nvivo-learning-hub", "d078-b11-nvivo-coding-video",
         "d078-method-taguette-guide", "d078-b11-taguette-hands-on-exercise",
         "d078-b11-taguette-uvic-video", "d078-b21-qual-research-ethics-noun",
+        "d078-b53-nvivo-matrix-query", "d078-b53-taguette-advanced-coding-workflow",
+        "d078-psych-nvivo-advanced-open-access-book",
     ],
     "area_enrichment_item:d078-a04-tools-quantitative-alternatives": [
         "d078-b9-pandas-datacarpentry-socialsci", "d078-b24-psych-cran-package",
         "d078-b12-spss-beginner-video", "d078-b15-stata-start-video",
         "d078-b15-stata-import-video", "d078-b27-nbs-ghs-panel",
+        "d078-b39-statsmodels-user-guide", "d078-b31-probit-stata-manual",
+        "d078-b48-spss-probit-manual", "d078-method3-psychometrics-open-book",
     ],
     "area_enrichment_item:d078-a34-a04-competency-conflict-sensitivity": [
         "d078-psych-unsdg-conflict-sensitivity-guide", "d078-psych-perl-conflict-sensitivity-video",
@@ -490,11 +691,13 @@ TARGET_RESOURCES = {
         "d078-psych-noun-pad251-courseware",
     ],
     "area_enrichment_item:d078-a34-a04-competency-contextual-intervention-evaluation": [
+        "d078-psych-east-behavioural-insights-guide",
         "d078-psych-nigeria-health-swap-sbcc-manual", "d078-psych-pic-nigeria-behavioural-insights-video",
         "d078-psych-pmi-nigeria-campaign-video", "d078-method3-causal-worldbank-handbook",
         "d078-method3-evaluation-magenta-book", "d078-method4-appraisal-nigeria-survey",
     ],
     "area_enrichment_item:d078-a34-a04-method-behavioural-insights-cycle": [
+        "d078-psych-east-behavioural-insights-guide",
         "d078-psych-nigeria-health-swap-sbcc-manual", "d078-psych-pic-nigeria-behavioural-insights-video",
         "d078-psych-pmi-nigeria-campaign-video", "d078-method3-causal-worldbank-handbook",
         "d078-method3-evaluation-magenta-book", "d078-b14-evaluation-unicef-case",
@@ -502,9 +705,10 @@ TARGET_RESOURCES = {
     "area_enrichment_item:d078-a34-a04-method-conflict-analysis": [
         "d078-psych-unsdg-conflict-sensitivity-guide", "d078-psych-perl-conflict-sensitivity-video",
         "d078-psych-nigeriawatch-database", "d078-method4-appraisal-nigeria-survey",
-        "d078-method-nbs-time-use-catalog",
+        "d078-method-nbs-time-use-catalog", "d078-psych-drc-conflict-analysis-guidelines",
     ],
     "area-task:d078-psychology-social-behaviour-behavioural-insights-intervention": [
+        "d078-psych-east-behavioural-insights-guide",
         "d078-psych-nigeria-health-swap-sbcc-manual", "d078-psych-pic-nigeria-behavioural-insights-video",
         "d078-psych-pmi-nigeria-campaign-video", "d078-method3-causal-worldbank-handbook",
         "d078-method3-evaluation-magenta-book", "d078-b14-evaluation-unicef-case",
@@ -513,16 +717,17 @@ TARGET_RESOURCES = {
         "d078-domain-noun-css331-social-research", "d078-method3-measure-openstax",
         "d078-psych-opensesame-beginner-tutorial", "d078-psych-psychopy-how-to-guides",
         "d078-method-openlearn-interviews", "d078-b27-nbs-ghs-panel",
+        "d078-psych-experimentology-open-textbook",
     ],
     "area-task:d078-psychology-social-behaviour-conflict-context-analysis": [
         "d078-psych-unsdg-conflict-sensitivity-guide", "d078-psych-perl-conflict-sensitivity-video",
         "d078-psych-nigeriawatch-database", "d078-b27-nbs-ghs-panel",
-        "d078-psych-unn-psychology-course-modules",
+        "d078-psych-unn-psychology-course-modules", "d078-psych-drc-conflict-analysis-guidelines",
     ],
     "area-task:d078-psychology-social-behaviour-core-task-family": [
         "d078-psych-noun-pad251-courseware", "d078-psych-openstax-social-psychology",
         "d078-psych-noba-introduction", "d078-psych-spsp-intro-video",
-        "d078-psych-unn-psychology-course-modules",
+        "d078-psych-unn-psychology-course-modules", "d078-psych-experimentology-open-textbook",
     ],
     "area-task:d078-psychology-social-behaviour-group-identity-and-participation": [
         "d078-psych-noun-pad251-courseware", "d078-psych-unn-psychology-course-modules",
@@ -533,6 +738,7 @@ TARGET_RESOURCES = {
         "d078-domain-noun-css331-social-research", "d078-method2-open-qualitative-textbook",
         "d078-method-openlearn-interviews", "d078-method2-sage-qualitative-video",
         "d078-b25-ipa-nigeria-case", "d078-b21-qual-research-ethics-noun",
+        "d078-psych-nvivo-advanced-open-access-book",
     ],
     "area-task:d078-psychology-social-behaviour-quantitative-behavioural-analysis": [
         "d078-method3-psychometrics-open-book", "d078-b24-psych-cran-package",
@@ -545,6 +751,7 @@ TARGET_RESOURCES = {
         "d078-method-nbs-time-use-household-questionnaire", "d078-b14-measurement-ncrm-video",
     ],
     "area-task:d078-social-behaviour-interaction-digital-trace-and-online-network-research": [
+        "d078-psych-digital-trace-introduction-video",
         "d078-method4-digital-course", "d078-method4-digital-aoir-guidelines",
         "d078-method4-digital-nigeria-law", "d078-b26-naijasenti-paper",
         "d078-b26-naijasenti-data", "d078-b9-sklearn-social-text-context",
@@ -568,47 +775,55 @@ TARGET_RESOURCES = {
     "area_tool_option:d078-a04-tool-nvivo": [
         "d078-b11-nvivo-learning-hub", "d078-b11-nvivo-coding-video",
         "d078-method-taguette-guide", "d078-b11-taguette-hands-on-exercise",
+        "d078-b53-nvivo-matrix-query", "d078-psych-nvivo-advanced-open-access-book",
         "d078-b25-ipa-nigeria-case",
     ],
     "area_tool_option:d078-a04-tool-opensesame": [
-        "d078-psych-opensesame-beginner-tutorial", "d078-psych-psychopy-how-to-guides",
-        "d078-b27-ncrm-abm-video", "d078-domain-noun-css331-social-research",
-        "d078-method-nbs-time-use-catalog",
+        "d078-b51-opensesame-download", "d078-psych-opensesame-beginner-tutorial",
+        "d078-b51-opensesame-beginner-experiment-video", "d078-b51-opensesame-intermediate-python-tutorial",
+        "d078-psych-opensesame-advanced-attentional-blink-tutorial",
     ],
     "area_tool_option:d078-a04-tool-psychopy": [
-        "d078-psych-psychopy-how-to-guides", "d078-psych-opensesame-beginner-tutorial",
-        "d078-psych-noun-pad251-courseware", "d078-b27-nbs-ghs-panel",
-        "d078-b14-measurement-questionnaire-course",
+        "d078-b51-psychopy-download", "d078-b51-psychopy-getting-started",
+        "d078-b51-psychopy-stroop-video", "d078-b51-psychopy-python-course",
+        "d078-b51-psychopy-builder-guide", "d078-b51-psychopy-learning-pathways",
+        "d078-psych-psychopy-how-to-guides", "d078-psych-psychopy-advanced-online-workflows",
     ],
     "area_tool_option:d078-a04-tool-psytoolkit": [
-        "d078-psych-psytoolkit-experiment-library", "d078-psych-opensesame-beginner-tutorial",
-        "d078-psych-psychopy-how-to-guides", "d078-b27-nbs-ghs-panel",
-        "d078-psych-noun-pad251-courseware",
+        "d078-b51-psytoolkit-web-platform", "d078-b51-psytoolkit-experiment-library",
+        "d078-b51-psytoolkit-online-survey-video", "d078-b51-psytoolkit-copy-experiment-video",
+        "d078-psych-psytoolkit-experiment-scripting-reference",
+        "d078-psych-psytoolkit-task-switching-source-code",
     ],
     "area_tool_option:d078-a04-tool-python": [
         "d078-b9-pandas-datacarpentry-socialsci", "d078-b9-sklearn-social-text-context",
         "d078-psych-llm-social-simulation-validation-review", "d078-b27-lagos-abm-paper",
-        "d078-b27-nbs-ghs-panel",
+        "d078-b27-nbs-ghs-panel", "d078-b36-python-official-tutorial",
     ],
     "area_tool_option:d078-a04-tool-r": [
         "d078-b24-psych-cran-package", "d078-b24-psych-scoring-vignette",
         "d078-b24-psych-reference-manual", "d078-method3-psychometrics-open-book",
         "d078-b24-reliability-r-video", "d078-b24-nigeria-language-validation",
+        "d078-b35-r-introduction-manual",
     ],
     "area_tool_option:d078-a04-tool-spss": [
         "d078-b12-spss-beginner-video", "d078-b12-spss-gradpack",
         "d078-b15-psychometrics-series-page", "d078-b15-nbs-ghs-panel",
         "d078-method3-psychometrics-open-guidelines",
+        "d078-b30-spss-chi-square-manual", "d078-b30-spss-ttest-reference",
     ],
     "area_tool_option:d078-a04-tool-stata": [
         "d078-b15-stata-start-video", "d078-b15-stata-import-video",
         "d078-b22-probit-stata-webinar", "d078-b15-nbs-ghs-panel",
         "d078-method3-psychometrics-open-guidelines",
+        "d078-b45-stata-basics-tutorial", "d078-b45-stata-panel-webinar-video",
+        "d078-b45-stata-arima-video", "d078-b45-stata-time-series-manual",
     ],
     "area_tool_option:d078-a04-tool-taguette": [
+        "d078-b11-taguette-app",
         "d078-method-taguette-guide", "d078-b11-taguette-hands-on-exercise",
         "d078-b11-taguette-uvic-video", "d078-b11-nvivo-coding-video",
-        "d078-b25-ipa-nigeria-case",
+        "d078-b25-ipa-nigeria-case", "d078-b53-taguette-advanced-coding-workflow",
     ],
 }
 
@@ -629,6 +844,12 @@ def build_batch() -> dict[str, Any]:
         raise ValueError(f"Psychology target map differs from frozen inventory; missing={missing}, extra={extra}")
 
     resource_catalog = _domain_resource_catalog(domain_inventory)
+    supplemental_resources = [
+        resource
+        for ledger_path in SUPPLEMENTAL_RESOURCE_LEDGER_PATHS
+        for resource in (_read_json(ledger_path).get("resources") or [])
+    ]
+    resource_catalog.update({resource["id"]: resource for resource in supplemental_resources})
     resource_catalog.update({resource["id"]: resource for resource in NEW_RESOURCES})
     new_resource_ids = {resource["id"] for resource in NEW_RESOURCES}
     targets = []
@@ -643,9 +864,10 @@ def build_batch() -> dict[str, Any]:
             locator = (resource.get("sourceProvenance") or {}).get("locator")
             if not locator:
                 raise ValueError(f"Resource has no inspected source locator: {resource_id}")
+            target_locator = TARGET_RESOURCE_LOCATOR_OVERRIDES.get(target_id, {}).get(resource_id)
             links.append({
                 "resource_id": resource_id,
-                "locator": f"{locator} Target: {target_name}.",
+                "locator": target_locator or f"{locator} Target: {target_name}.",
             })
             if resource_id in new_resource_ids:
                 used_new_resource_ids.add(resource_id)
@@ -654,8 +876,12 @@ def build_batch() -> dict[str, Any]:
             "target_name": target_name,
             "area_id": AREA_ID,
             "quality_review_status": "closed",
-            "quality_reviewed_on": REVIEW_DATE,
-            "nigeria_context_required": True,
+            "quality_reviewed_on": TARGET_REVIEW_DATES.get(target_id, REVIEW_DATE),
+            "nigeria_context_required": target_id not in {
+                "area_tool_option:d078-a04-tool-opensesame",
+                "area_tool_option:d078-a04-tool-psychopy",
+                "area_tool_option:d078-a04-tool-psytoolkit",
+            },
             "resource_links": links,
         })
 
@@ -672,9 +898,9 @@ def build_batch() -> dict[str, Any]:
         "status": "locally_prepared_not_live",
         "quality_review_status": "closed_for_this_bounded_batch",
         "merge_existing_resources": True,
-        "sources_reused_from": "D078_DOMAIN_LEARNING_RESOURCE_INVENTORY_2026_11_24.json",
+        "sources_reused_from": "D078_DOMAIN_LEARNING_RESOURCE_INVENTORY_2026_11_24.json plus domain-method batches 45 and 51",
         "targets": targets,
-        "resources": NEW_RESOURCES,
+        "resources": [*NEW_RESOURCES, *supplemental_resources],
     }
 
 

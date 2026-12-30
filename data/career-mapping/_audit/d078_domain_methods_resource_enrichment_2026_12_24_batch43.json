@@ -1,0 +1,81 @@
+{
+  "schema_version": 1,
+  "batch_id": "d078_domain_methods_resource_enrichment_2026_12_24_batch43",
+  "content_scope": "resource_links_only",
+  "target_count": 2,
+  "status": "locally_prepared_not_live",
+  "quality_review_status": "closed",
+  "merge_existing_resources": true,
+  "targets": [
+    {
+      "item_key": "d078-wilcoxon-rank-tests",
+      "node_id": "domain-item:d078-wilcoxon-rank-tests",
+      "item_name": "Wilcoxon rank-sum and signed-rank tests",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-24",
+      "nigeria_context_required": false,
+      "resource_ids": [
+        "d078-b43-sas-npar1way-guide"
+      ]
+    },
+    {
+      "item_key": "d078-kruskal-wallis-test",
+      "node_id": "domain-item:d078-kruskal-wallis-test",
+      "item_name": "Kruskal–Wallis rank test for independent groups",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-24",
+      "nigeria_context_required": false,
+      "resource_ids": [
+        "d078-b43-sas-npar1way-guide"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "id": "d078-b43-sas-npar1way-guide",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "SAS/STAT 15.4 NPAR1WAY procedure guide: rank tests and exact Wilcoxon example",
+      "provider": "SAS Institute",
+      "region": "global",
+      "accessType": "mixed",
+      "mediaType": "document",
+      "learningLevel": "advanced",
+      "sequenceOrder": 70,
+      "url": "https://documentation.sas.com/api/collections/pgmsascdc/9.4_3.5/docsets/statug/content/npar1way.pdf",
+      "sourceUrl": "https://documentation.sas.com/api/collections/pgmsascdc/9.4_3.5/docsets/statug/content/npar1way.pdf",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "sas-stat-15-4-npar1way-procedure-guide-2025",
+        "source_type": "Official SAS/STAT 15.4 User's Guide chapter",
+        "locator": "Overview and Getting Started; statistical computations for simple linear rank tests and one-way rank analysis; Exact Tests; Example 90.3, Exact Wilcoxon Two-Sample Test. Use owner-specific locators to separate independent rank-sum from multi-group Kruskal–Wallis.",
+        "access_terms": "The 2025 chapter is directly readable as a public PDF without a payment or sign-in gate. SAS software is separately licensed and may be paid; this is software documentation, not free SAS access. The Wilcoxon locator covers the independent two-sample rank-sum test only, not paired signed-rank.",
+        "accessed_on": "2026-12-24",
+        "verification_status": "official_sas_stat_15_4_chapter_opened_2025_public_pdf_rank_tests_exact_wilcoxon_example_and_kruskal_wallis_scope_checked"
+      }
+    }
+  ],
+  "item_resource_mappings": [
+    {
+      "node_id": "domain-item:d078-wilcoxon-rank-tests",
+      "resources": [
+        {
+          "resource_id": "d078-b43-sas-npar1way-guide",
+          "locator": "Getting Started and Example 90.3, Exact Wilcoxon Two-Sample Test (printed p. 7263); rank-sum scores and exact two-sample test. Applies to independent groups only; does not document the paired signed-rank test."
+        }
+      ]
+    },
+    {
+      "node_id": "domain-item:d078-kruskal-wallis-test",
+      "resources": [
+        {
+          "resource_id": "d078-b43-sas-npar1way-guide",
+          "locator": "Getting Started: WILCOXON rank scores and the resulting Kruskal–Wallis test for more than two independent groups (printed pp. 7195–7196); use for the omnibus rank test and its asymptotic/exact p-values."
+        }
+      ]
+    }
+  ]
+}

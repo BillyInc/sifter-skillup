@@ -73,6 +73,15 @@ def test_marketing_analytics_includes_a_specialized_course_and_local_data() -> N
     assert len({resource["mediaType"] for resource in attached}) >= 3
 
 
+def test_quantitative_analysis_uses_nbs_gdp_rebasing_as_context_not_methods_training() -> None:
+    ledger = build_batch()
+    target = next(row for row in ledger["targets"] if row["target_id"] == "role-item:65:apply-statistical-analysis-techniques-optional")
+    links = {link["resource_id"]: link["locator"] for link in target["resource_links"]}
+    assert "d078-area-econ-nbs-gdp-rebasing-video" in links
+    assert "not a quantitative-method tutorial" in links["d078-area-econ-nbs-gdp-rebasing-video"]
+    assert "d078-area-econ-noun-national-income-video" not in links
+
+
 def test_projection_preserves_all_eight_role_owned_bundles() -> None:
     graph = _read_json(GRAPH_PATH)
     apply_role_resource_enrichment(graph, OUTPUT_PATH)

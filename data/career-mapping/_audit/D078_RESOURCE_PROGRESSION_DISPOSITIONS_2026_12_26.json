@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "audit_date": "2026-12-26",
+  "scope": "Terminal scope decisions for fixed D078 resource targets with a single learning level.",
+  "dispositions": [
+    {
+      "target_id": "programme-theme:sociology:shared_nigerian_culture",
+      "terminal_disposition": "adequate_for_target_scope",
+      "rationale": "This is a programme-wide orientation theme, not an advanced cultural-anthropology or ethnographic-method competency. Its fixed eight-resource bundle already pairs Nigerian course material with several community-specific documentary cases and a direct document/video mix. Requiring advanced material at this theme would duplicate specialist learning that belongs at domain, area, method and role targets.",
+      "scope_boundary": "The theme bundle introduces culturally situated Nigerian examples and comparison. It does not certify fieldwork, cultural expertise, or competence in ethnographic analysis; those claims must be supported only by downstream area, method and role resources.",
+      "evidence_resource_ids": [
+        "culture-noun-gst201-courseware",
+        "culture-noun-css132-ethnography-nigeria-document",
+        "culture-unesco-argungu-fishing-festival-video",
+        "culture-unesco-durbar-kano-video",
+        "culture-unesco-ijele-masquerade-anambra-video",
+        "culture-unesco-kwagh-hir-tiv-documentary-video"
+      ],
+      "downstream_target_ids": [
+        "career-context:D078:d078-observation-ethnography",
+        "area:d078-sociology-social-anthropology",
+        "area-task:d078-sociology-social-anthropology-core-task-family",
+        "role-task:d078:anthropologist"
+      ]
+    },
+    {
+      "target_id": "career-context:D078:d078-statistical-tool-choice",
+      "terminal_disposition": "adequate_for_target_scope",
+      "rationale": "This target is a bounded orientation to selecting an appropriate quantitative software/tool route for a stated question and data type. Its existing beginner and intermediate bundle already covers tool comparison and test selection. There is no distinct generic expert tier for choosing software; advanced proficiency depends on the specific method and model rather than on a universal tool-choice checklist.",
+      "scope_boundary": "Close this target at beginner-plus-intermediate tool selection. Do not infer competence in advanced statistical model specification, diagnostics, or interpretation from this orientation. Those skills remain attached to their method-specific domain targets, including categorical analysis, confirmatory factor analysis, and network analysis.",
+      "evidence_resource_ids": [
+        "d078-b12-stat-tool-casrai-guide",
+        "d078-stat-tool-jamovi-docs",
+        "d078-stat-tool-test-choice"
+      ],
+      "downstream_target_ids": [
+        "route-graph:domain-item:d078-chi-square-tests",
+        "route-graph:domain-item:d078-confirmatory-factor-analysis",
+        "route-graph:domain-method:network-analysis"
+      ]
+    }
+  ]
+}

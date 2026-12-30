@@ -14,7 +14,7 @@
       "quality_review_status": "closed",
       "quality_reviewed_on": "2026-12-02",
       "nigeria_context_required": false,
-      "resource_ids": ["d078-b17-ca-introduction-book", "d078-b17-ca-transcription-exercises", "d078-b17-ca-expert-video"]
+      "resource_ids": ["d078-b17-ca-introduction-book", "d078-b17-ca-transcription-exercises", "d078-b17-ca-expert-video", "d078-b17-ca-isca-module", "d078-b17-ca-methods-chapter", "d078-b17-ca-jefferson-video", "d078-b17-ca-multimodal-video"]
     },
     {
       "item_key": "d078-critical-discourse-analysis",
@@ -32,7 +32,7 @@
       "quality_review_status": "closed",
       "quality_reviewed_on": "2026-12-02",
       "nigeria_context_required": false,
-      "resource_ids": ["d078-b17-dedoose-official-resources", "d078-b17-dedoose-video-library", "d078-b17-dedoose-overview-video"]
+      "resource_ids": ["d078-b17-dedoose-official-resources", "d078-b17-dedoose-video-library", "d078-b17-dedoose-overview-video", "d078-b17-dedoose-irr-guide", "d078-b17-dedoose-irr-video"]
     },
     {
       "item_key": "d078-eviews-tool",
@@ -548,6 +548,168 @@
         "accessed_on": "2026-12-02",
         "verification_status": "university_library_page_and_named_embed_and_transcript_checked_player_not_playback_verified"
       }
+    },
+    {
+      "id": "d078-b17-ca-isca-module",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "ISCA conversation-analysis transcription and listening module",
+      "provider": "International Society for Conversation Analysis",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Free professional-society learning module with transcript-reading and listening exercises.",
+      "mediaType": "tutorial",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 40,
+      "url": "https://www.conversationanalysis.org/this-module/",
+      "sourceUrl": "https://www.conversationanalysis.org/this-module/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "isca-transcription-and-listening-module",
+        "source_type": "professional society learning module",
+        "locator": "Module exercises build familiarity with CA transcript conventions and listening closely to recorded interaction while following a transcript.",
+        "access_terms": "Public learning page and exercises; linked recordings and materials retain their respective source terms.",
+        "accessed_on": "2026-12-26",
+        "verification_status": "isca_module_page_opened_and_transcription_exercise_scope_checked"
+      }
+    },
+    {
+      "id": "d078-b17-ca-methods-chapter",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Conversation Analysis: practical methods chapter with worked data",
+      "provider": "Elliott M. Hoey and Kobin H. Kendrick / Max Planck Institute for Psycholinguistics",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Open repository chapter with a worked analysis and discussion of CA data collection and method.",
+      "mediaType": "document",
+      "learningLevel": "advanced",
+      "sequenceOrder": 50,
+      "url": "https://pure.mpg.de/rest/items/item_2328034_3/component/file_2328033/content",
+      "sourceUrl": "https://pure.mpg.de/rest/items/item_2328034_3/component/file_2328033/content",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "hoey-kendrick-conversation-analysis-methods-chapter",
+        "source_type": "research methods chapter in institutional repository",
+        "locator": "Practical CA process, naturally occurring interaction data, transcription and a worked analysis of an assessment-implicative interrogative.",
+        "access_terms": "Public repository PDF is free to read; reuse and redistribution rights were not established.",
+        "accessed_on": "2026-12-26",
+        "verification_status": "max_planck_repository_record_and_chapter_abstract_and_worked_method_checked"
+      }
+    },
+    {
+      "id": "d078-b17-ca-jefferson-video",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Jefferson Transcription 101: reading CA transcript symbols",
+      "provider": "Conversation Analysis methods video publisher",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Public video explaining common Jefferson transcription symbols with examples.",
+      "mediaType": "video",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 60,
+      "url": "https://www.youtube.com/watch?v=I1LpiIDKp2I",
+      "sourceUrl": "https://www.youtube.com/watch?v=I1LpiIDKp2I",
+      "sourceConfidence": "medium",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "jefferson-transcription-101-video",
+        "source_type": "public methods video",
+        "locator": "Introductory demonstration of common Jefferson transcription symbols and how they appear in conversation-analytic transcripts.",
+        "access_terms": "Public YouTube watch page; playback and captions may vary by region and platform.",
+        "accessed_on": "2026-12-26",
+        "verification_status": "video_title_and_description_checked_for_transcription_scope"
+      }
+    },
+    {
+      "id": "d078-b17-ca-multimodal-video",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "CA Methods: Multimodal Transcription, Part 1",
+      "provider": "Conversation Analysis methods video publisher",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Public methods video introducing representation of visible bodily conduct in conversation-analytic transcripts.",
+      "mediaType": "video",
+      "learningLevel": "advanced",
+      "sequenceOrder": 70,
+      "url": "https://www.youtube.com/watch?v=-Yw_-TC1jI4",
+      "sourceUrl": "https://www.youtube.com/watch?v=-Yw_-TC1jI4",
+      "sourceConfidence": "medium",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "conversation-analysis-multimodal-transcription-video-part-1",
+        "source_type": "public specialist methods video",
+        "locator": "Series introduction, multimodal transcription principles and preview of a worked transcript; description points to written guidelines and references.",
+        "access_terms": "Public YouTube watch page; playback and captions may vary by region and platform.",
+        "accessed_on": "2026-12-26",
+        "verification_status": "video_title_and_description_checked_for_multimodal_transcription_scope"
+      }
+    },
+    {
+      "id": "d078-b17-dedoose-irr-guide",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Dedoose Testing Center: inter-rater reliability with Cohen's kappa",
+      "provider": "Dedoose Learning Center",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Free official feature guide for coder training, code-application agreement and disagreement review; Dedoose software access is subscription-based after its trial.",
+      "mediaType": "document",
+      "learningLevel": "advanced",
+      "sequenceOrder": 40,
+      "url": "https://helpdesk.dedoose.com/hc/en-us/articles/12905437600269-Testing-Center-IRR-using-Cohen-s-Kappa",
+      "sourceUrl": "https://helpdesk.dedoose.com/hc/en-us/articles/12905437600269-Testing-Center-IRR-using-Cohen-s-Kappa",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "dedoose-testing-center-inter-rater-reliability-guide",
+        "source_type": "official product learning-centre article",
+        "locator": "Test setup, expert/trainee coding, Cohen's kappa, code-specific results and excerpt-level agreement/disagreement; text-based documents only, not PDF data.",
+        "access_terms": "Article is publicly readable. Using the Dedoose application requires an account and subscription after the trial period.",
+        "accessed_on": "2026-12-26",
+        "verification_status": "official_testing_center_article_opened_and_feature_limits_checked"
+      }
+    },
+    {
+      "id": "d078-b17-dedoose-irr-video",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Dedoose Training Center: coder agreement test walkthrough",
+      "provider": "Dedoose Support",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Public vendor video showing a code-application reliability test; the software itself is subscription-based after its trial.",
+      "mediaType": "video",
+      "learningLevel": "advanced",
+      "sequenceOrder": 50,
+      "url": "https://www.youtube.com/watch?v=7DFbWobR0hc",
+      "sourceUrl": "https://www.youtube.com/watch?v=7DFbWobR0hc",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "dedoose-training-center-code-application-test-video",
+        "source_type": "official vendor training video",
+        "locator": "Part I demonstrates a Training Center code-application test and Cohen's kappa workflow.",
+        "access_terms": "Public YouTube video; use of Dedoose app features requires an account and paid subscription after the trial.",
+        "accessed_on": "2026-12-26",
+        "verification_status": "official_video_title_description_and_training_center_topic_checked"
+      }
     }
   ],
   "item_resource_mappings": [
@@ -556,7 +718,11 @@
       "resources": [
         {"resource_id": "d078-b17-ca-introduction-book", "locator": "Open accepted-manuscript book on conversation analysis, data, transcription and analytic procedures."},
         {"resource_id": "d078-b17-ca-transcription-exercises", "locator": "Conversation-analytic transcription materials and exercises from Rutgers University CA Lab."},
-        {"resource_id": "d078-b17-ca-expert-video", "locator": "Expert interview video on analyzing everyday conversation and social interaction."}
+        {"resource_id": "d078-b17-ca-expert-video", "locator": "Expert interview video on analyzing everyday conversation and social interaction."},
+        {"resource_id": "d078-b17-ca-isca-module", "locator": "Complete the transcript-convention and close-listening exercises, then compare their notation choices with the Rutgers transcription exercises."},
+        {"resource_id": "d078-b17-ca-methods-chapter", "locator": "Read the practical method chapter and follow its worked analysis from naturally occurring data to claims grounded in transcript evidence."},
+        {"resource_id": "d078-b17-ca-jefferson-video", "locator": "Use the symbol examples as a bridge from ordinary orthographic transcription to detailed CA transcript reading."},
+        {"resource_id": "d078-b17-ca-multimodal-video", "locator": "Study the advanced series on representing bodily conduct alongside talk; do not treat the first video as a complete multimodal-transcription course."}
       ]
     },
     {
@@ -572,7 +738,9 @@
       "resources": [
         {"resource_id": "d078-b17-dedoose-official-resources", "locator": "Official Dedoose resource index linked from a university library guide; includes user guide and learning materials."},
         {"resource_id": "d078-b17-dedoose-video-library", "locator": "Official product video library for setup, coding, excerpts and analysis."},
-        {"resource_id": "d078-b17-dedoose-overview-video", "locator": "Vendor overview video for Dedoose qualitative and mixed-methods workflows."}
+        {"resource_id": "d078-b17-dedoose-overview-video", "locator": "Vendor overview video for Dedoose qualitative and mixed-methods workflows."},
+        {"resource_id": "d078-b17-dedoose-irr-guide", "locator": "Follow the Testing Center guide to create a coding test, examine kappa results and review coder disagreements; note its text-only/PDF limitation."},
+        {"resource_id": "d078-b17-dedoose-irr-video", "locator": "Watch the vendor demonstration of the code-application reliability test after learning the project and codebook workflow."}
       ]
     },
     {

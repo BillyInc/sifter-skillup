@@ -1,0 +1,147 @@
+{
+  "schema_version": "d078_domain_methods_resource_enrichment_v1",
+  "batch_id": "d078_domain_methods_resource_enrichment_2026_12_25_batch52",
+  "content_scope": "resource_links_only",
+  "target_count": 3,
+  "status": "locally_prepared_not_live",
+  "quality_review_status": "closed",
+  "merge_existing_resources": true,
+  "targets": [
+    {
+      "item_key": "d078-dedoose-tool",
+      "node_id": "domain-item:d078-dedoose-tool",
+      "item_name": "Dedoose for collaborative qualitative and mixed-methods analysis",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-25",
+      "nigeria_context_required": false,
+      "resource_ids": ["d078-b52-dedoose-platform-trial"]
+    },
+    {
+      "item_key": "d078-maxqda-tool",
+      "node_id": "domain-item:d078-maxqda-tool",
+      "item_name": "MAXQDA for qualitative and mixed-methods analysis",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-25",
+      "nigeria_context_required": false,
+      "resource_ids": ["d078-b52-maxqda-platform-trial"]
+    },
+    {
+      "item_key": "d078-logistic-regression",
+      "node_id": "domain-item:d078-logistic-regression",
+      "item_name": "Logistic regression for binary outcomes",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-25",
+      "nigeria_context_required": false,
+      "resource_ids": ["d078-b52-stata-logistic-worked-reference"]
+    }
+  ],
+  "item_resource_mappings": [
+    {
+      "node_id": "domain-item:d078-dedoose-tool",
+      "resources": [
+        {
+          "resource_id": "d078-b52-dedoose-platform-trial",
+          "locator": "Official Dedoose platform page and direct Try for Free entry. The page describes qualitative/mixed-methods analysis and states that every user receives a 30-day free trial followed by subscription plans; use its linked learning center and video resources for instruction."
+        }
+      ]
+    },
+    {
+      "node_id": "domain-item:d078-logistic-regression",
+      "resources": [
+        {
+          "resource_id": "d078-b52-stata-logistic-worked-reference",
+          "locator": "Official worked logistic-regression example using the lbw data, command syntax and odds-ratio output; the page also covers predicted probabilities, diagnostics, goodness-of-fit and ROC analysis. Public reading is free; running Stata commands requires licensed Stata access."
+        }
+      ]
+    },
+    {
+      "node_id": "domain-item:d078-maxqda-tool",
+      "resources": [
+        {
+          "resource_id": "d078-b52-maxqda-platform-trial",
+          "locator": "Official MAXQDA product page and direct free-trial entry. The page lists qualitative and mixed-methods capabilities and links the trial, student licensing and paid license information; use the existing free manual and video bundle for instruction."
+        }
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "id": "d078-b52-maxqda-platform-trial",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "MAXQDA software: direct product and free-trial entry",
+      "provider": "MAXQDA / VERBI GmbH",
+      "region": "global",
+      "accessType": "mixed",
+      "mediaType": "software",
+      "learningLevel": "beginner",
+      "sequenceOrder": 5,
+      "url": "https://www.maxqda.com/products/maxqda",
+      "sourceUrl": "https://www.maxqda.com/products/maxqda",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "maxqda-official-product-and-trial-2026-12-25",
+        "source_type": "official MAXQDA product and license page",
+        "locator": "Direct software product page for Windows and Mac with qualitative/mixed-methods feature summary and links to free trial, student licenses and license purchase.",
+        "access_terms": "The page offers a free trial and lists separately licensed student, course and commercial options. Trial duration and regional eligibility should be checked on the current license page before signup.",
+        "accessed_on": "2026-12-25",
+        "verification_status": "official_product_page_opened_and_free_trial_and_license_routes_checked"
+      }
+    },
+    {
+      "id": "d078-b52-dedoose-platform-trial",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Dedoose platform: direct access and 30-day trial",
+      "provider": "Dedoose / Sociocultural Research Consultants",
+      "region": "global",
+      "accessType": "mixed",
+      "mediaType": "software",
+      "learningLevel": "beginner",
+      "sequenceOrder": 5,
+      "url": "https://www.dedoose.com/platform/dedoose-platform",
+      "sourceUrl": "https://www.dedoose.com/platform/dedoose-platform",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "dedoose-official-platform-and-trial-2026-12-25",
+        "source_type": "official Dedoose platform and access page",
+        "locator": "Direct product page with qualitative/mixed-methods features, learning-center entry points and Try for Free link.",
+        "access_terms": "Official page states every user receives a 30-day free trial; paid monthly, annual and organizational subscriptions are offered after the trial. Trial and pricing terms may change; verify before signup.",
+        "accessed_on": "2026-12-25",
+        "verification_status": "official_platform_page_opened_and_30_day_trial_and_subscription_terms_checked"
+      }
+    },
+    {
+      "id": "d078-b52-stata-logistic-worked-reference",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Stata logistic regression: worked example, odds ratios and diagnostics",
+      "provider": "StataCorp",
+      "region": "global",
+      "accessType": "mixed",
+      "mediaType": "document",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 80,
+      "url": "https://www.stata.com/features/overview/logistic-regression/",
+      "sourceUrl": "https://www.stata.com/features/overview/logistic-regression/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "stata-official-logistic-regression-worked-reference-2026-12-25",
+        "source_type": "official Stata logistic-regression method and command page",
+        "locator": "Worked binary-logistic example with command, odds-ratio table, predictions, diagnostics, goodness-of-fit and ROC analysis.",
+        "access_terms": "The official web page is publicly readable. Executing the example in Stata requires a valid Stata license or institutional access; the learner can use the existing R and statsmodels alternatives without Stata.",
+        "accessed_on": "2026-12-25",
+        "verification_status": "official_stata_page_opened_and_worked_example_odds_ratio_diagnostics_and_access_boundary_checked"
+      }
+    }
+  ]
+}

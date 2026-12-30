@@ -59,7 +59,7 @@
       "quality_review_status": "closed",
       "quality_reviewed_on": "2026-12-01",
       "nigeria_context_required": false,
-      "resource_ids": ["d078-b12-kobo-quickstart", "d078-b12-kobo-formbuilder", "d078-b12-kobo-video"]
+      "resource_ids": ["d078-b12-kobo-quickstart", "d078-b12-kobo-formbuilder", "d078-b12-kobo-video", "d078-b12-kobo-form-logic", "d078-b12-kobo-analysis-prep", "d078-b12-kobo-api"]
     }
   ],
   "resources": [
@@ -99,22 +99,22 @@
       "targetName": "TRREE online ethics training route for Nigeria",
       "provider": "NHREC Nigeria / TRREE",
       "region": "nigeria",
-      "accessType": "dynamic",
-      "delivery": "NHREC training page links to the TRREE course and account-registration steps.",
+      "accessType": "mixed",
+      "delivery": "Direct link to the self-paced TRREE learning platform. Core modules are free; account registration and email confirmation are required, and some certificates outside the Nigerian route may cost extra.",
       "mediaType": "course",
       "learningLevel": "intermediate",
       "sequenceOrder": 80,
-      "url": "https://nhrec.gov.ng/entry-with-audio/",
+      "url": "https://elearning.trree.org/?lang=en",
       "sourceUrl": "https://nhrec.gov.ng/entry-with-audio/",
       "sourceConfidence": "high",
       "dataState": "source_backed",
       "sourceProvenance": {
         "source_id": "nhrec-trree-training-route",
-        "source_type": "NHREC official training route and enrollment instructions",
-        "locator": "TRREE page: Modules 1 and 3.1 plus Nigeria module; create an account and confirm it by email before course access.",
-        "access_terms": "NHREC page is public; TRREE requires account creation and email confirmation. Course fees and current enrollment availability are not stated on the NHREC page.",
-        "accessed_on": "2026-12-01",
-        "verification_status": "official_nhrec_page_opened_and_registration_steps_checked"
+        "source_type": "NHREC official Nigeria route and TRREE official platform access policy",
+        "locator": "NHREC identifies Modules 1 and 3.1 plus the Nigeria module; TRREE confirms self-paced, free training modules and account/email registration.",
+        "access_terms": "Core training modules are free, with account registration and email confirmation required. Certain GCP/Swiss-framework certificates may be charged in high-income economies; verify local institutional requirements and current Nigerian certificate arrangements.",
+        "accessed_on": "2026-12-26",
+        "verification_status": "nhrec_route_and_trree_current_faq_checked_for_free_modules_registration_and_certificate_exceptions"
       }
     },
     {
@@ -126,7 +126,7 @@
       "targetName": "Nigeria Labour Force Survey (Q2 2024–Q2 2025) microdata catalogue",
       "provider": "National Bureau of Statistics, Nigeria",
       "region": "nigeria",
-      "accessType": "dynamic",
+      "accessType": "mixed",
       "delivery": "NBS catalogue entry with study metadata, documentation, survey scope and data-access conditions.",
       "mediaType": "dataset",
       "learningLevel": "intermediate",
@@ -139,9 +139,9 @@
         "source_id": "nbs-nigeria-labour-force-survey-q2-2024-q2-2025-catalogue",
         "source_type": "National Bureau of Statistics microdata catalogue record",
         "locator": "Study identification, survey description, study scope, documentation and access conditions for NGA-NBS-NLFS-Q22024-v1.0.",
-        "access_terms": "Catalogue metadata is public. Microdata access is subject to NBS access conditions and confidentiality requirements; verify the current download workflow.",
-        "accessed_on": "2026-12-01",
-        "verification_status": "official_nbs_catalogue_opened_and_study_metadata_checked"
+        "access_terms": "The official catalogue and study metadata are publicly viewable. The microdata route uses the NBS account workflow; the study record requires a confidentiality declaration and describes release of properly anonymized microdata under the Statistical Act. No fee is listed on the study page; follow the current NBS access workflow and terms.",
+        "accessed_on": "2026-12-26",
+        "verification_status": "official_nbs_catalog_and_access_terms_rechecked_2026_12_26"
       }
     },
     {
@@ -180,7 +180,7 @@
       "targetName": "Nigeria Demographic and Health Survey 2024 dataset catalogue and access policy",
       "provider": "World Bank Microdata Library / The DHS Program",
       "region": "nigeria",
-      "accessType": "dynamic",
+      "accessType": "mixed",
       "delivery": "Survey metadata and dataset-request instructions; microdata are not an unrestricted direct download.",
       "mediaType": "dataset",
       "learningLevel": "intermediate",
@@ -207,8 +207,8 @@
       "targetName": "New methodology for the Nigeria Labour Force Survey",
       "provider": "National Bureau of Statistics, Nigeria",
       "region": "nigeria",
-      "accessType": "dynamic",
-      "delivery": "Direct YouTube watch link; video listing identifies an NBS overview of the revised labour-force-survey methodology.",
+      "accessType": "free",
+      "delivery": "Free public NBS video explaining the revised Nigeria Labour Force Survey methodology; pair it with the official survey release documentation for operational definitions and data use.",
       "mediaType": "video",
       "learningLevel": "intermediate",
       "sequenceOrder": 80,
@@ -220,9 +220,9 @@
         "source_id": "nbs-nigeria-labour-force-survey-methodology-video",
         "source_type": "National Bureau of Statistics YouTube video listing",
         "locator": "Video listing: overview of the revised Nigeria Labour Force Survey methodology; use alongside the catalogue documentation for the specific release.",
-        "access_terms": "YouTube listing is public; the player did not render in the source checker, so playback, account requirements, captions and duration must be rechecked before publication.",
-        "accessed_on": "2026-12-01",
-        "verification_status": "official_nbs_video_listing_checked_watch_page_not_rendered"
+        "access_terms": "The National Bureau of Statistics' public YouTube listing is available without a paid course gate. It identifies the revised NLFS method; captions and regional playback were not independently checked.",
+        "accessed_on": "2026-12-26",
+        "verification_status": "official_nbs_public_video_listing_and_method_description_checked"
       }
     },
     {
@@ -288,8 +288,8 @@
       "targetName": "IBM SPSS Statistics GradPack and Faculty Packs",
       "provider": "IBM",
       "region": "global",
-      "accessType": "dynamic",
-      "delivery": "Official student and educator software-access page with package comparisons and vendor links.",
+      "accessType": "mixed",
+      "delivery": "Official software page provides a free trial and paid student/educator plans. The trial is temporary; GradPack subscriptions have recurring fees and local pricing varies, so use a free alternative when ongoing SPSS access is unavailable.",
       "mediaType": "webpage",
       "learningLevel": "beginner",
       "sequenceOrder": 70,
@@ -301,9 +301,9 @@
         "source_id": "ibm-spss-student-gradpack-access",
         "source_type": "official software-provider student-access and package page",
         "locator": "Compare and Select: student GradPack editions, listed features and purchase-vendor routes.",
-        "access_terms": "Prices vary by country, taxes, vendor and product availability. Nigerian availability and current local pricing were not established; confirm before purchase.",
-        "accessed_on": "2026-12-01",
-        "verification_status": "official_ibm_page_opened_and_locale_pricing_caveat_checked"
+        "access_terms": "IBM lists a free trial and paid GradPack plans; prices are indicative, vary by country, exclude taxes and depend on local product availability. Nigerian pricing was not established; confirm before purchase.",
+        "accessed_on": "2026-12-26",
+        "verification_status": "official_ibm_gradpack_page_checked_for_free_trial_paid_plans_and_locale_pricing_caveat"
       }
     },
     {
@@ -315,8 +315,8 @@
       "targetName": "How to Use SPSS: Introduction for Beginners",
       "provider": "Research By Design",
       "region": "global",
-      "accessType": "dynamic",
-      "delivery": "Direct YouTube watch link; first lesson in an eight-video introductory SPSS series.",
+      "accessType": "free",
+      "delivery": "Free public first video in an eight-part SPSS beginner series. The tutorial uses SPSS version 24; learners need separate software access, so use IBM's trial/student options or an available campus licence and expect interface differences.",
       "mediaType": "video",
       "learningLevel": "beginner",
       "sequenceOrder": 80,
@@ -328,9 +328,9 @@
         "source_id": "research-by-design-spss-beginners-video-01",
         "source_type": "educator-created introductory software tutorial video listing",
         "locator": "Video 1 of 8: SPSS workspace, Data View and Variable View, variable creation and properties; series listing identifies SPSS version 24.",
-        "access_terms": "YouTube listing is public. The player did not render in the source checker; playback, captions and current interface compatibility must be rechecked before publication.",
-        "accessed_on": "2026-12-01",
-        "verification_status": "video_listing_metadata_checked_watch_page_not_rendered"
+        "access_terms": "The public YouTube video is free to watch. The tutorial uses SPSS version 24; the software is separately licensed and the video's interface may differ from current versions.",
+        "accessed_on": "2026-12-26",
+        "verification_status": "public_video_metadata_and_eight_part_series_scope_checked_software_cost_kept_separate"
       }
     },
     {
@@ -504,8 +504,8 @@
       "targetName": "KoboToolbox tutorial: start collecting data in five minutes",
       "provider": "KoboToolbox",
       "region": "global",
-      "accessType": "dynamic",
-      "delivery": "Direct YouTube watch link; official KoboToolbox listing covers form creation, deployment, web and mobile collection, and export.",
+      "accessType": "free",
+      "delivery": "Free official KoboToolbox five-minute starter video: create an account, build a form, collect data on mobile and export results. Account creation is needed for hands-on practice, not to watch the video.",
       "mediaType": "video",
       "learningLevel": "beginner",
       "sequenceOrder": 70,
@@ -517,9 +517,90 @@
         "source_id": "kobotoolbox-official-five-minute-quickstart-video",
         "source_type": "official KoboToolbox video listing",
         "locator": "Video listing chapters: account setup, create a survey, deploy a form, web and KoboCollect entry, view reports and export to Excel.",
-        "access_terms": "YouTube listing is public; the player did not render in the source checker, so playback, caption availability and duration must be rechecked before publication.",
-        "accessed_on": "2026-12-01",
-        "verification_status": "official_channel_video_listing_metadata_checked_player_not_rendered"
+        "access_terms": "KoboToolbox's public community post links the official YouTube tutorial and describes a free KoboToolbox account for practice; no paid requirement to watch the video is stated. Captions were not independently checked.",
+        "accessed_on": "2026-12-26",
+        "verification_status": "official_kobotoolbox_community_post_and_linked_public_video_and_account_terms_checked"
+      }
+    },
+    {
+      "id": "d078-b12-kobo-form-logic",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "KoboToolbox Form Logic: validation, branching and calculations",
+      "provider": "KoboToolbox",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Free official documentation for dynamic form design and data-quality controls.",
+      "mediaType": "document",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 80,
+      "url": "https://support.kobotoolbox.org/form_logic.html",
+      "sourceUrl": "https://support.kobotoolbox.org/form_logic.html",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "kobotoolbox-form-logic-documentation",
+        "source_type": "official software documentation",
+        "locator": "Question references, skip logic, validation, cascading selects, calculations, constants, operators and regular expressions; the page notes when complex logic should be authored in XLSForm.",
+        "access_terms": "Public documentation is free. A KoboToolbox account is needed to build or deploy a live form.",
+        "accessed_on": "2026-12-26",
+        "verification_status": "official_form_logic_documentation_opened_and_topics_checked"
+      }
+    },
+    {
+      "id": "d078-b12-kobo-analysis-prep",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Preparing KoboToolbox forms for data analysis",
+      "provider": "KoboToolbox",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Free official guide connecting survey design choices to cleaner exports and downstream analysis.",
+      "mediaType": "document",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 90,
+      "url": "https://support.kobotoolbox.org/preparing_for_analysis.html",
+      "sourceUrl": "https://support.kobotoolbox.org/preparing_for_analysis.html",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "kobotoolbox-preparing-form-for-analysis",
+        "source_type": "official software documentation",
+        "locator": "Form logic and validation, question/choice naming, consistent variables, export preparation and data-dictionary guidance.",
+        "access_terms": "Free public documentation; no paywall stated.",
+        "accessed_on": "2026-12-26",
+        "verification_status": "official_analysis_preparation_guide_opened_and_scope_checked"
+      }
+    },
+    {
+      "id": "d078-b12-kobo-api",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "KoboToolbox API: authenticated exports and automation",
+      "provider": "KoboToolbox",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Free official technical documentation for scripted exports and project-data workflows; API credentials must be treated as secrets.",
+      "mediaType": "document",
+      "learningLevel": "expert",
+      "sequenceOrder": 100,
+      "url": "https://support.kobotoolbox.org/api.html",
+      "sourceUrl": "https://support.kobotoolbox.org/api.html",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "kobotoolbox-api-getting-started",
+        "source_type": "official API documentation",
+        "locator": "Server and project identifiers, API keys, synchronous exports, authenticated data endpoints, pagination and automation examples.",
+        "access_terms": "Public documentation is free. API use requires a KoboToolbox account and personal API key; never share the key or expose respondent data.",
+        "accessed_on": "2026-12-26",
+        "verification_status": "official_api_guide_opened_and_authentication_and_export_paths_checked"
       }
     }
   ],
@@ -568,7 +649,10 @@
       "resources": [
         {"resource_id": "d078-b12-kobo-quickstart", "locator": "Official quickstart from account creation through form deployment and web/mobile response collection."},
         {"resource_id": "d078-b12-kobo-formbuilder", "locator": "Official Formbuilder guide: question types, form settings, validation and preview."},
-        {"resource_id": "d078-b12-kobo-video", "locator": "Official video listing chapters on form creation, deployment, browser/KoboCollect collection and export."}
+        {"resource_id": "d078-b12-kobo-video", "locator": "Official video listing chapters on form creation, deployment, browser/KoboCollect collection and export."},
+        {"resource_id": "d078-b12-kobo-form-logic", "locator": "Use the sections on question references, skip logic, validation, calculations and XLSForm expressions to build a non-trivial survey."},
+        {"resource_id": "d078-b12-kobo-analysis-prep", "locator": "Use the form-design and export-naming recommendations to reduce avoidable data cleaning and preserve a usable data dictionary."},
+        {"resource_id": "d078-b12-kobo-api", "locator": "Use the documented authenticated export route only after learning API-key handling, project scope and pagination; keep credentials and respondent data private."}
       ]
     }
   ]

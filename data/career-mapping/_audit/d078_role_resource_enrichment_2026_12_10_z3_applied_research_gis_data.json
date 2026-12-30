@@ -95,7 +95,7 @@
         "D078:sociology-social-anthropology"
       ],
       "quality_review_status": "closed",
-      "quality_reviewed_on": "2026-12-10",
+      "quality_reviewed_on": "2026-12-29",
       "nigeria_context_required": true,
       "resource_links": [
         {
@@ -113,6 +113,10 @@
         {
           "resource_id": "d078-area-noun-css132-ethnography-pdf",
           "locator": "Use the Nigerian ethnography courseware as a local example, while distinguishing oral testimony from documentary evidence."
+        },
+        {
+          "resource_id": "d078-psych-nvivo-advanced-open-access-book",
+          "locator": "For advanced genealogical oral-history and documentary analysis, use the chapters on thematic coding, classifications, querying and reporting to maintain an auditable evidence trail. NVivo is separate software; do not treat this book as proof of a family relationship."
         }
       ]
     },
@@ -165,24 +169,34 @@
       "nigeria_context_required": true,
       "resource_links": [
         {
-          "resource_id": "d078-spatial-qgis-training-manual",
-          "locator": "Work through the current QGIS manual for layer management, coordinate systems and spatial processing."
+          "resource_id": "d078-spatial-cessda-video",
+          "locator": "Watch a social-science QGIS workshop on importing, processing and mapping spatial data.",
+          "sequence_order": 10
         },
         {
           "resource_id": "d078-spatial-ucdavis-tutorial",
-          "locator": "Start with this beginner desktop-GIS tutorial before building a small reproducible map."
-        },
-        {
-          "resource_id": "d078-spatial-cessda-video",
-          "locator": "Watch a social-science QGIS workshop on importing, processing and mapping spatial data."
+          "locator": "Start with this beginner desktop-GIS tutorial before building a small reproducible map.",
+          "sequence_order": 20
         },
         {
           "resource_id": "d078-b27-nigeria-boundaries",
-          "locator": "Practice with Nigeria administrative boundaries; check the dataset's version, source and geographic-unit limitations."
+          "locator": "Practice with Nigeria administrative boundaries; check the dataset's version, source and geographic-unit limitations.",
+          "sequence_order": 30
+        },
+        {
+          "resource_id": "d078-spatial-qgis-training-manual",
+          "locator": "Work through the current QGIS manual for layer management, coordinate systems and spatial processing.",
+          "sequence_order": 40
         },
         {
           "resource_id": "d078-spatial-worldpop-nigeria-v3",
-          "locator": "Use the Nigeria population grid as a separate population surface, not a substitute for official enumeration totals."
+          "locator": "Use the Nigeria population grid as a separate population surface, not a substitute for official enumeration totals.",
+          "sequence_order": 50
+        },
+        {
+          "resource_id": "d078-role-ext-qgis-advanced",
+          "locator": "After the linked basic QGIS practice, complete advanced raster, georeferencing, choropleth and weighted-overlay tutorials using the target’s Nigeria datasets.",
+          "sequence_order": 60
         }
       ]
     },
@@ -413,20 +427,29 @@
       "nigeria_context_required": true,
       "resource_links": [
         {
+          "resource_id": "d078-role-ext-uga-land-measurements",
+          "locator": "Start with the beginner units on surveying safety, instruments, coordinates, field records, accuracy and error; practise equipment only under appropriate supervision and follow Nigerian professional rules.",
+          "sequence_order": 10
+        },
+        {
           "resource_id": "d078-role-applied-noun-esm421-surveying-courseware",
-          "locator": "Study the Nigerian courseware sections on reconnaissance, measurement, field books and error; practice requires supervised equipment use."
+          "locator": "Study the Nigerian courseware sections on reconnaissance, measurement, field books and error; practice requires supervised equipment use.",
+          "sequence_order": 20
         },
         {
           "resource_id": "d078-role-applied-total-station-coordinate-video",
-          "locator": "Observe a coordinate-measurement demonstration, but do not treat an unverified video as calibration or safety training."
+          "locator": "Observe a coordinate-measurement demonstration, but do not treat an unverified video as calibration or safety training.",
+          "sequence_order": 30
         },
         {
           "resource_id": "d078-role-applied-surcon-registration-guidance",
-          "locator": "Check Nigeria's professional registration boundary; this resource does not authorize cadastral or legal survey practice."
+          "locator": "Check Nigeria's professional registration boundary; this resource does not authorize cadastral or legal survey practice.",
+          "sequence_order": 40
         },
         {
           "resource_id": "d078-role-archaeology-unn-edem-ani-fieldwork-report",
-          "locator": "Compare the Nigerian archaeological field school's survey and excavation context; its methods are site-specific."
+          "locator": "Compare the Nigerian archaeological field school's survey and excavation context; its methods are site-specific.",
+          "sequence_order": 50
         }
       ]
     },
@@ -444,20 +467,29 @@
       "nigeria_context_required": true,
       "resource_links": [
         {
-          "resource_id": "d078-b9-pandas-intro-tutorials",
-          "locator": "Use the official Pandas tutorials to inspect, transform and validate tabular data reproducibly."
-        },
-        {
           "resource_id": "d078-b9-pandas-datacarpentry-socialsci",
-          "locator": "Follow the social-science Python lesson for a beginner data-cleaning workflow."
+          "locator": "Follow the social-science Python lesson for a beginner data-cleaning workflow.",
+          "sequence_order": 10
         },
         {
-          "resource_id": "d078-b9-pandas-sicss-video",
-          "locator": "Watch a computational social-science lesson and record transformations in a reproducible script."
+          "resource_id": "d078-b9-pandas-intro-tutorials",
+          "locator": "Use the official Pandas tutorials to inspect, transform and validate tabular data reproducibly.",
+          "sequence_order": 20
         },
         {
           "resource_id": "d078-b27-nbs-ghs-panel",
-          "locator": "Use Nigeria's documented household panel as a practice source; preserve the original and follow microdata access terms."
+          "locator": "Use Nigeria's documented household panel as a practice source; preserve the original and follow microdata access terms.",
+          "sequence_order": 30
+        },
+        {
+          "resource_id": "d078-b9-pandas-sicss-video",
+          "locator": "Watch a computational social-science lesson and record transformations in a reproducible script.",
+          "sequence_order": 40
+        },
+        {
+          "resource_id": "d078-role-ext-pandas-scaling",
+          "locator": "Move to the advanced scaling guide after the linked pandas basics; practise selecting columns, reducing memory use and chunking large files reproducibly.",
+          "sequence_order": 50
         }
       ]
     },
@@ -472,7 +504,7 @@
         "D078:sociology-social-anthropology"
       ],
       "quality_review_status": "closed",
-      "quality_reviewed_on": "2026-12-10",
+      "quality_reviewed_on": "2026-12-29",
       "nigeria_context_required": true,
       "resource_links": [
         {
@@ -490,6 +522,10 @@
         {
           "resource_id": "d078-area-noun-css132-ethnography-pdf",
           "locator": "Use Nigerian ethnography courseware as a regional example, not a universal description of Nigerian communities."
+        },
+        {
+          "resource_id": "d078-psych-nvivo-advanced-open-access-book",
+          "locator": "For advanced qualitative analysis, work from thematic coding through case classification, querying and reporting, documenting how each interpretation is supported. NVivo is separate software; the free book does not include a licence."
         }
       ]
     },
@@ -707,6 +743,84 @@
         "access_terms": "Public YouTube video; playback, captions and regional availability were not independently verified. Do not rehost.",
         "accessed_on": "2026-12-10",
         "verification_status": "Direct video title and topic metadata checked; playback and captions not independently verified."
+      }
+    },
+    {
+      "id": "d078-role-ext-qgis-advanced",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Advanced QGIS tutorials: raster, georeferencing and spatial analysis",
+      "provider": "Raphaëlle Roffo, Sciences Po Urban School",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "tutorial",
+      "learningLevel": "advanced",
+      "sequenceOrder": 9000,
+      "url": "https://raphaelleroffo.github.io/tuto2-advanced-gis/",
+      "sourceUrl": "https://raphaelleroffo.github.io/tuto2-advanced-gis/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-ext-qgis-advanced",
+        "source_type": "open-source graduate GIS course and tutorials",
+        "locator": "Six sessions cover raster analysis, digitisation, georeferencing, bivariate choropleths, cartograms and weighted overlay; basic QGIS is a prerequisite.",
+        "access_terms": "Course materials are openly available under an MIT license; examples use European cities, so pair with the existing Nigeria boundary/population data links.",
+        "accessed_on": "2026-12-29",
+        "verification_status": "Course page opened; advanced prerequisites, topic list, session structure and MIT license checked."
+      }
+    },
+    {
+      "id": "d078-role-ext-pandas-scaling",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Scaling to Large Datasets: official pandas documentation",
+      "provider": "pandas development team",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "tutorial",
+      "learningLevel": "advanced",
+      "sequenceOrder": 9000,
+      "url": "https://pandas.pydata.org/docs/user_guide/scale.html",
+      "sourceUrl": "https://pandas.pydata.org/docs/user_guide/scale.html",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-ext-pandas-scaling",
+        "source_type": "official open-source software documentation",
+        "locator": "Work through selective column loading, memory-aware operations and chunking; use the examples to redesign a reproducible processing pipeline, noting that pandas remains an in-memory tool.",
+        "access_terms": "Public documentation is free; apply the software license and protect confidential or personally identifying data in any practice dataset.",
+        "accessed_on": "2026-12-29",
+        "verification_status": "Official current pandas documentation opened; scaling limits and recommended techniques checked."
+      }
+    },
+    {
+      "id": "d078-role-ext-uga-land-measurements",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Land Measurements: beginner course and practice materials",
+      "provider": "University of Georgia Online Learning and Academic Resources (OLAF)",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "course",
+      "learningLevel": "beginner",
+      "sequenceOrder": 9000,
+      "url": "https://olaf.uga.edu/courses/lm_intro",
+      "sourceUrl": "https://olaf.uga.edu/courses/lm_intro",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-ext-uga-land-measurements",
+        "source_type": "official free land-measurement course",
+        "locator": "Start with scale, ground distance, pacing/tape measurement, compass direction and land-area computation; the course is an introductory measurement exercise, not cadastral-authorisation training.",
+        "access_terms": "Course page lists a free price; enrollment is needed to access course materials. Use Nigerian professional and boundary-survey rules for any regulated work.",
+        "accessed_on": "2026-12-29",
+        "verification_status": "Official University of Georgia OLAF result verified free price and beginner land-measurement scope."
       }
     }
   ]

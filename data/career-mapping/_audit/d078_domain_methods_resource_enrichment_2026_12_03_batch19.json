@@ -74,10 +74,10 @@
       "sourceProvenance": {
         "source_id": "nltk-book-python-language-processing-chapter-1",
         "source_type": "official open textbook chapter",
-        "locator": "Chapter 1, Language Processing and Python; sections on getting started with Python, installing NLTK and searching text.",
+        "locator": "Chapter 1, Language Processing and Python; sections on getting started with Python, installing NLTK and searching text. The page contains historical NLTK 3.0/Python 3.4 setup references; use current NLTK documentation for installation and API details.",
         "access_terms": "Free to read online under CC BY-NC-ND 3.0 US; reuse and derivative-work restrictions apply.",
-        "accessed_on": "2026-12-03",
-        "verification_status": "official_book_chapter_and_license_opened"
+        "accessed_on": "2026-12-24",
+        "verification_status": "official_book_chapter_and_license_opened_historical_setup_references_checked"
       }
     },
     {
@@ -943,7 +943,7 @@
     {
       "node_id": "domain-item:d078-nltk-tool",
       "resources": [
-        {"resource_id": "d078-b19-nltk-intro-book", "locator": "Official NLTK book, Chapter 1: Language Processing and Python; text exploration and introductory Python/NLTK examples."},
+        {"resource_id": "d078-b19-nltk-intro-book", "locator": "Official NLTK book, Chapter 1: Language Processing and Python; text exploration and introductory Python/NLTK examples. Its setup snippets refer to historical NLTK 3.0/Python 3.4; use the current API documentation for installation and package details."},
         {"resource_id": "d078-b19-nltk-video", "locator": "FreeCodeCamp video: NLP Tutorial with Python and NLTK; Python, NLTK and Jupyter demonstrations."},
         {"resource_id": "d078-b19-nltk-raw-text", "locator": "Official NLTK book, Chapter 3: Processing Raw Text; tokenization, stemming and access to text sources."},
         {"resource_id": "d078-b19-nltk-classification", "locator": "Official NLTK book, Chapter 6: text classification, training data and evaluation."},

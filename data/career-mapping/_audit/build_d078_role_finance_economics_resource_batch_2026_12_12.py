@@ -207,7 +207,7 @@ TARGET_LINKS: dict[str, list[tuple[str, str]]] = {
     "role-item:165:market-analysis-essential": [
         ("d078-area-econ-core-doing-economics", "Doing Economics project index: data-led economic analysis projects."),
         ("d078-area-econ-cbn-statistics", "Data and Statistics index: Nigerian macroeconomic series and linked data."),
-        ("d078-area-econ-noun-national-income-video", "ECO 712 video lesson: National Income Accounting, two-sector economy; 08:48."),
+        ("d078-area-econ-nbs-gdp-rebasing-video", "NBS Data Dive: Understanding GDP Rebasing (Part 2), data sources and expanded activity coverage in Nigeria's revised GDP estimate."),
         ("d078-role-finance-openstax-ratio-analysis", "Chapter 6 Summary: market-value ratios and contextual limitations."),
     ],
     "role-item:166:market-analysis-optional": [
@@ -240,7 +240,7 @@ TARGET_LINKS: dict[str, list[tuple[str, str]]] = {
         ("d078-area-econ-cbn-statistics", "Data and Statistics index: Nigerian GDP, inflation, exchange rates and interest rates."),
         ("d078-area-econ-noun-principles-macro", "ECO 122 courseware modules on national income, money and open-economy macroeconomics."),
         ("d078-area-econ-core-doing-economics", "Doing Economics project index: data analysis and applied economic projects."),
-        ("d078-area-econ-noun-national-income-video", "ECO 712 video lesson: National Income Accounting, two-sector economy; 08:48."),
+        ("d078-area-econ-nbs-gdp-rebasing-video", "NBS Data Dive: Understanding GDP Rebasing (Part 2), data sources and expanded activity coverage in Nigeria's revised GDP estimate."),
         ("d078-role-finance-ngx-investor-education-video", "Official NGX session on market insights and bullish-market conditions."),
     ],
     "role-item:90:financial-forecasting-essential": [
