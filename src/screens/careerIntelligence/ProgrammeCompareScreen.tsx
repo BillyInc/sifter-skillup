@@ -263,8 +263,7 @@ export default function ProgrammeCompareScreen() {
             Add at least two programmes
           </Text>
           <Text style={[styles.emptyBody, { color: colors.textRole.secondary }]}>
-            Search above to build a comparison. Guests can inspect the view, but
-            saving comparisons belongs in an account.
+            Search above to build a comparison. You need an account only to save one.
           </Text>
         </View>
       ) : (

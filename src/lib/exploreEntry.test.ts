@@ -9,18 +9,9 @@ const setup = () => {
 };
 
 describe("openExploreEntry", () => {
-  it("sends a guest to sign up", () => {
-    const { router, nav } = setup();
-    openExploreEntry(router, nav as never, { isGuest: true, startingPoint: { userType: "graduate" } as never });
-    expect(router.push).toHaveBeenCalledWith("/(auth)/signup");
-    expect(nav.programme).not.toHaveBeenCalled();
-    expect(nav.admissionHub).not.toHaveBeenCalled();
-  });
-
   it("opens a graduate's saved programme as a graduate, never as an undergraduate or admission step", () => {
     const { router, nav } = setup();
     openExploreEntry(router, nav as never, {
-      isGuest: false,
       startingPoint: { userType: "graduate", intendedJambProgrammeId: "J1", preferredSchoolId: "U1" } as never,
     });
     expect(nav.programme).toHaveBeenCalledWith(router, "J1", expect.objectContaining({ userType: "graduate", jambProgrammeId: "J1" }));
@@ -32,7 +23,7 @@ describe("openExploreEntry", () => {
 
   it("opens the graduate programme lookup, typed as a graduate, when no programme is saved", () => {
     const { router, nav } = setup();
-    openExploreEntry(router, nav as never, { isGuest: false, startingPoint: { userType: "graduate", schoolName: "Uni" } as never });
+    openExploreEntry(router, nav as never, { startingPoint: { userType: "graduate", schoolName: "Uni" } as never });
     expect(nav.admissionHub).toHaveBeenCalledWith(router, "programme", null, { userType: "graduate" });
     expect(nav.programme).not.toHaveBeenCalled();
   });
@@ -43,7 +34,7 @@ describe("openExploreEntry", () => {
     [{ intendedJambProgrammeId: "  ", intendedProgrammeId: "P1" }, "P1", "  "],
   ])("opens an undergraduate's saved programme at their university (%j)", (saved, id, jamb) => {
     const { router, nav } = setup();
-    openExploreEntry(router, nav as never, { isGuest: false, startingPoint: { userType: "student", preferredSchoolId: "U1", ...saved } as never });
+    openExploreEntry(router, nav as never, { startingPoint: { userType: "student", preferredSchoolId: "U1", ...saved } as never });
     expect(nav.programme).toHaveBeenCalledWith(router, id, {
       userType: "student", jambProgrammeId: jamb, schoolId: "U1", journeyMode: "undergraduate_career",
       resumeStage: "programme_preview", entryPath: "/(tabs)/explore",
@@ -53,14 +44,14 @@ describe("openExploreEntry", () => {
 
   it("asks an undergraduate with no programme to open for a university, and keeps the default entry", () => {
     const a = setup();
-    openExploreEntry(a.router, a.nav as never, { isGuest: false, startingPoint: { userType: "student", programmeName: "Typed by hand" } as never });
+    openExploreEntry(a.router, a.nav as never, { startingPoint: { userType: "student", programmeName: "Typed by hand" } as never });
     expect(a.nav.programme).not.toHaveBeenCalled();
     expect(a.nav.admissionHub).toHaveBeenCalledWith(a.router, "school", null, { userType: "student", journey: "undergraduate_programmes" });
     const b = setup();
-    openExploreEntry(b.router, b.nav as never, { isGuest: false, startingPoint: { userType: "jamb" } as never });
+    openExploreEntry(b.router, b.nav as never, { startingPoint: { userType: "jamb" } as never });
     expect(b.nav.admissionHub).toHaveBeenCalledWith(b.router, "programme");
     const c = setup();
-    openExploreEntry(c.router, c.nav as never, { isGuest: false, startingPoint: null });
+    openExploreEntry(c.router, c.nav as never, { startingPoint: null });
     expect(c.nav.admissionHub).toHaveBeenCalledWith(c.router, "programme");
   });
 });
@@ -149,7 +140,7 @@ describe("ExploreScreen wiring", () => {
 describe("openExploreEntry for a professional", () => {
   it("browses fields and roles instead of opening admission", () => {
     const { router, nav } = setup();
-    openExploreEntry(router, nav as never, { isGuest: false, startingPoint: { userType: "professional" } as never });
+    openExploreEntry(router, nav as never, { startingPoint: { userType: "professional" } as never });
     expect(nav.domains).toHaveBeenCalledWith(router);
     expect(nav.admissionHub).not.toHaveBeenCalled();
     expect(nav.programme).not.toHaveBeenCalled();
@@ -157,13 +148,7 @@ describe("openExploreEntry for a professional", () => {
   it("falls back to the default entry when no browse destination is supplied", () => {
     const router = { push: jest.fn() };
     const nav = { programme: jest.fn(), admissionHub: jest.fn() };
-    openExploreEntry(router, nav as never, { isGuest: false, startingPoint: { userType: "professional" } as never });
+    openExploreEntry(router, nav as never, { startingPoint: { userType: "professional" } as never });
     expect(nav.admissionHub).toHaveBeenCalledWith(router, "programme");
-  });
-  it("still sends a professional guest to sign up", () => {
-    const { router, nav } = setup();
-    openExploreEntry(router, nav as never, { isGuest: true, startingPoint: { userType: "professional" } as never });
-    expect(router.push).toHaveBeenCalledWith("/(auth)/signup");
-    expect(nav.domains).not.toHaveBeenCalled();
   });
 });

@@ -324,12 +324,12 @@ describe("CareerHomeScreen stage-aware Home", () => {
     expect(mockPush).toHaveBeenLastCalledWith("/(tabs)/explore/skills-matcher");
   });
 
-  it("a guest is offered nothing new that needs an account, and no Profile tile", async () => {
+  it("a guest can open programmes, fields and skills, is asked for an account for the rest, and no Profile tile", async () => {
     mockStarting = null;
     mockUser = { id: "g1", username: "Guest", auth_provider: "guest" };
     renderHome();
     const grid = within(await screen.findByTestId("explore-next"));
-    expect(TILES.filter((title) => grid.queryByText(title))).toEqual(["Explore programmes", "Opportunities", "My World"]);
+    expect(TILES.filter((title) => grid.queryByText(title))).toEqual(["Explore programmes", "Fields and roles", "Skills Matcher", "Opportunities", "My World"]);
     fireEvent.press(grid.getByText("Opportunities"));
     expect(mockPush).toHaveBeenLastCalledWith("/(auth)/signup");
   });

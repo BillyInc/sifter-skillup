@@ -37,7 +37,7 @@ import {
   SearchResultsGroup,
   SectionLabel,
 } from "@/components/careerIntelligence";
-import { SifterButton, SifterCard, PressableCard } from "@/components/ui";
+import { SifterCard, PressableCard } from "@/components/ui";
 import { careerData } from "@/lib/careerData";
 import { announceGlobalSearch } from "@/lib/globalSearchEvent";
 import { useExploreNav, type ExploreNav } from "@/lib/exploreNav";
@@ -367,8 +367,8 @@ export default function ExploreScreen({
           ]}
         >
           <Text style={[styles.bannerText, { color: colors.textRole.secondary }]}>
-            You&apos;re browsing as a guest. Create an account to save matches and
-            get alerts.
+            You can explore programmes, fields and roles without an account. You need
+            one to save what you find.
           </Text>
         </View>
       ) : null}
@@ -376,7 +376,7 @@ export default function ExploreScreen({
       {intro}
 
       {/* ── Search ────────────────────────────────────────────── */}
-      {!isGuest && !adminAudience && !searching ? <Text style={[styles.stateLine, { color: colors.textRole.muted }]}>Use Search in the header to find {professional ? "" : `programmes, ${universitiesHidden ? "" : "universities, "}`}domains, roles or skills. The results open here.</Text> : null}
+      {!adminAudience && !searching ? <Text style={[styles.stateLine, { color: colors.textRole.muted }]}>Use Search in the header to find {professional ? "" : `programmes, ${universitiesHidden ? "" : "universities, "}`}domains, roles or skills. The results open here.</Text> : null}
 
       {/* While a search is open the page is that search: the words, the way out,
           the filters and the results. The landing returns with Clear. */}
@@ -398,7 +398,7 @@ export default function ExploreScreen({
         </View>
       ) : null}
 
-      {!isGuest && !adminAudience && searching ? <View style={styles.filterRow}>
+      {!adminAudience && searching ? <View style={styles.filterRow}>
         {filters.map((item) => (
           <FilterChip
             key={item.value}
@@ -426,14 +426,14 @@ export default function ExploreScreen({
 
       {/* The main student task belongs immediately below search. It should not
           be buried beneath the skill workspace or field discovery cards. */}
-      {!adminAudience && !searching && !jsStage && (isGuest || startingPointResolved) ? (
+      {!adminAudience && !searching && isGuest ? <GuestExploreActions router={router} nav={exploreNav} /> : null}
+      {!adminAudience && !searching && !jsStage && !isGuest && startingPointResolved ? (
         <AdmissionEntryCard
-          isGuest={isGuest}
           undergraduate={undergraduate}
           ownProgramme={ownProgramme}
           graduate={startingPoint?.userType === "graduate"}
           professional={startingPoint?.userType === "professional"}
-          onPress={() => openExploreEntry(router, exploreNav as never, { isGuest, startingPoint })}
+          onPress={() => openExploreEntry(router, exploreNav as never, { startingPoint })}
         />
       ) : null}
       {ownProgramme && !adminAudience && !searching && !isGuest ? (
@@ -459,7 +459,7 @@ export default function ExploreScreen({
           <View style={styles.admissionLeft}>
             <Text style={[styles.admissionEyebrow, { color: colors.accentRole.action }]}>SKILLS MATCHER</Text>
             <Text style={[styles.admissionTitle, { color: colors.textRole.primary }]}>Start from what you can do</Text>
-            <Text style={[styles.admissionBody, { color: colors.textRole.secondary }]}>{isGuest ? "Create an account to add the skills you have and see the domains and roles they could connect to." : "Add skills you have or want to learn and see the domains and roles they could connect to."}</Text>
+            <Text style={[styles.admissionBody, { color: colors.textRole.secondary }]}>Add skills you have or want to learn and see the domains and roles they could connect to.</Text>
             <Text style={[styles.admissionAction, { color: colors.accentRole.action }]}>Open Skills Matcher <Text style={{ fontSize: 16 }}>→</Text></Text>
           </View>
           <Feather name="arrow-up-right" size={20} color={colors.textRole.muted} />
@@ -530,7 +530,7 @@ export default function ExploreScreen({
               {(filter === "all" || filter === "domains") && data.domains.length ? (
                 <View style={styles.group}>
                   <SectionLabel>Domains</SectionLabel>
-                  {(isGuest ? data.domains.slice(0, 2) : data.domains).map((d, i) => (
+                  {data.domains.map((d, i) => (
                     <StaggerReveal key={d.id} index={i}>
                       <ListRow
                         onPress={() => exploreNav.domain(router, d.id)}
@@ -538,7 +538,7 @@ export default function ExploreScreen({
                         title={d.name}
                         subtitle={d.cluster}
                         meta="Domain route"
-                        right={!isGuest ? <SaveButton entityType="domain" entityId={d.id} label={d.name} compact /> : undefined}
+                        right={<SaveButton entityType="domain" entityId={d.id} label={d.name} compact />}
                       />
                     </StaggerReveal>
                   ))}
@@ -548,7 +548,7 @@ export default function ExploreScreen({
               {(filter === "all" || filter === "roles") && data.roles.length ? (
                 <View style={styles.group}>
                   <SectionLabel>Roles</SectionLabel>
-                  {(isGuest ? data.roles.slice(0, 2) : data.roles).map((r, ri) => {
+                  {data.roles.map((r, ri) => {
                     const single = r.domains.length === 1 ? r.domains[0] : undefined;
                     const roleBody = (
                       <View>
@@ -605,7 +605,7 @@ export default function ExploreScreen({
                           <PressableCard
                             onPress={() => exploreNav.role(router, single.roleKey)}
                             glowColor={colors.accentRole.action}
-                            aside={!isGuest ? <View style={styles.roleSave}><SaveButton entityType="role" entityId={single.roleKey} label={r.name} compact /></View> : undefined}
+                            aside={<View style={styles.roleSave}><SaveButton entityType="role" entityId={single.roleKey} label={r.name} compact /></View>}
                           >
                             {roleBody}
                           </PressableCard>
@@ -622,7 +622,7 @@ export default function ExploreScreen({
                 <View style={styles.group}>
                   <View style={styles.groupHead}>
                     <SectionLabel>Programmes</SectionLabel>
-                    {!isGuest ? <TouchableOpacity
+                    <TouchableOpacity
                       activeOpacity={0.8}
                       accessibilityRole="button"
                       onPress={() =>
@@ -636,11 +636,9 @@ export default function ExploreScreen({
                       <Text style={[styles.compareText, { color: colors.accentRole.action }]}>
                         Compare visible →
                       </Text>
-                    </TouchableOpacity> : (
-                      <Text style={[styles.compareText, { color: colors.textRole.muted }]}>Sign in to compare</Text>
-                    )}
+                    </TouchableOpacity>
                   </View>
-                  {(isGuest ? data.programmes.slice(0, 2) : data.programmes).map((p, i) => {
+                  {data.programmes.map((p, i) => {
                     const meta = p.discipline ?? p.institutionType;
                     return (
                       <StaggerReveal key={p.id} index={i}>
@@ -654,19 +652,13 @@ export default function ExploreScreen({
                           title={p.name}
                           subtitle={meta}
                           meta={p.institutionType ?? "Programme"}
-                          right={!isGuest ? <SaveButton entityType="programme" entityId={p.id} label={p.name} compact /> : undefined}
+                          right={<SaveButton entityType="programme" entityId={p.id} label={p.name} compact />}
                         />
                       </StaggerReveal>
                     );
                   })}
                 </View>
               ) : null}
-              {isGuest && (
-                data.domains.length > 2 || data.roles.length > 2 || data.programmes.length > 2 ||
-                (data.universities?.length ?? 0) > 2 || (data.subgroups?.length ?? 0) > 2 ||
-                (data.skills?.length ?? 0) > 2 || (data.tools?.length ?? 0) > 2 ||
-                (data.certifications?.length ?? 0) > 2 || (data.opportunities?.length ?? 0) > 2
-              ) ? <GuestSearchPrompt onSignIn={() => router.push("/(auth)/sign-in" as any)} /> : null}
               {buildExtendedSearchGroups(data, exploreNav.base)
                 .filter((group) => filter === "all" || filter === group.scope)
                 .map((group) => (
@@ -678,9 +670,7 @@ export default function ExploreScreen({
                     onResultPress={(item) => {
                       if (item.href) router.push(item.href as any);
                     }}
-                    onMorePress={isGuest ? () => router.push("/(auth)/sign-in" as any) : undefined}
-                    maxRows={isGuest ? 2 : undefined}
-                    showSave={!isGuest}
+                    showSave
                   />
                 ))}
             </View>
@@ -736,7 +726,7 @@ function ExploreIdle({
 }) {
   const { colors } = useTheme();
   const { isMobile, columns } = useResponsive();
-  const visibleClusters = isGuest || adminAudience ? CLUSTER_HEROES.slice(0, 4) : CLUSTER_HEROES;
+  const visibleClusters = adminAudience ? CLUSTER_HEROES.slice(0, 4) : CLUSTER_HEROES;
   const advisoryOrg = adminType === "tutorial_centre" || adminType === "jamb_cafe";
   const exploreLabel = adminAudience === "university"
     ? "Fields connected to your programmes"
@@ -745,13 +735,7 @@ function ExploreIdle({
       : adminAudience === "school"
         ? "Learning fields for SS1–SS3"
         : "Explore by domain";
-  const openDomains = (cluster?: string) => {
-    if (isGuest) {
-      router.push("/(auth)/signup" as never);
-      return;
-    }
-    nav.domains(router, cluster);
-  };
+  const openDomains = (cluster?: string) => nav.domains(router, cluster);
   return (
     <View style={styles.idle}>
       {/* ── Hero cluster carousel ──────────────────────────────── */}
@@ -791,7 +775,7 @@ function ExploreIdle({
         ) : (
           <View style={styles.clusterGrid}>
             {visibleClusters.map((c, i) => {
-              const cardW = isGuest ? "23%" : columns === 2 ? "48%" : columns === 3 ? "31%" : "23%";
+              const cardW = columns === 2 ? "48%" : columns === 3 ? "31%" : "23%";
               return (
                 <StaggerReveal key={c.id} index={i} style={{ width: adminAudience ? (columns === 2 ? "48%" : "23%") : cardW, flexShrink: 0 }}>
                   <TouchableOpacity
@@ -826,7 +810,7 @@ function ExploreIdle({
           style={styles.seeAllLink}
         >
           <Text style={[styles.seeAllText, { color: colors.accentRole.action }]}>
-            {isGuest ? "Create an account to browse all fields →" : adminAudience ? "Browse the full field catalogue →" : "Browse all fields →"}
+            {adminAudience ? "Browse the full field catalogue →" : "Browse all fields →"}
           </Text>
         </TouchableOpacity>
       </View>
@@ -838,7 +822,7 @@ function ExploreIdle({
       {/* Pathways remain available by direct route while their product surface
           is intentionally not promoted from the student Explore landing. */}
       {/* ── Suggested searches ─────────────────────────────────── */}
-      {!adminAudience && !isGuest ? <View style={styles.section}>
+      {!adminAudience ? <View style={styles.section}>
         <SectionLabel>Suggested searches</SectionLabel>
         <View style={styles.filterRow}>
           {(startingPoint?.userType === "professional" ? PROFESSIONAL_SEARCHES : ["Nursing", "Software engineer", "Accounting", "Civil engineering"]).map(
@@ -867,12 +851,9 @@ function ExploreIdle({
         </View>
       ) : null}
 
-      {/* Signed-in users get the three guided doors. Guests see the same
-          choices as explicit account-entry actions rather than entering a
-          partially initialised guidance route. */}
-      {!adminAudience && isGuest ? (
-        <GuestExploreActions onCreateAccount={() => router.push("/(auth)/signup" as never)} />
-      ) : !adminAudience && startingPointResolved && (startingPoint?.userType === "student" || startingPoint?.userType === "graduate" || startingPoint?.userType === "professional" || resolveJsStage(startingPoint)) ? null
+      {/* A guest has the same choices at the top of the page (GuestExploreActions). */}
+      {!adminAudience && isGuest ? null
+      : !adminAudience && startingPointResolved && (startingPoint?.userType === "student" || startingPoint?.userType === "graduate" || startingPoint?.userType === "professional" || resolveJsStage(startingPoint)) ? null
       : !adminAudience && startingPointResolved ? (
         <View style={styles.section}>
           <SectionLabel>Starting points</SectionLabel>
@@ -932,9 +913,9 @@ function ExploreIdle({
   );
 }
 
-export function AdmissionEntryCard({ isGuest, undergraduate, ownProgramme = null, graduate = false, professional = false, onPress }: { isGuest: boolean; undergraduate: boolean; /** An undergraduate's saved programme, when it can be opened. */ ownProgramme?: { programme: string | null; university: string | null } | null; graduate?: boolean; professional?: boolean; onPress: () => void }) {
+export function AdmissionEntryCard({ undergraduate, ownProgramme = null, graduate = false, professional = false, onPress }: { undergraduate: boolean; /** An undergraduate's saved programme, when it can be opened. */ ownProgramme?: { programme: string | null; university: string | null } | null; graduate?: boolean; professional?: boolean; onPress: () => void }) {
   const { colors } = useTheme();
-  if (professional && !isGuest) {
+  if (professional) {
     return (
       <TouchableOpacity
         activeOpacity={0.88}
@@ -970,10 +951,10 @@ export function AdmissionEntryCard({ isGuest, undergraduate, ownProgramme = null
         <Text style={[styles.admissionEyebrow, { color: colors.accentRole.action }]}>{graduate || ownProgramme ? "MY PROGRAMME" : undergraduate ? "MY UNIVERSITY" : "PROGRAMME + UNIVERSITY"}</Text>
         <Text style={[styles.admissionTitle, { color: colors.textRole.primary }]}>{graduate ? "Explore the programme I completed" : ownProgramme ? ownProgramme.programme ?? "The programme I’m studying" : undergraduate ? "I’m studying this programme" : "Find a programme and university"}</Text>
         <Text style={[styles.admissionBody, { color: colors.textRole.secondary }]}>
-          {isGuest ? "Create an account to start connected guidance." : graduate ? "See the domains, roles and skills your completed programme connects to. These are possible directions, not guaranteed outcomes." : ownProgramme ? `${ownProgramme.university ? `You are studying this at ${ownProgramme.university}. ` : ""}See the domains, roles and skills it connects to. These are possible directions, not guaranteed outcomes.` : undergraduate ? "Choose your university and programme, then follow what you are learning into domains, subgroups, roles and next skills." : "Start with what you know, your subjects, or a university and compare the right options."}
+          {graduate ? "See the domains, roles and skills your completed programme connects to. These are possible directions, not guaranteed outcomes." : ownProgramme ? `${ownProgramme.university ? `You are studying this at ${ownProgramme.university}. ` : ""}See the domains, roles and skills it connects to. These are possible directions, not guaranteed outcomes.` : undergraduate ? "Choose your university and programme, then follow what you are learning into domains, subgroups, roles and next skills." : "Start with what you know, your subjects, or a university and compare the right options."}
         </Text>
         <Text style={[styles.admissionAction, { color: colors.accentRole.action }]}>
-          {isGuest ? "Create account to start" : graduate ? "Explore programme" : ownProgramme ? "Open my programme" : "Start matching"} <Text style={{ fontSize: 16 }}>→</Text>
+          {graduate ? "Explore programme" : ownProgramme ? "Open my programme" : "Start matching"} <Text style={{ fontSize: 16 }}>→</Text>
         </Text>
       </View>
       <Feather name="arrow-up-right" size={20} color={colors.textRole.muted} />
@@ -981,24 +962,24 @@ export function AdmissionEntryCard({ isGuest, undergraduate, ownProgramme = null
   );
 }
 
-function GuestExploreActions({ onCreateAccount }: { onCreateAccount: () => void }) {
+/** The three ways in for a visitor. Each opens the real page; none needs an account. */
+export function GuestExploreActions({ router, nav }: { router: ReturnType<typeof useRouter>; nav: Pick<ExploreNav, "admissionHub" | "domains"> }) {
   const { colors } = useTheme();
   const actions = [
-    { icon: "book-open" as const, title: "Find a programme and university", body: "Start with a programme idea or compare university options." },
-    { icon: "check-circle" as const, title: "Match from subjects", body: "Use your O’level or UTME subjects to find possible programmes." },
-    { icon: "compass" as const, title: "Explore fields and roles", body: "Browse the career map and see where each field can lead." },
+    { icon: "book-open" as const, title: "Find a programme and university", body: "Look up a programme and see the universities that offer it.", action: "Find a programme", onPress: () => nav.admissionHub(router, "programme") },
+    { icon: "check-circle" as const, title: "Match from subjects", body: "Use your O’level or UTME subjects to find possible programmes.", action: "Match my subjects", onPress: () => nav.admissionHub(router, "subjects", null, { entry: "subject_match", examType: "combined" }) },
+    { icon: "compass" as const, title: "Explore fields and roles", body: "Browse the career map and see where each field can lead.", action: "Browse fields", onPress: () => nav.domains(router) },
   ];
   return (
     <View style={styles.section}>
       <SectionLabel>What do you want to do?</SectionLabel>
-      <Text style={[styles.guestExploreIntro, { color: colors.textRole.secondary }]}>Choose a starting point. We’ll ask you to create an account when you’re ready to continue and save your choices.</Text>
       <View style={styles.guestActionGrid}>
-        {actions.map((action) => (
-          <TouchableOpacity key={action.title} accessibilityRole="button" activeOpacity={0.86} onPress={onCreateAccount} style={[styles.guestActionCard, { backgroundColor: colors.surface.raised, borderColor: colors.borderRole.subtle }]}>
-            <View style={[styles.guestActionIcon, { backgroundColor: colors.surface.subtle }]}><Feather name={action.icon} size={18} color={colors.accentRole.action} /></View>
-            <Text style={[styles.guestActionTitle, { color: colors.textRole.primary }]}>{action.title}</Text>
-            <Text style={[styles.guestActionBody, { color: colors.textRole.secondary }]}>{action.body}</Text>
-            <Text style={[styles.guestActionLink, { color: colors.accentRole.action }]}>Create account to start →</Text>
+        {actions.map((item) => (
+          <TouchableOpacity key={item.title} accessibilityRole="button" activeOpacity={0.86} onPress={item.onPress} style={[styles.guestActionCard, { backgroundColor: colors.surface.raised, borderColor: colors.borderRole.subtle }]}>
+            <View style={[styles.guestActionIcon, { backgroundColor: colors.surface.subtle }]}><Feather name={item.icon} size={18} color={colors.accentRole.action} /></View>
+            <Text style={[styles.guestActionTitle, { color: colors.textRole.primary }]}>{item.title}</Text>
+            <Text style={[styles.guestActionBody, { color: colors.textRole.secondary }]}>{item.body}</Text>
+            <Text style={[styles.guestActionLink, { color: colors.accentRole.action }]}>{item.action} →</Text>
           </TouchableOpacity>
         ))}
       </View>
@@ -1113,26 +1094,6 @@ function GuestLimitedSearch({
         <ListRow title="Programme matches" subtitle="Preview available after guest session" meta="Limited" icon="book-open" locked />
         <ListRow title="Role matches" subtitle="Preview available after guest session" meta="Limited" icon="briefcase" locked />
       </View>
-    </View>
-  );
-}
-
-function GuestSearchPrompt({ onSignIn }: { onSignIn: () => void }) {
-  const { colors } = useTheme();
-  return (
-    <View style={[styles.guestPanel, { backgroundColor: colors.surface.subtle, borderColor: colors.borderRole.subtle }]}>
-      <SectionLabel>Continue your search</SectionLabel>
-      <Text style={[styles.guestBody, { color: colors.textRole.secondary }]}>
-        You are seeing a short public preview. Create an account to see all matches, follow the full guidance route, and save your direction.
-      </Text>
-      <SifterButton
-        label="Sign in or create account"
-        onPress={onSignIn}
-        variant="track"
-        color={colors.accentRole.action}
-        size="sm"
-        fullWidth={false}
-      />
     </View>
   );
 }

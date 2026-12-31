@@ -154,8 +154,6 @@ export function DomainDetailScreen(props: DomainDetailScreenProps) {
       wideContent={state.data?.id === "D078"}
       hideScreenTitle={state.data?.id === "D078"}
       hideEyebrow={state.data?.id === "D078"}
-      requiresAccountForDetails
-      guestDescription={state.data?.description}
     >
       {(domain) => <DomainBody domain={domain} domainKey={domainKey} targetStudentId={targetStudentId} focusedGuidance={focusedGuidance} guidanceContext={guidanceContext} scrollRef={scrollRef} initialD078Selection={parseD078Selection(params.d078_selection)} initialD078RouteStacks={parseD078RouteStacks(params.d078_route_stacks, parseD078Selection(params.d078_selection))} initialD078UndoSelection={params.d078_undo_selection ? parseD078Selection(params.d078_undo_selection) : undefined} />}
     </DetailScaffold>

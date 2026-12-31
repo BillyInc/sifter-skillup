@@ -42,7 +42,8 @@ import {
 import { useFocusEffect } from "@react-navigation/native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useAuth } from "@/hooks/useAuth";
-import { GUEST_SIGN_UP_NOTE } from "@/lib/authMessages";
+import { guestNote } from "@/lib/authMessages";
+import { guestSaveName } from "@/lib/guestSave";
 import { CLAIM_LEGAL_NOTE, normaliseClaimCode, withClaimCode } from "@/lib/claimLink";
 
 // Storage keys — analytics stays opt-IN and is read by the analytics layer.
@@ -172,7 +173,7 @@ export default function SignUpPage() {
         Review the current terms and privacy policy before creating an account.
         You can change optional analytics consent later.
       </Text>
-      {isGuest ? <Text style={[styles.lede, { color: colors.textMuted }]}>{GUEST_SIGN_UP_NOTE}</Text> : null}
+      {isGuest ? <Text style={[styles.lede, { color: colors.textMuted }]}>{guestNote("sign-up", guestSaveName())}</Text> : null}
       {claimCode ? (
         <>
           <Text style={[styles.lede, { color: colors.textMuted }]}>{CLAIM_LEGAL_NOTE}</Text>

@@ -377,16 +377,12 @@ export function SearchLoadingSkeleton({
 export function SearchEmptyState({
   query,
   scope,
-  isGuest,
-  onSignIn,
   universitiesHidden = false,
   studyHidden = false,
   style,
 }: {
   query?: string;
   scope?: SearchScope;
-  isGuest?: boolean;
-  onSignIn?: () => void;
   universitiesHidden?: boolean;
   /** The reader is not offered programmes or universities (a professional). */
   studyHidden?: boolean;
@@ -409,18 +405,6 @@ export function SearchEmptyState({
       </View>
       <Text style={[styles.emptyTitle, { color: colors.textRole.primary }]}>{title}</Text>
       <Text style={[styles.emptyMessage, { color: colors.textRole.secondary }]}>{message}</Text>
-      {isGuest && onSignIn ? (
-        <TouchableOpacity
-          activeOpacity={0.78}
-          accessibilityRole="button"
-          onPress={onSignIn}
-          style={[styles.emptyCta, { minHeight: controlMinHeight(30, responsive), backgroundColor: colors.accentRole.action }]}
-        >
-          <Text style={[styles.emptyCtaText, { color: colors.textRole.inverse }]}>
-            Create an account for the full catalogue
-          </Text>
-        </TouchableOpacity>
-      ) : null}
     </View>
   );
 }
@@ -457,7 +441,6 @@ interface SearchOverlayProps {
   onSuggestionPress?: (term: string) => void;
   onOpenExplore?: (query: string, scope: SearchScope) => void;
   isGuest?: boolean;
-  onSignIn?: () => void;
 }
 
 const SCOPE_OPTIONS: { value: SearchScope; label: string }[] = [
@@ -556,7 +539,6 @@ export function SearchOverlay({
   suggestions = [],
   onSuggestionPress,
   isGuest,
-  onSignIn,
 }: SearchOverlayProps) {
   const { colors } = useTheme();
   const responsive = useResponsive();
@@ -823,7 +805,7 @@ export function SearchOverlay({
           </View>
         )}
 
-        {showEmpty && <SearchEmptyState query={value} scope={scope} isGuest={isGuest} onSignIn={onSignIn} />}
+        {showEmpty && <SearchEmptyState query={value} scope={scope} />}
 
         {!showIdle && !showSkeleton && !showFailed && !showEmpty && (
           <>
@@ -835,36 +817,10 @@ export function SearchOverlay({
                   results={group.items}
                   query={value}
                   onResultPress={onResultPress}
-                  onMorePress={isGuest ? onSignIn : undefined}
-                  maxRows={isGuest ? 2 : 5}
+                  maxRows={5}
                   showSave={!isGuest}
                 />
               ) : null,
-            )}
-            {isGuest && hasResults && (
-              <View style={[styles.guestCta, { backgroundColor: colors.surface.subtle, borderColor: colors.borderRole.subtle }]}>
-                <Feather name="lock" size={16} color={colors.accentRole.action} />
-                <View style={styles.guestCtaContent}>
-                  <Text style={[styles.guestCtaTitle, { color: colors.textRole.primary }]}>
-                    Sign in for full results
-                  </Text>
-                  <Text style={[styles.guestCtaMessage, { color: colors.textRole.secondary }]}>
-                    Guests see a short public preview. Create an account to see all matches and save your direction.
-                  </Text>
-                </View>
-                {onSignIn ? (
-                  <TouchableOpacity
-                    activeOpacity={0.78}
-                    accessibilityRole="button"
-                    onPress={onSignIn}
-                    style={[styles.guestCtaButton, { minHeight: target(26), backgroundColor: colors.accentRole.action }]}
-                  >
-                    <Text style={[styles.guestCtaButtonText, { color: colors.textRole.inverse }]}>
-                      Sign in
-                    </Text>
-                  </TouchableOpacity>
-                ) : null}
-              </View>
             )}
           </>
         )}
@@ -1191,36 +1147,6 @@ const styles = StyleSheet.create({
     fontSize: FontSize.md,
   },
   // Guest CTA
-  guestCta: {
-    flexDirection: "row",
-    alignItems: "center",
-    borderWidth: StyleSheet.hairlineWidth,
-    borderRadius: Radius.md,
-    padding: Spacing.md,
-    gap: Spacing.sm,
-    marginTop: Spacing.lg,
-  },
-  guestCtaContent: {
-    flex: 1,
-    gap: 2,
-  },
-  guestCtaTitle: {
-    fontSize: FontSize.md,
-    fontWeight: FontWeight.semibold,
-  },
-  guestCtaMessage: {
-    fontSize: TEXT_MIN,
-  },
-  guestCtaButton: {
-    paddingHorizontal: Spacing.md,
-    paddingVertical: Spacing.xs,
-    borderRadius: Radius.full,
-    justifyContent: "center",
-  },
-  guestCtaButtonText: {
-    fontSize: TEXT_MIN,
-    fontWeight: FontWeight.bold,
-  },
   // Web overlay
   webOverlay: {
     ...StyleSheet.absoluteFillObject,

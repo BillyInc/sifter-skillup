@@ -1098,8 +1098,6 @@ function ProgrammePage({ programmeId, jambProgrammeId: routeJambProgrammeId, ini
        state={waitingForReader && state.status === "real" ? pending<Programme>("Loading programme details...") : state}
       onRetry={loadProgramme}
       header={header}
-      requiresAccountForDetails
-      guestDescription={programme?.overview}
     >
       {(data) => <ShortlistFor stage={jsStage} userId={canSaveGuidance ? user?.id : undefined} programmeId={jambProgrammeId ?? lookedUpJambId} schools={schools}>
         {removalWaits || clearedNotice || retryOnPage ? <View style={[styles.context, { borderColor: colors.borderRole.subtle, backgroundColor: colors.surface.subtle }]}>

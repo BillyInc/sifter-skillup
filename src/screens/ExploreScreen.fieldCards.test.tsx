@@ -89,11 +89,21 @@ describe("field cards", () => {
     expect(mockPush).toHaveBeenLastCalledWith(fieldHref("Health & Biomedical", ADMIN_EXPLORE_BASE));
   });
 
-  it("ask a guest to create an account", async () => {
-    mockUser = null;
+  it("open for a guest too, like the three ways in", async () => {
+    mockUser = { id: "g1", auth_provider: "guest" };
     await mount();
-    fireEvent.press(screen.getByText("Technology"));
-    expect(mockPush).toHaveBeenLastCalledWith("/(auth)/signup");
+    for (const [name, href] of [
+      ["Technology", fieldHref(CLUSTER_HEROES.find((card) => card.name === "Technology")!.cluster)],
+      ["Find a programme and university", "/(tabs)/explore/admission?mode=programme"],
+      ["Explore fields and roles", "/(tabs)/explore/domains"],
+    ]) {
+      fireEvent.press(screen.getByText(name));
+      expect(mockPush).toHaveBeenLastCalledWith(href);
+    }
+    fireEvent.press(screen.getByText("Match from subjects"));
+    expect(mockPush).toHaveBeenLastCalledWith(expect.stringMatching(/admission\?mode=subjects/));
+    expect(screen.queryByText(/Create (an )?account/)).toBeNull();
+    expect(mockPush).not.toHaveBeenCalledWith("/(auth)/signup");
   });
 });
 

@@ -35,7 +35,8 @@ import { studentAccountApi } from "@/lib/provisioningData";
 import { CLAIM_HREF, CLAIM_SIGN_IN_NOTE, normaliseClaimCode, withClaimCode } from "@/lib/claimLink";
 import { isAdminAccount, type AccountType } from "@/lib/accountType";
 import { getSavedSessionProfile } from "@/lib/sessionProfile";
-import { friendlyLoginError, GUEST_SIGN_IN_NOTE, isValidEmail } from "@/lib/authMessages";
+import { guestSaveName } from "@/lib/guestSave";
+import { friendlyLoginError, guestNote, isValidEmail } from "@/lib/authMessages";
 import { GUEST_READY_TEXT, GUEST_THROTTLED_TEXT, RateLimitedError } from "@/lib/rateLimit";
 import { useResponsive } from "@/hooks/useResponsive";
 import { SifterButton, TOUCH_TARGET_MIN } from "@/components/ui";
@@ -572,7 +573,7 @@ export default function AuthScreen({ initialMode = "login" }: { initialMode?: Ex
 
               {user?.auth_provider === "guest" ? (
                 <Text style={[styles.formSub, { color: colors.textRole.secondary }, CompassFonts.body]}>
-                  {GUEST_SIGN_IN_NOTE}
+                  {guestNote("sign-in", guestSaveName())}
                 </Text>
               ) : null}
               {linkClaim && normaliseClaimCode(claimCode) === linkClaim ? (

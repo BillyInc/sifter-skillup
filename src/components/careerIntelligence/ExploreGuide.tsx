@@ -68,10 +68,10 @@ export function ExploreGuide({ isGuest, universitiesHidden = false }: { isGuest:
                 Direct means your programme knowledge closely relates to the domain. Functional means it can be applied there with additional preparation. Adjacent means it is a possible pivot that needs a bridge.
               </GuideSection>
               <View style={[styles.accountNote, { backgroundColor: colors.surface.subtle, borderColor: colors.borderRole.subtle }]}>
-                <Feather name={isGuest ? "lock" : "bookmark"} size={16} color={colors.accentRole.action} />
+                <Feather name={"bookmark"} size={16} color={colors.accentRole.action} />
                 <Text style={[styles.accountText, { color: colors.textRole.secondary }]}>
                   {isGuest
-                    ? "You are viewing a guest preview. Create an account to see the full catalogue, start personalized guidance, save your direction, and resume later."
+                    ? "You can explore everything here without an account. Create one when you want to save what you find and come back to it."
                     : "Your account lets you save direction, resume guidance, keep notes, and receive relevant updates when those services are live."}
                 </Text>
               </View>

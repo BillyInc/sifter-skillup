@@ -25,6 +25,7 @@ import { WebHistoryKeepsApp } from '../src/components/shell/WebHistoryKeepsApp';
 import { WebRouteFocus } from '../src/components/shell/WebRouteFocus';
 import { RouteIntegrityGuard } from '../src/components/RouteIntegrityGuard';
 import LegalAcceptanceGate from '../src/components/LegalAcceptanceGate';
+import { GuestSaveCarrier } from '../src/components/GuestSaveCarrier';
 
 export default function RootLayout() {
   // COMPASS font gate - waits for Inter + Spline Sans Mono to load.
@@ -44,6 +45,7 @@ export default function RootLayout() {
                       <ToastProvider>
                       <RefusalToasts />
                       <LegalAcceptanceGate />
+                      <GuestSaveCarrier />
                       <RouteIntegrityGuard />
                       <WebHistoryKeepsApp />
                       <WebRouteFocus />

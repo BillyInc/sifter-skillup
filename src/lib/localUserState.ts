@@ -11,6 +11,7 @@ import { DEVICE_OWNER_KEY, clearDeviceOwner, getDeviceOwner, recordDeviceOwner }
 import { getSavedSessionProfile } from "./sessionProfile";
 import { QUESTIONS_KEY, resolveJsStage } from "./beforeYouChoose";
 import { clearAllBrowseState } from "./browseSessionState";
+import { forgetGuestSave } from "./guestSave";
 import { HOME_OPENED_PREFIX } from "./homeVisit";
 import { JS_INTERESTS_KEY, isJsUserType } from "./juniorSecondary";
 
@@ -268,6 +269,7 @@ export async function reconcileDeviceOwner(
  */
 export async function clearAllDeviceUserData(userId?: string | null): Promise<void> {
   clearAllBrowseState();
+  forgetGuestSave();
   await Promise.all([
     clearLocalUserState(userId),
     clearAccountKeys(null),
@@ -287,6 +289,7 @@ export async function clearAllDeviceUserData(userId?: string | null): Promise<vo
  */
 export async function clearGuestUserData(guestId: string): Promise<void> {
   clearAllBrowseState();
+  forgetGuestSave();
   await Promise.all([
     clearLocalUserState(guestId),
     clearAdminResume(guestId),

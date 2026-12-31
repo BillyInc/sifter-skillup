@@ -179,7 +179,6 @@ export function SkillDiscoveryPanel({ adminType }: SkillDiscoveryPanelProps) {
   useEffect(() => {
     let active = true;
     setState(null);
-    if (isGuest) return () => { active = false; };
     const timer = setTimeout(() => {
       setState(pending<SkillDiscoveryResult>("Updating the map for your selected items…"));
       careerData.discoverBySkills({
@@ -197,7 +196,7 @@ export function SkillDiscoveryPanel({ adminType }: SkillDiscoveryPanelProps) {
       active = false;
       clearTimeout(timer);
     };
-  }, [adminType, category, effectiveUserType, intent, isGuest, match, matcherAdminType, retryCount, selected]);
+  }, [adminType, category, effectiveUserType, intent, match, matcherAdminType, retryCount, selected]);
 
   // Only the embedded admin panel needs this line: the student page already
   // introduces the matcher above the panel.
@@ -223,23 +222,6 @@ export function SkillDiscoveryPanel({ adminType }: SkillDiscoveryPanelProps) {
     setDraft("");
   };
   const data = state?.status === "real" ? state.data : null;
-
-  if (isGuest) {
-    return (
-      <TouchableOpacity accessibilityRole="button" activeOpacity={0.88} onPress={() => router.push("/(auth)/signup" as never)} style={[styles.guestCard, { backgroundColor: colors.surface.raised, borderColor: colors.borderRole.subtle }]}>
-        <View style={[styles.iconBox, { backgroundColor: colors.surface.subtle }]}>
-          <Feather name="compass" size={20} color={colors.accentRole.action} />
-        </View>
-        <View style={styles.guestCopy}>
-          <Text style={[styles.eyebrow, { color: colors.accentRole.action }]}>SKILLS MATCH</Text>
-          <Text style={[CompassFonts.bodyBold, styles.guestTitle, { color: colors.textRole.primary }]}>See where your skills can take you</Text>
-          <Text style={[styles.help, { color: colors.textRole.secondary }]}>Create an account to match your skills to fields, subgroups and roles, then save what you find.</Text>
-          <Text style={[styles.guestAction, { color: colors.accentRole.action }]}>Create account to start →</Text>
-        </View>
-        <Feather name="arrow-up-right" size={20} color={colors.textRole.muted} />
-      </TouchableOpacity>
-    );
-  }
 
   const openDomain = (id: string) => exploreNav.domain(router, id);
   const openSubgroup = (domainId: string, subgroupId: string) => exploreNav.subgroup(router, domainId, subgroupId);
@@ -547,10 +529,6 @@ function SkillResults({
 
 const styles = StyleSheet.create({
   container: { gap: Spacing.sm },
-  guestCard: { borderWidth: 1, borderRadius: Radius.lg, padding: Spacing.md, flexDirection: "row", alignItems: "flex-start", gap: Spacing.md },
-  guestCopy: { flex: 1, gap: Spacing.sm },
-  guestTitle: { fontSize: FontSize.lg, lineHeight: FontSize.lg * 1.2 },
-  guestAction: { fontSize: FontSize.sm, fontWeight: "800", marginTop: Spacing.xs },
   iconBox: { width: 42, height: 42, borderRadius: Radius.md, alignItems: "center", justifyContent: "center" },
   eyebrow: { fontSize: FontSize.xs, fontWeight: "900", letterSpacing: 1.1 },
   heroTitle: { fontSize: FontSize.lg, lineHeight: FontSize.lg * 1.2 },

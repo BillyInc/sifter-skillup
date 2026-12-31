@@ -235,13 +235,13 @@ describe("one programme, two ids", () => {
 });
 
 describe("who is not the reader", () => {
-  it("a guest sees the preview and is never asked for, or shown, a university", async () => {
+  it("a guest sees the programme and its universities, and nothing is read or saved for them", async () => {
     mockUser = { id: "g1", auth_provider: "guest" };
     mockProfile = { userType: "jamb" };
     mockParams = { resume: "university_offerings" };
     await show("jamb-1");
-    expect(asksForUniversity()).toBe(false);
-    expect(screen.queryByText("Test University")).toBeNull();
+    expect(screen.getByText("Test University")).toBeTruthy();
+    expect(screen.queryByText(/create (an )?account/i)).toBeNull();
     expect(mockGetStartingPoint).not.toHaveBeenCalled();
     expect(mockRow.writes).toBe(0);
   });

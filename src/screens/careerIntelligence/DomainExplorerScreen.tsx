@@ -47,7 +47,6 @@ import { getClusterColor } from "@/data/clusterMaps";
 import { TypeSurfacePrompt } from "@/components/careerIntelligence/TypeSurfacePrompt";
 import CareerDisclaimer from "@/components/careerIntelligence/CareerDisclaimer";
 import { StoredPlanTray } from "@/components/careerIntelligence/StoredPlanTray";
-import { useAuth } from "@/hooks/useAuth";
 
 type FilterKey = "all" | "elite" | string;
 
@@ -61,8 +60,6 @@ export function DomainExplorerScreen({ intent = "explore" }: { intent?: "explore
   const router = useRouter();
   const exploreNav = useExploreNav();
   const resp = useResponsive();
-  const { user } = useAuth();
-  const isGuest = !user || user.auth_provider === "guest";
   const [filter, setFilter] = useState("");
   // The address holds the chosen field, so a link opens the list on that field
   // and Back or a refresh keeps it.
@@ -75,7 +72,6 @@ export function DomainExplorerScreen({ intent = "explore" }: { intent?: "explore
 
   const loadDomains = useCallback(() => {
     setState(pending<DomainClusterGroup[]>("Loading domains..."));
-    if (isGuest) return () => undefined;
     let active = true;
     void (async () => {
       const result = await careerData.getDomainClusters();
@@ -84,7 +80,7 @@ export function DomainExplorerScreen({ intent = "explore" }: { intent?: "explore
     return () => {
       active = false;
     };
-  }, [isGuest]);
+  }, []);
 
   useEffect(() => loadDomains(), [loadDomains]);
 
@@ -179,24 +175,6 @@ export function DomainExplorerScreen({ intent = "explore" }: { intent?: "explore
 
   const clusterColWidth: DimensionValue = (resp.isDesktop ? "48%" : "100%") as DimensionValue;
 
-  if (isGuest) {
-    return (
-      <ScrollView style={{ flex: 1, backgroundColor: colors.surface.base }} contentContainerStyle={styles.guestScroll}>
-        <View style={[styles.guestCard, { backgroundColor: colors.surface.raised, borderColor: colors.borderRole.subtle }]}>
-          <View style={[styles.guestIcon, { backgroundColor: colors.accentRole.action + "14" }]}>
-            <DomainIcon cluster="Technology" size={22} rounded />
-          </View>
-          <Text style={[styles.eyebrow, { color: colors.accentRole.action }]}>CAREER MAP</Text>
-          <Text accessibilityRole="header" style={[styles.guestTitle, { color: colors.textRole.primary }]}>{intent === "build" ? "Things you can build in each domain" : "Explore fields, domains and roles"}</Text>
-          <Text style={[styles.guestBody, { color: colors.textRole.secondary }]}>{intent === "build" ? "Create an account to explore project, service and venture ideas connected to each field." : "Create an account to browse the full field map and save the domains, subgroups and roles that interest you."}</Text>
-          <TouchableOpacity accessibilityRole="button" onPress={() => router.push("/(auth)/signup" as never)} style={styles.guestAction}>
-            <Text style={[styles.guestActionText, { color: colors.accentRole.action }]}>Create account to start →</Text>
-          </TouchableOpacity>
-        </View>
-      </ScrollView>
-    );
-  }
-
   return (
     <ScrollView
       style={{ flex: 1, backgroundColor: colors.surface.base }}
@@ -277,8 +255,8 @@ export function DomainExplorerScreen({ intent = "explore" }: { intent?: "explore
           <Text style={[styles.fieldNoteText, { color: colors.textRole.secondary }]}>
             Showing {activeFilter === "elite" ? "Elite" : activeFilter} only.
           </Text>
-          <TouchableOpacity accessibilityRole="button" onPress={() => setActiveFilter("all")} style={styles.guestAction}>
-            <Text style={[styles.guestActionText, { color: colors.accentRole.action }]}>Show all fields</Text>
+          <TouchableOpacity accessibilityRole="button" onPress={() => setActiveFilter("all")} style={styles.showAll}>
+            <Text style={[styles.showAllText, { color: colors.accentRole.action }]}>Show all fields</Text>
           </TouchableOpacity>
         </View>
       ) : askedField && clusterKeys.length ? (
@@ -431,40 +409,8 @@ export function DomainExplorerScreen({ intent = "explore" }: { intent?: "explore
 export default DomainExplorerScreen;
 
 const styles = StyleSheet.create({
-  guestScroll: {
-    padding: Spacing.xl,
-    flexGrow: 1,
-    justifyContent: "center",
-  },
-  guestCard: {
-    maxWidth: 680,
-    alignSelf: "center",
-    width: "100%",
-    borderWidth: 1,
-    borderRadius: Radius.lg,
-    padding: Spacing.xl,
-    gap: Spacing.sm,
-  },
-  guestIcon: {
-    width: 52,
-    height: 52,
-    borderRadius: Radius.md,
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: Spacing.xs,
-  },
-  guestTitle: {
-    fontSize: FontSize.xl,
-    lineHeight: FontSize.xl * 1.18,
-    ...CompassFonts.displaySemi,
-  },
-  guestBody: {
-    fontSize: FontSize.md,
-    lineHeight: FontSize.md * 1.5,
-    marginBottom: Spacing.sm,
-  },
-  guestAction: { minHeight: 44, justifyContent: "center", alignSelf: "flex-start", paddingVertical: Spacing.xs },
-  guestActionText: { fontSize: FontSize.md, ...CompassFonts.bodySemibold },
+  showAll: { minHeight: 44, justifyContent: "center", alignSelf: "flex-start", paddingVertical: Spacing.xs },
+  showAllText: { fontSize: FontSize.md, ...CompassFonts.bodySemibold },
   fieldNote: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: Spacing.md },
   fieldNoteText: { fontSize: FontSize.md, lineHeight: FontSize.md * 1.5 },
   scroll: {

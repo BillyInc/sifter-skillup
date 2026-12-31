@@ -564,8 +564,7 @@ export default function CareerHomeScreen() {
   const openStageRoute = (route: HomeRoute) =>
     exploreNav.admissionHub(router, route.mode, null, route.options);
   const quickActions = isGuest
-    // Browsing every field, and adding skills, need an account.
-    ? [PROGRAMMES, OPPORTUNITIES, MY_WORLD]
+    ? [PROGRAMMES, FIELDS, SKILLS, OPPORTUNITIES, MY_WORLD]
     // Admission is not a JS student's question yet, and there is nothing to apply for.
     : jsStage
       ? [FIELDS, SKILLS, MY_WORLD]
@@ -871,7 +870,7 @@ export default function CareerHomeScreen() {
           </Text>
           <Text style={[styles.cardMeta, { color: colors.textRole.secondary }, CompassFonts.body]}>
             {isGuest
-              ? "Guest mode can browse Explore. An account lets us save your matches, notes and starting point."
+              ? "You can explore programmes, fields and roles without one. An account saves your matches, notes and starting point."
               : "Complete a quick onboarding so we can tailor programmes, subjects and guidance to you."}
           </Text>
           <Text style={[styles.cardLinkText, { color: colors.accentRole.action }, CompassFonts.bodyBold]}>
