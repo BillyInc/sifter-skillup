@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { useAuth } from "@/hooks/useAuth";
-import { isAdminAccount } from "../lib/accountType";
+import { careerAccount, isCurrentAccount } from "../lib/careerCache";
+import { isAdminAccount, needsLegacyTypeSelection } from "../lib/accountType";
 import { takeGuestSave } from "../lib/guestSave";
 import { saveItem } from "../lib/savedItems";
 import { showToast } from "./careerIntelligence/Toast";
@@ -11,7 +12,8 @@ import { showToast } from "./careerIntelligence/Toast";
  */
 export function GuestSaveCarrier() {
   const { user } = useAuth();
-  const ready = Boolean(user?.id && user.auth_provider !== "guest" && user.onboarding_completed);
+  const ready = Boolean(user?.id && user.auth_provider !== "guest" && user.onboarding_completed
+    && user.account_type !== "pending" && !needsLegacyTypeSelection(user));
   const admin = isAdminAccount(user?.account_type);
 
   useEffect(() => {
@@ -20,13 +22,18 @@ export function GuestSaveCarrier() {
     // An organisation has no My World to put it in.
     if (!item || admin) return;
     const name = item.label ?? "Your item";
+    const account = careerAccount();
+    // The answer is not said to the next person on this device.
+    const say = (message: string, variant: "info" | "warning") => {
+      if (isCurrentAccount(account)) showToast(message, variant, 5000);
+    };
     void saveItem(item.entityType, item.entityId, item.label)
       .then((result) => {
-        if (result.status === "real") showToast(`${name} is saved in My World.`, "info", 5000);
-        else if (result.status === "pending") showToast(result.meta?.notice ?? `${name} is saved on this device.`, "info", 5000);
-        else showToast(`${name} was not saved. Open it and press Save again.`, "warning", 5000);
+        if (result.status === "real") say(`${name} is saved in My World.`, "info");
+        else if (result.status === "pending") say(result.meta?.notice ?? `${name} is saved on this device.`, "info");
+        else say(`${name} was not saved. Open it and press Save again.`, "warning");
       })
-      .catch(() => showToast(`${name} was not saved. Open it and press Save again.`, "warning", 5000));
+      .catch(() => say(`${name} was not saved. Open it and press Save again.`, "warning"));
   }, [admin, ready, user?.id]);
 
   return null;

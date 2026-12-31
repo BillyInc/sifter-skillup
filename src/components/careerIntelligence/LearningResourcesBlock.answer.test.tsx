@@ -5,6 +5,10 @@ import { ThemeProvider } from "@/theme";
 import type { CareerLearningResource } from "@/types/career";
 
 const mockSave = jest.fn();
+const mockPush = jest.fn();
+let mockUser: { id: string; auth_provider: string } = { id: "u1", auth_provider: "email" };
+jest.mock("expo-router", () => ({ useRouter: () => ({ push: mockPush }) }));
+jest.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: mockUser }) }));
 jest.mock("@/lib/careerData", () => ({
   careerData: {
     getSavedItems: async () => ({ status: "real", data: [], meta: {} }),
@@ -13,6 +17,7 @@ jest.mock("@/lib/careerData", () => ({
 }));
 
 import { guidedSessionOf, openGuidedSessions, setGuidedSession } from "@/lib/guidedSession";
+import { takeGuestSave } from "@/lib/guestSave";
 import { LearningResourcesBlock } from "./LearningResourcesBlock";
 
 const resources = ["First", "Second", "Third"].map((name) => ({
@@ -71,4 +76,17 @@ it.each(["standard", "compact"] as const)("%s: two places in one book are two ro
   await act(async () => {});
   await act(async () => { fireEvent.press(screen.getAllByRole("button", { name: /^Save / })[1], { stopPropagation: () => undefined }); });
   expectInSecondRow("The server did not answer.");
+});
+
+it.each(["standard", "compact"] as const)("%s: a guest is sent to create an account, and nothing is saved on the guest record", async (presentation) => {
+  mockUser = { id: "g1", auth_provider: "guest" };
+  try {
+    await pressSecond(presentation);
+    expect(mockSave).not.toHaveBeenCalled();
+    expect(mockPush).toHaveBeenCalledWith("/(auth)/signup");
+    expect(takeGuestSave()).toMatchObject({ entityType: "resource", entityId: "https://example.org/Second" });
+    expect(screen.queryByText("Saved to My World")).toBeNull();
+  } finally {
+    mockUser = { id: "u1", auth_provider: "email" };
+  }
 });

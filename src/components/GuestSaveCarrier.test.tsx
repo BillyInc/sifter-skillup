@@ -6,6 +6,8 @@ const mockSave = jest.fn();
 const mockToast = jest.fn();
 jest.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: mockUser }) }));
 jest.mock("../lib/savedItems", () => ({ saveItem: (...a: unknown[]) => mockSave(...a) }));
+let mockCurrent = true;
+jest.mock("../lib/careerCache", () => ({ careerAccount: () => "a", isCurrentAccount: () => mockCurrent }));
 jest.mock("./careerIntelligence/Toast", () => ({ showToast: (...a: unknown[]) => mockToast(...a) }));
 
 import { GUEST_SAVE_TTL_MS, forgetGuestSave, guestSaveName, keepGuestSave } from "../lib/guestSave";
@@ -14,7 +16,7 @@ import { clearGuestUserData } from "../lib/localUserState";
 import { GuestSaveCarrier } from "./GuestSaveCarrier";
 
 const item = { entityType: "programme" as const, entityId: "p1", label: "Sociology" };
-const account = { id: "u1", auth_provider: "email", onboarding_completed: true, account_type: "student" };
+const account = { id: "u1", auth_provider: "email", onboarding_completed: true, account_type: "student", account_type_selected_at: "2026-12-31" };
 const show = async (user: unknown, page?: ReturnType<typeof render>) => {
   mockUser = user;
   const next = page ?? render(<GuestSaveCarrier />);
@@ -45,6 +47,18 @@ it("says when it was not saved", async () => {
   keepGuestSave(item);
   await show(account);
   expect(mockToast).toHaveBeenCalledWith(expect.stringMatching(/was not saved/), "warning", 5000);
+});
+
+it("waits for the account type, and says nothing to the next person", async () => {
+  keepGuestSave(item);
+  const page = await show({ ...account, account_type_selected_at: null });
+  await show({ ...account, account_type: "pending" }, page);
+  expect(mockSave).not.toHaveBeenCalled();
+  mockCurrent = false;
+  await show(account, page);
+  mockCurrent = true;
+  expect(mockSave).toHaveBeenCalledTimes(1);
+  expect(mockToast).not.toHaveBeenCalled();
 });
 
 it("drops it for an organisation, after half an hour, and when the guest leaves", async () => {

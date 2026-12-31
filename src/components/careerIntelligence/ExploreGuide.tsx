@@ -71,7 +71,7 @@ export function ExploreGuide({ isGuest, universitiesHidden = false }: { isGuest:
                 <Feather name={"bookmark"} size={16} color={colors.accentRole.action} />
                 <Text style={[styles.accountText, { color: colors.textRole.secondary }]}>
                   {isGuest
-                    ? "You can explore everything here without an account. Create one when you want to save what you find and come back to it."
+                    ? "You can explore programmes, fields, roles and skills without an account. Create one to save what you find and to see opportunities."
                     : "Your account lets you save direction, resume guidance, keep notes, and receive relevant updates when those services are live."}
                 </Text>
               </View>
