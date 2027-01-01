@@ -2404,7 +2404,7 @@ export function D078AreaRoute({ domainKey, areaId, programmeName, initialSelecti
   const sociologyCurriculum = sociologyCurriculumConnectionForArea(normalizedAreaId, programmeConnection);
   const curriculumLearningItems = [...new Set((sociologyCurriculum?.courses ?? [])
     .flatMap((course) => course.outcomes.flatMap((outcome) => outcome.additionalLearningItemIds)))]
-    .map((id) => {
+    .map((id: string) => {
       const node = d078Node(id);
       const resources = Array.isArray(node?.resources)
         ? (node.resources as CareerLearningResource[]).filter((resource) => isStudentResource(resource, "subgroup"))
