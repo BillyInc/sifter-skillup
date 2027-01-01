@@ -26,6 +26,7 @@ const mockOpenProgramme = jest.fn();
 const mockGetStartingPoint = jest.fn(async (..._a: unknown[]) => mockProfile);
 const mockScaffold = jest.fn();
 let mockReadHook: ((onLate: (saved: unknown) => void) => void) | null = null;
+jest.mock("@/components/careerIntelligence/SaveButton", () => jest.requireActual("@/components/careerIntelligence/planSaveDouble"));
 jest.mock("expo-router", () => ({
   useLocalSearchParams: () => mockParams,
   usePathname: () => "/explore/programme/x",
@@ -217,7 +218,7 @@ describe("one programme, two ids", () => {
 
   it("from the other search it is shown as chosen, choosing it before that is known adds no second copy, and taking it away removes it", async () => {
     mockRow = guidanceRow({ programme: { id: "prog-1", name: "Sociology" }, programmes: [{ programme: { id: "prog-1", name: "Sociology" } }] });
-    const tick = () => screen.getByRole("checkbox", { name: "Select Sociology programme" });
+    const tick = () => screen.getByRole("checkbox", { name: "Save Sociology" });
     mockPlanUnread = true;
     await show("jamb-1");
     expect(tick().props.accessibilityState.checked).toBe(false);
@@ -235,13 +236,13 @@ describe("one programme, two ids", () => {
 });
 
 describe("who is not the reader", () => {
-  it("a guest sees the preview and is never asked for, or shown, a university", async () => {
+  it("a guest sees the programme and its universities, and nothing is read or saved for them", async () => {
     mockUser = { id: "g1", auth_provider: "guest" };
     mockProfile = { userType: "jamb" };
     mockParams = { resume: "university_offerings" };
     await show("jamb-1");
-    expect(asksForUniversity()).toBe(false);
-    expect(screen.queryByText("Test University")).toBeNull();
+    expect(screen.getByText("Test University")).toBeTruthy();
+    expect(screen.queryByText(/create (an )?account/i)).toBeNull();
     expect(mockGetStartingPoint).not.toHaveBeenCalled();
     expect(mockRow.writes).toBe(0);
   });
@@ -401,7 +402,7 @@ describe("the optional university step for JS students", () => {
     mockParams = onePage;
     await showSchool("sch-1");
     expect(screen.getByText("Opening this page does not save this university.")).toBeTruthy();
-    await press(screen.getByRole("checkbox", { name: "Select Sociology programme" }));
+    await press(screen.getByRole("checkbox", { name: "Save Sociology" }));
     expect(mockRow.stored.programme.name).toBe("Sociology");
     expect(JSON.stringify(mockRow.stored)).not.toMatch(/sch-1|Test University/);
     await press(screen.getByRole("button", { name: "Open Test Field" }));
@@ -415,7 +416,7 @@ describe("the optional university step for JS students", () => {
     await showSchool("sch-1");
     expect(screen.getByText("Change university")).toBeTruthy();
     expect(screen.queryByText("Considering this university")).toBeNull();
-    await press(screen.getByRole("checkbox", { name: "Select Sociology programme" }));
+    await press(screen.getByRole("checkbox", { name: "Save Sociology" }));
     expect(JSON.stringify(mockRow.stored)).not.toMatch(/sch-1|Test University/);
   });
 

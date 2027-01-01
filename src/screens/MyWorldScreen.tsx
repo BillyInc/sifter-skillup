@@ -43,7 +43,7 @@ import {
   CompassFonts,
 } from "@/theme";
 import { Feather } from "@expo/vector-icons";
-import { DataStateView } from "@/components/careerIntelligence";
+import { DataStateView, NoteButton } from "@/components/careerIntelligence";
 import { careerData, type GuidanceReportPath, type ReportStatus } from "@/lib/careerData";
 import { UNIVERSITY_STEP, readConsideringId } from "@/lib/jsUniversityStep";
 import { REMOVED_ON_DEVICE } from "@/lib/heldOnDevice";
@@ -91,20 +91,16 @@ import { currentRecord, fitsChoices, otherProgramme, savedRecord, type GuidanceR
 import { TOUCH_TARGET_MIN } from "@/theme/touchTarget";
 
 /** For a professional, whose route may have no programme to print. */
-const PRINT_NEEDS = "Only a route with a programme and a university can be printed. Fields and roles stay here for you to open and read.";
+const PRINT_NEEDS = "Only a route with a programme and a university can be printed. Fields and jobs stay here for you to open and read.";
 
 /** Plural section titles for the saved-items groups (order = display order). */
-const SAVED_GROUP_ORDER: { type: SavedEntityType; title: string }[] = [
-  { type: "programme", title: "Programmes" },
-  { type: "school", title: "Schools" },
-  { type: "domain", title: "Domains" },
-  { type: "subgroup", title: "Subgroups" },
-  { type: "role", title: "Roles" },
-  { type: "comparison", title: "Comparisons" },
-  { type: "opportunity", title: "Opportunities" },
-  { type: "organisation", title: "Employers" },
-  { type: "elite_pathway", title: "Pathways" },
-  { type: "resource", title: "Learning" },
+const SAVED_GROUP_ORDER: { types: SavedEntityType[]; title: string }[] = [
+  { types: ["programme"], title: "Programmes" },
+  { types: ["school"], title: "Universities" },
+  { types: ["domain", "subgroup", "role", "elite_pathway"], title: "Fields and jobs" },
+  { types: ["resource"], title: "Things to learn" },
+  { types: ["comparison"], title: "Comparisons" },
+  { types: ["opportunity", "organisation"], title: "Opportunities" },
 ];
 
 /** One row that cannot be drawn; the rest of the page still shows. */
@@ -124,7 +120,7 @@ interface PersonalData {
  *  on demand (after any mutation). Active-guarded so late responses are dropped. */
 function usePersonalData(enabled = true): PersonalData {
   const list = useSavedItems(enabled);
-  const saved = enabled ? list : locked<SavedItem[]>("Create an account to save programmes, schools, domains, roles and notes.");
+  const saved = enabled ? list : locked<SavedItem[]>("Create an account to save programmes, schools, fields, jobs and notes.");
   const [notes, setNotes] = useState<DataState<Note[]> | null>(null);
 
   // The newest request for notes: an answer to an earlier one is not used.
@@ -173,9 +169,10 @@ function LoadingLine({ text }: { text: string }) {
   return <Text accessibilityLiveRegion="polite" style={[styles.reportNotice, CompassFonts.body, { color: colors.textRole.secondary }]}>{text}</Text>;
 }
 
-/** The Domains & roles + My notes blocks — shared by both branches. */
+/** The saved items + My notes blocks — shared by both branches. */
 function PersonalCareerBlocks({ saved, notes, refresh }: PersonalData) {
   const { colors } = useTheme();
+  const router = useRouter();
   const [editing, setEditing] = useState<Note | null>(null);
   const [done, setDone] = useState<{ text: string; removed?: SavedItem } | null>(null);
   // Not once the item is back, for example from another tab.
@@ -187,24 +184,39 @@ function PersonalCareerBlocks({ saved, notes, refresh }: PersonalData) {
     });
   });
 
+  // Nothing of their own yet: one line on what this page is for and one way on,
+  // not a row of empty groups.
+  const nothingYet = saved?.status === "real" && !saved.data?.length && notes?.status === "real" && !notes.data?.length;
+  const notice = actionNotice ? <Text accessibilityLiveRegion="polite" style={[styles.reportNotice, CompassFonts.body, { color: colors.textRole.secondary }]}>{actionNotice}</Text> : null;
+
   return (
     <>
       {featureFlags.savedPlans ? <RowBoundary message={SECTION_UNAVAILABLE}><PlansSection /></RowBoundary> : null}
       {/* ── Collections: named groups of saved items ──────────────── */}
-      <RowBoundary message={SECTION_UNAVAILABLE}><CollectionsSection saved={saved} /></RowBoundary>
+      <RowBoundary message={SECTION_UNAVAILABLE}><CollectionsSection saved={saved} hideWhenNone={!saved?.data?.length} /></RowBoundary>
 
-      {/* ── Domains & roles (grouped by entity type) ────────── */}
+      {nothingYet ? (
+        <View style={[styles.nothingYet, { backgroundColor: colors.surface.raised, borderColor: colors.borderRole.subtle }]}>
+          {notice}
+          <Text style={[styles.bannerText, CompassFonts.body, { color: colors.textRole.primary }]}>Save a programme, field or job and it will appear here.</Text>
+          <TouchableOpacity accessibilityRole="button" onPress={() => router.push("/(tabs)/explore" as never)} style={[styles.guestCta, { backgroundColor: colors.accentRole.action }]}>
+            <Text style={[styles.guestCtaText, CompassFonts.bodyBold]}>Find something to save</Text>
+          </TouchableOpacity>
+        </View>
+      ) : (
+        <>
+      {/* ── Saved items (grouped by entity type) ────────── */}
       <Text style={[styles.section, CompassFonts.bodyBold, { color: colors.textRole.secondary }]}>
-        Domains & roles
+        Saved items
       </Text>
-      {actionNotice ? <Text accessibilityLiveRegion="polite" style={[styles.reportNotice, CompassFonts.body, { color: colors.textRole.secondary }]}>{actionNotice}</Text> : null}
+      {notice}
       {saved ? (
         <DataStateView
           state={saved}
           onRetry={refresh}
           empty={(items) => items.length === 0}
-          emptyTitle="No bookmarks yet"
-          emptyBody="Programmes, fields and roles you bookmark in Explore show here. What you add to your learning plan is kept separately, further down under “Keep your guidance together”."
+          emptyTitle="Nothing saved yet"
+          emptyBody="Save a programme, field or job and it will appear here."
         >
           {(items) => (
             <View style={styles.savedGroups}>
@@ -220,6 +232,7 @@ function PersonalCareerBlocks({ saved, notes, refresh }: PersonalData) {
                       <RowBoundary key={item.id} message={ROW_UNAVAILABLE}>
                         <SavedItemRow
                           item={item}
+                          onNoteSaved={refresh}
                           onRemoved={(text) => setDone({ text, removed: item })}
                         />
                       </RowBoundary>
@@ -234,13 +247,11 @@ function PersonalCareerBlocks({ saved, notes, refresh }: PersonalData) {
 
       {/* ── My notes, filed into folders by category ──────────────── */}
       <Text style={[styles.section, CompassFonts.bodyBold, { color: colors.textRole.secondary }]}>My notes</Text>
-      {notes ? (
+      <NoteButton onSaved={refresh} />
+      {notes && !(notes.status === "real" && !notes.data?.length) ? (
         <DataStateView
           state={notes}
           onRetry={refresh}
-          empty={(rows) => rows.length === 0}
-          emptyTitle="No notes yet"
-          emptyBody="Jot thoughts on any domain or role and they'll file here by category."
         >
           {(rows) => (
             <View style={styles.noteGroups}>
@@ -255,7 +266,9 @@ function PersonalCareerBlocks({ saved, notes, refresh }: PersonalData) {
             </View>
           )}
         </DataStateView>
-      ) : <LoadingLine text="Loading your notes…" />}
+      ) : notes ? null : <LoadingLine text="Loading your notes…" />}
+        </>
+      )}
 
       {/* ── Bottom-sheet note editor (body + category + delete) ────── */}
       <NoteEditorSheet
@@ -288,7 +301,7 @@ function GuestMyWorldGate() {
       <Text style={[styles.eyebrow, { color: colors.accentRole.action }, CompassFonts.bodyBold]}>{WORLD_NAV.eyebrow}</Text>
       <Text accessibilityRole="header" style={[styles.title, { color: colors.textRole.primary }, CompassFonts.displayBold]}>Your private space</Text>
       <Text style={[styles.bannerText, { color: colors.textRole.secondary }, CompassFonts.body]}>
-        Create an account to save programmes, universities, fields and roles, and to write private notes. They are kept here.
+        Create an account to save programmes, universities, fields and jobs, and to write private notes. They are kept here.
       </Text>
       <TouchableOpacity accessibilityRole="button" onPress={() => router.push("/(auth)/signup" as any)} style={[styles.guestCta, { backgroundColor: colors.accentRole.action }]}>
         <Text style={[styles.guestCtaText, CompassFonts.bodyBold]}>Create account</Text>
@@ -321,7 +334,7 @@ function PersonalPage() {
     >
       <Text style={[styles.eyebrow, { color: colors.accentRole.action }, CompassFonts.bodyBold]}>{WORLD_NAV.eyebrow}</Text>
       <Text accessibilityRole="header" style={[styles.title, { color: colors.textRole.primary }, CompassFonts.displayBold]}>
-        Your careers,{"\n"}bookmarks & notes
+        What you have saved
       </Text>
 
       {isGuest ? (
@@ -335,7 +348,7 @@ function PersonalPage() {
           ]}
         >
           <Text style={[styles.bannerText, CompassFonts.bodySemibold, { color: colors.accentRole.action }]}>
-            {"You\u2019re browsing as a guest. Create an account to save domains, roles, programmes, schools, comparisons and notes here."}
+            {"You\u2019re browsing as a guest. Create an account to save fields, jobs, programmes, schools, comparisons and notes here."}
           </Text>
         </View>
       ) : null}
@@ -906,7 +919,7 @@ function GuidanceReportCard({ pathVersion }: { pathVersion: number }) {
       : "The editable copy is unavailable right now. Try again when you are online.");
   };
 
-  const openRouteLabel = routeOpener?.kind === "role" ? "Open your role" : routeOpener?.kind === "area" ? "Open your area" : "Open your field";
+  const openRouteLabel = routeOpener?.kind === "role" ? "Open your job" : routeOpener?.kind === "area" ? "Open your specialisation" : "Open your field";
   const versionRow = (snapshot: Record<string, unknown>, index: number, { ownRow = false, deletable = true }: { ownRow?: boolean; deletable?: boolean } = {}) => {
     // `ownRow`: the current route on a row of its own, not a listed version.
     const createdAt = typeof snapshot.createdAt === "string" ? new Date(snapshot.createdAt) : null;
@@ -999,7 +1012,7 @@ function GuidanceReportCard({ pathVersion }: { pathVersion: number }) {
         </View>
       ) : (readerUnknown && noProgrammeChosen) || olderVersionOpen ? null : roleOnly ? (
         <TouchableOpacity onPress={() => (routeOpener ? routeOpener.open(router) : router.push("/(tabs)/explore" as never))} accessibilityRole="button" style={[styles.reportLink, styles.reportLinkAlone, { borderColor: colors.borderRole.subtle }]}>
-          <Text style={[styles.reportLinkText, CompassFonts.bodyBold, { color: colors.accentRole.action }]}>{routeOpener ? openRouteLabel : "Explore fields and roles"}</Text>
+          <Text style={[styles.reportLinkText, CompassFonts.bodyBold, { color: colors.accentRole.action }]}>{routeOpener ? openRouteLabel : "Explore fields and jobs"}</Text>
         </TouchableOpacity>
       ) : (
         <TouchableOpacity accessibilityRole="button" onPress={() => (openUniversities ? openUniversities(router) : router.push("/(tabs)/explore/admission" as never))} style={[styles.reportLink, { borderColor: colors.borderRole.subtle }]}>
@@ -1057,7 +1070,7 @@ const PRIMARY_SECTIONS: {
   {
     icon: "🗺️",
     title: "Tracks",
-    body: "Your upskilling world — islands, fields and levels. Master your domain step by step.",
+    body: "Your upskilling world — islands, fields and levels. Master your field step by step.",
     accent: "accent",
     links: [
       { label: "Map", href: "/(tabs)/map" },
@@ -1108,7 +1121,7 @@ function groupSavedByType(
   items: SavedItem[],
 ): { title: string; items: SavedItem[] }[] {
   return [
-    ...SAVED_GROUP_ORDER.map(({ type, title }) => ({ title, items: items.filter((i) => i.entityType === type) })),
+    ...SAVED_GROUP_ORDER.map(({ types, title }) => ({ title, items: types.flatMap((type) => items.filter((i) => i.entityType === type)) })),
     // A type this app does not know is still the learner's own: show it, so it can be removed.
     { title: "Other items", items: items.filter((i) => !isSavedEntityType(i.entityType)) },
   ].filter((g) => g.items.length > 0);
@@ -1136,12 +1149,14 @@ function groupNotesByCategory(
     .map(([category, notes]) => ({ category, notes }));
 }
 
-/** A single saved/bookmarked entity row — taps into Explore, with a remove ✕. */
+/** A single saved entity row — taps into Explore, with a remove ✕. */
 function SavedItemRow({
   item,
   onRemoved,
+  onNoteSaved,
 }: {
   item: SavedItem;
+  onNoteSaved: () => void;
   /** The row is gone by then, so the page says this. */
   onRemoved: (message: string) => void;
 }) {
@@ -1241,6 +1256,7 @@ function SavedItemRow({
       </TouchableOpacity>
     </View>
     {removeNotice ? <Text accessibilityLiveRegion="polite" style={[styles.removeNotice, CompassFonts.body, { color: colors.textRole.secondary }]}>{removeNotice}</Text> : null}
+    {canOpen ? <NoteButton entityType={item.entityType} entityId={item.entityId} about={name} onSaved={onNoteSaved} /> : null}
     </View>
   );
 }
@@ -1589,6 +1605,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.lg,
     paddingVertical: Spacing.md,
   },
+  nothingYet: { borderWidth: 1, borderRadius: Radius.lg, padding: Spacing.lg, gap: Spacing.md },
   guestCtaText: { color: "#fff", fontSize: FontSize.md },
   scroll: {
     paddingVertical: Spacing.xl,

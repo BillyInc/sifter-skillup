@@ -3,7 +3,8 @@
  * screen so every branch can be tested without rendering Explore.
  */
 import type { StartingPointProfile } from "../types/onboarding";
-import { resolveJsStage, type JsStage } from "./beforeYouChoose";
+import { resolveJsStage } from "./beforeYouChoose";
+import { savedMatchInput } from "./subjectMatches";
 
 type EntryNav = {
   programme: (router: never, programmeId: string, context?: Record<string, unknown>) => void;
@@ -25,13 +26,11 @@ export function openUndergraduateProgrammes(router: { push: (href: never) => voi
 export function openExploreEntry(
   router: { push: (href: never) => void },
   nav: EntryNav,
-  input: { isGuest: boolean; startingPoint: StartingPointProfile | null },
+  input: { startingPoint: StartingPointProfile | null },
 ) {
-  const { isGuest, startingPoint } = input;
+  const { startingPoint } = input;
   const r = router as never;
-  if (isGuest) {
-    router.push("/(auth)/signup" as never);
-  } else if (startingPoint?.userType === "graduate") {
+  if (startingPoint?.userType === "graduate") {
     // A completed programme is background, not an admission step: open its
     // page when it is saved, else the programme lookup (graduate wording, no
     // Subjects tab).
@@ -65,43 +64,34 @@ export function openExploreEntry(
   }
 }
 
+export type ExploreStart = { key: "own" | "subjects" | "skills" | "jobs" | "others"; label: string };
+
 /**
- * "Browse by type" chips (JAMB programmes / Universities). A graduate is typed
- * so the browser shows its graduate layout instead of the admission one;
- * everyone else keeps the untyped call.
+ * The ways in under the search box, for somebody who has no name to type. The
+ * first is the main one. A junior student has the stage panel instead.
  */
-export function openBrowseByType(
-  router: { push: (href: never) => void },
-  nav: EntryNav,
-  mode: "programme" | "school",
-  startingPoint: StartingPointProfile | null,
-) {
-  if (startingPoint?.userType === "graduate") nav.admissionHub(router as never, mode, null, { userType: "graduate" });
-  else nav.admissionHub(router as never, mode);
+export function exploreStarts(p: StartingPointProfile | null): ExploreStart[] {
+  if (resolveJsStage(p)) return [];
+  const programme = p?.programmeName?.trim();
+  if (p?.userType === "student" || p?.userType === "graduate") {
+    const own: ExploreStart = { key: "own", label: !savedProgrammeId(p) ? "Find my programme" : programme ? `Where can ${programme} take me?` : "Where can my programme take me?" };
+    return p.userType === "student" && savedProgrammeId(p)
+      ? [own, { key: "skills", label: "I’m not sure yet" }, { key: "others", label: "Look at other programmes" }]
+      : [own, { key: "skills", label: "Start from my skills" }];
+  }
+  if (p?.userType === "professional") return [{ key: "jobs", label: "Look up a job" }, { key: "skills", label: "Start from my skills" }];
+  return [{ key: "subjects", label: "Use my subjects" }, { key: "skills", label: "I’m not sure yet" }];
 }
 
-/**
- * Stage wording for the two "Browse by type" chips. JS1 explores without
- * pressure, JS2 browses programmes and the subjects they list, JS3 looks things
- * up one at a time. Each chip says what it opens: a search. None of it uses
- * JAMB / admission framing; the destinations are unchanged.
- */
-const JS_BROWSE_LABELS: Record<JsStage, { programme: string; school: string }> = {
-  js1: { programme: "Explore programmes", school: "Explore universities" },
-  js2: { programme: "Browse programmes", school: "Browse universities" },
-  js3: { programme: "Look up programmes", school: "Look up universities" },
-};
-
-/**
- * Labels for the two "Browse by type" chips that open the programme and
- * university browsers. A graduate starts from a completed programme, and JS1,
- * JS2 and JS3 explore before any admission step, so those chips drop the JAMB /
- * admission framing; the destinations are unchanged. Every other type keeps
- * its existing labels.
- */
-export function browseByTypeLabels(startingPoint: StartingPointProfile | null): { programme: string; school: string } {
-  if (startingPoint?.userType === "graduate") return { programme: "Browse programmes", school: "University programmes" };
-  const stage = resolveJsStage(startingPoint);
-  if (stage) return { ...JS_BROWSE_LABELS[stage] };
-  return { programme: "JAMB programmes", school: "Universities" };
+/** "Use my subjects": the answer at once when enough subjects are saved, else the subject choice. */
+export function openMySubjects(router: { push: (href: never) => void }, nav: Pick<EntryNav, "admissionHub">, p: StartingPointProfile | null) {
+  const saved = savedMatchInput(p);
+  nav.admissionHub(router as never, "subjects", null, {
+    entry: "subject_match",
+    userType: p?.userType,
+    className: p?.ssClass,
+    stream: p?.stream,
+    examType: saved?.examType ?? (p?.userType === "senior_secondary" ? "olevel" : "combined"),
+    ...(saved ? { results: true } : {}),
+  });
 }

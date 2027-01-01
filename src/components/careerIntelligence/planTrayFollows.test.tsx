@@ -13,6 +13,7 @@ let mockOutcome: "ok" | "failed" | "pending" = "ok";
 let mockHeld: any = null;
 let mockHold: (() => void)[] | null = null;
 const mockWaiting = new Set<(left: boolean) => void>();
+jest.mock("@/components/careerIntelligence/SaveButton", () => jest.requireActual("@/components/careerIntelligence/planSaveDouble").byWord);
 jest.mock("expo-router", () => {
   const React = jest.requireActual("react");
   const Front = React.createContext(true);
@@ -98,7 +99,7 @@ const stack = (...pages: React.ReactElement[]) => <ThemeProvider><PersistentLear
   {pages.map((page, index) => <Front.Provider key={index} value={index === pages.length - 1}>{page}</Front.Provider>)}
 </PersistentLearningPlanDockProvider></ThemeProvider>;
 const programme = <ProgrammeDetailRefinedScreen programmeId="jamb-1" jambProgrammeId="jamb-1" />;
-const press = async (name: string) => { fireEvent.press(screen.getByRole("button", { name })); await flush(); };
+const press = async (name: string) => { fireEvent.press(screen.getAllByRole("button", { name }).at(-1)!); await flush(); };
 /** What the tray in the dock counts. Null without a tray. */
 const count = () => { const label = screen.queryByRole("button", { name: /^Open learning plan tray/ })?.props.accessibilityLabel; return label ? Number(/with (\d+) /.exec(label)?.[1] ?? 0) : null; };
 const PLAN = { programme: { id: "jamb-1", name: "Sociology" }, university: { id: "s1", name: "Test University" } };
@@ -115,7 +116,7 @@ const open = async (way: string, choice: Choice) => {
   await flush();
 };
 const openTray = () => { fireEvent.press(screen.getByRole("button", { name: /^Open learning plan tray/ })); };
-const line = (choice: Choice) => `${choice.kind === "roles" ? "Role" : "Field"}: ${choice.name}`;
+const line = (choice: Choice) => `${choice.kind === "roles" ? "Job" : "Field"}: ${choice.name}`;
 const says = (choice: Choice) => screen.queryAllByText(line(choice)).length;
 
 beforeEach(() => {
@@ -138,10 +139,10 @@ describe.each(["after a reload", "from the programme's page"])("%s", (way) => {
       expect(count()).toBe(4);
       openTray();
       expect(says(choice)).toBe(1);
-      await press("Selected");
+      await press("Saved");
       expect(mockRow.stored[choice.kind]).toEqual([]);
       expect(says(choice)).toBe(0);
-      await press("Select");
+      await press("Save");
       expect(says(choice)).toBe(1);
     });
 
@@ -149,21 +150,21 @@ describe.each(["after a reload", "from the programme's page"])("%s", (way) => {
       mockRow = guidanceRow({});
       await open(way, choice);
       expect(count() ?? 0).toBe(0);
-      await press("Select");
+      await press("Save");
       expect(count()).toBe(1);
       openTray();
       expect(says(choice)).toBe(1);
-      await press("Selected");
+      await press("Saved");
       expect(says(choice)).toBe(0);
     });
 
     it("a removal that failed is still in the tray, and one that waits on this device is not", async () => {
       await open(way, choice);
       mockOutcome = "failed";
-      await press("Selected");
+      await press("Saved");
       expect(count()).toBe(4);
       mockOutcome = "pending";
-      await press("Selected");
+      await press("Saved");
       expect(count()).toBe(3);
     });
   });
@@ -171,7 +172,7 @@ describe.each(["after a reload", "from the programme's page"])("%s", (way) => {
   it("a programme's plan is told apart from the one that is stored", async () => {
     mockRow = guidanceRow({ ...PLAN, programme: { id: "eco", name: "Economics" } });
     await open(way, FIELD);
-    await press("Select");
+    await press("Save");
     expect(count()).toBe(3);
     openTray();
     expect(says(FIELD)).toBe(1);
@@ -182,9 +183,9 @@ it.each(["js1", "js3", "ss1", "ss3_secondary"])("the same for %s", async (type) 
   mockParams = { user_type: type };
   mockRow = guidanceRow({});
   await open("from the programme's page", FIELD);
-  await press("Select");
+  await press("Save");
   expect(count()).toBe(1);
-  await press("Selected");
+  await press("Saved");
   expect(count() ?? 0).toBe(0);
 });
 
@@ -193,7 +194,7 @@ it("the programme's own tray has it when the person goes back", async () => {
   await flush();
   view.rerender(stack(programme, <Page choice={FIELD} />));
   await flush();
-  await press("Selected");
+  await press("Saved");
   view.rerender(stack(programme));
   await flush();
   expect(count()).toBe(3);
@@ -206,14 +207,14 @@ it("a field saved elsewhere does not take away the offer to save the programme a
   const view = render(stack(programme));
   await flush();
   mockOutcome = "failed";
-  fireEvent.press(screen.getByRole("checkbox", { name: "Select Sociology programme" }));
+  fireEvent.press(screen.getByRole("button", { name: "Save" }));
   await flush();
   const offered = () => screen.queryAllByText("Your last choice is not saved yet.").length;
   expect(offered()).toBe(1);
   mockOutcome = "ok";
   view.rerender(stack(programme, <Page choice={FIELD} />));
   await flush();
-  await press("Select");
+  await press("Save");
   expect(count()).toBe(1);
   view.rerender(stack(programme));
   await flush();
@@ -227,7 +228,7 @@ it("a page behind hears it at once, before it is read again", async () => {
   await flush();
   view.rerender(stack(programme, <Button selection={FIELD} />));
   await flush();
-  await press("Selected");
+  await press("Saved");
   expect(count()).toBe(3);
 });
 
@@ -235,7 +236,7 @@ it("a save that ends after its page was left still reaches the tray", async () =
   const view = render(stack(<Page choice={FIELD} />));
   await flush();
   mockHold = [];
-  await press("Selected");
+  await press("Saved");
   view.rerender(stack());
   await flush();
   expect(count()).toBe(4);
@@ -247,7 +248,7 @@ it("a save that ends after its page was left still reaches the tray", async () =
 it("a choice that waited here and gave way to the account's is read again", async () => {
   mockOutcome = "pending";
   await open("after a reload", FIELD);
-  await press("Selected");
+  await press("Saved");
   expect(count()).toBe(3);
   mockHeld = null;
   await act(async () => { [...mockWaiting].forEach((hear) => hear(true)); });
@@ -309,10 +310,10 @@ describe("over a tray with a route of its own", () => {
     await flush();
     expect([other(), count()]).toEqual([1, null]);
     mockOutcome = "failed";
-    await press("Selected");
+    await press("Saved");
     expect([other(), count()]).toEqual([1, null]);
     mockOutcome = "ok";
-    await press("Selected");
+    await press("Saved");
     expect([other(), count()]).toEqual([0, 3]);
     view.rerender(stack(<Route />));
     await flush();

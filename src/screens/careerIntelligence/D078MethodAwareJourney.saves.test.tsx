@@ -14,6 +14,7 @@ let mockParams: Record<string, string> = {};
 const mockReplace = jest.fn();
 const mockPush = jest.fn();
 const mockSetParams = jest.fn();
+jest.mock("@/components/careerIntelligence/SaveButton", () => jest.requireActual("@/components/careerIntelligence/planSaveDouble"));
 jest.mock("expo-router", () => ({ useLocalSearchParams: () => mockParams, useRouter: () => ({ push: (...a: unknown[]) => mockPush(...a), back: jest.fn(), canGoBack: () => false, replace: (...a: unknown[]) => mockReplace(...a), setParams: (...a: unknown[]) => mockSetParams(...a) }), usePathname: () => "/explore", useSegments: () => [] }));
 let mockWidth = 1280;
 const mockCheck = jest.fn(async (..._args: unknown[]): Promise<undefined> => undefined);
@@ -238,7 +239,7 @@ describe("saved versions", () => {
     render(inShell(field));
     await flush();
     await press("Select Interviews");
-    await press(`Select area ${area.label}`);
+    await press(`Select specialisation ${area.label}`);
     const query = new URLSearchParams(String(mockPush.mock.calls[0][0]).split("?")[1]);
     expect(query.get("snapshot_id")).toBe(mockServer.path.learningPlanSnapshot.snapshotId);
   });
@@ -298,7 +299,7 @@ describe("saved versions", () => {
     it("keeping the oldest leaves the current route the one to go on with", async () => {
       await open();
       await press("Keep the oldest version");
-      await press(`Select area ${area.label}`);
+      await press(`Select specialisation ${area.label}`);
       const query = new URLSearchParams(String(mockPush.mock.calls[0][0]).split("?")[1]);
       expect(query.get("snapshot_id")).toBe(mockServer.path.learningPlanSnapshot.snapshotId);
     });
@@ -327,7 +328,7 @@ describe("saved versions", () => {
     expect(path.notes).toBe("mine");
     expect(path.learningPlanSnapshot.reportPathContext.programme).toMatchObject({ name: "Sociology" });
     expect(automatic().map((entry) => entry.snapshotId)).toEqual(["law"]);
-    expect(screen.getByText("Cleared, because they were chosen for Law: Test University, the entry requirements, 1 field and 1 role. The route for Law is still in My World.")).toBeTruthy();
+    expect(screen.getByText("Cleared, because they were chosen for Law: Test University, the entry requirements, 1 field and 1 job. The route for Law is still in My World.")).toBeTruthy();
   });
 
   it.each([
@@ -557,7 +558,7 @@ describe("a change is always saved, and looking never is", () => {
     render(inShell(<D078AreaRoute domainKey="D078" areaId={area.areaId} programmeName="Sociology" initialSelection={{ ...withInterviews, addedItemIds: ["role-tool:d078-tool-zotero"] }} roles={[]} guidanceContext={{ ...context, areaId: area.areaId }} />));
     await flush();
     expect(mockServer.writes).toBe(0);
-    fireEvent.press(screen.getByRole("checkbox", { name: `Select ${area.label}` }));
+    fireEvent.press(screen.getByRole("checkbox", { name: `Save ${area.label}` }));
     await flush();
     expect(saved()).toMatchObject({ planAreaId: area.areaId, addedItemIds: [] });
   });
@@ -565,7 +566,7 @@ describe("a change is always saved, and looking never is", () => {
   it("an area ticked for the plan leaves it with the last method that leads there", async () => {
     render(inShell(areaPage("Sociology")));
     await flush();
-    fireEvent.press(screen.getByRole("checkbox", { name: `Select ${area.label}` }));
+    fireEvent.press(screen.getByRole("checkbox", { name: `Save ${area.label}` }));
     await flush();
     expect(saved().planAreaId).toBe(area.areaId);
     expect(toggleD078Method(saved(), INTERVIEWS)).not.toHaveProperty("planAreaId");
@@ -668,7 +669,7 @@ describe("an area opened from My World", () => {
     const before = mockServer.row.stored;
     render(inShell(plain));
     await flush();
-    await press("Open this area in my route");
+    await press("Open this specialisation in my route");
     const [path, query] = (mockReplace.mock.calls[0][0] as string).split("?");
     const params = new URLSearchParams(query);
     expect(decodeURIComponent(path)).toMatch(new RegExp(`/domain/D078/subgroup/${area.areaId}$`));
@@ -792,7 +793,7 @@ describe("the plan on a phone", () => {
   it("does not say so when only Save failed and the plan itself was saved", async () => {
     render(inShell(field));
     await flush();
-    fireEvent.press(screen.getByRole("checkbox", { name: "Select Social Sciences & Behavioural Research" }));
+    fireEvent.press(screen.getByRole("checkbox", { name: "Save Social Sciences & Behavioural Research" }));
     await flush();
     await openPlan();
     mockServer.throws = true;
@@ -844,6 +845,6 @@ describe("the plan on a phone", () => {
 it("asks for a work focus instead of saying no role is linked", async () => {
   render(inShell(areaPage("Sociology")));
   await flush();
-  expect(screen.getByText("Choose a work focus above to see the roles linked to it.")).toBeTruthy();
-  expect(screen.queryByText(/No role here is linked/)).toBeNull();
+  expect(screen.getByText("Choose a work focus above to see the jobs linked to it.")).toBeTruthy();
+  expect(screen.queryByText(/No job here is linked/)).toBeNull();
 });

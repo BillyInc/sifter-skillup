@@ -20,7 +20,7 @@ const keyOf = (item: NameableSavedItem) => `${item.entityType}\n${item.entityId}
 
 /** "Domain" is the title of a field page that is still loading, not a field's name. */
 const KIND_WORDS: Partial<Record<SavedEntityType, RegExp>> = {
-  programme: /^programme$/i, domain: /^(?:domain|field)$/i, subgroup: /^(?:area|subgroup)$/i, role: /^role$/i,
+  programme: /^programme$/i, domain: /^(?:domain|field)$/i, subgroup: /^(?:area|subgroup|specialisation)$/i, role: /^(?:role|job)$/i,
 };
 export const isKindWord = (entityType: SavedEntityType, label: string): boolean => KIND_WORDS[entityType]?.test(label.trim()) ?? false;
 
@@ -33,7 +33,7 @@ export function storedSavedName(item: NameableSavedItem): string | null {
 
 /** Honest text for a row whose name is not known (yet), also while only this device has it. Never the raw id. */
 export function neutralSavedName(item: NameableSavedItem): string {
-  return `Bookmarked ${savedItemMeta(item.entityType).label.toLowerCase()}`;
+  return `Saved ${savedItemMeta(item.entityType).label.toLowerCase()}`;
 }
 
 /** The name from existing catalogue data, or null when it cannot be found. */

@@ -27,7 +27,10 @@ export type ToastVariant = "celebration" | "info" | "error" | "warning";
 
 // ── Toast state (singleton) ────────────────────────────────────
 
-let _showToast: ((msg: string, variant: ToastVariant, duration?: number, source?: string) => void) | null = null;
+/** A way on from the message, such as Undo. Pressing it also closes the message. */
+export type ToastAction = { label: string; onPress: () => void };
+
+let _showToast: ((msg: string, variant: ToastVariant, duration?: number, source?: string, actions?: ToastAction[]) => void) | null = null;
 let _clearToast: ((source: string) => void) | null = null;
 
 /**
@@ -36,8 +39,8 @@ let _clearToast: ((source: string) => void) | null = null;
  * `source` names the control a message reports on. Its next message takes the
  * place of the one before, so the toast always matches the last action.
  */
-export function showToast(msg: string, variant: ToastVariant = "info", duration = 3000, source?: string) {
-  _showToast?.(msg, variant, duration, source);
+export function showToast(msg: string, variant: ToastVariant = "info", duration = 3000, source?: string, actions?: ToastAction[]) {
+  _showToast?.(msg, variant, duration, source, actions);
 }
 
 /** The control is used again: what the toast said about it no longer holds. */
@@ -65,7 +68,7 @@ function toastPalette(
 
 // ── Toast Provider (wrap root) ─────────────────────────────────
 
-type ToastItem = { msg: string; variant: ToastVariant; duration: number; source?: string };
+type ToastItem = { msg: string; variant: ToastVariant; duration: number; source?: string; actions?: ToastAction[] };
 
 /**
  * A control's message ends its own earlier one, and any earlier confirmation.
@@ -86,6 +89,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   const [visible, setVisible] = React.useState(false);
   const [message, setMessage] = React.useState("");
   const [variant, setVariant] = React.useState<ToastVariant>("info");
+  const [actions, setActions] = React.useState<ToastAction[]>([]);
   const [offline, setOffline] = React.useState(false);
   const opacity = useRef(new Animated.Value(0)).current;
   const translateY = useRef(new Animated.Value(-12)).current;
@@ -124,6 +128,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
       if (timerRef.current) clearTimeout(timerRef.current);
       setMessage(item.msg);
       setVariant(item.variant);
+      setActions(item.actions ?? []);
       setVisible(true);
       Animated.parallel([
         Animated.timing(opacity, { toValue: 1, duration: dur(), useNativeDriver: true }),
@@ -168,8 +173,8 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   hideRef.current = hide;
 
   const show = useCallback(
-    (msg: string, v: ToastVariant = "info", duration = 3000, source?: string) => {
-      const item: ToastItem = { msg, variant: v, duration, ...(source ? { source } : {}) };
+    (msg: string, v: ToastVariant = "info", duration = 3000, source?: string, next?: ToastAction[]) => {
+      const item: ToastItem = { msg, variant: v, duration, ...(source ? { source } : {}), ...(next?.length ? { actions: next } : {}) };
       const cur = currentRef.current;
       queueRef.current = queueRef.current.filter((waiting) => !isOutdatedBy(waiting, item));
       if (!cur || isOutdatedBy(cur, item)) { display(item); return; }
@@ -237,6 +242,17 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
               <Text style={[styles.toastText, { color: p.text }]} numberOfLines={2}>
                 {message}
               </Text>
+              {actions.map((action) => (
+                <TouchableOpacity
+                  key={action.label}
+                  activeOpacity={0.7}
+                  onPress={() => { hide(); action.onPress(); }}
+                  accessibilityRole="button"
+                  style={styles.toastAction}
+                >
+                  <Text style={[styles.toastActionText, { color: p.text }]}>{action.label}</Text>
+                </TouchableOpacity>
+              ))}
               <TouchableOpacity
                 activeOpacity={0.7}
                 onPress={hide}
@@ -319,6 +335,8 @@ const styles = StyleSheet.create({
     width: "100%",
     elevation: 4,
   },
+  toastAction: { minHeight: MIN_TARGET, justifyContent: "center", paddingHorizontal: Spacing.xs },
+  toastActionText: { fontSize: FontSize.sm, fontWeight: "800", textDecorationLine: "underline" },
   dismiss: {
     minWidth: MIN_TARGET,
     minHeight: MIN_TARGET,

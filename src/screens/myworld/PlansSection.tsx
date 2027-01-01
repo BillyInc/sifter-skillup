@@ -347,7 +347,7 @@ function OwnPlans({ userId }: { userId: string }) {
           {shown.plans.length === 0 && !former ? (
             <View style={[styles.panel, { borderColor: colors.borderRole.subtle, backgroundColor: colors.surface.subtle }]}>
               <PlanText strong>No plans yet</PlanText>
-              <PlanText>Open a role or field and choose Save as a plan.</PlanText>
+              <PlanText>Open a job or field and choose Save as a plan.</PlanText>
             </View>
           ) : null}
           {groups.active.map(card)}

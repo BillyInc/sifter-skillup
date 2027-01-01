@@ -25,19 +25,20 @@ import { AUTH_HEADLINE, RouteGraphic } from "../../src/components/brand/RouteGra
 import { AuthAlert, AuthLink, BusyStatus, FormAnnouncer, WebField, WebPasswordField, reportFailure, restoreFocusIfLost, useFormAnnouncer, type FieldErrors } from "./authForm";
 import { LegalDialog } from "./LegalDialog";
 import { useSignInNotice } from "../../src/lib/signInNotice";
+import { GuestSaveCarrier } from "../../src/components/GuestSaveCarrier";
+import { ToastProvider } from "../../src/components/careerIntelligence/Toast";
 import { SignupLinkNotice, addSignupLinkNotice, clearSignupLinkNotice } from "./signupLinkNotice";
 import { checkDisplayName, describeCodeRequestFailure, describeLinkFailure, describeSignupFailure } from "../../src/lib/signupFeedback";
 import { TERMS_VERSION, PRIVACY_VERSION } from "../../src/lib/legal";
 import { focusContentWhenReady, watchContentFocus } from "../../src/lib/routeFocus";
+import { useHasOpportunities } from "../../src/hooks/useHasOpportunities";
 import "./styles.css";
 
 const PLATFORM_NAV: { id: NavId; href: string; label: string }[] = [
   { id: "home", href: "/home", label: "Home" },
   { id: "explore", href: "/explore", label: "Explore" },
-  { id: "build", href: "/build", label: "Build" },
   { id: "opportunities", href: "/opportunities", label: "Opportunities" },
   { id: "myworld", href: "/myworld", label: "My World" },
-  { id: "profile", href: "/profile", label: "Profile" },
 ];
 
 const TOKEN_KEY = "sifter_auth_token_v2";
@@ -194,7 +195,10 @@ export function WebApp() {
   return (
     <WebAuthProvider>
       <ThemeProvider>
-        <WebRouterApp />
+        <ToastProvider>
+          <GuestSaveCarrier />
+          <WebRouterApp />
+        </ToastProvider>
       </ThemeProvider>
     </WebAuthProvider>
   );
@@ -595,8 +599,8 @@ type GlobalSearchGroup = { label: string; rows: GlobalSearchRow[] };
 const GLOBAL_SEARCH_INTENTS: Array<{ value: SearchIntent; label: string; description: string }> = [
   { value: "programme_guidance", label: "Find a programme", description: "Programme names open Admission Intelligence, where you can compare universities with that programme." },
   { value: "university_requirements", label: "Check a university", description: "University results open its programme list and any available requirements." },
-  { value: "career_exploration", label: "Explore career paths", description: "Career results show the domain, subgroup and role routes connected to your search." },
-  { value: "skills_and_tools", label: "Find skills and tools", description: "See catalogue skills, tools and credentials, then open their connected domain." },
+  { value: "career_exploration", label: "Explore career paths", description: "Career results show the field, specialisation and job routes connected to your search." },
+  { value: "skills_and_tools", label: "Find skills and tools", description: "See catalogue skills, tools and credentials, then open their connected field." },
   { value: "opportunities", label: "Find opportunities", description: "Search the opportunities catalogue; availability depends on published source data." },
 ];
 
@@ -608,9 +612,9 @@ function globalSearchGroups(result: CareerSearchResult | null, intent: SearchInt
   };
   add("Programmes", (result.programmes ?? []).map((item) => ({ id: item.id, title: item.name, subtitle: item.discipline ?? "Programme catalogue", kind: "programme" })), ["programme_guidance"]);
   add("Universities", (result.universities ?? []).map((item) => ({ id: item.id, title: item.name, subtitle: [item.city, item.state].filter(Boolean).join(", ") || "University", kind: "university" })), ["university_requirements"]);
-  add("Domains", (result.domains ?? []).map((item) => ({ id: item.id, title: item.name, subtitle: item.cluster ?? "Career domain", kind: "domain" })), ["career_exploration"]);
-  add("Subgroups", (result.subgroups ?? []).map((item) => ({ id: item.id, title: item.name, subtitle: item.domainName ? `In ${item.domainName}` : "Subgroup", kind: "subgroup", domainId: item.domainId })), ["career_exploration"]);
-  add("Roles", (result.roles ?? []).flatMap((item) => (item.domains ?? []).map((domain) => ({ id: domain.roleKey, title: item.name, subtitle: domain.domainName, kind: "role" as const }))), ["career_exploration"]);
+  add("Fields", (result.domains ?? []).map((item) => ({ id: item.id, title: item.name, subtitle: item.cluster ?? "Career field", kind: "domain" })), ["career_exploration"]);
+  add("Specialisations", (result.subgroups ?? []).map((item) => ({ id: item.id, title: item.name, subtitle: item.domainName ? `In ${item.domainName}` : "Specialisation", kind: "subgroup", domainId: item.domainId })), ["career_exploration"]);
+  add("Jobs", (result.roles ?? []).flatMap((item) => (item.domains ?? []).map((domain) => ({ id: domain.roleKey, title: item.name, subtitle: domain.domainName, kind: "role" as const }))), ["career_exploration"]);
   add("Skills", (result.skills ?? []).map((item) => ({ id: item.id, title: item.name, subtitle: item.domainName ? `Used in ${item.domainName}` : "Career skill", kind: "skill", domainId: item.domainId })), ["skills_and_tools"]);
   add("Tools", (result.tools ?? []).map((item) => ({ id: item.id, title: item.name, subtitle: item.domainName ? `Used in ${item.domainName}` : "Career tool", kind: "tool", domainId: item.domainId })), ["skills_and_tools"]);
   add("Credentials", (result.certifications ?? []).map((item) => ({ id: item.id, title: item.name, subtitle: item.domainName ? `Relevant to ${item.domainName}` : "Career credential", kind: "certification", domainId: item.domainId })), ["skills_and_tools"]);
@@ -644,7 +648,7 @@ function GlobalSearchDropdown({
       {GLOBAL_SEARCH_INTENTS.map((option) => <button key={option.value} className={intent === option.value ? "active" : ""} onClick={() => onIntentChange(option.value)}>{option.label}</button>)}
     </div>
     {intent ? <p className="global-search-guidance">{GLOBAL_SEARCH_INTENTS.find((option) => option.value === intent)?.description}</p> : result?.searchContext?.guidance ? <p className="global-search-guidance">{result.searchContext.guidance}</p> : null}
-    {!hasQuery ? <p className="global-search-hint">Type at least two characters. Results are grouped so “nursing” can be distinguished as a programme, university, domain, role or skill.</p> : null}
+    {!hasQuery ? <p className="global-search-hint">Type at least two characters. Results are grouped so “nursing” can be distinguished as a programme, university, field, job or skill.</p> : null}
     {loading ? <p className="global-search-hint">Searching the current catalogue…</p> : null}
     {!loading && hasQuery && !groups.length ? <p className="global-search-hint">No matching catalogue items yet. For UTME/O-level matching and university programme details, open Admission Intelligence in Explore.</p> : null}
     {!loading && groups.map((group) => <section key={group.label} className="global-search-group"><h3>{group.label}</h3>{group.rows.map((row) => <button key={`${row.kind}-${row.id}`} className="global-search-result" onClick={() => onSelect(row)}><span><strong>{row.title}</strong><small>{row.subtitle}</small></span><em>{row.kind === "programme" ? "Open admission flow" : row.kind === "university" ? "View programmes" : "Open guidance"}</em></button>)}</section>)}
@@ -665,6 +669,8 @@ function AuthenticatedWebApp({ user, path }: { user: WebUser; path: string }) {
     return focusContentWhenReady();
   }, [path]);
   useEffect(() => watchContentFocus(), []);
+  const activeNav = getActiveNavId(path);
+  const showOpportunities = useHasOpportunities(user.auth_provider !== "guest", activeNav) || activeNav === "opportunities";
   const focusedGuidance = query.get("focus") === "guidance"
     || query.get("guided") === "1"
     || query.get("journey") === "guided_subject_discovery"
@@ -712,7 +718,7 @@ function AuthenticatedWebApp({ user, path }: { user: WebUser; path: string }) {
     if (route === "/" || route === "/home") return <CareerHomeScreen />;
     if (route === "/onboarding") return <Suspense fallback={<RouteLoading />}><AccountTypeGate /></Suspense>;
     if (route === "/explore") return <ExploreScreen initialQuery={query.get("q") ?? ""} adminAudience={isAdminRoute ? adminAudienceForProfile(adminProfile) : undefined} adminType={isAdminRoute ? adminProfile?.organizationType : undefined} />;
-    if (route === "/build") return <DomainExplorerScreen intent="build" />;
+    if (route === "/build") return <DomainExplorerScreen />;
     if (route === "/explore/admission") return <AdmissionBrowseScreen />;
     const legacyAdmission = route.match(/^\/explore\/admission\/([^/]+)$/)?.[1];
     if (legacyAdmission) return <LegacyAdmissionRedirect jambName={decodeURIComponent(legacyAdmission)} admin={isAdminRoute} />;
@@ -904,12 +910,12 @@ function AuthenticatedWebApp({ user, path }: { user: WebUser; path: string }) {
         <LevelUpWebWordmark variant="light" width={188} height={50} />
       </a>
       <nav className="platform-nav" aria-label="Main navigation">
-        {PLATFORM_NAV.map((item) => {
-          const active = getActiveNavId(window.location.pathname) === item.id;
+        {PLATFORM_NAV.filter((item) => item.id !== "opportunities" || showOpportunities).map((item) => {
+          const active = activeNav === item.id;
           return <a key={item.id} href={item.href} className={active ? "is-active" : undefined} aria-current={active ? "page" : undefined} onClick={(e) => { e.preventDefault(); go(item.href); }}>{item.label}</a>;
         })}
       </nav>
-      <div className="platform-sidebar-account"><div className="platform-sidebar-identity"><Avatar user={user} size={28} /><span>{getDisplayName(user) || user.email || "Account"}</span></div><button className="text-button" onClick={() => { void signOut().then(() => go("/", true)); }}>Sign out</button></div>
+      <div className="platform-sidebar-account"><a className="platform-sidebar-identity" href="/profile" aria-label="Open your profile and settings" aria-current={activeNav === "profile" ? "page" : undefined} onClick={(event) => { event.preventDefault(); go("/profile"); }}><Avatar user={user} size={28} /><span>{getDisplayName(user) || user.email || "Account"}</span></a><button className="text-button" onClick={() => { void signOut().then(() => go("/", true)); }}>Sign out</button></div>
     </aside> : null}
     <section className="platform-main">
       {isOnboardingWorkspace ? null : <header className="platform-toolbar">
@@ -923,7 +929,7 @@ function AuthenticatedWebApp({ user, path }: { user: WebUser; path: string }) {
         {focusedGuidance ? <div className="platform-guidance-title"><span className="platform-guidance-brand platform-guidance-brand-full"><LevelUpWebWordmark variant="light" width={126} height={34} /></span><span className="platform-guidance-brand platform-guidance-brand-compact"><LevelUpWebWordmark variant="light" width={34} height={34} compact /></span><span>Focused guidance workspace</span><strong>Follow your selected path</strong></div> : <div className="global-search-shell" ref={searchShellRef}>
         <form className="global-search" onSubmit={submitGlobalSearch} role="search">
           <span aria-hidden="true" style={{ display: "inline-flex" }}><Search size={16} strokeWidth={2} /></span>
-          <input value={globalQuery} onFocus={() => setSearchOpen(true)} onChange={(event) => { setGlobalQuery(event.target.value); setSearchOpen(true); }} placeholder="Search programmes, universities, domains, roles or skills" aria-label="Search Sifter" />
+          <input value={globalQuery} onFocus={() => setSearchOpen(true)} onChange={(event) => { setGlobalQuery(event.target.value); setSearchOpen(true); }} placeholder="Search programmes, universities, fields, jobs or skills" aria-label="Search Sifter" />
           <button type="submit">Search</button>
         </form>
         {searchOpen ? <GlobalSearchDropdown query={globalQuery} intent={searchIntent} onIntentChange={setSearchIntent} loading={searchLoading} result={searchPayload} onSelect={openSearchResult} onClose={() => setSearchOpen(false)} /> : null}

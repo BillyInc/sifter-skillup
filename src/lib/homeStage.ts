@@ -8,6 +8,7 @@
  * Home behaviour.
  */
 import type { StartingPointProfile } from "../types/onboarding";
+import { CONNECTION_ORDER, CONNECTION_WORDS, type ConnectionKind } from "./words";
 
 export type HomeStageKey = "early_secondary" | "admission" | "undergraduate";
 
@@ -280,7 +281,7 @@ export function undergraduateProgramme(p: StartingPointProfile): {
   };
 }
 
-export type ConnectionTier = "direct" | "functional" | "adjacent";
+export type ConnectionTier = ConnectionKind;
 
 export interface HomeConnectionDomain {
   domainId: string;
@@ -295,32 +296,12 @@ export interface HomeConnectionGroup {
   domains: HomeConnectionDomain[];
 }
 
-/**
- * Relationship labels and their definitions, in display order. The wording is
- * the one already used by DomainMappingExplainer, so the labels are never shown
- * as unexplained badges.
- */
-const CONNECTION_TIERS: Array<{
-  key: ConnectionTier;
-  title: string;
-  hint: string;
-}> = [
-  {
-    key: "direct",
-    title: "Direct",
-    hint: "The programme's stated purpose is the domain's core function.",
-  },
-  {
-    key: "functional",
-    title: "Functional",
-    hint: "The curriculum content maps into the domain even though the title points elsewhere.",
-  },
-  {
-    key: "adjacent",
-    title: "Adjacent",
-    hint: "Foundational or transferable overlap only; bridging skills are needed first.",
-  },
-];
+/** The relationship labels and what each one means, strongest first. */
+const CONNECTION_TIERS = CONNECTION_ORDER.map((key) => ({
+  key,
+  title: CONNECTION_WORDS[key].label,
+  hint: CONNECTION_WORDS[key].meaning,
+}));
 
 /**
  * The JAMB programme id that the programme-to-domain links are stored under.

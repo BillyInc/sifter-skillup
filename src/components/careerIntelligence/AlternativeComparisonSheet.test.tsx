@@ -58,7 +58,7 @@ r.geographicScope = "nigeria_to_global";
 describe("AlternativeComparisonSheet", () => {
   it("filters internal disposition and route-note wording from comparison explanations", () => {
     const internal = option("internal", "Alternative A", "Compare two source types for the selected question.");
-    internal.plainMeaning = "Shared foundation candidate for evidence routes. Route note: show only within this area.";
+    internal.plainMeaning = "Shared foundation candidate for evidence routes. Route note: show only within this specialisation.";
     internal.requirementReason = "Area-specific enrichment candidate. Route note: staff display instruction.";
     render(<ThemeProvider><AlternativeComparisonSheet
       group="Evidence approaches"

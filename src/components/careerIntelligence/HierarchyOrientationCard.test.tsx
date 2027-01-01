@@ -53,7 +53,7 @@ test("shows supplied role work context as settings and conditions without relabe
 
 test("says plainly that a role has no description yet, and promises nothing", () => {
   render(<ThemeProvider><HierarchyOrientationCard level="role" title="Archivist" parentLabel="Information work" /></ThemeProvider>);
-  expect(screen.getByText("Archivist is a role in Information work. We do not have a description of the work yet.")).toBeTruthy();
+  expect(screen.getByText("Archivist is a job in Information work. We do not have a description of the work yet.")).toBeTruthy();
   expect(screen.queryByText(/will appear below/)).toBeNull();
 });
 

@@ -3,7 +3,7 @@
  *
  * The app shell on web: the selected tab is in the DOM for a screen reader, and
  * the desktop search field does not reopen the overlay it was just closed from,
- * and the learning-plan dock clears the notes button on phones and desktop.
+ * and the page ends above the learning-plan dock on phones and desktop.
  */
 import React, { act } from "react";
 
@@ -43,7 +43,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { DarkColors, LightColors, ThemeProvider } from "@/theme";
 import { featureFlags } from "@/lib/featureFlags";
 import { CareerDisclaimer } from "../careerIntelligence/CareerDisclaimer";
-import { DOCK_GAP, DockRoomContext, NOTES_FAB_SPACE, NotesFabContext } from "../careerIntelligence/floatingClearance";
+import { DOCK_GAP, DOCK_SPACE, DockRoomContext } from "../careerIntelligence/floatingClearance";
 import { useClearSearchField } from "./searchLauncher";
 import { usePersistentLearningPlanDock } from "../careerIntelligence/PersistentLearningPlanDock";
 import { click, mount, q, qa, type, type Mounted } from "../onboarding/domTestHarness";
@@ -66,7 +66,7 @@ const escape = () => act(async () => { document.activeElement!.dispatchEvent(new
 it.each([390, 1280])("marks the current tab as selected at %ipx", async (width) => {
   const c = await show(width);
   const tabs = qa(c, '[role="tab"]');
-  expect(tabs.length).toBeGreaterThan(4);
+  expect(tabs.length).toBe(3);
   expect(tabs.filter((t) => t.getAttribute("aria-selected") === "true").map((t) => t.getAttribute("aria-label"))).toEqual(["Explore"]);
   expect(tabs.filter((t) => t.getAttribute("aria-selected") === null)).toEqual([]);
 });
@@ -124,7 +124,7 @@ function Tray({ open }: { open: boolean }) {
 function DockPage({ open = false }: { open?: boolean }) {
   const dock = usePersistentLearningPlanDock();
   React.useEffect(() => { dock?.register(() => <Tray open={open} />, "k"); }, [dock, open]);
-  return <NotesFabContext.Provider value><CareerDisclaimer /></NotesFabContext.Provider>;
+  return <CareerDisclaimer />;
 }
 
 const dockBottom = () => {
@@ -134,30 +134,19 @@ const dockBottom = () => {
 
 it.each([
   ["just above the phone tab bar", 390, 6 + 44 + 6 + DOCK_GAP],
-  ["near the bottom of a wide window", 1280, 32],
-])("puts an open tray %s, over the notes button", async (_name, width, bottom) => {
+  ["near the bottom of a wide window", 1280, 16],
+])("puts an open tray %s", async (_name, width, bottom) => {
   await show(width, <DockPage open />);
   expect(dockBottom()).toBe(bottom);
 });
 
 it.each([
-  ["a phone", 390, 6 + 44 + 6 + NOTES_FAB_SPACE, NOTES_FAB_SPACE + 64],
-  ["desktop", 1280, NOTES_FAB_SPACE, 0],
-])("on %s the dock's distance from the bottom counts its web anchor once, and the page leaves room to match", async (_name, width, bottom, room) => {
+  ["a phone", 390, 6 + 44 + 6 + DOCK_GAP, DOCK_GAP],
+  ["desktop", 1280, 16, 16],
+])("on %s the dock's distance from the bottom counts its web anchor once, and the page ends above it", async (_name, width, bottom, gap) => {
   const c = await show(width, <DockPage />);
   expect(dockBottom()).toBe(bottom);
-  let line = qa(c, "*").find((el) => !el.children.length && /^Career guidance is indicative/.test(el.textContent!))!;
-  while (parseFloat(getComputedStyle(line).borderTopWidth) !== 1) line = line.parentElement!;
-  expect(parseFloat(getComputedStyle(line).marginBottom) || 0).toBe(room);
-});
-
-it.each([
-  ["a phone", 390, 6 + 44 + 6 + DOCK_GAP],
-  ["desktop", 1280, 32],
-])("on %s the collapsed dock sits low on a page without the notes button", async (_name, width, bottom) => {
-  mockPath = "/myworld";
-  await show(width, <DockPage />);
-  expect(dockBottom()).toBe(bottom);
+  expect(getComputedStyle(q(c, '[role="main"]')!).paddingBottom).toBe(`${gap + DOCK_SPACE}px`);
 });
 
 it("hides the dock while sign-in or sign-up is open over the shell, and shows it again after", async () => {
@@ -234,7 +223,7 @@ describe("universities in header search", () => {
     mockWasProfessional = known;
     const text = await search(390);
     mockWasProfessional = false;
-    expect(text).toContain("Understand a domain or role");
+    expect(text).toContain("Understand a field or job");
     expect(text).not.toMatch(/Find a programme|Check a university|AllProgrammes/);
   });
 
@@ -287,12 +276,11 @@ describe("universities in header search", () => {
   });
 });
 
-it.each([["light", 390], ["dark", 390], ["light", 1280], ["dark", 1280]] as const)("draws the logo letter in the colour made for its badge (%s, %i)", async (mode, width) => {
+it.each([["light", 1280], ["dark", 1280]] as const)("draws the logo letter in the colour made for its badge (%s, %i)", async (mode, width) => {
   mockWidth = width;
   m = mount(<ThemeProvider><ReferenceShell>{null}</ReferenceShell></ThemeProvider>);
   await act(async () => undefined);
   if (mode === "dark") click(q(m.container, '[aria-label="Switch to dark theme"]')!);
-  if (width === 390) click(q(m.container, '[aria-label="Open navigation menu"]')!);
   const letter = qa(document.body, "*").find((el) => el.childElementCount === 0 && el.textContent === "S")!;
   const badge = getComputedStyle(letter.parentElement!).backgroundColor;
   const probe = document.createElement("i");

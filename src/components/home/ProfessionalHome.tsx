@@ -6,11 +6,9 @@
  */
 import React from "react";
 import { View, Text, TouchableOpacity, ActivityIndicator } from "react-native";
-import { Feather } from "@expo/vector-icons";
 import { useTheme, CompassFonts, FontSize } from "../../theme";
 import { GOAL_COPY, SEARCH_DISCLOSURE, STACK_CONTEXT_NOTE, STACK_DEVICE_NOTE, STACK_UPDATE_HINT, STACK_OUTCOME_NOTE, withPlanCopyNote, type ProfessionalGoal, type ProfessionalStack } from "../../lib/professionalStack";
 import {
-  PROFESSIONAL_COMPARE_NOTE,
   PROFESSIONAL_EMPTY_NOTE,
   professionalNextAction,
   type ProfessionalHomeStatus,
@@ -31,7 +29,6 @@ export interface ProfessionalHomeProps {
   onSearchRoles: (query?: string) => void;
   onBrowseFields: () => void;
   onOpenSkillsMatcher: () => void;
-  onOpenSaved: () => void;
   /** "Save as a plan", beside the goal. */
   savePlan?: React.ReactNode;
 }
@@ -95,7 +92,7 @@ export function ProfessionalHome(props: ProfessionalHomeProps) {
           <>
             {stack?.role ? (
               <Text style={[styles.routeTitle, { color: colors.textRole.primary }, CompassFonts.bodyBold]} testID="professional-role">
-                Current role: {stack.role}
+                Current job: {stack.role}
               </Text>
             ) : null}
             {stack?.items.length ? (
@@ -150,33 +147,14 @@ export function ProfessionalHome(props: ProfessionalHomeProps) {
             {SEARCH_DISCLOSURE}
           </Text>
         ) : null}
-        <Text style={[styles.body, { color: colors.textRole.muted }, CompassFonts.body]} testID="professional-compare-note">
-          {PROFESSIONAL_COMPARE_NOTE}
-        </Text>
         <SkillsMatcherCard
           onOpen={props.onOpenSkillsMatcher}
           heading="Add skills, tools and methods"
-          body="See the domains and roles they could connect to. Skills you want to learn are kept separate from skills you already use."
+          body="See the fields and jobs they could connect to. Skills you want to learn are kept separate from skills you already use."
           testID="professional-skills-matcher"
         />
       </View>
 
-      <TouchableOpacity
-        accessibilityRole="button"
-        accessibilityLabel="Open My World, your saved options"
-        activeOpacity={0.88}
-        onPress={props.onOpenSaved}
-        style={[styles.route, card]}
-        testID="professional-open-saved"
-      >
-        <Feather name="bookmark" size={22} color={colors.accentRole.action} />
-        <View style={{ flex: 1, gap: 2 }}>
-          <Text style={[styles.eyebrow, { color: colors.accentRole.action }, CompassFonts.bodyBold]}>Continue working</Text>
-          <Text style={[styles.routeTitle, { color: colors.textRole.primary }, CompassFonts.bodyBold]}>My World</Text>
-          <Text style={[styles.body, { color: colors.textRole.secondary }, CompassFonts.body]}>Your saved options</Text>
-        </View>
-        <Feather name="arrow-right" size={18} color={colors.textRole.muted} />
-      </TouchableOpacity>
     </View>
   );
 }

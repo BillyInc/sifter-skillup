@@ -9,6 +9,7 @@
  * programme reads, fetch and the token store are faked.
  */
 let mockParams: Record<string, string> = {};
+jest.mock("@/components/careerIntelligence/SaveButton", () => jest.requireActual("@/components/careerIntelligence/planSaveDouble"));
 jest.mock("react-native/Libraries/Utilities/useWindowDimensions", () => ({ __esModule: true, default: () => ({ width: 1280, height: 900, scale: 1, fontScale: 1 }) }));
 jest.mock("expo-router", () => ({
   useFocusEffect: (run: () => void) => jest.requireActual("react").useEffect(run, [run]),
@@ -96,7 +97,7 @@ describe.each([
     await flush();
     harness.token = jwt("u2");
     harness.seen.length = 0;
-    fireEvent.press(main.getByRole("checkbox", { name: "Select Sociology programme" }));
+    fireEvent.press(main.getByRole("checkbox", { name: "Save Sociology" }));
     await flush();
     expect(wrote("guidance-path")).toHaveLength(0);
     // A dock host renders the registered tray each time it renders.

@@ -11,15 +11,15 @@ jest.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: { id: "u1" } }) })
 jest.mock("../../lib/careerData", () => ({ careerData: { upsertNote: jest.fn() } }));
 jest.mock("../../lib/careerCache", () => ({ refusedNote: async () => null, dropRefusedWrite: async () => undefined }));
 
-import { NotesFab } from "./NotesFab";
+import { NoteButton } from "./NoteButton";
 import { ThemeProvider } from "@/theme";
 import { click, flush, mount, q, qa, type Mounted } from "../onboarding/domTestHarness";
 
 let m: Mounted;
-const opener = () => q(m.container, "[aria-label='Quick note']")!;
+const opener = () => q(m.container, "[aria-label='Add a note']")!;
 const dialog = () => q(document.body, "[role='dialog'][aria-modal='true']");
 const open = async () => {
-  m = mount(<ThemeProvider><NotesFab /></ThemeProvider>);
+  m = mount(<ThemeProvider><NoteButton /></ThemeProvider>);
   act(() => opener().focus());
   click(opener());
   await flush();
@@ -28,7 +28,7 @@ afterEach(() => m.unmount());
 
 it("is a named dialog whose only Tab stops are the box and two real buttons", async () => {
   await open();
-  expect(dialog()?.getAttribute("aria-label")).toBe("Quick note");
+  expect(dialog()?.getAttribute("aria-label")).toBe("Add a note");
   expect(qa(dialog()!, "[role='button'], button").map((b) => b.textContent)).toEqual(["Close", "Save note"]);
   const stops = qa(dialog()!, "*").filter((e) => e.tabIndex >= 0);
   // An empty box cannot be saved yet, so Save is not a stop.

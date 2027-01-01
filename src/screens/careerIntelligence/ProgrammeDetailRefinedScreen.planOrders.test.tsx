@@ -16,6 +16,7 @@ let mockUser = "u1";
 let mockSignIn = "email";
 let mockUnread = false;
 const mockOpen = jest.fn();
+jest.mock("@/components/careerIntelligence/SaveButton", () => jest.requireActual("@/components/careerIntelligence/planSaveDouble"));
 jest.mock("expo-router", () => {
   const react = jest.requireActual("react");
   const Shown = react.createContext(true);
@@ -112,9 +113,10 @@ const pages = (ids: string[], shown: string) => <ThemeProvider>{ids.map((id) => 
 const show = async () => { render(pages(["soc"], "soc")); await flush(); };
 const goTo = async (ids: string[], shown: string) => { screen.rerender(pages(ids, shown)); await flush(); };
 
-const box = (name = "Sociology") => screen.getByRole("checkbox", { name: `Select ${name} programme` });
+const box = (name = "Sociology") => screen.getByRole("checkbox", { name: new RegExp(`^(Save ${name}|Select ${name} programme)$`) });
 const ticked = (name?: string) => box(name).props.accessibilityState.checked;
 const press = async (target: Parameters<typeof fireEvent.press>[0]) => { fireEvent.press(target); await flush(); };
+const instead = (name: string) => press(screen.getByRole("button", { name: `Plan for ${name} instead` }));
 const university = () => press(screen.getAllByText("See this university's requirements")[0]);
 const SAVED = "Test University is saved in your guidance path.";
 /** The university's own page, which opens after choosing one. */
@@ -381,7 +383,7 @@ describe("Back after another programme was chosen", () => {
     else await press(box());
     agree(true);
     await goTo(["soc", "eco"], "eco");
-    await press(box("Economics"));
+    await instead("Economics");
     await goTo(["soc", "eco"], "soc");
     expect(says()).toBe("Sociology is not in your learning plan.");
     agree(false);
@@ -416,13 +418,15 @@ describe("Back after another programme was chosen", () => {
     expect(stored()).toBe("Economics");
   });
 
-  it("while the first save is still running: the later choice stays in the plan", async () => {
+  it("while the first save is still running: the plan keeps the first, and the page offers the later one", async () => {
     hold("save");
     await show();
     await press(box());
     await goTo(["soc", "eco"], "eco");
     await press(box("Economics"));
     await open("save");
+    expect([stored(), ticked("Economics")]).toEqual(["Sociology", false]);
+    await instead("Economics");
     expect([stored(), ticked("Economics")]).toEqual(["Economics", true]);
     await goTo(["soc", "eco"], "soc");
     agree(false);
@@ -433,7 +437,7 @@ describe("Back after another programme was chosen", () => {
     mockOutcomes = [outcome];
     hold("save");
     await show();
-    await press(box());
+    await instead("Sociology");
     await goTo(["soc", "eco"], "eco");
     await open("save");
     expect([stored() === "Economics", ticked("Economics")]).toEqual([has, has]);
@@ -454,7 +458,7 @@ describe("Back after another programme was chosen", () => {
       expect(dock()[0]).toBe("Economics");
       await letGo("save"); // the page behind hears that it was saved
       expect(dock()[0]).toBe("Economics");
-      await press(box("Economics"));
+      await instead("Economics");
       await open("save");
       expect(dock()).toEqual(["Economics", "Economics added to your learning plan."]);
       await go(["soc", "eco"], "soc");
@@ -475,7 +479,7 @@ describe("Back after another programme was chosen", () => {
       ["only on the page", "u1", {}, null],
       ["in the plan", "u1", { university: { id: "sch-1" } }, INSTITUTION],
       ["in the plan under an earlier id", "u1", { university: { id: "sch-old" } }, INSTITUTION],
-      ["on the page of a guest, who has no plan to ask", "guest", {}, INSTITUTION],
+      ["on the page of a guest, who has no plan to show", "guest", {}, undefined],
     ])("a university that is %s", async (_name, who, more, ticks) => {
       if (who === "guest") mockSignIn = "guest";
       else mockRow = guidanceRow({ ...plan("soc", "Sociology"), ...more });
@@ -490,7 +494,7 @@ describe("Back after another programme was chosen", () => {
     mockRow = guidanceRow(plan("eco", "Economics"));
     hold("save");
     await show();
-    await press(box());
+    await instead("Sociology");
     await goTo(["soc", "eco"], "eco");
     await open("save");
     expect([stored(), ticked("Economics")]).toEqual(["Sociology", false]);

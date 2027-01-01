@@ -337,8 +337,8 @@ describe("wording that fits every reader", () => {
 
   it("describes a field by the programme, not by what the reader has studied", () => {
     renderBody(undergraduate);
-    expect(screen.getByText("Closely connected to this programme")).toBeTruthy();
-    expect(screen.getByText("Uses things this programme teaches")).toBeTruthy();
+    expect(screen.getByText("Directly connected to this programme")).toBeTruthy();
+    expect(screen.getByText("Related to what this programme teaches")).toBeTruthy();
     expect(screen.queryByText(/you studied|You learned/i)).toBeNull();
   });
 

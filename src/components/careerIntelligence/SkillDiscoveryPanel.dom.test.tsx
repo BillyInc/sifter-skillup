@@ -23,7 +23,7 @@ jest.mock("@/lib/careerData", () => ({ careerData: { discoverBySkills: jest.fn((
 
 import { SkillDiscoveryPanel } from "./SkillDiscoveryPanel";
 import { careerData } from "@/lib/careerData";
-import { flush, key, mount, qa, type Mounted } from "../onboarding/domTestHarness";
+import { flush, key, mount, qa, type, type Mounted } from "../onboarding/domTestHarness";
 
 let m: Mounted;
 afterEach(() => m.unmount());
@@ -46,6 +46,10 @@ it.each(["tutorial_centre", "jamb_cafe"])("opens on the stage the server answers
   const stages = qa(m.container, '[role="radio"]').filter((el) => /O-level|UTME/.test(el.textContent ?? ""));
   expect(stages.map((el) => [el.textContent, el.getAttribute("aria-checked")])).toEqual([["UTME (JAMB)", "true"]]);
   expect(m.container.textContent).not.toMatch(/different learner stages/);
+  // Nothing is asked before something is added.
+  expect(ask).not.toHaveBeenCalled();
+  type(qa(m.container, "input")[0] as HTMLInputElement, "Python");
+  key(qa(m.container, "input")[0], "Enter");
   await flush(300);
   expect(ask).toHaveBeenCalledWith(expect.objectContaining({ userType: "jamb", adminType }));
 });

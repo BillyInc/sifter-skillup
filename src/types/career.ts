@@ -501,7 +501,7 @@ export type SavedEntityType =
   | "resource";
 
 /** What a note can be attached to: any saveable entity, or a global quick note
- *  written from the NotesFab with no entity context. */
+ *  written from the NoteButton with no entity context. */
 export type NoteEntityType = SavedEntityType | "global";
 
 export interface SavedItem {

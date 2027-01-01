@@ -39,7 +39,7 @@ export function FoundationSkillsBlock({
   skills,
   resources,
   contextItems,
-  title = "Common skills in this domain",
+  title = "Common skills in this field",
   learningFocus = false,
   targetStudentId,
   style,
@@ -52,7 +52,7 @@ export function FoundationSkillsBlock({
     .filter((skill, index, values) => values.findIndex((candidate) => candidate.skill.trim().toLowerCase() === skill.skill.trim().toLowerCase()) === index);
 
   if (!reviewedSkills.length) return <View style={[styles.container, style]}>
-    <SectionLabel>{title === "Common skills in this domain" ? "What to build first" : title}</SectionLabel>
+    <SectionLabel>{title === "Common skills in this field" ? "What to build first" : title}</SectionLabel>
     <View style={styles.emptyCard}>
       <Text style={[styles.note, { color: colors.textRole.muted }]}>These are the reviewed foundations currently available for this field. Open an item to see its explanation, connections and learning links.</Text>
     </View>
@@ -121,13 +121,13 @@ export function FoundationSkillsBlock({
 
   return (
     <View style={[styles.container, style]}>
-      <SectionLabel>{title === "Common skills in this domain" ? "What to build first" : title}</SectionLabel>
+      <SectionLabel>{title === "Common skills in this field" ? "What to build first" : title}</SectionLabel>
       <Text style={[styles.caption, { color: colors.textRole.muted }]}>
         Start with the suggested foundation, then add the other capabilities as your direction becomes clearer. This is guidance, not a checklist.
       </Text>
       {startHere.length ? <View style={styles.group}><Text style={[styles.groupLabel, { color: colors.textRole.muted }, CompassFonts.bodySemibold]}>Start here</Text><SkillRows items={startHere} /></View> : null}
       {buildNext.length && expanded ? <View style={styles.group}><Text style={[styles.groupLabel, { color: colors.textRole.muted }, CompassFonts.bodySemibold]}>Build next</Text><SkillRows items={buildNext} /></View> : null}
-      {chooseArea.length && expanded ? <View style={styles.group}><Text style={[styles.groupLabel, { color: colors.textRole.muted }, CompassFonts.bodySemibold]}>Choose an area</Text><SkillRows items={chooseArea} /></View> : null}
+      {chooseArea.length && expanded ? <View style={styles.group}><Text style={[styles.groupLabel, { color: colors.textRole.muted }, CompassFonts.bodySemibold]}>Choose a specialisation</Text><SkillRows items={chooseArea} /></View> : null}
       {buildNext.length || chooseArea.length ? (
         <TouchableOpacity
           onPress={() => setExpanded((value) => !value)}

@@ -3,7 +3,7 @@ import type { GuidancePath } from "./guidanceSave";
 import { currentRouteItems, type RouteRow } from "./currentRoute";
 import { neutralSavedName, useSavedItemNames } from "./savedItemNames";
 
-const KIND: Record<string, string> = { domain: "Field", subgroup: "Area", role: "Role" };
+const KIND: Record<string, string> = { domain: "Field", subgroup: "Specialisation", role: "Job" };
 
 /** One whose name is not known is left out until it is. */
 export function useStoredPlanRows(path: GuidancePath | undefined): RouteRow[] {

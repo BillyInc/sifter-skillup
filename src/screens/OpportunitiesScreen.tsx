@@ -70,6 +70,15 @@ const LIKELIHOOD_OPTIONS: { label: string; value?: Likelihood }[] = [
   { label: "Medium", value: "medium" },
 ];
 
+/** The choices some listing has. One choice, or none, is nothing to choose between. */
+function offered<T extends string>(options: { label: string; value?: T }[], present: (T | undefined)[]) {
+  const shown = options.filter((option) => !option.value || present.includes(option.value));
+  return shown.length > 2 ? shown : [];
+}
+
+const matches = (item: Opportunity, words: string) =>
+  `${item.title} ${item.organisation?.name ?? ""}`.toLowerCase().includes(words);
+
 export function OpportunitiesScreen() {
   const router = useRouter();
   const { colors } = useTheme();
@@ -82,18 +91,46 @@ export function OpportunitiesScreen() {
     pending<Opportunity[]>("Loading opportunities…"),
   );
 
+  // Every listing, before any filter: it decides which filters are worth showing.
+  const [all, setAll] = useState<Opportunity[]>([]);
+  // A list that could not be read keeps its link, and its page offers the retry.
+  const [links, setLinks] = useState({ scholarships: false, windows: false });
+
+  useEffect(() => {
+    if (isGuest) return undefined;
+    let active = true;
+    void careerData.getScholarships().then((result) => {
+      if (active) setLinks((now) => ({ ...now, scholarships: result.status === "error" || Boolean(result.data?.length) }));
+    });
+    void careerData.getApplicationWindows().then((result) => {
+      if (active) setLinks((now) => ({ ...now, windows: result.status === "error" || Boolean(result.data?.length) }));
+    });
+    return () => { active = false; };
+  }, [isGuest]);
+
   const loadOpportunities = useCallback(() => {
     setState(pending<Opportunity[]>("Loading opportunities…"));
     if (isGuest) return () => undefined;
     let active = true;
     void (async () => {
-      const result = await careerData.getOpportunities({ ...filter, query: query.trim() || undefined });
-      if (active) setState(result);
+      const result = await careerData.getOpportunities(filter);
+      if (!active) return;
+      setState(result);
+      if (!Object.values(filter).some(Boolean)) setAll(result.data ?? []);
     })();
     return () => { active = false; };
-  }, [filter, isGuest, query]);
+  }, [filter, isGuest]);
 
   useEffect(() => loadOpportunities(), [loadOpportunities]);
+
+  const words = query.trim().toLowerCase();
+  const groups = [
+    { title: "Scope", key: "scope" as const, options: offered(SCOPE_OPTIONS, all.map((item) => item.scope)) },
+    { title: "Type", key: "type" as const, options: offered(TYPE_OPTIONS, all.map((item) => item.type)) },
+    { title: "Likelihood", key: "likelihood" as const, options: offered(LIKELIHOOD_OPTIONS, all.map((item) => item.likelihood)) },
+  ].filter((group) => group.options.length);
+  const narrowed = Boolean(words) || Object.values(filter).some(Boolean);
+  const clear = () => { setQuery(""); setFilter((f) => (Object.values(f).some(Boolean) ? {} : f)); };
 
   const isDesktop = resp.isDesktop && resp.isWeb;
   const isTablet = resp.isTablet;
@@ -107,7 +144,7 @@ export function OpportunitiesScreen() {
           </View>
           <Text style={[styles.eyebrow, { color: colors.accentRole.action }, CompassFonts.bodySemibold]}>OPPORTUNITIES</Text>
           <Text accessibilityRole="header" style={[styles.guestTitle, { color: colors.textRole.primary }, CompassFonts.displayBold]}>Opportunities are for your saved direction</Text>
-          <Text style={[styles.guestBody, { color: colors.textRole.secondary }]}>Create an account to see opportunities connected to your programmes, domains and roles, and to save the ones you want to revisit.</Text>
+          <Text style={[styles.guestBody, { color: colors.textRole.secondary }]}>Create an account to see opportunities connected to your programmes, fields and jobs, and to save the ones you want to revisit.</Text>
           <TouchableOpacity accessibilityRole="button" onPress={() => router.push("/(auth)/signup" as never)} style={styles.guestAction}>
             <Text style={[styles.guestActionText, { color: colors.accentRole.action }]}>Create account to start →</Text>
           </TouchableOpacity>
@@ -135,11 +172,11 @@ export function OpportunitiesScreen() {
         </Text>
       </View>
 
-      <TypeSurfacePrompt surface="opportunities" />
+      <TypeSurfacePrompt />
 
       {/* ── Quick links ────────────────────────────────────── */}
-      <View style={styles.quickLinks}>
-        <TouchableOpacity
+      {links.scholarships || links.windows ? <View style={styles.quickLinks}>
+        {links.scholarships ? <TouchableOpacity
           accessibilityRole="button"
           onPress={() => opportunitiesNav.scholarships(router)}
           activeOpacity={0.85}
@@ -149,8 +186,8 @@ export function OpportunitiesScreen() {
           <Text style={[styles.quickLinkText, { color: colors.textRole.primary }, CompassFonts.bodySemibold]}>
             Scholarships
           </Text>
-        </TouchableOpacity>
-        <TouchableOpacity
+        </TouchableOpacity> : null}
+        {links.windows ? <TouchableOpacity
           accessibilityRole="button"
           onPress={() => opportunitiesNav.windows(router)}
           activeOpacity={0.85}
@@ -160,69 +197,49 @@ export function OpportunitiesScreen() {
           <Text style={[styles.quickLinkText, { color: colors.textRole.primary }, CompassFonts.bodySemibold]}>
             Application windows
           </Text>
-        </TouchableOpacity>
-      </View>
+        </TouchableOpacity> : null}
+      </View> : null}
 
       {/* ── Search ──────────────────────────────────────────── */}
-      <SearchBar
-        value={query}
-        onChangeText={setQuery}
-        placeholder="Search opportunities…"
-      />
+      {all.length > 1 ? (
+        <SearchBar value={query} onChangeText={setQuery} placeholder="Search by title or organisation" />
+      ) : null}
 
       {/* ── Filter chips ────────────────────────────────────── */}
-      <View style={styles.filterRail}>
-        <View style={styles.filterGroup}>
-          <Text style={[styles.filterLabel, { color: colors.textRole.muted }, CompassFonts.bodyMedium]}>
-            Scope
-          </Text>
-          <View style={styles.chipRow}>
-            {SCOPE_OPTIONS.map((opt) => (
-              <FilterChip
-                key={opt.label}
-                label={opt.label}
-                active={filter.scope === opt.value}
-                onPress={() => setFilter((f) => ({ ...f, scope: opt.value }))}
-              />
-            ))}
-          </View>
+      {groups.length ? (
+        <View style={styles.filterRail}>
+          {groups.map((group) => (
+            <View key={group.key} style={styles.filterGroup}>
+              <Text style={[styles.filterLabel, { color: colors.textRole.muted }, CompassFonts.bodyMedium]}>{group.title}</Text>
+              <View style={styles.chipRow}>
+                {group.options.map((opt) => (
+                  <FilterChip
+                    key={opt.label}
+                    label={opt.label}
+                    active={filter[group.key] === opt.value}
+                    onPress={() => setFilter((f) => ({ ...f, [group.key]: opt.value }))}
+                  />
+                ))}
+              </View>
+            </View>
+          ))}
         </View>
-        <View style={styles.filterGroup}>
-          <Text style={[styles.filterLabel, { color: colors.textRole.muted }, CompassFonts.bodyMedium]}>
-            Type
-          </Text>
-          <View style={styles.chipRow}>
-            {TYPE_OPTIONS.map((opt) => (
-              <FilterChip
-                key={opt.label}
-                label={opt.label}
-                active={filter.type === opt.value}
-                onPress={() => setFilter((f) => ({ ...f, type: opt.value }))}
-              />
-            ))}
-          </View>
-        </View>
-        <View style={styles.filterGroup}>
-          <Text style={[styles.filterLabel, { color: colors.textRole.muted }, CompassFonts.bodyMedium]}>
-            Likelihood
-          </Text>
-          <View style={styles.chipRow}>
-            {LIKELIHOOD_OPTIONS.map((opt) => (
-              <FilterChip
-                key={opt.label}
-                label={opt.label}
-                active={filter.likelihood === opt.value}
-                onPress={() => setFilter((f) => ({ ...f, likelihood: opt.value }))}
-              />
-            ))}
-          </View>
-        </View>
-      </View>
+      ) : null}
 
       {/* ── Results ─────────────────────────────────────────── */}
       <View style={styles.results}>
-        <DataStateView state={state} empty={(d) => d.length === 0} spinnerOnPending={!state.data} onRetry={loadOpportunities}>
-          {(opportunities) => (
+        <DataStateView state={state} empty={(d) => !narrowed && d.length === 0}
+          emptyTitle="No opportunities yet"
+          emptyBody="Listings appear here once they have been checked. Until then, you can explore fields and the jobs in them."
+          spinnerOnPending={!state.data} onRetry={loadOpportunities}>
+          {(listed) => {
+            const opportunities = words ? listed.filter((item) => matches(item, words)) : listed;
+            return opportunities.length === 0 ? (
+              <View style={styles.noMatch}>
+                <Text accessibilityLiveRegion="polite" style={[styles.subtitle, { color: colors.textRole.primary }]}>No opportunities match that.</Text>
+                <WayOn label="Show all opportunities" onPress={clear} />
+              </View>
+            ) : (
             <View style={[styles.cards, (isDesktop || isTablet) ? styles.cardsGrid : undefined]}>
               {opportunities.map((o, i) => (
                 <View key={o.id} style={(isDesktop || isTablet) ? styles.cardWrap : undefined}>
@@ -238,10 +255,23 @@ export function OpportunitiesScreen() {
                 </View>
               ))}
             </View>
-          )}
+            );
+          }}
         </DataStateView>
+        {(state.status === "real" || state.status === "coming_soon") && !narrowed && !state.data?.length ? (
+          <WayOn label="Browse fields and jobs" onPress={() => router.push("/(tabs)/explore/domains" as never)} />
+        ) : null}
       </View>
     </ScrollView>
+  );
+}
+
+function WayOn({ label, onPress }: { label: string; onPress: () => void }) {
+  const { colors } = useTheme();
+  return (
+    <TouchableOpacity accessibilityRole="button" onPress={onPress} style={styles.guestAction}>
+      <Text style={[styles.guestActionText, { color: colors.accentRole.action }]}>{label}</Text>
+    </TouchableOpacity>
   );
 }
 
@@ -312,6 +342,7 @@ const styles = StyleSheet.create({
   },
 
   // ── Results ──────────────────────────────────────────────
+  noMatch: { gap: Spacing.xs },
   results: { marginTop: Spacing.xs },
   cards: { gap: Spacing.sm },
   cardsGrid: {

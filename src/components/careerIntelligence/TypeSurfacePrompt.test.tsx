@@ -17,8 +17,8 @@ jest.mock("@/lib/startingPoint", () => ({
 import { ThemeProvider } from "@/theme";
 import { TypeSurfacePrompt } from "./TypeSurfacePrompt";
 
-const mount = async (surface: "opportunities" | "build") => {
-  render(<ThemeProvider><TypeSurfacePrompt surface={surface} /></ThemeProvider>);
+const mount = async () => {
+  render(<ThemeProvider><TypeSurfacePrompt /></ThemeProvider>);
   await act(async () => { await Promise.resolve(); });
 };
 
@@ -39,7 +39,7 @@ describe("TypeSurfacePrompt", () => {
       [{ id: "u1", auth_provider: "email" }, { userType: "graduate" }, true],
     ] as const) {
       mockUser = user; mockStarting = starting; mockReject = reject;
-      const { toJSON, unmount } = render(<ThemeProvider><TypeSurfacePrompt surface="opportunities" /></ThemeProvider>);
+      const { toJSON, unmount } = render(<ThemeProvider><TypeSurfacePrompt /></ThemeProvider>);
       await act(async () => { await Promise.resolve(); });
       expect(toJSON()).toBeNull();
       unmount();
@@ -48,7 +48,7 @@ describe("TypeSurfacePrompt", () => {
 
   it("shows a JS1 student a pressure-free Opportunities prompt that opens Explore", async () => {
     mockStarting = { userType: "js1" };
-    await mount("opportunities");
+    await mount();
     expect(screen.getByText("Just looking is fine")).toBeTruthy();
     expect(screen.getByText(/nothing to apply for or decide now/)).toBeTruthy();
     fireEvent.press(screen.getByRole("button", { name: "Explore fields and careers" }));
@@ -57,37 +57,23 @@ describe("TypeSurfacePrompt", () => {
 
   it("shows JS2 and JS3 their own wording", async () => {
     mockStarting = { userType: "js2" };
-    await mount("opportunities");
+    await mount();
     expect(screen.getByText("Listings are information, not a to-do list")).toBeTruthy();
   });
 
-  it("shows a JS student no action on Build for JS1", async () => {
-    mockStarting = { userType: "js1" };
-    await mount("build");
-    expect(screen.getByText("Ideas to be curious about")).toBeTruthy();
-    expect(screen.queryByRole("button")).toBeNull();
-  });
-
-  it("shows a graduate pathway wording on Opportunities and the Skills Matcher on Build", async () => {
+  it("shows a graduate pathway wording", async () => {
     mockStarting = { userType: "graduate" };
-    await mount("opportunities");
+    await mount();
     expect(screen.getByText("Opportunities connected to your pathways")).toBeTruthy();
     fireEvent.press(screen.getByRole("button", { name: "Explore career pathways" }));
     expect(mockPush).toHaveBeenCalledWith("/(tabs)/explore");
   });
 
-  it("sends a graduate from Build to the Skills Matcher", async () => {
-    mockStarting = { userType: "graduate" };
-    await mount("build");
-    fireEvent.press(screen.getByRole("button", { name: "Add skills and see where they fit" }));
-    expect(mockNav.skillsMatcher).toHaveBeenCalled();
-  });
-
   it("sends a professional from Opportunities to browse fields and roles", async () => {
     mockStarting = { userType: "professional" };
-    await mount("opportunities");
-    expect(screen.getByText("Opportunities near your current or a possible role")).toBeTruthy();
-    fireEvent.press(screen.getByRole("button", { name: "Browse fields and roles" }));
+    await mount();
+    expect(screen.getByText("Opportunities near your current or a possible job")).toBeTruthy();
+    fireEvent.press(screen.getByRole("button", { name: "Browse fields and jobs" }));
     expect(mockNav.domains).toHaveBeenCalled();
     expect(mockPush).not.toHaveBeenCalled();
   });
@@ -97,7 +83,7 @@ describe("TypeSurfacePrompt", () => {
     const sp = jest.requireMock("@/lib/startingPoint").getStartingPoint as jest.Mock;
     sp.mockImplementationOnce(() => new Promise((r) => { resolve = r; }));
     const errors = jest.spyOn(console, "error").mockImplementation(() => undefined);
-    const { unmount, toJSON } = render(<ThemeProvider><TypeSurfacePrompt surface="opportunities" /></ThemeProvider>);
+    const { unmount, toJSON } = render(<ThemeProvider><TypeSurfacePrompt /></ThemeProvider>);
     unmount();
     await act(async () => { resolve({ userType: "graduate" }); await Promise.resolve(); });
     expect(toJSON()).toBeNull();
@@ -110,20 +96,20 @@ describe("TypeSurfacePrompt", () => {
     let resolveOld!: (v: unknown) => void;
     mockUser = { id: "a", auth_provider: "email" };
     sp.mockImplementationOnce(() => Promise.resolve({ userType: "graduate" }));
-    const view = render(<ThemeProvider><TypeSurfacePrompt surface="opportunities" /></ThemeProvider>);
+    const view = render(<ThemeProvider><TypeSurfacePrompt /></ThemeProvider>);
     await act(async () => { await Promise.resolve(); });
     expect(screen.getByText("Opportunities connected to your pathways")).toBeTruthy();
     sp.mockImplementationOnce(() => new Promise((r) => { resolveOld = r; }));
     mockUser = { id: "b", auth_provider: "email" };
-    view.rerender(<ThemeProvider><TypeSurfacePrompt surface="opportunities" /></ThemeProvider>);
+    view.rerender(<ThemeProvider><TypeSurfacePrompt /></ThemeProvider>);
     // Same frame as the switch: nothing from user a.
     expect(screen.queryByText("Opportunities connected to your pathways")).toBeNull();
     // A stale read for user a that lands late must not appear for user b.
     mockUser = { id: "c", auth_provider: "email" };
     sp.mockImplementationOnce(() => Promise.resolve({ userType: "professional" }));
-    view.rerender(<ThemeProvider><TypeSurfacePrompt surface="opportunities" /></ThemeProvider>);
+    view.rerender(<ThemeProvider><TypeSurfacePrompt /></ThemeProvider>);
     await act(async () => { resolveOld({ userType: "js1" }); await Promise.resolve(); });
     expect(screen.queryByText("Just looking is fine")).toBeNull();
-    expect(screen.getByText("Opportunities near your current or a possible role")).toBeTruthy();
+    expect(screen.getByText("Opportunities near your current or a possible job")).toBeTruthy();
   });
 });

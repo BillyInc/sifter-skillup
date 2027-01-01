@@ -53,7 +53,7 @@ const HIGHEST_QUALIFICATION: ChoiceOption[] = [
 ];
 
 const INTENT: ChoiceOption[] = [
-  { label: "Understand my domain", value: "understand_domain" },
+  { label: "Understand my field", value: "understand_domain" },
   { label: "Grow my income", value: "grow_income" },
   { label: "Start/grow a business", value: "business" },
   { label: "Find global opportunities", value: "global" },
@@ -115,7 +115,7 @@ export function SkilledWorkerSetupForm({
       <View style={styles.heading}>
         <Text style={[styles.title, { color: colors.text }]}>Your trade</Text>
         <Text style={[styles.sub, { color: colors.textSoft }]}>
-          Tell us your trade so we can show the domains, certifications and
+          Tell us your trade so we can show the fields, certifications and
           Opportunities it connects to when they are available.
         </Text>
       </View>

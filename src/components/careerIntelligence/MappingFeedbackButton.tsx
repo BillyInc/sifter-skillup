@@ -23,6 +23,7 @@ import {
 import { Feather } from "@expo/vector-icons";
 import { useTheme, Spacing, Radius, FontSize, Brand, FontWeight } from "../../theme";
 import { a11yToggle } from "../onboarding/a11y";
+import { useAuth } from "@/hooks/useAuth";
 import { careerData } from "../../lib/careerData";
 import type { FeedbackType } from "../../types/career";
 
@@ -74,6 +75,7 @@ export function MappingFeedbackButton({
     .filter((opt) => !allowedTypes || allowedTypes.includes(opt.value))
     .map((opt) => ({ ...opt, label: optionLabels?.[opt.value] ?? opt.label }));
   const { colors } = useTheme();
+  const isGuest = useAuth().user?.auth_provider === "guest";
   const [modalVisible, setModalVisible] = useState(false);
   const [selectedType, setSelectedType] = useState<FeedbackType | null>(null);
   const [notes, setNotes] = useState("");
@@ -107,6 +109,9 @@ export function MappingFeedbackButton({
       setSubmitting(false);
     }
   };
+
+  // A guest may have no session to send it with.
+  if (isGuest) return null;
 
   return (
     <>

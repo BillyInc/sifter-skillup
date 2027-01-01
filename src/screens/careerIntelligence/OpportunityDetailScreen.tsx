@@ -256,7 +256,7 @@ function OpportunityBody({
       {data.description ? (
         <View style={styles.section}>
           <Text style={[styles.sectionTitle, { color: colors.textRole.primary }, CompassFonts.bodySemibold]}>
-            About this role
+            About this job
           </Text>
           <Text style={[styles.paragraph, { color: colors.textRole.secondary }]}>
             {data.description}
@@ -358,7 +358,7 @@ function OpportunityBody({
       {data.description ? (
         <View style={styles.section}>
           <Text style={[styles.sectionTitle, { color: colors.textRole.primary }, CompassFonts.bodySemibold]}>
-            About this role
+            About this job
           </Text>
           <Text style={[styles.paragraph, { color: colors.textRole.secondary }]}>
             {data.description}

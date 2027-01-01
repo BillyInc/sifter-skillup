@@ -48,13 +48,13 @@ it("shows a neutral name first, then the catalogue name, for rows saved without 
     { entityType: "opportunity", entityId: id(4) },
     { entityType: "organisation", entityId: id(5) },
   ]} />);
-  expect(screen.getByText("Bookmarked domain")).toBeTruthy();
+  expect(screen.getByText("Saved field")).toBeTruthy();
   expect(screen.queryByText("D001")).toBeNull();
   for (const name of ["Finance and Markets", "Law", "Sociology", "Asset Management", "Securities Trader", "Data internship"]) {
     expect(await screen.findByText(name)).toBeTruthy();
   }
   // Employers have no catalogue yet, so the row stays neutral.
-  expect(screen.getByText("Bookmarked employer")).toBeTruthy();
+  expect(screen.getByText("Saved employer")).toBeTruthy();
 });
 
 it("names a curriculum programme after itself, not after the JAMB programme linked to it", async () => {

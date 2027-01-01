@@ -61,7 +61,7 @@ export const PLAN_FAILURE_MESSAGE: Record<PlanFailure, string> = {
   profile_changed: "Your profile has changed. Reload and try again.",
   limit: `You can have up to ${MAX_PLANS} plans. Delete one to add another.`,
   target_unavailable: "That target is not in the catalogue. Choose another one.",
-  target_area: "That area is not part of this role's field. Choose the role again.",
+  target_area: "That specialisation is not part of this job's field. Choose the job again.",
   target_unknown: "We could not check this target. Try again.",
   invalid: "Some details could not be saved. Check them and try again.",
   closed: "Reopen this plan to edit it.",

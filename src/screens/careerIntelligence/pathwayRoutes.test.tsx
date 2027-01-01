@@ -57,6 +57,7 @@ jest.mock("@/lib/entrepreneurshipData", () => {
 jest.mock("@/lib/api", () => ({ API_READ_TIMEOUT_MS: 1000, request: (path: string) => mockRequest(path) }));
 
 import TabsLayout, { unstable_settings } from "../../../app/(tabs)/_layout";
+import * as Build from "../../../app/(tabs)/build";
 import * as BuildIdeas from "../../../app/(tabs)/explore/pathways/entrepreneurship";
 import * as Hub from "../../../app/(tabs)/explore/pathways/index";
 import * as Upgrades from "../../../app/(tabs)/explore/pathways/upgrades";
@@ -78,10 +79,12 @@ import { ADMIN_EXPLORE_BASE, ExploreBaseProvider } from "@/lib/exploreNav";
 const page = (name: string) => function Page() { return <Text>{name}</Text>; };
 const routes = {
   "(tabs)/_layout": { default: TabsLayout, unstable_settings },
-  "(tabs)/build": page("build list"),
+  "(tabs)/build": Build,
+  "(tabs)/home": page("home"),
   "(tabs)/myworld": page("my world"),
   "(tabs)/explore/_layout": () => <Stack screenOptions={{ headerShown: false }} />,
   "(tabs)/explore/index": page("explore home"),
+  "(tabs)/explore/domains": page("field list"),
   "(tabs)/explore/domain/[id]": page("domain page"),
   "(tabs)/explore/role/[id]": page("role page"),
   "(tabs)/explore/pathways/index": Hub,
@@ -139,48 +142,31 @@ beforeEach(() => {
 /** Wording and labels of the removed template page. */
 const TEMPLATE = /pathway user type|choose the route from where you are|SS3 \/ JAMB Candidate|PhD - |six evidence layers|evidence-gated|source-gated|route requirements|target path|elite|forced change|scenario|build a business/i;
 
-describe("choosing a domain in Build", () => {
-  const enter = async (from: string) => {
-    await open(from);
+describe("things you can build in a field", () => {
+  const enter = async () => {
     act(() => router.push("/(tabs)/explore/pathways/entrepreneurship?domain_id=D001" as never));
     await settle();
   };
 
-  it("opens the build ideas page itself, naming the domain", async () => {
-    await enter("/build");
+  it("opens the ideas for that field, and Back returns to the field", async () => {
+    await open("/explore/domain/D001");
+    await enter();
     expect(screen.getByText("Build in Stub Software")).toBeTruthy();
-    expect(screen.getByText("No build ideas to show for Stub Software right now")).toBeTruthy();
     expect(mockGetMap).toHaveBeenCalledWith({ domainId: "D001", programmeName: undefined });
     expect(screen.queryByText(TEMPLATE)).toBeNull();
+    await press("Back");
+    expect(pathname()).toBe("/explore/domain/D001");
   });
 
-  it.each(["/build", "/explore", "/explore/domain/D002"])("goes Back to Build after starting at %s", async (from) => {
-    await open(from);
-    if (from !== "/build") { act(() => router.push("/(tabs)/build" as never)); await settle(); }
-    act(() => router.push("/(tabs)/explore/pathways/entrepreneurship?domain_id=D001" as never));
-    await settle();
-    await press("Back to Build");
-    expect(pathname()).toBe("/build");
-  });
-
-  it("shows the newly chosen domain after going back and choosing again", async () => {
-    await enter("/build");
-    await press("Back to Build");
-    act(() => router.push("/(tabs)/explore/pathways/entrepreneurship?domain_id=D002" as never));
-    await settle();
-    expect(screen.getByText("Build in Stub Data")).toBeTruthy();
-    await press("Back to Build");
-    expect(pathname()).toBe("/build");
-    act(() => router.push("/(tabs)/explore" as never));
-    await settle();
-    expect(pathname()).toBe("/explore");
-  });
-
-  it("goes Back to Build when opened from a link", async () => {
+  it("goes Back to the field when opened from a link", async () => {
     await open("/explore/pathways/entrepreneurship?domain_id=D001");
-    expect(screen.getByText("Build in Stub Software")).toBeTruthy();
-    await press("Back to Build");
-    expect(pathname()).toBe("/build");
+    await press("Back");
+    expect(pathname()).toBe("/explore/domain/D001");
+  });
+
+  it("an old link to the Build page opens the list of fields", async () => {
+    await open("/build");
+    expect(pathname()).toBe("/explore/domains");
   });
 });
 
@@ -188,8 +174,8 @@ describe("Back across tabs", () => {
   const visit = async (os: "web" | "ios") => {
     const platform = jest.replaceProperty(Platform, "OS", os);
     try {
-      await open("/build");
-      for (const href of ["/(tabs)/myworld", "/(tabs)/explore/domain/D001", "/(tabs)/build"]) {
+      await open("/home");
+      for (const href of ["/(tabs)/myworld", "/(tabs)/explore/domain/D001", "/(tabs)/home"]) {
         act(() => router.push(href as never));
         await settle();
       }
@@ -206,7 +192,7 @@ describe("Back across tabs", () => {
   };
 
   it("retraces the pages visited on the website", async () => {
-    expect(await visit("web")).toEqual(["/explore/domain/D001", "/myworld", "/build"]);
+    expect(await visit("web")).toEqual(["/explore/domain/D001", "/myworld", "/home"]);
   });
 
   it("keeps the phone app's own order", async () => {
@@ -216,11 +202,11 @@ describe("Back across tabs", () => {
 
 describe.each(["/explore", "/admin"])("pathway pages under %s", (base) => {
   it.each([
-    ["pathways", "Find a role"],
+    ["pathways", "Find a job"],
     ["pathways/upgrades", "Qualification upgrades"],
     ["pathways/credentials", "Credentials"],
     ["pathways/phd", "PhD and research routes"],
-    ["pathways/career-change", "Domains you can move into"],
+    ["pathways/career-change", "Fields you can move into"],
     ["pathways/entrepreneurship", "Build ideas"],
     ["elite", "Published pathways"],
     ["elite/p1", "Pathway"],
@@ -249,8 +235,8 @@ describe("the role finder", () => {
     await open("/explore/pathways");
     await press("Stub Software");
     await press("Empty Area");
-    expect(screen.getByText("No roles are recorded for this area yet.")).toBeTruthy();
-    await press("Choose another domain");
+    expect(screen.getByText("No jobs are recorded for this specialisation yet.")).toBeTruthy();
+    await press("Choose another field");
     expect(screen.getByText("Stub Data")).toBeTruthy();
   });
 
@@ -261,7 +247,7 @@ describe("the role finder", () => {
     })));
     await open("/explore/pathways");
     await press("Stub Software");
-    expect(screen.getByText("Choose an area above to see its roles.")).toBeTruthy();
+    expect(screen.getByText("Choose a specialisation above to see its jobs.")).toBeTruthy();
     expect(screen.queryByText("Unrouted Role")).toBeNull();
     await press("Stub Social Area");
     await press("Routed Role");
@@ -273,7 +259,7 @@ describe("the role finder", () => {
     mockApi.getDomainV2ForStudent.mockReturnValueOnce(new Promise((resolve) => { slow = resolve; }));
     await open("/explore/pathways");
     await press("Stub Data");
-    await press("Choose another domain");
+    await press("Choose another field");
     await press("Stub Software");
     slow(real(domain({ roles: [role("D002|z", "Late Role", null)] })));
     await settle();

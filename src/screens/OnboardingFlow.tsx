@@ -120,6 +120,8 @@ export function nextHrefForStartingPoint(profile: StartingPointProfile): string 
       return guidanceHref("/(tabs)/explore/admission", [
         "mode=subjects",
         "exam_type=olevel",
+        // Their subjects are known, so the next screen is the programmes that fit.
+        "results=1",
       ], {
         ...baseContext,
         journeyMode: "guided_subject_discovery",
@@ -138,6 +140,7 @@ export function nextHrefForStartingPoint(profile: StartingPointProfile): string 
       if (subjectsDeferred) return programmeDoorHref;
       return guidanceHref("/(tabs)/explore/admission", [
         "mode=subjects",
+        "results=1",
       ], {
         ...baseContext,
         journeyMode: "guided_subject_discovery",
@@ -623,10 +626,30 @@ export default function OnboardingFlow({
             accessibilityRole="button"
             style={styles.choiceBack}
           >
-            <Text style={styles.choiceBackText}>Back to user selection</Text>
+            <Text style={styles.choiceBackText}>Back</Text>
           </TouchableOpacity>
         ) : null}
 
+        <View>
+          {profile.userType === "senior_secondary" ? (
+            <SeniorSecondaryExploreSetupForm {...setupProps} />
+          ) : null}
+          {profile.userType === "jamb" || profile.userType === "ss3_secondary" ? (
+            <JambSetupForm {...setupProps} />
+          ) : null}
+          {profile.userType === "student" ? (
+            <CurrentStudentSetupForm {...setupProps} />
+          ) : null}
+          {profile.userType === "graduate" ? (
+            <GraduateSetupForm {...setupProps} />
+          ) : null}
+          {profile.userType === "professional" ? (
+            <ProfessionalSetupForm {...setupProps} />
+          ) : null}
+          {isJsUserType(profile.userType) ? (
+            <JuniorSecondarySetupForm {...setupProps} />
+          ) : null}
+        </View>
       {/* A school code links a learner to a school roster; a graduate or professional has no
           school to link to, so the card is not offered. */}
       {profile.userType === "graduate" || profile.userType === "professional" ? null : schoolCodeOpen ? (
@@ -689,26 +712,6 @@ export default function OnboardingFlow({
         </TouchableOpacity>
       )}
 
-        <View>
-          {profile.userType === "senior_secondary" ? (
-            <SeniorSecondaryExploreSetupForm {...setupProps} />
-          ) : null}
-          {profile.userType === "jamb" || profile.userType === "ss3_secondary" ? (
-            <JambSetupForm {...setupProps} />
-          ) : null}
-          {profile.userType === "student" ? (
-            <CurrentStudentSetupForm {...setupProps} />
-          ) : null}
-          {profile.userType === "graduate" ? (
-            <GraduateSetupForm {...setupProps} />
-          ) : null}
-          {profile.userType === "professional" ? (
-            <ProfessionalSetupForm {...setupProps} />
-          ) : null}
-          {isJsUserType(profile.userType) ? (
-            <JuniorSecondarySetupForm {...setupProps} />
-          ) : null}
-        </View>
         {finishError ? (
           <View
             style={[styles.finishError, { borderColor: colors.accentRole.danger, backgroundColor: colors.surface.subtle }]}

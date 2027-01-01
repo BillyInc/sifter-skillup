@@ -10,6 +10,7 @@ const mockGuidedOpen = jest.fn();
 type RouteAssertions = { learningFocus?: Array<{ routeKeys?: string[] }> };
 
 let mockUser: { id: string } | null = { id: "student-1" };
+jest.mock("@/components/careerIntelligence/SaveButton", () => jest.requireActual("@/components/careerIntelligence/planSaveDouble").byWord);
 jest.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: mockUser }) }));
 jest.mock("../../lib/careerData", () => ({
   careerData: {
@@ -51,32 +52,32 @@ describe("GuidanceReportButton learning-focus interaction", () => {
       </ThemeProvider>,
     );
 
-    fireEvent.press(screen.getByRole("button", { name: "Add to my focus" }));
-    await waitFor(() => expect(screen.getByRole("button", { name: "Remove from my focus" })).toBeTruthy());
+    fireEvent.press(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Saved" })).toBeTruthy());
     expect(screen.getByRole("button", { name: "Open my learning tray" })).toBeTruthy();
     expect(mockGuidedOpen).toHaveBeenCalledTimes(1);
 
-    fireEvent.press(screen.getByRole("button", { name: "Remove from my focus" }));
-    await waitFor(() => expect(screen.getByRole("button", { name: "Add to my focus" })).toBeTruthy());
+    fireEvent.press(screen.getByRole("button", { name: "Saved" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Save" })).toBeTruthy());
     expect(screen.queryByRole("button", { name: "Open my learning tray" })).toBeNull();
     expect((savedPaths.student as { learningFocus?: unknown[] }).learningFocus).toEqual([]);
     expect(mockGuidedOpen).toHaveBeenCalledTimes(1);
   });
 
-  it.each([["domains", "D1", "Domain", "One"], ["subgroups", "a1", "Area", "Two"], ["roles", "D1|x", "Role", "Three"]] as const)("lets a %s choice be made once its own name is known", async (kind, id, title, name) => {
+  it.each([["domains", "D1", "Field", "One"], ["subgroups", "a1", "Specialisation", "Two"], ["roles", "D1|x", "Job", "Three"]] as const)("lets a %s choice be made once its own name is known", async (kind, id, title, name) => {
     const { careerData } = jest.requireMock("../../lib/careerData");
     const button = (shown: string) => <ThemeProvider><GuidanceReportButton selection={{ kind, id, name: shown }} /></ThemeProvider>;
     const page = render(button(title));
-    await act(async () => { fireEvent.press(screen.getByRole("button", { name: "Select" })); });
-    expect(screen.getByRole("button", { name: "Select" }).props.accessibilityState.disabled).toBe(true);
+    await act(async () => { fireEvent.press(screen.getByRole("button", { name: "Save" })); });
+    expect(screen.getByRole("button", { name: "Save" }).props.accessibilityState.disabled).toBe(true);
     expect(careerData.saveGuidancePath).not.toHaveBeenCalled();
     page.rerender(button(name));
-    fireEvent.press(screen.getByRole("button", { name: "Select" }));
-    await waitFor(() => expect(screen.getByRole("button", { name: "Selected" })).toBeTruthy());
+    fireEvent.press(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Saved" })).toBeTruthy());
     expect((savedPaths.student as Record<string, unknown>)[kind]).toEqual([expect.objectContaining({ id, name })]);
     // A choice already made can be taken back while the page loads.
     page.rerender(button(title));
-    fireEvent.press(screen.getByRole("button", { name: "Selected" }));
+    fireEvent.press(screen.getByRole("button", { name: "Saved" }));
     await waitFor(() => expect((savedPaths.student as Record<string, unknown>)[kind]).toEqual([]));
   });
 
@@ -85,8 +86,22 @@ describe("GuidanceReportButton learning-focus interaction", () => {
     try {
       jest.requireMock("../../lib/careerData").careerData.saveGuidancePath.mockRejectedValueOnce(new TypeError("unexpected"));
       render(<ThemeProvider><GuidanceReportButton selection={{ kind: "domains", id: "D1", name: "One" }} /></ThemeProvider>);
-      await act(async () => { fireEvent.press(screen.getByRole("button", { name: "Select" })); });
+      await act(async () => { fireEvent.press(screen.getByRole("button", { name: "Save" })); });
       expect(await screen.findByText(text)).toBeTruthy();
+    } finally {
+      mockUser = { id: "student-1" };
+    }
+  });
+
+  it("is not shown to a guest, who has no plan, and reads nothing for one", async () => {
+    const read = jest.requireMock("../../lib/careerData").careerData.getGuidancePath;
+    read?.mockClear?.();
+    mockUser = { id: "g1", auth_provider: "guest" } as never;
+    try {
+      render(<ThemeProvider><GuidanceReportButton selection={{ kind: "learningFocus", id: "D1", name: "One" }} /></ThemeProvider>);
+      await act(async () => undefined);
+      expect(screen.queryByRole("button")).toBeNull();
+      if (read?.mock) expect(read).not.toHaveBeenCalled();
     } finally {
       mockUser = { id: "student-1" };
     }
@@ -103,11 +118,11 @@ describe("GuidanceReportButton learning-focus interaction", () => {
         <GuidanceReportButton selection={{ kind: "domains", id: "D2", name: "Two" }} />
       </ThemeProvider>,
     );
-    fireEvent.press(screen.getAllByRole("button", { name: "Select" })[0]);
-    await waitFor(() => expect(screen.getByRole("button", { name: "Selected" })).toBeTruthy(), { timeout: 5000 });
+    fireEvent.press(screen.getAllByRole("button", { name: "Save" })[0]);
+    await waitFor(() => expect(screen.getByRole("button", { name: "Saved" })).toBeTruthy(), { timeout: 5000 });
     expect(screen.getByText("Saved on this device.")).toBeTruthy();
-    fireEvent.press(screen.getByRole("button", { name: "Select" }));
-    await waitFor(() => expect(screen.getAllByRole("button", { name: "Selected" })).toHaveLength(2), { timeout: 5000 });
+    fireEvent.press(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(screen.getAllByRole("button", { name: "Saved" })).toHaveLength(2), { timeout: 5000 });
     const { path } = careerData.saveGuidancePath.mock.lastCall[0];
     expect(path.domains.map((d: { id: string }) => d.id)).toEqual(["D1", "D2"]);
   });
@@ -125,12 +140,12 @@ describe("GuidanceReportButton learning-focus interaction", () => {
     careerData.getGuidancePath.mockImplementation(async () => ({ status: "error", data: null, meta: { notice: "Could not read your saved path." } }));
     show("D1");
     await act(async () => {});
-    fireEvent.press(screen.getByRole("button", { name: "Select" }));
+    fireEvent.press(screen.getByRole("button", { name: "Save" }));
     await waitFor(() => expect(screen.getByText("Could not read your saved path.")).toBeTruthy());
     expect(careerData.saveGuidancePath).not.toHaveBeenCalled();
     careerData.getGuidancePath.mockImplementation(answers);
-    fireEvent.press(screen.getByRole("button", { name: "Select" }));
-    await waitFor(() => expect(screen.getByRole("button", { name: "Selected" })).toBeTruthy());
+    fireEvent.press(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Saved" })).toBeTruthy());
     expect(lastSaved()).toEqual(["kept", "D1"]);
   });
 
@@ -142,22 +157,21 @@ describe("GuidanceReportButton learning-focus interaction", () => {
     const button = <ThemeProvider><GuidanceReportButton selection={domain("D1")} targetStudentId={targetStudentId} /></ThemeProvider>;
     const first = render(button);
     await act(async () => {});
-    expect(screen.getByRole("button", { name: "Select" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: targetStudentId ? "Select" : "Save" })).toBeTruthy();
     first.unmount();
     render(button);
     await act(async () => {});
-    expect(screen.getByRole("button", { name: "Selected" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: targetStudentId ? "Selected" : "Saved" })).toBeTruthy();
   });
 
-  it.each([["chosen", [], [domain("D1")], "Select", "Selected", "Added to your guidance."], ["taken out", [domain("D1")], [], "Selected", "Select", "Removed from your guidance."]])("writes nothing, and does not undo it, when it was %s somewhere else already", async (_what, shown, stored, before, after, said) => {
+  it.each([["chosen", [], [domain("D1")], "Save", "Saved"], ["taken out", [domain("D1")], [], "Saved", "Save"]])("writes nothing, and does not undo it, when it was %s somewhere else already", async (_what, shown, stored, before, after) => {
     const { careerData } = jest.requireMock("../../lib/careerData");
     savedPaths.student = { domains: shown };
     show("D1");
     await act(async () => {});
     savedPaths.student = { domains: stored };
     fireEvent.press(screen.getByRole("button", { name: before }));
-    expect(await screen.findByText(said)).toBeTruthy();
-    expect(screen.getByRole("button", { name: after })).toBeTruthy();
+    expect(await screen.findByRole("button", { name: after })).toBeTruthy();
     expect(careerData.saveGuidancePath).not.toHaveBeenCalled();
     expect(savedPaths.student).toEqual({ domains: stored });
   });
@@ -175,14 +189,14 @@ describe("GuidanceReportButton learning-focus interaction", () => {
     it("does not set the button that saved back, nor one that opens later", async () => {
       const answer = slowRead();
       show("D1");
-      fireEvent.press(screen.getByRole("button", { name: "Select" }));
-      await screen.findByRole("button", { name: "Selected" });
+      fireEvent.press(screen.getByRole("button", { name: "Save" }));
+      await screen.findByRole("button", { name: "Saved" });
       await answer();
-      expect(screen.getByRole("button", { name: "Selected" })).toBeTruthy();
+      expect(screen.getByRole("button", { name: "Saved" })).toBeTruthy();
       screen.unmount();
       show("D1");
       await act(async () => {});
-      expect(screen.getByRole("button", { name: "Selected" })).toBeTruthy();
+      expect(screen.getByRole("button", { name: "Saved" })).toBeTruthy();
     });
 
     it("is asked again when another page saved", async () => {
@@ -190,7 +204,7 @@ describe("GuidanceReportButton learning-focus interaction", () => {
       show("D1");
       await act(async () => { await savePlan("student-1", {}, true, async () => { savedPaths.student = { domains: [domain("D1")] }; return { status: "real" }; }); });
       await answer();
-      expect(screen.getByRole("button", { name: "Selected" })).toBeTruthy();
+      expect(screen.getByRole("button", { name: "Saved" })).toBeTruthy();
     });
 
     it("is asked again when the copies were cleared meanwhile", async () => {
@@ -199,7 +213,7 @@ describe("GuidanceReportButton learning-focus interaction", () => {
       savedPaths.student = { domains: [domain("D1")] };
       invalidateGuidancePathCache();
       await answer();
-      expect(screen.getByRole("button", { name: "Selected" })).toBeTruthy();
+      expect(screen.getByRole("button", { name: "Saved" })).toBeTruthy();
     });
 
     it("is not asked again for a person who has gone", async () => {
@@ -217,7 +231,7 @@ describe("GuidanceReportButton learning-focus interaction", () => {
         const asked = careerData.getGuidancePath.mock.calls.length;
         await answer();
         expect(careerData.getGuidancePath.mock.calls.length).toBe(asked);
-        expect(screen.getByRole("button", { name: "Select" })).toBeTruthy();
+        expect(screen.getByRole("button", { name: "Save" })).toBeTruthy();
       } finally {
         mockUser = { id: "student-1" };
       }
@@ -228,12 +242,12 @@ describe("GuidanceReportButton learning-focus interaction", () => {
     const { careerData } = jest.requireMock("../../lib/careerData");
     careerData.saveGuidancePath.mockResolvedValueOnce({ status: "pending", data: null });
     show("D1", "D2");
-    fireEvent.press(screen.getAllByRole("button", { name: "Select" })[0]);
-    await waitFor(() => expect(screen.getByRole("button", { name: "Selected" })).toBeTruthy());
+    fireEvent.press(screen.getAllByRole("button", { name: "Save" })[0]);
+    await waitFor(() => expect(screen.getByRole("button", { name: "Saved" })).toBeTruthy());
     // D1 was set aside: the account has a path from another device.
     savedPaths.student = { domains: [domain("ELSEWHERE")] };
     await act(async () => { await flushQueue(); });
-    fireEvent.press(screen.getByRole("button", { name: "Select" }));
+    fireEvent.press(screen.getByRole("button", { name: "Save" }));
     await waitFor(() => expect(lastSaved()).toEqual(["ELSEWHERE", "D2"]));
   });
 
@@ -245,7 +259,7 @@ describe("GuidanceReportButton learning-focus interaction", () => {
     savedPaths.student = { domains: [domain("ELSEWHERE")] };
     await act(async () => { await flushQueue(); });
     await act(async () => { answer({ status: "real", data: { path: { domains: [domain("OLD")] } } }); });
-    fireEvent.press(screen.getByRole("button", { name: "Select" }));
+    fireEvent.press(screen.getByRole("button", { name: "Save" }));
     await waitFor(() => expect(lastSaved()).toEqual(["ELSEWHERE", "D2"]));
   });
 
@@ -256,12 +270,12 @@ describe("GuidanceReportButton learning-focus interaction", () => {
     savedPaths.student = { domains: [domain("D1")] };
     show("D1");
     // Removing D1 was not saved, so D1 is still in the path.
-    fireEvent.press(await screen.findByRole("button", { name: "Selected" }));
+    fireEvent.press(await screen.findByRole("button", { name: "Saved" }));
     jest.useFakeTimers();
     try {
       await act(async () => { await jest.advanceTimersByTimeAsync(10_000); });
       expect(screen.getByText(setAside)).toBeTruthy();
-      expect(screen.getByRole("button", { name: "Selected" })).toBeTruthy();
+      expect(screen.getByRole("button", { name: "Saved" })).toBeTruthy();
     } finally {
       jest.useRealTimers();
     }
@@ -313,11 +327,11 @@ describe("GuidanceReportButton learning-focus interaction", () => {
     const id = "domain:D078:tool:spss";
     savedPaths.student = { learningFocus: [{ id, name: "SPSS" }], learningPlanRemovedIdsByRoute: { here: [id] } };
     render(<ThemeProvider><GuidanceReportButton selection={{ kind: "learningFocus", id, name: "SPSS", routeKey: "here" }} /></ThemeProvider>);
-    fireEvent.press(await screen.findByRole("button", { name: "Add to my focus" }));
-    await waitFor(() => expect(screen.getByRole("button", { name: "Remove from my focus" })).toBeTruthy());
+    fireEvent.press(await screen.findByRole("button", { name: "Save" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Saved" })).toBeTruthy());
     expect((savedPaths.student as { learningPlanRemovedIdsByRoute?: unknown }).learningPlanRemovedIdsByRoute).toBeUndefined();
-    fireEvent.press(screen.getByRole("button", { name: "Remove from my focus" }));
-    await waitFor(() => expect(screen.getByRole("button", { name: "Add to my focus" })).toBeTruthy());
+    fireEvent.press(screen.getByRole("button", { name: "Saved" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Save" })).toBeTruthy());
   });
 
   it("removes a legacy global focus item from only the active route", () => {

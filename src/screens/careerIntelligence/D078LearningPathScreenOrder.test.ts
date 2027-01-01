@@ -16,16 +16,16 @@ function assertInOrder(sourceFile: string, markers: string[]) {
 describe("D078 layer presentation order", () => {
   it("shows the domain overview before programme carry-forward and domain learning", () => {
     assertInOrder("DomainDetailScreen.tsx", [
-      "Understand {domain.name}{hasAreas ? \" before choosing an area\"",
+      "Understand {domain.name}{hasAreas ? \" before choosing a specialisation\"",
       "programme connects to this field",
       "Your shared starting point",
       'title="Foundations for this field"',
       "<GuidanceContinuation",
       "Build further across the field",
-      "Choose a focused area",
+      "Choose a focused specialisation",
     ]);
     assertInOrder("../../components/careerIntelligence/GuidanceContinuation.tsx", [
-      "Compulsory domain foundations",
+      "Compulsory field foundations",
       "Optional useful edges",
     ]);
     assertInOrder("D078MethodAwareJourney.tsx", [
@@ -44,38 +44,38 @@ describe("D078 layer presentation order", () => {
     assertInOrder("SubgroupDetailScreen.tsx", [
       '<ProgrammeOutcomeBridge connection={studentConnection} nextLayer="area"',
       'What carries forward from ${domain?.name ?? "the field"}',
-      'title="Compulsory domain foundations carried forward"',
-      "What this area adds",
-      'title="Area learning sequence"',
-      "Roles inside this area",
+      'title="Compulsory field foundations carried forward"',
+      "What this specialisation adds",
+      'title="Specialisation learning sequence"',
+      "Jobs inside this specialisation",
     ]);
     assertInOrder("D078MethodAwareJourney.tsx", [
       '<D078JourneyPage stage="area"',
       'Shown because you selected ${supports.join(" and ")}.',
       "{orderedAreaLaneKeys.map((key) =>",
       "<ItemLane key={key} title={lane.title}",
-      "Roles in this area for your selected methods",
+      "Jobs in this specialisation for your selected methods",
     ]);
   });
 
   it("shows role overview and area fit before programme carry-forward and role learning", () => {
     assertInOrder("RoleDetailScreen.tsx", [
       "<HierarchyOrientationCard",
-      "Areas this role can connect to",
+      "Specialisations this job can connect to",
       '<ProgrammeOutcomeBridge connection={programmeConnection} nextLayer="role"',
-      "Earlier-stage learning and choices for this role",
-      "Role learning sequence for relevant work",
-      "Options for particular tasks in this role",
+      "Earlier-stage learning and choices for this job",
+      "Job learning sequence for relevant work",
+      "Options for particular tasks in this job",
     ]);
     const roleSource = readFileSync(resolve(__dirname, "RoleDetailScreen.tsx"), "utf8");
     expect(roleSource).not.toContain(">ROLE</Text>");
     expect(roleSource).toContain("summary={role.studentOrientation?.shortIntro || role.studentOrientation?.whatPeopleDo");
     assertInOrder("D078MethodAwareJourney.tsx", [
       '<D078JourneyPage stage="role"',
-      "this role is connected to the work examples below through your selected method or design.",
-      "Work examples for this role",
-      "Learning linked to this role task",
-      "Other useful and conditional learning for this role task",
+      "this job is connected to the work examples below through your selected method or design.",
+      "Work examples for this job",
+      "Learning linked to this job task",
+      "Other useful and conditional learning for this job task",
       "</D078JourneyPage>",
     ]);
   });

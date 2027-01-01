@@ -67,8 +67,8 @@ describe("professional Home (its own user type)", () => {
     expect(screen.queryByTestId("stage-home")).toBeNull();
     expect(screen.queryByTestId("graduate-home")).toBeNull();
     await screen.findByTestId("professional-role");
-    expect(screen.getByTestId("professional-role").props.children.join("")).toBe("Current role: Data analyst");
-    expect(screen.getByTestId("professional-goal").props.children.join("")).toContain("Grow in my current role");
+    expect(screen.getByTestId("professional-role").props.children.join("")).toBe("Current job: Data analyst");
+    expect(screen.getByTestId("professional-goal").props.children.join("")).toContain("Grow in my current job");
     // No admission tile for a professional; the other quick actions remain.
     expect(screen.queryByText("Explore programmes")).toBeNull();
     // Home has no one role or field, so a plan started here has no target yet.
@@ -131,10 +131,10 @@ describe("professional Home (its own user type)", () => {
     });
     renderHome();
     await screen.findByText(/Your account has a different version\. This stack and goal are on this device only/);
-    expect(screen.getByTestId("professional-role").props.children.join("")).toBe("Current role: Nurse");
+    expect(screen.getByTestId("professional-role").props.children.join("")).toBe("Current job: Nurse");
     fireEvent.press(screen.getByTestId("professional-use-account"));
     await screen.findByText(/are saved to your account/);
-    expect(screen.getByTestId("professional-role").props.children.join("")).toBe("Current role: Welder");
+    expect(screen.getByTestId("professional-role").props.children.join("")).toBe("Current job: Welder");
     expect(screen.queryByTestId("professional-use-account")).toBeNull();
   });
 

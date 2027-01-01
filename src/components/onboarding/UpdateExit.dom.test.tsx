@@ -192,7 +192,7 @@ it("the chooser that takes the form's place knows what is behind it", async () =
   await edit();
   await back();
   await press("Keep editing");
-  // "Back to user selection": the form's draft goes, and the chooser opens at the same address.
+  // "Back": the form's draft goes, and the chooser opens at the same address.
   cancelPendingOnboardingDraft("u1");
   form.unmount();
   mount();

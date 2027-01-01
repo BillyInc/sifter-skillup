@@ -28,6 +28,7 @@ jest.mock("@/lib/careerData", () => ({
   ...jest.requireActual("@/lib/careerData"),
   careerData: new Proxy({}, { get: (_t, name) => mockCareer[String(name)] ?? (async () => ({ status: "coming_soon" })) }),
 }));
+jest.mock("@/components/careerIntelligence/SaveButton", () => jest.requireActual("@/components/careerIntelligence/planSaveDouble"));
 let mockJsOn = false;
 jest.mock("@/lib/featureFlags", () => ({ featureFlags: { get jsUserTypes() { return mockJsOn; } } }));
 jest.mock("@/lib/startingPoint", () => ({ getStartingPoint: jest.fn(async () => mockProfile) }));
@@ -49,7 +50,7 @@ const noOtherProgramme = () => {
   expect(screen.queryByText("View universities")).toBeNull();
   expect(screen.queryByText(/choose a university/i)).toBeNull();
   // The page, and what is saved from it, keep the name the person opened.
-  expect(lastSave()).toEqual({ entityType: "programme", entityId: "prog-law", label: "Law" });
+  expect(lastSave()).toMatchObject({ entityType: "programme", entityId: "prog-law", label: "Law" });
 };
 
 beforeEach(() => {
@@ -170,11 +171,11 @@ it("a page that goes on to another programme does not show it as already selecte
   mockRows = [row("jamb-civil", "Civil Law")];
   const page = open();
   await screen.findByTestId("jamb-programme-choice");
-  fireEvent.press(screen.getByRole("checkbox", { name: "Select Law programme" }));
-  expect(screen.getByRole("checkbox", { name: /Law programme/ }).props.accessibilityState.checked).toBe(true);
+  fireEvent.press(screen.getByRole("checkbox", { name: "Save Law" }));
+  expect(screen.getByRole("checkbox", { name: "Save Law" }).props.accessibilityState.checked).toBe(true);
   page.rerender(<ThemeProvider><ProgrammeDetailRefinedScreen programmeId="jamb-civil" jambProgrammeId="jamb-civil" /></ThemeProvider>);
   await screen.findByText("View universities");
-  expect(screen.getByRole("checkbox", { name: /jamb-civil programme/ }).props.accessibilityState.checked).toBe(false);
+  expect(screen.getByRole("checkbox", { name: "Save jamb-civil" }).props.accessibilityState.checked).toBe(false);
 });
 
 it("does not ask a graduate, whose page has no admission part", async () => {

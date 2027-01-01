@@ -3,6 +3,7 @@ import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from "rea
 import { Feather } from "@expo/vector-icons";
 import { useTheme, FontSize, Spacing } from "../../theme";
 import { SifterButton } from "../ui";
+import { SaveButton } from "./SaveButton";
 import { careerData } from "../../lib/careerData";
 import { onQueueFlushed } from "../../lib/careerCache";
 import { provisioningData } from "../../lib/provisioningData";
@@ -305,24 +306,23 @@ export function toggleGuidanceSelectionPath(
   return nextPath;
 }
 
-export function GuidanceReportButton({
-  selection,
-  targetStudentId,
-  onOpenPlan,
-}: {
-  selection: GuidanceReportSelection;
-  targetStudentId?: string;
-  onOpenPlan?: () => void;
-}) {
-  const { colors } = useTheme();
+const ADDED = "Saved to your plan.";
+const REMOVED = "Removed from your plan.";
+const SAID_BY_SAVE = new Set([ADDED, REMOVED]);
+
+/** Whether the learning plan has this, and how to add or remove it. */
+function useGuidanceChoice(selection: GuidanceReportSelection, targetStudentId?: string, onOpenPlan?: () => void) {
   const { user } = useAuth();
   const ownerId = user?.id ?? "unknown";
+  // A guest has no plan to add to or take from.
+  const isGuest = user?.auth_provider === "guest";
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [selected, setSelected] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   React.useEffect(() => {
+    if (isGuest) return;
     let active = true;
     const look = (): void => void readGuidancePath(targetStudentId, ownerId).then((path) => {
       // Only a button that is still there asks again: the next account's plan is not read for this one.
@@ -336,7 +336,7 @@ export function GuidanceReportButton({
       buttonsOnScreen.delete(look);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `selection` is a new object on every render
-  }, [ownerId, selection.kind, selection.id, selection.routeKey, targetStudentId]);
+  }, [isGuest, ownerId, selection.kind, selection.id, selection.routeKey, targetStudentId]);
 
   const add = async () => {
     if (busy) return;
@@ -375,7 +375,7 @@ export function GuidanceReportButton({
         const result = await operation;
         setSelected(result.selected);
         keepNotice = result.unsaved === true;
-        setNotice(result.notice ?? (result.selected ? "Added to your guidance." : "Removed from your guidance."));
+        setNotice(result.notice ?? (result.selected ? ADDED : REMOVED));
         if (targetStudentId && !result.notice) {
           setNotice(result.selected ? "Added to this student's guidance." : "Removed from this student's guidance.");
         }
@@ -399,12 +399,78 @@ export function GuidanceReportButton({
     }
   };
 
+  return { selected, busy, notice, toggle: add };
+}
+
+const SAVED_TYPE: Partial<Record<BranchKind, SavedEntityType>> = { programmes: "programme", domains: "domain", subgroups: "subgroup", roles: "role" };
+
+interface GuidanceReportButtonProps {
+  selection: GuidanceReportSelection;
+  targetStudentId?: string;
+  onOpenPlan?: () => void;
+}
+
+/**
+ * Keeps something. A learner has one Save: a field, specialisation, job or
+ * programme goes to My World and to the plan together. Staff who guide a student
+ * choose for that student's plan only.
+ */
+export function GuidanceReportButton(props: GuidanceReportButtonProps) {
+  const entityType = props.targetStudentId ? undefined : SAVED_TYPE[props.selection.kind];
+  return entityType ? <SaveToBoth entityType={entityType} {...props} /> : <PlanChoiceButton {...props} />;
+}
+
+function SaveToBoth({ entityType, selection, onOpenPlan }: GuidanceReportButtonProps & { entityType: SavedEntityType }) {
+  const { colors } = useTheme();
+  const choice = useGuidanceChoice(selection, undefined, onOpenPlan);
+  // An Undo can come while the plan is still being written: it waits its turn.
+  const [wanted, setWanted] = useState<boolean | null>(null);
+  const { busy, selected, toggle } = choice;
+  React.useEffect(() => {
+    if (wanted === null || busy) return;
+    setWanted(null);
+    if (wanted !== selected) void toggle();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `toggle` is new on every render
+  }, [wanted, busy, selected]);
+  // The Save itself says what was saved; only a problem with the plan is added.
+  const problem = choice.notice && !SAID_BY_SAVE.has(choice.notice) ? choice.notice : null;
+  return (
+    <View style={styles.wrap}>
+      <SaveButton
+        entityType={entityType}
+        entityId={selection.id}
+        label={isNamed(selection) ? selection.name : undefined}
+        compact
+        disabled={!selected && !isNamed(selection)}
+        plan={{ selected, set: setWanted }}
+      />
+      {problem ? <ChoiceNotice text={problem} color={colors.textRole.muted} /> : null}
+    </View>
+  );
+}
+
+function ChoiceNotice({ text, color }: { text: string; color: string }) {
+  const ended = text === FINISH_ERROR_SESSION_CHANGED;
+  return (
+    <Text accessibilityRole={ended ? "alert" : undefined} accessibilityLiveRegion={ended ? "assertive" : "polite"} style={[styles.notice, { color }]}>
+      {text}
+    </Text>
+  );
+}
+
+function PlanChoiceButton({ selection, targetStudentId, onOpenPlan }: GuidanceReportButtonProps) {
+  const { colors } = useTheme();
+  const { selected, busy, notice, toggle } = useGuidanceChoice(selection, targetStudentId, onOpenPlan);
+  const guest = useAuth().user?.auth_provider === "guest";
+  const words = targetStudentId ? ["Select", "Selected"] : ["Save", "Saved"];
+  // A guest has no plan. What they can keep has a Save that leads to an account.
+  if (guest) return null;
   return (
     <View style={styles.wrap}>
       <SifterButton
-        label={busy ? "Saving..." : selected ? (selection.kind === "learningFocus" ? "Remove from my focus" : "Selected") : selection.kind === "programmes" ? "Select programme" : selection.kind === "learningFocus" ? "Add to my focus" : "Select"}
-        icon={busy ? undefined : selected ? "check-circle" : "circle"}
-        onPress={add}
+        label={busy ? "Saving..." : words[selected ? 1 : 0]}
+        icon={busy ? undefined : selected ? "check-circle" : "bookmark"}
+        onPress={toggle}
         variant="ghost"
         size="sm"
         fullWidth={false}
@@ -414,15 +480,7 @@ export function GuidanceReportButton({
       {selected && selection.kind === "learningFocus" && onOpenPlan ? <TouchableOpacity accessibilityRole="button" accessibilityLabel="Open my learning tray" onPress={onOpenPlan} style={[styles.trayIcon, { borderColor: colors.borderRole.subtle, backgroundColor: colors.surface.subtle }]}>
         <Feather name="briefcase" size={17} color={colors.accentRole.action} />
       </TouchableOpacity> : null}
-      {notice ? (
-        <Text
-          accessibilityRole={notice === FINISH_ERROR_SESSION_CHANGED ? "alert" : undefined}
-          accessibilityLiveRegion={notice === FINISH_ERROR_SESSION_CHANGED ? "assertive" : "polite"}
-          style={[styles.notice, { color: colors.textRole.muted }]}
-        >
-          {notice}
-        </Text>
-      ) : null}
+      {notice ? <ChoiceNotice text={notice} color={colors.textRole.muted} /> : null}
     </View>
   );
 }

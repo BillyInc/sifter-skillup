@@ -1,3 +1,4 @@
+jest.mock("@/components/careerIntelligence/SaveButton", () => jest.requireActual("@/components/careerIntelligence/planSaveDouble"));
 jest.mock("@/theme/motion", () => ({ useReducedMotion: () => true }));
 jest.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: { id: "student-1" } }) }));
 jest.mock("react-native-safe-area-context", () => ({
@@ -152,7 +153,7 @@ function JourneyHarness({ initial = INITIAL_D078_SELECTION }: { initial?: typeof
       onClear={() => setSelection(INITIAL_D078_SELECTION)}
     />
     {projection.hiddenBecause
-      ? <Text>{"Choose one or more ways to investigate. Areas and roles appear only for the methods or named design you select."}</Text>
+      ? <Text>{"Choose one or more ways to investigate. Specialisations and jobs appear only for the methods or named design you select."}</Text>
       : <D078AreaResults projection={projection} onOpenArea={() => undefined} />}
   </>;
 }
@@ -405,8 +406,8 @@ describe("D078 method-aware journey UI acceptance", () => {
       expect(mobile.getByText("Mobile plan tray")).toBeTruthy();
       expect(mobile.getByTestId("d078-full-screen-field-stage")).toBeTruthy();
       expect(mobile.queryByText("What you study")).toBeNull();
-      expect(mobile.queryByText("An area")).toBeNull();
-      expect(mobile.queryByText("A role")).toBeNull();
+      expect(mobile.queryByText("A specialisation")).toBeNull();
+      expect(mobile.queryByText("A job")).toBeNull();
     } finally {
       mobile.unmount();
       Dimensions.set({ window: priorWindow, screen: priorScreen });
@@ -479,31 +480,31 @@ describe("D078 method-aware journey UI acceptance", () => {
     };
     const areaMessage = d078ShareMessage({ ...baseRoute, areaLabel: "Sociology and Social Anthropology" }, "Sociology");
     expect(areaMessage).toContain("Methods and designs selected: Interviews");
-    expect(areaMessage).toContain("Area of specialization: Sociology and Social Anthropology");
-    expect(areaMessage).toContain("No role selected; this route stops at the selected level.");
+    expect(areaMessage).toContain("Specialisation: Sociology and Social Anthropology");
+    expect(areaMessage).toContain("No job selected; this route stops at the selected level.");
     expect(areaMessage).toContain("Prepare an interview guide — Useful for interviews");
     const roleMessage = d078ShareMessage({ ...baseRoute, areaLabel: "Sociology and Social Anthropology", roleLabel: "Social Researcher" }, "Sociology");
-    expect(roleMessage).toContain("Role explored: Social Researcher");
+    expect(roleMessage).toContain("Job explored: Social Researcher");
   });
 
   it("shows no areas at zero selection, then shows and removes Interviews areas", () => {
     render(<ThemeProvider><JourneyHarness /></ThemeProvider>);
-    expect(screen.getByText("Choose one or more ways to investigate. Areas and roles appear only for the methods or named design you select.")).toBeTruthy();
+    expect(screen.getByText("Choose one or more ways to investigate. Specialisations and jobs appear only for the methods or named design you select.")).toBeTruthy();
     expect(screen.queryByText("Economics and Applied Economic Analysis")).toBeNull();
     const select = screen.getByRole("button", { name: "Select Interviews" });
     expect(StyleSheet.flatten(select.props.style).minHeight).toBeGreaterThanOrEqual(44);
     fireEvent.press(select);
-    expect(screen.getByText("Areas for what you selected")).toBeTruthy();
+    expect(screen.getByText("Specialisations for what you selected")).toBeTruthy();
     const interviewAreas = projectD078Route(toggleD078Method(INITIAL_D078_SELECTION, INTERVIEWS)).visibleAreas;
     expect(interviewAreas).toHaveLength(4);
     interviewAreas.forEach((area) => expect(screen.getByText(area.label)).toBeTruthy());
-    const openArea = screen.getByRole("button", { name: `Select area ${interviewAreas[0].label}` });
+    const openArea = screen.getByRole("button", { name: `Select specialisation ${interviewAreas[0].label}` });
     expect(StyleSheet.flatten(openArea.props.style).minHeight).toBeGreaterThanOrEqual(44);
     expect(StyleSheet.flatten(openArea.props.style).width).toBe("100%");
     expect(screen.queryByText("Economics and Applied Economic Analysis")).toBeNull();
     fireEvent.press(screen.getByRole("button", { name: "Deselect Interviews" }));
-    expect(screen.queryByText("Areas for what you selected")).toBeNull();
-    expect(screen.getByText("Choose one or more ways to investigate. Areas and roles appear only for the methods or named design you select.")).toBeTruthy();
+    expect(screen.queryByText("Specialisations for what you selected")).toBeNull();
+    expect(screen.getByText("Choose one or more ways to investigate. Specialisations and jobs appear only for the methods or named design you select.")).toBeTruthy();
   });
 
   it("reveals only route-linked Layer 2/3 items after method selection", () => {
@@ -519,7 +520,7 @@ describe("D078 method-aware journey UI acceptance", () => {
     expect(screen.queryByRole("button", { name: "Continue to methods after reviewing the three compulsory foundations" })).toBeNull();
     expect(screen.getByText(d078Node(SOCIETY_KNOWLEDGE)!.label)).toBeTruthy();
     layerIds.filter((id) => id !== SOCIETY_KNOWLEDGE).forEach((id) => expect(screen.queryByText(d078Node(id)?.label ?? id)).toBeNull());
-    expect(screen.getByText("Choose one or more ways to investigate. Areas and roles appear only for the methods or named design you select.")).toBeTruthy();
+    expect(screen.getByText("Choose one or more ways to investigate. Specialisations and jobs appear only for the methods or named design you select.")).toBeTruthy();
     expect(screen.queryByTestId("d078-intermediate-learning-layers")).toBeNull();
 
     fireEvent.press(screen.getByRole("button", { name: "Select Interviews" }));
@@ -536,13 +537,13 @@ describe("D078 method-aware journey UI acceptance", () => {
     const societyIndex = renderedText.findIndex((entry) => entry.props.children === d078Node(SOCIETY_KNOWLEDGE)?.label);
     expect(preparationIndex).toBeGreaterThan(methodIndex);
     expect(societyIndex).toBeLessThan(methodIndex);
-    expect(screen.getByText("Areas for what you selected")).toBeTruthy();
+    expect(screen.getByText("Specialisations for what you selected")).toBeTruthy();
 
     const chosenLayer2Id = layerIds.find((id) => graph.domain_learning_layers.find((layer) => layer.layer === 2)?.item_ids?.includes(id) && linkedToInterviews.has(id));
     expect(chosenLayer2Id).toBeTruthy();
     const chosenLayer2Label = d078Node(chosenLayer2Id!)?.label ?? chosenLayer2Id!;
     fireEvent.press(screen.getByRole("button", { name: `Add ${chosenLayer2Label} to your learning` }));
-    expect(screen.getByText("Domain learning you added")).toBeTruthy();
+    expect(screen.getByText("Field learning you added")).toBeTruthy();
     expect(screen.getAllByText(chosenLayer2Label).length).toBeGreaterThan(1);
     const otherLayer2Ids = layerIds.filter((id) => graph.domain_learning_layers.find((layer) => layer.layer === 2)?.item_ids?.includes(id)
       && linkedToInterviews.has(id) && id !== chosenLayer2Id);
@@ -771,7 +772,7 @@ describe("D078 method-aware journey UI acceptance", () => {
 
   it("checks the field into the bottom-right tray and expands that same tray", () => {
     render(<ThemeProvider><PersistentLearningPlanDockProvider><D078MethodAwareJourney domainKey="D078" programmeName="Sociology" guidanceContext={{ domainId: "D078" }} /></PersistentLearningPlanDockProvider></ThemeProvider>);
-    fireEvent.press(screen.getByRole("checkbox", { name: "Select Social Sciences & Behavioural Research" }));
+    fireEvent.press(screen.getByRole("checkbox", { name: "Save Social Sciences & Behavioural Research" }));
     expect(screen.getByText("Field: Social Sciences")).toBeTruthy();
     expect(screen.getAllByTestId("guided-learning-tray")).toHaveLength(1);
     fireEvent.press(screen.getByRole("button", { name: "Expand learning plan tray" }));
@@ -790,8 +791,8 @@ describe("D078 method-aware journey UI acceptance", () => {
       roles={[]}
       guidanceContext={{ domainId: "D078", areaId: area.areaId }}
     /></PersistentLearningPlanDockProvider></ThemeProvider>);
-    fireEvent.press(screen.getByRole("checkbox", { name: `Select ${area.label}` }));
-    expect(screen.getByText(`Area: ${area.label}`)).toBeTruthy();
+    fireEvent.press(screen.getByRole("checkbox", { name: `Save ${area.label}` }));
+    expect(screen.getByText(`Specialisation: ${area.label}`)).toBeTruthy();
     expect(screen.getAllByTestId("guided-learning-tray")).toHaveLength(1);
     fireEvent.press(screen.getByRole("button", { name: "Expand learning plan tray" }));
     expect(screen.getAllByTestId("guided-learning-tray")).toHaveLength(1);
@@ -1333,7 +1334,7 @@ describe("D078 method-aware journey UI acceptance", () => {
     for (const heading of ["Why these methods fit together", "How the work proceeds", "What each method contributes", "When to use this design", "Keep in mind"]) {
       expect(screen.getByText(heading)).toBeTruthy();
     }
-    expect(screen.getByText("Areas for what you selected")).toBeTruthy();
+    expect(screen.getByText("Specialisations for what you selected")).toBeTruthy();
   });
 
   it("counts and reveals a selected method in the wired mobile learning-plan tray", () => {
@@ -1376,14 +1377,14 @@ describe("D078 method-aware journey UI acceptance", () => {
     expect(screen.getByRole("button", { name: `Select ${secondMethodLabel}` })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Select Spatial analysis and mapping with suitable social data" })).toBeNull();
     fireEvent.press(screen.getByRole("button", { name: `Select ${secondMethodLabel}` }));
-    expect(screen.queryByText("Areas for what you selected")).toBeNull();
+    expect(screen.queryByText("Specialisations for what you selected")).toBeNull();
     expect(screen.getByText("Combined designs that fit these choices")).toBeTruthy();
 
     const exactMethods = design.required_method_ids.reduce((state, methodId) => toggleD078Method(state, methodId), INITIAL_D078_SELECTION);
     rerender(<ThemeProvider><JourneyHarness key="combination" initial={exactMethods} /></ThemeProvider>);
     const designLabel = projectD078Route(exactMethods).combinations.find((combo) => combo.id === INTERVIEW_OBSERVATION)!.label;
     fireEvent.press(screen.getByRole("button", { name: `Select ${designLabel}` }));
-    expect(screen.getByText("Areas for what you selected")).toBeTruthy();
+    expect(screen.getByText("Specialisations for what you selected")).toBeTruthy();
     expect(screen.queryByRole("button", { name: `Deselect ${firstMethodLabel}` })).toBeNull();
     expect(screen.queryByRole("button", { name: `Deselect ${secondMethodLabel}` })).toBeNull();
   });
@@ -1437,16 +1438,16 @@ describe("D078 method-aware journey UI acceptance", () => {
 
     const areaTitle = screen.getByRole("header", { name: area!.label });
     expect(StyleSheet.flatten(areaTitle.props.style)).toMatchObject({ fontSize: 26, lineHeight: 32 });
-    const backButton = screen.getByRole("button", { name: "Back to Social Sciences domain" });
+    const backButton = screen.getByRole("button", { name: "Back to Social Sciences field" });
     expect(StyleSheet.flatten(backButton.props.style)).toMatchObject({ alignSelf: "flex-start" });
     const routeContextButton = screen.getByRole("button", { name: `Show what carries into ${area!.label}` });
     expect(StyleSheet.flatten(routeContextButton.props.style)).toMatchObject({ alignSelf: "flex-start" });
     expect(screen.getByRole("header", { name: "Carried forward from Social Sciences" })).toBeTruthy();
-    expect(screen.getByText("Domain items you selected that connect to this area")).toBeTruthy();
+    expect(screen.getByText("Field items you selected that connect to this specialisation")).toBeTruthy();
     expect(screen.getAllByText(new RegExp(d078Node(carriedDomainItemId!)!.label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))).length).toBeGreaterThan(0);
     const sectionHeading = screen.getByRole("header", { name: "Choose a kind of work to explore" });
     expect(StyleSheet.flatten(sectionHeading.props.style)).toMatchObject({ fontSize: 16, lineHeight: 22 });
-    const sequenceHeading = screen.getByText("Roles in this area for your selected methods");
+    const sequenceHeading = screen.getByText("Jobs in this specialisation for your selected methods");
     expect(StyleSheet.flatten(sequenceHeading.props.style)).toMatchObject({ fontSize: 20, lineHeight: 26 });
     expect(area!.selectedDomainContextFamilyIds.length).toBeGreaterThan(0);
     for (const id of graphContextAreaItems) {
@@ -1546,7 +1547,7 @@ describe("D078 method-aware journey UI acceptance", () => {
         expect(screen.queryByRole("button", { name: `Add ${label} to your learning` })).toBeNull();
       }
     });
-    const openRoleButtons = screen.getAllByRole("button", { name: /^Select role/ });
+    const openRoleButtons = screen.getAllByRole("button", { name: /^Select job/ });
     expect(openRoleButtons.length).toBe(areaRoles.length);
     openRoleButtons.forEach((button) => expect(StyleSheet.flatten(button.props.style)).toMatchObject({ width: "100%" }));
   });
@@ -1811,7 +1812,7 @@ describe("D078 method-aware journey UI acceptance", () => {
       roles={[{ key: `D078|${role!.label}`, name: "A reworded role name", areaIds: [role!.areaId] }]}
       guidanceContext={{ domainId: "D078", areaId: role!.areaId }}
     /></ThemeProvider>);
-    expect(screen.getByRole("button", { name: new RegExp(`^Select role ${role!.label}$`, "i") })).toBeTruthy();
+    expect(screen.getByRole("button", { name: new RegExp(`^Select job ${role!.label}$`, "i") })).toBeTruthy();
   });
 
   it("says when to use an item once, whatever the recorded condition starts with", () => {
@@ -1843,9 +1844,9 @@ describe("D078 method-aware journey UI acceptance", () => {
       guidanceContext={{ domainId: "D078" }}
     /></ThemeProvider>);
 
-    expect(screen.getByText("This role is not in your selected route")).toBeTruthy();
-    expect(screen.getByText("Roles appear after you choose a method, open one of its areas, and choose a type of work with a reviewed connection to the role.")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Back to Social Sciences domain" })).toBeTruthy();
+    expect(screen.getByText("This job is not in your selected route")).toBeTruthy();
+    expect(screen.getByText("Jobs appear after you choose a method, open one of its specialisations, and choose a type of work with a reviewed connection to the job.")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Back to Social Sciences field" })).toBeTruthy();
     expect(screen.queryByText(new RegExp(`^${role!.label}$`, "i"))).toBeNull();
   });
 
@@ -1873,8 +1874,8 @@ describe("D078 method-aware journey UI acceptance", () => {
       guidanceContext={{ domainId: "D078" }}
     /></ThemeProvider>);
 
-    expect(screen.getByText("This role is not in your selected route")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Back to area" })).toBeTruthy();
+    expect(screen.getByText("This job is not in your selected route")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Back to specialisation" })).toBeTruthy();
     expect(screen.queryByText(new RegExp(`^${role!.label}$`, "i"))).toBeNull();
 
     const focusedProjection = projectD078Route(selection);
@@ -1902,17 +1903,17 @@ describe("D078 method-aware journey UI acceptance", () => {
     const roleAreaLabel = projectD078Route(selection).visibleAreas.find((area) => area.areaId === role!.areaId)?.label ?? "area";
     const roleBackButton = screen.getByRole("button", { name: `Back to ${roleAreaLabel}` });
     expect(StyleSheet.flatten(roleBackButton.props.style)).toMatchObject({ alignSelf: "flex-start" });
-    expect(screen.getByRole("button", { name: "Back to Social Sciences domain" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Back to Social Sciences field" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: /Show what carries into/ })).toBeNull();
-    expect(screen.getByText("Work examples for this role")).toBeTruthy();
-    expect(screen.getByText("Selected domain learning linked to this area")).toBeTruthy();
-    expect(screen.getByText("Selected learning from this area")).toBeTruthy();
+    expect(screen.getByText("Work examples for this job")).toBeTruthy();
+    expect(screen.getByText("Selected field learning linked to this specialisation")).toBeTruthy();
+    expect(screen.getByText("Selected learning from this specialisation")).toBeTruthy();
     expect(screen.getAllByText(d078Node(carriedDomainItemId!)!.label).length).toBeGreaterThan(0);
     expect(screen.getAllByText(d078Node(focusedAreaItemId!)!.label).length).toBeGreaterThan(0);
     const selectedFamily = d078Node(taskFamilyId!);
     expect(selectedFamily).toBeTruthy();
     expect(screen.getAllByText(selectedFamily!.label).length).toBeGreaterThan(0);
-    expect(screen.getByText(/Each example below shows the role learning and tools linked to that work\./)).toBeTruthy();
+    expect(screen.getByText(/Each example below shows the job learning and tools linked to that work\./)).toBeTruthy();
     const linkedRoleTask = graph.typed_relationship_edges
       .filter((edge) => edge.sourceId === taskFamilyId && edge.relationship === "area_task_family_supports_role_task" && edge.status === "resolved_ready_for_use")
       .map((edge) => graph.nodes_by_id[edge.targetId])
@@ -1920,7 +1921,7 @@ describe("D078 method-aware journey UI acceptance", () => {
         && Array.isArray(task.area_ids) && task.area_ids.includes(role!.areaId));
     expect(linkedRoleTask).toBeTruthy();
     expect(screen.getAllByText(linkedRoleTask!.label).length).toBeGreaterThan(0);
-    const roleContext = screen.getByText(/this role is connected to the work examples below through your selected method or design\./);
+    const roleContext = screen.getByText(/this job is connected to the work examples below through your selected method or design\./);
     expect(StyleSheet.flatten(roleContext.props.style)).toMatchObject({ fontSize: 16, lineHeight: 24 });
     const roleTaskIds = new Set(projectD078Route(selection).visibleRoles
       .find((entry) => entry.roleId === role!.roleId && entry.areaId === role!.areaId)?.taskContexts.map((context) => context.taskId) ?? []);
@@ -1949,7 +1950,7 @@ describe("D078 method-aware journey UI acceptance", () => {
     });
     const roleTaskLabel = d078Node(visibleRoleTool.task_node_id as string)?.label;
     if (roleTaskLabel) expect(screen.getAllByText(roleTaskLabel).length).toBeGreaterThan(0);
-    expect(screen.queryByText("This role is not in your selected route")).toBeNull();
+    expect(screen.queryByText("This job is not in your selected route")).toBeNull();
     unmount();
   });
 
@@ -1976,8 +1977,8 @@ describe("D078 method-aware journey UI acceptance", () => {
       guidanceContext={{ domainId: "D078", areaId: role!.areaId }}
     /></ThemeProvider>);
 
-    expect(screen.getByText("Learning resources for this role")).toBeTruthy();
-    expect(screen.getByText("Learning resources for this role task")).toBeTruthy();
+    expect(screen.getByText("Learning resources for this job")).toBeTruthy();
+    expect(screen.getByText("Learning resources for this job task")).toBeTruthy();
     expect(screen.getAllByRole("button", { name: /Save/ }).length).toBeGreaterThan(0);
   });
 
@@ -2427,7 +2428,7 @@ describe("D078 method-aware journey UI acceptance", () => {
     const visibleAreas = projectD078Route(restored ?? INITIAL_D078_SELECTION).visibleAreas;
     expect(visibleAreas).toHaveLength(4);
     render(<ThemeProvider><JourneyHarness initial={restored ?? INITIAL_D078_SELECTION} /></ThemeProvider>);
-    expect(screen.getByText("Areas for what you selected")).toBeTruthy();
+    expect(screen.getByText("Specialisations for what you selected")).toBeTruthy();
     visibleAreas.forEach((area) => expect(screen.getByText(area.label)).toBeTruthy());
     const reducedMotionSelection = toggleD078Method(INITIAL_D078_SELECTION, INTERVIEWS);
     expect(projectD078Route(reducedMotionSelection).visibleAreas).toHaveLength(4);
@@ -2514,7 +2515,7 @@ describe("D078 method-aware journey UI acceptance", () => {
     expect(restored?.addedItemIds).not.toContain("item:removed-from-current-graph");
 
     const share = d078ShareInputFromSnapshot(snapshot, "programme-1");
-    expect(share?.routeDetails).toContain(`Area: ${area.label}`);
+    expect(share?.routeDetails).toContain(`Specialisation: ${area.label}`);
     expect(share?.routeDetails.join(" ")).not.toContain("removed-from-current-graph");
 
     const fieldOnly = savedD078Selection({ learningPlanSnapshot: {

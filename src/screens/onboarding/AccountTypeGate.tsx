@@ -1,12 +1,10 @@
 /**
- * AccountTypeGate - the first fork in onboarding.
+ * AccountTypeGate - "Who are you?", the first question of setup.
  *
- * 6 large selectable persona cards (BRIEF: "Account-type gate - 6 large
- * selectable persona cards with photography"). Student personas drop into
- * OnboardingFlow's setup steps. Educators get the institutional
- * EducatorOnboarding flow.
- *
- * Semantic tokens + CompassFonts (BRIEF chrome).
+ * Four choices and a link for people who work at a school. A choice opens the
+ * next step at once; only "Secondary school" and "University or graduate" ask
+ * one thing more. Student personas drop into OnboardingFlow's setup step,
+ * educators get the institutional EducatorOnboarding flow.
  */
 import React, { useEffect, useRef, useState } from "react";
 import {
@@ -14,21 +12,17 @@ import {
   Text,
   StyleSheet,
   ScrollView,
+  ActivityIndicator,
 } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import { useTheme, Spacing, Radius, FontSize, CompassFonts } from "@/theme";
+import { TOUCH_TARGET_MIN } from "@/theme/touchTarget";
 import { useLocalSearchParams } from "expo-router";
 import { useResponsive } from "@/hooks/useResponsive";
 import { OnboardingBackGuard } from "@/components/onboarding/OnboardingBackGuard";
 import { SifterButton } from "@/components/ui";
-import { onboardingFocusScope, radioGroupKeys } from "@/components/onboarding/a11y";
+import { SpacePressable, onboardingFocusScope } from "@/components/onboarding/a11y";
 import { SavedAnswersProvider } from "@/components/onboarding/SavedAnswersNotice";
-import { OptionCard } from "@/components/onboarding/primitives";
-import {
-  CONTINUE_HELPER_ID,
-  ContinueHelper,
-  stageMissing,
-} from "@/components/onboarding/continueHelper";
 import OnboardingFlow, { onboardingDraftChoiceKey } from "@/screens/OnboardingFlow";
 import EducatorOnboarding from "@/screens/admin/EducatorOnboarding";
 import type { StartingPointProfile, UserType } from "@/types/onboarding";
@@ -87,7 +81,7 @@ type Persona = {
 const JS_PERSONAS: Persona[] = JS_USER_TYPES.map((stage) => ({
   type: stage,
   icon: "compass",
-  title: `${STAGE_COPY[stage].label} Student`,
+  title: STAGE_COPY[stage].label,
   subtitle: STAGE_CARD_COPY[stage],
   userType: stage,
   preset: { userType: stage },
@@ -97,66 +91,88 @@ const BASE_PERSONAS: Persona[] = [
   {
     type: "ss1_secondary",
     icon: "map",
-    title: "SS1 Student",
-    subtitle: "Start broad: school, stream and early subject guidance",
+    title: "SS1",
+    subtitle: "See where your subjects can lead",
     userType: "senior_secondary",
     preset: { userType: "senior_secondary", ssClass: "ss1" },
   },
   {
     type: "ss2_secondary",
     icon: "map",
-    title: "SS2 Student",
-    subtitle: "Narrow subjects before SS3 and UTME decisions",
+    title: "SS2",
+    subtitle: "Find programmes that fit your subjects",
     userType: "senior_secondary",
     preset: { userType: "senior_secondary", ssClass: "ss2" },
   },
   {
     type: "ss3_secondary",
     icon: "book",
-    title: "SS3 Student",
-    subtitle: "School-based admission guidance for final-year secondary students",
+    title: "SS3",
+    subtitle: "Check what you need for admission",
     userType: "ss3_secondary",
     preset: { userType: "ss3_secondary", ssClass: "ss3" },
   },
   {
     type: "jamb",
     icon: "book-open",
-    title: "JAMB Candidate",
-    subtitle: "Tutorial centre or self-taught UTME admission guidance",
+    title: "Preparing for JAMB",
+    subtitle: "I have left school, or I am writing UTME",
     userType: "jamb",
     preset: { userType: "jamb" },
   },
   {
     type: "student",
     icon: "users",
-    title: "Undergraduate Student",
-    subtitle: "Start from your university and programme",
+    title: "I am at university now",
+    subtitle: "See where your programme can take you",
     userType: "student",
     preset: { userType: "student", institutionType: "university" },
   },
   {
     type: "graduate",
     icon: "award",
-    title: "Graduate",
-    subtitle: "Start from the programme you completed or the skills you have gained",
+    title: "I have graduated",
+    subtitle: "See where your programme or your skills can take you",
     userType: "graduate",
     preset: { userType: "graduate" },
   },
   {
     type: "professional",
     icon: "briefcase",
-    title: "Professional",
-    subtitle: "Start from your current role and the skills and tools you use at work",
+    title: "Working",
+    subtitle: "Grow in my job, or move to another",
     userType: "professional",
     preset: { userType: "professional" },
   },
   {
     type: "educator",
     icon: "home",
-    title: "Educator / Institution",
-    subtitle: "Guide students from a school, university or tutorial centre",
+    title: "I work at a school or institution",
+    subtitle: "",
   },
 ];
+
+type Group = "secondary" | "university";
+
+/** The two choices that need one more answer. */
+const GROUPS: Record<Group, { title: string; subtitle: string; icon: Persona["icon"]; question: string; has: (type: Choice) => boolean }> = {
+  secondary: {
+    title: "Secondary school",
+    subtitle: "I am a student in JS or SS",
+    icon: "book",
+    question: "Which class are you in?",
+    has: (type) => isJsUserType(type) || type.endsWith("_secondary"),
+  },
+  university: {
+    title: "University or graduate",
+    subtitle: "I am studying, or I have finished",
+    icon: "award",
+    question: "Are you still studying?",
+    has: (type) => type === "student" || type === "graduate",
+  },
+};
+const groupOf = (type: Choice | null): Group | null =>
+  !type ? null : GROUPS.secondary.has(type) ? "secondary" : GROUPS.university.has(type) ? "university" : null;
 
 /** The cards on offer. Read at call time so the flag is honoured, not frozen at import. */
 function availablePersonas(): Persona[] {
@@ -202,6 +218,8 @@ export default function AccountTypeGate() {
   const { user } = useAuth();
   const params = useLocalSearchParams<{ restart?: string; claim?: string | string[] }>();
   const [choice, setChoice] = useState<Choice | null>(null);
+  /** The choice whose second question is on screen. */
+  const [group, setGroup] = useState<Group | null>(null);
   // A saved professional stack is removed when another type is saved: say so.
   const [replaceNotice, setReplaceNotice] = useState<string | null>(null);
   useEffect(() => {
@@ -267,6 +285,7 @@ export default function AccountTypeGate() {
     setStateOwner(user?.id);
     if (stateOwner) {
       setChoice(null);
+      setGroup(null);
       setFlowChoice(null);
       setSelectedProfile(null);
     }
@@ -307,7 +326,7 @@ export default function AccountTypeGate() {
 
   // A claimed account: the school already recorded the class, so open that form
   // instead of asking. Only when nothing was chosen and no draft is resumed;
-  // "Back to user selection" still leads here.
+  // "Back" still leads here.
   const openClaimed = () => {
     const answers = savedRef.current.answers;
     const stage = answers?.profile ? null : answers?.school?.stage;
@@ -339,6 +358,7 @@ export default function AccountTypeGate() {
       continueLockRef.current = false;
       draftSettledRef.current = true; // nothing to load
       setChoice(null);
+      setGroup(null);
       setFlowChoice(null);
       setSelectedProfile(null);
       return () => { active = false; };
@@ -365,12 +385,15 @@ export default function AccountTypeGate() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [params.restart, user?.id]);
 
+  /** One press is the whole answer: the next step opens. */
   const choose = (next: Choice) => {
+    if (continueLockRef.current) return;
     const persona = PERSONAS.find((p) => p.type === next);
     const profile = persona?.preset ?? null;
     choiceRef.current = next;
     setChoice(next);
     setSelectedProfile(profile);
+    continueWithChoice();
   };
 
   // Draft rule (decided synchronously, no network in the click path):
@@ -425,7 +448,9 @@ export default function AccountTypeGate() {
     open("educator");
   };
 
+  // Back goes to the question before: the class, or "Who are you?".
   const backToChoices = () => {
+    setGroup(groupOf(choiceRef.current ?? flowChoice));
     choiceRef.current = null;
     continueLockRef.current = false;
     setChoice(null);
@@ -445,6 +470,9 @@ export default function AccountTypeGate() {
     saved?.profile && prefillShown(selectedProfile) ? (saved.source === "device" ? SAVED_DEVICE_NOTE : SAVED_FILLED_NOTE) : null,
     saved?.gradesUnread && (chosenType === "jamb" || chosenType === "ss3_secondary") ? SAVED_GRADES_NOTE : null,
     ...notCarried,
+    // A change of who you are can remove a saved work stack; saved plans stay.
+    replaceNotice && chosenType && chosenType !== "professional" ? replaceNotice : null,
+    plansNotice && chosenType && (plansNotice.forJsOnly ? isJsUserType(chosenType) : chosenType !== "professional" && chosenType !== "graduate") ? plansNotice.text : null,
   ].filter((note): note is string => Boolean(note));
 
   if (isAdministrator && withoutSeat !== user?.id) {
@@ -484,37 +512,42 @@ export default function AccountTypeGate() {
     );
   }
 
-  const studentPersonas = PERSONAS.filter((p) => p.type !== "educator");
-  const educatorPersona = PERSONAS.find((p) => p.type === "educator");
-  const missing = stageMissing(choice);
-  // Roving tabindex (web): the chosen card is the group's one Tab stop, or the
-  // first card while nothing is chosen. Arrow keys move between the cards.
-  const tabStopType = choice ?? studentPersonas[0]?.type;
-
-  const notesBlock = (testID: string, notes: string[]) =>
-    notes.length ? (
-      <View role="status" accessibilityLiveRegion="polite" style={styles.cards} testID={testID}>
-        {notes.map((note) => (
-          <Text key={note} style={[styles.sub, { color: colors.textRole.secondary }, CompassFonts.body]}>{note}</Text>
-        ))}
+  const chooserNotes = [claimed, unreadable ? SAVED_UNREADABLE_NOTE : null].filter((note): note is string => Boolean(note));
+  const card = (key: string, icon: Persona["icon"], title: string, subtitle: string, onPress: () => void) => (
+    <SpacePressable
+      key={key}
+      onPress={onPress}
+      disabled={opening}
+      accessibilityRole="button"
+      accessibilityLabel={title}
+      accessibilityHint={subtitle}
+      accessibilityState={{ disabled: opening, busy: opening && choice === key }}
+      style={[styles.card, { backgroundColor: colors.surface.raised, borderColor: colors.borderRole.control }]}
+    >
+      <Feather name={icon} size={22} color={colors.accentRole.action} />
+      <View style={styles.cardText}>
+        <Text style={[styles.cardTitle, { color: colors.textRole.primary }, CompassFonts.bodyBold]}>{title}</Text>
+        <Text style={[styles.cardSub, { color: colors.textRole.secondary }, CompassFonts.body]}>{subtitle}</Text>
       </View>
-    ) : null;
-
-  const renderCard = (p: Persona) => (
-    <OptionCard
-      key={p.type}
-      icon={p.icon}
-      title={p.title}
-      subtitle={p.subtitle}
-      selected={choice === p.type}
-      tabStop={p.type === tabStopType}
-      onPress={() => choose(p.type)}
-    />
+      {opening && choice === key ? <ActivityIndicator color={colors.accentRole.action} /> : <Feather name="chevron-right" size={20} color={colors.textRole.muted} />}
+    </SpacePressable>
+  );
+  const personaCard = (type: Choice) => {
+    const p = PERSONAS.find((entry) => entry.type === type)!;
+    return card(p.type, p.icon, p.title, p.subtitle, () => choose(p.type));
+  };
+  const groupCard = (key: Group) => card(key, GROUPS[key].icon, GROUPS[key].title, GROUPS[key].subtitle, () => setGroup(key));
+  const link = (label: string, onPress: () => void) => (
+    <SpacePressable onPress={onPress} disabled={opening} accessibilityRole="button" accessibilityLabel={label} style={styles.link}>
+      <Text style={[styles.linkText, { color: colors.accentRole.action }, CompassFonts.bodyBold]}>{label}</Text>
+    </SpacePressable>
   );
 
   return (
     <ScrollView
       {...onboardingFocusScope()}
+      // Each question starts at its top.
+      key={group ?? "who"}
       style={{ flex: 1, backgroundColor: colors.surface.base }}
       contentContainerStyle={styles.scroll}
       keyboardShouldPersistTaps="handled"
@@ -523,83 +556,35 @@ export default function AccountTypeGate() {
       <OnboardingBackGuard />
 
       <View style={[styles.content, resp.isDesktop && styles.contentDesktop]}>
+        {group ? link("Back", () => setGroup(null)) : null}
         <Text
           accessibilityRole="header"
           style={[styles.title, { color: colors.textRole.primary }, CompassFonts.displayBold]}
         >
-          Choose your starting point
+          {group ? GROUPS[group].question : "Who are you?"}
         </Text>
-        <Text
-          style={[styles.sub, { color: colors.textRole.secondary }, CompassFonts.body]}
-        >
-          This decides which questions, requirements and guidance you will see next.
-          Choose the path that describes you today.
-        </Text>
+        <Text style={[styles.sub, { color: colors.textRole.secondary }, CompassFonts.body]}>You can change this later.</Text>
 
-        {notesBlock("saved-answers-status", [claimed, unreadable ? SAVED_UNREADABLE_NOTE : null].filter((note): note is string => Boolean(note)))}
+        {chooserNotes.length ? (
+          <View role="status" accessibilityLiveRegion="polite" style={styles.cards} testID="saved-answers-status">
+            {chooserNotes.map((note) => (
+              <Text key={note} style={[styles.sub, { color: colors.textRole.secondary }, CompassFonts.body]}>{note}</Text>
+            ))}
+          </View>
+        ) : null}
         {unreadable ? <SifterButton label="Try reading my answers again" onPress={readSaved} variant="secondary" /> : null}
 
-        <View
-          role="radiogroup"
-          accessibilityRole="radiogroup"
-          accessibilityLabel="I am joining as"
-          {...radioGroupKeys()}
-          style={styles.cards}
-        >
-          {studentPersonas.map(renderCard)}
-          {educatorPersona ? (
+        <View style={styles.cards}>
+          {group ? PERSONAS.filter((p) => GROUPS[group].has(p.type)).map((p) => personaCard(p.type)) : (
             <>
-              <Text style={[styles.fieldLabel, { color: colors.textRole.secondary }, CompassFonts.bodyBold]}>
-                Not a student?
-              </Text>
-              {renderCard(educatorPersona)}
+              {groupCard("secondary")}
+              {personaCard("jamb")}
+              {groupCard("university")}
+              {personaCard("professional")}
             </>
-          ) : null}
+          )}
         </View>
-
-        {notesBlock("saved-answers-chooser-notice", notCarried)}
-        {replaceNotice && choice && choice !== "professional" ? (
-          <Text
-            role="status"
-            accessibilityLiveRegion="polite"
-            style={[styles.sub, { color: colors.textRole.secondary }, CompassFonts.body]}
-            testID="stack-replace-notice"
-          >
-            {replaceNotice}
-          </Text>
-        ) : null}
-        {plansNotice && choice && (plansNotice.forJsOnly ? isJsUserType(choice) : choice !== "professional" && choice !== "graduate") ? (
-          <Text
-            role="status"
-            accessibilityLiveRegion="polite"
-            style={[styles.sub, { color: colors.textRole.secondary }, CompassFonts.body]}
-            testID="plans-stay-notice"
-          >
-            {plansNotice.text}
-          </Text>
-        ) : null}
-
-        <View style={[styles.lockNote, { backgroundColor: colors.surface.subtle, borderColor: colors.borderRole.subtle }]}>
-            <Feather name="info" size={16} color={colors.accentRole.action} />
-            <Text style={[styles.lockNoteText, { color: colors.textRole.secondary }]}>
-              Continue to lock this guidance path. You can only choose a different path by returning here and starting that path again.
-            </Text>
-          </View>
-
-        <View style={styles.continueGroup}>
-          <ContinueHelper missing={missing} readyText="Your starting point is chosen." />
-          <SifterButton
-            label="Continue"
-            onPress={continueWithChoice}
-            disabled={!choice}
-            loading={opening}
-            describedBy={CONTINUE_HELPER_ID}
-            variant="track"
-            color={colors.accentRole.action}
-            size="lg"
-            fullWidth
-          />
-        </View>
+        {group ? null : link("I work at a school or institution", () => choose("educator"))}
       </View>
     </ScrollView>
   );
@@ -619,16 +604,19 @@ const styles = StyleSheet.create({
   sub: { fontSize: FontSize.md, lineHeight: FontSize.md * 1.5 },
   content: { gap: Spacing.md },
   contentDesktop: { maxWidth: 680, alignSelf: "center", width: "100%" },
-  fieldLabel: { fontSize: FontSize.md },
   cards: { gap: Spacing.sm },
-  continueGroup: { gap: Spacing.sm },
-  lockNote: {
+  card: {
     flexDirection: "row",
-    alignItems: "flex-start",
-    gap: Spacing.sm,
+    alignItems: "center",
+    gap: Spacing.md,
+    minHeight: 72,
     padding: Spacing.md,
     borderWidth: 1,
     borderRadius: Radius.md,
   },
-  lockNoteText: { flex: 1, fontSize: FontSize.md, lineHeight: FontSize.md * 1.5 },
+  cardText: { flex: 1, gap: 2 },
+  cardTitle: { fontSize: FontSize.lg },
+  cardSub: { fontSize: FontSize.md, lineHeight: FontSize.md * 1.4 },
+  link: { alignSelf: "flex-start", minHeight: TOUCH_TARGET_MIN, justifyContent: "center" },
+  linkText: { fontSize: FontSize.md },
 });

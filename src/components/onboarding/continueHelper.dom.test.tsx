@@ -42,7 +42,7 @@ describe("SS1/SS2 form", () => {
   it("names what is missing, then confirms when complete, in the same element", () => {
     const { m, helper, button } = check(
       <SeniorSecondaryExploreSetupForm value={{ userType: "senior_secondary", ssClass: "ss1" }} onChange={noop} onContinue={noop} />,
-      "To continue, add your school and your subject stream. For subjects, add 5 subjects or a programme, or choose \u201CI\u2019ll add my subjects later\u201D.",
+      "To continue, add your subject stream. For subjects, add 5 subjects or a programme, or choose \u201CI\u2019ll add my subjects later\u201D.",
     );
     m.rerender(
       <SeniorSecondaryExploreSetupForm
@@ -71,17 +71,17 @@ describe("undergraduate form", () => {
 });
 
 describe("SS3 / JAMB form", () => {
-  it("SS3 names the school and the question to answer", () => {
+  it("SS3 names the question to answer, not the school", () => {
     const { m } = check(
       <JambSetupForm value={{ userType: "ss3_secondary", ssClass: "ss3" }} onChange={noop} onContinue={noop} />,
-      "To continue, add your school and what you want to find out first.",
+      "To continue, add your answer.",
     );
     m.unmount();
   });
-  it("JAMB names the preparation choice and the question", () => {
+  it("JAMB names the question, not how they prepare", () => {
     const { m } = check(
       <JambSetupForm value={{ userType: "jamb" }} onChange={noop} onContinue={noop} />,
-      "To continue, add how you are preparing and what you want to find out first.",
+      "To continue, add your answer.",
     );
     m.unmount();
   });
@@ -115,21 +115,21 @@ describe("Continue is enabled exactly when nothing is missing (DOM)", () => {
     m.unmount();
   });
 
-  it("SS3: needs the school and an answered question, not just one of them", () => {
+  it("SS3: needs an answered question; the school is optional", () => {
     const onContinue = jest.fn();
     const form = (value: object) => <JambSetupForm value={{ userType: "ss3_secondary", ssClass: "ss3", ...value } as never} onChange={noop} onContinue={onContinue} />;
     const m = mount(form({ secondarySchoolId: "s" }));
     expect(isEnabled(continueButton(m.container))).toBe(false); // base institution but no answer yet
     expect(pressed(m, onContinue)).toBe(false);
     m.rerender(form({ ...jambDone }));
-    expect(isEnabled(continueButton(m.container))).toBe(false); // answered but no school
+    expect(isEnabled(continueButton(m.container))).toBe(true); // the school can wait
     m.rerender(form({ secondarySchoolId: "s", ...jambDone }));
     expect(isEnabled(continueButton(m.container))).toBe(true);
     expect(pressed(m, onContinue)).toBe(true);
     m.unmount();
   });
 
-  it("JAMB: self-taught and tutorial-centre routes enable it; an unfinished tutorial-centre route does not", () => {
+  it("JAMB: how they prepare is optional", () => {
     const onContinue = jest.fn();
     const form = (value: object) => <JambSetupForm value={{ userType: "jamb", ...value } as never} onChange={noop} onContinue={onContinue} />;
     const m = mount(form({ jambPrepMode: "self_taught" }));
@@ -138,7 +138,7 @@ describe("Continue is enabled exactly when nothing is missing (DOM)", () => {
     expect(isEnabled(continueButton(m.container))).toBe(true);
     expect(pressed(m, onContinue)).toBe(true);
     m.rerender(form({ jambPrepMode: "tutorial_centre", ...jambDone }));
-    expect(isEnabled(continueButton(m.container))).toBe(false); // centre not chosen
+    expect(isEnabled(continueButton(m.container))).toBe(true); // the centre can wait
     m.rerender(form({ jambPrepMode: "tutorial_centre", tutorialCentreId: "t", ...jambDone }));
     expect(isEnabled(continueButton(m.container))).toBe(true);
     m.unmount();
@@ -224,10 +224,10 @@ describe("I\u2019ll add my subjects later (DOM)", () => {
     m.unmount();
   });
 
-  it("SS1/SS2: still needs the class, school and stream; the toggle never skips those", () => {
+  it("SS1/SS2: still needs the class and stream; the toggle never skips those", () => {
     const m = mount(<SeniorSecondaryExploreSetupForm value={{ userType: "senior_secondary", ssClass: "ss1" } as never} onChange={noop} onContinue={noop} />);
     click(laterToggle(m.container)!);
-    expect(q(m.container, `#${CONTINUE_HELPER_ID}`)!.textContent).toBe("To continue, add your school and your subject stream.");
+    expect(q(m.container, `#${CONTINUE_HELPER_ID}`)!.textContent).toBe("To continue, add your subject stream.");
     expect(isEnabled(continueButton(m.container))).toBe(false);
     m.unmount();
   });

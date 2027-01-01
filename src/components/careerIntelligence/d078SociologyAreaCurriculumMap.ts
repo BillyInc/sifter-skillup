@@ -42,7 +42,7 @@ const policyEvaluationTask = "area-task:d078-politics-governance-public-policy-m
 
 export const D078_SOCIOLOGY_AREA_CURRICULUM_MAP = {
   "D078:computational-digital-social-science": {
-    application: "Sociology research and data outcomes provide a starting point for studying digital social life. This area adds computational tools and reproducible workflows; course records do not establish that you have used or mastered them.",
+    application: "Sociology research and data outcomes provide a starting point for studying digital social life. This specialisation adds computational tools and reproducible workflows; course records do not establish that you have used or mastered them.",
     courses: [
       {
         courseCode: "SOC 301",
@@ -70,7 +70,7 @@ export const D078_SOCIOLOGY_AREA_CURRICULUM_MAP = {
     ],
   },
   "D078:economics-applied-analysis": {
-    application: "Sociology outcomes on inequality and development help frame economic questions about people and institutions. This area adds economic measurement and analysis; it does not assume that Sociology courses taught econometrics or economics software.",
+    application: "Sociology outcomes on inequality and development help frame economic questions about people and institutions. This specialisation adds economic measurement and analysis; it does not assume that Sociology courses taught econometrics or economics software.",
     courses: [
       {
         courseCode: "SOC 302",
@@ -158,7 +158,7 @@ export const D078_SOCIOLOGY_AREA_CURRICULUM_MAP = {
         courseCode: "SOC 104",
         curriculumContext: "Introduction to Psychology covers biological foundations of behaviour, attitudes and personality, social-system context, and methods used in psychological studies.",
         outcomes: [
-          { outcomeId: "programme-outcome:sociology:SOC 104:1", courseCode: "SOC 104", connection: "The outcome introduces biological foundations of behaviour, not biological or clinical practice; this area adds socially situated research and measurement.", taskFamilyIds: [behaviouralDesignTask, behaviouralGroupsTask], additionalLearningItemIds: ["area_enrichment_item:d078-a04-method-behavioural-research-design", "area_enrichment_item:d078-a04-knowledge-identity-groups-context"] },
+          { outcomeId: "programme-outcome:sociology:SOC 104:1", courseCode: "SOC 104", connection: "The outcome introduces biological foundations of behaviour, not biological or clinical practice; this specialisation adds socially situated research and measurement.", taskFamilyIds: [behaviouralDesignTask, behaviouralGroupsTask], additionalLearningItemIds: ["area_enrichment_item:d078-a04-method-behavioural-research-design", "area_enrichment_item:d078-a04-knowledge-identity-groups-context"] },
           { outcomeId: "programme-outcome:sociology:SOC 104:2", courseCode: "SOC 104", connection: "Attitude, personality and perception concepts can inform questions about groups and behaviour; validated, context-appropriate measurement is additional learning.", taskFamilyIds: [behaviouralGroupsTask, behaviouralInterventionTask], additionalLearningItemIds: ["area_enrichment_item:d078-a04-knowledge-identity-groups-context", "area_enrichment_item:d078-a04-method-contextual-measure-adaptation"] },
           { outcomeId: "programme-outcome:sociology:SOC 104:8", courseCode: "SOC 104", connection: "Knowing methods used in psychological studies is a starting point; selecting, conducting and evaluating a specific design requires further practice.", taskFamilyIds: [behaviouralDesignTask], additionalLearningItemIds: ["area_enrichment_item:d078-a04-method-behavioural-research-design", "area_enrichment_item:d078-a04-method-contextual-measure-adaptation"] },
         ],
@@ -174,7 +174,7 @@ export const D078_SOCIOLOGY_AREA_CURRICULUM_MAP = {
     ],
   },
   "D078:social-research-evaluation": {
-    application: "Research-methods outcomes are directly useful foundations for study design, data collection and interpretation. Area items add applied sampling, digital collection and programme-evaluation practice; course outcomes are not proof of individual mastery.",
+    application: "Research-methods outcomes are directly useful foundations for study design, data collection and interpretation. Specialisation items add applied sampling, digital collection and programme-evaluation practice; course outcomes are not proof of individual mastery.",
     courses: [
       {
         courseCode: "SOC 301",
@@ -187,7 +187,7 @@ export const D078_SOCIOLOGY_AREA_CURRICULUM_MAP = {
       },
       {
         courseCode: "SSC 302",
-        curriculumContext: "Research Method I covers proposal development, study-area description, sampling, data-collection methods and instruments.",
+        curriculumContext: "Research Method I covers proposal development, study-specialisation description, sampling, data-collection methods and instruments.",
         outcomes: [
           { outcomeId: "programme-outcome:sociology:SSC 302:2", courseCode: "SSC 302", connection: "Research procedures support planning a social study; turning them into a defensible sample, instrument and field protocol requires applied work.", taskFamilyIds: [researchDesignTask], additionalLearningItemIds: ["area_enrichment_item:d078-social-research-evaluation-sampling-and-measurement", "area_enrichment_item:d078-social-research-evaluation-kobo-electronic-collection"] },
           { outcomeId: "programme-outcome:sociology:SSC 302:4", courseCode: "SSC 302", connection: "Understanding experimental, non-experimental and quasi-experimental designs helps distinguish evaluation questions; choosing and implementing a valid design is further learning.", taskFamilyIds: [researchDesignTask, programmeEvaluationTask], additionalLearningItemIds: ["area_enrichment_item:d078-social-research-evaluation-evaluation-design-and-evidence"] },
@@ -204,7 +204,7 @@ export const D078_SOCIOLOGY_AREA_CURRICULUM_MAP = {
     ],
   },
   "D078:sociology-social-anthropology": {
-    application: "Sociology and anthropology course content grounds inquiry into people, culture, family and institutions. This area adds fieldwork, survey, documentary and analytic practice; a curriculum connection does not establish that a student has demonstrated those skills.",
+    application: "Sociology and anthropology course content grounds inquiry into people, culture, family and institutions. This specialisation adds fieldwork, survey, documentary and analytic practice; a curriculum connection does not establish that a student has demonstrated those skills.",
     courses: [
       {
         courseCode: "SOC 102",

@@ -34,9 +34,9 @@ export interface RoleTypeFilterProps {
 }
 
 const OPTIONS: { value: RoleTypeFilterValue; label: string }[] = [
-  { value: "all", label: "All roles" },
+  { value: "all", label: "All jobs" },
   { value: "match", label: "Match" },
-  { value: "adjacent", label: "Adjacent" },
+  { value: "adjacent", label: "Partly covered" },
 ];
 
 export function RoleTypeFilter({

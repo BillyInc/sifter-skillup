@@ -408,7 +408,7 @@ describe("an administrator who guides a student", () => {
     await openFor("s1");
     await edit({ Mathematics: "E8" });
     await cont();
-    expect(screen.getByText(/a grade you entered may not meet/)).toBeTruthy();
+    expect(screen.getByText(/A grade you entered may be too low/)).toBeTruthy();
     const stored = async () => {
       harness.seen.length = 0;
       await act(async () => { await new Promise((r) => setTimeout(r, 450)); });
@@ -425,7 +425,7 @@ describe("an administrator who guides a student", () => {
     harness.responses.unshift(["/api/provisioning/students/s1/guidance-path", { path: { resume: { mode: "subjects", olevelSubjectText: mockAll.join(", "), candidates: [row], selected: null } } }]);
     await openFor("s1");
     expect(screen.getAllByText(/Nursing/).length).toBeGreaterThan(0);
-    expect(screen.queryByText(/a grade you entered may not meet/)).toBeNull();
+    expect(screen.queryByText(/A grade you entered may be too low/)).toBeNull();
   });
 
   it("the next student starts without the last one's grades", async () => {

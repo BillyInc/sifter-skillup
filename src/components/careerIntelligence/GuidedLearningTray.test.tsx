@@ -211,8 +211,8 @@ describe("GuidedLearningTray", () => {
     expect(screen.getByText("1. Frame a researchable social question")).toBeTruthy();
     expect(screen.getByText("2. Evaluate evidence and its limits")).toBeTruthy();
     expect(screen.getByText("3. Communicate findings for the intended audience")).toBeTruthy();
-    expect(screen.getByText("Area: Sociology and Social Anthropology")).toBeTruthy();
-    expect(screen.getByText("Role: Social Researcher")).toBeTruthy();
+    expect(screen.getByText("Specialisation: Sociology and Social Anthropology")).toBeTruthy();
+    expect(screen.getByText("Job: Social Researcher")).toBeTruthy();
     expect(screen.getByText("Prepare an interview guide")).toBeTruthy();
     expect(screen.getByText("Keep structured field notes")).toBeTruthy();
     expect(screen.queryByText("Unselected survey questionnaire")).toBeNull();
@@ -484,9 +484,9 @@ describe("GuidedLearningTray", () => {
     fireEvent.press(screen.getByRole("button", { name: "Expand learning plan tray" }));
     expect(screen.getByText("Choose learning focus")).toBeTruthy();
     expect(screen.getByText("Compulsory learning path")).toBeTruthy();
-    expect(screen.getByText("Required step 1 · Domain learning · Compulsory domain foundation")).toBeTruthy();
+    expect(screen.getByText("Required step 1 · Field learning · Compulsory field foundation")).toBeTruthy();
     expect(screen.getByText("Optional useful edges you chose")).toBeTruthy();
-    expect(screen.getByText("Optional choice · Domain learning · Optional useful edge")).toBeTruthy();
+    expect(screen.getByText("Optional choice · Field learning · Optional useful edge")).toBeTruthy();
     expect(screen.getByText(/items at the same level are not automatically prerequisites for one another/)).toBeTruthy();
     expect(screen.getByText(/They sit alongside—not inside—the compulsory path/)).toBeTruthy();
     fireEvent.press(screen.getByRole("button", { name: "Show explanation for Survey design" }));
@@ -496,9 +496,9 @@ describe("GuidedLearningTray", () => {
     expect(StyleSheet.flatten(screen.getByText(/A survey is a planned way to collect information/).props.style).fontSize).toBeGreaterThanOrEqual(16);
     expect(screen.getByText("How it connects to your programme")).toBeTruthy();
     expect(screen.getByText(/^The Sociology programme introduces questions about social life and research(?: \([^)]+\))? evidence/)).toBeTruthy();
-    expect(screen.getByText("What it means in this domain")).toBeTruthy();
-    expect(screen.getByText("What it adds in this area")).toBeTruthy();
-    expect(screen.getByText("How it applies to this role")).toBeTruthy();
+    expect(screen.getByText("What it means in this field")).toBeTruthy();
+    expect(screen.getByText("What it adds in this specialisation")).toBeTruthy();
+    expect(screen.getByText("How it applies to this job")).toBeTruthy();
     expect(screen.getByText("Why this optional item may help")).toBeTruthy();
     expect(screen.getByText(/you can add it alongside the compulsory learning for an additional advantage/)).toBeTruthy();
     expect(screen.queryByText("What you may produce")).toBeNull();
@@ -629,7 +629,7 @@ describe("GuidedLearningTray", () => {
     fireEvent.press(screen.getByRole("button", { name: "Remove Research foundations from this plan" }));
     expect(onRemove).toHaveBeenCalledWith(routeKey, "foundation");
 
-    fireEvent.press(screen.getByRole("button", { name: "Save" }));
+    fireEvent.press(screen.getAllByRole("button", { name: "Save" }).at(-1)!);
     fireEvent.press(screen.getByRole("button", { name: "Print / download" }));
     fireEvent.press(screen.getByRole("button", { name: "Share summary" }));
     expect(onSave).toHaveBeenCalledTimes(1);

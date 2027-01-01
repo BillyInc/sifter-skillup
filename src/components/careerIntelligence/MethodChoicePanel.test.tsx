@@ -5,6 +5,8 @@ import { ThemeProvider } from "@/theme";
 import { d078GraphDataForTests, d078Node, INITIAL_D078_SELECTION, projectD078Route, toggleD078Combination, toggleD078ComponentMethod, toggleD078Method } from "@/lib/d078RouteProjection";
 import { MethodChoicePanel } from "./MethodChoicePanel";
 
+jest.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: { id: "u1", auth_provider: "email" } }) }));
+
 jest.mock("@/theme/motion", () => ({ useReducedMotion: () => true }));
 
 describe("D078 method and combination picker", () => {
@@ -186,7 +188,7 @@ describe("D078 method and combination picker", () => {
 
     const comboLabel = projectD078Route(selection).combinations.find((combo) => combo.id === "combo:exploratory-sequential")!.label;
     expect(screen.getByRole("button", { name: `Deselect ${comboLabel}` })).toBeTruthy();
-    expect(screen.getByText("This named design now controls the route below. Its sequence, method contributions, matching preparation and supported areas appear together there.")).toBeTruthy();
+    expect(screen.getByText("This named design now controls the route below. Its sequence, method contributions, matching preparation and supported specialisations appear together there.")).toBeTruthy();
     expect(screen.queryByText("Why these belong together")).toBeNull();
     expect(screen.queryByText("What each method contributes")).toBeNull();
   });
@@ -218,8 +220,8 @@ describe("D078 method and combination picker", () => {
         expect(detail.trim()).not.toBe("");
       }
       expect(screen.getByText(design.id === "combo:participatory-method-choice"
-        ? "The participatory frame is active. Choose one or more evidence methods below; the areas and roles will update to the routes supported by all your choices."
-        : "This named design now controls the route below. Its sequence, method contributions, matching preparation and supported areas appear together there.")).toBeTruthy();
+        ? "The participatory frame is active. Choose one or more evidence methods below; the specialisations and jobs will update to the routes supported by all your choices."
+        : "This named design now controls the route below. Its sequence, method contributions, matching preparation and supported specialisations appear together there.")).toBeTruthy();
       expect(projectD078Route(selection).methods.filter((method) => method.selected)).toEqual([]);
     }
   });

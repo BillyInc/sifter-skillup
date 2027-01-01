@@ -84,7 +84,7 @@ export function relationshipRecords(item: {
       && target.sourceReferences.some((reference) => /^https:\/\//i.test(reference.url)))
     .map((target) => ({
       type: target.targetLevel,
-      label: target.targetLevel === "subgroup" ? "Supports area" : "Supports role",
+      label: target.targetLevel === "subgroup" ? "Supports specialisation" : "Supports job",
       target: target.targetLabel,
       targetRouteLevel: target.targetLevel,
       targetRouteKey: target.targetKey,

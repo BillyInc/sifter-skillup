@@ -1,5 +1,5 @@
 /**
- * Web: the saved-plan card and "View domain" need the D078 data, which is
+ * Web: the saved-plan card and "View field" need the D078 data, which is
  * downloaded on demand. They must wait for it, say so, and not misreport a
  * saved Sociology route in the meantime.
  */
@@ -102,7 +102,7 @@ describe("View domain on the guided field screen", () => {
   const open = async () => {
     const view = render(<ThemeProvider><GuidedFieldSelectionScreen /></ThemeProvider>);
     await flush();
-    fireEvent.press(screen.getByText("View domain"));
+    fireEvent.press(screen.getByText("View field"));
     await flush();
     return view;
   };
@@ -122,7 +122,7 @@ describe("View domain on the guided field screen", () => {
     await settle(() => mockSettle.reject(new Error("offline")));
     expect(mockPush).not.toHaveBeenCalled();
     expect(screen.getAllByText(/couldn’t load your Social Sciences route/).length).toBeGreaterThan(0);
-    fireEvent.press(screen.getByText("View domain"));
+    fireEvent.press(screen.getByText("View field"));
     await settle(() => mockSettle.resolve(runtime));
     expect(mockPush).toHaveBeenCalledTimes(1);
   });

@@ -96,6 +96,44 @@ describe("saved subjects", () => {
   });
 });
 
+describe("a link that asks for the answer", () => {
+  const { careerData } = jest.requireMock("@/lib/careerData");
+  const nursing = { id: "n", jambProgrammeId: "n", jambName: "Nursing", matchBasis: "combined", matchedSubjectCount: 4, matchedSubjects: UTME, eligibilityStatus: "eligible", jambFaculty: "HEALTH SCIENCES" };
+  beforeEach(() => {
+    mockParams = { mode: "subjects", entry: "subject_match", user_type: "jamb", exam_type: "combined", results: "1" };
+    careerData.getProgrammesBySubjects.mockClear();
+  });
+
+  it("opens on the programmes, with the subjects in one line that can be changed", async () => {
+    careerData.getProgrammesBySubjects.mockResolvedValueOnce({ status: "real", data: [nursing], meta: {} });
+    await show();
+    expect(screen.getByText("Programmes that fit your subjects")).toBeTruthy();
+    expect(screen.getByText("Nursing")).toBeTruthy();
+    expect(screen.getByText("O-level grades: not checked yet")).toBeTruthy();
+    expect(screen.queryByTestId("picker-utme")).toBeNull();
+    expect(careerData.getProgrammesBySubjects).toHaveBeenCalledTimes(1);
+    expect(mockSaveSubjects).not.toHaveBeenCalled();
+    fireEvent.press(screen.getByText("Change"));
+    expect(picker("utme")).toBe(UTME.join(","));
+    await press("Continue");
+    expect(screen.queryByTestId("picker-utme")).toBeNull();
+  });
+
+  it("asks for the grades when the student wants them checked", async () => {
+    careerData.getProgrammesBySubjects.mockResolvedValueOnce({ status: "real", data: [nursing], meta: {} });
+    await show();
+    await press("Check my O-level grades too");
+    expect(picker("olevel")).toBe(FIVE.join(","));
+  });
+
+  it("shows the subject choice when too few are saved", async () => {
+    mockSaved = { ...mockSaved, olevelSubjects: FIVE.slice(0, 2) };
+    await show();
+    expect(picker("olevel")).toBe(FIVE.slice(0, 2).join(","));
+    expect(careerData.getProgrammesBySubjects).not.toHaveBeenCalled();
+  });
+});
+
 describe("Continue", () => {
   const SAVED_TEXT = "These subjects are saved to your account.";
   it("keeps the subjects on screen in the account and says so", async () => {

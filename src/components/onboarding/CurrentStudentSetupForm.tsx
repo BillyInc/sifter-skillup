@@ -18,12 +18,10 @@ export function CurrentStudentSetupForm({ value, onChange, onContinue }: SetupFo
     <View style={styles.form}>
       <SavedAnswersNotice />
       <View style={styles.heading}>
-        <Text style={[styles.title, { color: colors.text }]}>Tell us what you study</Text>
-        <Text style={[styles.sub, { color: colors.textSoft }]}>Choose your university first. Then we will show only the programme names recorded for that university.</Text>
+        <Text style={[styles.title, { color: colors.text }]}>What do you study?</Text>
+        <Text style={[styles.sub, { color: colors.textSoft }]}>We will show where your programme can take you.</Text>
       </View>
       <LocalLegalNotice audience="student" />
-
-      <Text style={[styles.note, { color: colors.textMuted }]}>This path is for a student currently studying at a university.</Text>
 
       <LiveAdmissionSearchField
         label="Your university"
@@ -41,7 +39,7 @@ export function CurrentStudentSetupForm({ value, onChange, onContinue }: SetupFo
         placeholder="Search your university"
         kind="school"
         institutionType="university"
-        helperText="Choose your university from the list. You cannot add a new university from this step yet."
+        helperText="Choose it from the list."
       />
 
       {schoolId ? (
@@ -57,7 +55,7 @@ export function CurrentStudentSetupForm({ value, onChange, onContinue }: SetupFo
           placeholder="Search this university's programmes"
           kind="programme"
           schoolId={schoolId}
-          helperText="Choose the programme name your university uses. This keeps your university and programme details connected."
+          helperText="Choose the name your university uses."
         />
       ) : null}
 
@@ -84,7 +82,6 @@ const styles = StyleSheet.create({
   heading: { gap: Spacing.xs },
   title: { fontSize: FontSize.xxl, fontWeight: "900", lineHeight: FontSize.xxl * 1.2 },
   sub: { fontSize: FontSize.md, lineHeight: FontSize.md * 1.5 },
-  note: { fontSize: FontSize.md, lineHeight: FontSize.md * 1.5 },
 });
 
 export default CurrentStudentSetupForm;

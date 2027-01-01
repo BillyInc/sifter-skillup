@@ -4,6 +4,8 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-
 import { DarkColors, LightColors, ThemeProvider } from "@/theme";
 import { contrastRatio } from "@/theme/contrast";
 
+const mockPush = jest.fn();
+jest.mock("expo-router", () => ({ useRouter: () => ({ push: mockPush }) }));
 const mockUseAuth = jest.fn();
 jest.mock("@/hooks/useAuth", () => ({ useAuth: () => mockUseAuth() }));
 jest.mock("./Toast", () => ({ showToast: jest.fn(), clearToast: jest.fn() }));
@@ -19,6 +21,7 @@ jest.mock("../../lib/careerData", () => ({
   },
 }));
 
+import { takeGuestSave } from "@/lib/guestSave";
 import { showToast } from "./Toast";
 import { SaveButton } from "./SaveButton";
 
@@ -52,17 +55,22 @@ describe("SaveButton: where the result is said", () => {
     await act(async () => { fireEvent.press(await screen.findByRole("button", { name: "Sociology, save" })); });
   };
 
-  it("uses the app-wide toast in a dense row", async () => {
-    await save();
+  it.each([true, false])("uses the app-wide toast, with Undo and See it (compact: %s)", async (compact) => {
+    await save({ compact });
     expect(showToast).toHaveBeenCalledTimes(1);
-    expect(showToast).toHaveBeenCalledWith("Saved to My World.", "info", undefined, SOURCE);
+    expect(showToast).toHaveBeenCalledWith("Saved to My World.", "info", 6000, SOURCE, [{ label: "Undo", onPress: expect.any(Function) }, { label: "See it", onPress: expect.any(Function) }]);
     expect(screen.queryByText("Saved to My World.")).toBeNull();
   });
 
-  it("writes it under the full-size button, once", async () => {
-    await save({ compact: false });
-    expect(screen.getByText("Saved to My World.")).toBeTruthy();
-    expect(showToast).not.toHaveBeenCalled();
+  it("Undo in the toast takes it out again", async () => {
+    await save();
+    mockRemoveSavedItem.mockResolvedValue({ status: "real", data: null });
+    const [undo, see] = (showToast as jest.Mock).mock.calls[0][4];
+    see.onPress();
+    expect(mockPush).toHaveBeenCalledWith("/(tabs)/myworld");
+    await act(async () => { undo.onPress(); });
+    expect(mockRemoveSavedItem).toHaveBeenCalledWith("s1");
+    expect(screen.getByRole("button", { name: "Sociology, save" })).toBeTruthy();
   });
 });
 
@@ -105,7 +113,8 @@ describe("SaveButton quick-save", () => {
     expect(button.props.accessibilityState.selected).toBe(false);
     const flat = Array.isArray(button.props.style) ? Object.assign({}, ...button.props.style.flat(3).filter(Boolean)) : button.props.style;
     expect(flat.minHeight).toBeGreaterThanOrEqual(44);
-    expect(flat.width).toBeGreaterThanOrEqual(44);
+    // The word is always there, so the icon is never alone.
+    expect(screen.getByText("Save")).toBeTruthy();
   });
 
   it("reflects an item that is already saved", async () => {
@@ -171,12 +180,13 @@ describe("SaveButton quick-save", () => {
     expect(mockRemoveSavedItem).not.toHaveBeenCalled();
   });
 
-  it("asks guests to sign in instead of saving", async () => {
+  it("sends a guest to create an account and keeps the item for it", async () => {
     mockUseAuth.mockReturnValue({ user: { id: "g", auth_provider: "guest" } });
     setup();
     fireEvent.press(await screen.findByRole("button", { name: "Sociology, save" }));
     expect(mockSaveItem).not.toHaveBeenCalled();
-    expect(showToast).toHaveBeenCalledWith(expect.stringMatching(/Create an account/), "info", undefined, SOURCE);
+    expect(mockPush).toHaveBeenCalledWith("/(auth)/signup");
+    expect(takeGuestSave()).toEqual({ entityType: "programme", entityId: "p-1", label: "Sociology" });
   });
 });
 
@@ -214,7 +224,6 @@ describe("SaveButton: what it looks like", () => {
     for (const state of [none, here, saved]) {
       expect(state.borderWidth).toBe(1);
       expect(state.minHeight).toBeGreaterThanOrEqual(44);
-      if (compact) expect([state.width, state.height]).toEqual([44, 44]);
     }
   });
 

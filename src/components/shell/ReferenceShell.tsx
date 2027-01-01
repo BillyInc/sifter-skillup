@@ -1,10 +1,7 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { MAIN_CONTENT_ID, SkipToContent } from "./SkipToContent";
 import {
-  Modal,
   Platform,
-  Pressable,
-  ScrollView,
   StyleSheet,
   Text,
   TouchableOpacity,
@@ -20,10 +17,9 @@ import { FontSize, CompassFonts, Radius, Spacing, useTheme } from '@/theme';
 import { useAuth } from '@/hooks/useAuth';
 import { a11yState } from '@/components/onboarding/a11y';
 import Avatar from '@/components/account/Avatar';
-import { resolveTrackContext, type TrackContext } from '@/lib/trackContext';
 import { SearchOverlay, SearchBar } from '@/components/careerIntelligence';
 import { TEXT_MIN, TOUCH_TARGET_MIN } from '@/theme/touchTarget';
-import { DOCK_GAP, NOTES_FAB_SPACE, WIDE_DOCK_BOTTOM } from '@/components/careerIntelligence/floatingClearance';
+import { DOCK_GAP, DOCK_SPACE, ShellDockContext, WIDE_DOCK_BOTTOM } from '@/components/careerIntelligence/floatingClearance';
 import { Spring, useReducedMotion } from '@/theme/motion';
 import { careerData } from '@/lib/careerData';
 // The fourth destination names itself the same way everywhere; see worldNav.
@@ -36,6 +32,7 @@ import { jsStageOf } from '@/lib/jsUniversityStep';
 import { exploreQueryHref } from '@/lib/exploreQuery';
 import { getRecentSearches, addRecentSearch } from '@/lib/recentSearches';
 import { useSidebarNav } from '@/hooks/useResponsive';
+import { useHasOpportunities } from '@/hooks/useHasOpportunities';
 import type { CareerSearchResult, SearchIntent, SearchScope } from '@/types/career';
 import { getStartingPoint, wasProfessional } from '@/lib/startingPoint';
 import { SearchLauncherProvider } from '@/components/shell/searchLauncher';
@@ -46,17 +43,15 @@ interface ShellNavItem {
   label: string;
   icon: keyof typeof Feather.glyphMap;
   href: string;
-  sub: string;
 }
 
-const PRIMARY_NAV: ShellNavItem[] = [
-  { id: 'home',          label: 'Home',          icon: 'home', href: '/(tabs)/home',          sub: 'Your snapshot' },
-  { id: 'explore',       label: 'Explore',       icon: 'compass', href: '/(tabs)/explore',       sub: 'Programmes, domains & roles' },
-  { id: 'build',         label: 'Build',          icon: 'layers', href: '/(tabs)/build',          sub: 'Things you can build in each domain' },
-  { id: 'entrepreneurship', label: 'Entrepreneurship', icon: 'trending-up', href: '/(tabs)/explore/pathways/entrepreneurship', sub: 'Explore entrepreneurship pathways' },
-  { id: 'opportunities', label: 'Opportunities', icon: 'briefcase', href: '/(tabs)/opportunities', sub: 'Opportunities, scholarships & windows' },
-  { id: 'myworld',       label: WORLD_NAV.label, icon: WORLD_NAV.icon, href: '/(tabs)/myworld', sub: WORLD_NAV.sub },
-  { id: 'profile',       label: 'Profile',       icon: 'user', href: '/(tabs)/profile',       sub: 'Account & saved' },
+/** Every place the shell can name. Profile opens from the picture in the top bar, so it is not in the menu. */
+const DESTINATIONS: ShellNavItem[] = [
+  { id: 'home',          label: 'Home',          icon: 'home', href: '/(tabs)/home' },
+  { id: 'explore',       label: 'Explore',       icon: 'compass', href: '/(tabs)/explore' },
+  { id: 'opportunities', label: 'Opportunities', icon: 'briefcase', href: '/(tabs)/opportunities' },
+  { id: 'myworld',       label: WORLD_NAV.label, icon: WORLD_NAV.icon, href: '/(tabs)/myworld' },
+  { id: 'profile',       label: 'Profile',       icon: 'user', href: '/(tabs)/profile' },
 ];
 
 /**
@@ -68,33 +63,9 @@ const PRIMARY_NAV: ShellNavItem[] = [
  */
 const SEARCH_SUGGESTIONS = ['Law', 'Engineering', 'Accounting', 'Nursing'];
 
-const MOBILE_NAV: { id: NavId; label: string; icon: keyof typeof Feather.glyphMap; href: string }[] = [
-  { id: 'home',          label: 'Home',    icon: 'home', href: '/(tabs)/home' },
-  { id: 'explore',       label: 'Explore', icon: 'compass', href: '/(tabs)/explore' },
-  { id: 'build',         label: 'Build', icon: 'layers', href: '/(tabs)/build' },
-  { id: 'opportunities', label: 'Opportunities', icon: 'briefcase', href: '/(tabs)/opportunities' },
-  { id: 'myworld',       label: WORLD_NAV.label, icon: WORLD_NAV.icon, href: '/(tabs)/myworld' },
-  { id: 'profile',       label: 'Profile', icon: 'user', href: '/(tabs)/profile' },
-];
-
-function buildPrimaryNav(_trackContext: TrackContext): ShellNavItem[] {
-  // LevelUp uses a fixed top-level information architecture.
-  return PRIMARY_NAV;
-}
-
-function getPageMeta(_trackContext: TrackContext, _activeId: NavId, activeItem: ShellNavItem) {
-  return {
-    eyebrow: 'Sifter LevelUp',
-    title: activeItem.label,
-  };
-}
-
-
-function getActiveMobileNavId(activeId: NavId): NavId {
-  // Entrepreneurship has a first-class desktop/drawer destination but remains
-  // inside Explore on the compact bottom bar to keep all mobile targets usable.
-  if (activeId === 'entrepreneurship') return 'explore';
-  return activeId;
+/** The same menu on every width. */
+function buildMenu(showOpportunities: boolean): ShellNavItem[] {
+  return DESTINATIONS.filter((item) => item.id !== 'profile' && (item.id !== 'opportunities' || showOpportunities));
 }
 
 function readParam(value: string | string[] | undefined): string | null {
@@ -108,13 +79,10 @@ function NavList({
   items,
   activeId,
   onNavigate,
-  touch = false,
 }: {
   items: ShellNavItem[];
   activeId: NavId;
   onNavigate: (item: ShellNavItem) => void;
-  /** Full touch-height rows (the phone drawer); the desktop sidebar stays compact. */
-  touch?: boolean;
 }) {
   const { colors } = useTheme();
 
@@ -133,7 +101,6 @@ function NavList({
             {...a11yState({ selected: active })}
             style={[
               styles.navItem,
-              touch && styles.navItemTouch,
               {
                 backgroundColor: active ? colors.textRole.primary : colors.surface.raised,
                 borderColor: active ? colors.textRole.primary : colors.borderRole.subtle,
@@ -171,13 +138,11 @@ function TopbarButton({
   touch,
   accessibilityLabel,
   onPress,
-  expanded,
   children,
 }: {
   touch: boolean;
   accessibilityLabel: string;
   onPress: () => void;
-  expanded?: boolean;
   children: React.ReactNode;
 }) {
   return (
@@ -186,7 +151,6 @@ function TopbarButton({
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
-      {...a11yState({ expanded })}
       style={touch ? styles.topbarTouch : null}
     >
       {children}
@@ -194,7 +158,17 @@ function TopbarButton({
   );
 }
 
-/** Below this width six 12px tab labels cannot keep an 8px gap, so they are 11px. */
+/** The page. While the learning plan is docked it ends above the dock, which would cover its text. */
+function PageArea({ dockGap, children }: { dockGap: number; children: React.ReactNode }) {
+  const docked = useContext(ShellDockContext);
+  return (
+    <View role="main" nativeID={MAIN_CONTENT_ID} tabIndex={-1} style={[styles.content, docked ? { paddingBottom: dockGap + DOCK_SPACE } : null]}>
+      {children}
+    </View>
+  );
+}
+
+/** Below this width five 12px tab labels cannot keep an 8px gap, so they are 11px. */
 const TAB_LABEL_FULL_WIDTH = 344;
 const TAB_MARKER_W = 16;
 const TAB_MARKER_H = 3;
@@ -208,13 +182,12 @@ export function ReferenceShell({ children }: { children: React.ReactNode }) {
   // focus marker added by a programme/domain/subgroup/role route reaches the
   // shell and hides the complete app navigation chrome, not only the current
   // Explore screen's controls.
-  const params = useGlobalSearchParams<{ trackId?: string | string[]; trackName?: string | string[]; journey?: string | string[]; focus?: string | string[]; guided?: string | string[]; guidance_entry?: string | string[] }>();
+  const params = useGlobalSearchParams<{ journey?: string | string[]; focus?: string | string[]; guided?: string | string[]; guidance_entry?: string | string[] }>();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const { colors, isDark, toggle } = useTheme();
   const { user } = useAuth();
   const isGuest = !user || user.auth_provider === 'guest';
-  const [drawerOpen, setDrawerOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [overlayVisible, setOverlayVisible] = useState(false);
   const [overlayScope, setOverlayScope] = useState<SearchScope>("all");
@@ -230,18 +203,11 @@ export function ReferenceShell({ children }: { children: React.ReactNode }) {
   const [searchFailed, setSearchFailed] = useState(false);
   const [searchTry, setSearchTry] = useState(0);
   const [recentSearches, setRecentSearches] = useState<string[]>([]);
-  const routeTrackId = readParam(params.trackId);
-  const routeTrackName = readParam(params.trackName);
-  const trackContext = useMemo(() => resolveTrackContext(user, {
-    trackId: routeTrackId,
-    trackName: routeTrackName,
-  }), [routeTrackId, routeTrackName, user]);
-
-  const primaryNav = useMemo(() => buildPrimaryNav(trackContext), [trackContext]);
   const activeId = useMemo(() => getActiveNavId(pathname), [pathname]);
-  const activeMobileId = useMemo(() => getActiveMobileNavId(activeId), [activeId]);
-  const activeItem = primaryNav.find(item => item.id === activeId) ?? primaryNav[0];
-  const pageMeta = useMemo(() => getPageMeta(trackContext, activeId, activeItem), [trackContext, activeId, activeItem]);
+  const hasOpportunities = useHasOpportunities(!isGuest, activeId);
+  // Someone already there, for example from a link, still sees where they are.
+  const menu = useMemo(() => buildMenu(hasOpportunities || activeId === 'opportunities'), [hasOpportunities, activeId]);
+  const pageTitle = (DESTINATIONS.find(item => item.id === activeId) ?? DESTINATIONS[0]).label;
   const reduced = useReducedMotion();
   // 1100 was not a defined breakpoint at all, and useSidebarNav() -- which
   // returns exactly this intent -- already existed but went unused here. The
@@ -348,7 +314,7 @@ export function ReferenceShell({ children }: { children: React.ReactNode }) {
   // Tabs are as wide as their labels need, so the marker follows the measured
   // centre of the active tab instead of assuming equal columns.
   const [tabCentres, setTabCentres] = useState<Partial<Record<NavId, number>>>({});
-  const activeCentre = tabCentres[activeMobileId];
+  const activeCentre = tabCentres[activeId];
   const markerX = useSharedValue(0);
   const markerPlaced = useRef(false);
   useEffect(() => {
@@ -361,24 +327,19 @@ export function ReferenceShell({ children }: { children: React.ReactNode }) {
   const markerStyle = useAnimatedStyle(() => ({ transform: [{ translateX: markerX.value }] }));
 
   const tabbarPad = Math.max(insets.bottom, Spacing.sm);
-  // The learning-plan dock floats above the tab bar, and above the notes button
-  // on the pages that have one (Explore's stack, outside focused guidance).
-  const notesButtonShown = !focusedGuidance && activeMobileId === 'explore';
-  // Open, the learning-plan tray needs the height more than the notes button does.
   const tabbarHeight = Spacing.sm + TOUCH_TARGET_MIN + tabbarPad;
-  const openTrayBottom = isWide ? WIDE_DOCK_BOTTOM : tabbarHeight + DOCK_GAP;
-  const dockBottom = notesButtonShown ? (isWide ? 0 : tabbarHeight) + NOTES_FAB_SPACE : openTrayBottom;
+  // The learning-plan dock sits just above the tab bar.
+  const dockBottom = isWide ? WIDE_DOCK_BOTTOM : tabbarHeight + DOCK_GAP;
   const narrowTabs = width < TAB_LABEL_FULL_WIDTH;
   const narrowTitle = !isWide && width < 360;
 
   const goTo = (item: ShellNavItem) => {
-    setDrawerOpen(false);
     router.push(item.href as any);
   };
 
   return (
     <SearchLauncherProvider onOpen={(query, scope) => { if (query !== undefined) setSearchQuery(query); if (scope) setOverlayScope(scope); setOverlayVisible(true); }} onClear={resetSearch}>
-    <PersistentLearningPlanDockProvider viewportBottom={dockBottom} openViewportBottom={openTrayBottom} viewportTop={insets.top} hidden={authPageInFront} section={activeId} account={user?.id}>
+    <PersistentLearningPlanDockProvider viewportBottom={dockBottom} viewportTop={insets.top} hidden={authPageInFront} section={activeId} account={user?.id}>
     <View style={[styles.root, { backgroundColor: colors.surface.base }]}>
       {isWide ? <SkipToContent /> : null}
       {isWide && (
@@ -402,7 +363,7 @@ export function ReferenceShell({ children }: { children: React.ReactNode }) {
             </View>
           </View>
 
-          <NavList items={primaryNav} activeId={activeId} onNavigate={goTo} />
+          <NavList items={menu} activeId={activeId} onNavigate={goTo} />
 
         </View>
       )}
@@ -421,17 +382,9 @@ export function ReferenceShell({ children }: { children: React.ReactNode }) {
           ]}
         >
           <View style={[styles.topbarLeft, !isWide && styles.topbarGapPhone]}>
-            {!isWide && (
-              <TopbarButton touch accessibilityLabel="Open navigation menu" expanded={drawerOpen} onPress={() => setDrawerOpen(true)}>
-                <View style={[styles.topbarIconBtn, { backgroundColor: colors.surface.subtle }]}>
-                  <Feather name="menu" size={18} color={colors.textRole.primary} />
-                </View>
-              </TopbarButton>
-            )}
-
             <View style={styles.pageMeta}>
-              <Text numberOfLines={1} style={[styles.pageEyebrow, { color: colors.textRole.muted }]}>{focusedGuidance ? 'Sifter guidance' : pageMeta.eyebrow}</Text>
-              <Text style={[styles.pageTitle, narrowTitle && styles.pageTitleNarrow, { color: colors.textRole.primary }]}>{focusedGuidance ? 'Choose your next step' : pageMeta.title}</Text>
+              <Text numberOfLines={1} style={[styles.pageEyebrow, { color: colors.textRole.muted }]}>{focusedGuidance ? 'Sifter guidance' : 'Sifter LevelUp'}</Text>
+              <Text style={[styles.pageTitle, narrowTitle && styles.pageTitleNarrow, { color: colors.textRole.primary }]}>{focusedGuidance ? 'Choose your next step' : pageTitle}</Text>
             </View>
           </View>
 
@@ -483,17 +436,19 @@ export function ReferenceShell({ children }: { children: React.ReactNode }) {
               </View>
             </TopbarButton>
 
-            {!isGuest ? (
-              <TopbarButton touch={!isWide} accessibilityLabel="Open your profile" onPress={() => router.push('/(tabs)/profile' as any)}>
-                <Avatar user={user} size={34} />
-              </TopbarButton>
-            ) : null}
+            <TopbarButton touch={!isWide} accessibilityLabel="Open your profile and settings" onPress={() => router.push('/(tabs)/profile' as any)}>
+              {isGuest ? (
+                <View style={[styles.topbarIconBtn, { backgroundColor: colors.surface.subtle }]}>
+                  <Feather name="user" size={16} color={colors.textRole.primary} />
+                </View>
+              ) : <Avatar user={user} size={34} />}
+            </TopbarButton>
 
             </> : null}
           </View>
         </View>
 
-        <View role="main" nativeID={MAIN_CONTENT_ID} tabIndex={-1} style={styles.content}>{children}</View>
+        <PageArea dockGap={isWide ? WIDE_DOCK_BOTTOM : DOCK_GAP}>{children}</PageArea>
 
         {!isWide ? (
           <View
@@ -516,8 +471,8 @@ export function ReferenceShell({ children }: { children: React.ReactNode }) {
                 ]}
               />
             ) : null}
-            {MOBILE_NAV.map(item => {
-              const active = item.id === activeMobileId;
+            {menu.map(item => {
+              const active = item.id === activeId;
               return (
                 <TouchableOpacity
                   key={item.id}
@@ -553,55 +508,6 @@ export function ReferenceShell({ children }: { children: React.ReactNode }) {
           </View>
         ) : null}
       </View>
-
-      <Modal visible={drawerOpen && !isWide} animationType="fade" transparent onRequestClose={() => setDrawerOpen(false)}>
-        <Pressable
-          style={styles.drawerOverlay}
-          onPress={() => setDrawerOpen(false)}
-          accessibilityRole="button"
-          accessibilityLabel="Close navigation menu"
-        >
-          <Pressable
-            onPress={() => undefined}
-            // Swallows backdrop taps only; it is not a control. "no" hides just
-            // this view — descendants (the drawer's nav) stay reachable.
-            importantForAccessibility="no"
-            style={[
-              styles.drawerSheet,
-              {
-                paddingTop: Math.max(insets.top, Spacing.lg),
-                backgroundColor: colors.surface.raised,
-                borderRightColor: colors.borderRole.subtle,
-              },
-            ]}
-          >
-            <View style={styles.drawerHeader}>
-              <View style={styles.brandRow}>
-                <View style={[styles.brandBadge, { backgroundColor: colors.textRole.primary }]}>
-                  <Text style={[styles.brandBadgeText, { color: colors.textRole.inverse }]}>S</Text>
-                </View>
-                <View>
-                  <Text style={[styles.brandTitle, { color: colors.textRole.primary }]}>Sifter</Text>
-                  <Text style={[styles.brandSub, { color: colors.textRole.muted }]}>LEVELUP</Text>
-                </View>
-              </View>
-              <TouchableOpacity
-                onPress={() => setDrawerOpen(false)}
-                accessibilityRole="button"
-                accessibilityLabel="Close navigation menu"
-                style={styles.drawerClose}
-              >
-                <Feather name="x" size={18} color={colors.textRole.muted} />
-              </TouchableOpacity>
-            </View>
-
-            <ScrollView showsVerticalScrollIndicator={false}>
-              <NavList touch items={primaryNav} activeId={activeId} onNavigate={goTo} />
-
-            </ScrollView>
-          </Pressable>
-        </Pressable>
-      </Modal>
 
       <SearchOverlay
         visible={overlayVisible}
@@ -640,10 +546,6 @@ export function ReferenceShell({ children }: { children: React.ReactNode }) {
         suggestions={searchUserType === 'professional' ? PROFESSIONAL_SEARCHES : SEARCH_SUGGESTIONS}
         onSuggestionPress={(term) => setSearchQuery(term)}
         isGuest={isGuest}
-        onSignIn={() => {
-          setOverlayVisible(false);
-          router.push("/(auth)/sign-in" as any);
-        }}
       />
     </View>
     </PersistentLearningPlanDockProvider>
@@ -701,7 +603,6 @@ const styles = StyleSheet.create({
     borderRadius: Radius.full,
     borderWidth: 0,
   },
-  navItemTouch: { minHeight: TOUCH_TARGET_MIN },
   navActiveDot: {
     position: 'absolute',
     left: -2,
@@ -848,7 +749,7 @@ const styles = StyleSheet.create({
   content: {
     flex: 1,
   },
-  // In the column, not floating over it: pages and the notes button end above
+  // In the column, not floating over it: pages end above
   // the bar instead of behind it.
   mobileTabbar: {
     borderTopWidth: StyleSheet.hairlineWidth,
@@ -856,8 +757,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
   },
   mobileTab: {
-    // Label-sized columns that share the spare width. Six equal columns would be
-    // 53px at 320, narrower than "Opportunities", which then runs into its neighbours.
+    // Label-sized columns that share the spare width. Equal columns can be
+    // narrower than "Opportunities", which then runs into its neighbours.
     flexGrow: 1,
     flexShrink: 1,
     flexBasis: 'auto',
@@ -884,46 +785,5 @@ const styles = StyleSheet.create({
     width: TAB_MARKER_W,
     height: TAB_MARKER_H,
     borderRadius: TAB_MARKER_H / 2,
-  },
-  drawerOverlay: {
-    flex: 1,
-    backgroundColor: 'rgba(10,15,25,0.28)',
-    flexDirection: 'row',
-  },
-  drawerSheet: {
-    width: 320,
-    borderRightWidth: StyleSheet.hairlineWidth,
-    paddingHorizontal: Spacing.lg,
-    paddingBottom: Spacing.lg,
-  },
-  drawerHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: Spacing.xl,
-  },
-  drawerClose: {
-    width: TOUCH_TARGET_MIN,
-    height: TOUCH_TARGET_MIN,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  drawerSecondary: {
-    marginTop: Spacing.lg,
-    paddingTop: Spacing.lg,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    gap: Spacing.sm,
-  },
-  secondaryBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.sm,
-    borderRadius: Radius.md,
-    borderWidth: StyleSheet.hairlineWidth,
-    padding: Spacing.md,
-  },
-  secondaryBtnLabel: {
-    fontSize: FontSize.sm,
-    ...CompassFonts.bodyBold,
   },
 });

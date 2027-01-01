@@ -487,7 +487,7 @@ function SavePlanDialog({
       </View>
 
       {owner.userType === "professional" ? (
-        <PlanField label="Current role" value={fields.currentRole} limit={MAX_PLAN_ROLE} onChange={(currentRole) => set({ currentRole })} />
+        <PlanField label="Current job" value={fields.currentRole} limit={MAX_PLAN_ROLE} onChange={(currentRole) => set({ currentRole })} />
       ) : null}
 
       {(["capabilities", "toExplore"] as const).map((field) => (

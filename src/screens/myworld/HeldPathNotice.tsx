@@ -19,7 +19,7 @@ function describe(path: Path): string {
   return (
     [path.programme?.name, path.university?.name, ...names(path.domains), ...names(path.roles)]
       .filter((name) => typeof name === "string" && name.trim())
-      .join(" · ") || "No programme, field or role chosen yet"
+      .join(" · ") || "No programme, field or job chosen yet"
   );
 }
 

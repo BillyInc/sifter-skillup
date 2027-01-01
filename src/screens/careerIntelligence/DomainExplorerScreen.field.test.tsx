@@ -19,7 +19,6 @@ jest.mock("@/components/careerIntelligence", () => {
   };
 });
 jest.mock("@/components/careerIntelligence/CareerDisclaimer", () => ({ __esModule: true, default: () => null }));
-jest.mock("@/components/careerIntelligence/TypeSurfacePrompt", () => ({ TypeSurfacePrompt: () => null }));
 jest.mock("@/lib/exploreNav", () => ({ useExploreNav: () => ({}) }));
 jest.mock("@/lib/careerData", () => ({
   careerData: { getDomainClusters: () => Promise.resolve({ status: "real", data: [
@@ -33,9 +32,9 @@ import { ScrollView } from "react-native";
 import { Spacing, ThemeProvider } from "@/theme";
 import { DomainExplorerScreen } from "./DomainExplorerScreen";
 
-const mount = async (field?: string | string[], intent?: "build") => {
+const mount = async (field?: string | string[]) => {
   mockParams = field === undefined ? {} : { field };
-  render(<ThemeProvider><DomainExplorerScreen intent={intent} /></ThemeProvider>);
+  render(<ThemeProvider><DomainExplorerScreen /></ThemeProvider>);
   await act(async () => { await new Promise((r) => setTimeout(r, 0)); });
 };
 const shown = () => ["Nursing", "Legal Practice"].filter((name) => screen.queryByText(name));
@@ -78,13 +77,7 @@ it("a chosen filter goes into the address, so Back and a refresh keep it", async
   expect(mockSetParams).toHaveBeenCalledWith({ field: "Health & Biomedical" });
 });
 
-it.each([[undefined, "EXPLORE", "BUILD"], ["build" as const, "BUILD", "EXPLORE"]])("the heading matches how the person arrived (%s)", async (intent, heading, other) => {
-  await mount(undefined, intent);
-  expect(screen.getByText(heading)).toBeTruthy();
-  expect(screen.queryByText(other)).toBeNull();
-});
-
-it.each([[undefined, /2 domains across 2 clusters/, /Showing \d/], ["Legal & Compliance", /Showing 1 of 2 domains\./, /across/]])("counts what it shows (%j)", async (field, says, not) => {
+it.each([[undefined, /2 fields across 2 groups/, /Showing \d/], ["Legal & Compliance", /Showing 1 of 2 fields\./, /across/]])("counts what it shows (%j)", async (field, says, not) => {
   await mount(field);
   expect(screen.getByText(says)).toBeTruthy();
   expect(screen.queryByText(not)).toBeNull();
@@ -94,7 +87,7 @@ it("counts what the filter box leaves", async () => {
   await mount();
   fireEvent.press(screen.getByTestId("filter-box"));
   expect(shown()).toEqual(["Nursing"]);
-  expect(screen.getByText(/Showing 1 of 2 domains\./)).toBeTruthy();
+  expect(screen.getByText(/Showing 1 of 2 fields\./)).toBeTruthy();
 });
 
 describe("the row of fields", () => {
@@ -143,4 +136,10 @@ describe("the row of fields", () => {
     at("field-chip-Legal & Compliance", 101, 150);
     expect(scrollTo).toHaveBeenLastCalledWith({ x: 101 - Spacing.lg, animated: false });
   });
+});
+
+it("shows a field without a summary by its name alone", async () => {
+  await mount();
+  expect(screen.getByText("Nursing")).toBeTruthy();
+  expect(screen.queryByText(/not available/)).toBeNull();
 });

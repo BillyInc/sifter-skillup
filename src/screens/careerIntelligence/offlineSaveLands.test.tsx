@@ -6,6 +6,7 @@
  */
 import { guidanceRow } from "@/lib/testing/guidanceServer";
 let mockWidth = 1280;
+jest.mock("@/components/careerIntelligence/SaveButton", () => jest.requireActual("@/components/careerIntelligence/planSaveDouble"));
 jest.mock("react-native/Libraries/Utilities/useWindowDimensions", () => ({ __esModule: true, default: () => ({ width: mockWidth, height: 900, scale: 1, fontScale: 1 }) }));
 jest.mock("@/theme/motion", () => ({ useReducedMotion: () => true }));
 jest.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: { id: "u1", auth_provider: "email" } }) }));
@@ -150,7 +151,7 @@ beforeEach(async () => {
 describe("the programme page's tick while the account cannot be read", () => {
   const sociology = { programme: { id: "jamb-1", name: "Sociology" } };
   const page = <ProgrammeDetailRefinedScreen programmeId="jamb-1" jambProgrammeId="jamb-1" userType="jamb" />;
-  const box = () => screen.getByRole("checkbox", { name: "Select Sociology programme" });
+  const box = () => screen.getByRole("checkbox", { name: "Save Sociology" });
   const tick = () => press(box());
   const ticked = () => box().props.accessibilityState.checked;
   const retries = () => screen.queryAllByRole("button", { name: "Try saving your choice again" }).length;
@@ -168,16 +169,19 @@ describe("the programme page's tick while the account cannot be read", () => {
     expect(row.writes).toBe(0);
   });
 
-  it.each([["this", sociology, 0], ["another", start, 1]])("choosing it when this device last saw %s programme on the account", async (_name, plan, offered) => {
+  it.each([["this", sociology, 0], ["another", start, 0]])("choosing it when this device last saw %s programme on the account", async (_name, plan, offered) => {
     row = guidanceRow(plan);
     await careerData.getGuidancePath(); // as another page did before
     unread = true;
     await show(page);
     if (!ticked()) await tick();
-    expect([ticked(), retries()]).toEqual([true, offered]);
+    // A plan for another programme is kept, and replaced only when asked to.
+    expect([ticked(), retries()]).toEqual([plan === sociology, offered]);
+    expect(screen.queryAllByText("Plan for Sociology instead")).toHaveLength(plan === sociology ? 0 : 1);
   });
 
   it("a save that waits on this device is said to wait, also on a later visit, until it has arrived", async () => {
+    row = guidanceRow({});
     mockParams = { resume: "university_offerings", user_type: "jamb" };
     down = true;
     await show(page);
@@ -297,13 +301,14 @@ describe("the programme page's tick while the account cannot be read", () => {
   });
 
   it("a save that could not replace the account's plan does not leave the tick on", async () => {
+    row = guidanceRow({ notes: ["mine"] });
     await show(page);
     down = true;
     await tick();
     expect(ticked()).toBe(true);
     elsewhere();
     await online();
-    expect(row.stored.programme.name).toBe("Law");
+    expect(row.stored.programme).toBeUndefined();
     expect(ticked()).toBe(false);
     expect(screen.getAllByText(PATH_SET_ASIDE_NOTICE).length).toBeGreaterThan(0);
   });
@@ -340,7 +345,7 @@ describe("field selection", () => {
     await press(screen.getAllByText("Review")[1]);
     expect(await waitingGuidancePath()).not.toBeNull();
     expect(await unsentWork()).toBeNull();
-    await press(screen.getAllByText("Domains")[1]);
+    await press(screen.getAllByText("Fields")[1]);
     await add();
     expect(await unsentWork()).toEqual({ saves: 0, removals: 0, notes: 0, guidance: true });
     await online();
@@ -353,7 +358,7 @@ describe("field selection", () => {
     await press(screen.getAllByText("Review")[1]);
     expect(await chosen()).toBe(false);
     await letGo();
-    await press(screen.getAllByText("Domains")[1]);
+    await press(screen.getAllByText("Fields")[1]);
     await add(); // behind the step
     expect(await chosen()).toBe(true);
     await add();
@@ -393,7 +398,7 @@ describe("field selection", () => {
     await online();
     expect(screen.getAllByText(PATH_SET_ASIDE_NOTICE)).toHaveLength(1);
     await add();
-    await press(screen.getAllByText("Domains")[1]);
+    await press(screen.getAllByText("Fields")[1]);
     expect(screen.getAllByText(PATH_SET_ASIDE_NOTICE)).toHaveLength(1);
     expect(await heldGuidancePath()).not.toBeNull();
   });
@@ -558,10 +563,11 @@ it.each([[false, "Saved."], [true, PATH_SET_ASIDE_NOTICE]])("hears of a save tha
 });
 
 it("the programme page says that the programme is saved once it is", async () => {
+  row = guidanceRow({ notes: ["mine"] });
   await show(<ProgrammeDetailRefinedScreen programmeId="jamb-1" jambProgrammeId="jamb-1" userType="jamb" />);
   await careerData.getGuidancePath(); // as another page did before
   down = true;
-  await press(screen.getByRole("checkbox", { name: "Select Sociology programme" }));
+  await press(screen.getByRole("checkbox", { name: "Save Sociology" }));
   expect(waits()).toBeGreaterThan(0);
   await online();
   expect(row.stored.programme.name).toBe("Sociology");

@@ -23,6 +23,7 @@ const mockOpen = jest.fn();
 const mockOpenField = jest.fn();
 const mockBack = jest.fn();
 const mockEvent = jest.fn();
+jest.mock("@/components/careerIntelligence/SaveButton", () => jest.requireActual("@/components/careerIntelligence/planSaveDouble"));
 jest.mock("expo-router", () => ({
   useFocusEffect: (run: () => void) => jest.requireActual("react").useEffect(run, [run]),
   useLocalSearchParams: () => mockParams,
@@ -97,7 +98,7 @@ const press = async (target: Parameters<typeof fireEvent.press>[0]) => { fireEve
 const choose = () => screen.queryByRole("button", { name: "Choose this university: Test University" });
 /** Plain answers, so that a failure prints a line and not the whole page. */
 const offered = () => Boolean(choose());
-const tick = () => screen.getByRole("checkbox", { name: "Select Sociology programme" });
+const tick = () => screen.getByRole("checkbox", { name: "Save Sociology" });
 const inPlan = () => Boolean(screen.queryByText("Test University is in your learning plan, with Sociology."));
 const tray = () => screen.UNSAFE_root.findAll((node: any) => typeof node.type === "function" && Boolean(node.props.d078Route)).map((node: any) => node.props.d078Route)[0];
 const events = () => mockEvent.mock.calls.map(([, action, type, id]) => `${action} ${type} ${id}`);
@@ -224,7 +225,7 @@ it("staff: a role page opened from here says what this student's plan has, and n
   for (const [studentId, chosen] of [["s1", true], ["s2", false], [undefined, false]] as const) {
     render(role(studentId));
     await flush();
-    expect([studentId, Boolean(screen.queryByRole("button", { name: "Selected" }))]).toEqual([studentId, chosen]);
+    expect([studentId, Boolean(screen.queryByText(studentId ? "Selected" : "Saved"))]).toEqual([studentId, chosen]);
     screen.unmount();
   }
 });
@@ -238,7 +239,7 @@ describe("pressed before the plan is known", () => {
     await show("sch-1");
     await press(choose()!);
     expect([mockRow.writes, events()]).toEqual([0, []]);
-    expect(screen.getByText("Not saved yet. Your learning plan is for Economics now, and Sociology takes its place. The university, field and roles you chose with Economics will be removed too. If you want that, press “Choose this university” again.")).toBeTruthy();
+    expect(screen.getByText("Not saved yet. Your learning plan is for Economics now, and Sociology takes its place. The university, field and jobs you chose with Economics will be removed too. If you want that, press “Choose this university” again.")).toBeTruthy();
     await press(choose()!);
     expect([mockRow.stored.programme.name, mockRow.stored.university.id, mockRow.stored.domains, inPlan()]).toEqual(["Sociology", "sch-1", undefined, true]);
   });
@@ -267,7 +268,7 @@ it("a role page opened from here says what this page's tray says, also when the 
   mockReadFails = true;
   render(<ThemeProvider><GuidanceReportButton selection={{ kind: "roles", id: "r1", name: "Teacher" }} /></ThemeProvider>);
   await flush();
-  expect(Boolean(screen.queryByRole("button", { name: "Selected" }))).toBe(true);
+  expect(screen.getByRole("checkbox", { name: "Save Teacher" }).props.accessibilityState.checked).toBe(true);
 });
 
 it("a plan that has only a field is not called empty, and not said to have this programme", async () => {
@@ -484,7 +485,7 @@ describe("the tray of a programme's page", () => {
   it("names what the stored plan has, once each, also when a student is guided", async () => {
     mockRow = guidanceRow({ programme: { id: "jamb-1", name: "Sociology" }, university: { id: "sch-1", name: "Test University" }, ...FULL });
     await show("sch-1");
-    expect([tray().institutionContextLabel, rows()]).toEqual(["Institution: Test University", ["Field: Education", "Area: Teaching", "Role: Teacher"]]);
+    expect([tray().institutionContextLabel, rows()]).toEqual(["Institution: Test University", ["Field: Education", "Specialisation: Teaching", "Job: Teacher"]]);
     screen.unmount();
     // On the page of another university, the plan's own is still named.
     await show("sch-2");
@@ -492,7 +493,7 @@ describe("the tray of a programme's page", () => {
     screen.unmount();
     mockParams = { user_type: "senior_secondary", class_name: "ss1", guidance_student_id: "s1", guidance_target: "authorised_student" };
     await show("sch-1", "s1");
-    expect(rows()).toEqual(["Field: Education", "Area: Teaching", "Role: Teacher"]);
+    expect(rows()).toEqual(["Field: Education", "Specialisation: Teaching", "Job: Teacher"]);
   });
 
   it("has none of them for a programme that is not in the plan, and says so instead of calling the plan empty", async () => {

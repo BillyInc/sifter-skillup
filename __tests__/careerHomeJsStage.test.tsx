@@ -74,11 +74,10 @@ describe("Home Before You Choose gate", () => {
     expect(screen.queryByTestId("stage-home")).toBeNull();
     expect(screen.queryByText("Choose university")).toBeNull();
     expect(screen.queryByText("Continue", { exact: true })).toBeNull();
-    // The generic starting-point action must not route to admission or a programme page.
-    fireEvent.press(await screen.findByText("Explore career intelligence"));
-    expect(mockPush).toHaveBeenCalledWith("/(tabs)/explore");
-    expect(mockPush).not.toHaveBeenCalledWith(expect.stringContaining("/admission"));
-    expect(mockPush).not.toHaveBeenCalledWith(expect.stringContaining("/programme/"));
+    // The card is the one way on: the starting point offers only Update.
+    expect(await screen.findByText("Update")).toBeTruthy();
+    expect(screen.queryByText("Explore career intelligence")).toBeNull();
+    expect(mockPush).not.toHaveBeenCalled();
   });
 
   it.each(["ss1", "ss2", "ss3"])("%s: no Before You Choose card", async (ssClass) => {
@@ -111,26 +110,11 @@ describe("Home Before You Choose gate", () => {
     expect(screen.queryByTestId(CARD_ID)).toBeNull();
   });
 
-  it.each(["js1", "js2", "js3"])("%s: Explore next offers fields and roles and the Skills Matcher, nothing about admission or applying", async (ssClass) => {
+  it.each(["js1", "js2", "js3"])("%s: Home does not repeat the menu or mention applying", async (ssClass) => {
     mockStarting = { userType: "senior_secondary", ssClass };
     renderHome();
     await screen.findByTestId(CARD_ID);
-    expect(screen.queryByText("Opportunities")).toBeNull();
-    expect(screen.queryByText("Explore programmes")).toBeNull();
-    expect(screen.queryByText("Profile")).toBeNull();
-    expect(screen.getByText("Explore next")).toBeTruthy();
-    fireEvent.press(screen.getByText("Fields and roles"));
-    expect(mockPush).toHaveBeenLastCalledWith("/(tabs)/explore/domains");
-    fireEvent.press(screen.getByText("Skills Matcher"));
-    expect(mockPush).toHaveBeenLastCalledWith("/(tabs)/explore/skills-matcher");
-    expect(mockPush).not.toHaveBeenCalledWith(expect.stringMatching(/admission|programme/));
-  });
-
-  it("ss1 keeps the Explore programmes tile (only JS drops it)", async () => {
-    mockStarting = { userType: "senior_secondary", ssClass: "ss1" };
-    renderHome();
-    await screen.findByTestId("stage-home");
-    expect(screen.getByText("Explore programmes")).toBeTruthy();
+    for (const text of ["Opportunities", "Explore programmes", "Profile", "Explore next"]) expect(screen.queryByText(text)).toBeNull();
   });
 
   it("a failed profile fetch for the next user does not keep the previous user's JS card", async () => {
@@ -145,18 +129,19 @@ describe("Home Before You Choose gate", () => {
     expect(screen.queryByTestId(CARD_ID)).toBeNull();
   });
 
-  it("js3 goes straight to the stream comparison; js1 and js2 are not asked to compare", async () => {
+  it("js3 with no confirmed streams is sent to what a programme needs; js1 and js2 are not", async () => {
     mockStarting = { userType: "js3" };
     const js3 = renderHome();
-    fireEvent.press(within(await screen.findByTestId(CARD_ID)).getByRole("button", { name: "Compare streams" }));
-    expect(mockPush).toHaveBeenLastCalledWith("/(tabs)/explore?before=compare_streams");
-    expect(within(screen.getByTestId(CARD_ID)).getByRole("button", { name: "Open Explore" })).toBeTruthy();
+    await screen.findByTestId(CARD_ID);
+    fireEvent.press(await screen.findByRole("button", { name: "See which subjects a programme needs" }));
+    expect(mockPush).toHaveBeenLastCalledWith(expect.stringContaining("/admission?mode=programme&entry=programme_search"));
+    expect(screen.queryByText("Compare streams")).toBeNull();
     js3.unmount();
     for (const userType of ["js1", "js2"]) {
       mockStarting = { userType };
       const view = renderHome();
       await screen.findByTestId(CARD_ID);
-      expect(screen.queryByText("Compare streams")).toBeNull();
+      expect(screen.queryByText(/Compare streams|a programme needs/)).toBeNull();
       view.unmount();
     }
   });

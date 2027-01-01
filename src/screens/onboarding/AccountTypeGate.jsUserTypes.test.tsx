@@ -6,6 +6,7 @@
 import React from "react";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 
+import { GROUP_OF } from "@/lib/testing/whoAreYou";
 import AccountTypeGate from "./AccountTypeGate";
 
 const mockStore = new Map<string, string>();
@@ -90,11 +91,27 @@ jest.mock("@/components/onboarding/CurrentStudentSetupForm", () => ({ CurrentStu
 
 const KEY = "@levelup_onboarding_draft_v1:u1";
 const JS = [
-  { title: "JS1 Student", key: "js1", outlook: "Explore fields and careers without pressure" },
-  { title: "JS2 Student", key: "js2", outlook: "Compare fields, programmes and possible subject routes" },
-  { title: "JS3 Student", key: "js3", outlook: "Check school-confirmed streams and verified programme requirements" },
+  { title: "JS1", key: "js1", outlook: "Explore fields and careers without pressure" },
+  { title: "JS2", key: "js2", outlook: "Compare fields, programmes and possible subject routes" },
+  { title: "JS3", key: "js3", outlook: "Check school-confirmed streams and verified programme requirements" },
 ] as const;
 
+/** Answers the questions: one press for each. */
+const pick = (title: string) => {
+  if (GROUP_OF[title] && !screen.queryByText(title)) fireEvent.press(screen.getByText(GROUP_OF[title]));
+  fireEvent.press(screen.getByText(title));
+};
+/** Every answer there is, from both questions. */
+const offered = () => {
+  const found: string[] = [];
+  for (const group of ["Secondary school", "University or graduate"]) {
+    fireEvent.press(screen.getByText(group));
+    found.push(...Object.keys(GROUP_OF).filter((title) => screen.queryByText(title)));
+    if (group === "Secondary school") for (const j of JS) if (screen.queryByText(j.outlook)) found.push(j.outlook);
+    fireEvent.press(screen.getByText("Back"));
+  }
+  return found;
+};
 const flush = () => act(async () => { await new Promise((r) => setTimeout(r, 0)); });
 const saved = () => JSON.parse(mockStore.get(KEY) ?? "null");
 const shownProfile = () => JSON.parse(screen.getByTestId("profile").props.children);
@@ -112,10 +129,7 @@ describe("flag off (the default)", () => {
   it("shows no JS card and the SS/graduate cards are unchanged", async () => {
     render(<AccountTypeGate />);
     await flush();
-    for (const j of JS) expect(screen.queryByText(j.title)).toBeNull();
-    for (const t of ["SS1 Student", "SS2 Student", "SS3 Student", "JAMB Candidate", "Undergraduate Student", "Graduate"]) {
-      expect(screen.getByText(t)).toBeTruthy();
-    }
+    expect(offered()).toEqual(["SS1", "SS2", "SS3", "I am at university now", "I have graduated"]);
   });
 
   it("does not resume a saved JS draft: the chooser is shown", async () => {
@@ -125,7 +139,7 @@ describe("flag off (the default)", () => {
     }));
     render(<AccountTypeGate />);
     await flush();
-    expect(screen.getByText("Choose your starting point")).toBeTruthy();
+    expect(screen.getByText("Who are you?")).toBeTruthy();
     expect(screen.queryByTestId("form")).toBeNull();
   });
 });
@@ -136,20 +150,13 @@ describe("flag on", () => {
   it("offers the three JS cards with the brief's wording, and still the other cards", async () => {
     render(<AccountTypeGate />);
     await flush();
-    for (const j of JS) {
-      expect(screen.getByText(j.title)).toBeTruthy();
-      expect(screen.getByText(j.outlook)).toBeTruthy();
-    }
-    for (const t of ["SS1 Student", "SS2 Student", "SS3 Student", "JAMB Candidate", "Undergraduate Student", "Graduate"]) {
-      expect(screen.getByText(t)).toBeTruthy();
-    }
+    expect(offered()).toEqual(["JS1", "JS2", "JS3", "SS1", "SS2", "SS3", ...JS.map((j) => j.outlook), "I am at university now", "I have graduated"]);
   });
 
   it.each(JS)("$title: opens the JS form with userType $key and no ssClass, and resumes after a refresh", async (stage) => {
     const first = render(<AccountTypeGate />);
     await flush();
-    fireEvent.press(screen.getByText(stage.title));
-    fireEvent.press(screen.getByText("Continue"));
+    pick(stage.title);
     await flush();
     expect(screen.getByTestId("form").props.children).toBe("js");
     expect(shownProfile().userType).toBe(stage.key);
@@ -161,7 +168,7 @@ describe("flag on", () => {
 
     render(<AccountTypeGate />); // refresh
     await flush();
-    expect(screen.queryByText("Choose your starting point")).toBeNull();
+    expect(screen.queryByText("Who are you?")).toBeNull();
     expect(screen.getByTestId("form").props.children).toBe("js");
     expect(shownProfile()).toMatchObject({ userType: stage.key, interestAreas: ["Drawing"], secondarySchoolName: "Probe JSS" });
     expect(shownProfile().ssClass).toBeUndefined();
@@ -175,10 +182,9 @@ describe("flag on", () => {
     render(<AccountTypeGate />);
     await flush();
     // resumed as JS1; going back and choosing JS2 starts clean
-    fireEvent.press(screen.getByText("Back to user selection"));
+    fireEvent.press(screen.getByText("Back"));
     await flush();
-    fireEvent.press(screen.getByText("JS2 Student"));
-    fireEvent.press(screen.getByText("Continue"));
+    pick("JS2");
     await flush();
     expect(shownProfile().userType).toBe("js2");
     expect(shownProfile().interestAreas).toBeUndefined();

@@ -264,10 +264,10 @@ describe("what is copied", () => {
   it("professional: starts from the stack, and a removed skill is neither shown nor sent", async () => {
     await professional();
     await openForm();
-    expect(preview()).toContain("Current role: Accountant");
+    expect(preview()).toContain("Current job: Accountant");
     expect(preview()).toContain("What I already use: Excel, Month-end reporting");
     await press("Remove Month-end reporting");
-    type(input("Current role"), "");
+    type(input("Current job"), "");
     expect(preview()).not.toMatch(/Month-end|Accountant/);
     const before = preview();
     await press("Save plan");
@@ -279,7 +279,7 @@ describe("what is copied", () => {
     await professional("grow_current_role");
     await openForm(null);
     expect(preview()).toContain("Target: No target yet");
-    expect(input("Title").value).toBe("Grow in my current role");
+    expect(input("Title").value).toBe("Grow in my current job");
     await press("Explore a transition");
     expect(input("Title").value).toBe("Explore a transition");
     await press("Save plan");
@@ -499,7 +499,7 @@ describe("saving", () => {
   });
   it.each([
     [422, "That target is not in the catalogue. Choose another one.", /not in the catalogue/],
-    [422, "That area is not part of this role's field. Choose the role again.", /not part of this role's field/],
+    [422, "That area is not part of this role's field. Choose the role again.", /not part of this job's field/],
     [503, "We could not check this target. Try again.", /could not check this target/],
   ])("a target problem (%i %s) offers to save without one", async (status, detail, shown) => {
     refuse(status, detail);
@@ -523,13 +523,13 @@ describe("saving", () => {
     expect(text()).toContain("Your profile has changed since you opened this form.");
     expect(server.rows).toEqual([]);
     await press("Load my current details");
-    expect(preview()).toContain("Current role: Accountant");
+    expect(preview()).toContain("Current job: Accountant");
     expect(preview()).not.toMatch(/Example Programme|Old skill/);
     await press("Save plan");
     expect(posts()[1].plan).toMatchObject({ title: "Kept", kind: "career_transition", startingContext: { userType: "professional", programme: null }, toExplore: ["SQL"] });
     await press("Done");
     await press("Save as a plan: example role");
-    expect(preview()).toContain("Current role: Accountant");
+    expect(preview()).toContain("Current job: Accountant");
   });
   it("a profile that can no longer save plans ends the form", async () => {
     await openForm();

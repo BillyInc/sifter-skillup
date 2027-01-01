@@ -1,8 +1,6 @@
 export type NavId =
   | 'home'
   | 'explore'
-  | 'build'
-  | 'entrepreneurship'
   | 'opportunities'
   | 'myworld'
   | 'profile';
@@ -11,8 +9,8 @@ export type NavId =
 export function getActiveNavId(pathname: string | null): NavId {
   if (!pathname) return 'home';
   if (pathname.includes('/profile') || pathname.includes('/settings')) return 'profile';
-  if (pathname === '/build' || pathname.startsWith('/build/')) return 'build';
-  if (pathname.includes('/pathways/entrepreneurship')) return 'entrepreneurship';
+  // Build ideas open from a field, so they belong to Explore. So does the old /build address.
+  if (pathname === '/build' || pathname.startsWith('/build/')) return 'explore';
   if (pathname.includes('/explore') || pathname.includes('/programme')
     || pathname.includes('/domain') || pathname.includes('/role')) return 'explore';
   if (pathname.includes('/opportunities') || pathname.includes('/opportunity')

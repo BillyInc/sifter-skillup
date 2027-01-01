@@ -44,7 +44,7 @@ const CATEGORIES: { key: string; label: string }[] = [
   { key: "competencies", label: "Competencies" },
   { key: "certifications", label: "Certifications" },
   { key: "regulatory_requirements", label: "Applicable rules" },
-  { key: "role_names", label: "Role terminology" },
+  { key: "role_names", label: "Job terminology" },
 ];
 
 function record(value: unknown): ContextRecord {

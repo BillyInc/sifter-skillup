@@ -112,11 +112,11 @@ const guidanceContext: GuidanceRouteContext = {
   }, [exploreNav.base, guidanceContext.areaId, isD078RoleKey, params.d078_selection, router]);
 
   const [state, setState] = useState<DataState<DomainRoleV2>>(() =>
-    pending<DomainRoleV2>("Loading role details..."),
+    pending<DomainRoleV2>("Loading job details..."),
   );
 
   const loadRole = useCallback(() => {
-    setState(pending<DomainRoleV2>("Loading role details..."));
+    setState(pending<DomainRoleV2>("Loading job details..."));
     let alive = true;
       void careerData.getRoleV2ForStudent(roleKey, guidanceContext.programmeId, guidanceContext.areaId).then((res) => {
       if (alive) setState(res);
@@ -138,7 +138,7 @@ const guidanceContext: GuidanceRouteContext = {
     // With a page to return to, Back returns there, whatever that page is.
     if ((router as { canGoBack?: () => boolean }).canGoBack?.()) return "Back";
     const isD078Role = state.data?.appearsIn?.[0]?.domainId === "D078";
-    if (guidanceContext.areaId ?? (isD078Role ? undefined : state.data?.subgroupId)) return "Back to area";
+    if (guidanceContext.areaId ?? (isD078Role ? undefined : state.data?.subgroupId)) return "Back to specialisation";
     return state.data?.appearsIn?.[0]?.domainId ?? domainIdFromRoleKey(roleKey) ? "Back to field" : "Back to all fields";
   })();
 
@@ -175,8 +175,8 @@ const guidanceContext: GuidanceRouteContext = {
 
   return (
     <DetailScaffold
-      eyebrow="ROLE"
-      title={formatCareerLabel(state.data?.name ?? "Role")}
+      eyebrow="JOB"
+      title={formatCareerLabel(state.data?.name ?? "Job")}
       backLabel={backLabel}
       onBack={onBack}
       save={focusedGuidance ? undefined : { entityType: "role", entityId: roleKey, label: state.data?.name ? formatCareerLabel(state.data.name) : undefined }}
@@ -184,7 +184,7 @@ const guidanceContext: GuidanceRouteContext = {
       reportSelection={isD078RoleKey || state.data?.appearsIn.some((entry) => entry.domainId === "D078") ? undefined : {
         kind: "roles",
         id: roleKey,
-        name: formatCareerLabel(state.data?.name ?? "Role"),
+        name: formatCareerLabel(state.data?.name ?? "Job"),
         domainId: state.data?.appearsIn?.[0]?.domainId,
         domainName: state.data?.appearsIn?.[0]?.domainName,
         subgroupId: guidanceContext.areaId ?? state.data?.subgroupId ?? undefined,
@@ -196,8 +196,6 @@ const guidanceContext: GuidanceRouteContext = {
       wideContent={Boolean(state.data?.appearsIn.some((entry) => entry.domainId === "D078"))}
       hideScreenTitle={Boolean(state.data?.appearsIn.some((entry) => entry.domainId === "D078"))}
       hideEyebrow={Boolean(state.data?.appearsIn.some((entry) => entry.domainId === "D078"))}
-      requiresAccountForDetails
-      guestDescription={endAtSentence(state.data?.description)}
     >
       {(role) => role.appearsIn.some((entry) => entry.domainId === "D078") ? <D078RuntimeBoundary>{({ D078RoleRoute, resolveD078AreaId }) => <D078RoleRoute
         areaId={guidanceContext.areaId ? resolveD078AreaId(guidanceContext.areaId) ?? guidanceContext.areaId : undefined}
@@ -337,7 +335,7 @@ function LegacyRoleBody({
                 >
                   <Text style={styles.eliteGlyph}>★</Text>
                   <Text style={[styles.eliteText, { color: colors.accentRole.status }, CompassFonts.bodySemibold]}>
-                    Elite role
+                    Elite job
                   </Text>
                 </View>
               ) : null}
@@ -353,7 +351,7 @@ function LegacyRoleBody({
 
       {programmeConnection ? (
         <View style={[styles.connectionCard, { borderColor: colors.borderRole.subtle, backgroundColor: colors.surface.subtle }]}>
-          <SectionLabel>Why this role is in your programme route</SectionLabel>
+          <SectionLabel>Why this job is in your programme route</SectionLabel>
           <Text style={[styles.guidanceNote, { color: colors.textRole.secondary }]}>{programmeConnection.explanation}</Text>
           {programmeConnection.courseAnchors?.length ? (
             <Text style={[styles.guidanceNote, { color: colors.textRole.muted }]}>Based on: {programmeConnection.courseAnchors.slice(0, 3).map((anchor: { code?: string | null; title: string }) => anchor.code ? `${anchor.code} · ${anchor.title}` : anchor.title).join("; ")}</Text>
@@ -364,15 +362,15 @@ function LegacyRoleBody({
       {/* Skills to build for this role */}
       <View onLayout={(e) => onSectionLayout("skills", e.nativeEvent.layout.y)} />
       <View style={styles.roleMeaning}>
-        <SectionLabel>What this role means</SectionLabel>
-        <Text style={[styles.guidanceNote, { color: colors.textRole.secondary }]}>{role.description || "A plain-language occupation explanation is not attached to this role record yet. Use the preparation and evidence below without treating the title alone as a complete job description."}</Text>
-          <Text style={[styles.guidanceNote, { color: colors.textRole.muted }]}>This role belongs to the area you opened. The guidance moves from the work itself to what to build, practise and explore next.</Text>
+        <SectionLabel>What this job means</SectionLabel>
+        <Text style={[styles.guidanceNote, { color: colors.textRole.secondary }]}>{role.description || "A plain-language occupation explanation is not attached to this job record yet. Use the preparation and evidence below without treating the title alone as a complete job description."}</Text>
+          <Text style={[styles.guidanceNote, { color: colors.textRole.muted }]}>This job belongs to the specialisation you opened. The guidance moves from the work itself to what to build, practise and explore next.</Text>
         {sourceUrl ? <TouchableOpacity accessibilityRole="link" onPress={() => { void openRoleSource(); }}><Text style={[styles.sourceLink, { color: colors.accentRole.action }]}>{sourceLabel} for a fuller explanation ↗</Text></TouchableOpacity> : null}
         {sourceNotice ? <Text style={[styles.guidanceNote, { color: colors.textRole.muted }]}>{sourceNotice}</Text> : null}
       </View>
       {(essential.length || optional.length) ? (
         <View style={{ gap: Spacing.sm }}>
-          <SectionLabel>Skills to build for this role</SectionLabel>
+          <SectionLabel>Skills to build for this job</SectionLabel>
           <Text style={[styles.guidanceNote, { color: colors.textRole.muted }]}>Start with the essential skills, then add the supplementary ones as you progress.</Text>
           {essential.length ? (
             <View style={{ gap: Spacing.xs }}>
@@ -390,18 +388,18 @@ function LegacyRoleBody({
                <ChipCloud items={visibleOptional} links={skillLinks} colors={colors} prominent={false} />
              </View>
            ) : null}
-           {(hiddenSkillCount > 0 || skillsExpanded) ? <TouchableOpacity accessibilityRole="button" accessibilityState={{ expanded: skillsExpanded }} onPress={() => setSkillsExpanded((value) => !value)} style={[styles.moreButton, { borderColor: colors.borderRole.subtle }]}><Text style={[styles.moreText, { color: colors.accentRole.action }]}>{skillsExpanded ? "Show fewer role skills" : `See all ${essential.length + optional.length} role skills`}</Text></TouchableOpacity> : null}
+           {(hiddenSkillCount > 0 || skillsExpanded) ? <TouchableOpacity accessibilityRole="button" accessibilityState={{ expanded: skillsExpanded }} onPress={() => setSkillsExpanded((value) => !value)} style={[styles.moreButton, { borderColor: colors.borderRole.subtle }]}><Text style={[styles.moreText, { color: colors.accentRole.action }]}>{skillsExpanded ? "Show fewer job skills" : `See all ${essential.length + optional.length} job skills`}</Text></TouchableOpacity> : null}
         </View>
-      ) : <Text style={[styles.guidanceNote, { color: colors.textRole.muted }]}>A skill list is not available for this role yet. This does not mean no preparation is needed.</Text>}
-      <ContextualItemList items={role.contextItems} resources={role.resources} title="What each skill and tool does in this role" learningRoute={{ programmeId: guidanceContext.programmeId, domainId: role.appearsIn[0]?.domainId, areaId: role.subgroupId ?? undefined, roleId: roleKey }} roleName={formatCareerLabel(role.name)} learningFocus />
+      ) : <Text style={[styles.guidanceNote, { color: colors.textRole.muted }]}>A skill list is not available for this job yet. This does not mean no preparation is needed.</Text>}
+      <ContextualItemList items={role.contextItems} resources={role.resources} title="What each skill and tool does in this job" learningRoute={{ programmeId: guidanceContext.programmeId, domainId: role.appearsIn[0]?.domainId, areaId: role.subgroupId ?? undefined, roleId: roleKey }} roleName={formatCareerLabel(role.name)} learningFocus />
 
       <MethodEvidenceBlock methods={role.computationalMethods} title="Methods that support these skills" />
       <RoleWorkEvidenceBlock profile={role.workProfile} />
 
       {(roleTools.length || roleCertifications.length) ? (
         <View style={{ gap: Spacing.sm }}>
-          <SectionLabel>What this role needs</SectionLabel>
-          <Text style={[styles.guidanceNote, { color: colors.textRole.muted }]}>Start with the role essentials, then add tools and credentials as your route becomes clearer. More supporting information appears below when it helps explain the route.</Text>
+          <SectionLabel>What this job needs</SectionLabel>
+          <Text style={[styles.guidanceNote, { color: colors.textRole.muted }]}>Start with the job essentials, then add tools and credentials as your route becomes clearer. More supporting information appears below when it helps explain the route.</Text>
           {roleTools.length ? (
             <View style={{ gap: Spacing.xs }}>
               {(roleTools.filter((tool) => tool.group === "common").length) ? <>
@@ -409,7 +407,7 @@ function LegacyRoleBody({
                 <RoleToolCloud tools={visibleCommonTools} colors={colors} prominent />
               </> : null}
               {(roleTools.filter((tool) => tool.group !== "common").length) ? <>
-                <Text style={[styles.chipLabel, { color: colors.textRole.muted }, CompassFonts.bodySemibold]}>Role-specific tools</Text>
+                <Text style={[styles.chipLabel, { color: colors.textRole.muted }, CompassFonts.bodySemibold]}>Job-specific tools</Text>
                 <RoleToolCloud tools={visibleSpecificTools} colors={colors} prominent={false} />
               </> : null}
             </View>
@@ -420,7 +418,7 @@ function LegacyRoleBody({
               <ChipCloud items={visibleCertifications.map((cert) => cert.name)} links={new Map(visibleCertifications.filter((cert) => cert.officialUrl).map((cert) => [cert.name.trim().toLowerCase(), cert.officialUrl as string]))} colors={colors} prominent={false} />
             </View>
           ) : null}
-          {(hiddenToolCount > 0 || toolsExpanded) ? <TouchableOpacity accessibilityRole="button" accessibilityState={{ expanded: toolsExpanded }} onPress={() => setToolsExpanded((value) => !value)} style={[styles.moreButton, { borderColor: colors.borderRole.subtle }]}><Text style={[styles.moreText, { color: colors.accentRole.action }]}>{toolsExpanded ? "Show fewer role tools" : `See all ${roleTools.length} role tools`}</Text></TouchableOpacity> : null}
+          {(hiddenToolCount > 0 || toolsExpanded) ? <TouchableOpacity accessibilityRole="button" accessibilityState={{ expanded: toolsExpanded }} onPress={() => setToolsExpanded((value) => !value)} style={[styles.moreButton, { borderColor: colors.borderRole.subtle }]}><Text style={[styles.moreText, { color: colors.accentRole.action }]}>{toolsExpanded ? "Show fewer job tools" : `See all ${roleTools.length} job tools`}</Text></TouchableOpacity> : null}
           {roleCertifications.length > 4 ? <TouchableOpacity accessibilityRole="button" accessibilityState={{ expanded: certificationsExpanded }} onPress={() => setCertificationsExpanded((value) => !value)} style={[styles.moreButton, { borderColor: colors.borderRole.subtle }]}><Text style={[styles.moreText, { color: colors.accentRole.action }]}>{certificationsExpanded ? "Show fewer credentials" : `See all ${roleCertifications.length} credentials`}</Text></TouchableOpacity> : null}
         </View>
       ) : null}
@@ -434,7 +432,7 @@ function LegacyRoleBody({
       <View onLayout={(e) => onSectionLayout("related", e.nativeEvent.layout.y)} />
       {role.careerLadder?.length ? (
         <View style={{ gap: Spacing.sm }}>
-          <SectionLabel>Related roles</SectionLabel>
+          <SectionLabel>Related jobs</SectionLabel>
           <View style={styles.relatedWrap}>
             {role.careerLadder.map((name, i) => (
               <RelatedRoleChip
@@ -455,7 +453,7 @@ function LegacyRoleBody({
       <MappingFeedbackButton
         edgeType="domain_role"
         sourceId={appearsIn[0]?.domainId ?? roleKey}
-        sourceLabel={appearsIn[0]?.domainName ?? "This domain"}
+        sourceLabel={appearsIn[0]?.domainName ?? "This field"}
         targetId={roleKey}
         targetLabel={role.name}
         compact
@@ -542,8 +540,8 @@ function RolePreparationChain({
 }) {
   const { colors } = useTheme();
   const cards = [
-    { icon: "check-circle" as const, title: "Build the abilities", text: "Start with the essential abilities recorded for this role, then add the optional ones as the work becomes clearer.", items: skills.slice(0, 4) },
-    { icon: "layers" as const, title: "Combine skills, methods and judgement", text: "A competency is the outcome produced when knowledge, skills, methods and judgement work together. The methods recorded for this role describe how the work is carried out; they are part of the ability, not a separate qualification.", items: competencies.slice(0, 4) },
+    { icon: "check-circle" as const, title: "Build the abilities", text: "Start with the essential abilities recorded for this job, then add the optional ones as the work becomes clearer.", items: skills.slice(0, 4) },
+    { icon: "layers" as const, title: "Combine skills, methods and judgement", text: "A competency is the outcome produced when knowledge, skills, methods and judgement work together. The methods recorded for this job describe how the work is carried out; they are part of the ability, not a separate qualification.", items: competencies.slice(0, 4) },
     { icon: "tool" as const, title: "Choose tools for the task", text: "Tools support particular steps in the work. They are options and alternatives, not a requirement to learn every named tool.", items: tools.slice(0, 4) },
     { icon: "award" as const, title: "Check the qualification route", text: "Review the recorded qualification or certification information only where the route applies to your intended context.", items: certifications.slice(0, 4) },
   ].filter((card) => card.items.length);
@@ -551,7 +549,7 @@ function RolePreparationChain({
   return (
       <View style={[roleRefinedStyles.card, { borderColor: colors.borderRole.subtle, backgroundColor: colors.surface.subtle }]}>
         <View style={roleRefinedStyles.cardHeading}><Feather name="git-merge" size={17} color={colors.accentRole.action} /><Text style={[roleRefinedStyles.cardTitle, { color: colors.textRole.primary }, CompassFonts.bodySemibold]}>How the preparation fits together</Text></View>
-      <Text style={[roleRefinedStyles.copy, { color: colors.textRole.secondary }]}>The role path is a sequence, not a checklist: programme learning, shared field foundations, area additions, then role practice.</Text>
+      <Text style={[roleRefinedStyles.copy, { color: colors.textRole.secondary }]}>The job path is a sequence, not a checklist: programme learning, shared field foundations, specialisation additions, then job practice.</Text>
       <Text style={[roleRefinedStyles.meta, { color: colors.textRole.muted }]}>Understand the work first, build the abilities, then choose the tools and routes that fit the work you want to do.</Text>
       <View style={roleRefinedStyles.grid}>{cards.map((card) => <View key={card.title} style={[roleRefinedStyles.prepCard, { borderColor: colors.borderRole.subtle, backgroundColor: colors.surface.raised }]}><Feather name={card.icon} size={17} color={colors.accentRole.action} /><Text style={[roleRefinedStyles.itemTitle, { color: colors.textRole.primary }, CompassFonts.bodySemibold]}>{card.title}</Text><Text style={[roleRefinedStyles.meta, { color: colors.textRole.secondary }]}>{card.text}</Text><Text style={[roleRefinedStyles.prepItems, { color: colors.textRole.muted }]}>{card.items.join(" · ")}</Text></View>)}</View>
       </View>
@@ -665,7 +663,7 @@ function RoleBody({ role: rawRole, roleKey, guidanceContext }: {
       <HierarchyOrientationCard
         level="role"
         title={formatCareerLabel(role.name)}
-        parentLabel={parent?.subgroupName || parent?.domainName || "its parent area"}
+        parentLabel={parent?.subgroupName || parent?.domainName || "its parent specialisation"}
         summary={role.studentOrientation?.shortIntro || role.studentOrientation?.whatPeopleDo || role.studentOrientation?.whatItStudies || endAtSentence(role.description)}
         description={endAtSentence(role.description)}
         workContext={role.workProfile?.workContext}
@@ -682,23 +680,23 @@ function RoleBody({ role: rawRole, roleKey, guidanceContext }: {
       >
         <Feather name="compass" size={17} color={colors.accentRole.action} />
         <View style={roleRefinedStyles.fieldLinkText}>
-          <Text style={[roleRefinedStyles.copy, { color: colors.textRole.secondary }]}>The field this role belongs to</Text>
+          <Text style={[roleRefinedStyles.copy, { color: colors.textRole.secondary }]}>The field this job belongs to</Text>
           <Text style={[roleRefinedStyles.subheading, { color: colors.textRole.primary }]}>{formatCareerLabel(field.name)}</Text>
         </View>
         <Feather name="chevron-right" size={17} color={colors.textRole.muted} />
       </TouchableOpacity> : null}
       {visibleAreaRoutes.length ? <View style={[roleRefinedStyles.card, { borderColor: colors.borderRole.subtle, backgroundColor: colors.surface.subtle }]}>
-        <View style={roleRefinedStyles.cardHeading}><Feather name="layers" size={17} color={colors.accentRole.action} /><Text style={[roleRefinedStyles.cardTitle, { color: colors.textRole.primary }, CompassFonts.bodySemibold]}>Areas this role can connect to</Text></View>
-        <Text style={[roleRefinedStyles.copy, { color: colors.textRole.secondary }]}>A role may fit more than one area. Each route below has its own evidence and, where needed, its own conditions.</Text>
+        <View style={roleRefinedStyles.cardHeading}><Feather name="layers" size={17} color={colors.accentRole.action} /><Text style={[roleRefinedStyles.cardTitle, { color: colors.textRole.primary }, CompassFonts.bodySemibold]}>Specialisations this job can connect to</Text></View>
+        <Text style={[roleRefinedStyles.copy, { color: colors.textRole.secondary }]}>A job may fit more than one specialisation. Each route below has its own evidence and, where needed, its own conditions.</Text>
         {visibleAreaRoutes.map((route) => {
           const isSelected = route.areaId === guidanceContext.areaId;
           const routeReason = studentFacingCopy(route.positiveTaskEvidence || route.rationale);
           return <View key={route.areaId} style={[roleRefinedStyles.areaRoute, { borderColor: colors.borderRole.subtle, backgroundColor: isSelected ? colors.surface.raised : colors.surface.subtle }]}>
             <View style={roleRefinedStyles.cardHeading}>
-              <Text style={[roleRefinedStyles.subheading, { color: colors.textRole.primary }]}>{route.areaName || "Area of specialization"}</Text>
+              <Text style={[roleRefinedStyles.subheading, { color: colors.textRole.primary }]}>{route.areaName || "Specialisation"}</Text>
               {isSelected ? <Text style={[roleRefinedStyles.badge, { color: colors.accentRole.action }]}>Selected route</Text> : null}
             </View>
-            <Text style={[roleRefinedStyles.badge, { color: colors.textRole.muted }]}>{route.status === "reviewed_conditional" ? "Fits in a specific context" : "Reviewed fit for this area"}</Text>
+            <Text style={[roleRefinedStyles.badge, { color: colors.textRole.muted }]}>{route.status === "reviewed_conditional" ? "Fits in a specific context" : "Reviewed fit for this specialisation"}</Text>
             {routeReason ? <Text style={[roleRefinedStyles.copy, { color: colors.textRole.secondary }]}>{routeReason}</Text> : null}
             {route.status === "reviewed_conditional" && route.condition ? <View style={roleRefinedStyles.routeCondition}>
               <Text style={[roleRefinedStyles.detailLabel, { color: colors.textRole.primary }]}>When this route applies</Text>
@@ -711,31 +709,31 @@ function RoleBody({ role: rawRole, roleKey, guidanceContext }: {
         <RoleWorkEvidenceBlock profile={role.workProfile} />
       </View> : null}
       {programmeConnection ? <ProgrammeOutcomeBridge connection={programmeConnection} nextLayer="role" /> : null}
-      <GuidanceContinuation programmeName={programmeConnection?.programmeName} connection={programmeConnection} domainId={role.appearsIn[0]?.domainId} domainHasAreas={visibleAreaRoutes.length > 0} domainName={parent?.domainName ?? "Domain"} subgroupName={parent?.subgroupName} roleName={formatCareerLabel(role.name)} domainFoundation={parent?.domainFoundation} domainItems={parent?.domainItems} subgroupItems={parent?.subgroupItems} roleItems={studentContextItems} />
+      <GuidanceContinuation programmeName={programmeConnection?.programmeName} connection={programmeConnection} domainId={role.appearsIn[0]?.domainId} domainHasAreas={visibleAreaRoutes.length > 0} domainName={parent?.domainName ?? "Field"} subgroupName={parent?.subgroupName} roleName={formatCareerLabel(role.name)} domainFoundation={parent?.domainFoundation} domainItems={parent?.domainItems} subgroupItems={parent?.subgroupItems} roleItems={studentContextItems} />
       {(parent?.domainItems?.length || parent?.subgroupItems?.length) ? <View style={[roleRefinedStyles.card, { borderColor: colors.borderRole.subtle, backgroundColor: colors.surface.subtle }]}>
-        <View style={roleRefinedStyles.cardHeading}><Feather name="corner-down-right" size={17} color={colors.accentRole.action} /><Text style={[roleRefinedStyles.cardTitle, { color: colors.textRole.primary }, CompassFonts.bodySemibold]}>Earlier-stage learning and choices for this role</Text></View>
-        <Text style={[roleRefinedStyles.copy, { color: colors.textRole.secondary }]}>Required domain and area learning carries forward in its original context; it is not a new role requirement. The optional choices below are available because they can support this role, but they enter your plan only if you select them.</Text>
-        {parent?.domainItems?.some((item) => item.requirementLevel === "needed") ? <ContextualItemList items={parent.domainItems} resources={role.resources} contextLevel="domain" itemScope="shared-foundation" title="Compulsory domain foundations carried forward" learningRoute={{ programmeId: guidanceContext.programmeId, domainId: parent.domainId ?? role.appearsIn[0]?.domainId, areaId: learningAreaId, roleId: roleKey }} domainName={parent.domainName ?? undefined} areaName={parent.subgroupName ?? undefined} roleName={formatCareerLabel(role.name)} learningFocus /> : null}
-        {parent?.domainItems?.some((item) => item.requirementLevel !== "needed" && (item.pathTargets ?? []).some((target) => target.targetLevel === "role" && target.targetKey === roleKey)) ? <ContextualItemList items={parent.domainItems} resources={role.resources} contextLevel="domain" itemScope="learning-options" title="Optional domain choices for this role" learningRoute={{ programmeId: guidanceContext.programmeId, domainId: parent.domainId ?? role.appearsIn[0]?.domainId, areaId: learningAreaId, roleId: roleKey }} domainName={parent.domainName ?? undefined} areaName={parent.subgroupName ?? undefined} roleName={formatCareerLabel(role.name)} routeRoleIds={[roleKey]} learningFocus /> : null}
-        {parent?.subgroupItems?.some((item) => item.requirementLevel === "needed") ? <ContextualItemList items={parent.subgroupItems} resources={role.resources} contextLevel="subgroup" itemScope="shared-foundation" title="Compulsory area additions carried forward" learningRoute={{ programmeId: guidanceContext.programmeId, domainId: parent.domainId ?? role.appearsIn[0]?.domainId, areaId: learningAreaId, roleId: roleKey }} domainName={parent.domainName ?? undefined} areaName={parent.subgroupName ?? undefined} roleName={formatCareerLabel(role.name)} learningFocus /> : null}
-        {parent?.subgroupItems?.some((item) => item.requirementLevel !== "needed") ? <ContextualItemList items={parent.subgroupItems} resources={role.resources} contextLevel="subgroup" itemScope="learning-options" title="Optional area choices for this role route" learningRoute={{ programmeId: guidanceContext.programmeId, domainId: parent.domainId ?? role.appearsIn[0]?.domainId, areaId: learningAreaId, roleId: roleKey }} domainName={parent.domainName ?? undefined} areaName={parent.subgroupName ?? undefined} roleName={formatCareerLabel(role.name)} learningFocus /> : null}
+        <View style={roleRefinedStyles.cardHeading}><Feather name="corner-down-right" size={17} color={colors.accentRole.action} /><Text style={[roleRefinedStyles.cardTitle, { color: colors.textRole.primary }, CompassFonts.bodySemibold]}>Earlier-stage learning and choices for this job</Text></View>
+        <Text style={[roleRefinedStyles.copy, { color: colors.textRole.secondary }]}>Required field and specialisation learning carries forward in its original context; it is not a new job requirement. The optional choices below are available because they can support this job, but they enter your plan only if you select them.</Text>
+        {parent?.domainItems?.some((item) => item.requirementLevel === "needed") ? <ContextualItemList items={parent.domainItems} resources={role.resources} contextLevel="domain" itemScope="shared-foundation" title="Compulsory field foundations carried forward" learningRoute={{ programmeId: guidanceContext.programmeId, domainId: parent.domainId ?? role.appearsIn[0]?.domainId, areaId: learningAreaId, roleId: roleKey }} domainName={parent.domainName ?? undefined} areaName={parent.subgroupName ?? undefined} roleName={formatCareerLabel(role.name)} learningFocus /> : null}
+        {parent?.domainItems?.some((item) => item.requirementLevel !== "needed" && (item.pathTargets ?? []).some((target) => target.targetLevel === "role" && target.targetKey === roleKey)) ? <ContextualItemList items={parent.domainItems} resources={role.resources} contextLevel="domain" itemScope="learning-options" title="Optional field choices for this job" learningRoute={{ programmeId: guidanceContext.programmeId, domainId: parent.domainId ?? role.appearsIn[0]?.domainId, areaId: learningAreaId, roleId: roleKey }} domainName={parent.domainName ?? undefined} areaName={parent.subgroupName ?? undefined} roleName={formatCareerLabel(role.name)} routeRoleIds={[roleKey]} learningFocus /> : null}
+        {parent?.subgroupItems?.some((item) => item.requirementLevel === "needed") ? <ContextualItemList items={parent.subgroupItems} resources={role.resources} contextLevel="subgroup" itemScope="shared-foundation" title="Compulsory specialisation additions carried forward" learningRoute={{ programmeId: guidanceContext.programmeId, domainId: parent.domainId ?? role.appearsIn[0]?.domainId, areaId: learningAreaId, roleId: roleKey }} domainName={parent.domainName ?? undefined} areaName={parent.subgroupName ?? undefined} roleName={formatCareerLabel(role.name)} learningFocus /> : null}
+        {parent?.subgroupItems?.some((item) => item.requirementLevel !== "needed") ? <ContextualItemList items={parent.subgroupItems} resources={role.resources} contextLevel="subgroup" itemScope="learning-options" title="Optional specialisation choices for this job route" learningRoute={{ programmeId: guidanceContext.programmeId, domainId: parent.domainId ?? role.appearsIn[0]?.domainId, areaId: learningAreaId, roleId: roleKey }} domainName={parent.domainName ?? undefined} areaName={parent.subgroupName ?? undefined} roleName={formatCareerLabel(role.name)} learningFocus /> : null}
       </View> : null}
       {hasRoleLearning ? <View style={[roleRefinedStyles.card, { borderColor: colors.borderRole.subtle, backgroundColor: colors.surface.raised }]}>
-         <View style={roleRefinedStyles.cardHeading}><Feather name="layers" size={17} color={colors.accentRole.action} /><Text style={[roleRefinedStyles.cardTitle, { color: colors.textRole.primary }, CompassFonts.bodySemibold]}>Role learning sequence for relevant work</Text></View>
-         <Text style={[roleRefinedStyles.copy, { color: colors.textRole.secondary }]}>These reviewed role-owned items are recommended for the bounded work described in each card. They are useful route additions, not universal role blockers or a job-readiness claim.</Text>
-         <ContextualItemList items={studentContextItems} resources={role.resources} contextLevel="role" itemScope="learning-options" methods={roleMethods} title="Recommended role capabilities" learningRoute={{ programmeId: guidanceContext.programmeId, domainId: role.appearsIn[0]?.domainId, areaId: learningAreaId, roleId: roleKey }} domainName={parent?.domainName ?? undefined} areaName={parent?.subgroupName ?? undefined} roleName={formatCareerLabel(role.name)} learningFocus />
+         <View style={roleRefinedStyles.cardHeading}><Feather name="layers" size={17} color={colors.accentRole.action} /><Text style={[roleRefinedStyles.cardTitle, { color: colors.textRole.primary }, CompassFonts.bodySemibold]}>Job learning sequence for relevant work</Text></View>
+         <Text style={[roleRefinedStyles.copy, { color: colors.textRole.secondary }]}>These reviewed job-owned items are recommended for the bounded work described in each card. They are useful route additions, not universal job blockers or a job-readiness claim.</Text>
+         <ContextualItemList items={studentContextItems} resources={role.resources} contextLevel="role" itemScope="learning-options" methods={roleMethods} title="Recommended job capabilities" learningRoute={{ programmeId: guidanceContext.programmeId, domainId: role.appearsIn[0]?.domainId, areaId: learningAreaId, roleId: roleKey }} domainName={parent?.domainName ?? undefined} areaName={parent?.subgroupName ?? undefined} roleName={formatCareerLabel(role.name)} learningFocus />
        </View> : null}
       {hasRoleOptions ? <View style={[roleRefinedStyles.card, { borderColor: colors.borderRole.subtle, backgroundColor: colors.surface.raised }]}>
-         <View style={roleRefinedStyles.cardHeading}><Feather name="compass" size={17} color={colors.accentRole.action} /><Text style={[roleRefinedStyles.cardTitle, { color: colors.textRole.primary }, CompassFonts.bodySemibold]}>Options for particular tasks in this role</Text></View>
-         <Text style={[roleRefinedStyles.copy, { color: colors.textRole.secondary }]}>These cards keep all useful choices for the selected work together: methods, capabilities, tools, knowledge and credentials. Alternatives are choices, while complementary items can be learned together. Tools owned by an area appear here only for the selected area route and remain area-owned.</Text>
-         {visibleAreaRoutes.length > 1 && !learningAreaId ? <Text style={[roleRefinedStyles.routeCondition, { color: colors.textRole.muted }]}>Choose an area route above to include that area’s task-linked tools in this role view. Tools from unselected areas are not implied.</Text> : null}
+         <View style={roleRefinedStyles.cardHeading}><Feather name="compass" size={17} color={colors.accentRole.action} /><Text style={[roleRefinedStyles.cardTitle, { color: colors.textRole.primary }, CompassFonts.bodySemibold]}>Options for particular tasks in this job</Text></View>
+         <Text style={[roleRefinedStyles.copy, { color: colors.textRole.secondary }]}>These cards keep all useful choices for the selected work together: methods, capabilities, tools, knowledge and credentials. Alternatives are choices, while complementary items can be learned together. Tools owned by a specialisation appear here only for the selected specialisation route and remain specialisation-owned.</Text>
+         {visibleAreaRoutes.length > 1 && !learningAreaId ? <Text style={[roleRefinedStyles.routeCondition, { color: colors.textRole.muted }]}>Choose a specialisation route above to include that specialisation’s task-linked tools in this job view. Tools from unselected specialisations are not implied.</Text> : null}
          <ContextualItemList
            items={selectedRouteTaskOptions}
            itemTypes={ROLE_OPTION_ITEM_TYPES}
            resources={role.resources}
            itemScope="learning-options"
            methods={roleMethods}
-           title="Role learning options for the selected work"
+           title="Job learning options for the selected work"
            learningRoute={{ programmeId: guidanceContext.programmeId, domainId: role.appearsIn[0]?.domainId, areaId: learningAreaId, roleId: roleKey }}
            domainName={parent?.domainName ?? undefined}
            areaName={role.areaRoutes?.find((route) => route.areaId === learningAreaId)?.areaName ?? parent?.subgroupName ?? undefined}
@@ -743,7 +741,7 @@ function RoleBody({ role: rawRole, roleKey, guidanceContext }: {
            learningFocus
          />
        </View> : null}
-      {!hasRoleLearning && !hasRoleOptions ? <Text style={[roleRefinedStyles.copy, { color: colors.textRole.muted }]}>No reviewed skills, tools or credentials are listed for this role yet.</Text> : null}
+      {!hasRoleLearning && !hasRoleOptions ? <Text style={[roleRefinedStyles.copy, { color: colors.textRole.muted }]}>No reviewed skills, tools or credentials are listed for this job yet.</Text> : null}
     </View>
   );
 }
@@ -872,7 +870,7 @@ function RouteIntoSection({
 
   return (
     <View style={{ gap: Spacing.sm }}>
-      <SectionLabel>Routes into this role</SectionLabel>
+      <SectionLabel>Routes into this job</SectionLabel>
 
       {hasDomains ? (
         <Text style={[styles.routeCaption, { color: colors.textRole.muted }, CompassFonts.bodyMedium]}>

@@ -31,7 +31,7 @@ export function contextLines(context: PlanStartingContext): { label: string; val
   return [
     ...(programme ? [{ label: "Programme", value: programme.name }] : []),
     ...(programme?.schoolName ? [{ label: "School", value: programme.schoolName }] : []),
-    ...(currentRole ? [{ label: "Current role", value: currentRole }] : []),
+    ...(currentRole ? [{ label: "Current job", value: currentRole }] : []),
     ...(capabilities.length ? [{ label: LIST_LABEL.capabilities, value: listed(capabilities) }] : []),
   ];
 }
@@ -41,14 +41,14 @@ export const NO_TARGET = "No target yet";
 const sameTarget = (a: PlanTarget | null, b: PlanTarget | null) =>
   a?.kind === b?.kind && a?.id === b?.id && (a?.areaId ?? null) === (b?.areaId ?? null);
 
-const KIND_NAME: Record<PlanTarget["kind"], string> = { domain: "field", subgroup: "area", role: "role" };
+const KIND_NAME: Record<PlanTarget["kind"], string> = { domain: "field", subgroup: "specialisation", role: "job" };
 const fieldOf = (target: PlanTarget) =>
   target.kind === "domain" ? target.id : target.kind === "role" ? domainIdFromRoleKey(target.id) ?? target.domainId : target.domainId;
 /** A plan holds an area's id and not its name, so most areas cannot be named here. */
 const areaOf = ({ areaId }: PlanTarget) => {
-  if (!areaId) return "no area chosen";
+  if (!areaId) return "no specialisation chosen";
   const name = D078_AREA_NAMES.get(areaId);
-  return name ? `in ${name}` : "in an area of this field";
+  return name ? `in ${name}` : "in a specialisation of this field";
 };
 
 /**
@@ -66,7 +66,7 @@ function targetTexts(yours: PlanTarget | null, saved: PlanTarget | null): [strin
   if (fieldOf(yours) !== fieldOf(saved)) return add("in a different field");
   if (yours.kind !== "role" || yours.id !== saved.id) return add(`a different ${KIND_NAME[yours.kind]}`);
   const areas = [areaOf(yours), areaOf(saved)];
-  return areas[0] === areas[1] ? add("in a different area") : add(areas[0], areas[1]);
+  return areas[0] === areas[1] ? add("in a different specialisation") : add(areas[0], areas[1]);
 }
 
 export interface VersionRow {
@@ -83,7 +83,7 @@ export function versionRows(yours: CareerPlan, saved: CareerPlan): VersionRow[] 
     ["Status", PLAN_STATE_LABEL[plan.state]],
     ["Programme", plan.startingContext.programme?.name ?? "None"],
     ["School", plan.startingContext.programme?.schoolName ?? "None"],
-    ["Current role", plan.startingContext.currentRole ?? "None"],
+    ["Current job", plan.startingContext.currentRole ?? "None"],
     ["Target", target],
     [LIST_LABEL.capabilities, listed(plan.startingContext.capabilities)],
     [LIST_LABEL.toExplore, listed(plan.toExplore)],

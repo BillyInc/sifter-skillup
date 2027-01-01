@@ -25,13 +25,14 @@ import {
 } from "@/components/careerIntelligence";
 import { useTellGuidanceButtons } from "@/components/careerIntelligence/GuidanceReportButton";
 import { lastKnownGuidance } from "@/lib/careerCache";
+import { connectionLabel } from "@/lib/words";
 import { HELD_ON_DEVICE, REMOVED_ON_DEVICE } from "@/lib/heldOnDevice";
 import { careerData, PATH_SET_ASIDE_NOTICE, type GuidanceReportPath, type JambProgrammeRequirements, type JambProgrammeSchool, type JambProgrammeSuggestion } from "@/lib/careerData";
 import { FINISH_ERROR_SESSION_CHANGED, SessionChangedError, checkedWriteHeaders } from "@/lib/onboardingDraft";
 import { isJsUserType } from "@/lib/juniorSecondary";
 import { getStartingPoint } from "@/lib/startingPoint";
 import { listedSchoolId, useListedSchoolIds } from "@/lib/listedSchoolId";
-import { changeGuidancePath, forProgramme, SEAT_REFUSED, type GuidancePath } from "@/lib/guidanceSave";
+import { changeGuidancePath, forProgramme, SEAT_REFUSED, undoProgramme, type GuidancePath, type ProgrammeChange } from "@/lib/guidanceSave";
 import { inGuidedSession, NOT_THIS_STUDENTS_PAGE, NOTHING_SAVED_IN_SESSION } from "@/lib/guidedSession";
 import { provisioningData } from "@/lib/provisioningData";
 import { planState } from "@/lib/planTurns";
@@ -87,10 +88,6 @@ export interface ProgrammeDetailRefinedScreenProps {
 
 /** Height of the collapsed learning-plan dock (56px icon button plus its 2 x 16px margin). */
 const DOCK_CLEARANCE = 88;
-// The floating notes button (NotesFab: 52px tall, bottom-right) also sits over
-// the end of the page, so the last card and the legal disclaimer need its
-// height as well as the plan dock's, or it covers the disclaimer's right edge.
-const NOTES_FAB_CLEARANCE = 64;
 
 type ProgrammeTab = "overview" | "requirements" | "schools";
 
@@ -125,7 +122,7 @@ function relationshipCopy(link: DomainLink): string {
     case "adjacent":
       return `This is a related direction near ${link.domainName}, but you may need extra learning before moving into it.${anchorText}`;
     default:
-      return `Some recorded course outcomes connect this area to your programme.${anchorText}`;
+      return `Some recorded course outcomes connect this specialisation to your programme.${anchorText}`;
   }
 }
 
@@ -149,9 +146,7 @@ function institutionLocation(school: JambProgrammeSchool): string | null {
 }
 
 function relationshipLabel(matchType: DomainLink["matchType"]): string {
-  if (matchType === "direct") return "Closely connected to this programme";
-  if (matchType === "functional") return "Uses things this programme teaches";
-  return "A possible next direction—not a close match";
+  return connectionLabel(matchType, false);
 }
 
 function relationshipOrder(matchType: DomainLink["matchType"]): number {
@@ -161,9 +156,7 @@ function relationshipOrder(matchType: DomainLink["matchType"]): number {
 const DOMAIN_CONNECTIONS: DomainLink["matchType"][] = ["direct", "functional", "adjacent"];
 
 function connectionHeading(matchType: DomainLink["matchType"]): string {
-  if (matchType === "direct") return "Closest to this programme";
-  if (matchType === "functional") return "These fields use things this programme teaches";
-  return "This could be a new direction for you";
+  return connectionLabel(matchType, false);
 }
 
 function connectionGroupLabel(matchType: DomainLink["matchType"]): string {
@@ -214,7 +207,7 @@ function ProgrammeDomainTransition({
             {link.domainDescription ? <Text style={[styles.body, { color: colors.textRole.secondary }]}>{link.domainDescription}</Text> : null}
             <Text style={[styles.meta, { color: colors.textRole.muted }]}>Why this field is listed</Text>
             <Text style={[styles.body, { color: colors.textRole.secondary }]}>{link.explanation?.trim() || relationshipCopy(link)}</Text>
-            <Text style={[styles.link, { color: colors.accentRole.action }]}>{link.domainId === "D078" ? "See how Sociology continues in this field" : "Open domain"}</Text>
+            <Text style={[styles.link, { color: colors.accentRole.action }]}>{link.domainId === "D078" ? "See how Sociology continues in this field" : "Open field"}</Text>
           </TouchableOpacity>)}
         </View>
         {links.length > 3 ? <TouchableOpacity accessibilityRole="button" accessibilityLabel={isExpanded ? `Show fewer ${connectionGroupLabel(matchType)}` : `See all ${links.length} ${connectionGroupLabel(matchType)}`} accessibilityState={{ expanded: isExpanded }} onPress={() => setExpanded((current) => ({ ...current, [matchType]: !current[matchType] }))} style={[styles.moreButton, { borderColor: colors.borderRole.subtle }]}><Text style={[styles.moreButtonText, { color: colors.accentRole.action }]}>{isExpanded ? `Show fewer ${connectionGroupLabel(matchType)}` : `See all ${links.length} ${connectionGroupLabel(matchType)}`}</Text></TouchableOpacity> : null}
@@ -438,7 +431,9 @@ function ProgrammePage({ programmeId, jambProgrammeId: routeJambProgrammeId, ini
   const [askAgain, setAskAgain] = useState<string | null>(null);
   /** An empty plan has no line of its own, so the page says that the change waits. */
   const removalWaits = programmePlanNotice === REMOVED_ON_DEVICE;
-  const canSaveGuidance = Boolean(user && user.auth_provider !== "guest");
+  // A guest has no plan to show or add to.
+  const isGuest = user?.auth_provider === "guest";
+  const canSaveGuidance = Boolean(user && !isGuest);
 
   useEffect(() => {
     if (universitySelectionRoute) setTab("schools");
@@ -921,12 +916,20 @@ function ProgrammePage({ programmeId, jambProgrammeId: routeJambProgrammeId, ini
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `selectSchool` is new on every render
   }, [schools, activeResumeStage, initialSchoolId, activeProgrammeId, user?.id, guidanceStudentId]);
 
-  const toggleProgrammeSelection = () => {
+  const canPlan = Boolean(programme) && !universityOptionsOnly && !isViewOnly;
+  const ownSave = !focusedGuidance && !isViewOnly && (Boolean(programme) || state.status === "pending");
+  /** Staff who guide a student keep the tick: it is the student's plan, and Save is their own list. */
+  const oneSave = ownSave && canPlan && !guidanceStudentId;
+  const hasOther = (path: GuidancePath | undefined) => Boolean(path?.programme?.name) && !hasProgramme(path!, idIn(path!));
+  const planProgrammeIsOther = hasOther(knownPlan) && !programmeSelected;
+
+  /** `keepOther`: a plan that turns out to be for another programme stays as it is. */
+  const toggleProgrammeSelection = (keepOther = false) => {
     const nextSelected = !programmeSelected;
     recordProgrammeSelection(nextSelected);
     // On a phone an open plan covers the page, so only the learner opens it.
     if (width >= 768) setProgrammeTrayMode("compact");
-    saveProgrammeSelection(nextSelected);
+    saveProgrammeSelection(nextSelected, keepOther);
   };
 
   const recordProgrammeSelection = (nextSelected: boolean) => {
@@ -949,8 +952,11 @@ function ProgrammePage({ programmeId, jambProgrammeId: routeJambProgrammeId, ini
     });
   };
 
+  /** The last change made here, so that the opposite press takes all of it back. */
+  const lastChange = useRef<ProgrammeChange | null>(null);
+
   /** Pressing the tick, and trying again. */
-  const saveProgrammeSelection = (nextSelected: boolean) => {
+  const saveProgrammeSelection = (nextSelected: boolean, keepOther = false) => {
     const isLast = plan.press(nextSelected);
     let sent = false;
     const notSaved = async (notice: string, refused?: boolean) => {
@@ -972,8 +978,9 @@ function ProgrammePage({ programmeId, jambProgrammeId: routeJambProgrammeId, ini
         setProgrammePlanNotice(nextSelected ? isInPlan(programmeName) : NOTHING_CHANGED);
         return plan.settle();
       }
+      if (nextSelected && keepOther && hasOther(plan.now())) return plan.settle();
       setProgrammePlanNotice(notice);
-      setRetrySave(retryOf(() => saveProgrammeSelection(nextSelected), (path) => hasProgramme(path, idIn(path)) === nextSelected));
+      setRetrySave(retryOf(() => saveProgrammeSelection(nextSelected, keepOther), (path) => hasProgramme(path, idIn(path)) === nextSelected));
       plan.readAgain();
     };
     setRetrySave(null);
@@ -990,6 +997,8 @@ function ProgrammePage({ programmeId, jambProgrammeId: routeJambProgrammeId, ini
       return;
     }
     void (async () => {
+      let before: GuidancePath = {};
+      let undone = false;
       try {
         const result = await changeGuidancePath({
           userId: user?.id,
@@ -998,6 +1007,16 @@ function ProgrammePage({ programmeId, jambProgrammeId: routeJambProgrammeId, ini
           edit: (stored) => {
             const id = idIn(stored);
             plan.learn(stored);
+            before = stored;
+            const last = lastChange.current;
+            // Taking out a programme never brings another one back.
+            const back = last && hasProgramme(last.before, id) === nextSelected && (nextSelected || !hasOther(last.before)) ? undoProgramme(stored, last) : null;
+            undone = Boolean(back);
+            if (back) {
+              sent = true;
+              return { path: back };
+            }
+            if (nextSelected && keepOther && hasOther(stored)) return null;
             sent = true;
             return {
               path: nextSelected
@@ -1011,7 +1030,9 @@ function ProgrammePage({ programmeId, jambProgrammeId: routeJambProgrammeId, ini
         });
         if (result.status === "saved" || result.status === "pending") plan.learn(result.path);
         if (result.status === "saved" || result.status === "pending") invalidateGuidancePathCache();
-        if ("cleared" in result && result.cleared) setClearedNotice(result.cleared);
+        if (result.status === "saved" || result.status === "pending") lastChange.current = { before, after: result.path };
+        if (undone && result.status !== "failed") setClearedNotice(null);
+        else if ("cleared" in result && result.cleared) setClearedNotice(result.cleared);
         // A later press has its own answer.
         if (!isLast()) return;
         if (result.status === "failed") return await notSaved(result.notice, result.refused);
@@ -1059,7 +1080,7 @@ function ProgrammePage({ programmeId, jambProgrammeId: routeJambProgrammeId, ini
 
   return (
     <>
-    {persistentDock && !universityOptionsOnly && !isViewOnly ? <ProgrammePageLearningTray
+    {persistentDock && !universityOptionsOnly && !isViewOnly && !isGuest ? <ProgrammePageLearningTray
       programmeId={activeProgrammeId}
       programmeName={programmeName}
       programmeSelected={programmeSelected}
@@ -1076,32 +1097,38 @@ function ProgrammePage({ programmeId, jambProgrammeId: routeJambProgrammeId, ini
     <DetailScaffold
       eyebrow="PROGRAMME"
     title={programmeName}
-      titleAccessory={programme && !universityOptionsOnly && !isViewOnly ? (
+      titleAccessory={!canPlan || oneSave ? undefined : (
         <SpacePressable
           accessibilityRole="checkbox"
           {...a11yState({ checked: programmeSelected })}
           accessibilityLabel={`Select ${programmeName} programme`}
           accessibilityHint="Adds this programme to your learning plan and opens the tray"
-          onPress={toggleProgrammeSelection}
+          onPress={() => toggleProgrammeSelection()}
           style={[styles.programmeSelectCheck, { backgroundColor: programmeSelected ? colors.accentRole.action : colors.surface.raised, borderColor: programmeSelected ? colors.accentRole.action : colors.borderRole.strong }]}
         >
           <Feather name={programmeSelected ? "check" : "square"} size={18} color={programmeSelected ? "#FFFFFF" : colors.textRole.muted} />
         </SpacePressable>
-      ) : undefined}
+      )}
       backLabel={universitySelectionRoute
         ? openedFrom === "my_world" && hasPageBehind() ? "Back to My World" : "Back to programme preview"
         : activeResumeStage === "university_context"
           ? "Back to universities"
           : focusedGuidance ? exploreNav.base === ADMIN_EXPLORE_BASE ? "Back to programme search" : "Back to home" : "Back to programme choices"}
       onBack={backToProgrammeChoices}
-      save={focusedGuidance || isViewOnly || (!programme && state.status !== "pending") ? undefined : { entityType: "programme", entityId: savedAsOther && otherId ? otherId : activeProgrammeId, label: programme ? programmeName : undefined }}
+      save={!ownSave ? undefined : { entityType: "programme", entityId: savedAsOther && otherId ? otherId : activeProgrammeId, label: programme ? programmeName : undefined, ...(oneSave ? { plan: {
+        selected: programmeSelected,
+        // The plan follows one programme. Saving a second one keeps the first as it is.
+        set: (on) => { if (on !== programmeSelected && !(on && planProgrammeIsOther)) toggleProgrammeSelection(true); },
+      } } : {}) }}
        state={waitingForReader && state.status === "real" ? pending<Programme>("Loading programme details...") : state}
       onRetry={loadProgramme}
       header={header}
-      requiresAccountForDetails
-      guestDescription={programme?.overview}
     >
       {(data) => <ShortlistFor stage={jsStage} userId={canSaveGuidance ? user?.id : undefined} programmeId={jambProgrammeId ?? lookedUpJambId} schools={schools}>
+        {oneSave && planProgrammeIsOther ? <View style={[styles.context, { borderColor: colors.borderRole.subtle, backgroundColor: colors.surface.subtle }]}>
+          <Text style={[styles.body, { color: colors.textRole.primary }]}>{`Your learning plan is for ${knownPlan?.programme?.name}.`}</Text>
+          <RouteButton label={`Plan for ${programmeName} instead`} variant="secondary" onPress={() => toggleProgrammeSelection()} />
+        </View> : null}
         {removalWaits || clearedNotice || retryOnPage ? <View style={[styles.context, { borderColor: colors.borderRole.subtle, backgroundColor: colors.surface.subtle }]}>
           {removalWaits ? <Text accessibilityLiveRegion="polite" style={[styles.body, { color: colors.textRole.primary }]}>{REMOVED_ON_DEVICE}</Text> : null}
           {clearedNotice ? <Text accessibilityLiveRegion="polite" style={[styles.body, { color: colors.textRole.primary }]}>{clearedNotice}</Text> : null}
@@ -1680,7 +1707,7 @@ export function ProgrammeDetailBody({
               /> : null}
               {data.curriculumContract?.status === "available" ? <DataSourceBadge verification="verified" source="National curriculum and admission programme records" /> : null}
               <View style={styles.block}>
-                {undergraduateContext ? <Text style={[styles.body, { color: colors.textRole.secondary }]}>{graduateContext ? "This is the programme you completed. Follow" : "This is your current programme. Follow"} what it teaches into the domains, subgroups, roles, skills, tools, and certifications that can help you plan what to learn next.</Text> : null}
+                {undergraduateContext ? <Text style={[styles.body, { color: colors.textRole.secondary }]}>{graduateContext ? "This is the programme you completed. Follow" : "This is your current programme. Follow"} what it teaches into the fields, specialisations, jobs, skills, tools, and certifications that can help you plan what to learn next.</Text> : null}
                 {viewOnly ? <Text style={[styles.body, { color: colors.textRole.muted }]}>This is a read-only route because subject fit has not been confirmed. You can inspect the programme and requirements while keeping your current choices unchanged.</Text> : null}
                 {showCareerGuidance ? <ProgrammeDomainTransition domains={orderedDomains} colors={colors} onOpenDomain={(link) => exploreNav.domain(router, link.domainId, { ...guidanceContext, openedFrom: "programme" })} /> : <View style={[styles.context, { borderColor: colors.borderRole.subtle, backgroundColor: colors.surface.subtle }]}><SectionLabel>University options review</SectionLabel><Text style={[styles.body, { color: colors.textRole.secondary }]}>You have reviewed this university&apos;s programme details and requirements. Career guidance is not part of this session mode.</Text><TouchableOpacity accessibilityRole="button" onPress={onChooseSchool} style={[styles.primaryButton, { backgroundColor: colors.accentRole.action }]}><Text style={styles.primaryText}>Change university</Text></TouchableOpacity></View>}
               </View>
@@ -1981,7 +2008,7 @@ const styles = StyleSheet.create({
   tabs: { marginTop: Spacing.md },
   content: { gap: Spacing.lg, paddingBottom: Spacing.xxl },
   // The collapsed learning-plan dock floats over the bottom of the page; keep the last card and the disclaimer clear of it.
-  contentDockClearance: { paddingBottom: Spacing.xxl + DOCK_CLEARANCE + NOTES_FAB_CLEARANCE },
+  contentDockClearance: { paddingBottom: Spacing.xxl + DOCK_CLEARANCE },
   programmeTrayOverlay: { ...StyleSheet.absoluteFillObject, justifyContent: "flex-end", alignItems: "flex-end", padding: Spacing.md },
   programmeTrayHost: { maxHeight: "78vh" as any, alignItems: "stretch", justifyContent: "flex-end" },
   programmeTrayFull: { height: "78vh" as any, maxHeight: "78vh" as any, flex: 1 },

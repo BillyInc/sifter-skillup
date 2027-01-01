@@ -84,6 +84,25 @@ const PAGE_GROUPS: (keyof GuidancePath)[][] = [
   ["academicContext"], ["subjects"], ["discoveryDoor"], ["notes"], ["resume"],
 ];
 
+/** One change of programme: the plan before it, and as it was stored after it. */
+export interface ProgrammeChange { before: GuidancePath; after: GuidancePath }
+
+/**
+ * The plan with that change taken back, so that Undo also returns what went
+ * with the programme. Null when what it touched has changed since.
+ */
+export function undoProgramme(stored: GuidancePath, { before, after }: ProgrammeChange): GuidancePath | null {
+  const keys: (keyof GuidancePath)[] = [...PAGE_GROUPS[0], ...PAGE_GROUPS[1], "learningPlanSnapshot"];
+  const touched = (path: GuidancePath) => comparablePath(Object.fromEntries(keys.map((key) => [key, path[key] ?? null])) as GuidancePath);
+  if (touched(stored) !== touched(after)) return null;
+  const next: GuidancePath = { ...stored };
+  [...keys, "resume" as const].forEach((key) => {
+    if (before[key] === undefined) delete next[key];
+    else (next as Snapshot)[key] = before[key];
+  });
+  return next;
+}
+
 /** One learning item, whichever route it is on. */
 export const focusKey = (entry: NonNullable<GuidancePath["learningFocus"]>[number]) => [entry.contextLevel, entry.contextKey, entry.itemType, entry.itemKey].join(":");
 
@@ -211,7 +230,7 @@ export function versionLabel(version: Snapshot): string {
   return [typeof programme?.name === "string" ? programme.name : "", date].filter(Boolean).join(", ");
 }
 
-const CLEARED_LISTS = [["domains", "field"], ["subgroups", "area"], ["roles", "role"], ["learningFocus", "learning choice"]] as const;
+const CLEARED_LISTS = [["domains", "field"], ["subgroups", "specialisation"], ["roles", "job"], ["learningFocus", "learning choice"]] as const;
 
 /** What a programme change cleared, in words, or null when nothing was. */
 export function clearedNotice(before: GuidancePath, after: GuidancePath): string | null {

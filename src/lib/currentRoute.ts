@@ -33,8 +33,8 @@ export function currentRouteRows(path: GuidancePath, nameOf: (item: NameableSave
     ...row("Programme", "Programmes", [text(path.programme?.name)].filter(Boolean)),
     ...row("University", "Universities", [text(path.university?.name)].filter(Boolean)),
     ...row("Field", "Fields", names(path.domains, "domain")),
-    ...row("Area", "Areas", names(path.subgroups, "subgroup")),
-    ...row("Role", "Roles", names(path.roles, "role")),
+    ...row("Specialisation", "Specialisations", names(path.subgroups, "subgroup")),
+    ...row("Job", "Jobs", names(path.roles, "role")),
   ];
 }
 

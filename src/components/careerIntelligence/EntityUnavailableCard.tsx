@@ -31,7 +31,7 @@ export function EntityUnavailableCard({
       <Text style={[styles.title, { color: colors.textRole.primary }, CompassFonts.bodySemibold]}>
         This {entityLabel.toLowerCase()} is not available yet
       </Text>
-      <Text style={[styles.body, { color: colors.textRole.secondary }]}>The page is ready, but the current source-backed data did not return this {entityLabel.toLowerCase()}. We will not fill the gap with guessed skills, tools, roles or relationships.</Text>
+      <Text style={[styles.body, { color: colors.textRole.secondary }]}>The page is ready, but the current source-backed data did not return this {entityLabel.toLowerCase()}. We will not fill the gap with guessed skills, tools, jobs or relationships.</Text>
       <Text style={[styles.note, { color: colors.textRole.muted }]}>{parentLabel ? `Return to ${parentLabel} to choose another available route, or try loading this page again.` : "Try loading again or return to the previous level."}</Text>
       <View style={styles.actions}>
         {onBack ? <TouchableOpacity accessibilityRole="button" onPress={onBack} style={[styles.secondary, { borderColor: colors.borderRole.subtle }]}><Text style={[styles.actionText, { color: colors.textRole.primary }]}>Go back</Text></TouchableOpacity> : null}

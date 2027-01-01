@@ -63,8 +63,6 @@ const LENS_LABEL: Record<OpportunityLens, string> = {
 /** The API sends this sentence when a context field is empty. */
 const NO_CONTEXT = "Not yet evidenced.";
 
-const BUILD_ROUTE = "/(tabs)/build";
-
 function firstParam(value: string | string[] | undefined): string | undefined {
   return (Array.isArray(value) ? value[0] : value) || undefined;
 }
@@ -74,7 +72,7 @@ export function EntrepreneurshipPathwayScreen() {
   const router = useRouter();
   const exploreNav = useExploreNav();
   const isAdmin = exploreNav.base === ADMIN_EXPLORE_BASE;
-  // Both apps mount this screen without props: Build puts the chosen domain in
+  // Both apps mount this screen without props: a field's page puts the field in
   // the address, so a refresh or a shared link keeps it.
   const params = useLocalSearchParams<{ domain_id?: string; programme_name?: string }>();
   const domainId = firstParam(params.domain_id);
@@ -139,15 +137,12 @@ export function EntrepreneurshipPathwayScreen() {
     clearFilters();
   };
 
-  // A domain in the address means the student came from Build (administrators:
-  // the domain list). Going there by name matters: this page lives in the
-  // Explore stack, so router.back() can land on another Explore page, and
-  // router.dismissTo() cannot reach another tab.
-  const chooserRoute = isAdmin ? `${exploreNav.base}/domains` : BUILD_ROUTE;
-  const backLabel = !domainId ? "Back" : isAdmin ? "Back to domains" : "Back to Build";
+  // Without a page before it here (a refresh, a shared link) Back opens the page
+  // these ideas belong to. The app always keeps Home underneath, so there
+  // canGoBack() is true for a shared link too; canDismiss() asks about this stack.
   const goBack = () => {
-    if (!domainId && router.canGoBack()) router.back();
-    else router.replace(chooserRoute as never);
+    if (router.canDismiss()) router.back();
+    else router.replace((domainId ? `${exploreNav.base}/domain/${encodeURIComponent(domainId)}` : `${exploreNav.base}/domains`) as never);
   };
 
   return (
@@ -159,10 +154,10 @@ export function EntrepreneurshipPathwayScreen() {
       <TouchableOpacity
         style={[styles.backButton, { borderColor: colors.borderRole.subtle }]}
         accessibilityRole="button"
-        accessibilityLabel={backLabel}
+        accessibilityLabel="Back"
         onPress={goBack}
       >
-        <Text style={[styles.backText, { color: colors.textRole.primary }, CompassFonts.bodyBold]}>{backLabel}</Text>
+        <Text style={[styles.backText, { color: colors.textRole.primary }, CompassFonts.bodyBold]}>Back</Text>
       </TouchableOpacity>
 
       <Text style={[styles.eyebrow, { color: colors.accentRole.action }, CompassFonts.bodySemibold]}>BUILD</Text>
@@ -173,7 +168,7 @@ export function EntrepreneurshipPathwayScreen() {
         {oneDomain && domainName ? `Build in ${domainName}` : "Build ideas"}
       </Text>
       <Text style={[styles.lead, { color: colors.textRole.secondary }, CompassFonts.body]}>
-        Project, service and venture ideas linked to {oneDomain ? "this domain" : "different domains"}. They are starting points to explore, not a promise of work or income.
+        Project, service and venture ideas linked to {oneDomain ? "this field" : "different fields"}. They are starting points to explore, not a promise of work or income.
       </Text>
 
       {state.status === "pending" ? (
@@ -186,8 +181,8 @@ export function EntrepreneurshipPathwayScreen() {
         <>
           {domainId && hasOtherDomains && (allDomains || domainRows.length > 0) ? (
             <View style={styles.toolbar}>
-              <Chip label={domainName ?? "This domain"} active={!allDomains} onPress={() => changeScope(false)} colors={colors} />
-              <Chip label="All domains" active={allDomains} onPress={() => changeScope(true)} colors={colors} />
+              <Chip label={domainName ?? "This field"} active={!allDomains} onPress={() => changeScope(false)} colors={colors} />
+              <Chip label="All fields" active={allDomains} onPress={() => changeScope(true)} colors={colors} />
             </View>
           ) : null}
 
@@ -229,23 +224,23 @@ export function EntrepreneurshipPathwayScreen() {
               </Text>
               <Text style={[styles.bodyText, { color: colors.textRole.secondary }, CompassFonts.body]}>
                 We only list ideas that have been reviewed. {domainId
-                  ? "You can still look at the work, skills and roles in this domain."
-                  : "You can still look at the work, skills and roles in each domain."}
+                  ? "You can still look at the work, skills and jobs in this field."
+                  : "You can still look at the work, skills and jobs in each field."}
               </Text>
               {domainId ? (
                 <TextLink
-                  label={`Open ${domainName ?? "this domain"}`}
+                  label={`Open ${domainName ?? "this field"}`}
                   onPress={() => exploreNav.domain(router, domainId)}
                   colors={colors}
                 />
               ) : (
-                <TextLink label="Browse domains" onPress={() => exploreNav.domains(router)} colors={colors} />
+                <TextLink label="Browse fields" onPress={() => exploreNav.domains(router)} colors={colors} />
               )}
               {isAdmin ? null : (
-                <TextLink label="Open the Skills Matcher" onPress={() => exploreNav.skillsMatcher(router)} colors={colors} />
+                <TextLink label="What can I do with my skills?" onPress={() => exploreNav.skillsMatcher(router)} colors={colors} />
               )}
               {hasOtherDomains ? (
-                <TextLink label="See ideas from other domains" onPress={() => changeScope(true)} colors={colors} />
+                <TextLink label="See ideas from other fields" onPress={() => changeScope(true)} colors={colors} />
               ) : null}
             </View>
           )}

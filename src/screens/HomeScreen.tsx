@@ -405,7 +405,7 @@ export default function HomeScreen() {
 
             <WebCol weight={1}>
               <WebCard title={trackContext.mode === 'track' ? 'Track Snapshot' : 'Today'} accentBar accentColor={colors.accentRole.success}>
-                <WebStatTile emoji="NEXT" label="Next action" value={resumeSummary ? 'Resume' : 'Explore'} sub={resumeSummary ?? 'Choose a programme, domain, or route'} color={colors.accentRole.status} />
+                <WebStatTile emoji="NEXT" label="Next action" value={resumeSummary ? 'Resume' : 'Explore'} sub={resumeSummary ?? 'Choose a programme, field, or route'} color={colors.accentRole.status} />
                 <WebStatTile emoji="XP" label="Total XP" value={`${xp?.totalXp ?? 0}`} sub={`${xp?.xpToNextStage ?? '-'} to next stage`} color={accentColor} />
                 <WebStatTile
                   emoji="GOAL"
@@ -462,7 +462,7 @@ export default function HomeScreen() {
           ) : (
             <WebCard title="Continue your guidance" accentBar accentColor={colors.accentRole.action}>
               <Text style={[styles.trackFeatureSummary, { color: colors.textRole.secondary }, CompassFonts.body]}>
-                Explore programmes, universities, domains, roles, and admission requirements from one place.
+                Explore programmes, universities, fields, jobs, and admission requirements from one place.
               </Text>
               <SifterButton
                 label="Open Explore"
@@ -478,7 +478,7 @@ export default function HomeScreen() {
           {!isGuest ? <WebRow>
             <WebCol weight={2}>
               <WebCard title="Saved guidance" accentBar accentColor={colors.accentRole.action}>
-                <WebListRow icon="WORLD" title={WORLD_NAV.label} sub="Saved programmes, domains, roles, and notes" onPress={() => go('/(tabs)/myworld')} />
+                <WebListRow icon="WORLD" title={WORLD_NAV.label} sub="Saved programmes, fields, jobs, and notes" onPress={() => go('/(tabs)/myworld')} />
                 <View style={[styles.webDiscussionCard, { backgroundColor: colors.surface.subtle, borderColor: colors.borderRole.subtle }]}>
                   <Text style={[styles.webDiscTitle, { color: colors.textRole.muted }, CompassFonts.data]}>NEXT GUIDANCE STEP</Text>
                   <Text style={[styles.webDiscItem, { color: colors.textRole.secondary }, CompassFonts.body]}>Compare programmes, universities, and admission requirements in Explore.</Text>
@@ -495,8 +495,8 @@ export default function HomeScreen() {
                 </Text>
               </WebCard>
               <WebCard title="Signals" accentBar accentColor={colors.accentRole.success}>
-                <WebListRow icon="MAP" title="Explore guidance" sub="Programmes, universities, domains, and roles" onPress={() => go('/(tabs)/explore')} />
-                {!isGuest ? <WebListRow icon="WORLD" title={WORLD_NAV.label} sub="Saved programmes, domains, roles, and notes" badge={featureFlags.myWorldLive ? 'Saved' : undefined} badgeColor={accentColor} onPress={() => go('/(tabs)/myworld')} /> : null}
+                <WebListRow icon="MAP" title="Explore guidance" sub="Programmes, universities, fields, and jobs" onPress={() => go('/(tabs)/explore')} />
+                {!isGuest ? <WebListRow icon="WORLD" title={WORLD_NAV.label} sub="Saved programmes, fields, jobs, and notes" badge={featureFlags.myWorldLive ? 'Saved' : undefined} badgeColor={accentColor} onPress={() => go('/(tabs)/myworld')} /> : null}
               </WebCard>
             </WebCol>
           </WebRow> : null}

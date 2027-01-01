@@ -54,18 +54,18 @@ it("starts blocked and says what is missing, with the button described by the he
   await flush();
   expect(disabled(continueBtn(m.container))).toBe(true);
   expect(continueBtn(m.container).getAttribute("aria-describedby")).toBe("continue-helper");
-  expect(q(m.container, "#continue-helper")!.textContent).toBe("To continue, add your current role or at least one skill, tool or method and your goal.");
+  expect(q(m.container, "#continue-helper")!.textContent).toBe("To continue, add your current job or at least one skill, tool or method and your goal.");
   m.unmount();
 });
 
 it("has labelled inputs, a header, a radiogroup of exactly two goals and one tab stop", async () => {
   const m = mount(<Harness />);
   await flush();
-  expect(q(m.container, '[role="heading"]')!.textContent).toBe("Describe your work");
-  expect(input(m.container, "Your current role")).toBeTruthy();
+  expect(q(m.container, '[role="heading"]')!.textContent).toBe("What work do you do?");
+  expect(input(m.container, "Your current job")).toBeTruthy();
   expect(input(m.container, "Skills, tools and methods you use")).toBeTruthy();
   expect(q(m.container, '[role="radiogroup"]')!.getAttribute("aria-label")).toBe("Your goal");
-  expect(radios(m.container).map((r) => r.getAttribute("aria-label"))).toEqual(["Grow in my current role", "Explore a transition"]);
+  expect(radios(m.container).map((r) => r.getAttribute("aria-label"))).toEqual(["Grow in my current job", "Explore a transition"]);
   expect(radios(m.container).filter((r) => r.tabIndex >= 0)).toHaveLength(1);
   m.unmount();
 });
@@ -77,7 +77,7 @@ it("a role and a goal enable Continue; a goal alone does not; chosen goal is the
   await flush();
   expect(radios(m.container).map((r) => r.getAttribute("aria-checked"))).toEqual(["false", "true"]);
   expect(disabled(continueBtn(m.container))).toBe(true);
-  type(input(m.container, "Your current role"), "Site engineer");
+  type(input(m.container, "Your current job"), "Site engineer");
   await flush();
   expect(disabled(continueBtn(m.container))).toBe(false);
   click(continueBtn(m.container));
@@ -124,10 +124,10 @@ it("refuses contact details in an item (text stays in the box) and in the role (
   expect(q(m.container, '[role="status"]')!.textContent).toMatch(/do not add names, phone numbers, email addresses or links/i);
   expect(box.value).toBe("me@example.com");
   type(box, "");
-  type(input(m.container, "Your current role"), "call 0803 123 4567");
+  type(input(m.container, "Your current job"), "call 0803 123 4567");
   click(continueBtn(m.container));
   await flush();
-  expect(q(m.container, '[role="alert"]')!.textContent).toMatch(/role title only/);
+  expect(q(m.container, '[role="alert"]')!.textContent).toMatch(/job title only/);
   expect(onContinue).not.toHaveBeenCalled();
   expect(latest.professionalStack?.role).toBeUndefined();
   m.unmount();
@@ -137,7 +137,7 @@ it("editing: an empty form is pre-filled once from this device's saved stack", a
   mockRead.mockResolvedValue({ stack: { role: "Nurse", items: ["Triage"] }, goal: "explore_transition" });
   const m = mount(<Harness />);
   await flush();
-  expect(input(m.container, "Your current role").value).toBe("Nurse");
+  expect(input(m.container, "Your current job").value).toBe("Nurse");
   expect(latest.professionalStack).toEqual({ role: "Nurse", items: ["Triage"] });
   expect(radios(m.container)[1].getAttribute("aria-checked")).toBe("true");
   expect(disabled(continueBtn(m.container))).toBe(false);
@@ -160,11 +160,11 @@ it("hydrate-once is not used up without a user id: it runs when the id arrives",
   const m = mount(<Harness userId={null} />);
   await flush();
   expect(mockRead).not.toHaveBeenCalled();
-  expect(input(m.container, "Your current role").value).toBe("");
+  expect(input(m.container, "Your current job").value).toBe("");
   m.rerender(<Harness userId="u1" />);
   await flush();
   expect(mockRead).toHaveBeenCalledTimes(1);
-  expect(input(m.container, "Your current role").value).toBe("Nurse");
+  expect(input(m.container, "Your current job").value).toBe("Nurse");
   m.unmount();
 });
 
@@ -172,13 +172,13 @@ it("hydrates under StrictMode's double effect, once, and does not overwrite type
   mockRead.mockResolvedValue({ stack: { role: "Nurse", items: [] }, goal: "grow_current_role" });
   const m = mount(<React.StrictMode><Harness /></React.StrictMode>);
   await flush();
-  expect(input(m.container, "Your current role").value).toBe("Nurse");
+  expect(input(m.container, "Your current job").value).toBe("Nurse");
   m.unmount();
   mockRead.mockResolvedValue({ stack: { role: "Other", items: [] } });
   const typed = mount(<Harness initial={{ professionalGoal: "explore_transition" }} />);
   await flush();
   expect(latest.professionalStack).toBeUndefined();
-  expect(input(typed.container, "Your current role").value).toBe("");
+  expect(input(typed.container, "Your current job").value).toBe("");
   typed.unmount();
 });
 
@@ -265,11 +265,11 @@ describe("saving to the account", () => {
     mockRead.mockResolvedValueOnce(saved("Nurse", "account")).mockResolvedValueOnce(saved("Site engineer", "account"));
     const m = mount(<Harness />);
     await flush();
-    expect(input(m.container, "Your current role").value).toBe("Nurse");
+    expect(input(m.container, "Your current job").value).toBe("Nurse");
     mockAccount = saved("Site engineer");
     answer(true);
     await flush();
-    expect(input(m.container, "Your current role").value).toBe("Site engineer");
+    expect(input(m.container, "Your current job").value).toBe("Site engineer");
     expect(choice(m.container)).toBeNull();
     m.unmount();
   });
@@ -282,7 +282,7 @@ describe("saving to the account", () => {
     mockAccount = saved("Site engineer");
     const m = mount(<Harness />);
     await flush();
-    type(input(m.container, "Your current role"), "Welder");
+    type(input(m.container, "Your current job"), "Welder");
     click(radios(m.container)[1]);
     answer(true);
     await flush();
@@ -292,8 +292,8 @@ describe("saving to the account", () => {
 
   it("typed text is kept, and Continue cannot replace a different account version before a choice", async () => {
     const m = await typedFirst();
-    expect(input(m.container, "Your current role").value).toBe("Welder");
-    expect(choice(m.container)!.textContent).toContain("Current role: Site engineer.");
+    expect(input(m.container, "Your current job").value).toBe("Welder");
+    expect(choice(m.container)!.textContent).toContain("Current job: Site engineer.");
     expect(q(m.container, "#continue-helper")!.textContent).toBe("Choose which version to keep before you continue.");
     click(continueBtn(m.container));
     await flush();
@@ -314,7 +314,7 @@ describe("saving to the account", () => {
     click(button(m.container, "Use my account version"));
     await flush();
     expect(choice(m.container)).toBeNull();
-    expect(input(m.container, "Your current role").value).toBe("Site engineer");
+    expect(input(m.container, "Your current job").value).toBe("Site engineer");
     expect(latest).toMatchObject({ professionalStack: { role: "Site engineer", items: [] }, professionalGoal: "grow_current_role" });
     m.unmount();
   });
@@ -343,7 +343,7 @@ describe("saving to the account", () => {
     mockAccount = saved("Site engineer");
     const m = mount(<Harness />);
     await flush();
-    type(input(m.container, "Your current role"), "Site engineer");
+    type(input(m.container, "Your current job"), "Site engineer");
     click(radios(m.container)[0]);
     answer(true);
     await flush();
@@ -354,9 +354,9 @@ describe("saving to the account", () => {
   it("the role is kept as it is typed, without leaving the box, and contact details never are", async () => {
     const m = mount(<Harness />);
     await flush();
-    type(input(m.container, "Your current role"), "Welder");
+    type(input(m.container, "Your current job"), "Welder");
     expect(latest.professionalStack?.role).toBe("Welder");
-    type(input(m.container, "Your current role"), "me@x.com");
+    type(input(m.container, "Your current job"), "me@x.com");
     expect(latest.professionalStack?.role).toBeUndefined();
     m.unmount();
   });
@@ -367,7 +367,7 @@ describe("saving to the account", () => {
     mockAccount = saved("Site engineer");
     const m = mount(<Harness />);
     await flush();
-    type(input(m.container, "Your current role"), "Welder");
+    type(input(m.container, "Your current job"), "Welder");
     await flush();
     expect(choice(m.container)).toBeNull();
     m.unmount();
@@ -379,10 +379,10 @@ describe("saving to the account", () => {
     mockAccount = saved("Site engineer");
     const m = mount(<Harness />);
     await flush();
-    expect(input(m.container, "Your current role").value).toBe("Site engineer");
+    expect(input(m.container, "Your current job").value).toBe("Site engineer");
     act(() => setFromOutside({ professionalStack: { items: ["Triage"] }, professionalGoal: "explore_transition" }));
     await flush();
-    expect(input(m.container, "Your current role").value).toBe("");
+    expect(input(m.container, "Your current job").value).toBe("");
     expect(choice(m.container)).not.toBeNull();
     click(button(m.container, "Keep what I have here"));
     click(continueBtn(m.container));

@@ -18,7 +18,6 @@ function props(over: Partial<ProfessionalHomeProps> = {}): ProfessionalHomeProps
     onSearchRoles: jest.fn(),
     onBrowseFields: jest.fn(),
     onOpenSkillsMatcher: jest.fn(),
-    onOpenSaved: jest.fn(),
     ...over,
   };
 }
@@ -28,9 +27,9 @@ const tid = (c: HTMLElement, id: string) => q(c, `[data-testid="${id}"]`);
 it("ready: shows the typed stack and goal, a device-only note, and no admission framing", () => {
   const m = mount(<ProfessionalHome {...props()} />);
   expect(text(tid(m.container, "professional-label")!)).toBe("Professional");
-  expect(text(tid(m.container, "professional-role")!)).toBe("Current role: Data analyst");
+  expect(text(tid(m.container, "professional-role")!)).toBe("Current job: Data analyst");
   expect(text(tid(m.container, "professional-items")!)).toContain("SQL, Excel");
-  expect(text(tid(m.container, "professional-goal")!)).toContain("Grow in my current role");
+  expect(text(tid(m.container, "professional-goal")!)).toContain("Grow in my current job");
   expect(text(tid(m.container, "professional-device-note")!)).toMatch(/only/);
   expect(text(m.container)).not.toMatch(/admission|undergraduate|programme you completed|JAMB|UTME/i);
   m.unmount();
@@ -91,20 +90,18 @@ it("empty: says nothing is saved on this device, invents nothing, still offers E
   m.unmount();
 });
 
-it("says plainly that no stack-versus-role comparison is shown, and has labelled buttons", () => {
+it("does not talk about what is missing, and has labelled buttons", () => {
   const m = mount(<ProfessionalHome {...props()} />);
-  expect(text(tid(m.container, "professional-compare-note")!)).toMatch(/not available yet/);
+  expect(text(m.container)).not.toMatch(/not available/);
   for (const b of qa(m.container, '[role="button"]')) expect(b.getAttribute("aria-label") || b.textContent).toBeTruthy();
   expect(qa(m.container, '[role="heading"]').length).toBeGreaterThan(0);
   m.unmount();
 });
 
-it("saved options and skills matcher open their existing destinations", () => {
+it("the skills matcher opens its existing destination", () => {
   const p = props();
   const m = mount(<ProfessionalHome {...p} />);
-  click(tid(m.container, "professional-open-saved")!);
   click(tid(m.container, "professional-skills-matcher")!);
-  expect(p.onOpenSaved).toHaveBeenCalled();
   expect(p.onOpenSkillsMatcher).toHaveBeenCalled();
   m.unmount();
 });

@@ -54,7 +54,7 @@ export const NIGERIAN_USER_TYPES: NigerianUserTypeDefinition[] = [
     label: "University Graduate - Blue Collar / Field",
     certifies: "BSc or BEng in engineering, science, or technical fields.",
     internationalStanding: "Recognised degree; engineering chartership may need additional evidence internationally.",
-    primaryGap: "Professional chartership or domain registration.",
+    primaryGap: "Professional chartership or field registration.",
     directEntryRight: "Yes domestically; ELR may be needed for UK chartership.",
   },
   {
@@ -79,7 +79,7 @@ export const NIGERIAN_USER_TYPES: NigerianUserTypeDefinition[] = [
     certifies: "Doctoral training with limited international publication signal.",
     internationalStanding: "High time investment; global recognition depends heavily on demonstrated research output.",
     primaryGap: "Publication record, fellowship bridge, or technical proof route.",
-    directEntryRight: "Selective; domain and publication-record dependent.",
+    directEntryRight: "Selective; field and publication-record dependent.",
   },
   {
     key: "phd_internationally_published_or_trained",
@@ -111,7 +111,7 @@ export const NIGERIAN_USER_TYPES: NigerianUserTypeDefinition[] = [
     certifies: "Nigeria Certificate in Education.",
     internationalStanding: "Recognised as a Nigerian teaching qualification, not as a university degree internationally.",
     primaryGap: "Degree conversion or direct entry to a university degree.",
-    directEntryRight: "No for most corporate elite domains; accessible inside teaching-domain routes.",
+    directEntryRight: "No for most corporate elite fields; accessible inside teaching-field routes.",
   },
   {
     key: "technical_college_artisan",
@@ -124,10 +124,10 @@ export const NIGERIAN_USER_TYPES: NigerianUserTypeDefinition[] = [
   {
     key: "college_of_health_monotechnic_specialist",
     label: "College of Health / Monotechnic / CoE Specialist",
-    certifies: "Domain-specific professional health, nursing, education, or technology qualification.",
-    internationalStanding: "Recognised within its domain; international routes require jurisdiction-specific licensing.",
+    certifies: "Field-specific professional health, nursing, education, or technology qualification.",
+    internationalStanding: "Recognised within its field; international routes require jurisdiction-specific licensing.",
     primaryGap: "Nigerian professional registration first, then specialist or international licensing.",
-    directEntryRight: "Yes within domain; cross-domain requires conversion.",
+    directEntryRight: "Yes within field; cross-field requires conversion.",
   },
 ];
 
@@ -144,17 +144,17 @@ export const CAREER_CHANGER_ROUTE_DEFINITIONS: {
 }[] = [
   {
     key: "same_domain_level_change",
-    label: "Same domain, different employer or level",
+    label: "Same field, different employer or level",
     productRule: "Route to market intelligence, salary benchmarking, and credential gap checks.",
   },
   {
     key: "adjacent_domain_pivot",
-    label: "Adjacent domain pivot",
+    label: "A nearby field",
     productRule: "Prioritise transferable skills and one-credential bridges where possible.",
   },
   {
     key: "significant_domain_change",
-    label: "Significant domain change",
+    label: "Significant field change",
     productRule: "Show full retraining timelines and costs without softening the commitment.",
   },
   {
@@ -289,7 +289,7 @@ export const ELITE_PATHWAY_QUALITY_CHECKS: {
   },
   {
     key: "nse_washington_accord_status_for_engineering",
-    label: "Engineering domains mention NSE Washington Accord status.",
+    label: "Engineering fields mention NSE Washington Accord status.",
     actionIfMissing: "Add current status with source.",
   },
   {
@@ -304,7 +304,7 @@ export const ELITE_PATHWAY_QUALITY_CHECKS: {
   },
   {
     key: "domain_vs_role_scope_clear",
-    label: "Elite domain and elite role scopes are not conflated.",
+    label: "Elite field and elite job scopes are not conflated.",
     actionIfMissing: "Correct the scope before release.",
   },
 ];

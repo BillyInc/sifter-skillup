@@ -377,16 +377,12 @@ export function SearchLoadingSkeleton({
 export function SearchEmptyState({
   query,
   scope,
-  isGuest,
-  onSignIn,
   universitiesHidden = false,
   studyHidden = false,
   style,
 }: {
   query?: string;
   scope?: SearchScope;
-  isGuest?: boolean;
-  onSignIn?: () => void;
   universitiesHidden?: boolean;
   /** The reader is not offered programmes or universities (a professional). */
   studyHidden?: boolean;
@@ -400,7 +396,7 @@ export function SearchEmptyState({
     : "Search Sifter LevelUp";
   const message = query
     ? "Try a different search term or broaden your scope."
-    : `Explore ${studyHidden ? "" : `programmes, ${universitiesHidden ? "" : "universities, "}`}domains, roles, skills, and opportunities.`;
+    : `Explore ${studyHidden ? "" : `programmes, ${universitiesHidden ? "" : "universities, "}`}fields, jobs, skills, and opportunities.`;
 
   return (
     <View style={[styles.emptyState, style]}>
@@ -409,18 +405,6 @@ export function SearchEmptyState({
       </View>
       <Text style={[styles.emptyTitle, { color: colors.textRole.primary }]}>{title}</Text>
       <Text style={[styles.emptyMessage, { color: colors.textRole.secondary }]}>{message}</Text>
-      {isGuest && onSignIn ? (
-        <TouchableOpacity
-          activeOpacity={0.78}
-          accessibilityRole="button"
-          onPress={onSignIn}
-          style={[styles.emptyCta, { minHeight: controlMinHeight(30, responsive), backgroundColor: colors.accentRole.action }]}
-        >
-          <Text style={[styles.emptyCtaText, { color: colors.textRole.inverse }]}>
-            Create an account for the full catalogue
-          </Text>
-        </TouchableOpacity>
-      ) : null}
     </View>
   );
 }
@@ -457,16 +441,15 @@ interface SearchOverlayProps {
   onSuggestionPress?: (term: string) => void;
   onOpenExplore?: (query: string, scope: SearchScope) => void;
   isGuest?: boolean;
-  onSignIn?: () => void;
 }
 
 const SCOPE_OPTIONS: { value: SearchScope; label: string }[] = [
   { value: "all", label: "All" },
   { value: "programmes", label: "Programmes" },
   { value: "universities", label: "Universities" },
-  { value: "domains", label: "Domains" },
-  { value: "subgroups", label: "Areas of specialisation" },
-  { value: "roles", label: "Roles" },
+  { value: "domains", label: "Fields" },
+  { value: "subgroups", label: "Specialisations" },
+  { value: "roles", label: "Jobs" },
   { value: "skills", label: "Skills" },
   { value: "tools", label: "Tools" },
   { value: "certifications", label: "Credentials" },
@@ -476,7 +459,7 @@ const SCOPE_OPTIONS: { value: SearchScope; label: string }[] = [
 const INTENT_OPTIONS: { value: SearchIntent; label: string; description: string }[] = [
   { value: "programme_guidance", label: "Find a programme", description: "Preview what it teaches, then choose a university." },
   { value: "university_requirements", label: "Check a university", description: "See programmes and admission requirements." },
-  { value: "career_exploration", label: "Understand a domain or role", description: "Follow the field from domain to role." },
+  { value: "career_exploration", label: "Understand a field or job", description: "Follow the field from field to job." },
   { value: "skills_and_tools", label: "Find skills or tools", description: "See what each item does in its career context." },
   { value: "opportunities", label: "Find opportunities", description: "See relevant opportunities and eligibility." },
 ];
@@ -556,7 +539,6 @@ export function SearchOverlay({
   suggestions = [],
   onSuggestionPress,
   isGuest,
-  onSignIn,
 }: SearchOverlayProps) {
   const { colors } = useTheme();
   const responsive = useResponsive();
@@ -590,7 +572,7 @@ export function SearchOverlay({
   // generic "choose a university" / "admission requirements" lines are replaced
   // (the backend search context is not changed).
   const graduateIntentDescription = isGraduate && intent === "programme_guidance"
-    ? "Open the programme you completed to see the domains, roles and skills it connects to."
+    ? "Open the programme you completed to see the fields, jobs and skills it connects to."
     : isGraduate && intent === "university_requirements"
       ? "See the programmes a university lists. Your completed programme is background, not an admission step."
       : undefined;
@@ -600,7 +582,7 @@ export function SearchOverlay({
     : undefined;
   const selectedIntentDescription = graduateIntentDescription ?? jsIntentDescription ?? searchContext?.guidance ?? (
     isUndergraduate && intent === "programme_guidance"
-      ? "Open your programme to see what it teaches, then follow it into domains, subgroups, roles, and what to learn next."
+      ? "Open your programme to see what it teaches, then follow it into fields, specialisations, jobs, and what to learn next."
       : isUndergraduate && intent === "university_requirements"
         ? "Explore the programmes connected to your university and open one to follow its career guidance."
         : selectedIntent?.description
@@ -708,7 +690,7 @@ export function SearchOverlay({
             onChangeText={(text) => { fieldInUse(); onChangeText(text); }}
             onFocus={fieldInUse}
             onKeyPress={openOnWeb ? passKeyToDocument : undefined}
-            placeholder={`Search ${studyHidden ? "" : `programmes, ${universitiesHidden ? "" : "universities, "}`}domains, roles or skills…`}
+            placeholder={`Search ${studyHidden ? "" : `programmes, ${universitiesHidden ? "" : "universities, "}`}fields, jobs or skills…`}
             loading={loading}
             error={showFailed}
             style={styles.overlaySearchBar}
@@ -823,7 +805,7 @@ export function SearchOverlay({
           </View>
         )}
 
-        {showEmpty && <SearchEmptyState query={value} scope={scope} isGuest={isGuest} onSignIn={onSignIn} />}
+        {showEmpty && <SearchEmptyState query={value} scope={scope} />}
 
         {!showIdle && !showSkeleton && !showFailed && !showEmpty && (
           <>
@@ -835,36 +817,10 @@ export function SearchOverlay({
                   results={group.items}
                   query={value}
                   onResultPress={onResultPress}
-                  onMorePress={isGuest ? onSignIn : undefined}
-                  maxRows={isGuest ? 2 : 5}
+                  maxRows={5}
                   showSave={!isGuest}
                 />
               ) : null,
-            )}
-            {isGuest && hasResults && (
-              <View style={[styles.guestCta, { backgroundColor: colors.surface.subtle, borderColor: colors.borderRole.subtle }]}>
-                <Feather name="lock" size={16} color={colors.accentRole.action} />
-                <View style={styles.guestCtaContent}>
-                  <Text style={[styles.guestCtaTitle, { color: colors.textRole.primary }]}>
-                    Sign in for full results
-                  </Text>
-                  <Text style={[styles.guestCtaMessage, { color: colors.textRole.secondary }]}>
-                    Guests see a short public preview. Create an account to see all matches and save your direction.
-                  </Text>
-                </View>
-                {onSignIn ? (
-                  <TouchableOpacity
-                    activeOpacity={0.78}
-                    accessibilityRole="button"
-                    onPress={onSignIn}
-                    style={[styles.guestCtaButton, { minHeight: target(26), backgroundColor: colors.accentRole.action }]}
-                  >
-                    <Text style={[styles.guestCtaButtonText, { color: colors.textRole.inverse }]}>
-                      Sign in
-                    </Text>
-                  </TouchableOpacity>
-                ) : null}
-              </View>
             )}
           </>
         )}
@@ -1191,36 +1147,6 @@ const styles = StyleSheet.create({
     fontSize: FontSize.md,
   },
   // Guest CTA
-  guestCta: {
-    flexDirection: "row",
-    alignItems: "center",
-    borderWidth: StyleSheet.hairlineWidth,
-    borderRadius: Radius.md,
-    padding: Spacing.md,
-    gap: Spacing.sm,
-    marginTop: Spacing.lg,
-  },
-  guestCtaContent: {
-    flex: 1,
-    gap: 2,
-  },
-  guestCtaTitle: {
-    fontSize: FontSize.md,
-    fontWeight: FontWeight.semibold,
-  },
-  guestCtaMessage: {
-    fontSize: TEXT_MIN,
-  },
-  guestCtaButton: {
-    paddingHorizontal: Spacing.md,
-    paddingVertical: Spacing.xs,
-    borderRadius: Radius.full,
-    justifyContent: "center",
-  },
-  guestCtaButtonText: {
-    fontSize: TEXT_MIN,
-    fontWeight: FontWeight.bold,
-  },
   // Web overlay
   webOverlay: {
     ...StyleSheet.absoluteFillObject,

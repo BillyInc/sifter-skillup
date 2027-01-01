@@ -56,11 +56,6 @@ export function missingSentence(
   return `To continue, add ${joinMissing(core)}. For subjects, add ${joinMissing(subjectPart)}, ${later}.`;
 }
 
-/** Choosing a stage on the first screen. */
-export function stageMissing(choice: string | null | undefined): string[] {
-  return choice ? [] : ["your starting point"];
-}
-
 /** True when the SS1 / SS2 subject requirement is unmet (so it can be deferred). */
 export function seniorSecondarySubjectsShort(value: Profile): boolean {
   return (value.olevelSubjects?.length ?? 0) < 5 && !value.intendedJambProgrammeId;
@@ -75,14 +70,13 @@ export function jambSubjectsShort(value: Profile): boolean {
 }
 
 /**
- * SS1 / SS2 explore setup. `subjectsLater` is the student's explicit choice to
+ * SS1 / SS2 explore setup. The school is optional. `subjectsLater` is the student's explicit choice to
  * add subjects after setup: the subject requirement is then not listed, and
  * whatever subjects were entered are saved as they are.
  */
 export function seniorSecondaryMissing(value: Profile, opts?: { subjectsLater?: boolean }): string[] {
   const missing: string[] = [];
   if (!value.ssClass) missing.push("your class");
-  if (!value.secondarySchoolId) missing.push("your school");
   if (!value.stream) missing.push("your subject stream");
   const subjects = value.olevelSubjects?.length ?? 0;
   if (!opts?.subjectsLater && subjects < 5 && !value.intendedJambProgrammeId) {
@@ -97,22 +91,15 @@ export function seniorSecondaryMissing(value: Profile, opts?: { subjectsLater?: 
 }
 
 /**
- * SS3 and JAMB admission setup (three doors). With `subjectsLater` the
+ * SS3 and JAMB admission setup (three doors). The school or tutorial centre is optional. With `subjectsLater` the
  * "I don't know the programme yet" door no longer needs its subject stream or
  * either subject list (the stream only gates the subject pickers there).
  */
 export function jambMissing(value: Profile, opts?: { subjectsLater?: boolean }): string[] {
   const missing: string[] = [];
-  const isSs3 = value.userType === "ss3_secondary";
-  if (isSs3) {
-    if (!value.secondarySchoolId) missing.push("your school");
-  } else if (value.jambPrepMode !== "self_taught" && !value.tutorialCentreId) {
-    missing.push(value.jambPrepMode === "tutorial_centre" ? "your tutorial centre" : "how you are preparing");
-  }
-
   const door = value.ssDoor;
   if (door !== "unsure" && door !== "know_what" && door !== "know_where") {
-    missing.push("what you want to find out first");
+    missing.push("your answer");
     return missing;
   }
   if (door === "know_what") {

@@ -47,7 +47,7 @@ jest.mock("@/screens/PrivacyScreen", () => () => null);
 
 import { ReferenceShell } from "../src/components/shell/ReferenceShell";
 import { CareerDisclaimer } from "../src/components/careerIntelligence/CareerDisclaimer";
-import { DOCK_GAP, NOTES_FAB_SPACE, NotesFabContext } from "../src/components/careerIntelligence/floatingClearance";
+import { DOCK_GAP, DOCK_SPACE } from "../src/components/careerIntelligence/floatingClearance";
 import { usePersistentLearningPlanDock } from "../src/components/careerIntelligence/PersistentLearningPlanDock";
 import CareerProfileScreen from "../src/screens/CareerProfileScreen";
 import SettingsScreen from "../src/screens/SettingsScreen";
@@ -71,7 +71,7 @@ describe("tab bar", () => {
   it.each([[320, 11], [360, 12], [390, 12]])("at %ipx labels are %ipx on one line in columns as wide as they need", async (width, size) => {
     mockWidth = width;
     await show(<ReferenceShell>{null}</ReferenceShell>);
-    for (const name of ["Home", "Explore", "Build", "Opportunities", "My World", "Profile"]) {
+    for (const name of ["Home", "Explore", "My World"]) {
       const tab = screen.getByRole("tab", { name });
       expect(flat(tab)).toMatchObject({ flexBasis: "auto", flexGrow: 1, minWidth: TOUCH_TARGET_MIN, minHeight: TOUCH_TARGET_MIN });
       const label = screen.getAllByText(name).find((n) => n.props.numberOfLines === 1 && flat(n).textAlign === "center")!;
@@ -99,30 +99,18 @@ describe("tab bar", () => {
   });
 });
 
-describe("top bar and drawer targets", () => {
+describe("top bar targets", () => {
   it("gives every top-bar control 44px", async () => {
     await show(<ReferenceShell>{null}</ReferenceShell>);
-    for (const name of ["Open navigation menu", "Open contextual search", "Switch to dark theme", "Open your profile"]) {
+    for (const name of ["Open contextual search", "Switch to dark theme", "Open your profile and settings"]) {
       expect(flat(screen.getByRole("button", { name }))).toMatchObject({ width: TOUCH_TARGET_MIN, height: TOUCH_TARGET_MIN });
     }
   });
 
-  it("gives the drawer's rows and close button 44px, and no text under 12px", async () => {
-    await show(<ReferenceShell>{null}</ReferenceShell>);
-    fireEvent.press(screen.getByRole("button", { name: "Open navigation menu" }));
-    expect(flat(screen.getByRole("tab", { name: "Entrepreneurship" })).minHeight).toBe(TOUCH_TARGET_MIN);
-    const close = screen.getAllByLabelText("Close navigation menu").find((n) => flat(n)?.width === TOUCH_TARGET_MIN);
-    expect(close && flat(close).height).toBe(TOUCH_TARGET_MIN);
-    expect(smallTexts()).toEqual([]);
-  });
 });
 
 describe("floating controls and the end of a page", () => {
-  const footerSpace = () => {
-    let node: any = screen.getByText(/^Career guidance is indicative/);
-    while (node && flat(node)?.borderTopWidth !== 1) node = node.parent;
-    return flat(node).marginBottom;
-  };
+  const pageRoom = () => flat(screen.UNSAFE_getByProps({ nativeID: "main-content", role: "main" })).paddingBottom ?? 0;
   function DockPage() {
     const dock = usePersistentLearningPlanDock();
     React.useEffect(() => { dock?.register(() => <Text testID="dock">Plan</Text>, "k"); }, [dock]);
@@ -135,27 +123,15 @@ describe("floating controls and the end of a page", () => {
   };
   const TABBAR = 6 + TOUCH_TARGET_MIN + 6;
 
-  it("leaves no extra space where nothing floats", async () => {
-    await show(<CareerDisclaimer />);
-    expect(footerSpace()).toBe(0);
+  it("keeps no strip free where nothing floats", async () => {
+    await show(<ReferenceShell><CareerDisclaimer /></ReferenceShell>);
+    expect(pageRoom()).toBe(0);
   });
 
-  it("clears the notes button", async () => {
-    await show(<NotesFabContext.Provider value><CareerDisclaimer /></NotesFabContext.Provider>);
-    expect(footerSpace()).toBe(NOTES_FAB_SPACE);
-  });
-
-  it("puts the learning-plan dock above the notes button, and the last line above both", async () => {
-    await show(<ReferenceShell><NotesFabContext.Provider value><DockPage /></NotesFabContext.Provider></ReferenceShell>);
-    expect(dockBottom()).toBe(TABBAR + NOTES_FAB_SPACE);
-    expect(footerSpace()).toBeGreaterThanOrEqual(NOTES_FAB_SPACE + 56);
-  });
-
-  it("puts the dock just above the tab bar when guidance hides the notes button", async () => {
-    mockParams = { focus: "guidance" };
+  it("puts the learning-plan dock just above the tab bar, and ends the page above the dock", async () => {
     await show(<ReferenceShell><DockPage /></ReferenceShell>);
     expect(dockBottom()).toBe(TABBAR + DOCK_GAP);
-    expect(footerSpace()).toBeGreaterThanOrEqual(DOCK_GAP + 56);
+    expect(pageRoom()).toBe(DOCK_GAP + DOCK_SPACE);
   });
 });
 

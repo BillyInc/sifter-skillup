@@ -256,7 +256,7 @@ export default function CareerProfileScreen() {
               <Text style={[styles.cardBody, CompassFonts.bodyBold, { color: colors.textRole.secondary }]}>
                 {user?.onboarding_completed
                   ? "We can\u2019t show your starting point right now. You can set it again if you need to."
-                  : "Tell us where you\u2019re starting from so we can tailor the domains, roles and Opportunities we show you."}
+                  : "Tell us where you\u2019re starting from so we can tailor the fields, jobs and Opportunities we show you."}
               </Text>
             )}
             {isAdministrator || profileLoaded || profileSlow ? <TouchableOpacity
@@ -280,8 +280,8 @@ export default function CareerProfileScreen() {
               state={saved}
               onRetry={() => { void loadProfileData(() => true); }}
               empty={(items) => items.length === 0}
-              emptyTitle="No bookmarks yet"
-              emptyBody="Programmes, fields and roles you bookmark in Explore show here. Your learning plan is kept in My World too."
+              emptyTitle="Nothing saved yet"
+              emptyBody="Programmes, fields and jobs you save in Explore show here. Your learning plan is kept in My World too."
             >
               {(items) => (
                 <View style={styles.list}>
@@ -309,7 +309,7 @@ export default function CareerProfileScreen() {
             style={styles.linkBtn}
           >
             <Text style={[styles.linkText, CompassFonts.bodyBold, { color: colors.accentRole.action }]}>
-              Explore & save domains 
+              Explore & save fields 
             </Text>
           </TouchableOpacity>
         </Section>
@@ -322,7 +322,7 @@ export default function CareerProfileScreen() {
               onRetry={() => { void loadProfileData(() => true); }}
               empty={(rows) => rows.length === 0}
               emptyTitle="No notes yet"
-              emptyBody="Notes you write on a domain or role appear here, grouped by category."
+              emptyBody="Notes you write on a field or job appear here, grouped by category."
             >
               {(rows) => (
                 <View style={styles.noteGroups}>
@@ -398,7 +398,7 @@ export default function CareerProfileScreen() {
               {Brand.promise}
             </Text>
             <Text style={[styles.subtle, { color: colors.textRole.muted }]}>
-              {Brand.name} maps your discipline to the domains, roles and Opportunities it
+              {Brand.name} maps your discipline to the fields, jobs and Opportunities it
               unlocks - local, global and remote - and shows the honest bridge to
               get there. {Brand.tagline}
             </Text>
@@ -448,7 +448,7 @@ function GuestProfileView({ onSignOut, busy }: { onSignOut: () => void; busy: bo
 
         <View style={[styles.card, { backgroundColor: colors.surface.raised, borderColor: colors.borderRole.subtle }]}>
           <Text style={[styles.cardBody, CompassFonts.bodyBold, { color: colors.textRole.primary }]}>Read-only preview</Text>
-          <Text style={[styles.subtle, { color: colors.textRole.secondary }]}>Browse programmes, universities, domains, subgroups and roles. Create an account when you want to save guidance, write notes or keep your place.</Text>
+          <Text style={[styles.subtle, { color: colors.textRole.secondary }]}>Browse programmes, universities, fields, specialisations and jobs. Create an account when you want to save guidance, write notes or keep your place.</Text>
           <View style={styles.modalActions}>
             <TouchableOpacity accessibilityRole="button" onPress={() => router.push('/(auth)/signup' as any)} style={[styles.modalButton, { backgroundColor: colors.accentRole.action, borderColor: colors.accentRole.action }]}>
               <Text style={[styles.modalButtonText, { color: colors.textRole.inverse }]}>Create account</Text>

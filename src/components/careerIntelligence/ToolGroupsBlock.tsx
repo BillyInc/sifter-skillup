@@ -424,7 +424,7 @@ export function ToolGroupsBlock({
   tools,
   resources,
   title,
-  explanation = "Start with the tools shown first. The rest become more useful as you choose an area or role.",
+  explanation = "Start with the tools shown first. The rest become more useful as you choose a specialisation or job.",
   commonLabel,
   distinctiveLabel,
   style,

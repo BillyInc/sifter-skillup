@@ -37,7 +37,7 @@ export interface ProfessionalNextAction {
   kind: ProfessionalActionKind;
   label: string;
   description: string;
-  /** Text handed to the existing Explore roles search. Only the typed role. */
+  /** Text handed to the existing Explore roles search. Only the typed role; without it the search opens empty. */
   query?: string;
 }
 
@@ -50,9 +50,9 @@ export function professionalNextAction(
   if (goal === "explore_transition") {
     return {
       kind: "browse_fields",
-      label: "Browse fields and roles",
+      label: "Browse fields and jobs",
       description:
-        "Look through fields and the roles in them to see what other work involves. This is for looking around, not a recommendation.",
+        "Look through fields and the jobs in them to see what other work involves. This is for looking around, not a recommendation.",
     };
   }
   return role
@@ -60,13 +60,13 @@ export function professionalNextAction(
         kind: "search_roles",
         label: `Search Explore for “${role}”`,
         description:
-          "See whether this role is in the catalogue and what the work around it includes. A different title may be listed under another name.",
+          "See whether this job is in the catalogue and what the work around it includes. A different title may be listed under another name.",
         query: role,
       }
     : {
         kind: "search_roles",
-        label: "Search roles in Explore",
-        description: "Look up the role you work in, or one close to it, and see what the work around it includes.",
+        label: "Search for your job",
+        description: "Look up the job you work in, or one close to it, and see what the work around it includes.",
       };
 }
 
@@ -79,6 +79,3 @@ export const PROFESSIONAL_EMPTY_NOTE =
 /** When the server can store the stack and has none for this person. */
 export const PROFESSIONAL_EMPTY_ACCOUNT_NOTE =
   "No stack is saved to your account or on this device. Use Update my stack to describe your work.";
-
-export const PROFESSIONAL_COMPARE_NOTE =
-  "Comparing your stack with a role is not available yet: roles do not record the skills, tools and methods needed to make a fair comparison, so nothing is shown rather than a guess.";

@@ -15,11 +15,11 @@ import { SearchOverlay } from "./SearchComponents";
 import { click, mount, q, qa, type, type Mounted } from "../onboarding/domTestHarness";
 import { LightColors } from "../../theme";
 
-const RESULTS = [{ label: "Domains", items: Array.from({ length: 3 }, (_, i) => ({ id: `d${i}`, type: "domain" as const, title: `Stub ${i}`, subtitle: "Cluster", contextHint: "Hint", meta: "Meta", source: "Source", actionLabel: "Open" })) }];
+const RESULTS = [{ label: "Fields", items: Array.from({ length: 3 }, (_, i) => ({ id: `d${i}`, type: "domain" as const, title: `Stub ${i}`, subtitle: "Cluster", contextHint: "Hint", meta: "Meta", source: "Source", actionLabel: "Open" })) }];
 const onClose = jest.fn();
 let m: Mounted;
 const open = (props: object = {}) => {
-  m = mount(<SearchOverlay visible onClose={onClose} value="" onChangeText={() => undefined} suggestions={["Law"]} recentSearches={["Art"]} onOpenExplore={() => undefined} onSignIn={() => undefined} {...props} />);
+  m = mount(<SearchOverlay visible onClose={onClose} value="" onChangeText={() => undefined} suggestions={["Law"]} recentSearches={["Art"]} onOpenExplore={() => undefined} {...props} />);
   return m.container;
 };
 afterEach(() => m.unmount());
@@ -132,9 +132,9 @@ it("keeps desktop chips compact and wraps them so none is cut off", () => {
 it.each([["professional", false], ["graduate", true], [null, true]])("study choices for %s: %s", (userType, offered) => {
   const c = open({ userType });
   const labels = buttons(c).map((el) => el.textContent);
-  expect(q(c, "input")!.getAttribute("placeholder")).toBe(offered ? "Search programmes, universities, domains, roles or skills…" : "Search domains, roles or skills…");
+  expect(q(c, "input")!.getAttribute("placeholder")).toBe(offered ? "Search programmes, universities, fields, jobs or skills…" : "Search fields, jobs or skills…");
   for (const label of ["Programmes", "Universities", "Find a programme", "Check a university"]) expect(labels.includes(label)).toBe(offered);
-  for (const label of ["All", "Domains", "Roles", "Skills", "Find skills or tools"]) expect(labels).toContain(label);
+  for (const label of ["All", "Fields", "Jobs", "Skills", "Find skills or tools"]) expect(labels).toContain(label);
 });
 
 it("rings the search box in the app's focus colour and drops the browser outline", () => {
@@ -178,7 +178,7 @@ describe("for a keyboard or screen reader", () => {
   };
 
   it("says which scope and which task are selected", () => {
-    expect(pressed(open({ scope: "roles" }))).toEqual(["Roles"]);
+    expect(pressed(open({ scope: "roles" }))).toEqual(["Jobs"]);
     m.unmount();
     expect(pressed(open({ intent: "opportunities" }))).toEqual(["Find opportunities"]);
   });

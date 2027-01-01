@@ -32,7 +32,7 @@ it.each([[JAMB_ID, "Law"], ["prog-1", "Sociology"]])("opens %s and saves it as %
   // No name is offered for saving until the real one is loaded.
   expect(last().save.label).toBeUndefined();
   await waitFor(() => expect(last().state.status).toBe("real"));
-  expect(last().save).toEqual({ entityType: "programme", entityId: id, label: name });
+  expect(last().save).toMatchObject({ entityType: "programme", entityId: id, label: name });
 });
 
 it("says that it could not load, when the server could not answer", async () => {

@@ -47,7 +47,7 @@ async function open(adminType?: string | null) {
   await settle();
 }
 async function add(label: string) {
-  fireEvent.changeText(screen.getByPlaceholderText(/Python or Excel/), label);
+  fireEvent.changeText(screen.getByPlaceholderText(/Python or Excel|something you can do/), label);
   fireEvent.press(screen.getByLabelText("Add"));
   await settle();
 }
@@ -82,36 +82,22 @@ describe("Skills Matcher panel", () => {
     expect(screen.queryByText(/gaps/i)).toBeNull();
   });
 
-  it.each([
-    ["nothing", false],
-    ["only a cluster", true],
-  ])("offers to try again after a failed read with %s chosen", async (_chosen, cluster) => {
-    const browse = () => { const found = result([], "both", true); return { ...found, data: { ...found.data, categories: ["Science"] as string[] } }; };
-    const failed = { status: "coming_soon", data: null, meta: { notice: "Skill discovery is temporarily unavailable." } };
-    if (cluster) {
-      discover.mockImplementation(async () => browse());
-      await open();
-      discover.mockResolvedValueOnce(failed);
-      fireEvent.press(screen.getByRole("button", { name: "Science" }));
-      await settle();
-    } else {
-      discover.mockResolvedValueOnce(failed).mockImplementation(async () => browse());
-      await open();
-    }
+  it("opens with one question: no groups and no request until something is named", async () => {
+    await open();
+    expect(screen.getByPlaceholderText("Type something you can do")).toBeTruthy();
+    expect(discover).not.toHaveBeenCalled();
+    expect(screen.queryByText("SHOW ONE FIELD")).toBeNull();
+  });
+
+  it("offers to try again after a failed read", async () => {
+    discover.mockResolvedValueOnce({ status: "coming_soon", data: null, meta: { notice: "Skill discovery is temporarily unavailable." } });
+    await open();
+    await add("Python");
     expect(screen.getByText("Skill discovery is temporarily unavailable.")).toBeTruthy();
-    expect(screen.queryByText("Explore the skill map")).toBeNull();
     fireEvent.press(screen.getByRole("button", { name: "Try again" }));
     await settle();
     expect(screen.queryByText("Skill discovery is temporarily unavailable.")).toBeNull();
-    expect(screen.getByRole("button", { name: "Science" })).toBeTruthy();
-    expect(discover).toHaveBeenLastCalledWith(expect.objectContaining({ skills: [], category: cluster ? "Science" : undefined }));
-  });
-
-  it("does not offer to try again for something that is not published", async () => {
-    discover.mockResolvedValue({ status: "coming_soon", data: null, meta: { notice: "Not published yet." } });
-    await open();
-    expect(screen.getByText("Not published yet.")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
+    expect(screen.getAllByText("Test Domain").length).toBeGreaterThan(0);
   });
 
   it("asks whether Word alone means the program, and swaps it when pressed", async () => {
@@ -149,7 +135,7 @@ describe("Skills Matcher panel", () => {
   it("still opens each result, and offers no save on a role that has no record", async () => {
     await open();
     await add("Python");
-    fireEvent.press(screen.getByText(/Open domain explanation/));
+    fireEvent.press(screen.getByText(/Open field explanation/));
     fireEvent.press(screen.getByText("Test Area"));
     fireEvent.press(screen.getByText("Test Role"));
     expect(mockNav.domain).toHaveBeenCalledWith(expect.anything(), "D001");
@@ -218,10 +204,11 @@ describe("Skills Matcher panel", () => {
     expect(screen.queryByText(/source-backed|confidence|evidence/i)).toBeNull();
   });
 
-  it("asks a guest to create an account and requests nothing", async () => {
-    mockUser = null;
+  it.each([["no session", null], ["a guest", { id: "g1", auth_provider: "guest" }]])("matches skills without an account (%s)", async (_who, reader) => {
+    mockUser = reader as never;
     await open();
-    expect(screen.getByText(/Create an account to match your skills/)).toBeTruthy();
-    expect(discover).not.toHaveBeenCalled();
+    await add("Python");
+    expect(screen.queryByText(/Create an account/)).toBeNull();
+    expect(discover).toHaveBeenCalled();
   });
 });

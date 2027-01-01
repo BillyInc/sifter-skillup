@@ -7,6 +7,7 @@ let mockUnread = false;
 let mockRefused = false;
 const mockOpenProgramme = jest.fn();
 let mockUserId = "u1";
+jest.mock("@/components/careerIntelligence/SaveButton", () => jest.requireActual("@/components/careerIntelligence/planSaveDouble"));
 jest.mock("expo-router", () => ({
   useFocusEffect: (run: () => void) => jest.requireActual("react").useEffect(run, [run]),
   useLocalSearchParams: () => mockParams,
@@ -85,8 +86,10 @@ const show = async (guidanceStudentId?: string) => {
   await flush();
 };
 const press = async (target: Parameters<typeof fireEvent.press>[0]) => { fireEvent.press(target); await flush(); };
-const select = () => screen.getByRole("checkbox", { name: "Select Sociology programme" });
-const CLEARED = "Cleared, because they were chosen for Law: Old University, the entry requirements, 1 field and 1 role. The route for Law is still in My World.";
+const select = () => screen.getByRole("checkbox", { name: /^(Save Sociology|Select Sociology programme)$/ });
+/** A second programme takes the plan only when asked to. */
+const replace = (studentId?: string) => studentId ? select() : screen.getByRole("button", { name: "Plan for Sociology instead" });
+const CLEARED = "Cleared, because they were chosen for Law: Old University, the entry requirements, 1 field and 1 job. The route for Law is still in My World.";
 
 const REFUSED = "Not saved. Your role cannot change this student's guidance.";
 
@@ -106,7 +109,7 @@ beforeEach(() => {
 describe.each([["the learner", undefined], ["an admin guiding a student", "stu-1"]])("%s", (_name, studentId) => {
   it("a new programme does not keep the old one's university, requirements, fields and roles", async () => {
     await show(studentId);
-    await press(select());
+    await press(replace(studentId));
     const { stored } = mockRow;
     expect(stored.programme.name).toBe("Sociology");
     for (const key of ["university", "requirements", "universityRequirements", "domains", "roles", "learningPlanSnapshot"]) expect(stored[key]).toBeUndefined();
@@ -126,7 +129,7 @@ describe.each([["the learner", undefined], ["an admin guiding a student", "stu-1
   it("saves nothing when the path cannot be read, keeps the choice, and Try again saves it", async () => {
     await show(studentId);
     mockUnread = true;
-    await press(select());
+    await press(replace(studentId));
     expect(mockRow.writes).toBe(0);
     expect(select().props.accessibilityState.checked).toBe(true);
     expect(screen.getByText("Your last choice is not saved yet.")).toBeTruthy();
@@ -215,6 +218,7 @@ describe("a university that could not be saved", () => {
 
 describe("unticking a programme", () => {
   const NOT_SAVED = "Your last choice is not saved yet.";
+  beforeEach(() => { mockRow = guidanceRow({}); });
   it("that is known not to be saved does not say that something is unsaved", async () => {
     await show();
     await press(select());
@@ -272,9 +276,65 @@ it("removing the programme removes what was chosen for it", async () => {
   expect(mockRow.stored.notes).toEqual(["mine"]);
 });
 
+describe("Undo", () => {
+  const field = { id: "D001", name: "Legal" };
+  const cleared = () => screen.queryByText(/^Cleared, because/);
+
+  it("of a save keeps the field that was saved before the programme", async () => {
+    mockRow = guidanceRow({ domains: [field] });
+    await show();
+    await press(select());
+    expect(mockRow.stored.programme.name).toBe("Sociology");
+    await press(select());
+    expect([mockRow.stored.programme, mockRow.stored.domains, cleared()]).toEqual([undefined, [field], null]);
+  });
+
+  it("of a removal brings back what went with the programme", async () => {
+    const plan = { ...withLaw, programme: { id: "jamb-1", name: "Sociology" }, programmes: [{ programme: { id: "jamb-1", name: "Sociology" } }] };
+    mockRow = guidanceRow(plan);
+    await show();
+    await press(select());
+    expect([mockRow.stored.domains, Boolean(cleared())]).toEqual([undefined, true]);
+    await press(select());
+    expect(mockRow.stored).toMatchObject(plan);
+    expect(cleared()).toBeNull();
+  });
+
+  it("does not put back an old plan over one that changed meanwhile", async () => {
+    mockRow = guidanceRow({ domains: [field] });
+    await show();
+    await press(select());
+    mockRow.stored = { ...mockRow.stored, domains: [field, { id: "D002", name: "Health" }] };
+    await press(select());
+    expect([mockRow.stored.programme, mockRow.stored.domains]).toEqual([undefined, undefined]);
+  });
+
+  it("of a switch does not bring the other programme back", async () => {
+    await show();
+    await press(replace());
+    await press(select());
+    expect(mockRow.stored.programme).toBeUndefined();
+  });
+});
+
 it.each([[390, false], [1280, true]])("at %s wide, choosing the programme opens the plan: %s", async (width, opens) => {
   mockWidth = width;
+  mockRow = guidanceRow({});
   await show();
   await press(select());
   expect(screen.queryAllByTestId("guided-learning-tray").length > 0).toBe(opens);
+});
+
+it("Save keeps a plan for another programme as it is, also when that is only found out while saving", async () => {
+  await show();
+  await press(select());
+  expect([mockRow.writes, mockRow.stored.programme.name]).toEqual([0, "Law"]);
+  expect(screen.getByText("Your learning plan is for Law.")).toBeTruthy();
+  screen.unmount();
+  mockRow = guidanceRow({});
+  await show();
+  mockRow = guidanceRow(withLaw);
+  await press(select());
+  expect([mockRow.writes, mockRow.stored.programme.name, select().props.accessibilityState.checked]).toEqual([0, "Law", false]);
+  expect(screen.getByText("Your learning plan is for Law.")).toBeTruthy();
 });

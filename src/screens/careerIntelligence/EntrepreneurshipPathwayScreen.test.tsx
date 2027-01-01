@@ -3,7 +3,7 @@ import React from "react";
 import { fireEvent, render, screen } from "@testing-library/react-native";
 import type { EntrepreneurshipRole } from "@/types/entrepreneurship";
 
-const mockRouter = { push: jest.fn(), replace: jest.fn(), back: jest.fn(), canGoBack: jest.fn(() => true) };
+const mockRouter = { push: jest.fn(), replace: jest.fn(), back: jest.fn(), canDismiss: jest.fn(() => true) };
 let mockParams: Record<string, string> = {};
 let mockBase = "/(tabs)/explore";
 const mockGetMap = jest.fn();
@@ -47,7 +47,7 @@ beforeEach(() => {
   jest.clearAllMocks();
   mockParams = { domain_id: "D001" };
   mockBase = "/(tabs)/explore";
-  mockRouter.canGoBack.mockReturnValue(true);
+  mockRouter.canDismiss.mockReturnValue(true);
   mockClusters.mockResolvedValue({ status: "real", data: [{ cluster: "ICT", domains: [{ id: "D001", name: "Stub Software", cluster: "ICT" }] }] });
   mockGetMap.mockResolvedValue(comingSoon);
 });
@@ -60,14 +60,14 @@ describe("nothing published", () => {
     expect(mockGetMap).toHaveBeenCalledWith({ domainId: "D001", programmeName: undefined });
     fireEvent.press(button("Open Stub Software")!);
     expect(mockRouter.push).toHaveBeenLastCalledWith("/(tabs)/explore/domain/D001");
-    fireEvent.press(button("Open the Skills Matcher")!);
+    fireEvent.press(button("What can I do with my skills?")!);
     expect(mockRouter.push).toHaveBeenLastCalledWith("/(tabs)/explore/skills-matcher");
   });
 
   it("shows no filters, no Save or Compare and none of the developer wording", async () => {
     show();
     await screen.findByText(/No build ideas to show/);
-    for (const text of ["Way of working", "Kind of idea", "All domains", "Save", "Compare", "Opportunity Map"]) {
+    for (const text of ["Way of working", "Kind of idea", "All fields", "Save", "Compare", "Opportunity Map"]) {
       expect(screen.queryByText(text)).toBeNull();
     }
     expect(screen.queryByText(/evidence|imported|entitlement/i)).toBeNull();
@@ -78,18 +78,18 @@ describe("nothing published", () => {
     show();
     await screen.findByText("No build ideas to show right now");
     expect(screen.getByText("Build ideas")).toBeTruthy();
-    fireEvent.press(button("Browse domains")!);
+    fireEvent.press(button("Browse fields")!);
     expect(mockRouter.push).toHaveBeenLastCalledWith("/(tabs)/explore/domains");
   });
 
   it("keeps an administrator inside the admin pages", async () => {
     mockBase = "/(admin)/workspace-explore";
-    mockRouter.canGoBack.mockReturnValue(false);
+    mockRouter.canDismiss.mockReturnValue(false);
     show();
     await screen.findByText(/No build ideas to show/);
-    expect(button("Open the Skills Matcher")).toBeNull();
-    fireEvent.press(button("Back to domains")!);
-    expect(mockRouter.replace).toHaveBeenCalledWith("/(admin)/workspace-explore/domains");
+    expect(button("What can I do with my skills?")).toBeNull();
+    fireEvent.press(button("Back")!);
+    expect(mockRouter.replace).toHaveBeenCalledWith("/(admin)/workspace-explore/domain/D001");
   });
 });
 
@@ -110,7 +110,7 @@ describe("real rows", () => {
     show();
     await screen.findByText("Idea a");
     expect(screen.queryByText("Idea b")).toBeNull();
-    fireEvent.press(button("All domains")!);
+    fireEvent.press(button("All fields")!);
     expect(screen.getByText("Idea b")).toBeTruthy();
     expect(screen.getByText("Build ideas")).toBeTruthy();
   });
@@ -120,7 +120,7 @@ describe("real rows", () => {
     show();
     await screen.findByText(/No build ideas to show for/);
     expect(screen.queryByText("Idea b")).toBeNull();
-    fireEvent.press(button("See ideas from other domains")!);
+    fireEvent.press(button("See ideas from other fields")!);
     expect(screen.getByText("Idea b")).toBeTruthy();
   });
 
@@ -153,22 +153,20 @@ describe("real rows", () => {
 });
 
 describe("Back", () => {
-  it("is Back to Build when a domain was chosen, whatever the history holds", async () => {
-    show();
-    await screen.findByText(/No build ideas to show/);
-    fireEvent.press(button("Back to Build")!);
-    expect(mockRouter.replace).toHaveBeenCalledWith("/(tabs)/build");
-    expect(mockRouter.back).not.toHaveBeenCalled();
-  });
-
-  it("without a domain returns to the previous page, or to Build on a direct visit", async () => {
-    mockParams = {};
+  it("returns to the page before", async () => {
     show();
     await screen.findByText(/No build ideas to show/);
     fireEvent.press(button("Back")!);
     expect(mockRouter.back).toHaveBeenCalledTimes(1);
-    mockRouter.canGoBack.mockReturnValue(false);
+    expect(mockRouter.replace).not.toHaveBeenCalled();
+  });
+
+  it.each([["D001", "/(tabs)/explore/domain/D001"], [undefined, "/(tabs)/explore/domains"]])("on a direct visit opens the field (%s), or the list of fields", async (domain, href) => {
+    mockParams = domain ? { domain_id: domain } : {};
+    mockRouter.canDismiss.mockReturnValue(false);
+    show();
+    await screen.findByText(/No build ideas to show/);
     fireEvent.press(button("Back")!);
-    expect(mockRouter.replace).toHaveBeenCalledWith("/(tabs)/build");
+    expect(mockRouter.replace).toHaveBeenCalledWith(href);
   });
 });

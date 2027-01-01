@@ -7,6 +7,7 @@ let mockUser: { id: string; auth_provider?: string } | null = { id: "u1", auth_p
  * fetch and the token store are faked.
  */
 let mockParams: Record<string, string> = {};
+jest.mock("@/components/careerIntelligence/SaveButton", () => jest.requireActual("@/components/careerIntelligence/planSaveDouble"));
 jest.mock("expo-router", () => ({
   useFocusEffect: (run: () => void) => jest.requireActual("react").useEffect(run, [run]),
   useLocalSearchParams: () => mockParams,
@@ -79,7 +80,7 @@ describe("programme page learning-interest owner", () => {
     harness.seen.length = 0;
   };
   const choose = async () => {
-    fireEvent.press(screen.getByRole("checkbox", { name: "Select Sociology programme" }));
+    fireEvent.press(screen.getByRole("checkbox", { name: "Save Sociology" }));
     await flush();
   };
 

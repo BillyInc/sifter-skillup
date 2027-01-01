@@ -61,28 +61,28 @@ export function HierarchyOrientationCard({
           <Feather name={area ? "grid" : "user"} size={18} color={colors.accentRole.action} />
         </View>
         <View style={styles.headingCopy}>
-          <Text style={[styles.label, { color: colors.textRole.muted }]}>{area ? "UNDERSTAND THIS AREA" : "UNDERSTAND THIS ROLE"}</Text>
+          <Text style={[styles.label, { color: colors.textRole.muted }]}>{area ? "UNDERSTAND THIS SPECIALISATION" : "UNDERSTAND THIS JOB"}</Text>
           <Text style={[styles.title, { color: colors.textRole.primary }, CompassFonts.bodySemibold]}>{title}</Text>
         </View>
       </View>
 
       {showSummary ? <Text style={[styles.copy, { color: colors.textRole.secondary }]}>{summary}</Text> : null}
-      {showDescription ? <Subsection title={area ? "Area overview" : "Role overview"} colors={colors}><Text style={[styles.copy, { color: colors.textRole.secondary }]}>{description}</Text></Subsection> : null}
+      {showDescription ? <Subsection title={area ? "Specialisation overview" : "Job overview"} colors={colors}><Text style={[styles.copy, { color: colors.textRole.secondary }]}>{description}</Text></Subsection> : null}
       {!showSummary && !showStudies && !showPeopleDo && !showDescription ? <Text style={[styles.copy, { color: colors.textRole.secondary }]}>
         {area
           ? `${title} is a focused route inside ${parentLabel}. Open the learning path below to see the capabilities, tools and qualifications recorded for it.`
-          : `${title} is a role in ${parentLabel}. We do not have a description of the work yet.`}
+          : `${title} is a job in ${parentLabel}. We do not have a description of the work yet.`}
       </Text> : null}
-      {area ? <Text style={[styles.note, { color: colors.textRole.muted }]}>This area keeps the foundation of {parentLabel} and adds a more focused way to study or work. Roles belong inside this area.</Text> : null}
+      {area ? <Text style={[styles.note, { color: colors.textRole.muted }]}>This specialisation keeps the foundation of {parentLabel} and adds a more focused way to study or work. Jobs belong inside this specialisation.</Text> : null}
 
-      {showStudies ? <Subsection title={area ? "What this area focuses on" : "What this role focuses on"} colors={colors}><Text style={[styles.copy, { color: colors.textRole.secondary }]}>{orientation?.whatItStudies}</Text></Subsection> : null}
-      {showPeopleDo ? <Subsection title={area ? "What people do in this area" : "What people do in this role"} colors={colors}><Text style={[styles.copy, { color: colors.textRole.secondary }]}>{orientation?.whatPeopleDo}</Text></Subsection> : null}
+      {showStudies ? <Subsection title={area ? "What this specialisation focuses on" : "What this job focuses on"} colors={colors}><Text style={[styles.copy, { color: colors.textRole.secondary }]}>{orientation?.whatItStudies}</Text></Subsection> : null}
+      {showPeopleDo ? <Subsection title={area ? "What people do in this specialisation" : "What people do in this job"} colors={colors}><Text style={[styles.copy, { color: colors.textRole.secondary }]}>{orientation?.whatPeopleDo}</Text></Subsection> : null}
 
       {questions.length ? <Subsection title="Questions this path can help answer" colors={colors}>{questions.map((question) => <View key={question} style={styles.row}><Feather name="help-circle" size={14} color={colors.accentRole.action} /><Text style={[styles.copy, { color: colors.textRole.secondary }]}>{question}</Text></View>)}</Subsection> : null}
       {outputs.length ? <Subsection title="What the work can produce" colors={colors}>{outputs.map((output) => <View key={output} style={styles.row}><Feather name="file-text" size={14} color={colors.accentRole.action} /><Text style={[styles.copy, { color: colors.textRole.secondary }]}>{output}</Text></View>)}</Subsection> : null}
       {workSequence.length ? <Subsection title="How the work usually happens" colors={colors}>{workSequence.map((step, index) => <View key={step} style={styles.row}><View style={[styles.stepNumber, { backgroundColor: colors.accentRole.action }]}><Text style={styles.stepNumberText}>{index + 1}</Text></View><Text style={[styles.copy, { color: colors.textRole.secondary }]}>{step}</Text></View>)}</Subsection> : null}
       {cleanWorkContext.length ? <Subsection title="Work settings and conditions" colors={colors}>{cleanWorkContext.map((item) => <View key={item.name} style={styles.row}><Feather name="briefcase" size={14} color={colors.accentRole.action} /><Text style={[styles.copy, { color: colors.textRole.secondary }]}>{item.name}{item.frequency ? ` — ${item.frequency}` : ""}</Text></View>)}</Subsection> : null}
-      {cleanActivities.length ? <Subsection title="Work activities recorded for this role" colors={colors}>{cleanActivities.map((activity) => <View key={activity} style={styles.row}><Feather name="check" size={14} color={colors.accentRole.action} /><Text style={[styles.copy, { color: colors.textRole.secondary }]}>{activity}</Text></View>)}</Subsection> : null}
+      {cleanActivities.length ? <Subsection title="Work activities recorded for this job" colors={colors}>{cleanActivities.map((activity) => <View key={activity} style={styles.row}><Feather name="check" size={14} color={colors.accentRole.action} /><Text style={[styles.copy, { color: colors.textRole.secondary }]}>{activity}</Text></View>)}</Subsection> : null}
       {orientation?.whereProgrammeFits ? <View style={styles.highlight}><Text style={[styles.subheading, { color: colors.textRole.primary }, CompassFonts.bodySemibold]}>How it connects to your programme</Text><Text style={[styles.copy, { color: colors.textRole.secondary }]}>{orientation.whereProgrammeFits}</Text></View> : null}
       {orientation?.decisionGuide ? <Subsection title="Could this path suit you?" colors={colors}><Text style={[styles.copy, { color: colors.textRole.secondary }]}>{orientation.decisionGuide}</Text></Subsection> : null}
       {orientation?.sourceNote ? <Text style={[styles.note, { color: colors.textRole.muted }]}>Reference basis: {orientation.sourceNote}</Text> : null}

@@ -12,7 +12,7 @@ describe("DetailScaffold D078 heading options", () => {
   it("keeps the navigation control while the nested D078 body owns the visible title", () => {
     render(<ThemeProvider><DetailScaffold
       title="Area title supplied by the scaffold"
-      eyebrow="AREA"
+      eyebrow="SPECIALISATION"
       hideScreenTitle
       hideEyebrow
       state={real({})}
@@ -20,7 +20,7 @@ describe("DetailScaffold D078 heading options", () => {
     >{() => <></>}</DetailScaffold></ThemeProvider>);
 
     expect(screen.queryByText("Area title supplied by the scaffold")).toBeNull();
-    expect(screen.queryByText("AREA")).toBeNull();
+    expect(screen.queryByText("SPECIALISATION")).toBeNull();
     expect(screen.getByText("Back to methods")).toBeTruthy();
   });
 

@@ -20,27 +20,21 @@ describe("resolveSurfaceType", () => {
 
 describe("typePrompt", () => {
   const types: SurfaceUserType[] = ["js1", "js2", "js3", "graduate", "professional"];
-  it("gives every type a distinct prompt on each surface", () => {
-    for (const surface of ["opportunities", "build"] as const) {
-      const titles = types.map((t) => typePrompt(t, surface).title);
-      expect(new Set(titles).size).toBe(types.length);
-    }
+  it("gives every type a distinct prompt", () => {
+    expect(new Set(types.map((t) => typePrompt(t).title)).size).toBe(types.length);
   });
-  it("keeps JS1 pressure-free and without an action that implies a decision", () => {
-    expect(typePrompt("js1", "opportunities").body).toMatch(/nothing to apply for or decide now/);
-    expect(typePrompt("js1", "build").action).toBeNull();
+  it("keeps JS1 pressure-free", () => {
+    expect(typePrompt("js1").body).toMatch(/nothing to apply for or decide now/);
   });
   it("never sends a JS student to admission or application flows", () => {
-    for (const t of ["js1", "js2", "js3"] as const) for (const s of ["opportunities", "build"] as const) {
-      const a = typePrompt(t, s).action;
+    for (const t of ["js1", "js2", "js3"] as const) {
+      const a = typePrompt(t).action;
       expect(a === null || a.kind === "explore").toBe(true);
     }
   });
   it("points graduates and professionals at existing destinations only", () => {
-    expect(typePrompt("graduate", "opportunities").action?.kind).toBe("explore");
-    expect(typePrompt("graduate", "build").action?.kind).toBe("skills_matcher");
-    expect(typePrompt("professional", "opportunities").action?.kind).toBe("browse_fields");
-    expect(typePrompt("professional", "build").action?.kind).toBe("skills_matcher");
+    expect(typePrompt("graduate").action?.kind).toBe("explore");
+    expect(typePrompt("professional").action?.kind).toBe("browse_fields");
   });
 });
 
@@ -52,12 +46,12 @@ describe("language guard", () => {
   ];
   it("contains no promise, pressure or invented figure", () => {
     const copy = allTypeSurfaceCopy();
-    expect(copy.length).toBeGreaterThan(20);
+    expect(copy.length).toBeGreaterThan(15);
     for (const text of copy) for (const re of banned) expect(text).not.toMatch(re);
   });
   it("keeps JS copy free of admission and application pressure", () => {
-    for (const t of ["js1", "js2", "js3"] as const) for (const s of ["opportunities", "build"] as const) {
-      const p = typePrompt(t, s);
+    for (const t of ["js1", "js2", "js3"] as const) {
+      const p = typePrompt(t);
       expect(`${p.title} ${p.body} ${p.action?.label ?? ""}`).not.toMatch(/\b(apply now|deadline|admission|apply)\b(?! for or decide)/i);
     }
   });

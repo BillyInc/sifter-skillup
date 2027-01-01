@@ -83,14 +83,14 @@ beforeEach(() => { jest.clearAllMocks(); mockHistory = true; });
 
 describe("Back on a domain page names the page that opened it", () => {
   it("guidance route, View domain: carries the programme but is not the programme page", async () => {
-    const result = await backLabelAfter({ jamb_programme_id: "jamb-1" }, <GuidedFieldSelectionScreen />, "View domain");
+    const result = await backLabelAfter({ jamb_programme_id: "jamb-1" }, <GuidedFieldSelectionScreen />, "View field");
     expect(result.params.programme_id).toBe("jamb-1");
     expect(result.label).toBe("Back");
   });
 
   it("guidance route for a student", async () => {
     const params = { jamb_programme_id: "jamb-1", guidance_student_id: "stu-1", guidance_target: "authorised_student" };
-    expect((await backLabelAfter(params, <GuidedFieldSelectionScreen />, "View domain")).label).toBe("Back to student guidance");
+    expect((await backLabelAfter(params, <GuidedFieldSelectionScreen />, "View field")).label).toBe("Back to student guidance");
   });
 
   it.each([
@@ -144,13 +144,13 @@ describe("Back on a domain page that was reloaded, so there is no page to return
 
   it.each([["a student", student], ["a walk-in", walkIn]])("goes to the list of fields, still in the session with %s, when there is no programme", async (_name, who) => {
     const to = await reloaded(who, ADMIN_EXPLORE_BASE);
-    expect(to.label).toBe("Back to all domains");
+    expect(to.label).toBe("Back to all fields");
     expect(to.path).toBe("/(admin)/workspace-explore/domains");
     expect(to.at).toMatchObject(who);
   });
 
   it.each([ADMIN_EXPLORE_BASE, "/(tabs)/explore"])("goes to the plain list of fields under %s when nobody is guided", async (base) => {
-    expect(await reloaded(programme, base)).toEqual({ label: "Back to all domains", path: `${base}/domains`, at: {} });
+    expect(await reloaded(programme, base)).toEqual({ label: "Back to all fields", path: `${base}/domains`, at: {} });
   });
 
   /** What the address of an area or role page carries when it was opened from the programme and a method. */

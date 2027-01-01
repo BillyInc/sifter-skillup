@@ -50,11 +50,18 @@ jest.mock("@/hooks/useAuth", () => ({
 
 // Pin the launch flag OFF: the saved area must be called "My World" in that
 // state too, and the developer's shell environment must not decide the result.
+let mockListings: unknown[] = [];
+jest.mock("@/lib/careerData", () => {
+  const none = async () => ({ status: "real", data: [] });
+  return { careerData: { getOpportunities: async () => ({ status: "real", data: mockListings }), getScholarships: none, getApplicationWindows: none, searchCareer: none } };
+});
+
 jest.mock("@/lib/featureFlags", () => ({
   featureFlags: { myWorldLive: false },
 }));
 
 import { ReferenceShell } from "../src/components/shell/ReferenceShell";
+import { forgetOpportunities } from "../src/hooks/useHasOpportunities";
 import { ThemeProvider } from "../src/theme";
 
 // ThemeProvider hydrates the persisted mode asynchronously, so let that
@@ -76,9 +83,9 @@ describe("ReferenceShell accessibility", () => {
     await renderShell();
     // Present at every width: theme toggle and avatar.
     expect(screen.getByLabelText("Switch to dark theme")).toBeTruthy();
-    // The topbar avatar and the sidebar card both route to /profile and both
-    // announce "Profile" — same name for the same destination, so getAllBy.
-    expect(screen.getAllByLabelText("Profile").length).toBeGreaterThan(0);
+    // Profile is not in the menu, so the picture says what it opens.
+    fireEvent.press(screen.getByLabelText("Open your profile and settings"));
+    expect(mockPush).toHaveBeenCalledWith("/(tabs)/profile");
   });
 
   it("labels the theme toggle by what it does, not what it shows", async () => {
@@ -116,18 +123,8 @@ describe("ReferenceShell accessibility", () => {
     expect(tabs.map((t: any) => t.props.accessibilityLabel)).toEqual([
       "Home",
       "Explore",
-      // d7dda1f added a deliberate sixth destination, /(tabs)/build.
-      "Build",
-      // Renamed from "Jobs" in 237d074. The shell is self-consistent on
-      // "Opportunities": both MOBILE_NAV and PRIMARY_NAV use that label, the
-      // route is /(tabs)/opportunities, and the sub-copy reads "Opportunities,
-      // scholarships & windows" -- the destination covers scholarships and
-      // application windows, not just jobs. The app was updated and this
-      // expectation was not, which left main's frontend pipeline red.
-      "Opportunities",
       // The saved area, /(tabs)/myworld, whatever the launch flag says.
       "My World",
-      "Profile",
     ]);
 
     // WCAG 2.5.3 Label in Name: the spoken name must contain the visible text.
@@ -138,6 +135,15 @@ describe("ReferenceShell accessibility", () => {
         .join(" ");
       expect(visible).toContain(tab.props.accessibilityLabel);
     }
+  });
+
+  it("shows Opportunities once there is one to open", async () => {
+    mockListings = [{ id: "o1" }];
+    forgetOpportunities();
+    await renderShell();
+    expect(await screen.findByRole("tab", { name: "Opportunities" })).toBeTruthy();
+    mockListings = [];
+    forgetOpportunities();
   });
 
   it("leaves no touchable without an accessible name", async () => {

@@ -214,7 +214,7 @@ function CombinationCardView({
         <Text style={[styles.meta, { color: colors.textRole.secondary }]}>{isParticipatory ? "This selection fits the participatory frame. Choose it to review the methods, then select the evidence methods you plan to use." : "This exact selection fits this named design. Choose it to see only its supported downstream route."}</Text>
       ) : null}
       {(combo.matchStatus === "partial" || combo.matchStatus === "exact" && !combo.selected) ? <CombinationDetails combo={combo} /> : null}
-      {combo.selected ? <Text style={[styles.meta, { color: colors.accentRole.action }]}>{isParticipatory ? "The participatory frame is active. Choose one or more evidence methods below; the areas and roles will update to the routes supported by all your choices." : "This named design now controls the route below. Its sequence, method contributions, matching preparation and supported areas appear together there."}</Text> : null}
+      {combo.selected ? <Text style={[styles.meta, { color: colors.accentRole.action }]}>{isParticipatory ? "The participatory frame is active. Choose one or more evidence methods below; the specialisations and jobs will update to the routes supported by all your choices." : "This named design now controls the route below. Its sequence, method contributions, matching preparation and supported specialisations appear together there."}</Text> : null}
       {combo.matchStatus === "exact" && !combo.selected && combo.methodContributions.length ? (
         <View style={styles.detailSections}>
           <Text style={[styles.subheading, { color: colors.textRole.primary }]}>What each method contributes</Text>
@@ -229,7 +229,7 @@ function CombinationCardView({
       {isParticipatory && combo.selected ? (
         <View style={styles.components}>
           <Text style={[styles.subheading, { color: colors.textRole.primary }]}>Choose evidence methods inside this design</Text>
-          <Text style={[styles.body, { color: colors.textRole.secondary }]}>Participatory research involves people affected by an issue in some research decisions. Interviews, focus groups, surveys and observation can gather evidence within this approach. The question and participants&apos; agreement help determine whether one method or several fit. The next step shows only areas and roles supported by every method you select. Even then, a combination may not suit a particular study.</Text>
+          <Text style={[styles.body, { color: colors.textRole.secondary }]}>Participatory research involves people affected by an issue in some research decisions. Interviews, focus groups, surveys and observation can gather evidence within this approach. The question and participants&apos; agreement help determine whether one method or several fit. The next step shows only specialisations and jobs supported by every method you select. Even then, a combination may not suit a particular study.</Text>
           {combo.requiredMethodIds.map((id) => (
             <View key={id} style={[styles.requiredMethod, { backgroundColor: colors.surface.subtle, borderColor: colors.borderRole.subtle }]}>
               <Text style={[styles.body, { color: colors.textRole.primary }]}>{learnerCopy(d078Node(id)?.label ?? id)}</Text>
