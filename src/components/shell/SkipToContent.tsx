@@ -42,7 +42,7 @@ export function SkipToContent() {
         !focused && styles.hidden,
       ]}
     >
-      <Text style={[styles.text, CompassFonts.bodyBold, { color: colors.textRole.inverse }]}>Skip to content</Text>
+      <Text style={[styles.text, CompassFonts.bodyBold, { color: colors.accentRole.onFill }]}>Skip to content</Text>
     </Pressable>
   );
 }

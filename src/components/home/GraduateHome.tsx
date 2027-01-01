@@ -112,7 +112,7 @@ export function GraduateHome(props: GraduateHomeProps) {
       <View style={[styles.primary, card]} testID="graduate-programme">
         <Text
           accessibilityRole="header"
-          style={[styles.eyebrow, { color: colors.accentRole.action }, CompassFonts.bodyBold]}
+          style={[styles.eyebrow, { color: colors.textRole.primary }, CompassFonts.bodyBold]}
         >
           {needsProgramme ? "What did you study?" : "Start from my programme"}
         </Text>
@@ -206,7 +206,7 @@ export function GraduateHome(props: GraduateHomeProps) {
       <View style={[styles.primary, card]} testID="graduate-skills">
         <Text
           accessibilityRole="header"
-          style={[styles.eyebrow, { color: colors.accentRole.action }, CompassFonts.bodyBold]}
+          style={[styles.eyebrow, { color: colors.textRole.primary }, CompassFonts.bodyBold]}
         >
           Start from my skills
         </Text>

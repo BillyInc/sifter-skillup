@@ -30,13 +30,14 @@ describe("the onboarding primary button label", () => {
   });
 
   it.each([
-    ["light accent", LightColors.accent, LightColors],
-    ["light accentRole.action", LightColors.accentRole.action, LightColors],
-    ["Brand.primary", Brand.primary, LightColors],
-    ["dark accent", DarkColors.accent, DarkColors],
-    ["dark accentRole.action", DarkColors.accentRole.action, DarkColors],
-  ])("readableOn picks an AA label for the %s fill", (_n, fill, palette) => {
-    const label = readableOn(fill, palette.accentRole.onFill, Brand.onPrimary);
+    ["light accent", LightColors.accent],
+    ["light accentRole.action", LightColors.accentRole.action],
+    ["Brand.primary", Brand.primary],
+    ["dark accent", DarkColors.accent],
+    ["dark accentRole.action", DarkColors.accentRole.action],
+  ])("readableOn picks an AA label for the %s fill", (_n, fill) => {
+    // The two labels SifterButton chooses between: ink and white.
+    const label = readableOn(fill, LightColors.textRole.primary, Brand.onPrimary);
     expect(contrastRatio(label, fill)).toBeGreaterThanOrEqual(AA_NORMAL_TEXT);
   });
 

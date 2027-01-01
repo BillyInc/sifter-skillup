@@ -1584,7 +1584,7 @@ function NoteEditorSheet({
                   accessibilityRole="button"
                   accessibilityLabel="Save note"
                 >
-                  <Text style={[styles.sheetSaveText, { color: colors.textRole.inverse }]}>
+                  <Text style={[styles.sheetSaveText, { color: colors.accentRole.onFill }]}>
                     {busy ? "Saving…" : "Save"}
                   </Text>
                 </TouchableOpacity>

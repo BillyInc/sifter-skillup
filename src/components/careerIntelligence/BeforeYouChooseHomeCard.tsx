@@ -67,7 +67,7 @@ export function BeforeYouChooseHomeCard({ stage, userId, onOpen, onCompareStream
       style={[styles.card, { backgroundColor: colors.surface.raised, borderColor: colors.borderRole.subtle }]}
     >
       <View style={styles.copy}>
-        <Text style={[styles.eyebrow, CompassFonts.bodyBold, { color: colors.accentRole.action }]}>BEFORE YOU CHOOSE · {STAGE_COPY[stage].label}</Text>
+        <Text style={[styles.eyebrow, CompassFonts.bodyBold, { color: colors.accentRole.action }]}>Before you choose · {STAGE_COPY[stage].label}</Text>
         <Text accessibilityRole="header" style={[styles.title, CompassFonts.bodyBold, { color: colors.textRole.primary }]}>{STAGE_COPY[stage].headline}</Text>
         {resume ? (
           <Text style={[styles.body, { color: colors.textRole.secondary }]}>Continue: {routeTitle(stage, resume.route)} · Last opened {opened}</Text>

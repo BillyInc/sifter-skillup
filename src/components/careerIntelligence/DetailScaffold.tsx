@@ -178,8 +178,8 @@ export function DetailScaffold<T>({
   // One Save: where the plan also has a place for this, that button keeps both.
   const choice = hideScreenTitle || isGuest ? undefined : reportSelection;
 
-  // The Social Sciences pages write their own title below, so their top stays plain.
-  const plainTop = hideScreenTitle || contentHasBack || wideContent;
+  // The Social Sciences specialisation and job pages write their own way back and title.
+  const plainTop = contentHasBack;
   const heroInk = useHeroInk();
   const ink = plainTop
     ? { title: colors.textRole.primary, body: colors.textRole.secondary }
@@ -205,7 +205,10 @@ export function DetailScaffold<T>({
       showsVerticalScrollIndicator={false}
       scrollEventThrottle={16}
     >
-      <Top style={[styles.header, contentHasBack ? styles.headerBare : null]}>
+      <Top
+        style={[styles.header, contentHasBack ? styles.headerBare : null]}
+        {...(hideScreenTitle && !plainTop ? { compact: true, inset: d078ContentGutter(width) } : null)}
+      >
         {contentHasBack ? null : <View style={styles.breadcrumbRow}>
           <TouchableOpacity
             accessibilityRole="button"
@@ -239,7 +242,7 @@ export function DetailScaffold<T>({
               {titleAccessory}
             </View>
           </View> : <View style={styles.titleSpacer} />}
-          <View style={[styles.actions, hideScreenTitle ? styles.actionsFarRight : null]}>
+          <View style={[styles.actions, hideScreenTitle ? [styles.actionsFarRight, styles.actionsBare] : null]}>
             {planTarget && !targetStudentId ? <SavePlanButton target={planTarget} /> : null}
             {planTarget !== undefined && !isGuest ? <StoredPlanTray studentId={targetStudentId} pageHasTray={hideScreenTitle} /> : null}
             {save && !hideScreenTitle && (!choice || targetStudentId) ? (
@@ -321,6 +324,7 @@ const styles = StyleSheet.create({
   titleBlock: { flex: 1, minWidth: 220, gap: 3 },
   titleSpacer: { flex: 1, minWidth: 0 },
   actionsFarRight: { marginLeft: "auto" },
+  actionsBare: { minHeight: 0 },
   titleContentRow: { width: "100%", flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: Spacing.md },
   titleText: { flexShrink: 1, minWidth: 0 },
   actions: {

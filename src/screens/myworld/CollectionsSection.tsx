@@ -109,8 +109,8 @@ export function CollectionsSection({ saved, hideWhenNone = false }: { saved: Dat
             onPress={() => setSheet({ kind: "create" })}
             style={[styles.primaryBtn, { backgroundColor: colors.accentRole.fill }]}
           >
-            <Feather name="plus" size={14} color={colors.textRole.inverse} />
-            <Text style={[styles.primaryBtnText, CompassFonts.bodyBold, { color: colors.textRole.inverse }]}>New collection</Text>
+            <Feather name="plus" size={14} color={colors.accentRole.onFill} />
+            <Text style={[styles.primaryBtnText, CompassFonts.bodyBold, { color: colors.accentRole.onFill }]}>New collection</Text>
           </TouchableOpacity>
         ) : null}
       </View>
@@ -1032,7 +1032,7 @@ function SheetActions({
         onPress={onConfirm}
         style={[styles.primaryBtn, styles.sheetBtn, { backgroundColor: colors.accentRole.fill, opacity: disabled || busy ? 0.5 : 1 }]}
       >
-        <Text style={[styles.primaryBtnText, CompassFonts.bodyBold, { color: colors.textRole.inverse }]}>
+        <Text style={[styles.primaryBtnText, CompassFonts.bodyBold, { color: colors.accentRole.onFill }]}>
           {busy ? "Working…" : confirmLabel}
         </Text>
       </TouchableOpacity>

@@ -323,7 +323,7 @@ export default function GuildScreen() {
                         Guilds keep your workspace social with shared XP, rankings, and team accountability.
                       </Text>
                       <TouchableOpacity style={[s.browseCta, { backgroundColor: colors.accentRole.fill }]} onPress={() => setTab('browse')}>
-                        <Text style={{ color: colors.surface.inverse, fontWeight: '800', fontSize: FontSize.md }}>Browse Guilds</Text>
+                        <Text style={{ color: colors.accentRole.onFill, fontWeight: '800', fontSize: FontSize.md }}>Browse Guilds</Text>
                       </TouchableOpacity>
                     </View>
                   </WebCard>
@@ -395,7 +395,7 @@ export default function GuildScreen() {
                           onPress={sendChat}
                           disabled={!chatInput.trim() || sending}
                         >
-                          <Text style={{ color: colors.surface.inverse, fontWeight: '800', fontSize: 15 }}>{sending ? '...' : '>'}</Text>
+                          <Text style={{ color: colors.accentRole.onFill, fontWeight: '800', fontSize: 15 }}>{sending ? '...' : '>'}</Text>
                         </TouchableOpacity>
                       </View>
                     </>
@@ -528,7 +528,7 @@ export default function GuildScreen() {
                 </Text>
                 <TouchableOpacity style={[s.browseCta, { backgroundColor: colors.accentRole.fill }]}
                   onPress={() => setTab('browse')}>
-                  <Text style={{ color: colors.surface.inverse, fontWeight: '800', fontSize: FontSize.md }}>Browse Guilds</Text>
+                  <Text style={{ color: colors.accentRole.onFill, fontWeight: '800', fontSize: FontSize.md }}>Browse Guilds</Text>
                 </TouchableOpacity>
               </View>
             )
@@ -617,7 +617,7 @@ export default function GuildScreen() {
                     onPress={sendChat}
                     disabled={!chatInput.trim() || sending}
                   >
-                    <Text style={{ color: colors.surface.inverse, fontWeight: '800', fontSize: 15 }}>
+                    <Text style={{ color: colors.accentRole.onFill, fontWeight: '800', fontSize: 15 }}>
                       {sending ? '…' : '→'}
                     </Text>
                   </TouchableOpacity>

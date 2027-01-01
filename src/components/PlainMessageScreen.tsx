@@ -70,7 +70,7 @@ export function PlainMessageScreen({ title, message, actions }: {
                   : { backgroundColor: colors.surface.raised, borderColor: colors.borderRole.control },
               ]}
             >
-              <Text style={[styles.actionText, CompassFonts.bodyBold, { color: primary ? colors.textRole.inverse : colors.textRole.primary }]}>
+              <Text style={[styles.actionText, CompassFonts.bodyBold, { color: primary ? colors.accentRole.onFill : colors.textRole.primary }]}>
                 {action.label}
               </Text>
             </Pressable>

@@ -147,7 +147,7 @@ export function UniversityExploreSurface({ profile, initialQuery = "" }: { profi
   return (
     <ScrollView style={{ flex: 1, backgroundColor: colors.surface.base }} contentContainerStyle={[styles.page, webContainer as object]} showsVerticalScrollIndicator={false}>
       <View style={styles.header}>
-        <Text style={[styles.eyebrow, { color: colors.accentRole.action }]}>UNIVERSITY WORKSPACE</Text>
+        <Text style={[styles.eyebrow, { color: colors.accentRole.action }]}>University workspace</Text>
         <Text style={[styles.title, CompassFonts.displaySemi, { color: colors.textRole.primary }]}>Explore your programmes and compare your institution&apos;s position</Text>
         <Text style={[styles.body, { color: colors.textRole.secondary }]}>{profile?.organizationName ?? "Your institution"} view: institution-scoped offerings, curriculum coverage and aggregate peer context. This workspace is for university planning, not student guidance.</Text>
       </View>

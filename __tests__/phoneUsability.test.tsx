@@ -81,7 +81,7 @@ describe("text size on student surfaces (M4)", () => {
         <BeforeYouChooseHomeCard stage={stage} userId="u1" onOpen={jest.fn()} />
       </>,
     );
-    await waitFor(() => expect(screen.getAllByText(/BEFORE YOU CHOOSE/).length).toBe(2));
+    await waitFor(() => expect(screen.getAllByText(/Before you choose/).length).toBe(2));
     expect(smallTexts()).toEqual([]);
   });
 

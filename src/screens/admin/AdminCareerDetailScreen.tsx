@@ -276,7 +276,7 @@ export function AdminCareerDetailScreen({ entity, id }: { entity: Entity; id: st
   return (
     <AdminShell title={`${entity[0].toUpperCase()}${entity.slice(1)} detail`} eyebrow="Structured Explore">
       <ScrollView style={{ flex: 1, backgroundColor: colors.bg }} contentContainerStyle={[styles.scroll, webContainer as object]}>
-        <Text style={[styles.eyebrow, CompassFonts.bodySemibold, { color: colors.textRole.muted }]}>ADMIN CATALOGUE VIEW</Text>
+        <Text style={[styles.eyebrow, CompassFonts.bodySemibold, { color: colors.textRole.muted }]}>Admin catalogue view</Text>
         <Text style={[styles.caption, { color: colors.textRole.secondary }]}>Granular source-backed fields are shown for review. This is not the student guidance summary and it does not expose demand data.</Text>
         {state.status !== "real" || !state.data ? (
           <View style={[styles.card, { borderColor: colors.borderRole.subtle }]}><Text style={[styles.caption, { color: colors.textRole.muted }]}>{state.status === "pending" ? "Loading record…" : stateMessage(state)}</Text></View>

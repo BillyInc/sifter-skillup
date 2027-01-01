@@ -483,7 +483,7 @@ export function EmptyState({
           disabled={!onAction}
           style={[styles.emptyAction, { backgroundColor: colors.accentRole.fill }]}
         >
-          <Text style={[styles.emptyActionText, { color: colors.textRole.inverse }]}>{action}</Text>
+          <Text style={[styles.emptyActionText, { color: colors.accentRole.onFill }]}>{action}</Text>
         </TouchableOpacity>
       ) : null}
     </View>

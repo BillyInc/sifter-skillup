@@ -480,7 +480,7 @@ export default function HomeScreen() {
               <WebCard title="Saved guidance" accentBar accentColor={colors.accentRole.action}>
                 <WebListRow icon="WORLD" title={WORLD_NAV.label} sub="Saved programmes, fields, jobs, and notes" onPress={() => go('/(tabs)/myworld')} />
                 <View style={[styles.webDiscussionCard, { backgroundColor: colors.surface.subtle, borderColor: colors.borderRole.subtle }]}>
-                  <Text style={[styles.webDiscTitle, { color: colors.textRole.muted }, CompassFonts.data]}>NEXT GUIDANCE STEP</Text>
+                  <Text style={[styles.webDiscTitle, { color: colors.textRole.muted }, CompassFonts.data]}>Next guidance step</Text>
                   <Text style={[styles.webDiscItem, { color: colors.textRole.secondary }, CompassFonts.body]}>Compare programmes, universities, and admission requirements in Explore.</Text>
                 </View>
               </WebCard>
@@ -488,7 +488,7 @@ export default function HomeScreen() {
 
             <WebCol weight={1}>
               <WebCard accentBar accentColor={colors.accentRole.status} style={{ marginBottom: GRID_GAP }}>
-                <Text style={[styles.webStreakLabel, { color: colors.textRole.muted }, CompassFonts.data]}>CAREER CONTEXT</Text>
+                <Text style={[styles.webStreakLabel, { color: colors.textRole.muted }, CompassFonts.data]}>Career context</Text>
                 <Text style={[styles.webStreakNum, { color: colors.accentRole.status }, CompassFonts.data]}>{resumeSummary ? 'In progress' : 'Ready'}</Text>
                 <Text style={[styles.webStreakSub, { color: colors.textRole.secondary }, CompassFonts.body]}>
                   {resumeSummary ?? 'Start from Explore to compare programmes, schools, and pathways.'}
@@ -755,7 +755,7 @@ const styles = StyleSheet.create({
   webDiscussionCard: { borderRadius: 11, padding: Platform.OS === 'web' ? 12 : 12, borderWidth: 1, marginVertical: 6 },
   webDiscTitle: { fontSize: 13, letterSpacing: 0.8, marginBottom: 6 },
   webDiscItem: { fontSize: FontSize.sm, marginBottom: 4 },
-  webStreakLabel: { fontSize: 13, letterSpacing: 1.2, marginBottom: 4 },
+  webStreakLabel: { fontSize: 13, marginBottom: 4 },
   webStreakNum: { fontSize: 18, lineHeight: 22, marginBottom: 6 },
   webStreakSub: { fontSize: FontSize.sm },
 

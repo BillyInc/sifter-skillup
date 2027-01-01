@@ -1248,7 +1248,7 @@ const makeStyles = (colors: ColorPalette) => StyleSheet.create({
     marginTop: Spacing.sm,
   },
   primaryBtnDisabled: { opacity: 0.5 },
-  primaryBtnText: { color: colors.textRole.inverse, fontWeight: '700', fontSize: FontSize.sm },
+  primaryBtnText: { color: colors.accentRole.onFill, fontWeight: '700', fontSize: FontSize.sm },
 
   secondaryBtn: {
     borderWidth: 1,

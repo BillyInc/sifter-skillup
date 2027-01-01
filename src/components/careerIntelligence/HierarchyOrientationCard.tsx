@@ -78,7 +78,7 @@ export function HierarchyOrientationCard({
           <Feather name={area ? "grid" : "user"} size={18} color={colors.accentRole.action} />
         </View>
         <View style={styles.headingCopy}>
-          <Text style={[styles.label, { color: colors.textRole.muted }]}>{area ? "UNDERSTAND THIS SPECIALISATION" : "UNDERSTAND THIS JOB"}</Text>
+          <Text style={[styles.label, { color: colors.textRole.muted }]}>{area ? "Understand this specialisation" : "Understand this job"}</Text>
           <Text style={[styles.title, { color: colors.textRole.primary }, CompassFonts.bodySemibold]}>{title}</Text>
         </View>
       </View>}

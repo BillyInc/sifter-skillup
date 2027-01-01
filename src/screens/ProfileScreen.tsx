@@ -120,7 +120,7 @@ export default function ProfileScreen() {
 
   const context = (
     <View style={[styles.context, { backgroundColor: colors.surface.raised, borderColor: colors.borderRole.subtle }]}>
-      <Text style={[styles.contextLabel, { color: colors.textRole.muted }, CompassFonts.bodySemibold]}>GUIDANCE CONTEXT</Text>
+      <Text style={[styles.contextLabel, { color: colors.textRole.muted }, CompassFonts.bodySemibold]}>Guidance context</Text>
       <Text style={[styles.contextTitle, { color: colors.textRole.primary }, CompassFonts.displayBold]}>
         {starting ? USER_TYPE_LABEL[starting.userType] : user?.account_type === "student" ? "Student" : "Account context not selected"}
       </Text>
@@ -137,7 +137,7 @@ export default function ProfileScreen() {
 
   const account = (
     <View style={[styles.context, { backgroundColor: colors.surface.raised, borderColor: colors.borderRole.subtle }]}>
-      <Text style={[styles.contextLabel, { color: colors.textRole.muted }, CompassFonts.bodySemibold]}>ACCOUNT</Text>
+      <Text style={[styles.contextLabel, { color: colors.textRole.muted }, CompassFonts.bodySemibold]}>Account</Text>
       {!isGuest ? <View style={styles.identity}>
         <Avatar user={user} size={48} />
         {displayName ? <Text style={[styles.contextTitle, { color: colors.textRole.primary }, CompassFonts.displayBold]}>{displayName}</Text> : null}

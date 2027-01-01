@@ -1270,7 +1270,7 @@ const makeModalStyles = (colors: ColorPalette) => StyleSheet.create({
   attributionBox:    { backgroundColor: colors.accentSoft, borderRadius: Radius.md, padding: Spacing.md, borderWidth: 1, borderColor: colors.accentRole.action + '30' },
   attributionText:   { fontSize: FontSize.sm, color: colors.textRole.primary, lineHeight: 20 },
   submitBtn:         { backgroundColor: colors.accentRole.fill, borderRadius: 8, paddingVertical: 8, paddingHorizontal: 14, alignItems: 'center' },
-  submitText:        { color: colors.textRole.inverse, fontWeight: '700', fontSize: 13 },
+  submitText:        { color: colors.accentRole.onFill, fontWeight: '700', fontSize: 13 },
   openProfile:       { alignSelf: 'flex-start' },
   openProfileText:   { color: colors.accentRole.action, fontWeight: '700', fontSize: FontSize.sm },
   doneBox:           { alignItems: 'center', paddingVertical: Spacing.xxl, gap: Spacing.md },
@@ -1300,5 +1300,5 @@ const makePushStyles = (colors: ColorPalette) => StyleSheet.create({
   noAccounts:        { backgroundColor: colors.surface.base, borderRadius: 11, padding: Platform.OS === 'web' ? 14 : 12, borderWidth: 1, borderColor: colors.borderRole.subtle, alignItems: 'center' },
   noAccountsText:    { fontSize: FontSize.sm, color: colors.textRole.secondary, textAlign: 'center', lineHeight: 20 },
   submitBtn:         { backgroundColor: colors.accentRole.fill, borderRadius: 8, paddingVertical: 8, paddingHorizontal: 14, alignItems: 'center' },
-  submitText:        { color: colors.textRole.inverse, fontWeight: '700', fontSize: 13 },
+  submitText:        { color: colors.accentRole.onFill, fontWeight: '700', fontSize: 13 },
 });

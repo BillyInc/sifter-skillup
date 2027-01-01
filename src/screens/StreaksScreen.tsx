@@ -273,8 +273,8 @@ export default function StreaksScreen() {
             onPress={() => router.push(continueHref as any)}
             style={[styles.primaryBtn, { backgroundColor: colors.accentRole.fill }]}
           >
-            <Feather name="play" size={14} color={colors.surface.inverse} />
-            <Text style={[styles.primaryBtnText, { color: colors.surface.inverse }]}>{continueLabel}</Text>
+            <Feather name="play" size={14} color={colors.accentRole.onFill} />
+            <Text style={[styles.primaryBtnText, { color: colors.accentRole.onFill }]}>{continueLabel}</Text>
           </TouchableOpacity>
           <TouchableOpacity
             activeOpacity={0.85}

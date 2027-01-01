@@ -307,7 +307,7 @@ function SkillsGapReport({
       <Text
         style={[styles.detailTitle, CompassFonts.bodyBold, { color: colors.textMuted }]}
       >
-        SKILLS GAP REPORT
+        Skills gap report
       </Text>
       <Text style={[styles.detailNote, { color: colors.textMuted }]}>
         What CCMAS teaches vs what employers ask for.
@@ -997,7 +997,7 @@ export function MarketIntelligenceScreen() {
                     { color: colors.textMuted },
                   ]}
                 >
-                  OTHER ROLES
+                  Other roles
                 </Text>
                 <AdminDataTable
                   columns={ROLE_COLUMNS}

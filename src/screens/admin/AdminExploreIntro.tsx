@@ -40,7 +40,7 @@ export function AdminExploreIntro({
   return (
     <View style={[styles.card, { backgroundColor: colors.surface.raised, borderColor: colors.borderRole.subtle }]}>
       <Text style={[styles.eyebrow, CompassFonts.bodySemibold, { color: colors.textRole.muted }]}>
-        {provider ? "JAMB LEARNER GUIDANCE" : advisory ? "SECONDARY-SCHOOL GUIDANCE" : "UNIVERSITY PLANNING"}
+        {provider ? "JAMB learner guidance" : advisory ? "Secondary-school guidance" : "University planning"}
       </Text>
       <Text style={[styles.body, { color: colors.textRole.secondary }]}>
         {advisory

@@ -315,13 +315,13 @@ export function ExpertDossierScreen() {
           ]}
         >
           {status.kind === "sending" ? (
-            <ActivityIndicator color={colors.textInverse} />
+            <ActivityIndicator color={colors.accentRole.onFill} />
           ) : (
             <Text
               style={[
                 styles.submitText,
                 CompassFonts.bodyBold,
-                { color: canSubmit ? colors.textInverse : colors.textMuted },
+                { color: canSubmit ? colors.accentRole.onFill : colors.textMuted },
               ]}
             >
               Submit to Sifter team

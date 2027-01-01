@@ -796,7 +796,7 @@ export default function CareerHomeScreen() {
             { backgroundColor: colors.surface.raised, borderColor: colors.borderRole.subtle },
           ]}
         >
-          <Text style={[styles.cardEyebrow, { color: colors.accentRole.action }, CompassFonts.bodyBold]}>
+          <Text style={[styles.cardEyebrow, { color: colors.textRole.primary }, CompassFonts.bodyBold]}>
             {USER_TYPE_LABEL[starting.userType]}
           </Text>
           <Text style={[styles.cardTitle, { color: colors.textRole.primary }, CompassFonts.displayBold]}>

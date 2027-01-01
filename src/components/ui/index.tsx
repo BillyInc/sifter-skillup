@@ -217,7 +217,7 @@ export function SifterButton({
   const txtColor    = variant === 'ghost' ? colors.text
     : variant === 'secondary' ? colors.text
     : variant === 'track'     ? readableOn(bg, TRACK_INK, Brand.onPrimary)
-    : colors.accentRole.onFill;
+    : readableOn(bg, colors.accentRole.onFill, TRACK_INK);
 
   // 'sm' is narrower (padding), not smaller type: FontSize.sm is 11px, too small for a button label.
   const fontSize = size === 'lg' ? FontSize.lg : FontSize.md;

@@ -2,7 +2,7 @@
  * Guards the action colour after the switch from blue to orange.
  *
  * The primary action was #1F5EFF (blue). The design brief calls for an orange
- * primary, so it is now #C2410C light / #FF8A4C dark. Two things had to hold,
+ * primary, so it is now #C2410C in both themes. Two things had to hold,
  * and both are easy to lose in a later tweak:
  *
  *   1. Contrast must not regress against the blue it replaced. The obvious
@@ -127,8 +127,8 @@ describe("semantic colours stay distinguishable from the action", () => {
     for (const P of [LightColors, DarkColors]) {
       expect(contrast(P.accentRole.onFill, P.accentRole.fill)).toBeGreaterThanOrEqual(4.5);
     }
-    // White fails on the dark theme's lighter orange, so onFill is ink there.
-    expect(contrast("#FFFFFF", DarkColors.accentRole.fill)).toBeLessThan(4.5);
+    // Many buttons write their label in white, so white must be readable in both.
+    expect(contrast("#FFFFFF", DarkColors.accentRole.fill)).toBeGreaterThanOrEqual(4.5);
   });
 
   it("keeps links and the chosen state a different colour from the button to press", () => {

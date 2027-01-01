@@ -27,20 +27,33 @@ export function useHeroInk(): HeroInk {
     : { navy, title: colors.textRole.primary, body: colors.textRole.secondary, link: colors.accentRole.action, line: colors.borderRole.subtle };
 }
 
-export function PageHero({ children, style, inset = webContainer.paddingHorizontal, top = webContainer.paddingTop }: {
+export function PageHero({ children, style, inset = webContainer.paddingHorizontal, top = webContainer.paddingTop, compact = false }: {
   children: ReactNode;
   style?: StyleProp<ViewStyle>;
   /** The page's own side and top padding, which the navy reaches over. */
   inset?: number;
   top?: number;
+  /** The page writes its own title in a PageTitleHero straight below. */
+  compact?: boolean;
 }) {
   const navy = useContext(PhoneShellContext);
   const { isDesktop } = useResponsive();
   return (
     <View
       testID={navy ? "page-hero" : undefined}
-      style={[styles.body, style, navy ? [styles.navy, { marginHorizontal: -inset, marginTop: -top, paddingHorizontal: inset }] : isDesktop ? styles.wide : null]}
+      style={[styles.body, style, navy ? [styles.navy, { marginHorizontal: -inset, marginTop: -top, paddingHorizontal: inset }, compact ? styles.compact : null] : isDesktop ? styles.wide : null]}
     >
+      {children}
+    </View>
+  );
+}
+
+/** A title inside the page's content. On a phone its navy reaches up to the bar above it. */
+export function PageTitleHero({ children, style, inset }: { children: ReactNode; style?: StyleProp<ViewStyle>; inset: number }) {
+  const navy = useContext(PhoneShellContext);
+  return (
+    <View testID={navy ? "page-title-hero" : undefined} style={[style, navy ? styles.titleHero : null]}>
+      {navy ? <View pointerEvents="none" style={[styles.reach, { left: -inset, right: -inset }]} /> : null}
       {children}
     </View>
   );
@@ -50,4 +63,8 @@ const styles = StyleSheet.create({
   body: { gap: Spacing.sm },
   wide: { paddingTop: Spacing.lg, paddingBottom: Spacing.sm },
   navy: { backgroundColor: Navy.base, paddingTop: Spacing.md, paddingBottom: Spacing.xxl, marginBottom: Spacing.sm },
+  // Above the title's navy, so the back link stays visible.
+  compact: { paddingBottom: 0, marginBottom: 0, zIndex: 1 },
+  titleHero: { paddingBottom: Spacing.xl },
+  reach: { position: "absolute", top: -160, bottom: 0, backgroundColor: Navy.base },
 });

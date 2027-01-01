@@ -1670,7 +1670,7 @@ function GeneratedCards({
             {g.studentClass ? `  ·  ${g.studentClass}` : ""}
           </Text>
           <Text style={[styles.cardCodeLabel, CompassFonts.bodyBold, { color: colors.textMuted }]}>
-            CLAIM CODE
+            Claim code
           </Text>
           <TouchableOpacity
             accessibilityRole="button"
@@ -2058,7 +2058,7 @@ const styles = StyleSheet.create({
     gap: Spacing.xs,
   },
   cardName: { fontSize: FontSize.md },
-  cardCodeLabel: { fontSize: FontSize.xs, letterSpacing: 1.2, marginTop: Spacing.sm },
+  cardCodeLabel: { fontSize: FontSize.xs, marginTop: Spacing.sm },
   // The code is up to 40 characters: on a phone it wraps inside the card.
   cardCodeButton: { maxWidth: "100%" },
   cardCode: { fontSize: FontSize.xxxl, lineHeight: FontSize.xxxl * 1.4, letterSpacing: 1, textAlign: "center" },

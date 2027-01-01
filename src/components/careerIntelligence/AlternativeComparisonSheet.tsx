@@ -194,7 +194,7 @@ export function AlternativeComparisonSheet({
               <ScrollView horizontal showsHorizontalScrollIndicator accessibilityLabel="Swipe horizontally to compare all options" contentContainerStyle={styles.matrix}>
                 <View>
                   <View style={styles.compareRow}>
-                    <View style={[styles.labelHeader, styles.rowLabelCell]}><Text style={[styles.rowHeaderText, { color: colors.textRole.muted }]}>COMPARE</Text></View>
+                    <View style={[styles.labelHeader, styles.rowLabelCell]}><Text style={[styles.rowHeaderText, { color: colors.textRole.muted }]}>Compare</Text></View>
                     {options.map((option) => <View key={`${option.id}:heading`} style={[styles.labelHeader, styles.optionHeader, { borderColor: colors.borderRole.subtle, backgroundColor: colors.surface.subtle }]}>
                       <Text style={[styles.columnTitle, { color: colors.textRole.primary }]}>{option.name}</Text>
                       {option.requirementLevel ? <Text style={[styles.optionMeta, { color: colors.textRole.muted }]}>{option.requirementLevel === "needed" ? "Needed in this route" : option.requirementLevel === "useful" ? "Useful for this route" : "Optional"}</Text> : null}

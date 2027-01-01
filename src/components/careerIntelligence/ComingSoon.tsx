@@ -30,7 +30,7 @@ export interface ComingSoonProps {
 
 export function ComingSoon({
   icon = "lock",
-  eyebrow = "LOCKED",
+  eyebrow = "Locked",
   title,
   body,
   bullets,

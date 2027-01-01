@@ -187,7 +187,7 @@ export default function SettingsScreen() {
               onPress={() => router.replace('/(auth)/signup' as any)}
               style={[styles.linkBtn, { backgroundColor: colors.accentRole.fill, borderColor: colors.accentRole.fill }]}
             >
-              <Text style={[styles.linkBtnText, { color: colors.textRole.inverse }, CompassFonts.bodyBold]}>Create account</Text>
+              <Text style={[styles.linkBtnText, { color: colors.accentRole.onFill }, CompassFonts.bodyBold]}>Create account</Text>
             </TouchableOpacity>
           </View>
         ) : null}

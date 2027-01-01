@@ -225,7 +225,7 @@ export function NoteButton({ entityType = "global", entityId, about, onSaved }: 
                 ]}
               >
                 <Text
-                  style={[styles.btnText, { color: colors.textInverse }]}
+                  style={[styles.btnText, { color: colors.accentRole.onFill }]}
                 >
                   {busy ? "Saving…" : "Save note"}
                 </Text>

@@ -177,7 +177,7 @@ export function GuidanceStartScreen() {
     return (
       <AdminShell title="Help a student" eyebrow="Without a name">
         <View style={[styles.scroll, webContainer as object]}>
-          <Text style={[styles.eyebrow, { color: colors.textMuted }]}>PROVIDER SESSION</Text>
+          <Text style={[styles.eyebrow, { color: colors.textMuted }]}>Provider session</Text>
           <Text style={[styles.title, CompassFonts.displayBold, { color: colors.text }]}>Use Session mode for a walk-in student</Text>
           <Text style={[styles.body, { color: colors.textMuted }]}>Tutorial centres and JAMB cafés can run temporary guidance sessions without creating a roster record. No arbitrary student account is exposed here.</Text>
           <SifterButton label="Open session mode" onPress={() => router.replace("/(admin)/session" as never)} variant="primary" size="lg" fullWidth />

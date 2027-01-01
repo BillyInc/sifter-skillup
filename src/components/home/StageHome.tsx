@@ -101,7 +101,7 @@ export function StageHome(props: StageHomeProps) {
           <Text
             style={[
               homeStyles.editText,
-              { color: colors.accentRole.action },
+              { color: colors.textRole.primary },
               CompassFonts.bodyBold,
             ]}
           >
@@ -181,7 +181,7 @@ export function StageHome(props: StageHomeProps) {
                     <Text
                       style={[
                         homeStyles.routeNum,
-                        { color: colors.accentRole.action },
+                        { color: colors.textRole.primary },
                         CompassFonts.displayBold,
                       ]}
                     >
@@ -243,7 +243,7 @@ export function StageHome(props: StageHomeProps) {
             <Text
               style={[
                 homeStyles.editText,
-                { color: colors.accentRole.action },
+                { color: colors.textRole.primary },
                 CompassFonts.bodyBold,
               ]}
             >
@@ -412,7 +412,7 @@ export function SkillsMatcherCard({
         <Text
           style={[
             homeStyles.eyebrow,
-            { color: colors.accentRole.action },
+            { color: colors.textRole.primary },
             CompassFonts.bodyBold,
           ]}
         >
@@ -501,7 +501,7 @@ function UndergraduateProgramme(props: StageHomeProps) {
           <Text
             style={[
               homeStyles.editText,
-              { color: colors.accentRole.action },
+              { color: colors.textRole.primary },
               CompassFonts.bodyBold,
             ]}
           >

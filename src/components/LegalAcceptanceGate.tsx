@@ -106,7 +106,7 @@ export default function LegalAcceptanceGate() {
         <View style={styles.backdrop}>
           <View style={[styles.card, { backgroundColor: colors.surface.raised, borderColor: colors.borderRole.subtle }]}>
             <ScrollView contentContainerStyle={styles.body}>
-            <Text style={[styles.eyebrow, { color: colors.accentRole.action }, CompassFonts.bodyBold]}>UPDATED LEGAL TERMS</Text>
+            <Text style={[styles.eyebrow, { color: colors.accentRole.action }, CompassFonts.bodyBold]}>Updated legal terms</Text>
             <Text style={[styles.title, { color: colors.textRole.primary }, CompassFonts.displayBold]}>Review before continuing</Text>
             <Text style={[styles.copy, { color: colors.textRole.secondary }, CompassFonts.body]}>
               Our Terms and Privacy Policy have changed. Review the current versions before using account features. Optional analytics remains off unless you choose it.
@@ -189,7 +189,7 @@ const styles = StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.55)", alignItems: "center", justifyContent: "center", padding: Spacing.lg },
   card: { width: "100%", maxWidth: 520, maxHeight: "88%", borderWidth: 1, borderRadius: Radius.xl, overflow: "hidden" },
   body: { padding: Spacing.xl, gap: Spacing.md },
-  eyebrow: { fontSize: FontSize.xs, letterSpacing: 1 },
+  eyebrow: { fontSize: FontSize.sm },
   title: { fontSize: FontSize.xl },
   copy: { fontSize: FontSize.sm, lineHeight: 20, flex: 1 },
   links: { flexDirection: "row", gap: Spacing.lg, flexWrap: "wrap" },

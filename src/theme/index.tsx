@@ -273,10 +273,9 @@ export const DarkColors: ColorPalette = {
   },
   accentRole: {
     action: '#8AB8FF',
-    // Lighter than in the light theme so the button stands out on navy, with a
-    // dark label, as the rest of the dark theme's inverse text is dark too.
-    fill: '#FF8A4C',
-    onFill: '#0B1430',
+    // The same button in both themes, so a white label is readable in both.
+    fill: '#C2410C',
+    onFill: '#FFFFFF',
     status: '#7EA6FF',
     warning: '#F4B74A',
     danger: '#F87171',

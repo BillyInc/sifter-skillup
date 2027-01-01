@@ -444,7 +444,7 @@ export function AdminShell({
               style={[styles.adminSearchInput, { color: colors.textRole.primary, borderColor: colors.borderRole.subtle }]}
             />
             <TouchableOpacity onPress={submitAdminSearch} accessibilityRole="button" style={[styles.adminSearchButton, { backgroundColor: colors.accentRole.fill }]}>
-              <Text style={[CompassFonts.bodySemibold, { color: colors.textRole.inverse }]}>Search</Text>
+              <Text style={[CompassFonts.bodySemibold, { color: colors.accentRole.onFill }]}>Search</Text>
             </TouchableOpacity>
           </View>
         ) : null}
@@ -691,7 +691,7 @@ function GuidanceContextBanner({ studentClass, stream, journey, pathLabel, stude
       style={[styles.guidanceContext, { backgroundColor: colors.surface.subtle, borderBottomColor: colors.borderRole.subtle }]}
     >
       <View style={styles.guidanceContextCopy}>
-        <Text style={[styles.guidanceContextEyebrow, CompassFonts.bodySemibold, { color: colors.accentRole.action }]}>{studentTarget === "student" ? "TARGET STUDENT GUIDANCE" : "ANONYMOUS GUIDANCE"}</Text>
+        <Text style={[styles.guidanceContextEyebrow, CompassFonts.bodySemibold, { color: colors.accentRole.action }]}>{studentTarget === "student" ? "Target student guidance" : "Anonymous guidance"}</Text>
         <Text style={[styles.guidanceContextTitle, CompassFonts.bodySemibold, { color: colors.textRole.primary }]}>{studentTarget === "student" ? (studentName ? `Guiding ${studentName}` : "This workspace is scoped to the selected student") : "This workspace is not attached to a student record"}</Text>
         <Text style={[styles.guidanceContextBody, CompassFonts.body, { color: colors.textRole.secondary }]}>{studentTarget === "student" ? "Selections use this student&apos;s authorised guidance path. Access and consent checks remain enforced." : "Use this for your own or a walk-in-style exploration without identifying or inspecting a student."}</Text>
       </View>

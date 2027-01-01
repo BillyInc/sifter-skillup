@@ -783,7 +783,7 @@ const makeStyles = (colors: ColorPalette) => StyleSheet.create({
   vrModalMeta: { flexDirection: 'row', justifyContent: 'center', gap: Spacing.md, flexWrap: 'wrap' },
   vrMetaItem: { fontSize: FontSize.xs, color: colors.textRole.muted, fontWeight: '600' },
   vrLaunchBtn: { backgroundColor: colors.accentRole.fill, borderRadius: Radius.md, paddingVertical: Spacing.lg, alignItems: 'center' },
-  vrLaunchBtnText: { color: colors.textRole.inverse, fontSize: FontSize.lg, fontWeight: '800' },
+  vrLaunchBtnText: { color: colors.accentRole.onFill, fontSize: FontSize.lg, fontWeight: '800' },
   vrDismissBtn: { alignItems: 'center', paddingVertical: Spacing.sm },
   vrDismissBtnText: { color: colors.textRole.secondary, fontSize: FontSize.sm, fontWeight: '600' },
   footer: { alignItems: 'center', gap: 6, paddingTop: Spacing.md },

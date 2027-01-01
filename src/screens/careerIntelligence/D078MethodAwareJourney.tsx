@@ -28,6 +28,8 @@ import { provisioningData, openStudentDocument, shareTextSummary } from "@/lib/p
 import { buildLearningPlanStackSet } from "@/lib/guidedLearningPlan";
 import type { GuidanceRouteContext } from "@/lib/guidanceRouteContext";
 import { guidanceContextQuery } from "@/lib/guidanceRouteContext";
+import { d078ContentGutter } from "@/components/careerIntelligence/DetailScaffold";
+import { PageTitleHero, useHeroInk } from "@/components/shell/PageHero";
 import { useExploreNav } from "@/lib/exploreNav";
 import type { DomainRoleSummary, SavedEntityType } from "@/types/career";
 import type { ProgrammeDomainConnection } from "@/types/career";
@@ -2059,14 +2061,14 @@ export function D078MethodAwareJourney({ domainKey, programmeName, programmeConn
 
   return <SociologyReaderProvider value={sociology}><D078RelationshipNavigationProvider><Animated.View style={[styles.page, stageEntry.entryStyle]}>
     <D078JourneyPage stage="field" trayRevision={JSON.stringify(routeStackState)} tray={<D078JourneyTray sociologyReader={sociologyReader} changes={changes} onSaved={onSaved} made={changes.current.made} selection={selection} setSelection={setSelection} projection={projection} context={{ ...guidanceContext, domainId: domainKey }} programmeName={programmeName} routeStackState={routeStackState} setRouteStackState={changeRoutes} />}>
-    <RouteTitleRow
+    <RouteHero><RouteTitleRow
       titleRef={stageEntry.titleRef}
       title={FIELD_TITLE}
       checked={Boolean(selection.domainInPlan)}
       saveAs={{ entityType: "domain", entityId: "D078" }}
       forStudent={Boolean(guidanceContext?.guidanceStudentId)}
       onToggle={() => setSelection(toggleDomainPlan(selection))}
-    />
+    /></RouteHero>
     <DetailLines>
       <DetailLine question={DETAIL_QUESTIONS.what} moreLabel="More about this field" more={() => <>
         {domainDefinition ? <View style={styles.detailSection}>
@@ -2227,6 +2229,7 @@ export function D078AreaRoute({ domainKey, areaId, programmeName, initialSelecti
   const changes = useRouteChanges(userId);
   const onSaved = useSavedAddress(changes);
   const { colors } = useTheme();
+  const heroInk = useHeroInk();
   const { width } = useWindowDimensions();
   const [routeContextOpen, setRouteContextOpen] = useState(false);
   const primaryActionStyle = d078PrimaryActionStyle(width, Platform.OS);
@@ -2477,8 +2480,8 @@ export function D078AreaRoute({ domainKey, areaId, programmeName, initialSelecti
 
   return <SociologyReaderProvider value={sociology}><D078RelationshipNavigationProvider><Animated.View style={[styles.page, stageEntry.entryStyle]}>
     <D078JourneyPage stage="area" trayRevision={JSON.stringify(routeStackState)} tray={<D078JourneyTray sociologyReader={sociologyReader} changes={changes} onSaved={onSaved} made={changes.current.made} selection={selection} setSelection={setSelection} onRemoveChoice={removeAreaChoice} projection={projection} context={{ ...guidanceContext, domainId: domainKey, areaId: normalizedAreaId }} programmeName={programmeName} routeStackState={routeStackState} setRouteStackState={changeRoutes} onActivateRoute={(next, state) => router.replace(`${exploreNav.base}/domain/D078?${routeSelectionQuery(next, { ...guidanceContext, domainId: domainKey }, state, changes.current, true)}` as never)} />}>
-    <RouteButton label="Back to Social Sciences field" onPress={returnToField} variant="secondary" style={styles.hugSecondaryAction} />
-    <View style={styles.hero}>
+    <HeroBackButton label="Back to Social Sciences field" onPress={returnToField} />
+    <RouteHero>
       <RouteTitleRow
         titleRef={stageEntry.titleRef}
         title={area.label}
@@ -2487,8 +2490,8 @@ export function D078AreaRoute({ domainKey, areaId, programmeName, initialSelecti
         forStudent={Boolean(guidanceContext?.guidanceStudentId)}
         onToggle={() => setSelection(toggleAreaPlan(selection, normalizedAreaId))}
       />
-      <Text style={[styles.body, { color: colors.textRole.secondary }]}>{`Shown because you selected ${supports.join(" and ")}.`}</Text>
-    </View>
+      <Text style={[styles.body, { color: heroInk.body }]}>{`Shown because you selected ${supports.join(" and ")}.`}</Text>
+    </RouteHero>
     <DetailLines>
       {areaSummary ? <DetailLine question={DETAIL_QUESTIONS.what} moreLabel="More about this specialisation" more={() => <>
       {typeof areaNode?.description === "string" ? <Text style={[styles.body, { color: colors.textRole.secondary }]}>{displayText(areaNode.description, areaOverviewTerms)}</Text> : null}
@@ -2908,10 +2911,8 @@ export function D078RoleRoute({ areaId, roleId, roleName, roleKey, programmeName
 
   return <SociologyReaderProvider value={sociology}><D078RelationshipNavigationProvider><Animated.View style={[styles.page, stageEntry.entryStyle]}>
     <D078JourneyPage stage="role" trayRevision={JSON.stringify(routeStackState)} tray={<D078JourneyTray sociologyReader={sociologyReader} changes={changes} onSaved={onSaved} made={changes.current.made} selection={selection} setSelection={setSelection} onRemoveChoice={removeChoice} projection={projection} context={{ ...guidanceContext, domainId: "D078", areaId, roleId: resolvedRoleId }} programmeName={programmeName} routeStackState={routeStackState} setRouteStackState={changeRoutes} onActivateRoute={(next, state) => router.replace(`${exploreNav.base}/domain/D078?${routeSelectionQuery(next, { ...guidanceContext, domainId: "D078" }, state, changes.current, true)}` as never)} />}>
-    <View style={styles.backActions}>
-      <RouteButton label={`Back to ${projection.visibleAreas.find((area) => area.areaId === areaId)?.label ?? "area"}`} onPress={() => returnToArea()} variant="secondary" style={styles.hugSecondaryAction} />
-    </View>
-    <View style={styles.hero}>
+    <HeroBackButton label={`Back to ${projection.visibleAreas.find((area) => area.areaId === areaId)?.label ?? "area"}`} onPress={() => returnToArea()} />
+    <RouteHero>
       <RouteTitleRow
         titleRef={stageEntry.titleRef}
         title={titleCase(routeRole.label)}
@@ -2923,7 +2924,7 @@ export function D078RoleRoute({ areaId, roleId, roleName, roleKey, programmeName
           setSelection(toggleRolePlan(selection, areaId, resolvedRoleId));
         }}
       />
-    </View>
+    </RouteHero>
     <DetailLines>
       <DetailLine question={DETAIL_QUESTIONS.what} moreLabel="More about this job" more={() => <>
       {aboutRole ? <Text style={[styles.body, { color: colors.textRole.secondary }]}>{aboutRole}</Text> : null}
@@ -3105,9 +3106,9 @@ function RouteTitleRow({
   forStudent?: boolean;
   onToggle: () => void;
 }) {
-  const { colors } = useTheme();
+  const heroInk = useHeroInk();
   return <View style={styles.routeTitleRow}>
-    <Text ref={titleRef} accessibilityRole="header" style={[styles.title, styles.routeTitleText, { color: colors.textRole.primary }, CompassFonts.displayBold]}>{title}</Text>
+    <Text ref={titleRef} accessibilityRole="header" style={[styles.title, styles.routeTitleText, { color: heroInk.title }, CompassFonts.displayBold]}>{title}</Text>
     {forStudent ? <RouteButton
       label={checked ? "Selected" : "Select"}
       accessibilityLabel={`${checked ? "Deselect" : "Select"} ${title}`}
@@ -3115,6 +3116,22 @@ function RouteTitleRow({
       onPress={onToggle}
     /> : <SaveButton {...saveAs} label={title} compact plan={{ selected: checked, set: (on) => { if (on !== checked) onToggle(); } }} />}
   </View>;
+}
+
+function RouteHero({ children }: { children: ReactNode }) {
+  const { width } = useWindowDimensions();
+  return <PageTitleHero inset={d078ContentGutter(width)} style={styles.hero}>{children}</PageTitleHero>;
+}
+
+function HeroBackButton({ label, onPress }: { label: string; onPress: () => void }) {
+  const ink = useHeroInk();
+  return <RouteButton
+    label={label}
+    onPress={onPress}
+    variant="secondary"
+    style={[styles.hugSecondaryAction, ink.navy ? { borderColor: ink.line, zIndex: 1 } : null]}
+    labelStyle={{ color: ink.title }}
+  />;
 }
 
 function supportReason(area: D078Projection["visibleAreas"][number], projection: D078Projection): string {
@@ -3186,7 +3203,7 @@ const styles = StyleSheet.create({
   summary: { fontSize: 15, lineHeight: 22 },
   actions: { flexDirection: "row", flexWrap: "wrap", gap: Spacing.sm, paddingTop: Spacing.xs },
   detailSections: { gap: 8, paddingTop: Spacing.sm },
-  detailSection: { gap: Spacing.xs, borderTopWidth: StyleSheet.hairlineWidth, paddingTop: Spacing.sm },
+  detailSection: { gap: Spacing.xs, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: "rgba(127,127,127,0.25)", paddingTop: Spacing.sm },
   resourceList: { gap: 8 },
   relatedPreview: { gap: Spacing.sm, padding: Spacing.md, borderWidth: 1, borderRadius: Radius.md, borderColor: "#64748b" },
   detailBody: { fontSize: 16, lineHeight: 24 },

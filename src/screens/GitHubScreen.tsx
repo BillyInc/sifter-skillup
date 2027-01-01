@@ -209,7 +209,7 @@ const makeStyles = (colors: ColorPalette) => StyleSheet.create({
   fieldLabel:      { fontSize: FontSize.xs, fontWeight: '700', color: colors.textRole.secondary, marginTop: 8, marginBottom: 4, },
   input:           { borderWidth: 1.5, borderColor: colors.borderRole.subtle, borderRadius: Radius.md, padding: Spacing.md, fontSize: FontSize.sm, color: colors.textRole.primary, backgroundColor: '#f8fafc', marginBottom: Spacing.sm },
   primaryBtn:      { backgroundColor: colors.accentRole.fill, borderRadius: Radius.md, paddingVertical: Spacing.lg, alignItems: 'center' },
-  primaryBtnText:  { color: colors.textRole.inverse, fontSize: FontSize.md, fontWeight: '800' },
+  primaryBtnText:  { color: colors.accentRole.onFill, fontSize: FontSize.md, fontWeight: '800' },
   ghostBtn:        { alignItems: 'center', paddingVertical: Spacing.md },
   ghostBtnText:    { color: colors.textRole.secondary, fontSize: FontSize.sm, fontWeight: '600' },
   divider:         { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },

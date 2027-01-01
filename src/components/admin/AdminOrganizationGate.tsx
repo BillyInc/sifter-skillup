@@ -215,7 +215,7 @@ function Notice({ title, body, onRetry, primary, extra, signOut = false }: {
       {warning ? <Text testID="sign-out-warning" accessibilityRole="alert" style={[styles.body, styles.copy, { color: colors.accentRole.danger }]}>{warning}</Text> : null}
       <View style={styles.actions}>
         <TouchableOpacity accessibilityRole="button" onPress={main.onPress} style={[styles.button, { backgroundColor: colors.accentRole.fill, borderColor: colors.accentRole.fill }]}>
-          <Text style={[styles.buttonText, CompassFonts.bodyBold, { color: colors.textRole.inverse }]}>{main.label}</Text>
+          <Text style={[styles.buttonText, CompassFonts.bodyBold, { color: colors.accentRole.onFill }]}>{main.label}</Text>
         </TouchableOpacity>
         {others.map((item) => (
           <TouchableOpacity key={item.label} accessibilityRole="button" disabled={leaving} onPress={item.onPress} style={[styles.button, { borderColor: colors.border, opacity: leaving ? 0.6 : 1 }]}>

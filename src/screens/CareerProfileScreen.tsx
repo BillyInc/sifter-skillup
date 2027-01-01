@@ -246,7 +246,7 @@ export default function CareerProfileScreen() {
               </Text>
             ) : profile ? (
               <>
-                <Text style={[styles.cardEyebrow, CompassFonts.bodyBold, { color: colors.accentRole.action }]}>
+                <Text style={[styles.cardEyebrow, CompassFonts.bodyBold, { color: colors.textRole.secondary }]}>
                   {USER_TYPE_LABEL[profile.userType] ?? "Profile"}
                 </Text>
                 <Text style={[styles.cardBody, CompassFonts.bodyBold, { color: colors.textRole.primary }]}>
@@ -450,7 +450,7 @@ function GuestProfileView({ onSignOut, busy }: { onSignOut: () => void; busy: bo
           <Text style={[styles.subtle, { color: colors.textRole.secondary }]}>Browse programmes, universities, fields, specialisations and jobs. Create an account when you want to save guidance, write notes or keep your place.</Text>
           <View style={styles.modalActions}>
             <TouchableOpacity accessibilityRole="button" onPress={() => router.push('/(auth)/signup' as any)} style={[styles.modalButton, { backgroundColor: colors.accentRole.fill, borderColor: colors.accentRole.fill }]}>
-              <Text style={[styles.modalButtonText, { color: colors.textRole.inverse }]}>Create account</Text>
+              <Text style={[styles.modalButtonText, { color: colors.accentRole.onFill }]}>Create account</Text>
             </TouchableOpacity>
             <TouchableOpacity accessibilityRole="button" onPress={() => router.push('/(auth)/sign-in' as any)} style={[styles.modalButton, { borderColor: colors.borderRole.subtle }]}>
               <Text style={[styles.modalButtonText, { color: colors.textRole.primary }]}>Sign in</Text>

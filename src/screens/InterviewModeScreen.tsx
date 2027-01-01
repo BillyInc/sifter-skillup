@@ -157,7 +157,7 @@ const makeStyles = (colors: ColorPalette) => StyleSheet.create({
   ruleText: { fontSize: FontSize.sm, color: colors.textRole.secondary, flex: 1 },
 
   startBtn: { backgroundColor: colors.accentRole.fill, borderRadius: Radius.lg, padding: Spacing.lg, alignItems: 'center', ...Shadow.md },
-  startBtnText: { color: colors.textRole.inverse, fontWeight: '800', fontSize: FontSize.md },
+  startBtnText: { color: colors.accentRole.onFill, fontWeight: '800', fontSize: FontSize.md },
 
   // Question
   questionContainer: { ...webContainer, paddingBottom: Spacing.xxxl },
@@ -187,7 +187,7 @@ const makeStyles = (colors: ColorPalette) => StyleSheet.create({
 
   submitBtn: { backgroundColor: colors.accentRole.fill, borderRadius: Radius.lg, padding: Spacing.lg, alignItems: 'center' },
   submitBtnDisabled: { opacity: 0.4 },
-  submitBtnText: { color: colors.textRole.inverse, fontWeight: '800', fontSize: FontSize.md },
+  submitBtnText: { color: colors.accentRole.onFill, fontWeight: '800', fontSize: FontSize.md },
 
   // Reviewing
   reviewingContainer: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: Spacing.md, paddingHorizontal: Spacing.xl },
@@ -215,7 +215,7 @@ const makeStyles = (colors: ColorPalette) => StyleSheet.create({
   retryNoteText: { fontSize: FontSize.sm, color: colors.accentRole.status, textAlign: 'center' },
 
   retryBtn: { backgroundColor: colors.accentRole.fill, borderRadius: Radius.lg, padding: Spacing.lg, alignItems: 'center', marginBottom: Spacing.sm },
-  retryBtnText: { color: colors.textRole.inverse, fontWeight: '800', fontSize: FontSize.md },
+  retryBtnText: { color: colors.accentRole.onFill, fontWeight: '800', fontSize: FontSize.md },
   doneBtn: { padding: Spacing.md, alignItems: 'center' },
   doneBtnText: { fontSize: FontSize.sm, color: colors.textRole.secondary },
 });
