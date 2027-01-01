@@ -21,6 +21,7 @@ jest.mock("../../lib/careerData", () => ({
   },
 }));
 
+import { takeGuestSave } from "@/lib/guestSave";
 import { showToast } from "./Toast";
 import { SaveButton } from "./SaveButton";
 
@@ -179,12 +180,13 @@ describe("SaveButton quick-save", () => {
     expect(mockRemoveSavedItem).not.toHaveBeenCalled();
   });
 
-  it("asks guests to sign in instead of saving", async () => {
+  it("sends a guest to create an account and keeps the item for it", async () => {
     mockUseAuth.mockReturnValue({ user: { id: "g", auth_provider: "guest" } });
     setup();
     fireEvent.press(await screen.findByRole("button", { name: "Sociology, save" }));
     expect(mockSaveItem).not.toHaveBeenCalled();
-    expect(showToast).toHaveBeenCalledWith(expect.stringMatching(/Create an account/), "info", undefined, SOURCE);
+    expect(mockPush).toHaveBeenCalledWith("/(auth)/signup");
+    expect(takeGuestSave()).toEqual({ entityType: "programme", entityId: "p-1", label: "Sociology" });
   });
 });
 

@@ -24,3 +24,13 @@ export const GUEST_SIGN_UP_NOTE =
   "You are browsing as a guest. A new account starts empty: nothing from your guest browsing is added to it.";
 export const GUEST_SIGN_IN_NOTE =
   "You are browsing as a guest. Signing in opens your account: nothing from your guest browsing is added to it.";
+
+/** The note for a guest on the sign-up or sign-in page: what of theirs goes into the account. */
+export function guestNote(page: "sign-up" | "sign-in", saving?: string | null): string {
+  if (saving) {
+    return page === "sign-up"
+      ? `Create an account to save ${saving}. We will put it in My World for you.`
+      : `Sign in to save ${saving}. We will put it in My World for you.`;
+  }
+  return page === "sign-up" ? GUEST_SIGN_UP_NOTE : GUEST_SIGN_IN_NOTE;
+}

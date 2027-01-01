@@ -6,6 +6,7 @@
  */
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { careerAccount, isCurrentAccount } from "@/lib/careerCache";
+import { keepGuestSave } from "@/lib/guestSave";
 import { SAVED_ON_DEVICE } from "@/lib/heldOnDevice";
 import { askSavedItems, findSaved, removeSavedItem, savedNow, saveItem, saveWord, useSavedItems } from "@/lib/savedItems";
 import {
@@ -18,11 +19,11 @@ import {
 } from "react-native";
 import Animated, { useSharedValue, useAnimatedStyle, withSpring, withSequence } from "react-native-reanimated";
 import { Feather } from "@expo/vector-icons";
+import { useRouter } from "expo-router";
 import { useTheme, Spacing, Radius, FontSize } from "../../theme";
 import { TOUCH_TARGET_MIN } from "../../theme/touchTarget";
 import { Spring, useReducedMotion } from "../../theme/motion";
 import type { SavedEntityType } from "../../types/career";
-import { useRouter } from "expo-router";
 import { useAuth } from "@/hooks/useAuth";
 import { clearToast, showToast } from "./Toast";
 
@@ -111,7 +112,10 @@ export function SaveButton({
 
   const onPress = async () => {
     if (isGuest) {
-      if (!inFlight.current) showHint("Create an account to save this item.");
+      // Saving is what an account is for: ask here, and save this item once
+      // there is one (GuestSaveCarrier).
+      keepGuestSave({ entityType, entityId, label });
+      router.push("/(auth)/signup" as never);
       return;
     }
     if (inFlight.current) {

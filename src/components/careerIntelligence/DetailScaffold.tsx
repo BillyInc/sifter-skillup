@@ -80,9 +80,6 @@ export interface DetailScaffoldProps<T> {
   scrollRef?: RefObject<ScrollView | null>;
   /** Scroll event handler (for section nav active tracking). */
   onScroll?: (e: NativeSyntheticEvent<NativeScrollEvent>) => void;
-  /** Gate the full entity body behind an account while leaving a useful preview. */
-  requiresAccountForDetails?: boolean;
-  guestDescription?: string | null;
   /** Let the D078 method-aware journey use its three-column desktop layout. */
   wideContent?: boolean;
   /** The D078 body supplies its own full-size screen heading. */
@@ -117,8 +114,6 @@ export function DetailScaffold<T>({
   disclaimer = true,
   scrollRef,
   onScroll,
-  requiresAccountForDetails = false,
-  guestDescription,
   wideContent = false,
   hideScreenTitle = false,
   hideEyebrow = false,
@@ -247,15 +242,7 @@ export function DetailScaffold<T>({
 
       <View style={styles.bodyWrap}>
         <DataStateView state={state} empty={empty} spinnerOnPending={!state.data} onRetry={onRetry}>
-          {isGuest && requiresAccountForDetails
-            ? () => (
-                <GuestDetailPreview
-                  eyebrow={eyebrow}
-                  description={guestDescription}
-                  onContinue={() => router.push("/(auth)/sign-in" as never)}
-                />
-              )
-            : children}
+          {children}
         </DataStateView>
       </View>
 
@@ -269,32 +256,6 @@ export function DetailScaffold<T>({
 }
 
 export default DetailScaffold;
-
-function GuestDetailPreview({
-  eyebrow,
-  description,
-  onContinue,
-}: {
-  eyebrow?: string;
-  description?: string | null;
-  onContinue: () => void;
-}) {
-  const { colors } = useTheme();
-  return (
-    <View style={[styles.guestPreview, { backgroundColor: colors.surface.subtle, borderColor: colors.borderRole.subtle }]}>
-      <Feather name="lock" size={20} color={colors.accentRole.action} />
-      <Text style={[styles.guestEyebrow, { color: colors.textRole.muted }]}>{eyebrow ?? "PREVIEW"}</Text>
-      <Text style={[styles.guestTitle, { color: colors.textRole.primary }]}>You are viewing a public preview</Text>
-      {description ? <Text style={[styles.guestDescription, { color: colors.textRole.secondary }]}>{description}</Text> : null}
-      <Text style={[styles.guestDescription, { color: colors.textRole.secondary }]}>
-        Create an account to open the full explanation, priority preparation, connected items, and guided next steps.
-      </Text>
-      <TouchableOpacity accessibilityRole="button" onPress={onContinue} activeOpacity={0.8} style={[styles.guestCta, { backgroundColor: colors.accentRole.action }]}>
-        <Text style={[styles.guestCtaText, { color: colors.textRole.inverse }]}>Sign in or create account</Text>
-      </TouchableOpacity>
-    </View>
-  );
-}
 
 const styles = StyleSheet.create({
   viewport: { flex: 1, backgroundColor: "transparent" },
@@ -346,18 +307,6 @@ const styles = StyleSheet.create({
     gap: Spacing.sm,
     minHeight: 36,
   },
-  guestPreview: {
-    borderWidth: 1,
-    borderRadius: Radius.lg,
-    padding: Spacing.lg,
-    gap: Spacing.sm,
-    alignItems: "flex-start",
-  },
-  guestEyebrow: { fontSize: FontSize.xs, fontWeight: "700", letterSpacing: 0.9 },
-  guestTitle: { fontSize: FontSize.lg, fontWeight: "800" },
-  guestDescription: { fontSize: FontSize.sm, lineHeight: FontSize.sm * 1.5 },
-  guestCta: { minHeight: 44, borderRadius: Radius.full, paddingHorizontal: Spacing.lg, justifyContent: "center", marginTop: Spacing.xs },
-  guestCtaText: { fontSize: FontSize.sm, fontWeight: "800" },
   eyebrow: {
     fontSize: FontSize.xs,
     fontWeight: "600",

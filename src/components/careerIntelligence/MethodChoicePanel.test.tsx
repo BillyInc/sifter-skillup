@@ -5,6 +5,8 @@ import { ThemeProvider } from "@/theme";
 import { d078GraphDataForTests, d078Node, INITIAL_D078_SELECTION, projectD078Route, toggleD078Combination, toggleD078ComponentMethod, toggleD078Method } from "@/lib/d078RouteProjection";
 import { MethodChoicePanel } from "./MethodChoicePanel";
 
+jest.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: { id: "u1", auth_provider: "email" } }) }));
+
 jest.mock("@/theme/motion", () => ({ useReducedMotion: () => true }));
 
 describe("D078 method and combination picker", () => {

@@ -93,6 +93,20 @@ describe("GuidanceReportButton learning-focus interaction", () => {
     }
   });
 
+  it("is not shown to a guest, who has no plan, and reads nothing for one", async () => {
+    const read = jest.requireMock("../../lib/careerData").careerData.getGuidancePath;
+    read?.mockClear?.();
+    mockUser = { id: "g1", auth_provider: "guest" } as never;
+    try {
+      render(<ThemeProvider><GuidanceReportButton selection={{ kind: "learningFocus", id: "D1", name: "One" }} /></ThemeProvider>);
+      await act(async () => undefined);
+      expect(screen.queryByRole("button")).toBeNull();
+      if (read?.mock) expect(read).not.toHaveBeenCalled();
+    } finally {
+      mockUser = { id: "student-1" };
+    }
+  });
+
   it("builds the next choice on one that is still waiting on this device", async () => {
     const { careerData } = jest.requireMock("../../lib/careerData");
     // The next read answers with the path that waits, as careerData does.

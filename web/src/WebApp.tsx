@@ -25,6 +25,8 @@ import { AUTH_HEADLINE, RouteGraphic } from "../../src/components/brand/RouteGra
 import { AuthAlert, AuthLink, BusyStatus, FormAnnouncer, WebField, WebPasswordField, reportFailure, restoreFocusIfLost, useFormAnnouncer, type FieldErrors } from "./authForm";
 import { LegalDialog } from "./LegalDialog";
 import { useSignInNotice } from "../../src/lib/signInNotice";
+import { GuestSaveCarrier } from "../../src/components/GuestSaveCarrier";
+import { ToastProvider } from "../../src/components/careerIntelligence/Toast";
 import { SignupLinkNotice, addSignupLinkNotice, clearSignupLinkNotice } from "./signupLinkNotice";
 import { checkDisplayName, describeCodeRequestFailure, describeLinkFailure, describeSignupFailure } from "../../src/lib/signupFeedback";
 import { TERMS_VERSION, PRIVACY_VERSION } from "../../src/lib/legal";
@@ -193,7 +195,10 @@ export function WebApp() {
   return (
     <WebAuthProvider>
       <ThemeProvider>
-        <WebRouterApp />
+        <ToastProvider>
+          <GuestSaveCarrier />
+          <WebRouterApp />
+        </ToastProvider>
       </ThemeProvider>
     </WebAuthProvider>
   );

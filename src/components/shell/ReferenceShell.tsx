@@ -546,10 +546,6 @@ export function ReferenceShell({ children }: { children: React.ReactNode }) {
         suggestions={searchUserType === 'professional' ? PROFESSIONAL_SEARCHES : SEARCH_SUGGESTIONS}
         onSuggestionPress={(term) => setSearchQuery(term)}
         isGuest={isGuest}
-        onSignIn={() => {
-          setOverlayVisible(false);
-          router.push("/(auth)/sign-in" as any);
-        }}
       />
     </View>
     </PersistentLearningPlanDockProvider>

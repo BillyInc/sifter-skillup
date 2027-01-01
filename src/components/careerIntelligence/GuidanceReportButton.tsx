@@ -314,12 +314,15 @@ const SAID_BY_SAVE = new Set([ADDED, REMOVED]);
 function useGuidanceChoice(selection: GuidanceReportSelection, targetStudentId?: string, onOpenPlan?: () => void) {
   const { user } = useAuth();
   const ownerId = user?.id ?? "unknown";
+  // A guest has no plan to add to or take from.
+  const isGuest = user?.auth_provider === "guest";
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [selected, setSelected] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   React.useEffect(() => {
+    if (isGuest) return;
     let active = true;
     const look = (): void => void readGuidancePath(targetStudentId, ownerId).then((path) => {
       // Only a button that is still there asks again: the next account's plan is not read for this one.
@@ -333,7 +336,7 @@ function useGuidanceChoice(selection: GuidanceReportSelection, targetStudentId?:
       buttonsOnScreen.delete(look);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `selection` is a new object on every render
-  }, [ownerId, selection.kind, selection.id, selection.routeKey, targetStudentId]);
+  }, [isGuest, ownerId, selection.kind, selection.id, selection.routeKey, targetStudentId]);
 
   const add = async () => {
     if (busy) return;
@@ -458,7 +461,10 @@ function ChoiceNotice({ text, color }: { text: string; color: string }) {
 function PlanChoiceButton({ selection, targetStudentId, onOpenPlan }: GuidanceReportButtonProps) {
   const { colors } = useTheme();
   const { selected, busy, notice, toggle } = useGuidanceChoice(selection, targetStudentId, onOpenPlan);
+  const guest = useAuth().user?.auth_provider === "guest";
   const words = targetStudentId ? ["Select", "Selected"] : ["Save", "Saved"];
+  // A guest has no plan. What they can keep has a Save that leads to an account.
+  if (guest) return null;
   return (
     <View style={styles.wrap}>
       <SifterButton

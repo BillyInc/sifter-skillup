@@ -322,8 +322,8 @@ describe("CareerHomeScreen stage-aware Home", () => {
     mockUser = { id: "g1", username: "Guest", auth_provider: "guest" };
     renderHome();
     const grid = within(await screen.findByTestId("look-around"));
-    expect(grid.getAllByRole("button")).toHaveLength(1);
-    fireEvent.press(grid.getByText("Explore programmes"));
+    expect(grid.getAllByRole("button")).toHaveLength(3);
+    grid.getAllByRole("button").forEach((button) => fireEvent.press(button));
     expect(mockPush).not.toHaveBeenCalledWith("/(auth)/signup");
   });
 

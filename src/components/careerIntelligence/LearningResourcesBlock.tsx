@@ -1,7 +1,10 @@
 import React, { useEffect, useMemo } from "react";
+import { useRouter } from "expo-router";
 import { Pressable, StyleSheet, Text, View, type ViewStyle } from "react-native";
 import { CompassFonts, FontSize, FontWeight, Radius, Spacing, useTheme } from "../../theme";
 import type { CareerLearningResource } from "../../types/career";
+import { useAuth } from "@/hooks/useAuth";
+import { keepGuestSave } from "../../lib/guestSave";
 import { SAVED_ON_DEVICE } from "../../lib/heldOnDevice";
 import { askSavedItems, findSaved, saveItem, saveWord, useSavedItems } from "../../lib/savedItems";
 import { SectionLabel } from "./RedesignPrimitives";
@@ -124,7 +127,9 @@ export function LearningResourcesBlock({
   testID,
 }: LearningResourcesBlockProps) {
   const { colors } = useTheme();
-  const list = useSavedItems();
+  const router = useRouter();
+  const isGuest = useAuth().user?.auth_provider === "guest";
+  const list = useSavedItems(!isGuest);
   const [saving, setSaving] = React.useState<Record<string, boolean>>({});
   /** The last resource saved here, or why it was not. `row` is where the button was pressed. */
   const [lastSave, setLastSave] = React.useState<{ url: string; row: string; problem?: string } | null>(null);
@@ -143,7 +148,7 @@ export function LearningResourcesBlock({
     })).filter((group) => group.resources.length > 0);
   }, [contextLevel, resources]);
 
-  useEffect(() => { void askSavedItems(); }, []);
+  useEffect(() => { if (!isGuest) void askSavedItems(); }, [isGuest]);
 
   const savedAs = (url: string) => findSaved(list, { entityType: "resource", entityId: url.trim() });
   const wordFor = (url: string) => saveWord(savedAs(url), saving[url.trim()]);
@@ -184,6 +189,12 @@ export function LearningResourcesBlock({
   const saveResource = async (resource: CareerLearningResource) => {
     const key = resource.url?.trim();
     if (!key || savedAs(key) || saving[key]) return;
+    if (isGuest) {
+      // As SaveButton: a guest's own record is not one they can come back to.
+      keepGuestSave({ entityType: "resource", entityId: key, label: resourceTitle(resource) });
+      router.push("/(auth)/signup" as never);
+      return;
+    }
     const row = rowOf(resource);
     setSaving((current) => ({ ...current, [key]: true }));
     try {

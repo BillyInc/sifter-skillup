@@ -156,8 +156,6 @@ export function DomainDetailScreen(props: DomainDetailScreenProps) {
       wideContent={state.data?.id === "D078"}
       hideScreenTitle={state.data?.id === "D078"}
       hideEyebrow={state.data?.id === "D078"}
-      requiresAccountForDetails
-      guestDescription={state.data?.description}
     >
       {(domain) => (
         <>

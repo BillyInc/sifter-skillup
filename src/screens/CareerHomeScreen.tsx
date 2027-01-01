@@ -569,7 +569,6 @@ export default function CareerHomeScreen() {
   // repeating the menu under them would only add doors to the same places.
   const ownCards = Boolean(stage || jsStage || graduate || professional);
   const savedRows = saved.status === "real" ? saved.data ?? [] : [];
-  // Browsing every field, and adding skills, need an account: a guest gets the door that opens.
   // Nothing saved is not news, and a guest is told about saving at the top.
   const showSaved = !isGuest && (savedRows.length > 0 || saved.status === "error");
 
@@ -879,7 +878,7 @@ export default function CareerHomeScreen() {
           </Text>
           <Text style={[styles.cardMeta, { color: colors.textRole.secondary }, CompassFonts.body]}>
             {isGuest
-              ? "Guest mode can browse Explore. An account lets us save your matches, notes and starting point."
+              ? "You can explore programmes, fields and jobs without one. An account saves your matches, notes and starting point."
               : "One or two questions, so we can show what fits you."}
           </Text>
           <Text style={[styles.cardLinkText, { color: colors.accentRole.action }, CompassFonts.bodyBold]}>
@@ -898,7 +897,7 @@ export default function CareerHomeScreen() {
         Look around
       </Text>
       <View testID="look-around" style={[styles.grid, isMobile ? styles.gridMobile : styles.gridWide]}>
-        {(isGuest ? [PROGRAMMES] : [PROGRAMMES, FIELDS, SKILLS]).map((q, i) => (
+        {[PROGRAMMES, FIELDS, SKILLS].map((q, i) => (
           <StaggerReveal key={q.title} index={i} style={styles.tileReveal}>
             <TouchableOpacity
               accessibilityRole="button"

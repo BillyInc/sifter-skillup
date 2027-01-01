@@ -19,7 +19,7 @@ const RESULTS = [{ label: "Fields", items: Array.from({ length: 3 }, (_, i) => (
 const onClose = jest.fn();
 let m: Mounted;
 const open = (props: object = {}) => {
-  m = mount(<SearchOverlay visible onClose={onClose} value="" onChangeText={() => undefined} suggestions={["Law"]} recentSearches={["Art"]} onOpenExplore={() => undefined} onSignIn={() => undefined} {...props} />);
+  m = mount(<SearchOverlay visible onClose={onClose} value="" onChangeText={() => undefined} suggestions={["Law"]} recentSearches={["Art"]} onOpenExplore={() => undefined} {...props} />);
   return m.container;
 };
 afterEach(() => m.unmount());

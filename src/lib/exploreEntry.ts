@@ -26,13 +26,11 @@ export function openUndergraduateProgrammes(router: { push: (href: never) => voi
 export function openExploreEntry(
   router: { push: (href: never) => void },
   nav: EntryNav,
-  input: { isGuest: boolean; startingPoint: StartingPointProfile | null },
+  input: { startingPoint: StartingPointProfile | null },
 ) {
-  const { isGuest, startingPoint } = input;
+  const { startingPoint } = input;
   const r = router as never;
-  if (isGuest) {
-    router.push("/(auth)/signup" as never);
-  } else if (startingPoint?.userType === "graduate") {
+  if (startingPoint?.userType === "graduate") {
     // A completed programme is background, not an admission step: open its
     // page when it is saved, else the programme lookup (graduate wording, no
     // Subjects tab).

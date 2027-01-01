@@ -204,10 +204,11 @@ describe("Skills Matcher panel", () => {
     expect(screen.queryByText(/source-backed|confidence|evidence/i)).toBeNull();
   });
 
-  it("asks a guest to create an account and requests nothing", async () => {
-    mockUser = null;
+  it.each([["no session", null], ["a guest", { id: "g1", auth_provider: "guest" }]])("matches skills without an account (%s)", async (_who, reader) => {
+    mockUser = reader as never;
     await open();
-    expect(screen.getByText(/Create an account to match your skills/)).toBeTruthy();
-    expect(discover).not.toHaveBeenCalled();
+    await add("Python");
+    expect(screen.queryByText(/Create an account/)).toBeNull();
+    expect(discover).toHaveBeenCalled();
   });
 });

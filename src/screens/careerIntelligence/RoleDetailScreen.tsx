@@ -196,8 +196,6 @@ const guidanceContext: GuidanceRouteContext = {
       wideContent={Boolean(state.data?.appearsIn.some((entry) => entry.domainId === "D078"))}
       hideScreenTitle={Boolean(state.data?.appearsIn.some((entry) => entry.domainId === "D078"))}
       hideEyebrow={Boolean(state.data?.appearsIn.some((entry) => entry.domainId === "D078"))}
-      requiresAccountForDetails
-      guestDescription={endAtSentence(state.data?.description)}
     >
       {(role) => role.appearsIn.some((entry) => entry.domainId === "D078") ? <D078RuntimeBoundary>{({ D078RoleRoute, resolveD078AreaId }) => <D078RoleRoute
         areaId={guidanceContext.areaId ? resolveD078AreaId(guidanceContext.areaId) ?? guidanceContext.areaId : undefined}
