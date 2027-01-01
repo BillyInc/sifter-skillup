@@ -8,25 +8,17 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   AccessibilityInfo,
   ActivityIndicator,
-  Animated,
-  KeyboardAvoidingView,
   Modal,
   Platform,
-  SafeAreaView,
-  ScrollView,
   StyleSheet,
   Text,
   TouchableOpacity,
   View,
 } from "react-native";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
-import { LinearGradient } from "expo-linear-gradient";
 import {
   Brand,
   CompassFonts,
-  FontSize,
-  Radius,
-  Spacing,
   useTheme,
 } from "@/theme";
 import { useAuth } from "@/hooks/useAuth";
@@ -39,9 +31,13 @@ import { friendlyLoginError, GUEST_SIGN_IN_NOTE, isValidEmail } from "@/lib/auth
 import { GUEST_READY_TEXT, GUEST_THROTTLED_TEXT, RateLimitedError } from "@/lib/rateLimit";
 import { useResponsive } from "@/hooks/useResponsive";
 import { SifterButton, TOUCH_TARGET_MIN } from "@/components/ui";
-import { LevelUpLogo } from "@/components/brand/LevelUpLogo";
 import {
+  AuthDisclosure,
   AuthField,
+  AuthHeading,
+  AuthNote,
+  AuthScaffold,
+  AuthSwitch,
   ErrorNote,
   InfoNote,
   LegalFooter,
@@ -66,7 +62,7 @@ type Mode = "welcome" | "login" | "connecting";
 export default function AuthScreen({ initialMode = "login" }: { initialMode?: Exclude<Mode, "connecting"> }) {
   const router = useRouter();
   const params = useLocalSearchParams<{ claim?: string | string[]; school_code?: string | string[] }>();
-  const { colors, isDark } = useTheme();
+  const { colors } = useTheme();
   const { user, signInEmail, signInGuest } = useAuth();
   const resp = useResponsive();
   const isDesktop = resp.isDesktop && resp.isWeb;
@@ -83,6 +79,8 @@ export default function AuthScreen({ initialMode = "login" }: { initialMode?: Ex
   // From a school's login card. It stays in the address until it is used or cleared.
   const linkClaim = normaliseClaimCode(params.claim);
   const [claimCode, setClaimCode] = useState(linkClaim);
+  // Until it is opened or closed by hand, the section opens when there is a code in it.
+  const [codesChoice, setCodesOpen] = useState<boolean | null>(null);
   const [error, setError] = useState("");
   const [emailLoading, setEmailLoading] = useState(false);
   const [guestLoading, setGuestLoading] = useState(false);
@@ -96,34 +94,6 @@ export default function AuthScreen({ initialMode = "login" }: { initialMode?: Ex
   const [showTerms, setShowTerms] = useState(false);
   const [showPrivacy, setShowPrivacy] = useState(false);
   const [showSignupGuard, setShowSignupGuard] = useState(false);
-
-  const cardAnim = useRef(new Animated.Value(0)).current;
-
-  useEffect(() => {
-    if (Platform.OS === "web") {
-      cardAnim.setValue(1);
-      return;
-    }
-    Animated.timing(cardAnim, {
-      toValue: 1,
-      duration: 420,
-      useNativeDriver: true,
-    }).start();
-  }, [cardAnim]);
-
-  const cardStyle = Platform.OS === "web"
-    ? undefined
-    : {
-        opacity: cardAnim,
-        transform: [
-          {
-            translateY: cardAnim.interpolate({
-              inputRange: [0, 1],
-              outputRange: [24, 0],
-            }),
-          },
-        ],
-      };
 
   const resetLoginFields = () => {
     setEmail("");
@@ -278,7 +248,7 @@ export default function AuthScreen({ initialMode = "login" }: { initialMode?: Ex
 
   if (mode === "connecting") {
     return (
-      <View style={[styles.screen, { backgroundColor: colors.surface.base }]}>
+      <View style={[styles.connecting, { backgroundColor: colors.surface.base }]}>
         <ActivityIndicator color={Brand.primary} size="large" />
         <Text
           style={[
@@ -293,272 +263,89 @@ export default function AuthScreen({ initialMode = "login" }: { initialMode?: Ex
     );
   }
 
-  const gradient: [string, string] = isDark
-    ? ["#0B0B10", "#13100A"]
-    : [colors.surface.base, colors.surface.subtle];
+  const legalModals = (
+    <>
+      <TermsModal visible={showTerms} onClose={() => setShowTerms(false)} />
+      <PrivacyModal visible={showPrivacy} onClose={() => setShowPrivacy(false)} />
+    </>
+  );
 
   if (mode === "welcome") {
     return (
-      <View style={[styles.screen, { backgroundColor: colors.surface.base }]}>
-        <LinearGradient colors={gradient} style={StyleSheet.absoluteFill} />
-        <View style={[styles.splitContainer, isDesktop && styles.splitWide]}>
-          {isDesktop ? (
-            <View
-              style={[
-                styles.brandPanel,
-                { backgroundColor: colors.surface.sunken },
-              ]}
-            >
-              <View style={styles.brandPanelContent}>
-                <LevelUpLogo size={80} />
-                <Text
-                  accessibilityRole="header"
-                  style={[
-                    styles.brandHeadline,
-                    { color: colors.textRole.primary },
-                    CompassFonts.displayBold,
-                  ]}
-                >
-                  Every career has{"\n"}a route.{"\n"}See yours.
-                </Text>
-                <Text
-                  style={[
-                    styles.brandSub,
-                    { color: colors.textRole.muted },
-                    CompassFonts.body,
-                  ]}
-                >
-                  Career intelligence for every Nigerian starting point.
-                </Text>
-              </View>
-            </View>
-          ) : null}
-
-          <ScrollView
-            contentContainerStyle={[
-              styles.welcomeContent,
-              isDesktop && styles.welcomeContentWide,
-            ]}
-            keyboardShouldPersistTaps="handled"
-            showsVerticalScrollIndicator={false}
-          >
-            <Animated.View
-              style={[
-                styles.card,
-                {
-                  backgroundColor: colors.surface.raised,
-                  borderColor: colors.borderRole.subtle,
-                },
-                cardStyle,
-              ]}
-            >
-              {!isDesktop ? (
-                <View style={styles.logoWrap}>
-                  <LevelUpLogo size={48} />
-                  <Text
-                    style={[
-                      styles.brand,
-                      { color: colors.textRole.primary },
-                      CompassFonts.displayBold,
-                    ]}
-                  >
-                    {Brand.name}
-                  </Text>
-                </View>
-              ) : null}
-
-              <Text
-                style={[
-                  styles.eyebrow,
-                  { color: colors.textRole.muted },
-                  CompassFonts.bodyBold,
-                ]}
-              >
-                CAREER INTELLIGENCE
-              </Text>
-              {/* The desktop brand panel has the page heading; phones do not show it. */}
-              <Text
-                accessibilityRole={isDesktop ? undefined : "header"}
-                style={[
-                  styles.tagline,
-                  { color: colors.textRole.secondary },
-                  CompassFonts.bodyMedium,
-                ]}
-              >
-                Every programme has a route. See yours.
-              </Text>
-
-              <View style={styles.featureList}>
-                {[
-                  "Map your programme to real career routes",
-                  "Explore before you set up a profile",
-                  "Return to your progress when you are ready",
-                ].map((item) => (
-                  <View
-                    key={item}
-                    style={[
-                      styles.featureItem,
-                      {
-                        backgroundColor: colors.surface.subtle,
-                        borderColor: colors.borderRole.subtle,
-                      },
-                    ]}
-                  >
-                    <Text
-                      style={[
-                        styles.featureText,
-                        { color: colors.textRole.secondary },
-                        CompassFonts.body,
-                      ]}
-                    >
-                      {item}
-                    </Text>
-                  </View>
-                ))}
-              </View>
-
-              <View style={styles.btnGroup}>
-                <SifterButton
-                  label="Create account"
-                  onPress={goToSignup}
-                  variant="primary"
-                  color={Brand.primary}
-                  size="lg"
-                  fullWidth
-                />
-                <SifterButton
-                  label="Log in"
-                  onPress={() => {
-                    setError("");
-                    setGuestReadyNote("");
-                    resetLoginFields();
-                    setClaimCode(linkClaim);
-                    setMode("login");
-                  }}
-                  variant="ghost"
-                  size="lg"
-                  fullWidth
-                />
-                <View
-                  style={[
-                    styles.authDivider,
-                    { borderTopColor: colors.borderRole.subtle },
-                  ]}
-                >
-                  <Text
-                    style={[
-                      styles.authDividerText,
-                      { color: colors.textRole.muted },
-                      CompassFonts.body,
-                    ]}
-                  >
-                    Explore without setup
-                  </Text>
-                </View>
-                <SifterButton
-                  label={
-                    guestCooldown === null
-                      ? "Continue as Guest"
-                      : guestCooldown > 0
-                        ? `Try again in ${guestCooldown}s`
-                        : "Try again"
-                  }
-                  onPress={handleGuest}
-                  buttonRef={guestButtonRef}
-                  loading={guestLoading}
-                  disabled={guestCooldown !== null && guestCooldown > 0}
-                  variant="ghost"
-                  size="lg"
-                  fullWidth
-                />
-              </View>
-
-              <ErrorNote message={error} alert={guestCooldown !== null} />
-              <InfoNote message={guestReadyNote} />
-              <Text
-                accessibilityLiveRegion="polite"
-                accessibilityRole="text"
-                style={styles.srOnly}
-                testID="guest-announcement"
-              >
-                {guestAnnouncement}
-              </Text>
-            </Animated.View>
-
-            <LegalFooter
-              action="continuing"
-              agreement={false}
-              onShowTerms={() => setShowTerms(true)}
-              onShowPrivacy={() => setShowPrivacy(true)}
+      <>
+        <AuthScaffold hero>
+          {isDesktop ? <AuthHeading title="Get started" body="Create an account, or look around first." /> : null}
+          <View style={styles.actions}>
+            <SifterButton
+              label="Create account"
+              onPress={goToSignup}
+              variant="track"
+              color={Brand.primary}
+              size="lg"
+              fullWidth
             />
-          </ScrollView>
-        </View>
+            <SifterButton
+              label="Log in"
+              onPress={() => {
+                setError("");
+                setGuestReadyNote("");
+                resetLoginFields();
+                setClaimCode(linkClaim);
+                setMode("login");
+              }}
+              variant="ghost"
+              size="lg"
+              fullWidth
+            />
+          </View>
+          <View style={[styles.guest, { borderTopColor: colors.borderRole.subtle }]}>
+            <AuthNote>Not ready to sign up? You can explore first.</AuthNote>
+            <SifterButton
+              label={
+                guestCooldown === null
+                  ? "Continue as Guest"
+                  : guestCooldown > 0
+                    ? `Try again in ${guestCooldown}s`
+                    : "Try again"
+              }
+              onPress={handleGuest}
+              buttonRef={guestButtonRef}
+              loading={guestLoading}
+              disabled={guestCooldown !== null && guestCooldown > 0}
+              variant="ghost"
+              size="lg"
+              fullWidth
+            />
+          </View>
 
-        <TermsModal visible={showTerms} onClose={() => setShowTerms(false)} />
-        <PrivacyModal visible={showPrivacy} onClose={() => setShowPrivacy(false)} />
-      </View>
+          <ErrorNote message={error} alert={guestCooldown !== null} />
+          <InfoNote message={guestReadyNote} />
+          <Text
+            accessibilityLiveRegion="polite"
+            accessibilityRole="text"
+            style={styles.srOnly}
+            testID="guest-announcement"
+          >
+            {guestAnnouncement}
+          </Text>
+          <LegalFooter
+            action="continuing"
+            agreement={false}
+            onShowTerms={() => setShowTerms(true)}
+            onShowPrivacy={() => setShowPrivacy(true)}
+          />
+        </AuthScaffold>
+        {legalModals}
+      </>
     );
   }
 
-  return (
-    <View style={[styles.screen, { backgroundColor: colors.surface.base }]}>
-      <LinearGradient colors={gradient} style={StyleSheet.absoluteFill} />
-      <SafeAreaView style={{ flex: 1 }}>
-        <KeyboardAvoidingView
-          style={{ flex: 1 }}
-          behavior={Platform.OS === "ios" ? "padding" : "height"}
-        >
-          <ScrollView
-            contentContainerStyle={styles.formContent}
-            keyboardShouldPersistTaps="handled"
-            showsVerticalScrollIndicator={false}
-          >
-            <Animated.View
-              style={[
-                styles.card,
-                {
-                  backgroundColor: colors.surface.raised,
-                  borderColor: colors.borderRole.subtle,
-                },
-                cardStyle,
-              ]}
-            >
-              <TouchableOpacity
-                accessibilityRole="button"
-                onPress={goToWelcome}
-                style={styles.backBtn}
-                hitSlop={8}
-              >
-                <Text
-                  style={[
-                    styles.backText,
-                    { color: colors.accentRole.action },
-                    CompassFonts.bodyBold,
-                  ]}
-                >
-                  Back
-                </Text>
-              </TouchableOpacity>
+  const codesOpen = codesChoice ?? Boolean(schoolCode || claimCode);
 
-              <Text
-                accessibilityRole="header"
-                style={[
-                  styles.formTitle,
-                  { color: colors.textRole.primary },
-                  CompassFonts.displayBold,
-                ]}
-              >
-                Welcome back
-              </Text>
-              <Text
-                style={[
-                  styles.formSub,
-                  { color: colors.textRole.secondary },
-                  CompassFonts.body,
-                ]}
-              >
-                Log in to see what is saved to your account.
-              </Text>
+  return (
+    <>
+      <AuthScaffold>
+        <AuthHeading title="Welcome back" body="Log in to see what is saved to your account." onBack={goToWelcome} />
 
               {sessionNotice ? (
                 <Text
@@ -580,109 +367,78 @@ export default function AuthScreen({ initialMode = "login" }: { initialMode?: Ex
                   {CLAIM_SIGN_IN_NOTE}
                 </Text>
               ) : null}
-              <ErrorNote message={error} />
 
-              <AuthField
-                label="Email address"
-                value={email}
-                onChangeText={setEmail}
-                keyboardType="email-address"
-                placeholder="you@example.com"
-                autoFocus
-                autoComplete="email"
-                onSubmit={handleLogin}
-              />
+        <AuthField
+          label="Email address"
+          value={email}
+          onChangeText={setEmail}
+          keyboardType="email-address"
+          placeholder="you@example.com"
+          autoFocus
+          autoComplete="email"
+          onSubmit={handleLogin}
+        />
+        <View>
+          <AuthField
+            label="Password"
+            value={password}
+            onChangeText={setPassword}
+            secure
+            placeholder="Password"
+            autoComplete="current-password"
+            onSubmit={handleLogin}
+          />
+          <TouchableOpacity
+            accessibilityRole="link"
+            style={styles.forgot}
+            onPress={() =>
+              router.replace(withClaimCode("/(auth)/forgot-password?intent=reset", claimCode) as any)
+            }
+          >
+            <Text style={[styles.link, { color: colors.accentRole.action }, CompassFonts.bodyBold]}>
+              Forgot password?
+            </Text>
+          </TouchableOpacity>
+        </View>
 
-              <AuthField
-                label="Password"
-                value={password}
-                onChangeText={setPassword}
-                secure
-                placeholder="Password"
-                autoComplete="current-password"
-                onSubmit={handleLogin}
-              />
-              <AuthField
-                label="School code (optional)"
-                value={schoolCode}
-                onChangeText={(value) => setSchoolCode(value.toUpperCase())}
-                placeholder="SCHOOL-XXXXXXXX"
-                hint="Link your account to your school after signing in."
-                onSubmit={handleLogin}
-              />
-              <AuthField
-                label="Student claim code (optional)"
-                value={claimCode}
-                onChangeText={handleClaimChange}
-                placeholder="SCHOOL-SS1-XXXXXXXX"
-                hint="Use this if your school already created your student account."
-                onSubmit={handleLogin}
-              />
+        <AuthDisclosure label="My school gave me a code" open={codesOpen} onToggle={() => setCodesOpen(!codesOpen)}>
+          <AuthField
+            label="School code (optional)"
+            value={schoolCode}
+            onChangeText={(value) => { setCodesOpen(true); setSchoolCode(value.toUpperCase()); }}
+            placeholder="SCHOOL-XXXXXXXX"
+            hint="Link your account to your school after signing in."
+            onSubmit={handleLogin}
+          />
+          <AuthField
+            label="Student claim code (optional)"
+            value={claimCode}
+            onChangeText={(value) => { setCodesOpen(true); handleClaimChange(value); }}
+            placeholder="SCHOOL-SS1-XXXXXXXX"
+            hint="Use this if your school already created your student account."
+            onSubmit={handleLogin}
+          />
+        </AuthDisclosure>
 
-              <TouchableOpacity
-                accessibilityRole="link"
-                style={{ alignSelf: "flex-end", minHeight: TOUCH_TARGET_MIN, justifyContent: "center" }}
-                onPress={() =>
-                  router.replace(withClaimCode("/(auth)/forgot-password?intent=reset", claimCode) as any)
-                }
-                hitSlop={8}
-              >
-                <Text
-                  style={[
-                    {
-                      fontSize: FontSize.sm,
-                      color: colors.accentRole.action,
-                    },
-                    CompassFonts.bodyBold,
-                  ]}
-                >
-                  Forgot password?
-                </Text>
-              </TouchableOpacity>
-
-              <SifterButton
-                label="Log in"
-                onPress={handleLogin}
-                loading={emailLoading}
-                variant="track"
-                color={Brand.primary}
-                size="lg"
-                fullWidth
-              />
-
-              <TouchableOpacity
-                accessibilityRole="button"
-                style={{ alignSelf: "center", minHeight: TOUCH_TARGET_MIN, justifyContent: "center" }}
-                onPress={requestSignup}
-                hitSlop={8}
-              >
-                <Text
-                  style={[
-                    {
-                      fontSize: FontSize.md,
-                      color: colors.accentRole.action,
-                    },
-                    CompassFonts.bodyBold,
-                  ]}
-                >
-                  Don&apos;t have an account? Create one
-                </Text>
-              </TouchableOpacity>
-
-            </Animated.View>
-
-            <LegalFooter
-              action="logging in"
-              agreement={false}
-              onShowTerms={() => setShowTerms(true)}
-              onShowPrivacy={() => setShowPrivacy(true)}
-            />
-          </ScrollView>
-        </KeyboardAvoidingView>
-      </SafeAreaView>
-
-      <TermsModal visible={showTerms} onClose={() => setShowTerms(false)} />
-      <PrivacyModal visible={showPrivacy} onClose={() => setShowPrivacy(false)} />
+        <ErrorNote message={error} />
+        <SifterButton
+          label="Log in"
+          onPress={handleLogin}
+          loading={emailLoading}
+          variant="track"
+          color={Brand.primary}
+          size="lg"
+          fullWidth
+        />
+        <AuthSwitch question="New to LevelUp?" action="Create an account" onPress={requestSignup} />
+        <LegalFooter
+          action="logging in"
+          agreement={false}
+          onShowTerms={() => setShowTerms(true)}
+          onShowPrivacy={() => setShowPrivacy(true)}
+        />
+      </AuthScaffold>
+      {legalModals}
       <Modal
         visible={showSignupGuard}
         transparent
@@ -735,107 +491,41 @@ export default function AuthScreen({ initialMode = "login" }: { initialMode?: Ex
           </View>
         </View>
       </Modal>
-    </View>
+    </>
   );
 }
 
 const styles = StyleSheet.create({
   // Visually hidden but still exposed to assistive technology.
   srOnly: { position: "absolute", width: 1, height: 1, overflow: "hidden", opacity: 0 },
-  screen: { flex: 1 },
-  splitContainer: { flex: 1 },
-  splitWide: { flexDirection: "row" },
-  brandPanel: { width: "50%", justifyContent: "center", alignItems: "center" },
-  brandPanelContent: {
-    maxWidth: 400,
-    padding: Spacing.huge,
-    gap: Spacing.xl,
-  },
-  brandHeadline: {
-    fontSize: FontSize.hero,
-    lineHeight: FontSize.hero * 1.15,
-  },
-  brandSub: {
-    fontSize: FontSize.lg,
-    lineHeight: FontSize.lg * 1.5,
-  },
-  welcomeContent: {
-    flexGrow: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    paddingHorizontal: Spacing.xl,
-    paddingVertical: Spacing.xxxl,
-  },
-  welcomeContentWide: { width: "50%" },
-  formContent: {
-    flexGrow: 1,
-    justifyContent: "center",
-    paddingHorizontal: Spacing.xl,
-    paddingVertical: Spacing.xxxl,
-    alignItems: "center",
-  },
-  card: {
-    width: "100%",
-    maxWidth: 440,
-    borderWidth: 1,
-    borderRadius: Radius.xl,
-    padding: Spacing.xl,
-    gap: Spacing.md,
-  },
-  logoWrap: { alignItems: "center", gap: Spacing.sm },
-  brand: { fontSize: FontSize.xxl, fontWeight: "900" },
-  eyebrow: {
-    fontSize: FontSize.xs,
-    letterSpacing: 0,
-    textTransform: "uppercase",
-  },
-  tagline: { fontSize: FontSize.md, lineHeight: FontSize.md * 1.5 },
-  featureList: { gap: Spacing.sm },
-  featureItem: {
-    borderWidth: 1,
-    borderRadius: Radius.md,
-    padding: Spacing.md,
-  },
-  featureText: { fontSize: FontSize.sm, lineHeight: FontSize.sm * 1.45 },
-  btnGroup: { gap: Spacing.sm },
-  authDivider: {
-    borderTopWidth: StyleSheet.hairlineWidth,
-    alignItems: "center",
-    marginVertical: Spacing.xs,
-    paddingTop: Spacing.sm,
-  },
-  authDividerText: { fontSize: FontSize.xs },
-  connectingText: { marginTop: Spacing.md, fontSize: FontSize.md },
-  backBtn: {
-    alignSelf: "flex-start",
-    minHeight: TOUCH_TARGET_MIN,
-    minWidth: TOUCH_TARGET_MIN,
-    justifyContent: "center",
-  },
-  backText: { fontSize: FontSize.sm },
-  formTitle: { fontSize: FontSize.xxl, lineHeight: FontSize.xxl * 1.15 },
-  formSub: { fontSize: FontSize.sm, lineHeight: FontSize.sm * 1.5 },
+  connecting: { flex: 1, alignItems: "center", justifyContent: "center" },
+  connectingText: { marginTop: 12, fontSize: 15 },
+  actions: { gap: 12 },
+  guest: { gap: 12, paddingTop: 18, borderTopWidth: 1 },
+  formSub: { fontSize: 15, lineHeight: 22 },
+  forgot: { alignSelf: "flex-end", minHeight: TOUCH_TARGET_MIN, justifyContent: "center" },
+  link: { fontSize: 14, lineHeight: 20 },
   modalBackdrop: {
     flex: 1,
     backgroundColor: "rgba(0,0,0,0.45)",
     justifyContent: "center",
-    padding: Spacing.xl,
+    padding: 20,
   },
   modalCard: {
     width: "100%",
     maxWidth: 420,
     alignSelf: "center",
     borderWidth: 1,
-    borderRadius: Radius.lg,
-    padding: Spacing.xl,
-    gap: Spacing.md,
+    borderRadius: 14,
+    padding: 20,
+    gap: 12,
   },
-  modalTitle: { fontSize: FontSize.xl },
-  modalBody: { fontSize: FontSize.sm, lineHeight: FontSize.sm * 1.5 },
+  modalTitle: { fontSize: 20, lineHeight: 26 },
+  modalBody: { fontSize: 15, lineHeight: 22 },
   modalActions: {
     flexDirection: "row",
     justifyContent: "flex-end",
     flexWrap: "wrap",
-    gap: Spacing.sm,
+    gap: 8,
   },
 });

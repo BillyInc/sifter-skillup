@@ -46,6 +46,8 @@ it("does not send everyone to the student Home after login", async () => {
 it("still opens My school when a student claim code fails", async () => {
   mockClaim.mockRejectedValue(new Error("no"));
   show();
+  expect(screen.queryByPlaceholderText("SCHOOL-SS1-XXXXXXXX")).toBeNull();
+  fireEvent.press(screen.getByText("My school gave me a code"));
   fireEvent.changeText(screen.getByPlaceholderText("SCHOOL-SS1-XXXXXXXX"), "stub-1");
   await logIn();
   expect(mockReplace.mock.calls).toEqual([["/(tabs)/settings/my-school?claim=STUB-1"]]);

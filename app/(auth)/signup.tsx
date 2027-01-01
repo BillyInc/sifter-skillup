@@ -15,7 +15,6 @@ import {
   View,
   Text,
   StyleSheet,
-  ScrollView,
   ActivityIndicator,
   Modal,
   TouchableOpacity,
@@ -24,13 +23,11 @@ import { a11yState, SpacePressable } from "@/components/onboarding/a11y";
 import SignUpScreen from "../../src/screens/SignUpScreen";
 import {
   useTheme,
-  Spacing,
-  FontSize,
-  Radius,
   Brand,
-  webContainer,
+  CompassFonts,
 } from "../../src/theme";
 import { SifterButton } from "../../src/components/ui";
+import { AuthHeading, AuthScaffold } from "../../src/screens/auth/authShared";
 import TermsScreen from "../../src/screens/TermsScreen";
 import PrivacyScreen from "../../src/screens/PrivacyScreen";
 import {
@@ -73,7 +70,7 @@ function CheckRow({
         style={[
           styles.box,
           {
-            borderColor: checked ? Brand.primary : colors.border,
+            borderColor: checked ? Brand.primary : colors.borderRole.control,
             backgroundColor: checked ? Brand.primary : "transparent",
           },
         ]}
@@ -156,22 +153,28 @@ export default function SignUpPage() {
   // Already accepted (or just accepted) → the real signup form.
   if (accepted) return <SignUpScreen />;
 
-  return (
-    <ScrollView
-      style={{ flex: 1, backgroundColor: colors.bg }}
-      contentContainerStyle={[styles.scroll, webContainer as object]}
-      showsVerticalScrollIndicator={false}
+  const openRow = (kind: "terms" | "privacy", title: string, read: boolean) => (
+    <TouchableOpacity
+      accessibilityRole="button"
+      accessibilityLabel={read ? `${title}, read. Open again` : `Read ${title}`}
+      onPress={() => setLegalPage(kind)}
+      style={styles.docRow}
     >
-      <TouchableOpacity accessibilityRole="button" onPress={() => router.replace(withClaimCode("/", claimCode) as any)} style={styles.back} hitSlop={8}>
-        <Text style={[styles.backText, { color: Brand.primaryDeep }]}>{isGuest ? "← Back to Explore" : "← Back to sign in or create account"}</Text>
-      </TouchableOpacity>
-      <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>
-        Before you begin
+      <Text style={[styles.docTitle, { color: colors.textRole.primary }, CompassFonts.bodyMedium]}>{title}</Text>
+      <Text style={[styles.docState, { color: read ? colors.accentRole.success : colors.accentRole.action }, CompassFonts.bodyBold]}>
+        {read ? "✓ Read" : "Read"}
       </Text>
-      <Text style={[styles.lede, { color: colors.textMuted }]}>
-        Review the current terms and privacy policy before creating an account.
-        You can change optional analytics consent later.
-      </Text>
+    </TouchableOpacity>
+  );
+
+  return (
+    <AuthScaffold>
+      <AuthHeading
+        title="Before you begin"
+        body="Read these two documents first. Then you can create your account."
+        onBack={() => router.replace(withClaimCode("/", claimCode) as any)}
+        backLabel={isGuest ? "Back to Explore" : "Back"}
+      />
       {isGuest ? <Text style={[styles.lede, { color: colors.textMuted }]}>{GUEST_SIGN_UP_NOTE}</Text> : null}
       {claimCode ? (
         <>
@@ -186,64 +189,25 @@ export default function SignUpPage() {
         </>
       ) : null}
 
-      <View
-        style={[
-          styles.card,
-          { backgroundColor: colors.card, borderColor: colors.border },
-        ]}
-      >
-        <CheckRow checked={terms} onToggle={openOrAcceptAgreement}>
-          I agree to the{" "}
-          <Text style={{ color: Brand.primaryDeep, fontWeight: "800" }}>
-            Terms & Conditions
-          </Text>{" "}
-          and{" "}
-          <Text style={{ color: Brand.primaryDeep, fontWeight: "800" }}>
-            Privacy Policy
-          </Text>
-          . <Text style={{ color: colors.red }}>(required)</Text>
-        </CheckRow>
+      <View style={[styles.docs, { borderColor: colors.borderRole.subtle }]}>
+        {openRow("terms", "Terms & Conditions", termsRead)}
+        <View style={[styles.divider, { backgroundColor: colors.borderRole.subtle }]} />
+        {openRow("privacy", "Privacy Policy", privacyRead)}
+      </View>
 
+      <View style={styles.checks}>
+        <CheckRow checked={terms} onToggle={openOrAcceptAgreement}>
+          I agree to the Terms & Conditions and Privacy Policy.
+        </CheckRow>
         {terms ? (
-          <>
-            <View style={[styles.divider, { backgroundColor: colors.border }]} />
-            <CheckRow
-              checked={analytics}
-              onToggle={() => setAnalytics((v) => !v)}
-            >
-              Help improve Sifter by sharing anonymous usage analytics.{" "}
-              <Text style={{ color: colors.textMuted }}>(optional)</Text>
-            </CheckRow>
-            <Text style={[styles.analyticsHint, { color: colors.textMuted }]}>
-              This helps us understand which screens are useful and where people get stuck. It is kept separate from your required account consent and is optional.
-            </Text>
-          </>
+          <CheckRow checked={analytics} onToggle={() => setAnalytics((v) => !v)}>
+            Optional: share anonymous usage analytics, so we can see which screens help and where people get stuck. You can change this any time in Settings.
+          </CheckRow>
         ) : null}
       </View>
 
-      <View style={styles.legalLinks}>
-        <TouchableOpacity onPress={() => setLegalPage("terms")}>
-          <Text style={[styles.legalLink, { color: Brand.primaryDeep }]}>
-            {termsRead ? "✓ Terms read" : "Read Terms & Conditions"}
-          </Text>
-        </TouchableOpacity>
-        <TouchableOpacity onPress={() => setLegalPage("privacy")}>
-          <Text style={[styles.legalLink, { color: Brand.primaryDeep }]}>
-            {privacyRead ? "✓ Privacy Policy read" : "Read Privacy Policy"}
-          </Text>
-        </TouchableOpacity>
-      </View>
-
-      <Text style={[styles.readHint, { color: colors.textMuted }]}>
-        {terms
-          ? "Required terms accepted. Analytics is optional."
-          : termsRead && privacyRead
-            ? "Both documents read. Tap the agreement line to accept."
-            : "Tap the agreement line to read the Terms and Privacy Policy."}
-      </Text>
-
       <SifterButton
-        label="Continue →"
+        label="Continue"
         onPress={onContinue}
         variant="track"
         color={Brand.primary}
@@ -252,8 +216,8 @@ export default function SignUpPage() {
         disabled={!terms || !termsRead || !privacyRead}
       />
 
-      <Text style={[styles.fine, { color: colors.textMuted }]}>
-        Terms {TERMS_VERSION} · Privacy {PRIVACY_VERSION}. You can change your analytics choice any time in Settings.
+      <Text style={[styles.fine, { color: colors.textRole.muted }, CompassFonts.body]}>
+        Terms {TERMS_VERSION} · Privacy {PRIVACY_VERSION}
       </Text>
       <Modal visible={legalPage !== null} animationType="slide" onRequestClose={() => setLegalPage(null)}>
         {legalPage === "terms" ? (
@@ -278,62 +242,24 @@ export default function SignUpPage() {
           />
         )}
       </Modal>
-    </ScrollView>
+    </AuthScaffold>
   );
 }
 
 const styles = StyleSheet.create({
   center: { flex: 1, alignItems: "center", justifyContent: "center" },
-  back: { alignSelf: "flex-start", paddingVertical: Spacing.xs },
-  signIn: { alignSelf: "center", minHeight: 44, justifyContent: "center" },
-  backText: { fontSize: FontSize.sm, fontWeight: "800" },
-  scroll: {
-    flexGrow: 1,
-    padding: Spacing.xl,
-    gap: Spacing.md,
-    justifyContent: "center",
-  },
-  title: { fontSize: FontSize.xxl, fontWeight: "900", textAlign: "center" },
-  lede: {
-    fontSize: FontSize.sm,
-    textAlign: "center",
-    lineHeight: FontSize.sm * 1.5,
-    marginBottom: Spacing.sm,
-  },
-  card: {
-    borderWidth: 1,
-    borderRadius: Radius.xl,
-    padding: Spacing.lg,
-    gap: Spacing.md,
-  },
-  checkRow: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    gap: Spacing.md,
-  },
-  box: {
-    width: 22,
-    height: 22,
-    borderRadius: Radius.sm,
-    borderWidth: 2,
-    alignItems: "center",
-    justifyContent: "center",
-    marginTop: 1,
-  },
-  tick: { color: "#FFFFFF", fontSize: FontSize.sm, fontWeight: "900" },
-  checkLabel: {
-    flex: 1,
-    fontSize: FontSize.sm,
-    lineHeight: FontSize.sm * 1.5,
-  },
+  signIn: { alignSelf: "flex-start", minHeight: 44, justifyContent: "center" },
+  backText: { fontSize: 15, fontWeight: "700" },
+  lede: { fontSize: 15, lineHeight: 22 },
+  docs: { borderTopWidth: 1, borderBottomWidth: 1 },
+  docRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", minHeight: 56, gap: 12 },
+  docTitle: { flex: 1, fontSize: 16, lineHeight: 22 },
+  docState: { fontSize: 15 },
   divider: { height: 1, width: "100%" },
-  analyticsHint: { fontSize: FontSize.xs, lineHeight: FontSize.xs * 1.5, paddingLeft: 30, paddingRight: 8 },
-  fine: {
-    fontSize: FontSize.xs,
-    textAlign: "center",
-    lineHeight: FontSize.xs * 1.5,
-  },
-  legalLinks: { flexDirection: "row", justifyContent: "center", gap: Spacing.lg, flexWrap: "wrap" },
-  legalLink: { fontSize: FontSize.xs, fontWeight: "800" },
-  readHint: { fontSize: FontSize.xs, textAlign: "center", lineHeight: FontSize.xs * 1.5 },
+  checks: { gap: 4 },
+  checkRow: { flexDirection: "row", alignItems: "flex-start", gap: 12, minHeight: 44, paddingVertical: 10 },
+  box: { width: 22, height: 22, borderRadius: 6, borderWidth: 2, alignItems: "center", justifyContent: "center" },
+  tick: { color: "#FFFFFF", fontSize: 13, lineHeight: 16, fontWeight: "900" },
+  checkLabel: { flex: 1, fontSize: 15, lineHeight: 22 },
+  fine: { fontSize: 13, lineHeight: 18, textAlign: "center" },
 });

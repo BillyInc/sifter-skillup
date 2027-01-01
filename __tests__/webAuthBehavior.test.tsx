@@ -266,6 +266,47 @@ describe("web sign-up: Name to show and code failures", () => {
   });
 });
 
+describe("web sign-up: one thing at a time", () => {
+  const details = () => $(".form-details");
+  const send = () => act(async () => { $("form[aria-label='Create your account'] .action-row button.secondary").click(); });
+  const fillRequired = () => {
+    setValue($("#signup-first-name"), "Ada");
+    setValue($("#signup-last-name"), "Obi");
+    setValue($("#signup-dob"), "2008-04-02");
+    setValue($("#signup-email"), "ada@example.com");
+    setValue($("#signup-password"), "secret123");
+    setValue($("#signup-confirm-password"), "secret123");
+  };
+
+  it("leaves only the code on screen once it is sent, and can open the details again", async () => {
+    renderAuth("signup");
+    fillRequired();
+    expect(details().hidden).toBe(false);
+    await send();
+    expect(details().hidden).toBe(true);
+    expect($("h2").textContent).toBe("Check your email");
+    click($("form[aria-label='Create your account'] .action-row button.link-button"));
+    expect(details().hidden).toBe(false);
+    expect(($("#signup-first-name") as HTMLInputElement).value).toBe("Ada");
+  });
+
+  it("asks for a new code when the email changes", async () => {
+    renderAuth("signup");
+    fillRequired();
+    await send();
+    setValue($("#signup-email"), "other@example.com");
+    expect($("#signup-code")).toBeNull();
+    expect(details().hidden).toBe(false);
+  });
+
+  it("opens the closed section that holds a rejected name before focusing it", async () => {
+    mockSignUpEmail.mockRejectedValue(new ApiError("Please choose a different name.", 400));
+    await submitSignup({ "signup-display-name": "Ada" });
+    expect(details().hidden).toBe(false);
+    expect(($("#signup-display-name").closest("details") as HTMLDetailsElement).open).toBe(true);
+  });
+});
+
 describe("web sign-up: send-code failure", () => {
   async function sendCodeWith(error: unknown) {
     mockRequest.mockRejectedValue(error);

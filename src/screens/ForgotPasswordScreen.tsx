@@ -1,18 +1,16 @@
 /** Email/code/password reset flow for the login screen. */
 import React, { useEffect, useState } from "react";
-import { View, Text, StyleSheet, TouchableOpacity } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { useTheme, Spacing, FontSize, Brand, CompassFonts } from "@/theme";
+import { Brand } from "@/theme";
 import { SifterButton } from "@/components/ui";
 import { API } from "@/lib/api";
 import { withClaimCode } from "@/lib/claimLink";
-import { AuthScaffold, AuthField, ErrorNote } from "./auth/authShared";
+import { AuthScaffold, AuthField, AuthHeading, ErrorNote } from "./auth/authShared";
 
 export default function ForgotPasswordScreen() {
   const router = useRouter();
   const { claim } = useLocalSearchParams<{ claim?: string | string[] }>();
   const signInHref = withClaimCode("/(auth)/sign-in", claim) as any;
-  const { colors } = useTheme();
   const [email, setEmail] = useState("");
   const [sent, setSent] = useState(false);
   const [code, setCode] = useState("");
@@ -77,48 +75,25 @@ export default function ForgotPasswordScreen() {
   };
 
   return (
-    <AuthScaffold showLogo={!sent}>
-      <TouchableOpacity style={styles.back} onPress={() => router.replace(signInHref)} hitSlop={8}>
-        <Text style={[styles.backText, { color: colors.accentRole.action }, CompassFonts.bodyBold]}>Back</Text>
-      </TouchableOpacity>
-
+    <AuthScaffold>
       {!sent ? (
         <>
-          <Text accessibilityRole="header" style={[styles.title, { color: colors.textRole.primary }, CompassFonts.displayBold]}>Reset your password</Text>
-          <Text style={[styles.body, { color: colors.textRole.secondary }, CompassFonts.body]}>Enter your email and we will send you a reset code.</Text>
-          <ErrorNote message={error} />
+          <AuthHeading title="Reset your password" body="Enter your email and we will send you a reset code." onBack={() => router.replace(signInHref)} />
           <AuthField label="Email address" value={email} onChangeText={setEmail} keyboardType="email-address" placeholder="you@example.com" autoFocus onSubmit={requestCode} />
+          <ErrorNote message={error} />
           <SifterButton label="Send reset code" onPress={requestCode} loading={busy} variant="track" color={Brand.primary} size="lg" fullWidth />
         </>
       ) : (
         <>
-          <Text style={styles.check}>OK</Text>
-          <Text accessibilityRole="header" style={[styles.title, { color: colors.textRole.primary }, CompassFonts.displayBold]}>Choose a new password</Text>
-          <Text style={[styles.body, { color: colors.textRole.secondary }, CompassFonts.body]}>Enter the code sent to {email}.</Text>
-          <ErrorNote message={error} />
+          <AuthHeading title="Choose a new password" body={`Enter the code sent to ${email}.`} onBack={() => router.replace(signInHref)} backLabel="Back to log in" />
           <AuthField label="Reset code" value={code} onChangeText={setCode} keyboardType="number-pad" placeholder="123456" autoFocus hint={devCode ? `Development code: ${devCode}` : "Enter the code from your email"} onSubmit={confirm} />
-          <AuthField label="New password" value={password} onChangeText={setPassword} secure placeholder="At least 6 characters" onSubmit={confirm} />
-          <AuthField label="Confirm new password" value={confirmPassword} onChangeText={setConfirmPassword} secure placeholder="Repeat your password" onSubmit={confirm} />
+          <AuthField label="New password" value={password} onChangeText={setPassword} secure hint="At least 6 characters" onSubmit={confirm} />
+          <AuthField label="Confirm new password" value={confirmPassword} onChangeText={setConfirmPassword} secure onSubmit={confirm} />
+          <ErrorNote message={error} />
           <SifterButton label="Set new password" onPress={confirm} loading={busy} variant="track" color={Brand.primary} size="lg" fullWidth />
           <SifterButton label={cooldown > 0 ? `Resend in ${cooldown}s` : "Resend code"} onPress={requestCode} disabled={cooldown > 0 || busy} variant="ghost" size="lg" fullWidth />
         </>
       )}
-
-      {sent ? (
-        <TouchableOpacity style={styles.row} onPress={() => router.replace(signInHref)} hitSlop={8}>
-          <Text style={[styles.link, { color: colors.accentRole.action }, CompassFonts.bodyBold]}>Back to sign in</Text>
-        </TouchableOpacity>
-      ) : null}
     </AuthScaffold>
   );
 }
-
-const styles = StyleSheet.create({
-  back: { alignSelf: "flex-start", paddingVertical: 4 },
-  backText: { fontSize: FontSize.md },
-  title: { fontSize: FontSize.xxl, textAlign: "center", marginBottom: Spacing.xs },
-  body: { fontSize: FontSize.md, lineHeight: FontSize.md * 1.5, textAlign: "center", marginBottom: Spacing.sm },
-  check: { fontSize: FontSize.lg, textAlign: "center", fontWeight: "900" },
-  row: { alignSelf: "center", paddingVertical: Spacing.sm },
-  link: { fontSize: FontSize.md },
-});
