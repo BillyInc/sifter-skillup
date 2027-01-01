@@ -7,6 +7,7 @@ export type Router = {
   replace: (href: Href) => void;
   back: () => void;
   canGoBack: () => boolean;
+  canDismiss: () => boolean;
   dismissTo?: (href: Href) => void;
   /** Merge params into the current URL (replace); `undefined` removes a key. */
   setParams: (params: Record<string, string | undefined>) => void;
@@ -43,6 +44,7 @@ export function useRouter(): Router {
     replace: (href) => announce(browserPath(href), true),
     back: () => window.history.back(),
     canGoBack: () => canGoBackInApp(),
+    canDismiss: () => canGoBackInApp(),
     dismissTo: (href) => announce(browserPath(href), true),
     setParams: (params) => {
       const next = new URLSearchParams(window.location.search);

@@ -59,6 +59,7 @@ import { getGreetingName } from "../lib/displayName";
 import { GlyphIcon } from "../components/icons/GlyphIcon";
 import { savedItemMeta } from "./myworld/entityMeta";
 import { exploreNav } from "../lib/exploreNav";
+import { useSearchLauncher } from "../components/shell/searchLauncher";
 import { BeforeYouChooseHomeCard } from "../components/careerIntelligence/BeforeYouChooseHomeCard";
 import { COMPARE_STREAMS_HREF, resolveJsStage } from "../lib/beforeYouChoose";
 import {
@@ -82,15 +83,12 @@ import { SavePlanButton } from "../components/careerIntelligence/SavePlanSheet";
 import { isProfessional, PROFESSIONAL_EMPTY_ACCOUNT_NOTE, professionalHomeStatus } from "../lib/professionalHome";
 import { accountStoresProfessional, chooseAccountVersion, readProfessional, stackStorage, type StoredProfessional } from "../lib/professionalStack";
 import { exploreQueryHref } from "../lib/exploreQuery";
-import { WORLD_NAV } from "../lib/worldNav";
 
 type QuickAction = {
   title: string;
   body: string;
   icon: keyof typeof Feather.glyphMap;
   href: string;
-  /** A guest is asked to create an account first. */
-  needsAccount?: boolean;
 };
 
 const PROGRAMMES: QuickAction = {
@@ -110,20 +108,6 @@ const SKILLS: QuickAction = {
   body: "Add skills you have or want to learn and see where they could connect",
   icon: "compass",
   href: "/(tabs)/explore/skills-matcher",
-};
-const OPPORTUNITIES: QuickAction = {
-  title: "Opportunities",
-  body: "Internships, entry roles and application windows",
-  icon: "briefcase",
-  href: "/(tabs)/opportunities",
-  needsAccount: true,
-};
-const MY_WORLD: QuickAction = {
-  title: "My World",
-  body: "Your saved items, notes and collections",
-  icon: WORLD_NAV.icon,
-  href: "/(tabs)/myworld",
-  needsAccount: true,
 };
 
 const USER_TYPE_LABEL: Record<UserType, string> = {
@@ -335,6 +319,7 @@ export default function CareerHomeScreen() {
   const { colors } = useTheme();
   const { user } = useAuth();
   const { isMobile } = useResponsive();
+  const openSearch = useSearchLauncher();
   const isGuest = user?.auth_provider === "guest";
   // Someone who works in an organisation can open student pages, but has no
   // starting point here and is never offered the student setup.
@@ -563,21 +548,13 @@ export default function CareerHomeScreen() {
     );
   const openStageRoute = (route: HomeRoute) =>
     exploreNav.admissionHub(router, route.mode, null, route.options);
-  const quickActions = isGuest
-    // Browsing every field, and adding skills, need an account.
-    ? [PROGRAMMES, OPPORTUNITIES, MY_WORLD]
-    // Admission is not a JS student's question yet, and there is nothing to apply for.
-    : jsStage
-      ? [FIELDS, SKILLS, MY_WORLD]
-      // Graduates and professionals have their own Skills Matcher card above; a
-      // professional is not choosing a programme.
-      : professional
-        ? [FIELDS, OPPORTUNITIES, MY_WORLD]
-        : graduate
-          ? [PROGRAMMES, FIELDS, OPPORTUNITIES, MY_WORLD]
-          : earlySecondary
-            ? [PROGRAMMES, FIELDS, SKILLS, MY_WORLD]
-            : [PROGRAMMES, FIELDS, SKILLS, OPPORTUNITIES, MY_WORLD];
+  // The cards above are the way on for everyone whose starting point is known;
+  // repeating the menu under them would only add doors to the same places.
+  const ownCards = Boolean(stage || jsStage || graduate || professional);
+  const savedRows = saved.status === "real" ? saved.data ?? [] : [];
+  // Browsing every field, and adding skills, need an account: a guest gets the door that opens.
+  // Nothing saved is not news, and a guest is told about saving at the top.
+  const showSaved = !isGuest && (savedRows.length > 0 || saved.status === "error");
 
   // A graduate only sees saved guidance that was itself saved as a graduate;
   // O-level/UTME subjects and programmes from another journey are omitted.
@@ -698,6 +675,7 @@ export default function CareerHomeScreen() {
           userId={user?.id}
           onOpen={() => router.push("/(tabs)/explore" as never)}
           onCompareStreams={() => router.push(COMPARE_STREAMS_HREF as never)}
+          onCheckProgramme={() => exploreNav.admissionHub(router, "programme", null, { entry: "programme_search" })}
         />
       ) : null}
 
@@ -719,10 +697,12 @@ export default function CareerHomeScreen() {
                 : undefined
             }
             onEditStack={() => router.push("/(auth)/onboarding?restart=1" as never)}
-            onSearchRoles={(query) => router.push(exploreQueryHref("/(tabs)/explore", { text: query ?? "", scope: "roles" }) as never)}
+            // Without a job to look up, Explore would open on its front page: ask for one in search.
+            onSearchRoles={(query) => query
+              ? router.push(exploreQueryHref("/(tabs)/explore", { text: query, scope: "roles" }) as never)
+              : openSearch("", "roles")}
             onBrowseFields={() => exploreNav.domains(router)}
             onOpenSkillsMatcher={() => exploreNav.skillsMatcher(router)}
-            onOpenSaved={() => router.push("/(tabs)/myworld" as never)}
             savePlan={<SavePlanButton target={null} />}
           />
           {contextCardEl}
@@ -764,7 +744,6 @@ export default function CareerHomeScreen() {
             onRetryConnections={() => setConnectionsRetry((n) => n + 1)}
             onOpenDomain={openStageDomain}
             onOpenSkillsMatcher={() => exploreNav.skillsMatcher(router)}
-            onOpenSaved={() => router.push("/(tabs)/myworld" as never)}
           />
           {contextCardEl}
         </>
@@ -831,7 +810,8 @@ export default function CareerHomeScreen() {
             </Text>
           ) : null}
           <View style={styles.cardActions}>
-            <TouchableOpacity
+            {/* Their own card above already opens Explore. */}
+            {jsStage ? null : <TouchableOpacity
               accessibilityRole="button"
               activeOpacity={0.7}
               style={styles.cardLink}
@@ -840,7 +820,7 @@ export default function CareerHomeScreen() {
               <Text style={[styles.cardLinkText, { color: colors.accentRole.action }, CompassFonts.bodyBold]}>
                 {nextAction?.label ?? "Explore career intelligence"}
               </Text>
-            </TouchableOpacity>
+            </TouchableOpacity>}
             <TouchableOpacity
               accessibilityRole="button"
               activeOpacity={0.7}
@@ -884,17 +864,18 @@ export default function CareerHomeScreen() {
         </>
       )}
 
-      {/* Quick actions stay available while saved guidance hydrates. */}
+      {ownCards || !startingLoaded ? null : (
+      <>
       <Text style={[styles.section, { color: colors.textRole.muted }, CompassFonts.bodyBold]}>
-        {stage || jsStage || graduate || professional ? "Explore next" : "Quick actions"}
+        Look around
       </Text>
-      <View testID="explore-next" style={[styles.grid, isMobile ? styles.gridMobile : styles.gridWide]}>
-        {quickActions.map((q, i) => (
+      <View testID="look-around" style={[styles.grid, isMobile ? styles.gridMobile : styles.gridWide]}>
+        {(isGuest ? [PROGRAMMES] : [PROGRAMMES, FIELDS, SKILLS]).map((q, i) => (
           <StaggerReveal key={q.title} index={i} style={styles.tileReveal}>
             <TouchableOpacity
               accessibilityRole="button"
               activeOpacity={0.85}
-              onPress={() => router.push((isGuest && q.needsAccount ? "/(auth)/signup" : q.href) as never)}
+              onPress={() => router.push(q.href as never)}
               style={[
                 styles.tile,
                 isMobile ? styles.tileMobile : null,
@@ -903,7 +884,7 @@ export default function CareerHomeScreen() {
             >
               <View style={isMobile ? null : styles.tileHeader}>
                 <View style={[styles.tileIconBox, { backgroundColor: colors.accentRole.action + "12" }]}>
-                  <Feather name={isGuest && q.needsAccount ? "lock" : q.icon} size={20} color={colors.accentRole.action} />
+                  <Feather name={q.icon} size={20} color={colors.accentRole.action} />
                 </View>
                 {isMobile ? null : <Feather name="arrow-up-right" size={17} color={colors.textRole.muted} />}
               </View>
@@ -919,15 +900,17 @@ export default function CareerHomeScreen() {
         ))}
       </View>
 
+      </>
+      )}
+
+      {showSaved ? (
+      <>
       {/* Your saved paths */}
       <Text style={[styles.section, { color: colors.textRole.muted }, CompassFonts.bodyBold]}>
         In My World
       </Text>
       <DataStateView
         state={saved}
-        empty={(rows) => rows.length === 0}
-        emptyTitle="No bookmarks yet"
-        emptyBody="Programmes, fields and roles you bookmark in Explore show here. Your learning plan is kept in My World too."
         onRetry={loadCareerHome}
       >
         {(rows) => (
@@ -964,6 +947,8 @@ export default function CareerHomeScreen() {
           </View>
         )}
       </DataStateView>
+      </>
+      ) : null}
     </ScrollView>
   );
 }
@@ -1066,7 +1051,7 @@ const styles = StyleSheet.create({
     padding: Spacing.md,
     gap: Spacing.sm,
   },
-  // Up to five tiles stack on a phone: one short row each.
+  // The tiles stack on a phone: one short row each.
   tileMobile: { flexDirection: "row", alignItems: "center", gap: Spacing.md, minHeight: 44 },
   tileCopy: { flex: 1, minWidth: 0 },
   tileHeader: {

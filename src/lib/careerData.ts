@@ -1823,7 +1823,7 @@ export const careerData = {
   // ─── Note management (used by My World) ───────────────────────
   /**
    * The SINGLE note-save mutation for the whole app. Both the per-entity
-   * NotesWidget and the global NotesFab go through here, so one payload shape
+   * NotesWidget and the global NoteButton go through here, so one payload shape
    * and one offline behaviour serve every note the user writes.
    *
    * A note on an item goes into the write queue first and is sent from there at

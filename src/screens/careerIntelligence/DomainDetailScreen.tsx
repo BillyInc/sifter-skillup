@@ -11,6 +11,7 @@
  *
  * Loading / coming_soon / error are handled by DetailScaffold's DataStateView.
  */
+import { BuildIdeasLink } from "@/components/careerIntelligence/BuildIdeasLink";
 import React, { useEffect, useRef, useState, useCallback } from "react";
 import {
   View,
@@ -157,7 +158,12 @@ export function DomainDetailScreen(props: DomainDetailScreenProps) {
       requiresAccountForDetails
       guestDescription={state.data?.description}
     >
-      {(domain) => <DomainBody domain={domain} domainKey={domainKey} targetStudentId={targetStudentId} focusedGuidance={focusedGuidance} guidanceContext={guidanceContext} scrollRef={scrollRef} initialD078Selection={parseD078Selection(params.d078_selection)} initialD078RouteStacks={parseD078RouteStacks(params.d078_route_stacks, parseD078Selection(params.d078_selection))} initialD078UndoSelection={params.d078_undo_selection ? parseD078Selection(params.d078_undo_selection) : undefined} />}
+      {(domain) => (
+        <>
+          <DomainBody domain={domain} domainKey={domainKey} targetStudentId={targetStudentId} focusedGuidance={focusedGuidance} guidanceContext={guidanceContext} scrollRef={scrollRef} initialD078Selection={parseD078Selection(params.d078_selection)} initialD078RouteStacks={parseD078RouteStacks(params.d078_route_stacks, parseD078Selection(params.d078_selection))} initialD078UndoSelection={params.d078_undo_selection ? parseD078Selection(params.d078_undo_selection) : undefined} />
+          {focusedGuidance ? null : <BuildIdeasLink domainId={domain.id} domainName={formatCareerLabel(domain.name)} />}
+        </>
+      )}
     </DetailScaffold>
   );
 }

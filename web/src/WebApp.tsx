@@ -29,15 +29,14 @@ import { SignupLinkNotice, addSignupLinkNotice, clearSignupLinkNotice } from "./
 import { checkDisplayName, describeCodeRequestFailure, describeLinkFailure, describeSignupFailure } from "../../src/lib/signupFeedback";
 import { TERMS_VERSION, PRIVACY_VERSION } from "../../src/lib/legal";
 import { focusContentWhenReady, watchContentFocus } from "../../src/lib/routeFocus";
+import { useHasOpportunities } from "../../src/hooks/useHasOpportunities";
 import "./styles.css";
 
 const PLATFORM_NAV: { id: NavId; href: string; label: string }[] = [
   { id: "home", href: "/home", label: "Home" },
   { id: "explore", href: "/explore", label: "Explore" },
-  { id: "build", href: "/build", label: "Build" },
   { id: "opportunities", href: "/opportunities", label: "Opportunities" },
   { id: "myworld", href: "/myworld", label: "My World" },
-  { id: "profile", href: "/profile", label: "Profile" },
 ];
 
 const TOKEN_KEY = "sifter_auth_token_v2";
@@ -665,6 +664,8 @@ function AuthenticatedWebApp({ user, path }: { user: WebUser; path: string }) {
     return focusContentWhenReady();
   }, [path]);
   useEffect(() => watchContentFocus(), []);
+  const activeNav = getActiveNavId(path);
+  const showOpportunities = useHasOpportunities(user.auth_provider !== "guest", activeNav) || activeNav === "opportunities";
   const focusedGuidance = query.get("focus") === "guidance"
     || query.get("guided") === "1"
     || query.get("journey") === "guided_subject_discovery"
@@ -712,7 +713,7 @@ function AuthenticatedWebApp({ user, path }: { user: WebUser; path: string }) {
     if (route === "/" || route === "/home") return <CareerHomeScreen />;
     if (route === "/onboarding") return <Suspense fallback={<RouteLoading />}><AccountTypeGate /></Suspense>;
     if (route === "/explore") return <ExploreScreen initialQuery={query.get("q") ?? ""} adminAudience={isAdminRoute ? adminAudienceForProfile(adminProfile) : undefined} adminType={isAdminRoute ? adminProfile?.organizationType : undefined} />;
-    if (route === "/build") return <DomainExplorerScreen intent="build" />;
+    if (route === "/build") return <DomainExplorerScreen />;
     if (route === "/explore/admission") return <AdmissionBrowseScreen />;
     const legacyAdmission = route.match(/^\/explore\/admission\/([^/]+)$/)?.[1];
     if (legacyAdmission) return <LegacyAdmissionRedirect jambName={decodeURIComponent(legacyAdmission)} admin={isAdminRoute} />;
@@ -904,12 +905,12 @@ function AuthenticatedWebApp({ user, path }: { user: WebUser; path: string }) {
         <LevelUpWebWordmark variant="light" width={188} height={50} />
       </a>
       <nav className="platform-nav" aria-label="Main navigation">
-        {PLATFORM_NAV.map((item) => {
-          const active = getActiveNavId(window.location.pathname) === item.id;
+        {PLATFORM_NAV.filter((item) => item.id !== "opportunities" || showOpportunities).map((item) => {
+          const active = activeNav === item.id;
           return <a key={item.id} href={item.href} className={active ? "is-active" : undefined} aria-current={active ? "page" : undefined} onClick={(e) => { e.preventDefault(); go(item.href); }}>{item.label}</a>;
         })}
       </nav>
-      <div className="platform-sidebar-account"><div className="platform-sidebar-identity"><Avatar user={user} size={28} /><span>{getDisplayName(user) || user.email || "Account"}</span></div><button className="text-button" onClick={() => { void signOut().then(() => go("/", true)); }}>Sign out</button></div>
+      <div className="platform-sidebar-account"><a className="platform-sidebar-identity" href="/profile" aria-label="Open your profile and settings" aria-current={activeNav === "profile" ? "page" : undefined} onClick={(event) => { event.preventDefault(); go("/profile"); }}><Avatar user={user} size={28} /><span>{getDisplayName(user) || user.email || "Account"}</span></a><button className="text-button" onClick={() => { void signOut().then(() => go("/", true)); }}>Sign out</button></div>
     </aside> : null}
     <section className="platform-main">
       {isOnboardingWorkspace ? null : <header className="platform-toolbar">

@@ -44,7 +44,6 @@ import {
 } from "@/theme";
 import { useResponsive } from "@/hooks/useResponsive";
 import { getClusterColor } from "@/data/clusterMaps";
-import { TypeSurfacePrompt } from "@/components/careerIntelligence/TypeSurfacePrompt";
 import CareerDisclaimer from "@/components/careerIntelligence/CareerDisclaimer";
 import { StoredPlanTray } from "@/components/careerIntelligence/StoredPlanTray";
 import { useAuth } from "@/hooks/useAuth";
@@ -56,7 +55,7 @@ const countDomains = (groups: DomainClusterGroup[] | null | undefined) =>
 
 // ─── Cluster identity map (from shared source) ─────────────
 
-export function DomainExplorerScreen({ intent = "explore" }: { intent?: "explore" | "build" }) {
+export function DomainExplorerScreen() {
   const { colors } = useTheme();
   const router = useRouter();
   const exploreNav = useExploreNav();
@@ -187,8 +186,8 @@ export function DomainExplorerScreen({ intent = "explore" }: { intent?: "explore
             <DomainIcon cluster="Technology" size={22} rounded />
           </View>
           <Text style={[styles.eyebrow, { color: colors.accentRole.action }]}>CAREER MAP</Text>
-          <Text accessibilityRole="header" style={[styles.guestTitle, { color: colors.textRole.primary }]}>{intent === "build" ? "Things you can build in each domain" : "Explore fields, domains and roles"}</Text>
-          <Text style={[styles.guestBody, { color: colors.textRole.secondary }]}>{intent === "build" ? "Create an account to explore project, service and venture ideas connected to each field." : "Create an account to browse the full field map and save the domains, subgroups and roles that interest you."}</Text>
+          <Text accessibilityRole="header" style={[styles.guestTitle, { color: colors.textRole.primary }]}>Explore fields, domains and roles</Text>
+          <Text style={[styles.guestBody, { color: colors.textRole.secondary }]}>Create an account to browse the full field map and save the domains, subgroups and roles that interest you.</Text>
           <TouchableOpacity accessibilityRole="button" onPress={() => router.push("/(auth)/signup" as never)} style={styles.guestAction}>
             <Text style={[styles.guestActionText, { color: colors.accentRole.action }]}>Create account to start →</Text>
           </TouchableOpacity>
@@ -211,7 +210,7 @@ export function DomainExplorerScreen({ intent = "explore" }: { intent?: "explore
           { color: colors.textRole.muted },
         ]}
       >
-        {intent === "build" ? "BUILD" : "EXPLORE"}
+        EXPLORE
       </Text>
       <Text
         accessibilityRole="header"
@@ -221,7 +220,7 @@ export function DomainExplorerScreen({ intent = "explore" }: { intent?: "explore
           { color: colors.textRole.primary },
         ]}
       >
-        {intent === "build" ? "Things you can build in each domain" : "Choose a field to explore"}
+        Choose a field to explore
       </Text>
       <Text
         style={[
@@ -230,11 +229,10 @@ export function DomainExplorerScreen({ intent = "explore" }: { intent?: "explore
           { color: colors.textRole.secondary },
         ]}
       >
-        {intent === "build" ? "Choose a domain to explore projects, services and ventures that could grow from its work." : "Explore the domains, skills and roles inside each field."} {countLine}
+        Explore the domains, skills and roles inside each field. {countLine}
       </Text>
 
-      {intent === "build" ? <TypeSurfacePrompt surface="build" /> : null}
-
+      
       <SearchBar
         value={filter}
         onChangeText={setFilter}
@@ -327,7 +325,7 @@ export function DomainExplorerScreen({ intent = "explore" }: { intent?: "explore
                           {g.domains.length} domain
                           {g.domains.length === 1 ? "" : "s"}
                         </Text>
-                        <Text style={[styles.clusterDescription, { color: colors.textRole.secondary }]}>{intent === "build" ? "Open a domain to see what people build in it." : "Explore the domains, skills and roles inside this field."}</Text>
+                        <Text style={[styles.clusterDescription, { color: colors.textRole.secondary }]}>Explore the domains, skills and roles inside this field.</Text>
                       </View>
                     </View>
 
@@ -338,9 +336,7 @@ export function DomainExplorerScreen({ intent = "explore" }: { intent?: "explore
                           <TouchableOpacity
                           accessibilityRole="button"
                           activeOpacity={0.85}
-                          onPress={() => intent === "build"
-                            ? exploreNav.entrepreneurship(router, { domainId: d.id })
-                            : exploreNav.domain(router, d.id)}
+                          onPress={() => exploreNav.domain(router, d.id)}
                           style={[
                             styles.domainCard,
                             {
@@ -361,7 +357,7 @@ export function DomainExplorerScreen({ intent = "explore" }: { intent?: "explore
                               <View style={[styles.domainIcon, { backgroundColor: getClusterColor(g.cluster) + "14" }]}>
                                 <Feather name="compass" size={16} color={getClusterColor(g.cluster)} />
                               </View>
-                              <Text style={[styles.domainCardAction, { color: colors.textRole.muted }]}>{intent === "build" ? "Build in this domain" : "Explore field"} <Feather name="arrow-up-right" size={13} color={colors.textRole.muted} /></Text>
+                              <Text style={[styles.domainCardAction, { color: colors.textRole.muted }]}>Explore field <Feather name="arrow-up-right" size={13} color={colors.textRole.muted} /></Text>
                             </View>
                             <Text
                               style={[

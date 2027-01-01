@@ -23,7 +23,7 @@ jest.mock("@/components/careerIntelligence", () => {
   const { Text } = require("react-native");
   return {
     DataStateView: ({ state, children }: { state: { data: unknown }; children: (d: unknown) => React.ReactNode }) => <>{state.data ? children(state.data) : null}</>,
-    LockedPill: () => null, TierBadgeView: () => null, ExploreGuide: () => null, ListRow: () => null,
+    LockedPill: () => null, TierBadgeView: () => null, ListRow: () => null,
     FilterChip: ({ label, onPress }: { label: string; onPress?: () => void }) => <Text onPress={onPress}>{label}</Text>,
     SearchResultsGroup: ({ results }: { results: object[] }) => <Text testID="group">{JSON.stringify(results)}</Text>,
     SectionLabel: ({ children }: { children?: React.ReactNode }) => <Text>{children}</Text>,

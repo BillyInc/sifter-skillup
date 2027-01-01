@@ -15,9 +15,10 @@ jest.mock("@/components/careerIntelligence", () => {
 });
 jest.mock("@/components/careerIntelligence/TypeSurfacePrompt", () => {
   const { Text } = require("react-native");
-  return { TypeSurfacePrompt: ({ surface }: { surface: string }) => <Text testID="type-prompt">{surface}</Text> };
+  return { TypeSurfacePrompt: () => <Text testID="type-prompt">prompt</Text> };
 });
-jest.mock("@/lib/careerData", () => ({ careerData: { getOpportunities: jest.fn(() => Promise.resolve({ status: "real", data: [] })) } }));
+jest.mock("@/lib/careerData", () => ({ careerData: { getOpportunities: jest.fn(() => Promise.resolve({ status: "real", data: [] })),
+  getScholarships: jest.fn(async () => ({ status: "real", data: [] })), getApplicationWindows: jest.fn(async () => ({ status: "real", data: [] })) } }));
 let mockUser: unknown = { id: "u1", auth_provider: "email" };
 jest.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: mockUser }) }));
 
@@ -28,7 +29,7 @@ describe("OpportunitiesScreen type prompt", () => {
   it("mounts the opportunities prompt for a signed-in user", () => {
     mockUser = { id: "u1", auth_provider: "email" };
     render(<ThemeProvider><OpportunitiesScreen /></ThemeProvider>);
-    expect(screen.getByTestId("type-prompt").props.children).toBe("opportunities");
+    expect(screen.getByTestId("type-prompt")).toBeTruthy();
   });
   it("does not mount it for a guest", () => {
     mockUser = { id: "g", auth_provider: "guest" };

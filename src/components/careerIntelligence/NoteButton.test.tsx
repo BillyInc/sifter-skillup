@@ -15,14 +15,14 @@ jest.mock("../../lib/careerCache", () => ({
   dropRefusedWrite: (...a: unknown[]) => mockDropRefusedNote(...a),
 }));
 
-import { NotesFab } from "./NotesFab";
+import { NoteButton } from "./NoteButton";
 
-const tree = () => <ThemeProvider><NotesFab /></ThemeProvider>;
+const tree = () => <ThemeProvider><NoteButton /></ThemeProvider>;
 const box = () => screen.getByPlaceholderText("Jot something down…");
 const press = (node: Parameters<typeof fireEvent.press>[0]) => act(async () => { fireEvent.press(node); });
 async function open() {
   const view = render(tree());
-  await press(screen.getByLabelText("Quick note"));
+  await press(screen.getByLabelText("Add a note"));
   return view;
 }
 
@@ -33,7 +33,7 @@ beforeEach(() => {
   mockDropRefusedNote.mockReset().mockResolvedValue(undefined);
 });
 
-describe("NotesFab", () => {
+describe("NoteButton", () => {
   it("keeps the text when the note was not saved, and clears it once it was", async () => {
     await open();
     fireEvent.changeText(box(), "Idea");
@@ -66,7 +66,7 @@ describe("NotesFab", () => {
     await open();
     await press(screen.getByText("Close"));
     expect(mockDropRefusedNote).not.toHaveBeenCalled();
-    await press(screen.getByLabelText("Quick note"));
+    await press(screen.getByLabelText("Add a note"));
     fireEvent.changeText(box(), "");
     await press(screen.getByText("Close"));
     expect(mockDropRefusedNote).toHaveBeenCalledWith("w1");

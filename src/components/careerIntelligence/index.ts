@@ -154,11 +154,10 @@ export { InfoTooltip } from "./InfoTooltip";
 export type { InfoTooltipProps } from "./InfoTooltip";
 export { CareerDisclaimer } from "./CareerDisclaimer";
 export type { CareerDisclaimerProps } from "./CareerDisclaimer";
-export { NotesFab } from "./NotesFab";
-export type { NotesFabProps } from "./NotesFab";
+export { NoteButton } from "./NoteButton";
+export type { NoteButtonProps } from "./NoteButton";
 export { CoachMark } from "./CoachMark";
 export type { CoachMarkProps } from "./CoachMark";
-export { ExploreGuide } from "./ExploreGuide";
 
 // ── Metric tooltip (relocated from admin/) ────────────────────
 export { MetricTooltip } from "./MetricTooltip";

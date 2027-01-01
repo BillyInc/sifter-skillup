@@ -62,7 +62,8 @@ it("shows the saved items while the notes hang, and the notes while the saved it
   mockSaved = never;
   mockNotes = async () => ({ status: "real", data: [] });
   await show();
-  expect(screen.getByText("No notes yet")).toBeTruthy();
+  expect(screen.queryByText("Loading your notes…")).toBeNull();
+  expect(screen.getByText("Loading your saved items…")).toBeTruthy();
 });
 
 it("replaces the copy once the account answers", async () => {
@@ -140,4 +141,19 @@ describe("an edited note", () => {
     expect(screen.getByText("Newest")).toBeTruthy();
     expect(screen.queryByText("After")).toBeNull();
   });
+});
+
+it("with nothing saved and no notes says what to do, without empty groups", async () => {
+  mockSaved = async () => ({ status: "real", data: [] });
+  mockNotes = async () => ({ status: "real", data: [] });
+  await show();
+  expect(screen.getByText("Save a programme, field or job and it will appear here.")).toBeTruthy();
+  expect(screen.getByText("Find something to save")).toBeTruthy();
+  for (const text of ["Saved items", "My notes", "Collections"]) expect(screen.queryByText(text)).toBeNull();
+});
+
+it("offers a note beside each saved item, named for it", async () => {
+  mockSaved = async () => ({ status: "real", data: [item("s1", "Nurse")] });
+  await show();
+  expect(screen.getByLabelText("Add a note about Nurse")).toBeTruthy();
 });

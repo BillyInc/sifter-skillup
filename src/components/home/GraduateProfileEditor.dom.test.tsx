@@ -189,7 +189,6 @@ describe("inside GraduateHome", () => {
       onRetryConnections: jest.fn(),
       onOpenDomain: jest.fn(),
       onOpenSkillsMatcher: jest.fn(),
-      onOpenSaved: jest.fn(),
     };
     return <GraduateHome {...props} />;
   }

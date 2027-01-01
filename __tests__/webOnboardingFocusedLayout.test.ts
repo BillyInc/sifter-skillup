@@ -38,7 +38,7 @@ describe("web onboarding focused layout", () => {
   });
 
   it("still renders the regular navigation and search for every other route", () => {
-    expect(web).toContain("{PLATFORM_NAV.map((item) =>");
+    expect(web).toContain("{PLATFORM_NAV.filter(");
     expect(web).toContain('<form className="global-search"');
     expect(web).toMatch(/<\/header> : !focusedGuidance \? <aside className="platform-sidebar">/);
   });

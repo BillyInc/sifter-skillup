@@ -62,7 +62,8 @@ type Sheet =
   | { kind: "deleteCollection" }
   | null;
 
-export function CollectionsSection({ saved }: { saved: DataState<SavedItem[]> | null }) {
+/** `hideWhenNone`: nothing is saved to group, so the section waits until there is, unless a collection exists. */
+export function CollectionsSection({ saved, hideWhenNone = false }: { saved: DataState<SavedItem[]> | null; hideWhenNone?: boolean }) {
   const { colors } = useTheme();
   const [list, setList] = useState<DataState<Collection[]> | null>(null);
   const [starters, setStarters] = useState<CollectionStarter[]>([]);
@@ -92,6 +93,7 @@ export function CollectionsSection({ saved }: { saved: DataState<SavedItem[]> | 
   const collections = list?.status === "real" && list.data ? list.data : [];
   const open = collections.find((c) => c.id === openId) ?? null;
   const supported = list?.status === "real";
+  if (hideWhenNone && !collections.length && !notice) return null;
 
   return (
     <View style={styles.wrap} accessibilityLabel="Collections">

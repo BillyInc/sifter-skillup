@@ -27,7 +27,6 @@ function props(over: Partial<GraduateHomeProps> = {}): GraduateHomeProps {
     onRetryConnections: jest.fn(),
     onOpenDomain: jest.fn(),
     onOpenSkillsMatcher: jest.fn(),
-    onOpenSaved: jest.fn(),
     ...over,
   };
 }
@@ -68,8 +67,6 @@ it("opens a domain with its relationship, and wires every action", () => {
   expect(p.onOpenProgramme).toHaveBeenCalledTimes(1);
   click(q(m.container, '[data-testid="graduate-skills-matcher"]')!);
   expect(p.onOpenSkillsMatcher).toHaveBeenCalledTimes(1);
-  click(q(m.container, '[data-testid="graduate-open-saved"]')!);
-  expect(p.onOpenSaved).toHaveBeenCalledTimes(1);
   click(q(m.container, '[data-testid="graduate-edit"]')!);
   expect(p.onEdit).toHaveBeenCalledTimes(1);
   // One control: a real Edit, not a restart.
@@ -86,7 +83,7 @@ it("keeps a wish to learn apart from a skill the graduate has", () => {
 });
 
 it.each([
-  ["no_programme", /No completed programme is saved/],
+  ["no_programme", /Add it to see the domains/],
   ["no_identity", /added by name only/],
   ["unavailable", /could not be loaded/],
   ["none", /No domain links are recorded/],
@@ -102,9 +99,8 @@ it.each([
   );
   expect(text(q(m.container, '[data-testid="graduate-programme-note"]')!)).toMatch(re);
   expect(q(m.container, '[data-testid="graduate-connections"]')).toBeNull();
-  // Skills and saved routes stay available in every state.
+  // The skills route stays available in every state.
   expect(q(m.container, '[data-testid="graduate-skills-matcher"]')).not.toBeNull();
-  expect(q(m.container, '[data-testid="graduate-open-saved"]')).not.toBeNull();
   m.unmount();
 });
 
@@ -188,5 +184,16 @@ it("does not invent a Direct applications / Extended pathways split on the skill
   const m = mount(<GraduateHome {...props()} />);
   const skills = text(q(m.container, '[data-testid="graduate-skills"]')!);
   expect(skills).not.toMatch(/extended pathway|direct application/i);
+  m.unmount();
+});
+
+it.each([["no_programme", null, "Find my programme"], ["no_identity", "Sociology", "Choose it from the list"]] as const)("%s asks what they studied, and the main button opens the programme form", (connectionsStatus, programme, label) => {
+  const p = props({ programmeHref: null, programme: { university: null, programme }, connectionsStatus, connections: [] });
+  const m = mount(<GraduateHome {...p} />);
+  expect(text(m.container)).toContain("What did you study?");
+  const add = q(m.container, '[data-testid="graduate-add-programme"]')!;
+  expect(text(add)).toBe(label);
+  click(add);
+  expect(p.onEdit).toHaveBeenCalledTimes(1);
   m.unmount();
 });

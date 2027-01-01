@@ -31,7 +31,6 @@ import {
   DataStateView,
   LockedPill,
   TierBadgeView,
-  ExploreGuide,
   FilterChip,
   ListRow,
   SearchResultsGroup,
@@ -353,8 +352,6 @@ export default function ExploreScreen({
           {heading ?? (adminAudience ? "Explore learning and career routes" : professional ? "Find fields, roles\nand skills" : `Find your domain, role\nor programme`)}
         </Text>
       </View>
-
-      {!adminAudience && !searching ? <ExploreGuide isGuest={isGuest} universitiesHidden={universitiesHidden} /> : null}
 
       {isGuest ? (
         <View

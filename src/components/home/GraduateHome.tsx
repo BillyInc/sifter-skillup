@@ -6,7 +6,6 @@
  */
 import React from "react";
 import { View, Text, TouchableOpacity, ActivityIndicator, Platform } from "react-native";
-import { Feather } from "@expo/vector-icons";
 import { useTheme, CompassFonts } from "../../theme";
 import type { HomeConnectionGroup } from "../../lib/homeStage";
 import {
@@ -33,7 +32,6 @@ export interface GraduateHomeProps {
   onRetryConnections: () => void;
   onOpenDomain: (domainId: string, matchType: string) => void;
   onOpenSkillsMatcher: () => void;
-  onOpenSaved: () => void;
 }
 
 export function GraduateHome(props: GraduateHomeProps) {
@@ -43,6 +41,8 @@ export function GraduateHome(props: GraduateHomeProps) {
     backgroundColor: colors.surface.raised,
     borderColor: colors.borderRole.subtle,
   };
+  // Nothing can be shown from a programme until it is one the catalogue knows.
+  const needsProgramme = connectionsStatus === "no_programme" || connectionsStatus === "no_identity";
   const editRef = React.useRef<unknown>(null);
   const wasEditing = React.useRef(false);
   // Closing the editor (save or cancel) returns focus to the Edit button.
@@ -93,26 +93,28 @@ export function GraduateHome(props: GraduateHomeProps) {
       {props.editing ? props.editor : (
       <>
 
-      <View style={[styles.primary, card]}>
-        <Text
-          accessibilityRole="header"
-          style={[styles.title, { color: colors.textRole.primary }, CompassFonts.displayBold]}
-        >
-          Your education and skills can connect to more than one career direction
-        </Text>
-        <Text style={[styles.body, { color: colors.textRole.secondary }, CompassFonts.body]}>
-          Start from the programme you completed, or from the skills, tools and
-          methods you have gained. Connections are possible routes, not
-          guaranteed outcomes.
-        </Text>
-      </View>
+      {needsProgramme ? null : (
+        <View style={[styles.primary, card]}>
+          <Text
+            accessibilityRole="header"
+            style={[styles.title, { color: colors.textRole.primary }, CompassFonts.displayBold]}
+          >
+            Your education and skills can connect to more than one career direction
+          </Text>
+          <Text style={[styles.body, { color: colors.textRole.secondary }, CompassFonts.body]}>
+            Start from the programme you completed, or from the skills, tools and
+            methods you have gained. Connections are possible routes, not
+            guaranteed outcomes.
+          </Text>
+        </View>
+      )}
 
       <View style={[styles.primary, card]} testID="graduate-programme">
         <Text
           accessibilityRole="header"
           style={[styles.eyebrow, { color: colors.accentRole.action }, CompassFonts.bodyBold]}
         >
-          Start from my programme
+          {needsProgramme ? "What did you study?" : "Start from my programme"}
         </Text>
         {programme.programme ? (
           <Text
@@ -141,7 +143,20 @@ export function GraduateHome(props: GraduateHomeProps) {
           </Text>
         ) : null}
         <View style={styles.actions}>
-          {programme.programme && props.programmeHref ? (
+          {needsProgramme ? (
+            <TouchableOpacity
+              accessibilityRole="button"
+              activeOpacity={0.85}
+              onPress={props.onEdit}
+              style={[styles.cta, { backgroundColor: colors.accentRole.action }]}
+              testID="graduate-add-programme"
+            >
+              <Text style={[styles.ctaText, CompassFonts.bodyBold]}>
+                {connectionsStatus === "no_identity" ? "Choose it from the list" : "Find my programme"}
+              </Text>
+            </TouchableOpacity>
+          ) : null}
+          {!needsProgramme && programme.programme && props.programmeHref ? (
             <TouchableOpacity
               accessibilityRole="button"
               accessibilityLabel="Open programme intelligence"
@@ -206,24 +221,6 @@ export function GraduateHome(props: GraduateHomeProps) {
         />
       </View>
 
-      <TouchableOpacity
-        accessibilityRole="button"
-        accessibilityLabel="Open My World, your saved options"
-        activeOpacity={0.88}
-        onPress={props.onOpenSaved}
-        style={[styles.route, card]}
-        testID="graduate-open-saved"
-      >
-        <Feather name="bookmark" size={22} color={colors.accentRole.action} />
-        <View style={{ flex: 1, gap: 2 }}>
-          <Text style={[styles.eyebrow, { color: colors.accentRole.action }, CompassFonts.bodyBold]}>
-            Continue working
-          </Text>
-          <Text style={[styles.routeTitle, { color: colors.textRole.primary }, CompassFonts.bodyBold]}>My World</Text>
-          <Text style={[styles.body, { color: colors.textRole.secondary }, CompassFonts.body]}>Your saved options</Text>
-        </View>
-        <Feather name="arrow-right" size={18} color={colors.textRole.muted} />
-      </TouchableOpacity>
       </>
       )}
     </View>

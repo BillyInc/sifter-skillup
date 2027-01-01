@@ -1,7 +1,7 @@
 /**
- * NotesFab — a floating action button (bottom-right) that opens a global
- * quick-note hub. Tapping it opens a lightweight modal to jot a note without
- * leaving the current screen.
+ * NoteButton — "Add a note", beside the thing the note is about. It opens a
+ * small dialog, so the page stays where it is. Without an entity it writes a
+ * general note.
  *
  * Saves go through careerData.upsertNote — the SAME single note mutation the
  * per-entity NotesWidget uses — so both surfaces share one payload shape and
@@ -12,8 +12,7 @@
  *
  * A guest cannot open My World, where notes are read, so nothing is kept for one.
  *
- * Self-contained: drop <NotesFab /> onto any screen. It carries its own modal
- * state and styling.
+ * It carries its own modal state and styling.
  */
 import React, { useEffect, useRef, useState } from "react";
 import {
@@ -25,20 +24,25 @@ import {
   Platform,
   TextInput,
 } from "react-native";
-import { useTheme, Spacing, FontSize, Radius, Shadow, Brand } from "../../theme";
+import { Feather } from "@expo/vector-icons";
+import { useTheme, Spacing, FontSize, Radius, Shadow } from "../../theme";
 import { TOUCH_TARGET_MIN } from "../../theme/touchTarget";
 import { careerData } from "../../lib/careerData";
 import { dropRefusedWrite, refusedNote } from "../../lib/careerCache";
 import type { NoteEntityType } from "../../types/career";
 import { useAuth } from "@/hooks/useAuth";
 
-export interface NotesFabProps {
+export interface NoteButtonProps {
   /** Optional entity context stamped onto the note. Defaults to a global note. */
   entityType?: NoteEntityType;
   entityId?: string;
+  /** The thing's name, so a list of these buttons can be told apart. */
+  about?: string;
+  /** The note reached the account, or waits on this device to be sent. */
+  onSaved?: () => void;
 }
 
-export function NotesFab({ entityType = "global", entityId }: NotesFabProps) {
+export function NoteButton({ entityType = "global", entityId, about, onSaved }: NoteButtonProps) {
   const { colors } = useTheme();
   const [open, setOpen] = useState(false);
   const [body, setBody] = useState("");
@@ -69,6 +73,8 @@ export function NotesFab({ entityType = "global", entityId }: NotesFabProps) {
     setBody("");
     setStatus(null);
   }, [userId]);
+
+  const title = about ? `Note about ${about}` : "Add a note";
 
   const onOpen = () => {
     setOpen(true);
@@ -111,6 +117,7 @@ export function NotesFab({ entityType = "global", entityId }: NotesFabProps) {
       if (result.status === "real" || result.status === "pending") {
         setBody("");
         settleRefused();
+        onSaved?.();
       }
       setStatus(
         result.status === "real"
@@ -129,10 +136,11 @@ export function NotesFab({ entityType = "global", entityId }: NotesFabProps) {
       <Pressable
         onPress={onOpen}
         accessibilityRole="button"
-        accessibilityLabel="Quick note"
-        style={[styles.fab, { backgroundColor: Brand.primary }, Shadow.lg]}
+        accessibilityLabel={about ? `Add a note about ${about}` : "Add a note"}
+        style={styles.trigger}
       >
-        <Text style={styles.fabIcon}>📝</Text>
+        <Feather name="edit-3" size={14} color={colors.accentRole.action} />
+        <Text style={[styles.triggerText, { color: colors.accentRole.action }]}>Add a note</Text>
       </Pressable>
 
       <Modal
@@ -141,7 +149,7 @@ export function NotesFab({ entityType = "global", entityId }: NotesFabProps) {
         // The web Modal takes Escape and is a dialog only once its animation ends.
         animationType={Platform.OS === "web" ? "none" : "fade"}
         onRequestClose={close}
-        {...(Platform.OS === "web" ? { "aria-label": "Quick note" } : null)}
+        {...(Platform.OS === "web" ? { "aria-label": title } : null)}
       >
         {/* Taps only: a Pressable here would be a Tab stop without a name. */}
         <View
@@ -162,7 +170,7 @@ export function NotesFab({ entityType = "global", entityId }: NotesFabProps) {
             ]}
           >
             <Text style={[styles.title, { color: colors.text }]}>
-              📝 Quick note
+              {title}
             </Text>
             <View
               style={[
@@ -230,21 +238,18 @@ export function NotesFab({ entityType = "global", entityId }: NotesFabProps) {
   );
 }
 
-export default NotesFab;
+export default NoteButton;
 
 const styles = StyleSheet.create({
-  fab: {
-    position: "absolute",
-    right: Spacing.lg,
-    bottom: Spacing.xl,
-    width: 52,
-    height: 52,
-    borderRadius: Radius.full,
+  trigger: {
+    minHeight: TOUCH_TARGET_MIN,
+    alignSelf: "flex-start",
+    flexDirection: "row",
     alignItems: "center",
-    justifyContent: "center",
-    zIndex: 30,
+    gap: Spacing.xs,
+    paddingHorizontal: Spacing.sm,
   },
-  fabIcon: { fontSize: 22 },
+  triggerText: { fontSize: FontSize.md, fontWeight: "600" },
   backdrop: {
     flex: 1,
     alignItems: "center",

@@ -33,7 +33,6 @@ jest.mock("@/components/careerIntelligence", () => {
       state.data ? <>{empty(state.data) ? <><Text>{emptyTitle}</Text><Text>{emptyBody}</Text></> : children(state.data)}</> : state.status === "error" && onRetry ? <Text onPress={onRetry}>Try again</Text> : null,
     LockedPill: () => null,
     TierBadgeView: () => null,
-    ExploreGuide: () => null,
     FilterChip: ({ label, active, onPress }: { label: string; active?: boolean; onPress?: () => void }) => <Text onPress={onPress} accessibilityState={{ selected: active }}>{label}</Text>,
     ListRow: ({ title }: { title: string }) => <Text>{title}</Text>,
     SearchResultsGroup: ({ results }: { results: { title: string }[] }) => <Text>{results.map((item) => item.title).join()}</Text>,

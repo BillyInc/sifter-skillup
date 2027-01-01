@@ -43,7 +43,7 @@ import {
   CompassFonts,
 } from "@/theme";
 import { Feather } from "@expo/vector-icons";
-import { DataStateView } from "@/components/careerIntelligence";
+import { DataStateView, NoteButton } from "@/components/careerIntelligence";
 import { careerData, type GuidanceReportPath, type ReportStatus } from "@/lib/careerData";
 import { UNIVERSITY_STEP, readConsideringId } from "@/lib/jsUniversityStep";
 import { REMOVED_ON_DEVICE } from "@/lib/heldOnDevice";
@@ -173,9 +173,10 @@ function LoadingLine({ text }: { text: string }) {
   return <Text accessibilityLiveRegion="polite" style={[styles.reportNotice, CompassFonts.body, { color: colors.textRole.secondary }]}>{text}</Text>;
 }
 
-/** The Domains & roles + My notes blocks — shared by both branches. */
+/** The saved items + My notes blocks — shared by both branches. */
 function PersonalCareerBlocks({ saved, notes, refresh }: PersonalData) {
   const { colors } = useTheme();
+  const router = useRouter();
   const [editing, setEditing] = useState<Note | null>(null);
   const [done, setDone] = useState<{ text: string; removed?: SavedItem } | null>(null);
   // Not once the item is back, for example from another tab.
@@ -187,24 +188,39 @@ function PersonalCareerBlocks({ saved, notes, refresh }: PersonalData) {
     });
   });
 
+  // Nothing of their own yet: one line on what this page is for and one way on,
+  // not a row of empty groups.
+  const nothingYet = saved?.status === "real" && !saved.data?.length && notes?.status === "real" && !notes.data?.length;
+  const notice = actionNotice ? <Text accessibilityLiveRegion="polite" style={[styles.reportNotice, CompassFonts.body, { color: colors.textRole.secondary }]}>{actionNotice}</Text> : null;
+
   return (
     <>
       {featureFlags.savedPlans ? <RowBoundary message={SECTION_UNAVAILABLE}><PlansSection /></RowBoundary> : null}
       {/* ── Collections: named groups of saved items ──────────────── */}
-      <RowBoundary message={SECTION_UNAVAILABLE}><CollectionsSection saved={saved} /></RowBoundary>
+      <RowBoundary message={SECTION_UNAVAILABLE}><CollectionsSection saved={saved} hideWhenNone={!saved?.data?.length} /></RowBoundary>
 
-      {/* ── Domains & roles (grouped by entity type) ────────── */}
+      {nothingYet ? (
+        <View style={[styles.nothingYet, { backgroundColor: colors.surface.raised, borderColor: colors.borderRole.subtle }]}>
+          {notice}
+          <Text style={[styles.bannerText, CompassFonts.body, { color: colors.textRole.primary }]}>Save a programme, field or job and it will appear here.</Text>
+          <TouchableOpacity accessibilityRole="button" onPress={() => router.push("/(tabs)/explore" as never)} style={[styles.guestCta, { backgroundColor: colors.accentRole.action }]}>
+            <Text style={[styles.guestCtaText, CompassFonts.bodyBold]}>Find something to save</Text>
+          </TouchableOpacity>
+        </View>
+      ) : (
+        <>
+      {/* ── Saved items (grouped by entity type) ────────── */}
       <Text style={[styles.section, CompassFonts.bodyBold, { color: colors.textRole.secondary }]}>
-        Domains & roles
+        Saved items
       </Text>
-      {actionNotice ? <Text accessibilityLiveRegion="polite" style={[styles.reportNotice, CompassFonts.body, { color: colors.textRole.secondary }]}>{actionNotice}</Text> : null}
+      {notice}
       {saved ? (
         <DataStateView
           state={saved}
           onRetry={refresh}
           empty={(items) => items.length === 0}
-          emptyTitle="No bookmarks yet"
-          emptyBody="Programmes, fields and roles you bookmark in Explore show here. What you add to your learning plan is kept separately, further down under “Keep your guidance together”."
+          emptyTitle="Nothing saved yet"
+          emptyBody="Save a programme, field or job and it will appear here."
         >
           {(items) => (
             <View style={styles.savedGroups}>
@@ -220,6 +236,7 @@ function PersonalCareerBlocks({ saved, notes, refresh }: PersonalData) {
                       <RowBoundary key={item.id} message={ROW_UNAVAILABLE}>
                         <SavedItemRow
                           item={item}
+                          onNoteSaved={refresh}
                           onRemoved={(text) => setDone({ text, removed: item })}
                         />
                       </RowBoundary>
@@ -234,13 +251,11 @@ function PersonalCareerBlocks({ saved, notes, refresh }: PersonalData) {
 
       {/* ── My notes, filed into folders by category ──────────────── */}
       <Text style={[styles.section, CompassFonts.bodyBold, { color: colors.textRole.secondary }]}>My notes</Text>
-      {notes ? (
+      <NoteButton onSaved={refresh} />
+      {notes && !(notes.status === "real" && !notes.data?.length) ? (
         <DataStateView
           state={notes}
           onRetry={refresh}
-          empty={(rows) => rows.length === 0}
-          emptyTitle="No notes yet"
-          emptyBody="Jot thoughts on any domain or role and they'll file here by category."
         >
           {(rows) => (
             <View style={styles.noteGroups}>
@@ -255,7 +270,9 @@ function PersonalCareerBlocks({ saved, notes, refresh }: PersonalData) {
             </View>
           )}
         </DataStateView>
-      ) : <LoadingLine text="Loading your notes…" />}
+      ) : notes ? null : <LoadingLine text="Loading your notes…" />}
+        </>
+      )}
 
       {/* ── Bottom-sheet note editor (body + category + delete) ────── */}
       <NoteEditorSheet
@@ -1140,8 +1157,10 @@ function groupNotesByCategory(
 function SavedItemRow({
   item,
   onRemoved,
+  onNoteSaved,
 }: {
   item: SavedItem;
+  onNoteSaved: () => void;
   /** The row is gone by then, so the page says this. */
   onRemoved: (message: string) => void;
 }) {
@@ -1241,6 +1260,7 @@ function SavedItemRow({
       </TouchableOpacity>
     </View>
     {removeNotice ? <Text accessibilityLiveRegion="polite" style={[styles.removeNotice, CompassFonts.body, { color: colors.textRole.secondary }]}>{removeNotice}</Text> : null}
+    {canOpen ? <NoteButton entityType={item.entityType} entityId={item.entityId} about={name} onSaved={onNoteSaved} /> : null}
     </View>
   );
 }
@@ -1589,6 +1609,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.lg,
     paddingVertical: Spacing.md,
   },
+  nothingYet: { borderWidth: 1, borderRadius: Radius.lg, padding: Spacing.lg, gap: Spacing.md },
   guestCtaText: { color: "#fff", fontSize: FontSize.md },
   scroll: {
     paddingVertical: Spacing.xl,

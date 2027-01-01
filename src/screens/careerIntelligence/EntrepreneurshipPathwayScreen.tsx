@@ -63,8 +63,6 @@ const LENS_LABEL: Record<OpportunityLens, string> = {
 /** The API sends this sentence when a context field is empty. */
 const NO_CONTEXT = "Not yet evidenced.";
 
-const BUILD_ROUTE = "/(tabs)/build";
-
 function firstParam(value: string | string[] | undefined): string | undefined {
   return (Array.isArray(value) ? value[0] : value) || undefined;
 }
@@ -74,7 +72,7 @@ export function EntrepreneurshipPathwayScreen() {
   const router = useRouter();
   const exploreNav = useExploreNav();
   const isAdmin = exploreNav.base === ADMIN_EXPLORE_BASE;
-  // Both apps mount this screen without props: Build puts the chosen domain in
+  // Both apps mount this screen without props: a field's page puts the field in
   // the address, so a refresh or a shared link keeps it.
   const params = useLocalSearchParams<{ domain_id?: string; programme_name?: string }>();
   const domainId = firstParam(params.domain_id);
@@ -139,15 +137,12 @@ export function EntrepreneurshipPathwayScreen() {
     clearFilters();
   };
 
-  // A domain in the address means the student came from Build (administrators:
-  // the domain list). Going there by name matters: this page lives in the
-  // Explore stack, so router.back() can land on another Explore page, and
-  // router.dismissTo() cannot reach another tab.
-  const chooserRoute = isAdmin ? `${exploreNav.base}/domains` : BUILD_ROUTE;
-  const backLabel = !domainId ? "Back" : isAdmin ? "Back to domains" : "Back to Build";
+  // Without a page before it here (a refresh, a shared link) Back opens the page
+  // these ideas belong to. The app always keeps Home underneath, so there
+  // canGoBack() is true for a shared link too; canDismiss() asks about this stack.
   const goBack = () => {
-    if (!domainId && router.canGoBack()) router.back();
-    else router.replace(chooserRoute as never);
+    if (router.canDismiss()) router.back();
+    else router.replace((domainId ? `${exploreNav.base}/domain/${encodeURIComponent(domainId)}` : `${exploreNav.base}/domains`) as never);
   };
 
   return (
@@ -159,10 +154,10 @@ export function EntrepreneurshipPathwayScreen() {
       <TouchableOpacity
         style={[styles.backButton, { borderColor: colors.borderRole.subtle }]}
         accessibilityRole="button"
-        accessibilityLabel={backLabel}
+        accessibilityLabel="Back"
         onPress={goBack}
       >
-        <Text style={[styles.backText, { color: colors.textRole.primary }, CompassFonts.bodyBold]}>{backLabel}</Text>
+        <Text style={[styles.backText, { color: colors.textRole.primary }, CompassFonts.bodyBold]}>Back</Text>
       </TouchableOpacity>
 
       <Text style={[styles.eyebrow, { color: colors.accentRole.action }, CompassFonts.bodySemibold]}>BUILD</Text>

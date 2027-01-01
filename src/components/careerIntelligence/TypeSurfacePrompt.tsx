@@ -1,7 +1,7 @@
 /**
- * Short, type-aware entry prompt for Opportunities and Build. Renders nothing
+ * Short, type-aware entry prompt for Opportunities. Renders nothing
  * for guests, SS / JAMB / undergraduate users or when the profile cannot be
- * read, so those screens are unchanged for them.
+ * read, so the screen is unchanged for them.
  */
 import React, { useEffect, useState } from "react";
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
@@ -9,20 +9,18 @@ import { useRouter } from "expo-router";
 import { useAuth } from "@/hooks/useAuth";
 import { getStartingPoint } from "@/lib/startingPoint";
 import { useExploreNav } from "@/lib/exploreNav";
-import { resolveSurfaceType, typePrompt, type PromptActionKind, type PromptSurface, type SurfaceUserType } from "@/lib/typeSurfaces";
+import { resolveSurfaceType, typePrompt, type PromptActionKind, type SurfaceUserType } from "@/lib/typeSurfaces";
 import { CompassFonts, FontSize, Radius, Spacing, useTheme } from "@/theme";
 
 export function TypeSurfacePromptView({
   type,
-  surface,
   onAction,
 }: {
   type: SurfaceUserType;
-  surface: PromptSurface;
   onAction: (kind: PromptActionKind) => void;
 }) {
   const { colors } = useTheme();
-  const prompt = typePrompt(type, surface);
+  const prompt = typePrompt(type);
   return (
     <View
       style={[styles.card, { backgroundColor: colors.surface.raised, borderColor: colors.borderRole.subtle }]}
@@ -44,7 +42,7 @@ export function TypeSurfacePromptView({
   );
 }
 
-export function TypeSurfacePrompt({ surface }: { surface: PromptSurface }) {
+export function TypeSurfacePrompt() {
   const router = useRouter();
   const exploreNav = useExploreNav();
   const { user } = useAuth();
@@ -64,10 +62,8 @@ export function TypeSurfacePrompt({ surface }: { surface: PromptSurface }) {
   return (
     <TypeSurfacePromptView
       type={type}
-      surface={surface}
       onAction={(kind) => {
-        if (kind === "skills_matcher") exploreNav.skillsMatcher(router);
-        else if (kind === "browse_fields") exploreNav.domains(router);
+        if (kind === "browse_fields") exploreNav.domains(router);
         else router.push("/(tabs)/explore" as never);
       }}
     />

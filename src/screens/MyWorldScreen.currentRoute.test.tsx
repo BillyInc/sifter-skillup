@@ -65,7 +65,7 @@ it.each([[true], [false]])("lists the route chosen so far and opens it (report r
   for (const line of ["Programme: Computer Science", "University: University of Lagos", "Field: Software", "Role: Developer"]) expect(route.getByText(line)).toBeTruthy();
   fireEvent.press(route.getByRole("button", { name: "Open this route" }));
   expect(mockPush).toHaveBeenCalledWith(expect.stringMatching(/explore\/role\/D001%7Cdev\?programme_id=p-cs&/));
-  expect(screen.getByText("No bookmarks yet")).toBeTruthy();
+  expect(screen.getByText("Find something to save")).toBeTruthy();
 });
 
 it("offers a professional their role, without asking for a programme", async () => {
@@ -261,5 +261,5 @@ it("offers to load the notes again after a failed read", async () => {
   mockNotes.mockResolvedValue({ status: "real", data: [] });
   await act(async () => { fireEvent.press(screen.getByRole("button", { name: "Retry loading this content" })); });
   await settle();
-  expect(screen.getByText("No notes yet")).toBeTruthy();
+  expect(screen.getByText("Find something to save")).toBeTruthy();
 });

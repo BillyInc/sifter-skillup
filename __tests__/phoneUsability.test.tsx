@@ -13,7 +13,6 @@ import { ThemeProvider } from "../src/theme";
 import { TOUCH_TARGET_MIN, controlMinHeight } from "../src/theme/touchTarget";
 import { FilterChip, SearchBar, SectionLabel } from "../src/components/careerIntelligence/RedesignPrimitives";
 import { DataStateView } from "../src/components/careerIntelligence/DataStateView";
-import { ExploreGuide } from "../src/components/careerIntelligence/ExploreGuide";
 import { BeforeYouChoosePanel } from "../src/components/careerIntelligence/BeforeYouChoosePanel";
 import { BeforeYouChooseHomeCard } from "../src/components/careerIntelligence/BeforeYouChooseHomeCard";
 import { OptionCard } from "../src/components/onboarding/primitives";
@@ -44,7 +43,11 @@ jest.mock("../src/lib/startingPoint", () => ({
   getStartingPoint: jest.fn(() => new Promise(() => undefined)),
 }));
 jest.mock("../src/lib/careerData", () => ({
-  careerData: { getOpportunities: jest.fn(() => new Promise(() => undefined)) },
+  careerData: {
+    getOpportunities: jest.fn(() => new Promise(() => undefined)),
+    getScholarships: jest.fn(async () => ({ status: "real", data: [{ id: "s1" }] })),
+    getApplicationWindows: jest.fn(async () => ({ status: "real", data: [{ id: "w1" }] })),
+  },
 }));
 
 const MIN_TEXT = 12;
@@ -100,7 +103,6 @@ describe("text size on student surfaces (M4)", () => {
     "src/components/careerIntelligence/JsDeviceOnlyNote.tsx",
     "src/components/careerIntelligence/TypeSurfacePrompt.tsx",
     "src/components/careerIntelligence/CareerDisclaimer.tsx",
-    "src/components/careerIntelligence/ExploreGuide.tsx",
     "src/components/careerIntelligence/RedesignPrimitives.tsx",
     "src/components/careerIntelligence/DataStateView.tsx",
     "src/components/home/StageHome.tsx",
@@ -157,15 +159,13 @@ describe("touch targets (M6)", () => {
     expect(style.minWidth).toBeGreaterThanOrEqual(44);
   });
 
-  it("the help trigger, section actions and search input are full targets", () => {
+  it("section actions and search input are full targets", () => {
     show(
       <>
-        <ExploreGuide isGuest={false} />
         <SectionLabel action="See all" onAction={jest.fn()}>Fields</SectionLabel>
         <SearchBar value="" onChangeText={jest.fn()} placeholder="Find" />
       </>,
     );
-    expect(pressable("How Sifter works").minHeight).toBeGreaterThanOrEqual(44);
     expect(pressable("See all").minHeight).toBeGreaterThanOrEqual(44);
     const input = StyleSheet.flatten(screen.getByPlaceholderText("Find").props.style) as any;
     expect(input.minHeight).toBeGreaterThanOrEqual(44);
@@ -184,8 +184,9 @@ describe("touch targets (M6)", () => {
     }
   });
 
-  it("Opportunities quick links are full targets", () => {
+  it("Opportunities quick links are full targets", async () => {
     show(<OpportunitiesScreen />);
+    await screen.findByText("Application windows");
     for (const label of ["Scholarships", "Application windows"]) {
       expect([label, pressable(label).minHeight]).toEqual([label, 44]);
     }
@@ -278,7 +279,7 @@ describe("mobile web navigation (M5)", () => {
     const basis = px(item, /flex: 1 0 (\d+)%/) / 100;
     const size = px(css, /\.platform-nav a \{[^}]*font-size: (\d+)px/);
     const labels = [...read("web/src/WebApp.tsx").match(/const PLATFORM_NAV[\s\S]*?\n\];/)![0].matchAll(/label: "([^"]+)"/g)].map((m) => m[1]);
-    expect(labels).toHaveLength(6);
+    expect(labels).toHaveLength(4);
     const available = viewport - side * 2;
     const out: number[] = [];
     let used = Infinity;
@@ -298,8 +299,8 @@ describe("mobile web navigation (M5)", () => {
     expect(rules("@media (max-width: 760px)", ".platform-nav a")).toMatch(/min-width: max-content/);
   });
 
-  it.each([320, 344, 360, 375, 390, 412, 430])("fits three labels per row at %ipx in the bundled Inter", (width) => {
-    expect(rows(width)).toEqual([3, 3]);
+  it.each([320, 344, 360, 375, 390, 412, 430])("fits the four labels in two rows at %ipx in the bundled Inter", (width) => {
+    expect(rows(width)).toEqual([3, 1]);
   });
 
   it("lets a short landscape window scroll the fixed sidebar to Profile and Sign out", () => {
