@@ -672,7 +672,7 @@ function DomainRow({
             style={[
               styles.barFill,
               {
-                backgroundColor: colors.accentRole.action,
+                backgroundColor: colors.accentRole.fill,
                 width: `${Math.round(Math.min(1, Math.max(0, ratio)) * 100)}%`,
               },
             ]}
@@ -1089,7 +1089,7 @@ const styles = StyleSheet.create({
   marketUnavailable: { borderWidth: StyleSheet.hairlineWidth, borderRadius: Radius.md, padding: Spacing.lg, gap: Spacing.sm },
   retryAction: { alignSelf: "flex-start", minHeight: 38, justifyContent: "center" },
   openLink: { fontSize: FontSize.xs, fontWeight: "800" },
-  detailTitle: { fontSize: 9, letterSpacing: 1 },
+  detailTitle: { fontSize: 13 },
   detailBody: { fontSize: FontSize.xs, lineHeight: FontSize.xs * 1.6 },
   detailNote: { fontSize: FontSize.xs, lineHeight: FontSize.xs * 1.6 },
 

@@ -189,7 +189,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   bannerEmoji:    { fontSize: 18 },
-  bannerText:     { fontSize: FontSize.sm, fontWeight: FontWeight.black, lineHeight: 18 },
+  bannerText:     { fontSize: FontSize.sm, fontWeight: FontWeight.black, lineHeight: 20 },
   bannerSub:      { fontSize: FontSize.xs, marginTop: 2, opacity: 0.8 },
   bannerActions:  { alignItems: 'flex-end', gap: Spacing.xs },
   ctaBtn:         { paddingHorizontal: Spacing.md, paddingVertical: 8, borderRadius: Radius.full },
@@ -198,5 +198,5 @@ const styles = StyleSheet.create({
   dismissText:    { fontSize: FontSize.xs, fontWeight: FontWeight.semibold, opacity: 0.7 },
 
   compactPill:    { paddingHorizontal: Spacing.sm, paddingVertical: 6, borderRadius: Radius.full, borderWidth: 1 },
-  compactText:    { fontSize: 11, fontWeight: FontWeight.black },
+  compactText:    { fontSize: 13, fontWeight: FontWeight.black },
 });

@@ -49,6 +49,7 @@ import type {
   StartingPointProfile,
   UserType,
 } from "../types/onboarding";
+import { PageHero, useHeroInk } from "@/components/shell/PageHero";
 import { TEXT_MIN } from "@/theme/touchTarget";
 import { useAuth } from "@/hooks/useAuth";
 import { isAdminAccount, type AccountType } from "@/lib/accountType";
@@ -79,6 +80,7 @@ export const STARTING_POINT_SLOW_MS = 8_000;
 export default function CareerProfileScreen() {
   const router = useRouter();
   const { colors } = useTheme();
+  const heroInk = useHeroInk();
   const { user, signOut } = useAuth();
   // Account deletion lives on Settings and Profile; this screen only offers sign-out.
   const [signOutOpen, setSignOutOpen] = useState(false);
@@ -190,20 +192,19 @@ export default function CareerProfileScreen() {
         contentContainerStyle={[styles.scroll, webContainer as object]}
         showsVerticalScrollIndicator={false}
       >
-        <Text style={[styles.eyebrow, { color: colors.accentRole.action }, CompassFonts.bodyBold]}>
-          PROFILE
-        </Text>
-        <View style={styles.identity}>
-          <Avatar user={user} size={56} />
-          <Text style={[styles.title, styles.identityName, { color: colors.textRole.primary }, CompassFonts.displayBold]}>
-            {displayName ?? "Your profile"}
-          </Text>
-        </View>
-        {user?.email ? (
-          <Text style={[styles.subtle, { color: colors.textRole.muted }]}>
-            {user.email}
-          </Text>
-        ) : null}
+        <PageHero>
+          <View style={styles.identity}>
+            <Avatar user={user} size={56} />
+            <Text style={[styles.title, styles.identityName, { color: heroInk.title }, CompassFonts.displayBold]}>
+              {displayName ?? "Your profile"}
+            </Text>
+          </View>
+          {user?.email ? (
+            <Text style={[styles.subtle, { color: heroInk.body }]}>
+              {user.email}
+            </Text>
+          ) : null}
+        </PageHero>
 
         {isGuest ? (
           <View
@@ -329,7 +330,7 @@ export default function CareerProfileScreen() {
                   {groupNotesByCategory(rows).map((group) => (
                     <View key={group.category} style={styles.noteGroup}>
                       <Text style={[styles.groupLabel, CompassFonts.bodyBold, { color: colors.textRole.muted }]}>
-                        {group.category.toUpperCase()}
+                        {group.category}
                       </Text>
                       {group.notes.map((note) => (
                         <NoteCard key={note.id} note={note} />
@@ -432,21 +433,23 @@ export default function CareerProfileScreen() {
 function GuestProfileView({ onSignOut, busy }: { onSignOut: () => void; busy: boolean }) {
   const router = useRouter();
   const { colors } = useTheme();
+  const heroInk = useHeroInk();
   return (
     <SafeAreaView style={[styles.screen, { backgroundColor: colors.surface.base }]}>
       <ScrollView
         contentContainerStyle={[styles.scroll, webContainer as object]}
         showsVerticalScrollIndicator={false}
       >
-        <Text style={[styles.eyebrow, { color: colors.accentRole.action }, CompassFonts.bodyBold]}>PROFILE</Text>
-        <Text style={[styles.title, { color: colors.textRole.primary }, CompassFonts.displayBold]}>Guest browsing</Text>
-        <Text style={[styles.subtle, { color: colors.textRole.secondary }]}>You are exploring Sifter LevelUp without an account.</Text>
+        <PageHero>
+          <Text style={[styles.title, { color: heroInk.title }, CompassFonts.displayBold]}>Guest browsing</Text>
+          <Text style={[styles.subtle, { color: heroInk.body }]}>You are exploring Sifter LevelUp without an account.</Text>
+        </PageHero>
 
         <View style={[styles.card, { backgroundColor: colors.surface.raised, borderColor: colors.borderRole.subtle }]}>
           <Text style={[styles.cardBody, CompassFonts.bodyBold, { color: colors.textRole.primary }]}>Read-only preview</Text>
           <Text style={[styles.subtle, { color: colors.textRole.secondary }]}>Browse programmes, universities, fields, specialisations and jobs. Create an account when you want to save guidance, write notes or keep your place.</Text>
           <View style={styles.modalActions}>
-            <TouchableOpacity accessibilityRole="button" onPress={() => router.push('/(auth)/signup' as any)} style={[styles.modalButton, { backgroundColor: colors.accentRole.action, borderColor: colors.accentRole.action }]}>
+            <TouchableOpacity accessibilityRole="button" onPress={() => router.push('/(auth)/signup' as any)} style={[styles.modalButton, { backgroundColor: colors.accentRole.fill, borderColor: colors.accentRole.fill }]}>
               <Text style={[styles.modalButtonText, { color: colors.textRole.inverse }]}>Create account</Text>
             </TouchableOpacity>
             <TouchableOpacity accessibilityRole="button" onPress={() => router.push('/(auth)/sign-in' as any)} style={[styles.modalButton, { borderColor: colors.borderRole.subtle }]}>
@@ -651,11 +654,6 @@ const styles = StyleSheet.create({
     gap: Spacing.md,
     flexGrow: 1,
   },
-  eyebrow: {
-    fontSize: TEXT_MIN,
-    letterSpacing: 1.5,
-    marginTop: Spacing.sm,
-  },
   identity: { flexDirection: "row", alignItems: "center", gap: Spacing.md },
   identityName: { flexShrink: 1 },
   title: {
@@ -671,8 +669,6 @@ const styles = StyleSheet.create({
   sectionWrap: { gap: Spacing.sm, marginTop: Spacing.md },
   section: {
     fontSize: FontSize.md,
-    letterSpacing: 0.5,
-    textTransform: "uppercase",
   },
   card: {
     borderWidth: 1,
@@ -682,7 +678,6 @@ const styles = StyleSheet.create({
   },
   cardEyebrow: {
     fontSize: TEXT_MIN,
-    letterSpacing: 0.8,
   },
   cardBody: {
     fontSize: FontSize.md,
@@ -705,7 +700,7 @@ const styles = StyleSheet.create({
   rowMeta: { fontSize: TEXT_MIN, marginTop: 2 },
   noteGroups: { gap: Spacing.lg },
   noteGroup: { gap: Spacing.sm },
-  groupLabel: { fontSize: TEXT_MIN, letterSpacing: 1 },
+  groupLabel: { fontSize: TEXT_MIN },
   noteCard: {
     padding: Spacing.md,
     borderRadius: Radius.lg,
@@ -733,7 +728,7 @@ const styles = StyleSheet.create({
   modalOverlay: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0,0,0,0.45)', alignItems: 'center', justifyContent: 'center', padding: Spacing.xl },
   modalCard: { width: '100%', maxWidth: 420, borderRadius: Radius.xl, borderWidth: 1, padding: Spacing.xl, gap: Spacing.md },
   modalTitle: { fontSize: FontSize.xl },
-  modalBody: { fontSize: FontSize.md, lineHeight: 20 },
+  modalBody: { fontSize: FontSize.md, lineHeight: 22 },
   modalActions: { flexDirection: 'row', gap: Spacing.sm },
   modalButton: { flex: 1, minHeight: 44, borderWidth: 1, borderRadius: Radius.xl, alignItems: 'center', justifyContent: 'center', paddingHorizontal: Spacing.sm },
   modalButtonText: { fontSize: FontSize.md, fontWeight: '800' },

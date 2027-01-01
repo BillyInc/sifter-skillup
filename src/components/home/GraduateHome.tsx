@@ -148,7 +148,7 @@ export function GraduateHome(props: GraduateHomeProps) {
               accessibilityRole="button"
               activeOpacity={0.85}
               onPress={props.onEdit}
-              style={[styles.cta, { backgroundColor: colors.accentRole.action }]}
+              style={[styles.cta, { backgroundColor: colors.accentRole.fill }]}
               testID="graduate-add-programme"
             >
               <Text style={[styles.ctaText, CompassFonts.bodyBold]}>
@@ -162,7 +162,7 @@ export function GraduateHome(props: GraduateHomeProps) {
               accessibilityLabel="Open programme intelligence"
               activeOpacity={0.85}
               onPress={props.onOpenProgramme}
-              style={[styles.cta, { backgroundColor: colors.accentRole.action }]}
+              style={[styles.cta, { backgroundColor: colors.accentRole.fill }]}
               testID="graduate-open-programme"
             >
               <Text style={[styles.ctaText, CompassFonts.bodyBold]}>Open programme intelligence</Text>

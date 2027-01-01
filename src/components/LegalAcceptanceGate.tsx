@@ -123,7 +123,7 @@ export default function LegalAcceptanceGate() {
                   : "Tap the agreement line to read the Terms and Privacy Policy."}
             </Text>
             <SpacePressable onPress={openOrAcceptAgreement} style={[styles.checkRow, { opacity: documentsRead ? 1 : 0.75 }]} accessibilityRole="checkbox" {...a11yState({ checked })}>
-              <View style={[styles.checkbox, { borderColor: checked ? Brand.primary : colors.borderRole.subtle, backgroundColor: checked ? Brand.primary : "transparent" }]}>
+              <View style={[styles.checkbox, { borderColor: checked ? colors.accentRole.action : colors.borderRole.subtle, backgroundColor: checked ? colors.accentRole.action : "transparent" }]}>
                 {checked ? <Text style={styles.tick}>✓</Text> : null}
               </View>
               <Text style={[styles.copy, { color: colors.textRole.secondary }, CompassFonts.body]}>I have read and agree to the current Terms and Privacy Policy.</Text>
@@ -131,7 +131,7 @@ export default function LegalAcceptanceGate() {
             {checked ? (
               <View style={{ gap: Spacing.xs }}>
               <SpacePressable onPress={() => setAnalytics((value) => !value)} style={styles.checkRow} accessibilityRole="checkbox" {...a11yState({ checked: analytics })}>
-              <View style={[styles.checkbox, { borderColor: analytics ? Brand.primary : colors.borderRole.subtle, backgroundColor: analytics ? Brand.primary : "transparent" }]}>
+              <View style={[styles.checkbox, { borderColor: analytics ? colors.accentRole.action : colors.borderRole.subtle, backgroundColor: analytics ? colors.accentRole.action : "transparent" }]}>
                 {analytics ? <Text style={styles.tick}>✓</Text> : null}
                 </View>
                 <Text style={[styles.copy, { color: colors.textRole.secondary }, CompassFonts.body]}>Allow optional aggregate learning-interest analytics.</Text>
@@ -194,8 +194,8 @@ const styles = StyleSheet.create({
   copy: { fontSize: FontSize.sm, lineHeight: 20, flex: 1 },
   links: { flexDirection: "row", gap: Spacing.lg, flexWrap: "wrap" },
   link: { fontSize: FontSize.sm, fontWeight: "800", textDecorationLine: "underline" },
-  readHint: { fontSize: FontSize.xs, lineHeight: 18 },
-  analyticsHint: { fontSize: FontSize.xs, lineHeight: 18, marginLeft: 34 },
+  readHint: { fontSize: FontSize.xs, lineHeight: 19 },
+  analyticsHint: { fontSize: FontSize.xs, lineHeight: 19, marginLeft: 34 },
   checkRow: { flexDirection: "row", alignItems: "flex-start", gap: Spacing.sm },
   checkbox: { width: 22, height: 22, borderRadius: Radius.sm, borderWidth: 2, alignItems: "center", justifyContent: "center" },
   tick: { color: "#fff", fontWeight: "900" },

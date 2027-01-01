@@ -77,11 +77,11 @@ export function ExternalLinkGuard({ url, label, accessibilityLabel, description,
 }
 
 const styles = StyleSheet.create({
-  link: { fontSize: 16, lineHeight: 20, fontWeight: "600" }, unavailable: { fontSize: FontSize.md, lineHeight: 18 },
+  link: { fontSize: 16, lineHeight: 20, fontWeight: "600" }, unavailable: { fontSize: FontSize.md, lineHeight: 22 },
   backdrop: { flex: 1, alignItems: "center", justifyContent: "center", padding: Spacing.lg, backgroundColor: "rgba(11, 18, 32, 0.52)" },
   dialog: { width: "100%", maxWidth: 440, borderWidth: 1, borderRadius: Radius.lg, padding: Spacing.lg, gap: Spacing.md },
-  eyebrow: { fontSize: FontSize.md, lineHeight: 18, fontWeight: "600" }, title: { fontSize: FontSize.xl, lineHeight: FontSize.xl * 1.15 }, copy: { fontSize: 16, lineHeight: 24 },
-  destination: { borderWidth: 1, borderRadius: Radius.sm, padding: Spacing.sm, gap: 3 }, destinationLabel: { fontSize: FontSize.md, lineHeight: 18, fontWeight: "600" }, destinationValue: { fontSize: 16, lineHeight: 22 }, error: { fontSize: FontSize.md, lineHeight: 18 },
+  eyebrow: { fontSize: FontSize.md, lineHeight: 22, fontWeight: "600" }, title: { fontSize: FontSize.xl, lineHeight: FontSize.xl * 1.15 }, copy: { fontSize: 16, lineHeight: 24 },
+  destination: { borderWidth: 1, borderRadius: Radius.sm, padding: Spacing.sm, gap: 3 }, destinationLabel: { fontSize: FontSize.md, lineHeight: 22, fontWeight: "600" }, destinationValue: { fontSize: 16, lineHeight: 22 }, error: { fontSize: FontSize.md, lineHeight: 22 },
   actions: { flexDirection: "row", justifyContent: "flex-end", gap: Spacing.sm }, cancel: { minHeight: 44 }, confirm: { minHeight: 44 },
 });
 

@@ -116,7 +116,7 @@ function SimBadge({ type }: { type: string }) {
 
 const sb = StyleSheet.create({
   wrap: { borderRadius: Radius.sm, paddingHorizontal: 7, paddingVertical: 3, borderWidth: 1 },
-  text: { fontSize: 10, fontWeight: '800', letterSpacing: 0.3 },
+  text: { fontSize: 13, fontWeight: '800', letterSpacing: 0.3 },
 });
 
 // ── Lesson row (expandable) ───────────────────────────────────────────────────
@@ -190,19 +190,19 @@ const lr = StyleSheet.create({
   wrap:         { borderBottomWidth: 1, borderBottomColor: '#f1f5f9' },
   row:          { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 12, paddingHorizontal: Spacing.md },
   indexBadge:   { width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
-  indexText:    { fontSize: 11, fontWeight: '800' },
-  title:        { fontSize: FontSize.sm, fontWeight: '700', color: Colors.text, lineHeight: 19 },
-  meta:         { fontSize: 11, color: Colors.textSoft, marginTop: 1 },
+  indexText:    { fontSize: 13, fontWeight: '800' },
+  title:        { fontSize: FontSize.sm, fontWeight: '700', color: Colors.text, lineHeight: 20 },
+  meta:         { fontSize: 13, color: Colors.textSoft, marginTop: 1 },
   chevron:      { fontSize: 16, color: Colors.textSoft, fontWeight: '800' },
   expandBody:   { paddingHorizontal: Spacing.md, paddingBottom: 12, gap: 10 },
   takeawayBox:  { backgroundColor: '#f8fafc', borderRadius: Radius.md, padding: Spacing.sm, borderLeftWidth: 3, borderLeftColor: Colors.accent },
-  takeawayLabel:{ fontSize: 10, fontWeight: '800', color: Colors.accent, textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 3 },
-  takeawayText: { fontSize: 12, color: Colors.text, lineHeight: 18 },
+  takeawayLabel:{ fontSize: 13, fontWeight: '800', color: Colors.accent, textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 3 },
+  takeawayText: { fontSize: 14, color: Colors.text, lineHeight: 20 },
   simRow:       { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap' },
-  simLabel:     { fontSize: 10, fontWeight: '800', color: Colors.textSoft, textTransform: 'uppercase', letterSpacing: 0.5 },
+  simLabel:     { fontSize: 13, fontWeight: '800', color: Colors.textSoft, textTransform: 'uppercase', letterSpacing: 0.5 },
   simBadges:    { flexDirection: 'row', flexWrap: 'wrap', gap: 4 },
   flagBtn:      { alignSelf: 'flex-start' },
-  flagText:     { fontSize: 11, color: Colors.textSoft, fontWeight: '600' },
+  flagText:     { fontSize: 13, color: Colors.textSoft, fontWeight: '600' },
 });
 
 // ── Section card ──────────────────────────────────────────────────────────────
@@ -276,19 +276,19 @@ const sc = StyleSheet.create({
   locked:        { opacity: 0.55 },
   header:        { padding: Spacing.md, flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
   titleRow:      { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6, marginBottom: 3 },
-  checkmark:     { fontSize: 13, color: Colors.green, fontWeight: '800' },
+  checkmark:     { fontSize: 15, color: Colors.green, fontWeight: '800' },
   title:         { fontSize: FontSize.md, fontWeight: '800', color: Colors.text },
   lockedText:    { color: Colors.textSoft },
-  subtitle:      { fontSize: 12, color: Colors.textSoft, lineHeight: 17, marginBottom: 4 },
-  meta:          { fontSize: 11, color: Colors.textSoft, fontWeight: '600' },
+  subtitle:      { fontSize: 14, color: Colors.textSoft, lineHeight: 20, marginBottom: 4 },
+  meta:          { fontSize: 13, color: Colors.textSoft, fontWeight: '600' },
   portfolio:     { backgroundColor: '#f0fdf4', borderRadius: Radius.sm, paddingHorizontal: 7, paddingVertical: 2 },
-  portfolioText: { fontSize: 10, fontWeight: '700', color: Colors.green },
+  portfolioText: { fontSize: 13, fontWeight: '700', color: Colors.green },
   chevron:       { fontSize: 18, color: Colors.textSoft, marginTop: 2 },
   lockIcon:      { fontSize: 16 },
   bossRow:       { flexDirection: 'row', alignItems: 'center', gap: 10, padding: Spacing.md, borderTopWidth: 1, borderTopColor: '#e2e8f0' },
   bossIcon:      { fontSize: 18 },
-  bossTitle:     { fontSize: 13, fontWeight: '800' },
-  bossSub:       { fontSize: 11, color: Colors.textSoft, lineHeight: 16, marginTop: 1 },
+  bossTitle:     { fontSize: 15, fontWeight: '800' },
+  bossSub:       { fontSize: 13, color: Colors.textSoft, lineHeight: 19, marginTop: 1 },
 });
 
 // ── Main component ────────────────────────────────────────────────────────────
@@ -417,24 +417,24 @@ const st = StyleSheet.create({
   row:   { flexDirection: 'row', borderBottomWidth: 1, borderBottomColor: Colors.border },
   item:  { flex: 1, alignItems: 'center', paddingVertical: 12 },
   num:   { fontSize: 18, fontWeight: '800' },
-  label: { fontSize: 10, color: Colors.textSoft, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.5, marginTop: 2 },
+  label: { fontSize: 13, color: Colors.textSoft, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.5, marginTop: 2 },
 });
 
 const desc = StyleSheet.create({
   body: { fontSize: FontSize.sm, color: Colors.text, lineHeight: 22 },
-  meta: { fontSize: 12, color: Colors.textSoft, marginTop: 8, fontWeight: '600' },
+  meta: { fontSize: 14, color: Colors.textSoft, marginTop: 8, fontWeight: '600' },
 });
 
 const oc = StyleSheet.create({
   wrap:    { backgroundColor: '#f0fdf4', borderRadius: Radius.lg, padding: Spacing.md, marginBottom: Spacing.lg },
-  heading: { fontSize: 12, fontWeight: '800', color: Colors.green, textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 10 },
+  heading: { fontSize: 14, fontWeight: '800', color: Colors.green, textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 10 },
   row:     { flexDirection: 'row', gap: 8, marginBottom: 6 },
-  tick:    { fontSize: 14, fontWeight: '800', lineHeight: 20 },
+  tick:    { fontSize: 15, fontWeight: '800', lineHeight: 22 },
   text:    { flex: 1, fontSize: FontSize.sm, color: Colors.text, lineHeight: 20 },
 });
 
 const cl = StyleSheet.create({
-  heading:   { fontSize: 12, fontWeight: '800', color: Colors.textSoft, textTransform: 'uppercase', letterSpacing: 0.8, marginBottom: Spacing.md },
+  heading:   { fontSize: 14, fontWeight: '800', color: Colors.textSoft, textTransform: 'uppercase', letterSpacing: 0.8, marginBottom: Spacing.md },
   empty:     { backgroundColor: '#f8fafc', borderRadius: Radius.lg, padding: Spacing.xl, alignItems: 'center' },
   emptyText: { fontSize: FontSize.sm, color: Colors.textSoft },
 });

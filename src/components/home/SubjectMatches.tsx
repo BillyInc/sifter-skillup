@@ -10,6 +10,7 @@ import { WRAP_LONG_WORDS } from "../../theme/wrapText";
 import { careerData, type SubjectProgrammeMatch } from "../../lib/careerData";
 import { formatCareerLabel } from "../../lib/careerLabels";
 import { NOT_AN_ADMISSION, matchLines, orderMatches, programmeDisplayName, type SavedMatchInput } from "../../lib/subjectMatches";
+import { ROUTES } from "../brand/RouteGraphic";
 import { MatchLines } from "./MatchLines";
 
 /** The rest are one press away, in the full list. */
@@ -28,7 +29,7 @@ export function SubjectMatches({ input, onOpen, onSeeAll, onChange, onSearch }: 
   onChange: () => void;
   onSearch: () => void;
 }) {
-  const { colors } = useTheme();
+  const { colors, isDark } = useTheme();
   const [answer, setAnswer] = useState<Answer>({ status: "loading" });
   const [attempt, setAttempt] = useState(0);
   const key = JSON.stringify(input);
@@ -55,7 +56,7 @@ export function SubjectMatches({ input, onOpen, onSeeAll, onChange, onSearch }: 
   const names = input.examType === "olevel" ? input.olevelSubjects : input.subjects;
 
   return (
-    <View testID="subject-matches" style={[styles.card, { backgroundColor: colors.surface.raised, borderColor: colors.borderRole.subtle }]}>
+    <View testID="subject-matches" style={styles.card}>
       <Text accessibilityRole="header" style={title}>Programmes that fit your subjects</Text>
       <View style={styles.subjects}>
         <Text testID="subject-matches-subjects" style={[...body, styles.names]}>{names.join(", ")}</Text>
@@ -101,6 +102,7 @@ export function SubjectMatches({ input, onOpen, onSeeAll, onChange, onSearch }: 
                   onPress={() => onOpen(item)}
                   style={[styles.row, { borderColor: colors.borderRole.subtle }]}
                 >
+                  <View style={[styles.dot, { backgroundColor: ROUTES[0][isDark ? "dark" : "light"] }]} />
                   <View style={styles.rowText}>
                     <Text style={[styles.name, { color: colors.textRole.primary }, CompassFonts.bodyBold]}>{name}</Text>
                     <MatchLines lines={matchLines(item, input.examType)} />
@@ -110,7 +112,7 @@ export function SubjectMatches({ input, onOpen, onSeeAll, onChange, onSearch }: 
               );
             })}
             {items.length > shown.length || input.examType === "combined" ? (
-              <TouchableOpacity accessibilityRole="button" activeOpacity={0.85} onPress={onSeeAll} style={[styles.cta, { backgroundColor: colors.accentRole.action }]} testID="subject-matches-all">
+              <TouchableOpacity accessibilityRole="button" activeOpacity={0.85} onPress={onSeeAll} style={[styles.cta, { backgroundColor: colors.accentRole.fill }]} testID="subject-matches-all">
                 <Text style={[styles.ctaText, CompassFonts.bodyBold]}>
                   {items.length > shown.length ? `See all ${items.length} programmes` : "See these programmes"}
                 </Text>
@@ -125,7 +127,7 @@ export function SubjectMatches({ input, onOpen, onSeeAll, onChange, onSearch }: 
 }
 
 const styles = StyleSheet.create({
-  card: { borderWidth: 1, borderRadius: Radius.lg, padding: Spacing.md, gap: Spacing.xs },
+  card: { gap: Spacing.xs, marginTop: Spacing.sm },
   title: { fontSize: FontSize.xl },
   body: { fontSize: FontSize.md, lineHeight: FontSize.md * 1.5 },
   subjects: { flexDirection: "row", alignItems: "center", gap: Spacing.sm },
@@ -134,9 +136,10 @@ const styles = StyleSheet.create({
   loading: { flexDirection: "row", alignItems: "center", gap: Spacing.sm, minHeight: 44 },
   press: { minHeight: 44, minWidth: 44, justifyContent: "center", alignSelf: "flex-start" },
   link: { fontSize: FontSize.md },
-  row: { flexDirection: "row", alignItems: "center", gap: Spacing.sm, borderTopWidth: 1, paddingTop: Spacing.sm, minHeight: 56 },
+  row: { flexDirection: "row", alignItems: "center", gap: Spacing.lg, borderTopWidth: 1, paddingTop: Spacing.md, paddingBottom: Spacing.xs, minHeight: 64 },
+  dot: { width: 13, height: 13, borderRadius: 7 },
   rowText: { flex: 1, minWidth: 0, gap: 2 },
-  name: { fontSize: FontSize.md, ...WRAP_LONG_WORDS },
-  cta: { minHeight: 44, borderRadius: Radius.md, paddingHorizontal: Spacing.lg, justifyContent: "center", alignItems: "center" },
-  ctaText: { color: "#fff", fontSize: FontSize.md },
+  name: { fontSize: FontSize.lg, ...WRAP_LONG_WORDS },
+  cta: { minHeight: 50, borderRadius: Radius.lg, paddingHorizontal: Spacing.lg, justifyContent: "center", alignItems: "center" },
+  ctaText: { color: "#fff", fontSize: 16 },
 });

@@ -809,7 +809,7 @@ const ROLE_OPTION_ITEM_TYPES: CareerContextItem["itemType"][] = ["skill", "compe
 const roleRefinedStyles = StyleSheet.create({
   page: { paddingBottom: Spacing.md },
   activityTitle: { fontSize: 16, lineHeight: 24, ...CompassFonts.bodySemibold },
-  source: { fontSize: 14, lineHeight: 20 },
+  source: { fontSize: 15, lineHeight: 22 },
   seeAll: { alignSelf: "flex-start", minHeight: 44, justifyContent: "center" },
   seeAllText: { fontSize: 16, lineHeight: 22, ...CompassFonts.bodySemibold },
   card: { borderWidth: 1, borderRadius: Radius.lg, padding: Spacing.lg, gap: Spacing.sm },
@@ -821,7 +821,7 @@ const roleRefinedStyles = StyleSheet.create({
   cardTitle: { flex: 1, fontSize: 18, lineHeight: 25 },
   copy: { fontSize: 16, lineHeight: 24 },
   meta: { fontSize: FontSize.xs, lineHeight: FontSize.xs * 1.45 },
-  badge: { fontSize: FontSize.xs, textTransform: "uppercase", letterSpacing: 0.7, fontWeight: "800" },
+  badge: { fontSize: FontSize.xs, fontWeight: "800" },
   subsection: { gap: Spacing.xs, paddingTop: Spacing.sm },
   subheading: { fontSize: 18, lineHeight: 25, ...CompassFonts.bodySemibold },
   section: { gap: Spacing.sm },
@@ -1206,8 +1206,6 @@ const styles = StyleSheet.create({
   },
   currencyText: {
     fontSize: FontSize.xs,
-    letterSpacing: 0.3,
-    textTransform: "uppercase",
   },
   currencySource: {
     fontSize: FontSize.xs,
@@ -1251,8 +1249,6 @@ const styles = StyleSheet.create({
   // chips
   chipLabel: {
     fontSize: FontSize.xs,
-    letterSpacing: 0.6,
-    textTransform: "uppercase",
   },
   chipWrap: {
     flexDirection: "row",
@@ -1315,8 +1311,6 @@ const styles = StyleSheet.create({
   },
   navTitle: {
     fontSize: FontSize.xs,
-    letterSpacing: 0.7,
-    textTransform: "uppercase",
     marginBottom: Spacing.sm,
   },
   navItem: {

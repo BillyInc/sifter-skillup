@@ -38,7 +38,7 @@ describe("D078 compact resource row", () => {
     const open = screen.getByRole("button", { name: "Web pages. Interview guide for social research. Open Research Library. Free to access. Open." });
     expect(StyleSheet.flatten(open.props.style).minHeight).toBeGreaterThanOrEqual(44);
     expect(StyleSheet.flatten(open.props.style).paddingHorizontal).toBe(16);
-    expect(StyleSheet.flatten(title.props.style)).toMatchObject({ fontSize: 14, lineHeight: 18, minWidth: 20 });
+    expect(StyleSheet.flatten(title.props.style)).toMatchObject({ fontSize: 15, lineHeight: 19, minWidth: 20 });
     const textInOrder = screen.getAllByText(/Web pages|Interview guide for social research|Open/).map((node) => node.props.children);
     expect(textInOrder.slice(0, 3)).toEqual(["Web pages", "Interview guide for social research", "Open"]);
   });

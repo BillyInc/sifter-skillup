@@ -85,7 +85,7 @@ const styles = StyleSheet.create({
     gap: Spacing.md,
   },
   retryButton: {
-    backgroundColor: Colors.accent,
+    backgroundColor: Colors.accentRole.fill,
     paddingVertical: Spacing.md,
     paddingHorizontal: Spacing.xxl,
     borderRadius: Radius.md,

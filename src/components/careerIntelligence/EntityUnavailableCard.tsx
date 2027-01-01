@@ -35,7 +35,7 @@ export function EntityUnavailableCard({
       <Text style={[styles.note, { color: colors.textRole.muted }]}>{parentLabel ? `Return to ${parentLabel} to choose another available route, or try loading this page again.` : "Try loading again or return to the previous level."}</Text>
       <View style={styles.actions}>
         {onBack ? <TouchableOpacity accessibilityRole="button" onPress={onBack} style={[styles.secondary, { borderColor: colors.borderRole.subtle }]}><Text style={[styles.actionText, { color: colors.textRole.primary }]}>Go back</Text></TouchableOpacity> : null}
-        {onRetry ? <TouchableOpacity accessibilityRole="button" onPress={onRetry} style={[styles.primary, { backgroundColor: colors.accentRole.action }]}><Text style={[styles.actionText, { color: colors.textRole.inverse }]}>Try again</Text></TouchableOpacity> : null}
+        {onRetry ? <TouchableOpacity accessibilityRole="button" onPress={onRetry} style={[styles.primary, { backgroundColor: colors.accentRole.fill }]}><Text style={[styles.actionText, { color: colors.textRole.inverse }]}>Try again</Text></TouchableOpacity> : null}
       </View>
     </View>
   );

@@ -20,9 +20,9 @@ describe("contrastRatio", () => {
 });
 
 describe("the onboarding primary button label", () => {
-  it("documents the defect: the dark label on the light-theme accent was below AA", () => {
-    expect(contrastRatio(LightColors.accentRole.onFill, LightColors.accent)).toBeLessThan(AA_NORMAL_TEXT);
-    expect(contrastRatio(LightColors.accentRole.onFill, Brand.primary)).toBeLessThan(AA_NORMAL_TEXT);
+  it("the button label is readable on Brand.primary and on the light-theme accent", () => {
+    expect(contrastRatio(LightColors.accentRole.onFill, LightColors.accent)).toBeGreaterThanOrEqual(AA_NORMAL_TEXT);
+    expect(contrastRatio(LightColors.accentRole.onFill, Brand.primary)).toBeGreaterThanOrEqual(AA_NORMAL_TEXT);
   });
 
   it("white on Brand.primary meets AA for normal text", () => {
@@ -43,7 +43,7 @@ describe("the onboarding primary button label", () => {
   it.each([
     ["light", LightColors],
     ["dark", DarkColors],
-  ])("the brand fill (accentRole.fill) keeps its dark label in the %s theme", (_n, palette) => {
+  ])("the brand fill (accentRole.fill) keeps its own label in the %s theme", (_n, palette) => {
     expect(contrastRatio(palette.accentRole.onFill, palette.accentRole.fill)).toBeGreaterThanOrEqual(AA_NORMAL_TEXT);
     expect(readableOn(palette.accentRole.fill, palette.accentRole.onFill, Brand.onPrimary)).toBe(palette.accentRole.onFill);
   });

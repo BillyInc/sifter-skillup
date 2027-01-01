@@ -18,6 +18,7 @@ import {
 import { useRouter } from "expo-router";
 import { Feather } from "@expo/vector-icons";
 import { useAuth } from "@/hooks/useAuth";
+import { PageHero, useHeroInk } from "@/components/shell/PageHero";
 import {
   useTheme,
   Spacing,
@@ -139,6 +140,7 @@ export function OpportunitiesScreen() {
 
   const isDesktop = resp.isDesktop && resp.isWeb;
   const isTablet = resp.isTablet;
+  const ink = useHeroInk();
 
   if (isGuest) {
     return (
@@ -147,7 +149,6 @@ export function OpportunitiesScreen() {
           <View style={[styles.guestIcon, { backgroundColor: colors.accentRole.action + "14" }]}>
             <Feather name="briefcase" size={22} color={colors.accentRole.action} />
           </View>
-          <Text style={[styles.eyebrow, { color: colors.accentRole.action }, CompassFonts.bodySemibold]}>OPPORTUNITIES</Text>
           <Text accessibilityRole="header" style={[styles.guestTitle, { color: colors.textRole.primary }, CompassFonts.displayBold]}>Opportunities are for your saved direction</Text>
           <Text style={[styles.guestBody, { color: colors.textRole.secondary }]}>Create an account to see opportunities connected to your programmes, fields and jobs, and to save the ones you want to revisit.</Text>
           <TouchableOpacity accessibilityRole="button" onPress={() => router.push("/(auth)/signup" as never)} style={styles.guestAction}>
@@ -165,17 +166,14 @@ export function OpportunitiesScreen() {
       showsVerticalScrollIndicator={false}
     >
       {/* ── Editorial hero ───────────────────────────────────── */}
-      <View style={styles.hero}>
-        <Text style={[styles.eyebrow, { color: colors.textRole.muted }, CompassFonts.bodySemibold]}>
-          OPPORTUNITIES
-        </Text>
-        <Text accessibilityRole="header" style={[styles.heading, CompassFonts.displayBold, { color: colors.textRole.primary }]}>
+      <PageHero top={Spacing.lg}>
+        <Text accessibilityRole="header" style={[styles.heading, CompassFonts.displayBold, { color: ink.title }]}>
           Opportunities
         </Text>
-        <Text style={[styles.subtitle, { color: colors.textRole.secondary }]}>
+        <Text style={[styles.subtitle, { color: ink.body }]}>
           Local, global and remote opportunities
         </Text>
-      </View>
+      </PageHero>
 
       <TypeSurfacePrompt />
 
@@ -298,11 +296,8 @@ const styles = StyleSheet.create({
     gap: Spacing.sm,
     flexGrow: 1,
   },
-  hero: { gap: 4, marginBottom: Spacing.xs },
   eyebrow: {
     fontSize: FontSize.md,
-    letterSpacing: 0.9,
-    textTransform: "uppercase",
   },
   heading: {
     fontSize: FontSize.display,
@@ -339,8 +334,6 @@ const styles = StyleSheet.create({
   },
   filterLabel: {
     fontSize: FontSize.md,
-    letterSpacing: 0.7,
-    textTransform: "uppercase",
   },
   chipRow: {
     flexDirection: "row",

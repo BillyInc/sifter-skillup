@@ -269,8 +269,6 @@ const styles = StyleSheet.create({
   detailGroup: { gap: 2 },
   detailTitle: {
     fontSize: FontSize.xs,
-    textTransform: "uppercase",
-    letterSpacing: 0.5,
   },
   detailItems: { fontSize: FontSize.sm, lineHeight: FontSize.sm * 1.5 },
   detailPending: {

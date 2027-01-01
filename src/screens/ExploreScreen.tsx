@@ -26,7 +26,9 @@ import {
   CompassFonts,
   type TierType,
   hScroll,
+  webContainer,
 } from "@/theme";
+import { PageHero, useHeroInk } from "@/components/shell/PageHero";
 import {
   DataStateView,
   TierBadgeView,
@@ -302,12 +304,27 @@ export default function ExploreScreen({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once per such link
   }, [searchInTheWay]);
 
-  const padH = responsive.isWide ? Spacing.xxl : responsive.isDesktop ? Spacing.xl : Spacing.lg;
+  const padH = webContainer.paddingHorizontal;
+  const ink = useHeroInk();
   const showSkillMatcher = !adminAudience || (
     adminType === "secondary_school" ||
     adminType === "tutorial_centre" ||
     adminType === "jamb_cafe"
   );
+
+  const starts = (inHero: boolean) => !adminAudience && !searching && (isGuest || startingPointResolved) ? (
+    <ExploreStarts
+      inHero={inHero}
+      startingPoint={startingPoint}
+      onStart={(key) => {
+        if (key === "own") openExploreEntry(router, exploreNav as never, { startingPoint });
+        else if (key === "others") openUndergraduateProgrammes(router, exploreNav as never);
+        else if (key === "jobs") launchSearch("", "roles");
+        else if (key === "subjects") openMySubjects(router, exploreNav as never, startingPoint);
+        else exploreNav.skillsMatcher(router);
+      }}
+    />
+  ) : null;
 
   return (
     <ScrollView
@@ -329,30 +346,18 @@ export default function ExploreScreen({
       keyboardDismissMode={Platform.OS === "web" ? "none" : "on-drag"}
     >
       {/* ── Header ────────────────────────────────────────────── */}
-      <Text style={[styles.eyebrow, { color: colors.textRole.muted }]}>
-        EXPLORE
-      </Text>
+      <PageHero inset={padH} top={Spacing.lg}>
       <View style={styles.titleRow}>
-        <Text accessibilityRole="header" style={[styles.title, { color: colors.textRole.primary }]}>
+        <Text accessibilityRole="header" style={[styles.title, { color: ink.title }]}>
           {heading ?? (adminAudience ? "Explore learning and career routes" : professional ? "Find fields, jobs\nand skills" : `Find your field, job\nor programme`)}
         </Text>
       </View>
 
       {isGuest ? (
-        <View
-          style={[
-            styles.banner,
-            {
-              backgroundColor: colors.surface.subtle,
-              borderColor: colors.borderRole.subtle,
-            },
-          ]}
-        >
-          <Text style={[styles.bannerText, { color: colors.textRole.secondary }]}>
-            You can explore programmes, fields and jobs without an account. You need
-            one to save what you find.
-          </Text>
-        </View>
+        <Text style={[styles.bannerText, { color: ink.body }]}>
+          You can explore programmes, fields and jobs without an account. You need
+          one to save what you find.
+        </Text>
       ) : null}
 
       {intro}
@@ -364,6 +369,8 @@ export default function ExploreScreen({
           onPress={() => launchSearch("", "all")}
         />
       ) : null}
+      {jsStage ? null : starts(true)}
+      </PageHero>
 
       {/* While a search is open the page is that search: the words, the way out,
           the filters and the results. The landing returns with Clear. */}
@@ -411,18 +418,7 @@ export default function ExploreScreen({
         />
       ) : null}
 
-      {!adminAudience && !searching && (isGuest || startingPointResolved) ? (
-        <ExploreStarts
-          startingPoint={startingPoint}
-          onStart={(key) => {
-            if (key === "own") openExploreEntry(router, exploreNav as never, { startingPoint });
-            else if (key === "others") openUndergraduateProgrammes(router, exploreNav as never);
-            else if (key === "jobs") launchSearch("", "roles");
-            else if (key === "subjects") openMySubjects(router, exploreNav as never, startingPoint);
-            else exploreNav.skillsMatcher(router);
-          }}
-        />
-      ) : null}
+      {jsStage ? starts(false) : null}
 
       {trimmed.length > 0 && trimmed.length < MIN_QUERY ? (
         <Text style={[styles.stateLine, { color: colors.textRole.muted }]}>
@@ -966,16 +962,10 @@ const styles = StyleSheet.create({
     gap: Spacing.sm,
     flexGrow: 1,
   },
-  eyebrow: {
-    fontSize: FontSize.md,
-    ...CompassFonts.bodySemibold,
-    letterSpacing: 0.9,
-    marginTop: Spacing.sm,
-  },
   title: {
     fontSize: FontSize.display,
-    ...CompassFonts.displaySemi,
-    lineHeight: FontSize.display * 1.15,
+    ...CompassFonts.displayBold,
+    lineHeight: FontSize.display * 1.2,
   },
   titleRow: {
     flexDirection: "row",
@@ -983,15 +973,10 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     gap: Spacing.sm,
   },
-  banner: {
-    borderRadius: Radius.md,
-    padding: Spacing.md,
-    borderWidth: StyleSheet.hairlineWidth,
-  },
   bannerText: {
-    fontSize: FontSize.md,
-    ...CompassFonts.bodySemibold,
-    lineHeight: FontSize.md * 1.4,
+    fontSize: 16,
+    ...CompassFonts.body,
+    lineHeight: 24,
   },
   stateLine: {
     fontSize: FontSize.md,

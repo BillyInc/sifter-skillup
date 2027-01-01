@@ -90,7 +90,7 @@ export function PlanButton({ label, onPress, accessibilityLabel, tone = "outline
       style={[
         styles.button,
         tone === "link" ? styles.linkButton : null,
-        tone === "primary" ? { backgroundColor: colors.accentRole.action, borderColor: colors.accentRole.action } : null,
+        tone === "primary" ? { backgroundColor: colors.accentRole.fill, borderColor: colors.accentRole.fill } : null,
         tone === "outline" || tone === "danger" ? { borderColor: tone === "danger" ? colors.accentRole.danger : colors.borderRole.control } : null,
         busy ? styles.busy : null,
       ]}

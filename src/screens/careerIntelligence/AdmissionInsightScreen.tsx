@@ -663,8 +663,6 @@ const styles = StyleSheet.create({
   heroTextBlock: { gap: 4 },
   heroEyebrow: {
     fontSize: FontSize.xs,
-    letterSpacing: 0.9,
-    textTransform: "uppercase",
   },
   heroTitle: {
     fontSize: FontSize.xxl,
@@ -737,8 +735,6 @@ const styles = StyleSheet.create({
   },
   weightPillLabel: {
     fontSize: FontSize.xs,
-    textTransform: "uppercase",
-    letterSpacing: 0.5,
   },
   weightPillValue: {
     fontSize: FontSize.lg,
@@ -866,8 +862,6 @@ const styles = StyleSheet.create({
   },
   navTitle: {
     fontSize: FontSize.xs,
-    letterSpacing: 0.7,
-    textTransform: "uppercase",
     marginBottom: Spacing.sm,
   },
   navItem: {

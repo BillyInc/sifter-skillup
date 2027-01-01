@@ -66,7 +66,7 @@ export function PlainMessageScreen({ title, message, actions }: {
               style={[
                 styles.action,
                 primary
-                  ? { backgroundColor: colors.accentRole.action, borderColor: colors.accentRole.action }
+                  ? { backgroundColor: colors.accentRole.fill, borderColor: colors.accentRole.fill }
                   : { backgroundColor: colors.surface.raised, borderColor: colors.borderRole.control },
               ]}
             >
@@ -89,7 +89,7 @@ const styles = StyleSheet.create({
   content: { flexGrow: 1, justifyContent: "center", padding: Spacing.xl },
   card: { alignSelf: "center", width: "100%", maxWidth: 480, borderWidth: 1, borderRadius: Radius.lg, padding: Spacing.xxl },
   logo: { marginBottom: Spacing.lg },
-  title: { fontSize: FontSize.display, lineHeight: 34, marginBottom: Spacing.md },
+  title: { fontSize: FontSize.display, lineHeight: 39, marginBottom: Spacing.md },
   message: { fontSize: FontSize.lg, lineHeight: 24, marginBottom: Spacing.xl },
   action: {
     minHeight: TOUCH_TARGET_MIN, marginTop: Spacing.md, borderWidth: 1, borderRadius: Radius.md,

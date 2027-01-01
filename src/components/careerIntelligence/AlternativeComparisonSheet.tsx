@@ -214,7 +214,7 @@ export function AlternativeComparisonSheet({
                           <Text style={[styles.selectedText, { color: colors.accentRole.action }]}>Currently selected</Text>
                         </View>
                       ) : (
-                        <TouchableOpacity accessibilityRole="button" accessibilityLabel={selectedId ? `Choose ${option.name} instead of ${selected?.name}` : `Choose ${option.name}`} onPress={() => choose(option)} style={[styles.selectButton, { backgroundColor: colors.accentRole.action }]}>
+                        <TouchableOpacity accessibilityRole="button" accessibilityLabel={selectedId ? `Choose ${option.name} instead of ${selected?.name}` : `Choose ${option.name}`} onPress={() => choose(option)} style={[styles.selectButton, { backgroundColor: colors.accentRole.fill }]}>
                           <Text style={styles.selectText}>{selectedId ? `Choose ${option.name} instead` : `Choose ${option.name}`}</Text>
                         </TouchableOpacity>
                       )}
@@ -228,7 +228,7 @@ export function AlternativeComparisonSheet({
             <View accessibilityLiveRegion="polite" style={[styles.confirmation, { borderColor: colors.accentRole.action, backgroundColor: colors.surface.subtle }]}>
               <Text style={[styles.confirmationText, { color: colors.textRole.primary }]}>Replace “{selected.name}” with “{pending.name}” in this route?</Text>
               <View style={styles.confirmActions}>
-                <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Confirm replacing ${selected.name} with ${pending.name}`} onPress={confirmReplacement} style={[styles.selectButton, { backgroundColor: colors.accentRole.action }]}>
+                <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Confirm replacing ${selected.name} with ${pending.name}`} onPress={confirmReplacement} style={[styles.selectButton, { backgroundColor: colors.accentRole.fill }]}>
                   <Text style={styles.selectText}>Replace with {pending.name}</Text>
                 </TouchableOpacity>
                 <TouchableOpacity accessibilityRole="button" onPress={() => { setPendingChoiceId(null); setReplacing(false); }} style={[styles.replaceButton, { borderColor: colors.borderRole.subtle }]}>
@@ -258,7 +258,7 @@ const styles = StyleSheet.create({
   desktopSheet: { width: "96%", maxWidth: 1080, maxHeight: "92%", borderRadius: Radius.xl },
   header: { flexDirection: "row", alignItems: "flex-start", gap: Spacing.md },
   titleBlock: { flex: 1, gap: 4 },
-  eyebrow: { fontSize: 13, lineHeight: 19, fontWeight: "800", textTransform: "uppercase", letterSpacing: 0.7 },
+  eyebrow: { fontSize: 15, lineHeight: 22, fontWeight: "800", },
   title: { fontSize: 22, lineHeight: 29 },
   closeButton: { minWidth: 44, minHeight: 44, alignItems: "center", justifyContent: "center" },
   intro: { fontSize: 16, lineHeight: 24 },
@@ -269,14 +269,14 @@ const styles = StyleSheet.create({
   rowLabelCell: { width: 144 },
   labelHeader: { minHeight: 72, justifyContent: "center", padding: Spacing.sm },
   optionHeader: { borderWidth: 1, borderRadius: Radius.md, gap: Spacing.xs, alignItems: "flex-start" },
-  rowHeaderText: { fontSize: 13, lineHeight: 19, fontWeight: "800", letterSpacing: 0.5 },
+  rowHeaderText: { fontSize: 15, lineHeight: 22, fontWeight: "800", letterSpacing: 0.5 },
   columnTitle: { fontSize: 18, lineHeight: 25, fontWeight: "800" },
   rowLabel: { minHeight: 104, justifyContent: "flex-start", paddingVertical: Spacing.md, paddingRight: Spacing.xs, borderTopWidth: StyleSheet.hairlineWidth },
   rowLabelText: { fontSize: 16, lineHeight: 23, fontWeight: "700" },
   choiceRowLabel: { minHeight: 88, justifyContent: "center", paddingVertical: Spacing.md, paddingRight: Spacing.xs, borderTopWidth: StyleSheet.hairlineWidth },
   optionColumn: { minHeight: 104, borderWidth: 1, borderRadius: Radius.md, padding: Spacing.sm, gap: Spacing.xs },
   optionName: { fontSize: 19, lineHeight: 26 },
-  optionMeta: { fontSize: 13, lineHeight: 19 },
+  optionMeta: { fontSize: 15, lineHeight: 22 },
   cellText: { fontSize: 16, lineHeight: 24 },
   linkAction: { minHeight: 40, justifyContent: "center", alignSelf: "flex-start" },
   linkText: { fontSize: 16, lineHeight: 23, fontWeight: "700", textDecorationLine: "underline" },

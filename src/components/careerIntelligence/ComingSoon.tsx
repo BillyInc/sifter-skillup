@@ -142,9 +142,7 @@ const styles = StyleSheet.create({
   eyebrow: {
     fontSize: FontSize.xs,
     fontWeight: "600",
-    letterSpacing: 0.9,
     marginTop: Spacing.sm,
-    textTransform: "uppercase",
   },
   title: {
     fontSize: FontSize.display,

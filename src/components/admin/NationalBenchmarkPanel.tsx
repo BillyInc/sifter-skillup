@@ -99,8 +99,6 @@ const styles = StyleSheet.create({
   metric: {
     fontSize: FontSize.sm,
     fontWeight: FontWeight.bold,
-    textTransform: "uppercase",
-    letterSpacing: 0.5,
   },
   valuesRow: {
     flexDirection: "row",

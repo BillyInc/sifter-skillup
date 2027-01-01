@@ -64,6 +64,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.sm,
     paddingVertical: 3,
   },
-  icon: { fontSize: 11 },
+  icon: { fontSize: 13 },
   text: { fontSize: FontSize.xs, fontWeight: "600" },
 });

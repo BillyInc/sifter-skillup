@@ -98,7 +98,7 @@ export function JuniorSecondarySetupForm({ value, onChange, onContinue, userId }
         </Text>
       </View>
       <View style={[styles.notice, { backgroundColor: colors.surface.subtle, borderColor: colors.borderRole.subtle }]}>
-        <Text style={[styles.lockedLabel, { color: colors.textMuted }]}>DATA USE NOTICE</Text>
+        <Text style={[styles.lockedLabel, { color: colors.textMuted }]}>Data use notice</Text>
         <Text style={[styles.noticeText, { color: colors.textSoft }]}>{JS_DATA_NOTICE}</Text>
       </View>
 
@@ -217,7 +217,7 @@ const styles = StyleSheet.create({
   caption: { fontSize: FontSize.md, lineHeight: FontSize.md * 1.5 },
   label: { fontSize: FontSize.md, fontWeight: "800" },
   notice: { borderWidth: 1, borderRadius: 10, padding: Spacing.md, gap: Spacing.xs },
-  noticeText: { fontSize: FontSize.md, lineHeight: 18 },
+  noticeText: { fontSize: FontSize.md, lineHeight: 22 },
   locked: { borderWidth: 1, borderRadius: 10, paddingHorizontal: Spacing.md, paddingVertical: Spacing.sm, gap: 2 },
   lockedLabel: { fontSize: FontSize.md, fontWeight: "800" },
   lockedText: { fontSize: FontSize.md, fontWeight: "900" },

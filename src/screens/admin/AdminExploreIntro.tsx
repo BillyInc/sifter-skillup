@@ -89,7 +89,7 @@ export default AdminExploreIntro;
 
 const styles = StyleSheet.create({
   card: { borderWidth: StyleSheet.hairlineWidth, borderRadius: Radius.md, padding: Spacing.lg, gap: Spacing.sm },
-  eyebrow: { fontSize: FontSize.xs, letterSpacing: 0.9 },
+  eyebrow: { fontSize: FontSize.xs },
   body: { fontSize: FontSize.sm, lineHeight: FontSize.sm * 1.5, maxWidth: 720 },
   steps: { marginTop: Spacing.xs },
   step: { flexDirection: "row", gap: Spacing.md, alignItems: "flex-start", borderTopWidth: StyleSheet.hairlineWidth, paddingTop: Spacing.sm, marginTop: Spacing.sm },

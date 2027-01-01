@@ -211,7 +211,6 @@ export default function AdminExplorePage({
       keyboardShouldPersistTaps="handled"
       showsVerticalScrollIndicator={false}
     >
-      <Text style={[styles.eyebrow, CompassFonts.bodySemibold, { color: colors.accentRole.action }]}>ADMIN EXPLORE</Text>
       <Text style={[styles.title, CompassFonts.displaySemi, { color: colors.textRole.primary }]}>Catalogue and reference workspace</Text>
       <Text style={[styles.lede, { color: colors.textRole.secondary }]}>
         Search the shared catalogue of JAMB programmes, universities, occupational domains, areas of specialisation, roles, skills and tools. This is a reference workspace for {organizationLabel}; it is separate from student Guidance and does not expose private student records.
@@ -297,7 +296,6 @@ function QuickLink({ icon, title, body, onPress, colors }: { icon: keyof typeof 
 
 const styles = StyleSheet.create({
   page: { padding: Spacing.xl, gap: Spacing.md, maxWidth: 1180, alignSelf: "center", width: "100%" },
-  eyebrow: { fontSize: FontSize.xs, letterSpacing: 1.1 },
   title: { fontSize: 32, lineHeight: 38 },
   lede: { fontSize: FontSize.md, lineHeight: 24, maxWidth: 820 },
   searchCard: { borderWidth: StyleSheet.hairlineWidth, borderRadius: Radius.lg, padding: Spacing.lg, gap: Spacing.sm },

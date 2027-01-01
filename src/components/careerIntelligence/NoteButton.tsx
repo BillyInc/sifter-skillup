@@ -219,7 +219,7 @@ export function NoteButton({ entityType = "global", entityId, about, onSaved }: 
                   styles.btn,
                   styles.saveBtn,
                   {
-                    backgroundColor: colors.accent,
+                    backgroundColor: colors.accentRole.fill,
                     opacity: body.trim().length === 0 || busy ? 0.5 : 1,
                   },
                 ]}

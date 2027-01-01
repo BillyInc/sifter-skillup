@@ -417,7 +417,7 @@ function OwnPlans({ userId }: { userId: string }) {
 
 const styles = StyleSheet.create({
   wrap: { gap: Spacing.sm, marginTop: Spacing.md },
-  heading: { fontSize: FontSize.md, letterSpacing: 0.5, textTransform: "uppercase" },
+  heading: { fontSize: FontSize.md, },
   centered: { alignItems: "center", gap: Spacing.sm, padding: Spacing.lg },
   panel: { borderWidth: 1, borderRadius: Radius.lg, padding: Spacing.md, gap: Spacing.xs },
 });

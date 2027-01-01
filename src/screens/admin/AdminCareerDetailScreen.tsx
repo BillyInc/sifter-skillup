@@ -290,14 +290,14 @@ export default AdminCareerDetailScreen;
 
 const styles = StyleSheet.create({
   scroll: { padding: Spacing.lg, gap: Spacing.lg, flexGrow: 1 },
-  eyebrow: { fontSize: FontSize.xs, letterSpacing: 1 },
+  eyebrow: { fontSize: FontSize.xs },
   title: { fontSize: FontSize.xl, lineHeight: FontSize.xl * 1.2 },
   caption: { fontSize: FontSize.sm, lineHeight: FontSize.sm * 1.5 },
   provenance: { fontSize: FontSize.xs },
   card: { borderWidth: StyleSheet.hairlineWidth, borderRadius: Radius.md, padding: Spacing.lg, gap: Spacing.md },
   cardTitle: { fontSize: FontSize.md },
   fieldGroup: { gap: Spacing.xs },
-  fieldLabel: { fontSize: FontSize.xs, letterSpacing: 0.4 },
+  fieldLabel: { fontSize: FontSize.xs },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: Spacing.xs },
   chip: { borderWidth: StyleSheet.hairlineWidth, borderRadius: Radius.sm, paddingHorizontal: Spacing.sm, paddingVertical: Spacing.xs },
   chipText: { fontSize: FontSize.xs, lineHeight: FontSize.xs * 1.45 },

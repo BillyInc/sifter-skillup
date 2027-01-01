@@ -267,7 +267,7 @@ describe("search by university", () => {
       expect(ui.queryByText("Loading your profile…")).toBeNull();
       expect(seen(ui) > 0).toBe(label === "Your university");
       // The page's own name follows the account, not the link.
-      expect(Boolean(ui.queryByText("MY UNIVERSITY"))).toBe(saved.userType === "student");
+      expect(Boolean(ui.queryByText("Explore your university programmes"))).toBe(saved.userType === "student");
     });
 
     it("an undergraduate link shows no note about school subjects", async () => {

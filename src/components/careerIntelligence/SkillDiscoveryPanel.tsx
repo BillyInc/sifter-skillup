@@ -254,7 +254,7 @@ export function SkillDiscoveryPanel({ adminType }: SkillDiscoveryPanelProps) {
             </View>
           ) : (
             <View style={styles.field}>
-              <SectionLabel>WHAT ARE YOU ADDING?</SectionLabel>
+              <SectionLabel>What are you adding?</SectionLabel>
               <View style={styles.optionRow}>
                 {(["learned", "intended"] as Intent[]).map((item) => (
                   <SpacePressable key={item} onPress={() => setIntent(item)} accessibilityRole="radio" {...a11yState({ checked: intent === item })} style={[styles.option, { borderColor: intent === item ? colors.accentRole.action : colors.borderRole.subtle, backgroundColor: intent === item ? colors.accentRole.action : colors.surface.raised }]}>
@@ -266,13 +266,13 @@ export function SkillDiscoveryPanel({ adminType }: SkillDiscoveryPanelProps) {
           )}
 
           <View style={styles.field}>
-            <SectionLabel>{isAdmin ? "ADD THE STUDENT'S SKILLS" : intent === "learned" ? "ADD SOMETHING YOU KNOW" : "ADD SOMETHING YOU WANT TO LEARN"}</SectionLabel>
+            <SectionLabel>{isAdmin ? "Add the student's skills" : intent === "learned" ? "Add something you know" : "Add something you want to learn"}</SectionLabel>
             <View style={styles.inputRow}>
               <View style={[styles.inputWrap, { borderColor: colors.borderRole.subtle, backgroundColor: colors.surface.raised }]}>
                 <Feather name="search" size={17} color={colors.textRole.muted} />
                 <TextInput value={draft} onChangeText={setDraft} onSubmitEditing={() => addSkillValue(draft)} returnKeyType="done" placeholder={isAdmin ? "For example Python or Excel" : "Type something you can do"} placeholderTextColor={colors.textRole.muted} accessibilityLabel="Add a skill, competency, tool, method, area of knowledge or certification" style={[styles.input, { color: colors.textRole.primary }]} />
               </View>
-              <TouchableOpacity onPress={() => addSkillValue(draft)} disabled={!draft.trim()} accessibilityRole="button" accessibilityLabel="Add" style={[styles.addButton, { backgroundColor: draft.trim() ? colors.accentRole.action : colors.borderRole.subtle }]}>
+              <TouchableOpacity onPress={() => addSkillValue(draft)} disabled={!draft.trim()} accessibilityRole="button" accessibilityLabel="Add" style={[styles.addButton, { backgroundColor: draft.trim() ? colors.accentRole.fill : colors.borderRole.subtle }]}>
                 <Feather name="plus" size={17} color={draft.trim() ? colors.textRole.inverse : colors.textRole.muted} />
                 {!isMobile ? <Text style={{ color: draft.trim() ? colors.textRole.inverse : colors.textRole.muted, fontSize: FontSize.sm, fontWeight: "800" }}>Add</Text> : null}
               </TouchableOpacity>

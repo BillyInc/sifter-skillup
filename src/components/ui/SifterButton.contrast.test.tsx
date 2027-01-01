@@ -39,13 +39,13 @@ describe("SifterButton label contrast", () => {
     }
   });
 
-  it("track variant keeps the dark label on a fill where it already passes", () => {
-    const { label, ratio } = measure({ variant: "track", color: LightColors.accentRole.fill });
-    expect(label).toBe(LightColors.accentRole.onFill);
+  it("track variant keeps the dark label on a light fill, where it passes", () => {
+    const { label, ratio } = measure({ variant: "track", color: "#FF8A4C" });
+    expect(label).toBe("#0B1430");
     expect(ratio).toBeGreaterThanOrEqual(AA_NORMAL_TEXT);
   });
 
-  it("primary variant is unchanged: the brand fill with its dark label", () => {
+  it("primary variant is unchanged: the brand fill with its own label", () => {
     const { fill, label, ratio } = measure({ variant: "primary" });
     expect(fill).toBe(LightColors.accentRole.fill);
     expect(label).toBe(LightColors.accentRole.onFill);
@@ -54,7 +54,7 @@ describe("SifterButton label contrast", () => {
 
   it("a track colour that cannot be measured keeps the preferred label instead of throwing", () => {
     const { label } = measure({ variant: "track", color: "rgba(194,65,12,0.9)" });
-    expect(label).toBe(LightColors.accentRole.onFill);
+    expect(label).toBe("#0B1430");
   });
 });
 

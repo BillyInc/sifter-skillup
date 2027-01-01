@@ -103,7 +103,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: Spacing.sm,
   },
-  heroIcon: { fontSize: FontSize.xs, fontWeight: "900", letterSpacing: 1 },
+  heroIcon: { fontSize: FontSize.xs, fontWeight: "900" },
   heroTitle: {
     fontSize: FontSize.xxl,
     textAlign: "center",

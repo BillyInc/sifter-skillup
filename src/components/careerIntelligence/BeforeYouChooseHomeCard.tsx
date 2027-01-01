@@ -91,7 +91,7 @@ export function BeforeYouChooseHomeCard({ stage, userId, onOpen, onCompareStream
             accessibilityLabel={main.label}
             onPress={main.onPress}
             activeOpacity={0.85}
-            style={[styles.cta, { backgroundColor: colors.accentRole.action, borderColor: colors.accentRole.action }]}
+            style={[styles.cta, { backgroundColor: colors.accentRole.fill, borderColor: colors.accentRole.fill }]}
           >
             <Text style={[styles.ctaText, CompassFonts.bodyBold]}>{main.label}</Text>
           </TouchableOpacity>
@@ -101,7 +101,7 @@ export function BeforeYouChooseHomeCard({ stage, userId, onOpen, onCompareStream
           accessibilityLabel={actionLabel}
           onPress={onOpen}
           activeOpacity={0.85}
-          style={[styles.cta, { backgroundColor: main ? "transparent" : colors.accentRole.action, borderColor: colors.accentRole.action }]}
+          style={[styles.cta, { backgroundColor: main ? "transparent" : colors.accentRole.fill, borderColor: colors.accentRole.action }]}
         >
           <Text style={[styles.ctaText, CompassFonts.bodyBold, main ? { color: colors.accentRole.action } : null]}>{actionLabel}</Text>
         </TouchableOpacity>

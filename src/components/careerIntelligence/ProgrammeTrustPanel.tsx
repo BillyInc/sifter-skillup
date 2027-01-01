@@ -72,7 +72,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", gap: Spacing.sm, flexWrap: "wrap" },
   label: { fontSize: FontSize.sm, fontWeight: "700" },
   status: { fontSize: FontSize.sm, fontWeight: "800", borderWidth: 1, borderRadius: Radius.md, paddingHorizontal: Spacing.sm, paddingVertical: 2 },
-  meta: { fontSize: FontSize.sm, lineHeight: 18 },
+  meta: { fontSize: FontSize.sm, lineHeight: 20 },
   actions: { flexDirection: "row", alignItems: "center", gap: Spacing.md, flexWrap: "wrap", marginTop: Spacing.xs },
   link: { fontSize: FontSize.sm, fontWeight: "800" },
 });

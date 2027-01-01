@@ -237,7 +237,7 @@ export default function MerchandiseScreen({ navigation }: any) {
 
               {/* CTA */}
               <TouchableOpacity
-                style={[styles.shopBtn, { backgroundColor: unlocked ? colors.accent : colors.bgSecondary }]}
+                style={[styles.shopBtn, { backgroundColor: unlocked ? colors.accentRole.fill : colors.bgSecondary }]}
                 onPress={() => unlocked && handleShopNow(selected)}
                 disabled={!unlocked}
               >
@@ -374,14 +374,14 @@ const styles = StyleSheet.create({
   lockedOverlay:    { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0,0,0,0.4)', alignItems: 'center', justifyContent: 'center' },
   lockIcon:         { fontSize: 18 },
   unlockedBadge:    { position: 'absolute', bottom: 6, left: 6, paddingHorizontal: 6, paddingVertical: 2, borderRadius: Radius.full },
-  unlockedBadgeText:{ fontSize: 9, fontWeight: '900', color: '#fff' },
+  unlockedBadgeText:{ fontSize: 13, fontWeight: '900', color: '#fff' },
   itemInfo:         { padding: Spacing.md, gap: Spacing.xs },
-  itemName:         { fontSize: FontSize.sm, fontWeight: '900', lineHeight: 18 },
-  itemEmbedding:    { fontSize: 10, fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace' },
+  itemName:         { fontSize: FontSize.sm, fontWeight: '900', lineHeight: 20 },
+  itemEmbedding:    { fontSize: 13, fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace' },
   priceRow:         { flexDirection: 'row', alignItems: 'center', gap: Spacing.xs },
   originalPrice:    { fontSize: FontSize.xs, textDecorationLine: 'line-through' },
   finalPrice:       { fontSize: FontSize.md, fontWeight: '900' },
-  unlockHint:       { fontSize: 10, lineHeight: 14 },
+  unlockHint:       { fontSize: 13, lineHeight: 19 },
 
   modalBg:          { flex: 1, justifyContent: 'flex-end' },
   modalCard:        { borderTopLeftRadius: Radius.xl, borderTopRightRadius: Radius.xl, overflow: 'hidden', maxHeight: '90%' },
@@ -400,7 +400,7 @@ const styles = StyleSheet.create({
   priceBlockTotal:  { borderTopWidth: 1, paddingTop: Spacing.sm, marginTop: Spacing.xs },
   unlockBlock:      { borderRadius: Radius.lg, padding: Spacing.md, borderWidth: 1, gap: Spacing.xs },
   unlockBlockTitle: { fontSize: FontSize.sm, fontWeight: '900' },
-  unlockBlockSub:   { fontSize: FontSize.xs, lineHeight: 18 },
+  unlockBlockSub:   { fontSize: FontSize.xs, lineHeight: 19 },
   shopBtn:          { borderRadius: Radius.lg, paddingVertical: Spacing.md, alignItems: 'center' },
   shopBtnText:      { fontSize: FontSize.sm, fontWeight: '900' },
   comingSoon:       { fontSize: FontSize.xs, textAlign: 'center' },

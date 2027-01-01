@@ -61,7 +61,7 @@ function TierBadge({ tier, accent }: { tier: string; accent: string }) {
   return (
     <View style={{ backgroundColor: `${accent}20`, borderRadius: Radius.sm,
       paddingHorizontal: 8, paddingVertical: 2 }}>
-      <Text style={{ color: accent, fontSize: 10, fontWeight: '800' }}>{label}</Text>
+      <Text style={{ color: accent, fontSize: 13, fontWeight: '800' }}>{label}</Text>
     </View>
   );
 }
@@ -102,11 +102,11 @@ const gc = StyleSheet.create({
   card:  { borderRadius: 11, borderWidth: 1, padding: Platform.OS === 'web' ? 14 : 12, gap: Spacing.sm, ...Shadow.sm },
   row:   { flexDirection: 'row', gap: Spacing.md, alignItems: 'flex-start' },
   name:  { fontSize: FontSize.md, fontWeight: '900' },
-  desc:  { fontSize: FontSize.sm, lineHeight: 18, marginTop: 2 },
+  desc:  { fontSize: FontSize.sm, lineHeight: 20, marginTop: 2 },
   stats: { flexDirection: 'row', gap: Spacing.lg },
-  stat:  { fontSize: 11, fontWeight: '600' },
+  stat:  { fontSize: 13, fontWeight: '600' },
   btn:   { borderRadius: 8, paddingVertical: 8, paddingHorizontal: 14, alignItems: 'center' },
-  btnTxt:{ fontWeight: '700', fontSize: 11 },
+  btnTxt:{ fontWeight: '700', fontSize: 13 },
 });
 
 // ── Main Screen ────────────────────────────────────────────────────────────────
@@ -247,7 +247,7 @@ export default function GuildScreen() {
                         },
                       ]}
                     >
-                      <Text style={{ color: active ? colors.textRole.inverse : colors.textRole.secondary, fontSize: 12, fontWeight: '700' }}>
+                      <Text style={{ color: active ? colors.textRole.inverse : colors.textRole.secondary, fontSize: 14, fontWeight: '700' }}>
                         {t.label}
                       </Text>
                     </TouchableOpacity>
@@ -307,7 +307,7 @@ export default function GuildScreen() {
                           <Text style={[s.rank, { color: i < 3 ? myGuild.accent : colors.textRole.muted }]}>#{i + 1}</Text>
                           <View style={{ flex: 1 }}>
                             <Text style={[s.memberName, { color: colors.textRole.primary }]}>{m.id === user?.id ? (getDisplayName(user) ?? getPublicName(m)) : getPublicName(m)}{m.id === user?.id ? ' (You)' : ''}</Text>
-                            {streaksEnabled() ? <Text style={{ color: colors.textRole.muted, fontSize: 11 }}>Streak {m.streak}d</Text> : null}
+                            {streaksEnabled() ? <Text style={{ color: colors.textRole.muted, fontSize: 13 }}>Streak {m.streak}d</Text> : null}
                           </View>
                           <Text style={[s.pts, { color: colors.textRole.secondary }]}>{m.points?.toLocaleString()} XP</Text>
                         </View>
@@ -322,7 +322,7 @@ export default function GuildScreen() {
                       <Text style={[s.emptySub, { color: colors.textRole.secondary, maxWidth: 520 }]}>
                         Guilds keep your workspace social with shared XP, rankings, and team accountability.
                       </Text>
-                      <TouchableOpacity style={[s.browseCta, { backgroundColor: colors.accentRole.action }]} onPress={() => setTab('browse')}>
+                      <TouchableOpacity style={[s.browseCta, { backgroundColor: colors.accentRole.fill }]} onPress={() => setTab('browse')}>
                         <Text style={{ color: colors.surface.inverse, fontWeight: '800', fontSize: FontSize.md }}>Browse Guilds</Text>
                       </TouchableOpacity>
                     </View>
@@ -350,7 +350,7 @@ export default function GuildScreen() {
                       <Text style={{ fontSize: 18 }}>{g.icon}</Text>
                       <View style={{ flex: 1 }}>
                         <Text style={[s.lbName, { color: colors.textRole.primary }]}>{g.name}</Text>
-                        <Text style={{ color: colors.textRole.muted, fontSize: 11 }}>{g.member_count} members</Text>
+                        <Text style={{ color: colors.textRole.muted, fontSize: 13 }}>{g.member_count} members</Text>
                       </View>
                       <Text style={[s.lbXP, { color: g.accent }]}>{g.pool_xp?.toLocaleString()} XP</Text>
                     </View>
@@ -374,8 +374,8 @@ export default function GuildScreen() {
                               alignSelf: msg.user_id === user?.id ? 'flex-end' : 'flex-start',
                               borderColor: msg.user_id === user?.id ? `${colors.accentRole.action}40` : colors.borderRole.subtle,
                             }]}>
-                              <Text style={{ color: colors.accentRole.action, fontSize: 10, fontWeight: '800', marginBottom: 2 }}>{msg.user_id === user?.id ? (getDisplayName(user) ?? getPublicName(msg)) : getPublicName(msg)}</Text>
-                              <Text style={{ color: colors.textRole.primary, fontSize: FontSize.sm, lineHeight: 18 }}>{msg.content}</Text>
+                              <Text style={{ color: colors.accentRole.action, fontSize: 13, fontWeight: '800', marginBottom: 2 }}>{msg.user_id === user?.id ? (getDisplayName(user) ?? getPublicName(msg)) : getPublicName(msg)}</Text>
+                              <Text style={{ color: colors.textRole.primary, fontSize: FontSize.sm, lineHeight: 20 }}>{msg.content}</Text>
                             </View>
                           ))
                         )}
@@ -391,11 +391,11 @@ export default function GuildScreen() {
                           multiline
                         />
                         <TouchableOpacity
-                          style={[s.sendBtn, { backgroundColor: colors.accentRole.action, opacity: chatInput.trim() ? 1 : 0.4 }]}
+                          style={[s.sendBtn, { backgroundColor: colors.accentRole.fill, opacity: chatInput.trim() ? 1 : 0.4 }]}
                           onPress={sendChat}
                           disabled={!chatInput.trim() || sending}
                         >
-                          <Text style={{ color: colors.surface.inverse, fontWeight: '800', fontSize: 13 }}>{sending ? '...' : '>'}</Text>
+                          <Text style={{ color: colors.surface.inverse, fontWeight: '800', fontSize: 15 }}>{sending ? '...' : '>'}</Text>
                         </TouchableOpacity>
                       </View>
                     </>
@@ -413,13 +413,13 @@ export default function GuildScreen() {
                 {sideLeaders.map((m: GuildMember, i: number) => (
                   <View key={m.id ?? `${getPublicName(m)}-${i}`} style={[s.webLeaderboardRow, { borderBottomColor: colors.borderRole.subtle }]}>
                     <View style={[s.webRankDot, { backgroundColor: i < 3 ? ['#FFD700', '#C0C0C0', '#CD7F32'][i] : colors.surface.subtle }]}>
-                      <Text style={{ color: i < 3 ? colors.surface.inverse : colors.textRole.muted, fontSize: 10, fontWeight: '800' }}>{m.rank ?? i + 1}</Text>
+                      <Text style={{ color: i < 3 ? colors.surface.inverse : colors.textRole.muted, fontSize: 13, fontWeight: '800' }}>{m.rank ?? i + 1}</Text>
                     </View>
                     <View style={{ flex: 1 }}>
-                      <Text style={{ color: m.is_current_user ? colors.accentRole.action : colors.textRole.primary, fontSize: 12, fontWeight: m.is_current_user ? '800' : '700' }}>
+                      <Text style={{ color: m.is_current_user ? colors.accentRole.action : colors.textRole.primary, fontSize: 14, fontWeight: m.is_current_user ? '800' : '700' }}>
                         {m.is_current_user ? (getDisplayName(user) ?? getPublicName(m)) : getPublicName(m)}{m.is_current_user ? ' (You)' : ''}
                       </Text>
-                      <Text style={{ color: colors.textRole.muted, fontSize: 10 }}>{m.points?.toLocaleString()} XP{streaksEnabled() ? ` · Streak ${m.streak}d` : ''}</Text>
+                      <Text style={{ color: colors.textRole.muted, fontSize: 13 }}>{m.points?.toLocaleString()} XP{streaksEnabled() ? ` · Streak ${m.streak}d` : ''}</Text>
                     </View>
                   </View>
                 ))}
@@ -451,7 +451,7 @@ export default function GuildScreen() {
         </View>
         {userGuildId && myGuild && (
           <View style={[s.guildChip, { backgroundColor: `${myGuild.accent}20`, borderColor: `${myGuild.accent}40` }]}>
-            <Text style={{ color: myGuild.accent, fontWeight: '800', fontSize: 12 }}>
+            <Text style={{ color: myGuild.accent, fontWeight: '800', fontSize: 14 }}>
               {myGuild.icon} {myGuild.name}
             </Text>
           </View>
@@ -510,7 +510,7 @@ export default function GuildScreen() {
                         {m.id === user?.id ? (getDisplayName(user) ?? getPublicName(m)) : getPublicName(m)}{m.id === user?.id ? ' (You)' : ''}
                       </Text>
                       {m.starknet_address && (
-                        <Text style={{ color: colors.textRole.muted, fontSize: 10, fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace' }}>
+                        <Text style={{ color: colors.textRole.muted, fontSize: 13, fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace' }}>
                           {m.starknet_address.slice(0, 10)}…
                         </Text>
                       )}
@@ -526,7 +526,7 @@ export default function GuildScreen() {
                 <Text style={[s.emptySub, { color: colors.textRole.secondary }]}>
                   Guilds keep your workspace social with shared XP, rankings, and team accountability.
                 </Text>
-                <TouchableOpacity style={[s.browseCta, { backgroundColor: colors.accentRole.action }]}
+                <TouchableOpacity style={[s.browseCta, { backgroundColor: colors.accentRole.fill }]}
                   onPress={() => setTab('browse')}>
                   <Text style={{ color: colors.surface.inverse, fontWeight: '800', fontSize: FontSize.md }}>Browse Guilds</Text>
                 </TouchableOpacity>
@@ -552,7 +552,7 @@ export default function GuildScreen() {
                   <Text style={{ fontSize: 18 }}>{g.icon}</Text>
                   <View style={{ flex: 1 }}>
                     <Text style={[s.lbName, { color: colors.textRole.primary }]}>{g.name}</Text>
-                    <Text style={{ color: colors.textRole.muted, fontSize: 11 }}>{g.member_count} members</Text>
+                    <Text style={{ color: colors.textRole.muted, fontSize: 13 }}>{g.member_count} members</Text>
                   </View>
                   <Text style={[s.lbXP, { color: g.accent }]}>{g.pool_xp?.toLocaleString()} XP</Text>
                 </View>
@@ -568,7 +568,7 @@ export default function GuildScreen() {
                         <Text style={[s.lbName, { color: m.is_current_user ? colors.accentRole.action : colors.textRole.primary }]}>
                           {m.is_current_user ? (getDisplayName(user) ?? getPublicName(m)) : getPublicName(m)}{m.is_current_user ? ' ← You' : ''}
                         </Text>
-                        <Text style={{ color: colors.textRole.muted, fontSize: 11 }}>
+                        <Text style={{ color: colors.textRole.muted, fontSize: 13 }}>
                           {streaksEnabled() ? `🔥 ${m.streak} day streak · ` : ''}{(m as any).levels_completed ?? 0} levels
                         </Text>
                       </View>
@@ -596,8 +596,8 @@ export default function GuildScreen() {
                         alignSelf: msg.user_id === user?.id ? 'flex-end' : 'flex-start',
                         borderColor: msg.user_id === user?.id ? `${colors.accentRole.action}40` : colors.borderRole.subtle,
                       }]}>
-                        <Text style={{ color: colors.accentRole.action, fontSize: 10, fontWeight: '800', marginBottom: 2 }}>{msg.user_id === user?.id ? (getDisplayName(user) ?? getPublicName(msg)) : getPublicName(msg)}</Text>
-                        <Text style={{ color: colors.textRole.primary, fontSize: FontSize.sm, lineHeight: 18 }}>{msg.content}</Text>
+                        <Text style={{ color: colors.accentRole.action, fontSize: 13, fontWeight: '800', marginBottom: 2 }}>{msg.user_id === user?.id ? (getDisplayName(user) ?? getPublicName(msg)) : getPublicName(msg)}</Text>
+                        <Text style={{ color: colors.textRole.primary, fontSize: FontSize.sm, lineHeight: 20 }}>{msg.content}</Text>
                       </View>
                     ))
                   )}
@@ -613,11 +613,11 @@ export default function GuildScreen() {
                     multiline
                   />
                   <TouchableOpacity
-                    style={[s.sendBtn, { backgroundColor: colors.accentRole.action, opacity: chatInput.trim() ? 1 : 0.4 }]}
+                    style={[s.sendBtn, { backgroundColor: colors.accentRole.fill, opacity: chatInput.trim() ? 1 : 0.4 }]}
                     onPress={sendChat}
                     disabled={!chatInput.trim() || sending}
                   >
-                    <Text style={{ color: colors.surface.inverse, fontWeight: '800', fontSize: 13 }}>
+                    <Text style={{ color: colors.surface.inverse, fontWeight: '800', fontSize: 15 }}>
                       {sending ? '…' : '→'}
                     </Text>
                   </TouchableOpacity>
@@ -639,7 +639,7 @@ const s = StyleSheet.create({
   screen:      { flex: 1 },
   header:      { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
                  paddingHorizontal: Spacing.md, paddingVertical: Spacing.sm, borderBottomWidth: 1 },
-  eyebrow:     { fontSize: 10, fontWeight: '900', letterSpacing: 0.8, marginBottom: 2 },
+  eyebrow:     { fontSize: 13, fontWeight: '900', letterSpacing: 0.8, marginBottom: 2 },
   title:       { fontSize: 20, fontWeight: '900' },
   guildChip:   { borderRadius: 5, borderWidth: 1, paddingHorizontal: 7, paddingVertical: 3 },
   webTabRow:   { flexDirection: 'row', gap: Spacing.xs, flexWrap: 'wrap', justifyContent: 'flex-end' },
@@ -651,16 +651,16 @@ const s = StyleSheet.create({
   webGuildName:{ fontSize: FontSize.lg, fontWeight: '900' },
   webGuildDesc:{ fontSize: FontSize.sm, lineHeight: 20 },
   webMetaRow:  { flexDirection: 'row', gap: Spacing.md, marginTop: Spacing.sm, flexWrap: 'wrap' },
-  webMetaText: { fontSize: 11, fontWeight: '600' },
+  webMetaText: { fontSize: 13, fontWeight: '600' },
   webGuildGrid:{ gap: Spacing.md },
   webLeaderboardRow:{ flexDirection: 'row', alignItems: 'center', gap: Spacing.sm, paddingVertical: 10, borderBottomWidth: 1 },
   webRankDot:  { width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
-  webStreakLabel:{ fontSize: 12, fontWeight: '800', marginBottom: 4 },
+  webStreakLabel:{ fontSize: 14, fontWeight: '800', marginBottom: 4 },
   webStreakNumber:{ fontSize: 18, fontWeight: '800' },
-  webStreakSub:{ fontSize: 11, marginTop: 4, lineHeight: 17 },
+  webStreakSub:{ fontSize: 13, marginTop: 4, lineHeight: 19 },
   tabBar:      { borderBottomWidth: 1, maxHeight: 44 },
   tab:         { paddingHorizontal: Spacing.md, paddingVertical: Spacing.sm },
-  tabTxt:      { fontSize: 12, fontWeight: '700' },
+  tabTxt:      { fontSize: 14, fontWeight: '700' },
   content:     { padding: Spacing.md, gap: Spacing.md, paddingBottom: 18 },
   card:        { borderRadius: 11, borderWidth: 1, padding: Platform.OS === 'web' ? 14 : 12,
                  alignItems: 'center', gap: Spacing.sm },
@@ -669,21 +669,21 @@ const s = StyleSheet.create({
   statsRow:    { flexDirection: 'row', gap: Spacing.xl, marginTop: Spacing.sm },
   statBox:     { alignItems: 'center' },
   statVal:     { fontSize: 20, fontWeight: '800' },
-  statLbl:     { fontSize: 10, fontWeight: '600', marginTop: 2 },
+  statLbl:     { fontSize: 13, fontWeight: '600', marginTop: 2 },
   leaveBtn:    { borderWidth: 1, borderRadius: 8, paddingHorizontal: 14,
                  paddingVertical: 8, marginTop: Spacing.sm },
-  leaveTxt:    { fontSize: 11, fontWeight: '700' },
-  section:     { fontSize: 13, fontWeight: '800', letterSpacing: 0.8, marginBottom: 10 },
+  leaveTxt:    { fontSize: 13, fontWeight: '700' },
+  section:     { fontSize: 15, fontWeight: '800', letterSpacing: 0.8, marginBottom: 10 },
   memberRow:   { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm,
                  borderRadius: 11, borderWidth: 1, padding: Platform.OS === 'web' ? 14 : 12 },
-  rank:        { width: 28, fontSize: 13, fontWeight: '800', textAlign: 'center' },
+  rank:        { width: 28, fontSize: 15, fontWeight: '800', textAlign: 'center' },
   memberName:  { fontSize: FontSize.sm, fontWeight: '700' },
-  pts:         { fontSize: 12, fontWeight: '700' },
+  pts:         { fontSize: 14, fontWeight: '700' },
   lbRow:       { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm,
                  borderRadius: 11, borderWidth: 1, padding: Platform.OS === 'web' ? 14 : 12 },
   lbRank:      { width: 32, fontSize: 18, textAlign: 'center' },
   lbName:      { fontSize: FontSize.sm, fontWeight: '800' },
-  lbXP:        { fontSize: 13, fontWeight: '800' },
+  lbXP:        { fontSize: 15, fontWeight: '800' },
   emptyState:  { alignItems: 'center', gap: Spacing.md, paddingVertical: Spacing.xxxl },
   emptyTitle:  { fontSize: FontSize.xl, fontWeight: '900' },
   emptySub:    { fontSize: FontSize.sm, textAlign: 'center', lineHeight: 22 },

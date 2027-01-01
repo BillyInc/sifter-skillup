@@ -368,7 +368,7 @@ export function SupplyChainArtwork({ size = 200 }: { size?: number }) {
             backgroundColor: C, alignItems: 'center', justifyContent: 'center',
             shadowColor: C, shadowOpacity: 0.5, shadowRadius: 6,
           }}>
-            <Text style={{ fontSize: 12 }}>{h.label}</Text>
+            <Text style={{ fontSize: 14 }}>{h.label}</Text>
           </View>
         </Animated.View>
       ))}

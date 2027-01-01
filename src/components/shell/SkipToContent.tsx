@@ -38,7 +38,7 @@ export function SkipToContent() {
       onBlur={() => setFocused(false)}
       style={[
         styles.link,
-        { backgroundColor: colors.accentRole.action, opacity: focused ? 1 : 0 },
+        { backgroundColor: colors.accentRole.fill, opacity: focused ? 1 : 0 },
         !focused && styles.hidden,
       ]}
     >

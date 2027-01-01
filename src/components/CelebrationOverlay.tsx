@@ -310,7 +310,7 @@ export default function CelebrationOverlay({
 
           {/* Continue button */}
           <TouchableOpacity
-            style={[styles.continueBtn, { backgroundColor: colors.accent }]}
+            style={[styles.continueBtn, { backgroundColor: colors.accentRole.fill }]}
             onPress={onDismiss}
             activeOpacity={0.85}
           >

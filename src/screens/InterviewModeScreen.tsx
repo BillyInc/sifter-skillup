@@ -128,7 +128,7 @@ const makeStyles = (colors: ColorPalette) => StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', padding: Spacing.md, borderBottomWidth: 1, borderBottomColor: colors.borderRole.subtle, backgroundColor: colors.surface.raised },
   backBtn: { padding: Spacing.sm, marginRight: Spacing.sm },
   backBtnText: { fontSize: 18, color: colors.textRole.primary },
-  headerEyebrow: { fontSize: 10, fontWeight: '800', color: colors.accentRole.action, letterSpacing: 1, textTransform: 'uppercase', marginBottom: 2 },
+  headerEyebrow: { fontSize: 13, fontWeight: '800', color: colors.accentRole.action, marginBottom: 2 },
   headerTitle: { fontSize: FontSize.md, fontWeight: '800', color: colors.textRole.primary },
   headerSub: { fontSize: FontSize.xs, color: colors.textRole.secondary },
 
@@ -136,18 +136,18 @@ const makeStyles = (colors: ColorPalette) => StyleSheet.create({
   introContainer: { ...webContainer, paddingBottom: Spacing.xxxl },
   heroCard: { backgroundColor: colors.surface.raised, borderRadius: Radius.xl, padding: Spacing.xl, alignItems: 'center', borderWidth: 1, borderColor: colors.borderRole.subtle, marginBottom: Spacing.lg },
   introEmoji: { fontSize: 18, textAlign: 'center', marginBottom: Spacing.md },
-  kicker: { fontSize: 10, fontWeight: '800', color: colors.accentRole.action, letterSpacing: 1, textTransform: 'uppercase', marginBottom: Spacing.xs },
+  kicker: { fontSize: 13, fontWeight: '800', color: colors.accentRole.action, marginBottom: Spacing.xs },
   introTitle: { fontSize: FontSize.xl, fontWeight: '800', color: colors.textRole.primary, textAlign: 'center', marginBottom: Spacing.xs },
   introSub: { fontSize: FontSize.sm, color: colors.textRole.secondary, textAlign: 'center' },
 
   industryNoteBox: { backgroundColor: colors.accentSoft, borderRadius: Radius.lg, padding: Spacing.md, marginBottom: Spacing.xl, borderWidth: 1, borderColor: colors.borderRole.subtle },
-  industryNoteLabel: { fontSize: 9, fontWeight: '800', color: colors.accentRole.action, letterSpacing: 1, marginBottom: Spacing.xs },
+  industryNoteLabel: { fontSize: 13, fontWeight: '800', color: colors.accentRole.action, letterSpacing: 1, marginBottom: Spacing.xs },
   industryNoteText: { fontSize: FontSize.sm, color: colors.navy, lineHeight: 20 },
 
   structureTitle: { fontSize: FontSize.sm, fontWeight: '800', color: colors.textRole.primary, marginBottom: Spacing.sm },
   structureRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm, paddingVertical: 10, paddingHorizontal: Spacing.md, borderTopWidth: 1, borderTopColor: colors.borderRole.subtle, backgroundColor: colors.surface.raised },
   structureNum: { width: 24, height: 24, borderRadius: 12, backgroundColor: colors.accentRole.action, alignItems: 'center', justifyContent: 'center' },
-  structureNumText: { color: colors.textRole.inverse, fontSize: 11, fontWeight: '800' },
+  structureNumText: { color: colors.textRole.inverse, fontSize: 13, fontWeight: '800' },
   structureEmoji: { fontSize: 16, width: 24 },
   structureLabel: { fontSize: FontSize.sm, color: colors.textRole.primary, fontWeight: '600' },
 
@@ -156,7 +156,7 @@ const makeStyles = (colors: ColorPalette) => StyleSheet.create({
   ruleDot: { color: colors.textRole.muted },
   ruleText: { fontSize: FontSize.sm, color: colors.textRole.secondary, flex: 1 },
 
-  startBtn: { backgroundColor: colors.accentRole.action, borderRadius: Radius.lg, padding: Spacing.lg, alignItems: 'center', ...Shadow.md },
+  startBtn: { backgroundColor: colors.accentRole.fill, borderRadius: Radius.lg, padding: Spacing.lg, alignItems: 'center', ...Shadow.md },
   startBtnText: { color: colors.textRole.inverse, fontWeight: '800', fontSize: FontSize.md },
 
   // Question
@@ -169,23 +169,23 @@ const makeStyles = (colors: ColorPalette) => StyleSheet.create({
   typeEmoji: { fontSize: 20 },
   typeLabel: { fontSize: FontSize.sm, fontWeight: '800', color: colors.textRole.primary },
   fromArtifactBadge: { backgroundColor: `${colors.accentRole.status}18`, borderRadius: 4, paddingHorizontal: 6, paddingVertical: 2 },
-  fromArtifactText: { fontSize: 10, color: colors.accentRole.status, fontWeight: '700' },
+  fromArtifactText: { fontSize: 13, color: colors.accentRole.status, fontWeight: '700' },
 
   contextBox: { backgroundColor: colors.surface.raised, borderRadius: Radius.lg, padding: Spacing.md, marginBottom: Spacing.md, borderWidth: 1, borderColor: colors.borderRole.subtle, borderLeftWidth: 3, borderLeftColor: colors.accentRole.action },
-  contextLabel: { fontSize: 9, fontWeight: '800', color: colors.textRole.muted, letterSpacing: 1, marginBottom: 4 },
+  contextLabel: { fontSize: 13, fontWeight: '800', color: colors.textRole.muted, letterSpacing: 1, marginBottom: 4 },
   contextText: { fontSize: FontSize.sm, color: colors.textRole.primary, lineHeight: 20 },
 
-  questionText: { fontSize: FontSize.lg, fontWeight: '800', color: colors.textRole.primary, lineHeight: 22, marginBottom: Spacing.md },
+  questionText: { fontSize: FontSize.lg, fontWeight: '800', color: colors.textRole.primary, lineHeight: 25, marginBottom: Spacing.md },
 
   guidanceBox: { backgroundColor: colors.successSoft, borderRadius: Radius.lg, padding: Spacing.md, marginBottom: Spacing.md, borderWidth: 1, borderColor: colors.borderRole.subtle },
-  guidanceLabel: { fontSize: 9, fontWeight: '800', color: '#166534', letterSpacing: 1, marginBottom: 4 },
-  guidanceText: { fontSize: FontSize.sm, color: '#166534', lineHeight: 18 },
+  guidanceLabel: { fontSize: 13, fontWeight: '800', color: '#166534', letterSpacing: 1, marginBottom: 4 },
+  guidanceText: { fontSize: FontSize.sm, color: '#166534', lineHeight: 20 },
   timingText: { fontSize: FontSize.xs, color: '#166534', marginTop: 4, fontStyle: 'italic' },
 
   answerInput: { backgroundColor: colors.surface.raised, borderWidth: 1.5, borderColor: colors.borderRole.subtle, borderRadius: Radius.lg, padding: Spacing.md, fontSize: FontSize.sm, color: colors.textRole.primary, minHeight: 180, lineHeight: 22 },
   wordCount: { fontSize: FontSize.xs, color: colors.textRole.muted, textAlign: 'right', marginTop: 4, marginBottom: Spacing.lg },
 
-  submitBtn: { backgroundColor: colors.accentRole.action, borderRadius: Radius.lg, padding: Spacing.lg, alignItems: 'center' },
+  submitBtn: { backgroundColor: colors.accentRole.fill, borderRadius: Radius.lg, padding: Spacing.lg, alignItems: 'center' },
   submitBtnDisabled: { opacity: 0.4 },
   submitBtnText: { color: colors.textRole.inverse, fontWeight: '800', fontSize: FontSize.md },
 
@@ -201,20 +201,20 @@ const makeStyles = (colors: ColorPalette) => StyleSheet.create({
 
   portfolioPushedBox: { backgroundColor: '#d1fae5', borderRadius: Radius.lg, padding: Spacing.md, marginBottom: Spacing.xl, borderWidth: 1, borderColor: '#86efac' },
   portfolioPushedTitle: { fontSize: FontSize.sm, fontWeight: '800', color: '#065f46', marginBottom: 4 },
-  portfolioPushedText: { fontSize: FontSize.sm, color: '#065f46', lineHeight: 18, marginBottom: Spacing.sm },
+  portfolioPushedText: { fontSize: FontSize.sm, color: '#065f46', lineHeight: 20, marginBottom: Spacing.sm },
   platformPushed: { fontSize: FontSize.xs, color: '#065f46', fontWeight: '600' },
 
   criteriaTitle: { fontSize: FontSize.sm, fontWeight: '800', color: colors.textRole.primary, marginBottom: Spacing.sm },
   qCriteriaBlock: { backgroundColor: colors.surface.raised, borderRadius: Radius.lg, padding: Spacing.md, marginBottom: Spacing.sm, borderWidth: 1, borderColor: colors.borderRole.subtle },
   qCriteriaHeader: { fontSize: FontSize.sm, fontWeight: '800', color: colors.textRole.primary, marginBottom: Spacing.sm },
   criterionRow: { flexDirection: 'row', gap: Spacing.sm, paddingVertical: 4 },
-  criterionIcon: { fontSize: 14, width: 20 },
-  criterionText: { flex: 1, fontSize: FontSize.xs, color: colors.textRole.primary, lineHeight: 18 },
+  criterionIcon: { fontSize: 15, width: 20 },
+  criterionText: { flex: 1, fontSize: FontSize.xs, color: colors.textRole.primary, lineHeight: 19 },
 
   retryNote: { backgroundColor: `${colors.accentRole.status}18`, borderRadius: Radius.sm, padding: Spacing.md, marginVertical: Spacing.md },
   retryNoteText: { fontSize: FontSize.sm, color: colors.accentRole.status, textAlign: 'center' },
 
-  retryBtn: { backgroundColor: colors.accentRole.action, borderRadius: Radius.lg, padding: Spacing.lg, alignItems: 'center', marginBottom: Spacing.sm },
+  retryBtn: { backgroundColor: colors.accentRole.fill, borderRadius: Radius.lg, padding: Spacing.lg, alignItems: 'center', marginBottom: Spacing.sm },
   retryBtnText: { color: colors.textRole.inverse, fontWeight: '800', fontSize: FontSize.md },
   doneBtn: { padding: Spacing.md, alignItems: 'center' },
   doneBtnText: { fontSize: FontSize.sm, color: colors.textRole.secondary },

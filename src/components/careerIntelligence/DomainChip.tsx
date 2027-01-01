@@ -85,7 +85,7 @@ const styles = StyleSheet.create({
     paddingRight: 6,
     paddingVertical: 6,
   },
-  glyph: { fontSize: 13 },
+  glyph: { fontSize: 15 },
   label: { fontSize: FontSize.sm, fontWeight: "700", flexShrink: 1 },
   typeDot: {
     borderRadius: Radius.full,
@@ -95,7 +95,5 @@ const styles = StyleSheet.create({
   typeText: {
     fontSize: FontSize.sm,
     fontWeight: "900",
-    letterSpacing: 0.4,
-    textTransform: "uppercase",
   },
 });

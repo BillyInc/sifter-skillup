@@ -96,7 +96,7 @@ export function DomainMappingExplainer({
               strongly the programme maps in — so you see the closest fits first.
             </Text>
 
-            <Text style={[styles.groupLabel, { color: Brand.primaryDeep }]}>
+            <Text style={[styles.groupLabel, { color: colors.accentRole.action }]}>
               FIELDS — by match strength
             </Text>
             {DOMAIN_ROWS.map((r) => (
@@ -106,7 +106,7 @@ export function DomainMappingExplainer({
             <Text
               style={[
                 styles.groupLabel,
-                { color: Brand.primaryDeep, marginTop: Spacing.lg },
+                { color: colors.accentRole.action, marginTop: Spacing.lg },
               ]}
             >
               JOBS — within a matched field

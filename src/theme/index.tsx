@@ -28,14 +28,14 @@ export const Spacing = {
 // ─── Radius ───────────────────────────────────────────────────
 
 export const Radius = {
-  sm: 6, md: 9, lg: 11, xl: 14, xxl: 18, xxxl: 24, full: 99,
+  sm: 6, md: 10, lg: 12, xl: 14, xxl: 18, xxxl: 24, full: 99,
 } as const;
 
 // ─── Typography ───────────────────────────────────────────────
 
 export const FontSize = {
-  xs: 9, sm: 11, md: 13, lg: 15, xl: 17, xxl: 19, xxxl: 22,
-  display: 26, hero: 30,
+  xs: 13, sm: 14, md: 15, lg: 17, xl: 19, xxl: 22, xxxl: 26,
+  display: 30, hero: 34,
 } as const;
 
 export const FontWeight = {
@@ -116,17 +116,13 @@ export interface ColorPalette {
   };
   accentRole: {
     /**
-     * The accent as TEXT, ICON or BORDER on a light surface. Must stay dark
-     * enough for AA body text, which is why it is not the brand orange:
-     * #FF8A00 on white is 2.36:1.
+     * Links, icons, borders and the chosen state (a picked chip, the current
+     * tab). Blue, so it never looks like a button or a warning.
      */
     action: string;
-    /**
-     * The brand primary as a FILL -- button backgrounds, active bars, selected
-     * chips. This is the design system's #FF8A00. Never use it for text.
-     */
+    /** The background of a button to press, and nothing else. Never use it for text. */
     fill: string;
-    /** Text and icons sitting ON `fill`. Dark by design: 7.56:1 on #FF8A00. */
+    /** Text and icons sitting ON `fill`. */
     onFill: string;
     status: string;
     warning: string;
@@ -162,57 +158,57 @@ export interface ColorPalette {
 // ─── Light palette ────────────────────────────────────────────
 
 export const LightColors: ColorPalette = {
-  bg: '#F7F7F8', bgSecondary: '#FFFFFF', bgTertiary: '#EFEFF1',
-  card: '#FFFFFF', cardElevated: '#FFFFFF', navy: '#111214',
-  accent: '#C2410C', accentSoft: '#FBEDE6', accentDim: '#96522F', accentDeep: '#9A3412',
+  bg: '#FFFFFF', bgSecondary: '#FFFFFF', bgTertiary: '#F1F4FA',
+  card: '#FFFFFF', cardElevated: '#FFFFFF', navy: '#0B1430',
+  accent: '#0A4FB0', accentSoft: '#E6EEFF', accentDim: '#3D5F99', accentDeep: '#083E8C',
   green: '#0F7A4E', greenSoft: '#EAF7F0',
   red: '#C42B1F', redSoft: '#FDECEC',
   gold: '#80600A', goldSoft: '#FBF3DD',
   orange: '#A04A08', orangeSoft: '#FBF0E2',
-  text: '#111214', textSoft: '#4B5563', textMuted: '#606875', textInverse: '#FFFFFF',
-  border: '#E3E5E8', borderDark: '#C9CDD3', borderFocus: '#C2410C',
+  text: '#0B1430', textSoft: '#47526B', textMuted: '#5A657D', textInverse: '#FFFFFF',
+  border: '#DDE2EC', borderDark: '#C3CBDA', borderFocus: '#0A4FB0',
   beginner: '#10B981', intermediate: '#F59E0B', pro: '#F59E0B',
   bitcoin: '#F7931A', ethereum: '#627EEA', defi: '#10B981', nft: '#8B5CF6',
   bridge: '#06B6D4', meme: '#EF4444', base: '#0052FF', ton: '#0088CC',
   bnb: '#F0B90B', solana: '#9945FF', starknet: '#F59E0B',
-  tabBar: '#FFFFFF', tabBarBorder: '#E3E5E8', tabBarActive: '#111214',
-  inputBg: '#FFFFFF', inputBorder: '#7F8791',
-  overlay: 'rgba(17,18,20,0.46)', shimmer: '#EEEFF1', shimmerHighlight: '#F8F8F9',
-  stitch: '#111214', stitchSoft: '#F1F2F4',
-  levelBadge: '#F6F7F8', levelBadgeText: '#4B5563',
+  tabBar: '#FFFFFF', tabBarBorder: '#DDE2EC', tabBarActive: '#0B1430',
+  inputBg: '#FFFFFF', inputBorder: '#76819A',
+  overlay: 'rgba(0,11,34,0.5)', shimmer: '#EEEFF1', shimmerHighlight: '#F8F8F9',
+  stitch: '#0B1430', stitchSoft: '#F1F4FA',
+  levelBadge: '#F1F4FA', levelBadgeText: '#47526B',
   streakFire: '#B45309', xpGreen: '#0F7A4E',
   surface: {
-    base: '#F7F7F8',
+    base: '#FFFFFF',
     raised: '#FFFFFF',
-    subtle: '#F1F2F4',
-    sunken: '#ECEEF1',
-    inverse: '#111214',
+    subtle: '#F1F4FA',
+    sunken: '#E9EDF5',
+    inverse: '#0B1430',
   },
   textRole: {
-    primary: '#111214',
-    secondary: '#4B5563',
-    muted: '#606875',
-    placeholder: '#6B7280',
+    primary: '#0B1430',
+    secondary: '#47526B',
+    muted: '#5A657D',
+    placeholder: '#5F6A82',
     inverse: '#FFFFFF',
   },
   borderRole: {
-    subtle: '#E3E5E8',
-    strong: '#7F8791',
-    control: '#7F8791',
-    focus: '#C2410C',
+    subtle: '#DDE2EC',
+    strong: '#76819A',
+    control: '#76819A',
+    focus: '#0A4FB0',
   },
   accentRole: {
-    action: '#C2410C',
-    fill: '#FF8A00',
-    onFill: '#0F172A',
+    action: '#0A4FB0',
+    fill: '#C2410C',
+    onFill: '#FFFFFF',
     status: '#2563EB',
     warning: '#9A5906',
     danger: '#C42B1F',
     success: '#0F7A4E',
   },
   state: {
-    locked: '#5F6672',
-    lockedSoft: '#F1F2F4',
+    locked: '#5A657D',
+    lockedSoft: '#F1F4FA',
     pending: '#A04A08',
     pendingSoft: '#FBF0E2',
     verified: '#0F7A4E',
@@ -223,7 +219,7 @@ export const LightColors: ColorPalette = {
   // ── Legacy aliases ──
   cobalt: '#1F5EFF', cobaltDeep: '#123AAE', cobaltWash: '#EEF4FF',
   apricot: '#A04A08', apricotWash: '#FBF0E2',
-  bgSunken: '#ECEEF1',
+  bgSunken: '#E9EDF5',
   success: '#0F7A4E', successSoft: '#EAF7F0',
   warning: '#A04A08', warningSoft: '#FBF0E2',
   danger: '#C42B1F', dangerSoft: '#FDECEC',
@@ -236,60 +232,59 @@ export const LightColors: ColorPalette = {
 // ─── Dark palette ─────────────────────────────────────────────
 
 export const DarkColors: ColorPalette = {
-  bg: '#151618', bgSecondary: '#1B1D20', bgTertiary: '#24272B',
-  card: '#1B1D20', cardElevated: '#22252A', navy: '#F4F5F6',
-  accent: '#FF8A4C', accentSoft: '#2A1810', accentDim: '#C6AA9A', accentDeep: '#FFD9C2',
+  bg: '#0A1228', bgSecondary: '#111B36', bgTertiary: '#182443',
+  card: '#111B36', cardElevated: '#182443', navy: '#F4F5F6',
+  accent: '#8AB8FF', accentSoft: '#142B52', accentDim: '#A9BEE0', accentDeep: '#CFE1FF',
   green: '#34D399', greenSoft: '#102E27',
   red: '#F87171', redSoft: '#34181B',
   gold: '#F4B74A', goldSoft: '#342815',
   orange: '#FB923C', orangeSoft: '#392414',
-  text: '#F4F5F6', textSoft: '#C7CCD3', textMuted: '#8E959F', textInverse: '#111214',
-  border: '#30343A', borderDark: '#444A53', borderFocus: '#FF8A4C',
+  text: '#F4F5F6', textSoft: '#C5CEE2', textMuted: '#98A4BF', textInverse: '#0B1430',
+  border: '#263354', borderDark: '#3A4A70', borderFocus: '#8AB8FF',
   beginner: '#34D399', intermediate: '#F4B74A', pro: '#F87171',
   bitcoin: '#F7931A', ethereum: '#7C96FF', defi: '#34D399', nft: '#A78BFA',
   bridge: '#22D3EE', meme: '#F87171', base: '#3B82F6', ton: '#38BDF8',
   bnb: '#FBB024', solana: '#B57AFF', starknet: '#F4B74A',
-  tabBar: '#1B1D20', tabBarBorder: '#30343A', tabBarActive: '#F4F5F6',
-  inputBg: '#1B1D20', inputBorder: '#757C86',
-  overlay: 'rgba(8,9,10,0.76)', shimmer: '#24272B', shimmerHighlight: '#30343A',
-  stitch: '#F4F5F6', stitchSoft: '#24272B',
+  tabBar: '#111B36', tabBarBorder: '#263354', tabBarActive: '#F4F5F6',
+  inputBg: '#111B36', inputBorder: '#7784A3',
+  overlay: 'rgba(8,9,10,0.76)', shimmer: '#182443', shimmerHighlight: '#263354',
+  stitch: '#F4F5F6', stitchSoft: '#182443',
   levelBadge: '#342815', levelBadgeText: '#F4B74A',
   streakFire: '#FB923C', xpGreen: '#34D399',
   surface: {
-    base: '#151618',
-    raised: '#1B1D20',
-    subtle: '#22252A',
-    sunken: '#101113',
+    base: '#0A1228',
+    raised: '#111B36',
+    subtle: '#182443',
+    sunken: '#060D20',
     inverse: '#F4F5F6',
   },
   textRole: {
     primary: '#F4F5F6',
-    secondary: '#C7CCD3',
-    muted: '#8E959F',
-    placeholder: '#8A929D',
-    inverse: '#111214',
+    secondary: '#C5CEE2',
+    muted: '#A3AFC9',
+    placeholder: '#98A4BF',
+    inverse: '#0B1430',
   },
   borderRole: {
-    subtle: '#30343A',
-    strong: '#757C86',
-    control: '#757C86',
-    focus: '#FF8A4C',
+    subtle: '#263354',
+    strong: '#7784A3',
+    control: '#7784A3',
+    focus: '#8AB8FF',
   },
   accentRole: {
-    action: '#FF8A4C',
-    // The brand orange is a fill in both themes -- it is the product's primary
-    // and should not shift hue between light and dark. Its label stays dark
-    // (#0F172A on #FF8A00 is 7.56:1) rather than inverting with the theme.
-    fill: '#FF8A00',
-    onFill: '#0F172A',
+    action: '#8AB8FF',
+    // Lighter than in the light theme so the button stands out on navy, with a
+    // dark label, as the rest of the dark theme's inverse text is dark too.
+    fill: '#FF8A4C',
+    onFill: '#0B1430',
     status: '#7EA6FF',
     warning: '#F4B74A',
     danger: '#F87171',
     success: '#34D399',
   },
   state: {
-    locked: '#8E959F',
-    lockedSoft: '#24272B',
+    locked: '#98A4BF',
+    lockedSoft: '#182443',
     pending: '#F4B74A',
     pendingSoft: '#2A2110',
     verified: '#34D399',
@@ -300,14 +295,14 @@ export const DarkColors: ColorPalette = {
   // ── Legacy aliases ──
   cobalt: '#7EA6FF', cobaltDeep: '#4C78E6', cobaltWash: '#18233A',
   apricot: '#F4B74A', apricotWash: '#2A2110',
-  bgSunken: '#101113',
+  bgSunken: '#060D20',
   success: '#34D399', successSoft: '#0E2A22',
   warning: '#F4B74A', warningSoft: '#2A2110',
   danger: '#F87171', dangerSoft: '#341A1C',
   info: '#7EA6FF', infoSoft: '#18233A',
   demand: '#2DD4BF', demandSoft: '#0C2A28',
   elite: '#E9C46A', eliteSoft: '#2A230F',
-  routeLine: '#2B3A59', routeNode: '#7EA6FF', routeNodeMuted: '#444A53',
+  routeLine: '#2B3A59', routeNode: '#7EA6FF', routeNodeMuted: '#3A4A70',
 };
 
 // Backward-compatible static export — existing code `import { Colors }` still works
@@ -372,6 +367,20 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 export function useTheme(): ThemeContextValue {
   return useContext(ThemeCtx);
 }
+
+// ─── Navy ─────────────────────────────────────────────────────
+// The sign-in page's navy: the computer menu and the top of a page on a phone.
+// The same in both themes.
+
+export const Navy = {
+  base: '#000B22',
+  /** The current place in the menu. */
+  raised: '#1B2A55',
+  line: '#26355C',
+  text: '#FFFFFF',
+  soft: '#B9C3DA',
+  link: '#8AB8FF',
+} as const;
 
 // ─── World themes ─────────────────────────────────────────────
 
@@ -590,9 +599,9 @@ export const Brand = {
   // The brand MARK colour (logo, splash, intro). Amber; decorative only, never
   // a button fill, because white on it is 2.1:1.
   mark: '#F59E0B',
-  // The primary action colour for UI fills (buttons, selected chips, checkboxes).
-  // Same value as accentRole.action: white text on it is 5.2:1 (AA). One primary
-  // across the app; do not hardcode another orange.
+  // The colour of a button to press.
+  // Same value as the light theme's accentRole.fill: white text on it is 5.2:1 (AA).
+  // Links and the chosen state are blue (accentRole.action), not this.
   primary: '#C2410C',
   primaryDeep: '#9A3412',
   onPrimary: '#FFFFFF',

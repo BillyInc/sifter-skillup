@@ -117,7 +117,7 @@ export default function NameToShowField({
 
 const styles = StyleSheet.create({
   wrap: { paddingTop: Spacing.sm, borderTopWidth: 1, gap: 6 },
-  label: { fontSize: TEXT_MIN, fontWeight: '900', letterSpacing: 0.4, textTransform: 'uppercase' },
+  label: { fontSize: TEXT_MIN, fontWeight: '900' },
   valueRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: Spacing.sm },
   value: { flex: 1, fontSize: FontSize.md, fontWeight: '700' },
   change: { minHeight: 44, minWidth: 44, alignItems: 'center', justifyContent: 'center', paddingHorizontal: Spacing.sm },

@@ -143,7 +143,7 @@ export default function TrackRoomScreen({ route, navigation }: TrackRoomScreenPr
         multiline={false}
       />
       <TouchableOpacity
-        style={[styles.sendBtn, { backgroundColor: inputText.trim() ? colors.accent : colors.bgSecondary }]}
+        style={[styles.sendBtn, { backgroundColor: inputText.trim() ? colors.accentRole.fill : colors.bgSecondary }]}
         onPress={handleSend}
         disabled={!inputText.trim() || sending || !roomId}
       >
@@ -225,11 +225,11 @@ const styles = StyleSheet.create({
   webRoot: { flex: 1, flexDirection: 'row' },
   webLeft: { width: 280, borderRightWidth: 1, padding: Spacing.lg, gap: Spacing.sm },
   webRight: { flex: 1, flexDirection: 'column' },
-  sidebarEyebrow: { fontSize: 10, fontWeight: '900', letterSpacing: 1, textTransform: 'uppercase' },
+  sidebarEyebrow: { fontSize: 13, fontWeight: '900', },
   sidebarTitle: { fontSize: FontSize.lg, fontWeight: '900' },
   sidebarCopy: { fontSize: FontSize.sm, lineHeight: 20 },
   divider: { height: 1, marginVertical: Spacing.sm },
-  guidelineLabel: { fontSize: FontSize.xs, fontWeight: '900', letterSpacing: 0.8, textTransform: 'uppercase' },
+  guidelineLabel: { fontSize: FontSize.xs, fontWeight: '900', },
   guidelineText: { fontSize: FontSize.xs, lineHeight: 20 },
   memberCount: { padding: Spacing.sm, borderRadius: Radius.md, alignItems: 'center' },
   memberCountText: { fontSize: FontSize.xs },
@@ -237,11 +237,11 @@ const styles = StyleSheet.create({
   roomHeaderCopy: { flex: 1 },
   backBtn: { width: 36, height: 36, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   backBtnText: { fontSize: FontSize.md, fontWeight: '900' },
-  roomEyebrow: { fontSize: 10, fontWeight: '900', letterSpacing: 1, textTransform: 'uppercase', marginBottom: 2 },
+  roomEyebrow: { fontSize: 13, fontWeight: '900', marginBottom: 2 },
   roomTitle: { fontSize: FontSize.md, fontWeight: '900' },
   roomSub: { fontSize: FontSize.xs },
   liveTag: { marginLeft: 'auto', paddingHorizontal: Spacing.sm, paddingVertical: 4, borderRadius: Radius.full },
-  liveTagText: { fontSize: 10, fontWeight: '900' },
+  liveTagText: { fontSize: 13, fontWeight: '900' },
   messageArea: { flex: 1 },
   messageList: { paddingVertical: Spacing.md, gap: 2 },
   centerState: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: Spacing.sm, padding: Spacing.lg },

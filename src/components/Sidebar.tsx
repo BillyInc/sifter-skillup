@@ -268,8 +268,8 @@ const styles = StyleSheet.create({
     paddingBottom: 16,
     borderBottomWidth: 1,
   },
-  brandName:    { fontSize: 14, fontWeight: FontWeight.black, lineHeight: 16, letterSpacing: -0.3 },
-  brandSub:     { fontSize: 9, fontWeight: FontWeight.bold, letterSpacing: 1.1 },
+  brandName:    { fontSize: 15, fontWeight: FontWeight.black, lineHeight: 17, letterSpacing: -0.3 },
+  brandSub:     { fontSize: 13, fontWeight: FontWeight.bold, letterSpacing: 1.1 },
 
   statPill: {
     flexDirection: 'row',
@@ -283,7 +283,7 @@ const styles = StyleSheet.create({
   },
   statPillItem:     { flex: 1, alignItems: 'center' },
   statPillValue:    { fontSize: FontSize.md, fontWeight: FontWeight.black },
-  statPillLabel:    { fontSize: 10, fontWeight: FontWeight.semibold, marginTop: 2 },
+  statPillLabel:    { fontSize: 13, fontWeight: FontWeight.semibold, marginTop: 2 },
   statPillDivider:  { width: 1, marginVertical: 4 },
 
   navSection:  { gap: 2, paddingHorizontal: 10, paddingVertical: 4 },
@@ -310,8 +310,8 @@ const styles = StyleSheet.create({
   },
   navIconWrap: { width: 16, alignItems: 'center', justifyContent: 'center' },
   navTextWrap: { flex: 1, justifyContent: 'center' },
-  navEmoji:   { fontSize: 14, opacity: 0.72 },
-  navLabel:   { fontSize: 13, fontWeight: FontWeight.medium },
+  navEmoji:   { fontSize: 15, opacity: 0.72 },
+  navLabel:   { fontSize: 15, fontWeight: FontWeight.medium },
   navLabelActive: { fontWeight: FontWeight.bold },
   badge: {
     marginLeft: 'auto' as any,
@@ -319,7 +319,7 @@ const styles = StyleSheet.create({
     paddingVertical: 3,
     borderRadius: 5,
   },
-  badgeText:  { fontSize: 9, fontWeight: '700', color: '#fff' },
+  badgeText:  { fontSize: 13, fontWeight: '700', color: '#fff' },
 
   bottomSection: {
     borderTopWidth: 1,
@@ -338,7 +338,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  learnBtnText:     { fontSize: 11, fontWeight: FontWeight.bold, color: '#fff' },
+  learnBtnText:     { fontSize: 13, fontWeight: FontWeight.bold, color: '#fff' },
   themeToggle: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -351,5 +351,5 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   themeToggleEmoji: { fontSize: 16 },
-  themeToggleLabel: { fontSize: 12, fontWeight: FontWeight.medium },
+  themeToggleLabel: { fontSize: 14, fontWeight: FontWeight.medium },
 });

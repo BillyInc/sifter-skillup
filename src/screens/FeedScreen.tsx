@@ -385,13 +385,13 @@ const styles = StyleSheet.create({
   header:             { paddingHorizontal: Spacing.md, paddingVertical: Spacing.sm, borderBottomWidth: 1 },
   headerEyebrow:      { fontSize: FontSize.sm, fontWeight: '900', letterSpacing: 0.8, marginBottom: 2 },
   headerTitle:        { fontSize: FontSize.lg, fontWeight: '900' },
-  headerCopy:         { fontSize: FontSize.md, lineHeight: 18, marginTop: 4 },
+  headerCopy:         { fontSize: FontSize.md, lineHeight: 22, marginTop: 4 },
   headerSub:          { fontSize: FontSize.sm, fontWeight: '700', marginTop: 2 },
 
   chipsScroll:        { borderBottomWidth: 1, maxHeight: 52 },
   chipsContent:       { paddingHorizontal: Spacing.md, paddingVertical: Spacing.sm, gap: Spacing.xs, flexDirection: 'row', alignItems: 'center' },
   chip:               { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: Spacing.md, paddingVertical: 6, borderRadius: Radius.full, borderWidth: 1.5 },
-  chipEmoji:          { fontSize: 14 },
+  chipEmoji:          { fontSize: 15 },
   chipLabel:          { fontSize: FontSize.sm, fontWeight: '700' },
   primaryDot:         { width: 6, height: 6, borderRadius: 3, marginLeft: 2 },
   manageChip:         {},
@@ -399,10 +399,10 @@ const styles = StyleSheet.create({
   sectionFilter:      { borderBottomWidth: 1, maxHeight: 46 },
   sectionFilterContent:{ paddingHorizontal: Spacing.md, paddingVertical: Spacing.sm, gap: Spacing.xs, flexDirection: 'row', alignItems: 'center' },
   sectionFilterChip:  { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: Spacing.md, paddingVertical: 5, borderRadius: Radius.full, borderWidth: 1 },
-  sectionFilterIcon:  { fontSize: 12 },
+  sectionFilterIcon:  { fontSize: 14 },
   sectionFilterLabel: { fontSize: FontSize.sm, fontWeight: '700' },
   fallbackBanner:     { margin: Spacing.md, marginTop: 0, borderRadius: Radius.xl, borderWidth: 1, padding: Spacing.md },
-  fallbackBannerText: { fontSize: FontSize.md, fontWeight: '700', lineHeight: 18 },
+  fallbackBannerText: { fontSize: FontSize.md, fontWeight: '700', lineHeight: 22 },
 
   feedContent:        { ...webContainer, gap: Spacing.md },
 
@@ -412,7 +412,7 @@ const styles = StyleSheet.create({
   sectionTitle:       { fontSize: FontSize.sm, fontWeight: '900', letterSpacing: 0.5, flex: 1 },
   sectionRight:       { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
   sectionCount:       { paddingHorizontal: 8, paddingVertical: 2, borderRadius: Radius.full },
-  sectionCountText:   { fontSize: 11, fontWeight: '900' },
+  sectionCountText:   { fontSize: 13, fontWeight: '900' },
   sectionChevron:     { fontSize: 18, fontWeight: '700' },
 
   emptySection:       { padding: Spacing.lg, borderRadius: Radius.lg, alignItems: 'center' },

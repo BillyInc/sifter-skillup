@@ -481,7 +481,7 @@ export function EmptyState({
           accessibilityRole="button"
           onPress={onAction}
           disabled={!onAction}
-          style={[styles.emptyAction, { backgroundColor: colors.accentRole.action }]}
+          style={[styles.emptyAction, { backgroundColor: colors.accentRole.fill }]}
         >
           <Text style={[styles.emptyActionText, { color: colors.textRole.inverse }]}>{action}</Text>
         </TouchableOpacity>
@@ -511,8 +511,6 @@ const styles = StyleSheet.create({
   headerEyebrow: {
     fontSize: FontSize.sm,
     fontWeight: FontWeight.semibold,
-    letterSpacing: 0.9,
-    textTransform: "uppercase",
   },
   headerTitleRow: {
     flexDirection: "row",
@@ -686,8 +684,6 @@ const styles = StyleSheet.create({
   statCardLabel: {
     fontSize: FontSize.sm,
     fontWeight: FontWeight.semibold,
-    letterSpacing: 0.6,
-    textTransform: "uppercase",
   },
   statCardValue: {
     fontSize: FontSize.xxl,

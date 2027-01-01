@@ -65,6 +65,7 @@ import type {
   SubjectProgrammeMatch,
 } from "@/lib/careerData";
 import type { JambDomainResult } from "@/types/career";
+import { PageHero, useHeroInk } from "@/components/shell/PageHero";
 import {
   Brand,
   FontSize,
@@ -207,6 +208,7 @@ export default function AdmissionBrowseScreen() {
   const exploreNav = useExploreNav();
   const { user } = useAuth();
   const { colors } = useTheme();
+  const heroInk = useHeroInk();
   const rawMode = readParam(params.mode);
   const userType = readParam(params.user_type);
   const discoveryEntry = readParam(params.entry);
@@ -1296,8 +1298,9 @@ export default function AdmissionBrowseScreen() {
         style={{ flex: 1, backgroundColor: colors.bg }}
         contentContainerStyle={[styles.scroll, webContainer as object]}
       >
-        <Text style={[styles.eyebrow, { color: Brand.primaryDeep }]}>GUIDANCE CONTEXT</Text>
-        <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>Organisation context unavailable</Text>
+        <PageHero>
+          <Text accessibilityRole="header" style={[styles.title, { color: heroInk.title }]}>Organisation context unavailable</Text>
+        </PageHero>
         <Text style={[styles.hint, { color: colors.textMuted }]}>We need the administrator organisation type before showing student guidance. Return to Explore and start again.</Text>
        <CareerDisclaimer variant="footer" />
      </ScrollView>
@@ -1316,8 +1319,9 @@ export default function AdmissionBrowseScreen() {
         style={{ flex: 1, backgroundColor: colors.bg }}
         contentContainerStyle={[styles.scroll, webContainer as object]}
       >
-        <Text style={[styles.eyebrow, { color: Brand.primaryDeep }]}>GUIDANCE CONTEXT</Text>
-        <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>Who are you guiding?</Text>
+        <PageHero>
+          <Text accessibilityRole="header" style={[styles.title, { color: heroInk.title }]}>Who are you guiding?</Text>
+        </PageHero>
         {savedGuidanceNotice}
         <Text style={[styles.hint, { color: colors.textMuted }]}>{learnerAudience.description} Choose this context before we show admission subjects or programme guidance.</Text>
         <Text style={[styles.label, { color: colors.textSoft }]}>Student type</Text>
@@ -1328,7 +1332,7 @@ export default function AdmissionBrowseScreen() {
               {...a11yToggle(normalizedContextClass === value)}
               key={value}
               onPress={() => setContextClass(value)}
-              style={[styles.modeBtn, { backgroundColor: normalizedContextClass === value ? Brand.primary : colors.card, borderColor: colors.border }]}
+              style={[styles.modeBtn, { backgroundColor: normalizedContextClass === value ? colors.accentRole.action : colors.card, borderColor: colors.border }]}
             >
               <Text style={{ color: normalizedContextClass === value ? colors.textInverse : colors.text }}>{learnerStageLabel(value, adminType)}</Text>
             </TouchableOpacity>
@@ -1343,7 +1347,7 @@ export default function AdmissionBrowseScreen() {
                 {...a11yToggle(stream === value)}
                 key={value}
                 onPress={() => setStream(value)}
-                style={[styles.modeBtn, { backgroundColor: stream === value ? Brand.primary : colors.card, borderColor: colors.border }]}
+                style={[styles.modeBtn, { backgroundColor: stream === value ? colors.accentRole.action : colors.card, borderColor: colors.border }]}
               >
                 <Text style={{ color: stream === value ? colors.textInverse : colors.text }}>{value[0].toUpperCase() + value.slice(1)}</Text>
               </TouchableOpacity>
@@ -1481,8 +1485,9 @@ export default function AdmissionBrowseScreen() {
         style={{ flex: 1, backgroundColor: colors.bg }}
         contentContainerStyle={[styles.scroll, webContainer as object]}
       >
-        <Text style={[styles.eyebrow, { color: Brand.primaryDeep }]}>SUBJECT MATCHING</Text>
-        <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>First, tell us where you are</Text>
+        <PageHero>
+          <Text accessibilityRole="header" style={[styles.title, { color: heroInk.title }]}>First, tell us where you are</Text>
+        </PageHero>
         <Text style={[styles.hint, { color: colors.textMuted }]}>The subjects we use depend on your stage. SS1 and SS2 use O-level subjects for early programme guidance; SS3 and JAMB candidates use O-level and UTME subjects together.</Text>
         <View style={styles.contextChoiceGrid}>
           {([
@@ -1493,7 +1498,7 @@ export default function AdmissionBrowseScreen() {
             <TouchableOpacity
               key={value}
               onPress={() => chooseStudentSubjectContext(value)}
-              style={[styles.contextChoice, { backgroundColor: colors.card, borderColor: effectiveUserType === value ? Brand.primary : colors.border }]}
+              style={[styles.contextChoice, { backgroundColor: colors.card, borderColor: effectiveUserType === value ? colors.accentRole.action : colors.border }]}
               accessibilityRole="button"
             >
               <Text style={[styles.cardTitle, { color: colors.text }]}>{label}</Text>
@@ -1534,46 +1539,33 @@ export default function AdmissionBrowseScreen() {
       keyboardShouldPersistTaps="handled"
       showsVerticalScrollIndicator={false}
     >
-      {answerFirst || savedSubjectsAwaited ? null : <Text style={[styles.eyebrow, { color: Brand.primaryDeep }]}>
-        {guidedSubjectDiscovery
-          ? "GUIDED DISCOVERY"
-          : dedicatedSubjectMatch
-            ? "SUBJECT MATCHING"
-            : dedicatedProgrammeAndUniversity
-              ? "PROGRAMME + UNIVERSITY"
-            : dedicatedProgrammeSearch
-              ? "PROGRAMME SEARCH"
+      <PageHero>
+        <Text accessibilityRole="header" style={[styles.title, { color: heroInk.title }]}>
+          {answerFirst || savedSubjectsAwaited
+            ? "Programmes that fit your subjects"
+            : guidedSubjectDiscovery
+            ? earlySecondary
+              ? "Programmes to explore from your subjects"
+              : "Options from your subject plan"
+            : earlySecondary
+              ? "Plan subjects and programmes"
               : graduateContext
-                ? mode === "school" ? "UNIVERSITY PROGRAMMES" : "PROGRAMME LOOKUP"
+                ? mode === "school" ? "Programmes at your university" : "Find the programme you completed"
               : undergraduateContext
-                ? "MY UNIVERSITY"
-                : "PROGRAMME DISCOVERY"}
-      </Text>}
-      <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>
-        {answerFirst || savedSubjectsAwaited
-          ? "Programmes that fit your subjects"
-          : guidedSubjectDiscovery
-          ? earlySecondary
-            ? "Programmes to explore from your subjects"
-            : "Options from your subject plan"
-          : earlySecondary
-            ? "Plan subjects and programmes"
-            : graduateContext
-              ? mode === "school" ? "Programmes at your university" : "Find the programme you completed"
-            : undergraduateContext
-              ? "Explore your university programmes"
-              : dedicatedProgrammeAndUniversity
-                ? "Find the programme and university"
-                : dedicatedProgrammeSearch
-                ? "Find your programme"
-                : dedicatedSubjectMatch
-                  ? "Find programme options from your subjects"
-                  : js1Exploring ? "Look at programmes and subjects" : universitiesHidden ? "Find a programme or subject plan" : "Find a programme, university or subject plan"}
-      </Text>
+                ? "Explore your university programmes"
+                : dedicatedProgrammeAndUniversity
+                  ? "Find the programme and university"
+                  : dedicatedProgrammeSearch
+                  ? "Find your programme"
+                  : dedicatedSubjectMatch
+                    ? "Find programme options from your subjects"
+                    : js1Exploring ? "Look at programmes and subjects" : universitiesHidden ? "Find a programme or subject plan" : "Find a programme, university or subject plan"}
+        </Text>
+      </PageHero>
 
       {savedSubjectsAwaited ? (
         <View role="status" style={{ gap: Spacing.sm }}>
-          <ActivityIndicator color={Brand.primary} />
+          <ActivityIndicator color={colors.accentRole.action} />
           <Text style={[styles.hint, { color: colors.textMuted }]}>Loading your subjects…</Text>
         </View>
       ) : null}
@@ -1590,7 +1582,7 @@ export default function AdmissionBrowseScreen() {
               accessibilityRole="button"
               style={styles.changeSubjectsButton}
             >
-              <Text style={[styles.cardMeta, { color: Brand.primaryDeep }]}>Change</Text>
+              <Text style={[styles.cardMeta, { color: colors.accentRole.action }]}>Change</Text>
             </TouchableOpacity>
           </View>
           {olevelSubjects.length ? (
@@ -1688,8 +1680,8 @@ export default function AdmissionBrowseScreen() {
                     onPress={() => chooseSchool(school)}
                     style={styles.selectionControl}
                   >
-                    <Feather name="circle" size={22} color={Brand.primary} />
-                    <Text style={[styles.selectionLabel, { color: Brand.primaryDeep }]}>Choose</Text>
+                    <Feather name="circle" size={22} color={colors.accentRole.action} />
+                    <Text style={[styles.selectionLabel, { color: colors.accentRole.action }]}>Choose</Text>
                   </SpacePressable>
                 </View>
               ))}
@@ -1711,7 +1703,7 @@ export default function AdmissionBrowseScreen() {
                   }}
                   activeOpacity={0.75}
                 >
-                  <Text style={[styles.cardMeta, { color: Brand.primaryDeep }]}>Change</Text>
+                  <Text style={[styles.cardMeta, { color: colors.accentRole.action }]}>Change</Text>
                 </TouchableOpacity>
               </View>
               <View style={[styles.inputRow, { backgroundColor: colors.card, borderColor: colors.border }]}>
@@ -1765,7 +1757,7 @@ export default function AdmissionBrowseScreen() {
                             onPress={() => chooseOffering(o)}
                             style={styles.selectionControl}
                           >
-                            <Feather name={active ? "check-circle" : "circle"} size={22} color={active ? colors.textInverse : Brand.primary} />
+                            <Feather name={active ? "check-circle" : "circle"} size={22} color={active ? colors.textInverse : colors.accentRole.action} />
                             <Text style={[styles.selectionLabel, { color: active ? colors.textInverse : Brand.primaryDeep }]}>{active ? "Selected" : "Select"}</Text>
                           </SpacePressable>
                         </View>
@@ -1827,7 +1819,7 @@ export default function AdmissionBrowseScreen() {
       ) : stageAwaited ? (
         <View style={styles.panel}>
           <View role="status" style={{ gap: Spacing.sm }}>
-            <ActivityIndicator color={Brand.primary} />
+            <ActivityIndicator color={colors.accentRole.action} />
             <Text accessibilityLiveRegion="polite" style={[styles.hint, { color: colors.textMuted }]}>
               {waitedLong ? "Your profile is taking longer than usual to load. You can choose subjects without waiting for it." : "Loading your profile…"}
             </Text>
@@ -2001,24 +1993,24 @@ export default function AdmissionBrowseScreen() {
       ) : null}
 
       {notice ? (
-        <View style={[styles.notice, { backgroundColor: colors.goldSoft, borderColor: `${Brand.primary}44` }]}>
-          <Text ref={noticeRef} {...FOCUS_BY_CODE} style={[styles.noticeText, { color: Brand.primaryDeep }]}>{notice}</Text>
+        <View style={[styles.notice, { backgroundColor: colors.goldSoft, borderColor: `${colors.accentRole.action}44` }]}>
+          <Text ref={noticeRef} {...FOCUS_BY_CODE} style={[styles.noticeText, { color: colors.accentRole.action }]}>{notice}</Text>
         </View>
       ) : null}
 
-      {loading ? <ActivityIndicator color={Brand.primary} /> : null}
+      {loading ? <ActivityIndicator color={colors.accentRole.action} /> : null}
 
       {mode === "subjects" && !loading && subjectMatchAttempted && subjectMatchStatus === "unavailable" ? (
-        <View style={[styles.notice, { backgroundColor: colors.goldSoft, borderColor: `${Brand.primary}66` }]}>
-          <Text ref={answerRef} {...FOCUS_BY_CODE} style={[styles.section, { color: Brand.primaryDeep, marginTop: 0 }]}>Subject matching is unavailable</Text>
+        <View style={[styles.notice, { backgroundColor: colors.goldSoft, borderColor: `${colors.accentRole.action}66` }]}>
+          <Text ref={answerRef} {...FOCUS_BY_CODE} style={[styles.section, { color: colors.accentRole.action, marginTop: 0 }]}>Subject matching is unavailable</Text>
           <Text style={[styles.noticeText, { color: colors.text }]}>We could not turn your subjects into a programme match because the structured requirement data is not complete yet.</Text>
           <Text style={[styles.noticeText, { color: colors.text }]}>You can still search for a programme by name, compare the universities with it, and open each university&apos;s published requirements. Your subject choices remain available when the matcher is ready.</Text>
         </View>
       ) : null}
 
       {mode === "subjects" && !loading && subjectMatchAttempted && subjectMatchStatus === "failed" ? (
-        <View accessibilityLiveRegion="polite" style={[styles.notice, { backgroundColor: colors.goldSoft, borderColor: `${Brand.primary}66`, gap: Spacing.sm }]}>
-          <Text ref={answerRef} {...FOCUS_BY_CODE} style={[styles.section, { color: Brand.primaryDeep, marginTop: 0 }]}>We could not check your subjects</Text>
+        <View accessibilityLiveRegion="polite" style={[styles.notice, { backgroundColor: colors.goldSoft, borderColor: `${colors.accentRole.action}66`, gap: Spacing.sm }]}>
+          <Text ref={answerRef} {...FOCUS_BY_CODE} style={[styles.section, { color: colors.accentRole.action, marginTop: 0 }]}>We could not check your subjects</Text>
           <Text style={[styles.noticeText, { color: colors.text }]}>Your subjects are still here. Check your connection and try again.</Text>
           <RouteButton label="Try again" accessibilityLabel="Try matching my subjects again" variant="secondary" onPress={() => { answerAsked.current = true; void runSubjectMatch(); }} />
         </View>
@@ -2125,7 +2117,7 @@ export default function AdmissionBrowseScreen() {
                 onPress={() => selectCandidate(item)}
                 style={styles.selectionControl}
               >
-                <Feather name={active ? "check-circle" : "circle"} size={22} color={active ? colors.textInverse : Brand.primary} />
+                <Feather name={active ? "check-circle" : "circle"} size={22} color={active ? colors.textInverse : colors.accentRole.action} />
                 <Text style={[styles.selectionLabel, { color: active ? colors.textInverse : Brand.primaryDeep }]}>{mode === "subjects" ? "See this programme" : active ? "Selected" : "Select"}</Text>
               </TouchableOpacity>
             </View>
@@ -2209,12 +2201,6 @@ const styles = StyleSheet.create({
     gap: Spacing.lg,
     flexGrow: 1,
   },
-  eyebrow: {
-    fontSize: FontSize.xs,
-    fontWeight: FontWeight.black,
-    letterSpacing: 1,
-    textTransform: "uppercase",
-  },
   title: {
     fontSize: FontSize.xxxl,
     fontWeight: FontWeight.black,
@@ -2295,7 +2281,6 @@ const styles = StyleSheet.create({
     fontSize: FontSize.sm,
     fontWeight: FontWeight.black,
     marginTop: Spacing.md,
-    textTransform: "uppercase",
   },
   infoRow: {
     borderWidth: 1,

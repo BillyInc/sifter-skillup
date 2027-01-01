@@ -37,6 +37,8 @@ import { ShareExportButton } from "./ShareExportButton";
 import { CareerDisclaimer } from "./CareerDisclaimer";
 import { GuidanceReportButton, type GuidanceReportSelection } from "./GuidanceReportButton";
 import { useAuth } from "@/hooks/useAuth";
+import { PageHero, useHeroInk } from "@/components/shell/PageHero";
+import { ROUTES } from "@/components/brand/RouteGraphic";
 import { StoredPlanTray } from "@/components/careerIntelligence/StoredPlanTray";
 import { DetailScrollProvider, DetailViewportOverlayProvider } from "./DetailScrollContext";
 
@@ -92,6 +94,18 @@ export interface DetailScaffoldProps<T> {
   contentHasBack?: boolean;
 }
 
+/** The colour each kind of page has in the route mark. */
+const ROUTE_OF_KIND: Record<string, (typeof ROUTES)[number] | undefined> = {
+  PROGRAMME: ROUTES[0],
+  JOB: ROUTES[1],
+  OPPORTUNITY: ROUTES[2],
+};
+
+/** Pages pass the kind in capitals; it is shown as a word. */
+function kindLabel(eyebrow: string) {
+  return eyebrow === eyebrow.toUpperCase() ? eyebrow.charAt(0) + eyebrow.slice(1).toLowerCase() : eyebrow;
+}
+
 export function d078ContentGutter(width: number): number {
   return width < 768 ? 16 : 24;
 }
@@ -125,7 +139,7 @@ export function DetailScaffold<T>({
   contentHasBack = false,
 }: DetailScaffoldProps<T>) {
   const router = useRouter();
-  const { colors } = useTheme();
+  const { colors, isDark } = useTheme();
   const { user } = useAuth();
   const { width } = useWindowDimensions();
   const isGuest = !user || user.auth_provider === "guest";
@@ -164,6 +178,15 @@ export function DetailScaffold<T>({
   // One Save: where the plan also has a place for this, that button keeps both.
   const choice = hideScreenTitle || isGuest ? undefined : reportSelection;
 
+  // The Social Sciences pages write their own title below, so their top stays plain.
+  const plainTop = hideScreenTitle || contentHasBack || wideContent;
+  const heroInk = useHeroInk();
+  const ink = plainTop
+    ? { title: colors.textRole.primary, body: colors.textRole.secondary }
+    : heroInk;
+  const Top = plainTop ? View : PageHero;
+  const kindColor = ROUTE_OF_KIND[eyebrow ?? ""]?.[heroInk.navy || isDark ? "dark" : "light"];
+
   return (
     <DetailScrollProvider value={{ scrollRef: activeScrollRef, scrollOffsetRef }}>
       <DetailViewportOverlayProvider value={{ setOverlay: setViewportOverlayRenderer }}>
@@ -182,13 +205,7 @@ export function DetailScaffold<T>({
       showsVerticalScrollIndicator={false}
       scrollEventThrottle={16}
     >
-      <View
-        style={[
-          styles.header,
-          { borderBottomColor: colors.borderRole.subtle },
-          contentHasBack ? styles.headerBare : null,
-        ]}
-      >
+      <Top style={[styles.header, contentHasBack ? styles.headerBare : null]}>
         {contentHasBack ? null : <View style={styles.breadcrumbRow}>
           <TouchableOpacity
             accessibilityRole="button"
@@ -196,34 +213,27 @@ export function DetailScaffold<T>({
             hitSlop={10}
             style={[styles.back, wideContent ? styles.d078Back : null]}
           >
-            <Feather name="arrow-left" size={15} color={colors.textRole.secondary} />
-            <Text style={[styles.backText, styles.backLabel, wideContent ? styles.d078BackText : null, { color: colors.textRole.secondary }]}>
+            <Feather name="arrow-left" size={17} color={ink.title} />
+            <Text style={[styles.backText, styles.backLabel, wideContent ? styles.d078BackText : null, { color: ink.title }]}>
               {backLabel}
             </Text>
           </TouchableOpacity>
           {path && !hideEyebrow ? path.map((step, index) => <React.Fragment key={step.label}>
-            <Text style={[styles.crumbSep, { color: colors.textRole.muted }]}>{index ? "›" : "|"}</Text>
-            <TouchableOpacity accessibilityRole="link" onPress={step.onPress} hitSlop={10} style={styles.crumb}><Text numberOfLines={1} style={[styles.crumbText, { color: colors.textRole.secondary }]}>{step.label}</Text></TouchableOpacity>
-          </React.Fragment>) : !hideEyebrow ? <>
-            <Text style={[styles.crumbSep, { color: colors.textRole.muted }]}>/</Text>
-            <Text
-              style={[styles.backText, CompassFonts.data, { color: colors.textRole.muted }]}
-              numberOfLines={1}
-            >
-              {eyebrow ?? "DETAIL"}
-            </Text>
-          </> : null}
+            <Text style={[styles.crumbSep, { color: ink.body }]}>{index ? "›" : "|"}</Text>
+            <TouchableOpacity accessibilityRole="link" onPress={step.onPress} hitSlop={10} style={styles.crumb}><Text numberOfLines={1} style={[styles.crumbText, { color: ink.body }]}>{step.label}</Text></TouchableOpacity>
+          </React.Fragment>) : null}
         </View>}
 
         <View style={styles.titleRow}>
           {!hideScreenTitle ? <View style={styles.titleBlock}>
             {eyebrow && !hideEyebrow ? (
-              <Text style={[styles.eyebrow, { color: colors.textRole.muted }]}>
-                {eyebrow}
-              </Text>
+              <View style={styles.kind}>
+                {kindColor ? <View style={[styles.kindDot, { backgroundColor: kindColor }]} /> : null}
+                <Text style={[styles.eyebrow, { color: ink.body }]}>{kindLabel(eyebrow)}</Text>
+              </View>
             ) : null}
             <View style={styles.titleContentRow}>
-              <Text accessibilityRole="header" style={[styles.title, styles.titleText, CompassFonts.displaySemi, { color: colors.textRole.primary }]}>
+              <Text accessibilityRole="header" style={[styles.title, styles.titleText, CompassFonts.displayBold, { color: ink.title }]}>
                 {title}
               </Text>
               {titleAccessory}
@@ -246,7 +256,7 @@ export function DetailScaffold<T>({
             {reportActionsEnabled && pdfPath && !isGuest ? <ShareExportButton documentPath={pdfPath} fileName={`${(pdfTitle ?? title).replace(/[^a-z0-9]+/gi, "-").toLowerCase()}-report.html`} /> : null}
           </View>
         </View>
-      </View>
+      </Top>
 
       {header}
 
@@ -285,22 +295,21 @@ const styles = StyleSheet.create({
   },
   header: {
     gap: Spacing.sm,
-    paddingBottom: Spacing.md,
-    borderBottomWidth: StyleSheet.hairlineWidth,
+    paddingBottom: Spacing.sm,
   },
   breadcrumbRow: {
     flexDirection: "row",
     alignItems: "center",
     gap: Spacing.xs,
   },
-  back: { minHeight: 28, flexDirection: "row", alignItems: "center", gap: Spacing.xs },
+  back: { minHeight: 36, flexDirection: "row", alignItems: "center", gap: Spacing.xs },
   d078Back: { minHeight: 44 },
   backText: { fontSize: FontSize.xs, fontWeight: "600" },
   backLabel: { fontSize: FontSize.md },
-  headerBare: { borderBottomWidth: 0, paddingTop: 0, paddingBottom: 0, marginBottom: 0 },
+  headerBare: { paddingTop: 0, paddingBottom: 0, marginBottom: 0 },
   d078BackText: { fontSize: 16, lineHeight: 20 },
   crumb: { minHeight: 28, flexShrink: 1, justifyContent: "center" },
-  crumbText: { fontSize: 14, lineHeight: 20 },
+  crumbText: { fontSize: 15, lineHeight: 22 },
   crumbSep: { fontSize: FontSize.xs },
   titleRow: {
     flexDirection: "row",
@@ -321,16 +330,15 @@ const styles = StyleSheet.create({
     minHeight: 36,
   },
   eyebrow: {
-    fontSize: FontSize.xs,
-    fontWeight: "600",
-    letterSpacing: 0.9,
-    textTransform: "uppercase",
+    fontSize: 16,
+    lineHeight: 22,
   },
+  kind: { flexDirection: "row", alignItems: "center", gap: Spacing.sm },
+  kindDot: { width: 11, height: 11, borderRadius: 6 },
   title: {
     flexShrink: 1,
     fontSize: FontSize.display,
-    fontWeight: "600",
-    lineHeight: FontSize.display * 1.15,
+    lineHeight: FontSize.display * 1.2,
   },
   bodyWrap: {
     marginTop: Spacing.xs,

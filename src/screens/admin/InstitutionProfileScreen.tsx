@@ -170,7 +170,7 @@ export function InstitutionProfileScreen() {
         >
           <View style={styles.heroCopy}>
             <Text style={[styles.kicker, CompassFonts.bodySemibold, { color: colors.textRole.muted }]}>
-              ORGANISATION
+              Organisation
             </Text>
             <Text accessibilityRole="header" style={[styles.title, CompassFonts.bodySemibold, { color: colors.textRole.primary }]}>{orgName}</Text>
             <View style={styles.statusLine}>
@@ -461,7 +461,6 @@ const styles = StyleSheet.create({
   heroCopy: { flexGrow: 1, flexShrink: 1, flexBasis: 220, minWidth: 0 },
   kicker: {
     fontSize: FontSize.xs,
-    letterSpacing: 0.9,
   },
   title: {
     fontSize: FontSize.xxl,
@@ -502,7 +501,7 @@ const styles = StyleSheet.create({
   },
   identityGrid: { flexDirection: "row", flexWrap: "wrap", gap: Spacing.md },
   identityField: { minWidth: 220, maxWidth: "100%", flexGrow: 1, flexShrink: 1, gap: 3 },
-  identityLabel: { fontSize: FontSize.xs, textTransform: "uppercase", letterSpacing: 0.5 },
+  identityLabel: { fontSize: FontSize.xs, },
   identityValue: { fontSize: FontSize.sm, lineHeight: FontSize.sm * 1.4 },
   stat: {
     minWidth: 92,

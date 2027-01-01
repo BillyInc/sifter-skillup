@@ -251,7 +251,6 @@ const styles = StyleSheet.create({
   },
   codeLabel: {
     fontSize: FontSize.xs,
-    letterSpacing: 1.2,
   },
   codeValue: {
     fontSize: FontSize.hero,

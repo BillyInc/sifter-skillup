@@ -619,7 +619,7 @@ const styles = StyleSheet.create({
   },
   sectionSub: {
     fontSize: FontSize.sm,
-    lineHeight: 19,
+    lineHeight: 20,
   },
   islandScroll: {
     paddingRight: Spacing.sm,
@@ -649,7 +649,7 @@ const styles = StyleSheet.create({
   islandName: {
     fontSize: FontSize.sm,
     fontWeight: '600',
-    lineHeight: 18,
+    lineHeight: 20,
   },
   trackList: {
     gap: Spacing.sm,
@@ -690,7 +690,7 @@ const styles = StyleSheet.create({
   },
   trackTagline: {
     fontSize: FontSize.sm,
-    lineHeight: 19,
+    lineHeight: 20,
   },
   pill: {
     paddingHorizontal: 10,

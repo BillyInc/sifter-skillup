@@ -99,7 +99,7 @@ export default function ChallengeCard({
       {/* Accept CTA — shown only when user has invite but hasn't accepted */}
       {needsAccept && onAccept && (
         <TouchableOpacity
-          style={[styles.acceptBtn, { backgroundColor: colors.accent }]}
+          style={[styles.acceptBtn, { backgroundColor: colors.accentRole.fill }]}
           onPress={(e) => { e.stopPropagation?.(); onAccept(challenge); }}
         >
           <Text style={styles.acceptBtnText}>⚡ Accept Invite — 48h left</Text>

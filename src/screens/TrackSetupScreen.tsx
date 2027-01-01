@@ -540,7 +540,7 @@ const styles = StyleSheet.create({
     marginBottom: 2,
   },
   headerTitle: { fontSize: FontSize.xl, fontWeight: '900' },
-  headerSub: { fontSize: FontSize.xs, lineHeight: 17 },
+  headerSub: { fontSize: FontSize.xs, lineHeight: 19 },
   content: {
     ...webContainer,
     paddingBottom: 112,
@@ -565,7 +565,7 @@ const styles = StyleSheet.create({
   },
   toolEmoji: { fontSize: 18 },
   toolName: { fontSize: FontSize.md, fontWeight: '800' },
-  toolSummary: { fontSize: FontSize.xs, lineHeight: 17, marginTop: 2 },
+  toolSummary: { fontSize: FontSize.xs, lineHeight: 19, marginTop: 2 },
   toolChevron: { fontSize: 18, fontWeight: '800' },
   toolBody: { paddingHorizontal: Spacing.md, paddingBottom: Spacing.md, gap: Spacing.sm },
   analogyBox: {
@@ -574,10 +574,8 @@ const styles = StyleSheet.create({
     padding: Spacing.md,
   },
   microLabel: {
-    fontSize: 10,
+    fontSize: 13,
     fontWeight: '900',
-    letterSpacing: 0.6,
-    textTransform: 'uppercase',
     marginBottom: 4,
   },
   bodyText: { fontSize: FontSize.sm, lineHeight: 20 },
@@ -591,7 +589,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     alignItems: 'center',
   },
-  packageBadgeText: { fontSize: 10, fontWeight: '900' },
+  packageBadgeText: { fontSize: 13, fontWeight: '900' },
   packageTitle: { fontSize: FontSize.md, fontWeight: '900' },
   packageSub: { fontSize: FontSize.xs, marginTop: 2 },
   commandBox: {
@@ -601,7 +599,7 @@ const styles = StyleSheet.create({
     marginVertical: Spacing.sm,
   },
   commandLabel: {
-    fontSize: 9,
+    fontSize: 13,
     color: '#94a3b8',
     fontWeight: '900',
     letterSpacing: 0.8,
@@ -609,9 +607,9 @@ const styles = StyleSheet.create({
   },
   commandText: {
     fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace',
-    fontSize: 13,
+    fontSize: 15,
     color: '#a5f3fc',
-    lineHeight: 20,
+    lineHeight: 22,
   },
   packageRow: { flexDirection: 'row', gap: 10, alignItems: 'flex-start', marginTop: Spacing.sm },
   packageNamePill: {
@@ -623,11 +621,11 @@ const styles = StyleSheet.create({
   },
   packageNameText: {
     color: '#fff',
-    fontSize: 11,
+    fontSize: 13,
     fontWeight: '800',
     fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace',
   },
-  packageDoes: { flex: 1, fontSize: FontSize.sm, lineHeight: 19 },
+  packageDoes: { flex: 1, fontSize: FontSize.sm, lineHeight: 20 },
   assetCard: { marginBottom: Spacing.md },
   assetRow: { marginTop: Spacing.sm },
   assetMeta: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 4 },

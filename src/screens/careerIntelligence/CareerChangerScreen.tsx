@@ -547,8 +547,6 @@ const styles = StyleSheet.create({
   sharedLabel: {
     fontSize: FontSize.xs,
     fontWeight: FontWeight.bold,
-    textTransform: "uppercase",
-    letterSpacing: 0.3,
   },
   sharedChip: {
     borderRadius: Radius.full,

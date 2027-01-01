@@ -322,7 +322,7 @@ const styles = StyleSheet.create({
   container: { gap: Spacing.md },
   compactContainer: { gap: Spacing.sm, paddingTop: Spacing.xs },
   compactTitle: { fontSize: 16, lineHeight: 22 },
-  compactIntro: { fontSize: 14, lineHeight: 20 },
+  compactIntro: { fontSize: 15, lineHeight: 22 },
   compactRows: { gap: Spacing.sm },
   compactResource: { gap: 4 },
   compactMeta: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: Spacing.xs, paddingLeft: Spacing.xs },
@@ -338,8 +338,6 @@ const styles = StyleSheet.create({
   groupLabel: {
     fontSize: FontSize.xs,
     fontWeight: FontWeight.semibold,
-    letterSpacing: 0.8,
-    textTransform: "uppercase",
   },
   groupDescription: { fontSize: FontSize.sm, lineHeight: FontSize.sm * 1.4, marginTop: -Spacing.xs },
   resource: {

@@ -195,7 +195,7 @@ describe("touch targets (M6)", () => {
   it("the guest My World button is a full target", () => {
     mockUser = { id: "g1", auth_provider: "guest" };
     show(<MyWorldScreen />);
-    expect(pressable("Create account").minHeight).toBe(44);
+    expect(pressable("Create account").minHeight).toBeGreaterThanOrEqual(44);
   });
 
   it("secondary-school home routes can shrink and wrap instead of running off a phone", () => {

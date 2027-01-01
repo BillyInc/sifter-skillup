@@ -136,7 +136,7 @@ export function ProfessionalHome(props: ProfessionalHomeProps) {
             accessibilityLabel={next.label}
             activeOpacity={0.85}
             onPress={onNext}
-            style={[styles.cta, { backgroundColor: colors.accentRole.action }]}
+            style={[styles.cta, { backgroundColor: colors.accentRole.fill }]}
             testID="professional-next-action"
           >
             <Text style={[styles.ctaText, CompassFonts.bodyBold]}>{next.label}</Text>

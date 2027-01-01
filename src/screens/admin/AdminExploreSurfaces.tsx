@@ -244,7 +244,7 @@ function PeerPortfolioComparison({ state }: { state: DataState<PeerProgrammeComp
 const styles = StyleSheet.create({
   page: { width: "100%", maxWidth: 1180, alignSelf: "center", padding: Spacing.lg, gap: Spacing.md, paddingBottom: Spacing.huge },
   header: { gap: Spacing.sm, marginBottom: Spacing.xs },
-  eyebrow: { fontSize: FontSize.xs, fontWeight: "800", letterSpacing: 1 },
+  eyebrow: { fontSize: FontSize.xs, fontWeight: "800" },
   title: { fontSize: FontSize.xl, lineHeight: FontSize.xl * 1.2, maxWidth: 850 },
   card: { borderWidth: 1, borderRadius: Radius.md, padding: Spacing.md, gap: Spacing.sm },
   cardTitle: { fontSize: FontSize.md, fontWeight: "800" },

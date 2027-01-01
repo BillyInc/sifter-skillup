@@ -47,12 +47,12 @@ const open = async (params: Record<string, string>) => {
 describe("graduate in the admission browser", () => {
   it("lands in school mode for a university link, with graduate wording and no Subjects tab", async () => {
     await open({ mode: "school", school_id: "U1", user_type: "graduate" });
-    expect(screen.getByText("UNIVERSITY PROGRAMMES")).toBeTruthy();
+    expect(screen.getByText("Programmes at your university")).toBeTruthy();
     expect(screen.getByRole("header", { name: "Programmes at your university" })).toBeTruthy();
     expect(screen.getByText(/choose the programme you completed/)).toBeTruthy();
     expect(screen.getByText(/This is not an admission step/)).toBeTruthy();
     expect(screen.queryByText("Subjects")).toBeNull();
-    expect(screen.queryByText(/UTME|O-level|subject plan|PROGRAMME DISCOVERY/i)).toBeNull();
+    expect(screen.queryByText(/UTME|O-level|subject plan/i)).toBeNull();
     // The linked university's own programme list is what is requested.
     expect((careerData.getSchoolProgrammes as jest.Mock).mock.calls.map((c) => c[0])).toContain("U1");
   });
@@ -72,14 +72,14 @@ describe("graduate in the admission browser", () => {
 
   it("ignores mode=subjects for a graduate and shows the programme lookup", async () => {
     await open({ mode: "subjects", user_type: "graduate" });
-    expect(screen.getByText("PROGRAMME LOOKUP")).toBeTruthy();
+    expect(screen.getByText("Find the programme you completed")).toBeTruthy();
     expect(screen.queryByText("Subjects")).toBeNull();
     expect(screen.queryByText(/UTME|O-level/i)).toBeNull();
   });
 
   it("the programme lookup for a graduate without a saved programme has no Subjects tab or subject prompts", async () => {
     await open({ mode: "programme", user_type: "graduate" });
-    expect(screen.getByText("PROGRAMME LOOKUP")).toBeTruthy();
+    expect(screen.getByText("Find the programme you completed")).toBeTruthy();
     expect(screen.getByText("Find the programme you completed")).toBeTruthy();
     expect(screen.queryByText("Subjects")).toBeNull();
     expect(screen.queryByText(/UTME|O-level|subject plan|admission/i)).toBeNull();
@@ -89,13 +89,13 @@ describe("graduate in the admission browser", () => {
     await open({ mode: "school" });
     expect(screen.getByText("Subjects")).toBeTruthy();
     expect(screen.getByText("My university")).toBeTruthy();
-    expect(screen.getByText("PROGRAMME DISCOVERY")).toBeTruthy();
-    expect(screen.queryByText("UNIVERSITY PROGRAMMES")).toBeNull();
+    expect(screen.getByText("Find a programme, university or subject plan")).toBeTruthy();
+    expect(screen.queryByText("Programmes at your university")).toBeNull();
   });
 
   it("keeps the undergraduate wording for a student", async () => {
     await open({ mode: "school", user_type: "student", journey: "undergraduate_programmes" });
-    expect(screen.getByText("MY UNIVERSITY")).toBeTruthy();
+    expect(screen.getByText("Explore your university programmes")).toBeTruthy();
     expect(screen.getByText("Explore your university programmes")).toBeTruthy();
     expect(screen.queryByText("Programmes at your university")).toBeNull();
   });

@@ -430,7 +430,7 @@ export function LiveSubjectMultiSelect({
         </View>
       ) : null}
 
-      {loading ? <ActivityIndicator size="small" color={Brand.primary} /> : null}
+      {loading ? <ActivityIndicator size="small" color={colors.accentRole.action} /> : null}
 
       {streamScoped && stream ? <Text style={[styles.listHeading, { color: colors.textRole.secondary }]}>Subjects in {streamLabel(stream)}</Text> : null}
       <View

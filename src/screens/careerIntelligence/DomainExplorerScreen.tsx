@@ -17,10 +17,12 @@ import {
 } from "@/components/careerIntelligence";
 import { careerData, type DomainClusterGroup } from "@/lib/careerData";
 import { studentSummary } from "@/lib/careerLabels";
+import { PageHero, useHeroInk } from "@/components/shell/PageHero";
 import { useExploreNav } from "@/lib/exploreNav";
 import { pending, type DataState } from "@/types/career";
 import {
   useTheme,
+  webContainer,
   Spacing,
   FontSize,
   CompassFonts,
@@ -127,48 +129,30 @@ export function DomainExplorerScreen() {
     ? `Showing ${countDomains(filtered.data)} of ${countDomains(state.data)} fields.`
     : counts;
 
+  const ink = useHeroInk();
+
   return (
     <ScrollView
       style={{ flex: 1, backgroundColor: colors.surface.base }}
-      contentContainerStyle={styles.scroll}
+      contentContainerStyle={[styles.scroll, webContainer as object, { paddingTop: Spacing.lg }]}
       showsVerticalScrollIndicator={false}
       keyboardShouldPersistTaps="handled"
     >
-      <Text
-        style={[
-          styles.eyebrow,
-          CompassFonts.bodySemibold,
-          { color: colors.textRole.muted },
-        ]}
-      >
-        EXPLORE
-      </Text>
-      <Text
-        accessibilityRole="header"
-        style={[
-          styles.title,
-          CompassFonts.bodySemibold,
-          { color: colors.textRole.primary },
-        ]}
-      >
-        Choose a field to explore
-      </Text>
-      <Text
-        style={[
-          styles.subtitle,
-          CompassFonts.bodyMedium,
-          { color: colors.textRole.secondary },
-        ]}
-      >
-        Open a group to see its fields. {countLine}
-      </Text>
+      <PageHero inset={webContainer.paddingHorizontal} top={Spacing.lg}>
+        <Text accessibilityRole="header" style={[styles.title, CompassFonts.displayBold, { color: ink.title }]}>
+          Choose a field to explore
+        </Text>
+        <Text style={[styles.subtitle, CompassFonts.body, { color: ink.body }]}>
+          Open a group to see its fields. {countLine}
+        </Text>
 
-      <SearchBar
-        value={filter}
-        onChangeText={setFilter}
-        scope="Fields"
-        placeholder="Filter fields"
-      />
+        <SearchBar
+          value={filter}
+          onChangeText={setFilter}
+          scope="Fields"
+          placeholder="Filter fields"
+        />
+      </PageHero>
 
       {activeFilter !== "all" ? (
         <View style={styles.fieldNote}>
@@ -258,24 +242,20 @@ const styles = StyleSheet.create({
     gap: Spacing.sm,
     flexGrow: 1,
   },
-  eyebrow: {
-    fontSize: FontSize.md,
-    letterSpacing: 0.9,
-    marginTop: Spacing.sm,
-  },
   title: {
     fontSize: FontSize.display,
-    lineHeight: FontSize.display * 1.15,
+    lineHeight: FontSize.display * 1.2,
   },
   subtitle: {
-    fontSize: FontSize.md,
-    lineHeight: FontSize.md * 1.4,
+    fontSize: 16,
+    lineHeight: 24,
+    marginBottom: Spacing.xs,
   },
   group: { borderBottomWidth: StyleSheet.hairlineWidth, paddingVertical: Spacing.xs },
   groupRow: { minHeight: 56, flexDirection: "row", alignItems: "center", gap: Spacing.sm, paddingVertical: Spacing.xs },
   groupName: { fontSize: 16, lineHeight: 22 },
   words: { flex: 1, gap: 2 },
-  small: { fontSize: FontSize.md, lineHeight: 20 },
+  small: { fontSize: FontSize.md, lineHeight: 22 },
   fieldRow: { minHeight: 48, flexDirection: "row", alignItems: "center", gap: Spacing.sm, paddingVertical: Spacing.xs, paddingLeft: Spacing.xl + Spacing.md },
   fieldName: { fontSize: 16, lineHeight: 22 },
 });

@@ -1577,9 +1577,9 @@ describe("D078 method-aware journey UI acceptance", () => {
     const title = screen.getByRole("header", { name: node.label });
     expect(StyleSheet.flatten(title.props.style)).toMatchObject({ fontSize: 16, lineHeight: 22 });
     const summary = screen.getByText(meaning);
-    expect(StyleSheet.flatten(summary.props.style)).toMatchObject({ fontSize: 14, lineHeight: 20 });
+    expect(StyleSheet.flatten(summary.props.style)).toMatchObject({ fontSize: 15, lineHeight: 22 });
     expect(summary.props.numberOfLines).toBe(2);
-    expect(StyleSheet.flatten(screen.getByText("Step 1 of 3").props.style)).toMatchObject({ fontSize: 13, lineHeight: 18 });
+    expect(StyleSheet.flatten(screen.getByText("Step 1 of 3").props.style)).toMatchObject({ fontSize: 15, lineHeight: 22 });
     let card = title.parent;
     while (card && !(card.type === View && StyleSheet.flatten(card.props.style).padding === 12)) card = card.parent;
     expect(card).toBeTruthy();

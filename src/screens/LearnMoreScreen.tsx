@@ -219,7 +219,7 @@ const styles = StyleSheet.create({
   },
   headerSub: {
     fontSize: FontSize.sm,
-    lineHeight: 19,
+    lineHeight: 20,
     marginTop: 4,
   },
   closeBtn: {
@@ -288,7 +288,7 @@ const styles = StyleSheet.create({
   },
   tipBody: {
     fontSize: FontSize.xs,
-    lineHeight: 18,
+    lineHeight: 19,
   },
   honestBox: {
     borderRadius: Radius.lg,
@@ -338,7 +338,7 @@ const styles = StyleSheet.create({
     paddingVertical: 3,
   },
   freeBadgeText: {
-    fontSize: 10,
+    fontSize: 13,
     fontWeight: '800',
   },
   resourceTitle: {
@@ -348,7 +348,7 @@ const styles = StyleSheet.create({
   },
   resourceDesc: {
     fontSize: FontSize.xs,
-    lineHeight: 17,
+    lineHeight: 19,
   },
   resourceLink: {
     marginTop: Spacing.sm,
@@ -373,7 +373,7 @@ const styles = StyleSheet.create({
   },
   termsSectionBody: {
     fontSize: FontSize.xs,
-    lineHeight: 18,
+    lineHeight: 19,
   },
   primaryAction: {
     borderRadius: Radius.lg,

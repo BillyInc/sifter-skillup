@@ -213,7 +213,7 @@ function OpportunityBody({
     <View style={styles.actions}>
       <SubscribeButton target="opportunity" targetId={opportunityId} />
       {data.careersUrl ? (
-        <View style={[styles.applyBtn, { backgroundColor: colors.accentRole.action }]}>
+        <View style={[styles.applyBtn, { backgroundColor: colors.accentRole.fill }]}>
           <Feather name="external-link" size={14} color="#fff" style={{ marginRight: Spacing.xs }} />
           <ExternalLinkGuard url={data.careersUrl} label="Apply" description="This opens the opportunity page recorded for this listing." textStyle={styles.applyBtnText} />
         </View>

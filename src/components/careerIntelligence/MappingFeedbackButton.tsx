@@ -123,21 +123,21 @@ export function MappingFeedbackButton({
         style={[
           compact ? styles.compactBtn : styles.btn,
           variant === "outline"
-            ? [styles.outlineBtn, { backgroundColor: "transparent", borderColor: Brand.primary }]
-            : { backgroundColor: Brand.primary, borderColor: Brand.primary },
+            ? [styles.outlineBtn, { backgroundColor: "transparent", borderColor: colors.accentRole.action }]
+            : { backgroundColor: Brand.primary, borderColor: colors.accentRole.action },
         ]}
       >
         {icon ? (
-          <Feather name={icon} size={14} color={variant === "outline" ? Brand.primary : "#fff"} />
+          <Feather name={icon} size={14} color={variant === "outline" ? colors.accentRole.action : "#fff"} />
         ) : (
-          <Text style={[styles.btnIcon, compact ? { fontSize: 12 } : undefined]}>
+          <Text style={[styles.btnIcon, compact ? { fontSize: 14 } : undefined]}>
             {compact ? "✏️" : "📝"}
           </Text>
         )}
         <Text
           style={[
             compact ? styles.compactBtnLabel : styles.btnLabel,
-            { color: variant === "outline" ? Brand.primary : "#fff" },
+            { color: variant === "outline" ? colors.accentRole.action : "#fff" },
             variant === "outline" ? styles.outlineLabel : null,
           ]}
         >
@@ -185,7 +185,7 @@ export function MappingFeedbackButton({
                       backgroundColor:
                         selectedType === opt.value ? Brand.primaryLight ?? Brand.primary : colors.bgSecondary,
                       borderColor:
-                        selectedType === opt.value ? Brand.primary : colors.border,
+                        selectedType === opt.value ? colors.accentRole.action : colors.border,
                     },
                   ]}
                 >
@@ -241,7 +241,7 @@ export function MappingFeedbackButton({
                   styles.actionBtn,
                   {
                     backgroundColor: selectedType ? Brand.primary : colors.border,
-                    borderColor: selectedType ? Brand.primary : colors.border,
+                    borderColor: selectedType ? colors.accentRole.action : colors.border,
                   },
                 ]}
               >
@@ -332,7 +332,7 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
     paddingHorizontal: Spacing.md,
   },
-  optionIcon: { fontSize: 13 },
+  optionIcon: { fontSize: 15 },
   optionLabel: { fontSize: FontSize.xs, fontWeight: FontWeight.bold },
   input: {
     borderWidth: 1.5,

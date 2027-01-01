@@ -185,12 +185,12 @@ const t = StyleSheet.create({
   posBottom:  { bottom: 100 },   // above tab bar
   inner:      { flexDirection: 'row', alignItems: 'center', padding: Spacing.md, gap: Spacing.sm },
   emoji:      { fontSize: 28 },
-  title:      { fontSize: FontSize.sm, fontWeight: '900', lineHeight: 18 },
-  body:       { fontSize: FontSize.xs, marginTop: 1, lineHeight: 15 },
+  title:      { fontSize: FontSize.sm, fontWeight: '900', lineHeight: 20 },
+  body:       { fontSize: FontSize.xs, marginTop: 1, lineHeight: 19 },
   actionBtn:  { borderWidth: 1.5, borderRadius: Radius.md, paddingHorizontal: Spacing.sm, paddingVertical: 4 },
   actionText: { fontSize: FontSize.xs, fontWeight: '800' },
   dismissBtn: { padding: 4 },
-  dismissX:   { fontSize: 14, fontWeight: '700' },
+  dismissX:   { fontSize: 15, fontWeight: '700' },
 });
 
 // ─────────────────────────────────────────────────────────────

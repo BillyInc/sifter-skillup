@@ -107,7 +107,7 @@ export function CollectionsSection({ saved, hideWhenNone = false }: { saved: Dat
             accessibilityRole="button"
             accessibilityLabel="New collection"
             onPress={() => setSheet({ kind: "create" })}
-            style={[styles.primaryBtn, { backgroundColor: colors.accentRole.action }]}
+            style={[styles.primaryBtn, { backgroundColor: colors.accentRole.fill }]}
           >
             <Feather name="plus" size={14} color={colors.textRole.inverse} />
             <Text style={[styles.primaryBtnText, CompassFonts.bodyBold, { color: colors.textRole.inverse }]}>New collection</Text>
@@ -1030,7 +1030,7 @@ function SheetActions({
         accessibilityState={{ disabled: !!disabled || busy, busy }}
         disabled={disabled || busy}
         onPress={onConfirm}
-        style={[styles.primaryBtn, styles.sheetBtn, { backgroundColor: colors.accentRole.action, opacity: disabled || busy ? 0.5 : 1 }]}
+        style={[styles.primaryBtn, styles.sheetBtn, { backgroundColor: colors.accentRole.fill, opacity: disabled || busy ? 0.5 : 1 }]}
       >
         <Text style={[styles.primaryBtnText, CompassFonts.bodyBold, { color: colors.textRole.inverse }]}>
           {busy ? "Working…" : confirmLabel}
@@ -1043,7 +1043,7 @@ function SheetActions({
 const styles = StyleSheet.create({
   wrap: { gap: Spacing.sm },
   headerRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: Spacing.sm, marginTop: Spacing.md },
-  section: { fontSize: FontSize.md, letterSpacing: 0.5, textTransform: "uppercase" },
+  section: { fontSize: FontSize.md, },
   notice: { fontSize: FontSize.md },
   muted: { fontSize: FontSize.md, lineHeight: FontSize.md * 1.5 },
   centered: { alignItems: "center", gap: Spacing.sm, padding: Spacing.lg },
@@ -1083,7 +1083,7 @@ const styles = StyleSheet.create({
   backdrop: { flex: 1, justifyContent: "flex-end", alignItems: "center" },
   sheet: { width: "100%", maxWidth: 520, maxHeight: "90%", borderTopLeftRadius: Radius.xxl, borderTopRightRadius: Radius.xxl, borderWidth: 1, padding: Spacing.lg, paddingBottom: Spacing.xxl, gap: Spacing.sm },
   sheetTitle: { fontSize: FontSize.xl },
-  fieldLabel: { fontSize: FontSize.md, letterSpacing: 0.5, textTransform: "uppercase", marginTop: Spacing.xs },
+  fieldLabel: { fontSize: FontSize.md, marginTop: Spacing.xs },
   chipRow: { flexDirection: "row", flexWrap: "wrap", gap: Spacing.sm, marginTop: Spacing.xs },
   chip: { minHeight: 44, paddingHorizontal: Spacing.md, justifyContent: "center", borderRadius: Radius.full, borderWidth: 1.5 },
   chipText: { fontSize: FontSize.md },

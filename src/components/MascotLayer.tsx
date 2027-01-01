@@ -240,8 +240,8 @@ function MascotToast({ mascot, speech, event, onDismiss }: {
 
 const ts = StyleSheet.create({
   wrap:     { position: 'absolute', bottom: 90, left: Spacing.lg, right: Spacing.lg, borderRadius: Radius.xl, padding: Spacing.md, flexDirection: 'row', alignItems: 'center', gap: Spacing.sm, ...Platform.select({ ios: { shadowColor: '#000', shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.22, shadowRadius: 14 }, android: { elevation: 10 } }) },
-  toolName: { fontSize: 10, fontWeight: '900', color: 'rgba(255,255,255,0.72)', textTransform: 'uppercase', letterSpacing: 0.7, marginBottom: 1 },
-  speech:   { fontSize: FontSize.sm, fontWeight: '700', color: '#fff', lineHeight: 19 },
+  toolName: { fontSize: 13, fontWeight: '900', color: 'rgba(255,255,255,0.72)', textTransform: 'uppercase', letterSpacing: 0.7, marginBottom: 1 },
+  speech:   { fontSize: FontSize.sm, fontWeight: '700', color: '#fff', lineHeight: 20 },
 });
 
 // ── Modal ─────────────────────────────────────────────────────────────────────
@@ -309,10 +309,10 @@ const md = StyleSheet.create({
   stripe:     { height: 6, width: '100%' },
   iconWrap:   { width: 96, height: 96, borderRadius: 48, alignItems: 'center', justifyContent: 'center', marginVertical: Spacing.lg },
   badge:      { borderRadius: Radius.full, paddingHorizontal: Spacing.lg, paddingVertical: 5, marginBottom: Spacing.md },
-  badgeText:  { fontSize: 11, fontWeight: '800', color: '#fff', textTransform: 'uppercase', letterSpacing: 1.2 },
+  badgeText:  { fontSize: 13, fontWeight: '800', color: '#fff', textTransform: 'uppercase', letterSpacing: 1.2 },
   speech:     { fontSize: 18, fontWeight: '800', color: '#0f172a', textAlign: 'center', paddingHorizontal: Spacing.xl, lineHeight: 22, marginBottom: Spacing.md },
   labBox:     { backgroundColor: '#f8fafc', borderRadius: Radius.lg, padding: Spacing.md, marginHorizontal: Spacing.lg, marginBottom: Spacing.md, width: W * 0.72 },
-  labTitle:   { fontSize: 11, fontWeight: '800', color: Colors.textSoft, textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 4 },
+  labTitle:   { fontSize: 13, fontWeight: '800', color: Colors.textSoft, textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 4 },
   labPreview: { fontSize: FontSize.sm, color: '#334155', lineHeight: 20 },
   xpBadge:    { borderRadius: Radius.full, paddingHorizontal: Spacing.lg, paddingVertical: Spacing.sm, marginBottom: Spacing.md },
   xpText:     { fontSize: FontSize.xl, fontWeight: '800' },

@@ -907,7 +907,7 @@ function AuthenticatedWebApp({ user, path }: { user: WebUser; path: string }) {
       </div>
     </header> : !focusedGuidance ? <aside className="platform-sidebar">
       <a className="brand" href="/home" onClick={(event) => { event.preventDefault(); go("/home"); }} aria-label="LevelUp home">
-        <LevelUpWebWordmark variant="light" width={188} height={50} />
+        <LevelUpWebWordmark variant="dark" width={188} height={50} />
       </a>
       <nav className="platform-nav" aria-label="Main navigation">
         {PLATFORM_NAV.filter((item) => item.id !== "opportunities" || showOpportunities).map((item) => {

@@ -152,7 +152,7 @@ export default function AdminStudentGuidancePage() {
         {!canGuide ? <Text style={[styles.body, { color: colors.textMuted }]}>Your seat can view students but cannot save guidance for them. Ask the organisation owner if you need to guide this student.</Text>
         : resumeState === "failed" ? <View style={styles.actions}>
           <Text accessibilityRole="alert" style={[styles.body, { color: colors.text }]}>{refusal || "We could not read this student's saved guidance. Check your connection and try again."}</Text>
-          <SifterButton label="Try again" onPress={() => setAttempt((value) => value + 1)} variant="track" color={colors.accentRole.action} size="lg" fullWidth />
+          <SifterButton label="Try again" onPress={() => setAttempt((value) => value + 1)} variant="primary" size="lg" fullWidth />
         </View>
         : <View style={styles.actions}>
           <SifterButton

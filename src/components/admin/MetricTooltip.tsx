@@ -93,8 +93,6 @@ const styles = StyleSheet.create({
   label: {
     fontSize: FontSize.xs,
     fontWeight: FontWeight.semibold,
-    textTransform: "uppercase",
-    letterSpacing: 0.5,
   },
   iconWrap: {
     width: 18,
@@ -104,7 +102,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   icon: {
-    fontSize: 11,
+    fontSize: 13,
     fontWeight: FontWeight.black,
   },
   overlay: {

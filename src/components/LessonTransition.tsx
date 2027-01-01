@@ -578,7 +578,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.xl,
   },
   topicLabel: {
-    fontSize: 10,
+    fontSize: 13,
     fontWeight: FontWeight.black,
     letterSpacing: 1.5,
     marginBottom: 8,
@@ -588,6 +588,6 @@ const styles = StyleSheet.create({
     fontWeight: FontWeight.black,
     color: '#FFF',
     textAlign: 'center',
-    lineHeight: 22,
+    lineHeight: 25,
   },
 });

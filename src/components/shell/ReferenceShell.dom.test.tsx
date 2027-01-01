@@ -42,7 +42,7 @@ jest.mock("@/components/careerIntelligence/SaveButton", () => ({ SaveButton: () 
 
 import { ReferenceShell } from "./ReferenceShell";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { DarkColors, LightColors, ThemeProvider } from "@/theme";
+import { Navy, ThemeProvider } from "@/theme";
 import { featureFlags } from "@/lib/featureFlags";
 import { CareerDisclaimer } from "../careerIntelligence/CareerDisclaimer";
 import { DOCK_GAP, DOCK_SPACE, DockRoomContext } from "../careerIntelligence/floatingClearance";
@@ -135,7 +135,7 @@ const dockBottom = () => {
 };
 
 it.each([
-  ["just above the phone tab bar", 390, 6 + 44 + 6 + DOCK_GAP],
+  ["just above the phone tab bar", 390, 6 + 52 + 6 + DOCK_GAP],
   ["near the bottom of a wide window", 1280, 16],
 ])("puts an open tray %s", async (_name, width, bottom) => {
   mockPath = ROUTE_PAGE;
@@ -144,7 +144,7 @@ it.each([
 });
 
 it.each([
-  ["a phone", 390, 6 + 44 + 6 + DOCK_GAP, DOCK_GAP],
+  ["a phone", 390, 6 + 52 + 6 + DOCK_GAP, DOCK_GAP],
   ["desktop", 1280, 16, 16],
 ])("on %s the dock's distance from the bottom counts its web anchor once, and the page ends above it", async (_name, width, bottom, gap) => {
   mockPath = ROUTE_PAGE;
@@ -293,16 +293,15 @@ describe("universities in header search", () => {
   });
 });
 
-it.each([["light", 1280], ["dark", 1280]] as const)("draws the logo letter in the colour made for its badge (%s, %i)", async (mode, width) => {
-  mockWidth = width;
+it.each(["light", "dark"] as const)("puts the navy menu and its logo behind both themes (%s)", async (mode) => {
+  mockWidth = 1280;
   m = mount(<ThemeProvider><ReferenceShell>{null}</ReferenceShell></ThemeProvider>);
   await act(async () => undefined);
   if (mode === "dark") click(q(m.container, '[aria-label="Switch to dark theme"]')!);
-  const letter = qa(document.body, "*").find((el) => el.childElementCount === 0 && el.textContent === "S")!;
-  const badge = getComputedStyle(letter.parentElement!).backgroundColor;
   const probe = document.createElement("i");
-  const css = (color: string) => { probe.style.color = color; return probe.style.color; };
-  const { textRole } = mode === "dark" ? DarkColors : LightColors;
-  expect([getComputedStyle(letter).color, badge]).toEqual([css(textRole.inverse), css(textRole.primary)]);
+  probe.style.color = Navy.base;
+  const menu = qa(document.body, "*").filter((el) => getComputedStyle(el).backgroundColor === probe.style.color);
+  expect(menu).toHaveLength(1);
+  expect(menu[0].textContent).toContain("Explore");
   if (mode === "dark") await AsyncStorage.clear(); // the choice is kept for the next visit
 });

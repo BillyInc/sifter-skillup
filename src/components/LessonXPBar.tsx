@@ -237,7 +237,7 @@ const styles = StyleSheet.create({
   xpRow:            { flexDirection: 'row', alignItems: 'center', gap: Spacing.xs },
   xpText:           { fontSize: FontSize.xs },
   sessionBadge:     { paddingHorizontal: 7, paddingVertical: 2, borderRadius: Radius.full },
-  sessionBadgeText: { fontSize: 10, fontWeight: FontWeight.black, color: '#fff' },
+  sessionBadgeText: { fontSize: 13, fontWeight: FontWeight.black, color: '#fff' },
 
   track:            { height: 10, borderRadius: Radius.full, overflow: 'hidden', position: 'relative' },
   fill:             { position: 'absolute', top: 0, left: 0, bottom: 0, borderRadius: Radius.full },
@@ -246,7 +246,7 @@ const styles = StyleSheet.create({
 
   // Compact
   compactContainer: { borderRadius: Radius.md, borderWidth: 1, paddingHorizontal: Spacing.sm, paddingVertical: 6, gap: 6 },
-  compactStage:     { fontSize: 10, fontWeight: FontWeight.bold },
+  compactStage:     { fontSize: 13, fontWeight: FontWeight.bold },
   compactTrack:     { height: 5, borderRadius: Radius.full, overflow: 'hidden', position: 'relative' },
   compactFill:      { position: 'absolute', top: 0, left: 0, bottom: 0, borderRadius: Radius.full },
 });

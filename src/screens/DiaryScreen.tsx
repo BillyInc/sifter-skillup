@@ -207,7 +207,7 @@ function ImportTab({ userId }: { userId: string }) {
 
       {!result && (
         <TouchableOpacity
-          style={[styles.convertBtn, { backgroundColor: colors.accentRole.action }, (!rawText.trim() || converting) && styles.convertBtnDisabled]}
+          style={[styles.convertBtn, { backgroundColor: colors.accentRole.fill }, (!rawText.trim() || converting) && styles.convertBtnDisabled]}
           onPress={handleConvert}
           disabled={!rawText.trim() || converting}
         >
@@ -224,7 +224,7 @@ function ImportTab({ userId }: { userId: string }) {
           <Text style={[styles.resultTitle, CompassFonts.bodyBold, { color: colors.textRole.primary }]}>{result.title}</Text>
           <Text style={[styles.resultContent, { color: colors.textRole.primary }]}>{result.content}</Text>
           <View style={styles.resultActions}>
-            <TouchableOpacity style={[styles.saveNoteBtn, { backgroundColor: colors.accentRole.action }]} onPress={handleSave}>
+            <TouchableOpacity style={[styles.saveNoteBtn, { backgroundColor: colors.accentRole.fill }]} onPress={handleSave}>
               <Text style={[styles.saveNoteBtnText, CompassFonts.bodyBold]}>Save to Diary</Text>
             </TouchableOpacity>
             <TouchableOpacity style={styles.redoBtn} onPress={() => setResult(null)}>
@@ -402,7 +402,7 @@ export default function DiaryScreen() {
           </ScrollView>
 
           {tab === 'notes' && (
-            <TouchableOpacity style={[styles.fab, { backgroundColor: colors.accentRole.action }, Shadow.md]} onPress={() => { setEditing(undefined); setShowEditor(true); }}>
+            <TouchableOpacity style={[styles.fab, { backgroundColor: colors.accentRole.fill }, Shadow.md]} onPress={() => { setEditing(undefined); setShowEditor(true); }}>
               <Text style={[styles.fabText, CompassFonts.body]}>+</Text>
             </TouchableOpacity>
           )}
@@ -424,19 +424,19 @@ export default function DiaryScreen() {
 const styles = StyleSheet.create({
   safe: { flex: 1 },
   header: { paddingHorizontal: Spacing.lg, paddingTop: Spacing.md, paddingBottom: Spacing.sm, borderBottomWidth: 1 },
-  headerEyebrow: { fontSize: 10, letterSpacing: 1, textTransform: 'uppercase', marginBottom: 2 },
+  headerEyebrow: { fontSize: 13, marginBottom: 2 },
   headerTitle: { fontSize: FontSize.xl },
   headerSub: { fontSize: FontSize.xs, marginTop: 2 },
   tabBar: { flexDirection: 'row', borderBottomWidth: 1, paddingHorizontal: Spacing.sm, paddingVertical: Spacing.xs, gap: Spacing.xs },
   tabBtn: { flex: 1, paddingVertical: 10, alignItems: 'center', borderRadius: Radius.full },
   tabBtnActive: {},
-  tabLabel: { fontSize: 11 },
+  tabLabel: { fontSize: 13 },
   tabLabelActive: { color: '#fff' },
 
   filterRow: { maxHeight: 48, borderBottomWidth: 1 },
   filterChip: { paddingHorizontal: Spacing.md, paddingVertical: Spacing.xs, margin: Spacing.xs, borderRadius: Radius.full, borderWidth: 1 },
   filterChipActive: {},
-  filterChipText: { fontSize: 11 },
+  filterChipText: { fontSize: 13 },
   filterChipTextActive: { color: '#fff' },
 
   scroll: { flex: 1 },
@@ -444,18 +444,18 @@ const styles = StyleSheet.create({
   noteHeader: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm, marginBottom: 6 },
   noteCat: { fontSize: 16 },
   noteTitle: { flex: 1, fontSize: FontSize.sm },
-  notePreview: { fontSize: FontSize.xs, lineHeight: 18, marginBottom: 6 },
+  notePreview: { fontSize: FontSize.xs, lineHeight: 19, marginBottom: 6 },
   noteMeta: { flexDirection: 'row', gap: Spacing.sm },
-  noteMetaText: { fontSize: 10, paddingHorizontal: 6, paddingVertical: 2, borderRadius: Radius.sm, overflow: 'hidden' },
+  noteMetaText: { fontSize: 13, paddingHorizontal: 6, paddingVertical: 2, borderRadius: Radius.sm, overflow: 'hidden' },
 
   bookmarkCard: { margin: Spacing.md, marginBottom: 0, borderRadius: Radius.xl, padding: Spacing.md, borderWidth: 1 },
   bookmarkMeta: { flexDirection: 'row', gap: 4, alignItems: 'center', marginBottom: 4 },
-  bookmarkField: { fontSize: 10 },
-  bookmarkSep: { fontSize: 10 },
-  bookmarkLevel: { fontSize: 10 },
-  bookmarkType: { fontSize: 10 },
+  bookmarkField: { fontSize: 13 },
+  bookmarkSep: { fontSize: 13 },
+  bookmarkLevel: { fontSize: 13 },
+  bookmarkType: { fontSize: 13 },
   bookmarkTitle: { fontSize: FontSize.sm, marginBottom: 4 },
-  bookmarkExcerpt: { fontSize: FontSize.xs, lineHeight: 18, marginBottom: 6 },
+  bookmarkExcerpt: { fontSize: FontSize.xs, lineHeight: 19, marginBottom: 6 },
   bookmarkNote: { fontSize: FontSize.xs, marginBottom: 6 },
   deleteBookmarkText: { fontSize: FontSize.xs, alignSelf: 'flex-end' },
 
@@ -476,8 +476,8 @@ const styles = StyleSheet.create({
   chipRow: { marginBottom: Spacing.md },
   chip: { flexDirection: 'row', alignItems: 'center', gap: 4, borderWidth: 1, borderRadius: Radius.full, paddingHorizontal: Spacing.sm, paddingVertical: 5, marginRight: Spacing.xs },
   chipActive: {},
-  chipEmoji: { fontSize: 12 },
-  chipLabel: { fontSize: 11 },
+  chipEmoji: { fontSize: 14 },
+  chipLabel: { fontSize: 13 },
   chipLabelActive: { color: '#fff' },
   contentInput: { fontSize: FontSize.sm, minHeight: 280, lineHeight: 22 },
   encryptedNote: { marginTop: Spacing.xl, padding: Spacing.sm, borderRadius: Radius.md, alignItems: 'center' },
@@ -495,7 +495,7 @@ const styles = StyleSheet.create({
   convertBtnDisabled: { opacity: 0.4 },
   convertBtnText: { color: '#fff', fontSize: FontSize.md },
   resultCard: { marginTop: Spacing.lg, borderRadius: Radius.xl, padding: Spacing.lg, borderWidth: 2 },
-  resultLabel: { fontSize: 9, letterSpacing: 1, marginBottom: Spacing.sm },
+  resultLabel: { fontSize: 13, letterSpacing: 1, marginBottom: Spacing.sm },
   resultTitle: { fontSize: FontSize.lg, marginBottom: Spacing.md },
   resultContent: { fontSize: FontSize.sm, lineHeight: 22, marginBottom: Spacing.lg },
   resultActions: { flexDirection: 'row', gap: Spacing.sm },

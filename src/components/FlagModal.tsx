@@ -87,7 +87,7 @@ export default function FlagModal({ visible, lessonId, lessonTitle, questionId, 
             <Text style={[styles.thankSub, { color: colors.textSoft }]}>
               Our curriculum team reviews every flag. If you&apos;re right, we&apos;ll fix it and credit your report.
             </Text>
-            <TouchableOpacity style={[styles.doneBtn, { backgroundColor: colors.accent }]} onPress={handleClose}>
+            <TouchableOpacity style={[styles.doneBtn, { backgroundColor: colors.accentRole.fill }]} onPress={handleClose}>
               <Text style={styles.doneBtnText}>Done</Text>
             </TouchableOpacity>
           </View>
@@ -135,7 +135,7 @@ export default function FlagModal({ visible, lessonId, lessonTitle, questionId, 
             ) : null}
 
             <TouchableOpacity
-              style={[styles.submitBtn, { backgroundColor: colors.accent }, (!flagType || submitting) && styles.submitBtnDisabled]}
+              style={[styles.submitBtn, { backgroundColor: colors.accentRole.fill }, (!flagType || submitting) && styles.submitBtnDisabled]}
               onPress={handleSubmit}
               disabled={!flagType || submitting}
             >

@@ -19,7 +19,7 @@ export default function LocalLegalNotice({ audience }: { audience: Audience }) {
     : "Only submit student or institution information you are authorised to handle. For minors, follow the guardian, school safeguarding and data-protection rules applicable in Nigeria and your state; verification does not by itself unlock individual student data.";
   return (
     <View style={[styles.box, { backgroundColor: colors.surface.subtle, borderColor: colors.borderRole.subtle }]}>
-      <Text style={[styles.label, { color: colors.textRole.muted }]}>DATA USE NOTICE</Text>
+      <Text style={[styles.label, { color: colors.textRole.muted }]}>Data use notice</Text>
       <Text style={[styles.text, { color: colors.textRole.secondary }]}>{text}</Text>
     </View>
   );
@@ -27,6 +27,6 @@ export default function LocalLegalNotice({ audience }: { audience: Audience }) {
 
 const styles = StyleSheet.create({
   box: { borderWidth: 1, borderRadius: Radius.md, padding: Spacing.md, gap: Spacing.xs },
-  label: { fontSize: FontSize.md, fontWeight: "800", letterSpacing: 0.8 },
-  text: { fontSize: FontSize.md, lineHeight: 18 },
+  label: { fontSize: FontSize.md, fontWeight: "800" },
+  text: { fontSize: FontSize.md, lineHeight: 22 },
 });

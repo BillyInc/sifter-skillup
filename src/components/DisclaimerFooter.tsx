@@ -49,6 +49,6 @@ const styles = StyleSheet.create({
     borderTopWidth: 1, borderTopColor: Colors.border,
     backgroundColor: Colors.bg, flexWrap: 'wrap',
   },
-  text: { fontSize: 10, color: Colors.textMuted },
-  link: { fontSize: 10, color: Colors.accent, fontWeight: '700', textDecorationLine: 'underline' },
+  text: { fontSize: 13, color: Colors.textMuted },
+  link: { fontSize: 13, color: Colors.accent, fontWeight: '700', textDecorationLine: 'underline' },
 });

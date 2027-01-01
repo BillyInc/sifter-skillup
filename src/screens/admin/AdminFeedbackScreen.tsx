@@ -255,7 +255,7 @@ export function AdminFeedbackScreen() {
           style={[
             styles.submit,
             {
-              backgroundColor: canSubmit ? colors.accent : colors.bgTertiary,
+              backgroundColor: canSubmit ? colors.accentRole.fill : colors.bgTertiary,
               opacity: canSubmit ? 1 : 0.7,
             },
           ]}

@@ -273,7 +273,7 @@ export function ContextRelationshipSheet({
                 <TouchableOpacity accessibilityRole="button" onPress={() => { setTargetOpen(false); setFocusedRelationship(initialRelationship); }} style={[styles.secondaryAction, { borderColor: colors.borderRole.subtle }]}>
                   <Text style={[styles.secondaryActionText, { color: colors.textRole.primary }]}>Back to connection</Text>
                 </TouchableOpacity>
-                <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Return to ${itemName}`} onPress={onClose} style={[styles.closeAction, { backgroundColor: colors.accentRole.action }]}>
+                <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Return to ${itemName}`} onPress={onClose} style={[styles.closeAction, { backgroundColor: colors.accentRole.fill }]}>
                   <Text style={styles.closeActionText}>Close</Text>
                 </TouchableOpacity>
               </View>
@@ -300,7 +300,7 @@ export function ContextRelationshipSheet({
                   </View>
                 ))}
               </ScrollView>
-              <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Return to ${itemName}`} onPress={onClose} style={[styles.closeAction, { backgroundColor: colors.accentRole.action }]}>
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Return to ${itemName}`} onPress={onClose} style={[styles.closeAction, { backgroundColor: colors.accentRole.fill }]}>
                 <Text style={styles.closeActionText}>Back to {itemName}</Text>
               </TouchableOpacity>
             </>
@@ -314,20 +314,20 @@ export function ContextRelationshipSheet({
 const styles = StyleSheet.create({
   chipRow: { flexDirection: "row", flexWrap: "wrap", gap: Spacing.xs, marginTop: Spacing.xs },
   chip: { minHeight: 34, maxWidth: "100%", flexDirection: "row", alignItems: "center", gap: 5, borderWidth: 1, borderRadius: Radius.full, paddingHorizontal: Spacing.sm, paddingVertical: 5 },
-  chipText: { fontSize: 13, lineHeight: 18, fontWeight: "800" },
-  chipTarget: { maxWidth: 180, fontSize: 14, lineHeight: 20 },
+  chipText: { fontSize: 15, lineHeight: 22, fontWeight: "800" },
+  chipTarget: { maxWidth: 180, fontSize: 15, lineHeight: 22 },
   backdrop: { flex: 1, justifyContent: "flex-end", backgroundColor: "rgba(0,0,0,0.42)" },
   sheet: { maxHeight: "86%", borderTopLeftRadius: Radius.xl, borderTopRightRadius: Radius.xl, borderWidth: 1, padding: Spacing.lg, gap: Spacing.md },
   sheetHeader: { flexDirection: "row", alignItems: "flex-start", gap: Spacing.md },
   sheetTitleBlock: { flex: 1, gap: 4 },
-  eyebrow: { fontSize: FontSize.xs, fontWeight: "800", textTransform: "uppercase", letterSpacing: 0.7 },
+  eyebrow: { fontSize: FontSize.xs, fontWeight: "800", },
   title: { fontSize: 20, lineHeight: 27 },
   closeButton: { minWidth: 44, minHeight: 44, alignItems: "center", justifyContent: "center" },
   intro: { fontSize: 16, lineHeight: 24 },
   relationshipScroll: { flexShrink: 1, maxHeight: "58%" },
   relationshipList: { gap: Spacing.sm, paddingBottom: Spacing.xs },
   relationshipCard: { borderWidth: 1, borderRadius: Radius.md, padding: Spacing.md, gap: 4 },
-  relationshipLabel: { fontSize: 13, lineHeight: 19, fontWeight: "800", textTransform: "uppercase" },
+  relationshipLabel: { fontSize: 15, lineHeight: 22, fontWeight: "800", },
   relationshipTarget: { fontSize: 18, lineHeight: 25, fontWeight: "700" },
   relationshipExplanation: { fontSize: 16, lineHeight: 24 },
   relationshipSource: { fontSize: 16, lineHeight: 23, fontWeight: "700", textDecorationLine: "underline" },
@@ -339,7 +339,7 @@ const styles = StyleSheet.create({
   openTargetText: { fontSize: 16, lineHeight: 22, fontWeight: "700" },
   sheetActions: { flexDirection: "row", flexWrap: "wrap", gap: Spacing.sm },
   secondaryAction: { minHeight: 44, borderWidth: 1, borderRadius: Radius.md, alignItems: "center", justifyContent: "center", paddingHorizontal: Spacing.md },
-  secondaryActionText: { fontSize: 15, lineHeight: 21, fontWeight: "700" },
+  secondaryActionText: { fontSize: 16, lineHeight: 23, fontWeight: "700" },
   closeAction: { minHeight: 44, borderRadius: Radius.md, alignItems: "center", justifyContent: "center", paddingHorizontal: Spacing.lg },
   closeActionText: { color: "#fff", fontSize: 16, lineHeight: 22, fontWeight: "800" },
 });

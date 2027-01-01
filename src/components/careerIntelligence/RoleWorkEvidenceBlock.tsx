@@ -65,7 +65,7 @@ export function RoleWorkEvidenceBlock({ profile, hideActivities = false }: Props
 const styles = {
   copy: { fontSize: FontSize.md, lineHeight: FontSize.md * 1.45, ...CompassFonts.body },
   item: { fontSize: FontSize.md, lineHeight: FontSize.md * 1.45, ...CompassFonts.body },
-  label: { fontSize: FontSize.sm, letterSpacing: 0.6, textTransform: "uppercase" as const },
+  label: { fontSize: FontSize.sm },
   moreButton: { alignSelf: "flex-start" as const, borderWidth: 1, borderRadius: Radius.md, paddingHorizontal: Spacing.md, paddingVertical: Spacing.sm },
   moreText: { fontSize: FontSize.sm, ...CompassFonts.bodySemibold },
 };

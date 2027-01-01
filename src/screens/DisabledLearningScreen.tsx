@@ -23,7 +23,7 @@ export default function DisabledLearningScreen({ area }: { area?: string }) {
           accessibilityRole="button"
           accessibilityLabel="Go to Explore"
           onPress={() => router.replace("/(tabs)/explore" as never)}
-          style={[styles.button, { backgroundColor: colors.accentRole.action }]}
+          style={[styles.button, { backgroundColor: colors.accentRole.fill }]}
         >
           <Text style={[styles.buttonText, CompassFonts.bodyBold]}>Go to Explore</Text>
         </Pressable>
@@ -36,7 +36,7 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   content: { flexGrow: 1, justifyContent: "center", padding: Spacing.xl },
   card: { maxWidth: 680, alignSelf: "center", width: "100%", borderWidth: 1, borderRadius: Radius.lg, padding: Spacing.xl },
-  eyebrow: { fontSize: FontSize.xs, letterSpacing: 1.2, textTransform: "uppercase", marginBottom: Spacing.sm },
+  eyebrow: { fontSize: FontSize.xs, marginBottom: Spacing.sm },
   title: { fontSize: FontSize.xxl, lineHeight: 32, marginBottom: Spacing.md },
   body: { fontSize: FontSize.md, lineHeight: 24, marginBottom: Spacing.xl },
   button: { alignSelf: "flex-start", borderRadius: Radius.md, paddingHorizontal: Spacing.lg, paddingVertical: Spacing.md },

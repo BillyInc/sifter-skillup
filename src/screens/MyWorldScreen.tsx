@@ -73,7 +73,7 @@ import { withMyWorldLearningGate } from "@/lib/learningGate";
 import { featureFlags } from "@/lib/featureFlags";
 // Same source of truth as the shell nav: this screen names itself what the
 // nav calls it.
-import { WORLD_NAV } from "@/lib/worldNav";
+import { PageHero, useHeroInk } from "@/components/shell/PageHero";
 import { xpEngine, type XPSnapshot } from "@/lib/XPEngine";
 import { streakEngine, type StreakStatus } from "@/lib/StreakEngine";
 import { PdfExportButton } from "@/components/careerIntelligence";
@@ -209,7 +209,7 @@ function PersonalCareerBlocks({ saved, notes, refresh }: PersonalData) {
           {notice}
           {saved?.meta?.notice ? <LoadingLine text={saved.meta.notice} /> : null}
           <Text style={[styles.bannerText, CompassFonts.body, { color: colors.textRole.primary }]}>Save a programme, field or job and it will appear here.</Text>
-          <TouchableOpacity accessibilityRole="button" onPress={() => router.push("/(tabs)/explore" as never)} style={[styles.guestCta, { backgroundColor: colors.accentRole.action }]}>
+          <TouchableOpacity accessibilityRole="button" onPress={() => router.push("/(tabs)/explore" as never)} style={[styles.guestCta, { backgroundColor: colors.accentRole.fill }]}>
             <Text style={[styles.guestCtaText, CompassFonts.bodyBold]}>Find something to save</Text>
           </TouchableOpacity>
         </View>
@@ -311,17 +311,19 @@ export default function MyWorldScreen() {
 function GuestMyWorldGate() {
   const router = useRouter();
   const { colors } = useTheme();
+  const ink = useHeroInk();
   return (
-    <View style={[styles.guestGate, { backgroundColor: colors.surface.base }]}>
-      <Text style={[styles.eyebrow, { color: colors.accentRole.action }, CompassFonts.bodyBold]}>{WORLD_NAV.eyebrow}</Text>
-      <Text accessibilityRole="header" style={[styles.title, { color: colors.textRole.primary }, CompassFonts.displayBold]}>Your private space</Text>
-      <Text style={[styles.bannerText, { color: colors.textRole.secondary }, CompassFonts.body]}>
+    <ScrollView style={{ flex: 1, backgroundColor: colors.surface.base }} contentContainerStyle={[styles.scroll, webContainer as object, { paddingTop: webContainer.paddingTop }]}>
+      <PageHero>
+      <Text accessibilityRole="header" style={[styles.title, { color: ink.title }, CompassFonts.displayBold]}>Your private space</Text>
+      <Text style={[styles.bannerText, { color: ink.body }, CompassFonts.body]}>
         Create an account to save programmes, universities, fields and jobs, and to write private notes. They are kept here.
       </Text>
-      <TouchableOpacity accessibilityRole="button" onPress={() => router.push("/(auth)/signup" as any)} style={[styles.guestCta, { backgroundColor: colors.accentRole.action }]}>
+      <TouchableOpacity accessibilityRole="button" onPress={() => router.push("/(auth)/signup" as any)} style={[styles.guestCta, { backgroundColor: colors.accentRole.fill }]}>
         <Text style={[styles.guestCtaText, CompassFonts.bodyBold]}>Create account</Text>
       </TouchableOpacity>
-    </View>
+      </PageHero>
+    </ScrollView>
   );
 }
 
@@ -341,16 +343,19 @@ function PersonalPage() {
   const [pathVersion, setPathVersion] = useState(0);
   const personal = usePersonalData(!isGuest);
 
+  const ink = useHeroInk();
+
   return (
     <ScrollView
       style={{ flex: 1, backgroundColor: colors.surface.base }}
-      contentContainerStyle={[styles.scroll, webContainer as object]}
+      contentContainerStyle={[styles.scroll, webContainer as object, { paddingTop: webContainer.paddingTop }]}
       showsVerticalScrollIndicator={false}
     >
-      <Text style={[styles.eyebrow, { color: colors.accentRole.action }, CompassFonts.bodyBold]}>{WORLD_NAV.eyebrow}</Text>
-      <Text accessibilityRole="header" style={[styles.title, { color: colors.textRole.primary }, CompassFonts.displayBold]}>
+      <PageHero>
+        <Text accessibilityRole="header" style={[styles.title, { color: ink.title }, CompassFonts.displayBold]}>
         What you have saved
       </Text>
+      </PageHero>
 
       {isGuest ? (
         <View
@@ -463,16 +468,19 @@ function LiveWorldHub() {
   const stageName = xp?.stage.name ?? "Raw Recruit";
   const stage = xp?.stage.stage ?? 1;
 
+  const ink = useHeroInk();
+
   return (
     <ScrollView
       style={{ flex: 1, backgroundColor: colors.surface.base }}
-      contentContainerStyle={[styles.scroll, webContainer as object]}
+      contentContainerStyle={[styles.scroll, webContainer as object, { paddingTop: webContainer.paddingTop }]}
       showsVerticalScrollIndicator={false}
     >
-      <Text style={[styles.eyebrow, { color: colors.accentRole.action }, CompassFonts.bodyBold]}>{WORLD_NAV.eyebrow}</Text>
-      <Text accessibilityRole="header" style={[styles.title, { color: colors.textRole.primary }, CompassFonts.displayBold]}>
+      <PageHero>
+        <Text accessibilityRole="header" style={[styles.title, { color: ink.title }, CompassFonts.displayBold]}>
         Welcome back —{"\n"}{"let\u2019s level up"}
       </Text>
+      </PageHero>
 
       {isGuest ? (
         <View
@@ -1571,7 +1579,7 @@ function NoteEditorSheet({
                   disabled={busy}
                   style={[
                     styles.sheetSaveBtn,
-                    { backgroundColor: colors.accentRole.action, opacity: busy ? 0.5 : 1 },
+                    { backgroundColor: colors.accentRole.fill, opacity: busy ? 0.5 : 1 },
                   ]}
                   accessibilityRole="button"
                   accessibilityLabel="Save note"
@@ -1606,17 +1614,12 @@ function formatWhen(iso: string): string {
 }
 
 const styles = StyleSheet.create({
-  guestGate: {
-    flex: 1,
-    padding: Spacing.xl,
-    gap: Spacing.md,
-    justifyContent: "center",
-  },
   guestCta: {
-    minHeight: 44,
+    minHeight: 48,
+    marginTop: Spacing.sm,
     justifyContent: "center",
     alignSelf: "flex-start",
-    borderRadius: Radius.full,
+    borderRadius: Radius.lg,
     paddingHorizontal: Spacing.lg,
     paddingVertical: Spacing.md,
   },
@@ -1627,11 +1630,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.lg,
     gap: Spacing.md,
     flexGrow: 1,
-  },
-  eyebrow: {
-    fontSize: FontSize.md,
-    letterSpacing: 1.5,
-    marginTop: Spacing.sm,
   },
   title: {
     fontSize: FontSize.display,
@@ -1724,9 +1722,7 @@ const styles = StyleSheet.create({
   },
   section: {
     fontSize: FontSize.md,
-    letterSpacing: 0.5,
     marginTop: Spacing.md,
-    textTransform: "uppercase",
   },
   list: { gap: Spacing.sm },
 
@@ -1735,8 +1731,6 @@ const styles = StyleSheet.create({
   savedGroup: { gap: Spacing.sm },
   groupLabel: {
     fontSize: FontSize.md,
-    letterSpacing: 1,
-    textTransform: "uppercase",
   },
   row: {
     flexDirection: "row",
@@ -1867,8 +1861,6 @@ const styles = StyleSheet.create({
   },
   fieldLabel: {
     fontSize: FontSize.md,
-    letterSpacing: 0.5,
-    textTransform: "uppercase",
     marginTop: Spacing.xs,
   },
   inputWrap: {

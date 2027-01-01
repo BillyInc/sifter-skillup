@@ -271,7 +271,7 @@ export default function StreaksScreen() {
           <TouchableOpacity
             activeOpacity={0.85}
             onPress={() => router.push(continueHref as any)}
-            style={[styles.primaryBtn, { backgroundColor: colors.accentRole.action }]}
+            style={[styles.primaryBtn, { backgroundColor: colors.accentRole.fill }]}
           >
             <Feather name="play" size={14} color={colors.surface.inverse} />
             <Text style={[styles.primaryBtnText, { color: colors.surface.inverse }]}>{continueLabel}</Text>
@@ -360,7 +360,7 @@ const styles = StyleSheet.create({
     fontSize: FontSize.sm,
     fontWeight: '600',
     textAlign: 'center',
-    lineHeight: 14,
+    lineHeight: 18,
   },
   heatmapCells: {
     flex: 1,
@@ -422,8 +422,6 @@ const styles = StyleSheet.create({
   panelEyebrow: {
     fontSize: FontSize.sm,
     fontWeight: '700',
-    letterSpacing: 0.8,
-    textTransform: 'uppercase',
   },
   panelTitle: {
     fontSize: FontSize.md,

@@ -955,8 +955,6 @@ const styles = StyleSheet.create({
   groupLabel: {
     fontSize: TEXT_MIN,
     fontWeight: FontWeight.semibold,
-    letterSpacing: 0.9,
-    textTransform: "uppercase",
   },
   groupCount: {
     fontSize: TEXT_MIN,
@@ -1133,8 +1131,6 @@ const styles = StyleSheet.create({
   idleLabel: {
     fontSize: TEXT_MIN,
     fontWeight: FontWeight.semibold,
-    letterSpacing: 0.9,
-    textTransform: "uppercase",
     marginBottom: Spacing.sm,
   },
   idleRow: {
