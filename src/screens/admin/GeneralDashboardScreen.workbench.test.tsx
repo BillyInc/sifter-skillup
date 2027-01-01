@@ -59,6 +59,8 @@ beforeEach(() => {
   (getAdminResume as jest.Mock).mockResolvedValue(null);
 });
 
+const openNumbers = async () => fireEvent.press(await screen.findByRole("button", { name: "See the numbers" }));
+
 describe("GeneralDashboardScreen workbench", () => {
   it("renders attention items and the last task from the loaded payload", async () => {
     render(
@@ -67,7 +69,7 @@ describe("GeneralDashboardScreen workbench", () => {
       </ThemeProvider>,
     );
     await waitFor(() => expect(screen.getByText("Attention needed")).toBeTruthy());
-    expect(screen.getByText("1 claim code has not been used yet")).toBeTruthy();
+    expect(screen.getByText("1 student has not joined yet")).toBeTruthy();
     await waitFor(() => expect(screen.getByText("Pick up where you left off")).toBeTruthy());
     expect(screen.getByText("Student account creation and roster")).toBeTruthy();
   });
@@ -81,6 +83,7 @@ describe("GeneralDashboardScreen workbench", () => {
       },
     });
     render(<ThemeProvider><GeneralDashboardScreen /></ThemeProvider>);
+    await openNumbers();
     expect(await screen.findByText("of 5 accounts you added (40%)")).toBeTruthy();
     expect(screen.getByText("of 9 students (33%) in the last 30 days")).toBeTruthy();
     fireEvent.press(screen.getByRole("button", { name: "What \u201CClaimed accounts\u201D means" }));
@@ -89,6 +92,7 @@ describe("GeneralDashboardScreen workbench", () => {
 
   it("does not invent the new counts for an older server", async () => {
     render(<ThemeProvider><GeneralDashboardScreen /></ThemeProvider>);
+    await openNumbers();
     await screen.findByText("Claimed accounts");
     expect(screen.getAllByText("Not available right now").length).toBe(2);
   });

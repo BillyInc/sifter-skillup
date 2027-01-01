@@ -22,12 +22,12 @@ export const ADMIN_NAV_LABELS = {
   sessions: "Student sessions",
   organisationReviews: "Organisation reviews",
   referrals: "Referrals",
-  programmeSkillCoverage: "Programme skill coverage",
-  domainReachAudit: "Domain reach audit",
+  programmeSkillCoverage: "Your programmes",
+  domainReachAudit: "Fields not reached",
   marketIntelligence: "Market intelligence",
-  peerBenchmarks: "Peer benchmarks",
+  peerBenchmarks: "Other universities",
   learnerInterest: "Learner interest",
-  knowledgeLibrary: "Knowledge library",
+  knowledgeLibrary: "Explore",
   profileTeam: "Profile + team",
   classSubjects: "Class subjects",
   verification: "Verification",
@@ -58,17 +58,17 @@ export interface AdminNavItem {
 }
 
 /**
- * The five groups of the admin navigation, in display order. The names follow
- * the career-intelligence admin blueprint (Home / Manage / Intelligence /
- * Explore / Settings). A group with no visible item for the audience is not
+ * The admin navigation, in display order: Home, Explore, Manage, Intelligence,
+ * then the person's own account at the foot of the menu. Manage and
+ * Intelligence open to show their pages (see isOpeningGroup). A group with no visible item for the audience is not
  * returned at all, so no empty heading is ever rendered.
  */
 export type AdminNavGroupKey =
   | "home"
+  | "explore"
   | "manage"
   | "intelligence"
-  | "explore"
-  | "settings";
+  | "account";
 
 export interface AdminNavGroup {
   key: AdminNavGroupKey;
@@ -78,11 +78,16 @@ export interface AdminNavGroup {
 
 export const ADMIN_NAV_GROUP_TITLES: Record<AdminNavGroupKey, string> = {
   home: "Home",
+  explore: "Explore",
   manage: "Manage",
   intelligence: "Intelligence",
-  explore: "Explore",
-  settings: "Settings",
+  account: "Account",
 };
+
+/** The groups whose pages stay closed until asked for, or until one of them is open. */
+export function isOpeningGroup(group: AdminNavGroup): boolean {
+  return group.key === "manage" || group.key === "intelligence";
+}
 
 /**
  * Which group each nav item lives in, and its position inside that group.
@@ -96,25 +101,22 @@ const ADMIN_NAV_PLACEMENT: Record<string, { group: AdminNavGroupKey; order: numb
   students: { group: "manage", order: 0 },
   session: { group: "manage", order: 1 },
   "jamb-accounts": { group: "manage", order: 2 },
-  affiliation: { group: "manage", order: 3 },
-  "organisation-reviews": { group: "manage", order: 4 },
-  // Intelligence: programme, market, comparison, then institution analytics.
-  "skills-gap": { group: "intelligence", order: 0 },
-  "domain-reach": { group: "intelligence", order: 1 },
-  "market-intelligence": { group: "intelligence", order: 2 },
+  "class-subjects": { group: "manage", order: 3 },
+  profile: { group: "manage", order: 4 },
+  verify: { group: "manage", order: 5 },
+  affiliation: { group: "manage", order: 6 },
+  "organisation-reviews": { group: "manage", order: 7 },
+  // Intelligence: students first, then programmes and comparison.
+  "learning-interest": { group: "intelligence", order: 0 },
+  "skills-gap": { group: "intelligence", order: 1 },
+  "domain-reach": { group: "intelligence", order: 2 },
   peers: { group: "intelligence", order: 3 },
-  "learning-interest": { group: "intelligence", order: 4 },
   explore: { group: "explore", order: 0 },
-  // Settings: workspace profile and team, class subjects (set up about once a
-  // year), verification, feedback, own account.
-  profile: { group: "settings", order: 0 },
-  "class-subjects": { group: "settings", order: 1 },
-  verify: { group: "settings", order: 2 },
-  feedback: { group: "settings", order: 3 },
-  "account-settings": { group: "settings", order: 4 },
+  feedback: { group: "account", order: 0 },
+  "account-settings": { group: "account", order: 1 },
 };
 
-const GROUP_ORDER: AdminNavGroupKey[] = ["home", "manage", "intelligence", "explore", "settings"];
+const GROUP_ORDER: AdminNavGroupKey[] = ["home", "explore", "manage", "intelligence", "account"];
 
 /**
  * Routes under app/(admin) that have no nav item of their own. They are
@@ -126,6 +128,7 @@ export const ADMIN_ROUTES_OUTSIDE_NAV: Readonly<Record<string, string>> = {
   // students/[userId]/guidance is a child of the Students row (segment match),
   // and workspace-explore/* are children of the Knowledge library row.
   "guidance-start": "Opened from the guidance workspace to start a guidance session.",
+  "market-intelligence": "Out of the menu until it has job-market records. University Home links to it once it has.",
   "expert-dossier": "Opened from a mapping the adviser flags; a child of the page that raised it.",
 };
 
@@ -328,7 +331,7 @@ function dashboardItem(audience: AdminAudience): AdminNavItem {
 }
 
 /**
- * §5.4 Explore, shown as "Knowledge library" in the Explore group. It is the
+ * §5.4 Explore, the Explore row. It is the
  * national catalogue advisory audiences open from Home; it is not their landing
  * page (see adminHomeForProfile).
  */
@@ -405,8 +408,7 @@ const ACCOUNT_SETTINGS_ITEM: AdminNavItem = {
 export const LEARNER_INTEREST_ROLES: readonly string[] = ["owner", "admin", "institution_admin", "dean", "hod", "counsellor"];
 
 /**
- * The admin navigation for an audience, grouped Home / Manage / Intelligence /
- * Explore / Settings.
+ * The admin navigation for an audience, grouped as in AdminNavGroupKey.
  *
  * Visibility: which rows an audience may see is derived from the organisation
  * type and role exactly as before this regrouping, and it is a UI convenience
@@ -473,14 +475,6 @@ export function getAdminNavGroups(
           go: (n: Nav) => adminNav.learningInterest(n),
         }]
       : []),
-    {
-      key: "market-intelligence",
-      // The page is titled "Market Intelligence" for every audience.
-      label: ADMIN_NAV_LABELS.marketIntelligence,
-      icon: "📊",
-      match: "market-intelligence",
-      go: (n) => adminNav.marketIntelligence(n),
-    },
     ...(audience === "university"
       ? [{
           key: "skills-gap",
@@ -521,7 +515,7 @@ export function getAdminNavGroups(
   const learnerRole = !role || ["owner", "admin", "institution_admin", "dean", "hod", "counsellor", "provisioning_manager", "educator"].includes(role);
   const scopedIntelligence = guidanceRole
     ? items.filter((item) => learnerRole || !["students", "session", "jamb-accounts"].includes(item.key))
-    : items.filter((item) => ["guidance", "dashboard", "market-intelligence", "domain-reach", "skills-gap", "explore", "peers"].includes(item.key));
+    : items.filter((item) => ["guidance", "dashboard", "domain-reach", "skills-gap", "explore", "peers"].includes(item.key));
   const setupItems = managementRole
     ? [PROFILE_ITEM, AFFILIATION_ITEM, VERIFICATION_ITEM]
     : [PROFILE_ITEM, AFFILIATION_ITEM];

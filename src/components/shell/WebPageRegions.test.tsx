@@ -24,6 +24,6 @@ it("is wired into the Expo layouts", () => {
   expect(read("(auth)/_layout.tsx")).toContain("<WebMainRegion>");
   expect(fs.readFileSync(path.join(__dirname, "ReferenceShell.tsx"), "utf8")).toContain('<View role="main" nativeID={MAIN_CONTENT_ID}');
   // The welcome page is outside the (auth) layout: every page index.tsx draws needs the region.
-  expect(read("index.tsx").match(/<(IntroCarousel|AuthScreen)\b/g)).toHaveLength(3);
-  expect(read("index.tsx").match(/<WebMainRegion><(IntroCarousel|AuthScreen)\b/g)).toHaveLength(3);
+  expect(read("index.tsx").match(/<AuthScreen\b/g)).toHaveLength(1);
+  expect(read("index.tsx").match(/<WebMainRegion><AuthScreen\b/g)).toHaveLength(1);
 });

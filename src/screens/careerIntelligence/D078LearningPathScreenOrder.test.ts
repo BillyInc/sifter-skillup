@@ -16,13 +16,13 @@ function assertInOrder(sourceFile: string, markers: string[]) {
 describe("D078 layer presentation order", () => {
   it("shows the domain overview before programme carry-forward and domain learning", () => {
     assertInOrder("DomainDetailScreen.tsx", [
-      "Understand {domain.name}{hasAreas ? \" before choosing a specialisation\"",
+      "Understand {domain.name}{specialisations.length ? \" before choosing a specialisation\"",
       "programme connects to this field",
       "Your shared starting point",
       'title="Foundations for this field"',
       "<GuidanceContinuation",
       "Build further across the field",
-      "Choose a focused specialisation",
+      "question={DETAIL_QUESTIONS.next}",
     ]);
     assertInOrder("../../components/careerIntelligence/GuidanceContinuation.tsx", [
       "Compulsory field foundations",
@@ -34,7 +34,6 @@ describe("D078 layer presentation order", () => {
       'ItemLane title="Compulsory foundations"',
       'ItemLane title="Knowledge of society and the social world"',
       "<MethodChoicePanel",
-      "Your selected method route",
       'ItemLane title="Use when this condition applies"',
       "<D078AreaResults projection={projection}",
     ]);

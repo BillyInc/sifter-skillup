@@ -8,7 +8,7 @@ type SociologyOutcomeLink = {
   additionalLearningItemIds: readonly string[];
 };
 
-type SociologyCourseLink = {
+export type SociologyCourseLink = {
   courseCode: string;
   curriculumContext: string;
   outcomes: readonly SociologyOutcomeLink[];

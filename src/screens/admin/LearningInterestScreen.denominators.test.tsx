@@ -1,5 +1,5 @@
 import React from "react";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react-native";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react-native";
 import { ThemeProvider } from "@/theme";
 import { API } from "@/lib/api";
 import { useAuth } from "@/hooks/useAuth";
@@ -8,7 +8,17 @@ import { LearningInterestScreen } from "./LearningInterestScreen";
 
 jest.mock("@/lib/api", () => ({ API: { getLearningInterestAnalytics: jest.fn(), getLearningInterestFilterOptions: jest.fn(), getLearningInterestSchools: jest.fn() } }));
 jest.mock("@/hooks/useAuth", () => ({ useAuth: jest.fn() }));
+jest.mock("@/components/admin/InterestQuestions", () => ({ InterestQuestions: () => null }));
 jest.mock("./AdminShell", () => ({ AdminShell: ({ children }: { children: React.ReactNode }) => <>{children}</> }));
+
+/** Opens the page and its figures. The two questions at the top have their own test. */
+const openPage = async () => {
+  const page = render(<ThemeProvider><LearningInterestScreen /></ThemeProvider>);
+  await act(async () => { await Promise.resolve(); });
+  const more = screen.queryByText("More figures and filters");
+  if (more) await act(async () => { fireEvent.press(more); });
+  return page;
+};
 
 const base = {
   scope: "school",
@@ -36,7 +46,7 @@ function mount(data: object, user: object = { is_internal_staff: false }) {
   (API.getLearningInterestSchools as jest.Mock).mockResolvedValue({ schools: [
     { school_id: "school-1", school_name: "School One", institution_type: "secondary_school" },
   ] });
-  return render(<ThemeProvider><LearningInterestScreen /></ThemeProvider>);
+  return openPage();
 }
 
 const cohort = (name: string) => screen.getByTestId(`learning-interest-cohort-${name}`);
@@ -44,7 +54,7 @@ const metric = (name: string) => screen.getByTestId(`learning-interest-metric-${
 
 describe("LearningInterestScreen denominators", () => {
   it("shows X of Y against the opted-in total and the cohort cards", async () => {
-    mount({ ...base, affiliated_learners: 40, opted_in_learners: 12 });
+    await mount({ ...base, affiliated_learners: 40, opted_in_learners: 12 });
     await screen.findByLabelText("Learners who added a choice: 3");
     expect(within(cohort("affiliated-learners")).getByText("40")).toBeTruthy();
     expect(within(cohort("opted-in-to-analytics")).getByText("12")).toBeTruthy();
@@ -57,7 +67,7 @@ describe("LearningInterestScreen denominators", () => {
   });
 
   it("says No data yet for a zero denominator and never prints a percentage", async () => {
-    mount({ ...base, learners_who_added: 0, learners_who_removed: 0, currently_selected_learners: 0, affiliated_learners: 0, opted_in_learners: 0 });
+    await mount({ ...base, learners_who_added: 0, learners_who_removed: 0, currently_selected_learners: 0, affiliated_learners: 0, opted_in_learners: 0 });
     await screen.findByLabelText("Learners who added a choice: 0");
     expect(within(cohort("affiliated-learners")).getByText("No learners are affiliated yet")).toBeTruthy();
     expect(within(cohort("opted-in-to-analytics")).getByText("No affiliated learners yet")).toBeTruthy();
@@ -68,13 +78,13 @@ describe("LearningInterestScreen denominators", () => {
   });
 
   it("keeps exact tiny-cohort numbers (no suppression)", async () => {
-    mount({ ...base, learners_who_added: 1, learners_who_removed: 0, currently_selected_learners: 1, affiliated_learners: 2, opted_in_learners: 1 });
+    await mount({ ...base, learners_who_added: 1, learners_who_removed: 0, currently_selected_learners: 1, affiliated_learners: 2, opted_in_learners: 1 });
     await screen.findByLabelText("Learners who added a choice: 1");
     expect(within(metric("learners-who-added-a-choice")).getByText("of 1 opted-in learners (100%)")).toBeTruthy();
   });
 
   it("does not claim a ratio when recorded activity exceeds today's opted-in total", async () => {
-    mount({ ...base, learners_who_added: 5, affiliated_learners: 10, opted_in_learners: 3 });
+    await mount({ ...base, learners_who_added: 5, affiliated_learners: 10, opted_in_learners: 3 });
     await screen.findByLabelText("Learners who added a choice: 5");
     const line = within(metric("learners-who-added-a-choice")).getByTestId("learning-interest-denominator");
     expect(JSON.stringify(line.props.children)).toMatch(/More than the 3 opted-in learners counted today/);
@@ -82,21 +92,21 @@ describe("LearningInterestScreen denominators", () => {
   });
 
   it("explains a missing denominator on an older server instead of showing zero", async () => {
-    mount({ ...base });
+    await mount({ ...base });
     await screen.findByLabelText("Learners who added a choice: 3");
     expect(within(cohort("affiliated-learners")).getByText("Not available right now")).toBeTruthy();
     expect(within(metric("learners-who-added-a-choice")).getByText("Opted-in total not available right now")).toBeTruthy();
   });
 
   it("explains the platform-wide view has no cohort until a school filter is chosen", async () => {
-    mount({ ...base, scope: "platform", affiliated_learners: null, opted_in_learners: null }, { is_internal_staff: true });
+    await mount({ ...base, scope: "platform", affiliated_learners: null, opted_in_learners: null }, { is_internal_staff: true });
     await screen.findByLabelText("Learners who added a choice: 3");
     expect(within(cohort("affiliated-learners")).getByText(/Not calculated in the platform-wide view/)).toBeTruthy();
     expect(within(metric("learners-who-added-a-choice")).getByText(/Opted-in total is not calculated in the platform-wide view/)).toBeTruthy();
   });
 
   it("puts the definition behind a button that opens it inline", async () => {
-    mount({ ...base, affiliated_learners: 40, opted_in_learners: 12 });
+    await mount({ ...base, affiliated_learners: 40, opted_in_learners: 12 });
     await screen.findByLabelText("Learners who added a choice: 3");
     const card = metric("learners-who-added-a-choice");
     expect(within(card).queryByText(/counted once each however many choices they added/)).toBeNull();
@@ -108,7 +118,7 @@ describe("LearningInterestScreen denominators", () => {
   });
 
   it("states that learner totals ignore the window and filters", async () => {
-    mount({ ...base, affiliated_learners: 40, opted_in_learners: 12 });
+    await mount({ ...base, affiliated_learners: 40, opted_in_learners: 12 });
     await screen.findByLabelText("Learners who added a choice: 3");
     expect(screen.getByText(/do not change with the time window/)).toBeTruthy();
     fireEvent.press(screen.getByRole("button", { name: "Programmes" }));
@@ -116,7 +126,7 @@ describe("LearningInterestScreen denominators", () => {
   });
 
   it("says the totals are narrowed to the intersection when the affiliation facet is set (school scope)", async () => {
-    mount({ ...base, affiliated_learners: 5, opted_in_learners: 2 });
+    await mount({ ...base, affiliated_learners: 5, opted_in_learners: 2 });
     (API.getLearningInterestFilterOptions as jest.Mock).mockResolvedValue({ options: [
       { filter_type: "affiliation_school", filter_id: "school-9", filter_label: "Other School", learners: 3 },
     ] });
@@ -131,7 +141,7 @@ describe("LearningInterestScreen denominators", () => {
 it.each([[403, /opens for the owner, administrators, deans, HODs and counsellors/], [500, /Try refreshing the page/]])("explains a %s when the institutions are read", async (status, shown) => {
   (useAuth as jest.Mock).mockReturnValue({ user: {} });
   (API.getLearningInterestSchools as jest.Mock).mockRejectedValue(Object.assign(new Error("no"), { status }));
-  render(<ThemeProvider><LearningInterestScreen /></ThemeProvider>);
+  await openPage();
   expect(await screen.findByRole("alert")).toHaveTextContent(shown);
 });
 

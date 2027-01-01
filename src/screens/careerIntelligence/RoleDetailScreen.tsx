@@ -28,6 +28,7 @@ import {
   HierarchyOrientationCard,
 } from "@/components/careerIntelligence";
 import { careerData } from "@/lib/careerData";
+import { orientationAdds } from "@/components/careerIntelligence/HierarchyOrientationCard";
 import { useExploreNav } from "@/lib/exploreNav";
 import { inGuidedSession } from "@/lib/guidedSession";
 import { parentPageAddress } from "@/lib/parentPageAddress";
@@ -52,7 +53,10 @@ import { useResponsive } from "@/hooks/useResponsive";
 import { studentContextSections, studentFacingCopy, studentOutputCopy } from "@/lib/studentExplanation";
 import { contextItemFor, relationshipTargets as resolveRelationshipTargets } from "@/components/careerIntelligence/contextRelations";
 import { isStudentResource, studentItemLinkUrl, studentSafeUrl } from "@/components/careerIntelligence/resourceLinks";
-import { endAtSentence, formatCareerLabel } from "@/lib/careerLabels";
+import { formatCareerLabel, studentSummary } from "@/lib/careerLabels";
+import { jobDescription } from "@/lib/fieldJobs";
+import { a11yState } from "@/components/onboarding/a11y";
+import { DETAIL_QUESTIONS, DetailAnswer, DetailLine, DetailLines, LinkRow, shortList } from "@/components/careerIntelligence/DetailLines";
 import { studentOptionalRoleLearningItems, studentRoleLearningItems } from "@/lib/roleLearningItems";
 import { ProgrammeOutcomeBridge } from "@/components/careerIntelligence/ProgrammeCurriculumCarryForward";
 import { D078RuntimeBoundary } from "@/components/careerIntelligence/D078RuntimeBoundary";
@@ -161,7 +165,7 @@ const guidanceContext: GuidanceRouteContext = {
   }, [exploreNav.base, guidanceContext.areaId, params, roleKey, router, state.data]);
 
   if (isD078RoleKey && !guidanceContext.areaId) {
-    return <D078RuntimeBoundary>{({ D078RoleRoute }) => <D078RoleRoute
+    return <D078RuntimeBoundary back={{ label: backLabel, onPress: onBack }}>{({ D078RoleRoute }) => <D078RoleRoute
       roleId={Array.isArray(params.d078_role_id) ? params.d078_role_id[0] : params.d078_role_id}
       roleName={roleKey.split("|").slice(1).join("|")}
       roleKey={roleKey}
@@ -176,6 +180,10 @@ const guidanceContext: GuidanceRouteContext = {
   return (
     <DetailScaffold
       eyebrow="JOB"
+      path={focusedGuidance || !state.data?.appearsIn[0]?.domainName ? undefined : [
+        { label: "Explore", onPress: () => exploreNav.explore(router) },
+        { label: formatCareerLabel(state.data.parentContext?.domainName ?? state.data.appearsIn[0].domainName), onPress: () => exploreNav.domain(router, state.data!.parentContext?.domainId ?? state.data!.appearsIn[0].domainId, guidanceContext) },
+      ]}
       title={formatCareerLabel(state.data?.name ?? "Job")}
       backLabel={backLabel}
       onBack={onBack}
@@ -196,8 +204,9 @@ const guidanceContext: GuidanceRouteContext = {
       wideContent={Boolean(state.data?.appearsIn.some((entry) => entry.domainId === "D078"))}
       hideScreenTitle={Boolean(state.data?.appearsIn.some((entry) => entry.domainId === "D078"))}
       hideEyebrow={Boolean(state.data?.appearsIn.some((entry) => entry.domainId === "D078"))}
+      contentHasBack={!targetStudentId && Boolean(state.data?.appearsIn.some((entry) => entry.domainId === "D078"))}
     >
-      {(role) => role.appearsIn.some((entry) => entry.domainId === "D078") ? <D078RuntimeBoundary>{({ D078RoleRoute, resolveD078AreaId }) => <D078RoleRoute
+      {(role) => role.appearsIn.some((entry) => entry.domainId === "D078") ? <D078RuntimeBoundary back={targetStudentId ? undefined : { label: backLabel, onPress: onBack }}>{({ D078RoleRoute, resolveD078AreaId }) => <D078RoleRoute
         areaId={guidanceContext.areaId ? resolveD078AreaId(guidanceContext.areaId) ?? guidanceContext.areaId : undefined}
         roleId={Array.isArray(params.d078_role_id) ? params.d078_role_id[0] : params.d078_role_id}
         roleName={role.name}
@@ -658,33 +667,39 @@ function RoleBody({ role: rawRole, roleKey, guidanceContext }: {
     || hasContextualItems({ items: studentContextItems, resources: role.resources, contextLevel: "role", itemScope: "learning-options" });
   const hasRoleOptions = roleMethods.length > 0
     || hasContextualItems({ items: selectedRouteTaskOptions, resources: role.resources, itemScope: "learning-options", itemTypes: ROLE_OPTION_ITEM_TYPES });
+  const description = jobDescription(role);
+  const summary = studentSummary({ shortIntro: role.studentOrientation?.shortIntro, whatPeopleDo: role.studentOrientation?.whatPeopleDo, whatItStudies: role.studentOrientation?.whatItStudies, fallback: description ?? "" }, 400);
+  const activities = [...new Set((role.workProfile?.activities ?? []).map((item) => item.trim()).filter(Boolean))];
+  const generalActivities = [...new Set((role.workProfile?.workActivities ?? []).map((item) => item.name?.trim()).filter((name) => name && !activities.includes(name)))];
+  const otherNames = (role.alsoKnownAs ?? []).flatMap((name) => name.split("·")).map((name) => name.trim()).filter((name) => name && name.toLocaleLowerCase() !== role.name.toLocaleLowerCase());
+  const education = [...(role.workProfile?.educationSignals ?? [])].sort((a, b) => (b.share ?? 0) - (a.share ?? 0))[0]?.label;
+  const needed = [...(parent?.domainItems ?? []), ...(parent?.subgroupItems ?? []), ...studentContextItems].filter((item) => item.requirementLevel === "needed").map((item) => item.name);
+  const hasEarlier = Boolean(parent?.domainItems?.length || parent?.subgroupItems?.length);
+  const hasLearning = hasRoleLearning || hasRoleOptions || hasEarlier;
+  const orientationHasMore = orientationAdds({ alreadySaid: summary, description, workContext: role.workProfile?.workContext, orientation: role.studentOrientation });
+  const workEvidence = role.workProfile && role.workProfile.sourceRecordStatus !== "not_available" ? role.workProfile : null;
+  const hasMore = orientationHasMore || visibleAreaRoutes.length > 0 || Boolean(workEvidence) || otherNames.length > 0 || generalActivities.length > 0;
+  // The same job in other fields has its own page there.
+  const elsewhere = role.appearsIn.filter((entry) => entry.domainId !== field?.id && entry.domainId !== "D078" && entry.roleKey);
   return (
     <View style={roleRefinedStyles.page}>
-      <HierarchyOrientationCard
+      <DetailLines>
+        {summary || activities.length || hasMore ? <DetailLine
+          question={DETAIL_QUESTIONS.what}
+          moreLabel="More about this job"
+          more={!hasMore ? null : () => <>
+            {otherNames.length ? <Text style={[roleRefinedStyles.copy, { color: colors.textRole.secondary }]}>Also called: {otherNames.join(", ")}.</Text> : null}
+      {orientationHasMore ? <HierarchyOrientationCard
         level="role"
         title={formatCareerLabel(role.name)}
         parentLabel={parent?.subgroupName || parent?.domainName || "its parent specialisation"}
-        summary={role.studentOrientation?.shortIntro || role.studentOrientation?.whatPeopleDo || role.studentOrientation?.whatItStudies || endAtSentence(role.description)}
-        description={endAtSentence(role.description)}
+        summary={role.studentOrientation?.shortIntro || role.studentOrientation?.whatPeopleDo || role.studentOrientation?.whatItStudies || description}
+        description={description}
         workContext={role.workProfile?.workContext}
         orientation={role.studentOrientation}
-        activities={[
-          ...(role.workProfile?.activities ?? []),
-          ...(role.workProfile?.workActivities ?? []).map((item) => item.name ?? ""),
-        ]}
-      />
-      {field ? <TouchableOpacity
-        accessibilityRole="button"
-        onPress={() => exploreNav.domain(router, field.id, guidanceContext)}
-        style={[roleRefinedStyles.card, roleRefinedStyles.fieldLink, { borderColor: colors.borderRole.subtle, backgroundColor: colors.surface.raised }]}
-      >
-        <Feather name="compass" size={17} color={colors.accentRole.action} />
-        <View style={roleRefinedStyles.fieldLinkText}>
-          <Text style={[roleRefinedStyles.copy, { color: colors.textRole.secondary }]}>The field this job belongs to</Text>
-          <Text style={[roleRefinedStyles.subheading, { color: colors.textRole.primary }]}>{formatCareerLabel(field.name)}</Text>
-        </View>
-        <Feather name="chevron-right" size={17} color={colors.textRole.muted} />
-      </TouchableOpacity> : null}
+        detailsOnly
+        alreadySaid={summary}
+      /> : null}
       {visibleAreaRoutes.length ? <View style={[roleRefinedStyles.card, { borderColor: colors.borderRole.subtle, backgroundColor: colors.surface.subtle }]}>
         <View style={roleRefinedStyles.cardHeading}><Feather name="layers" size={17} color={colors.accentRole.action} /><Text style={[roleRefinedStyles.cardTitle, { color: colors.textRole.primary }, CompassFonts.bodySemibold]}>Specialisations this job can connect to</Text></View>
         <Text style={[roleRefinedStyles.copy, { color: colors.textRole.secondary }]}>A job may fit more than one specialisation. Each route below has its own evidence and, where needed, its own conditions.</Text>
@@ -705,10 +720,28 @@ function RoleBody({ role: rawRole, roleKey, guidanceContext }: {
           </View>;
         })}
       </View> : null}
-      {role.workProfile ? <View style={[roleRefinedStyles.card, { borderColor: colors.borderRole.subtle, backgroundColor: colors.surface.raised }]}>
-        <RoleWorkEvidenceBlock profile={role.workProfile} />
-      </View> : null}
-      {programmeConnection ? <ProgrammeOutcomeBridge connection={programmeConnection} nextLayer="role" /> : null}
+            {generalActivities.length ? <Text style={[roleRefinedStyles.copy, { color: colors.textRole.secondary }]}>General activities in this job: {generalActivities.join(", ")}.</Text> : null}
+            {workEvidence ? <RoleWorkEvidenceBlock profile={workEvidence} hideActivities /> : null}
+          </>}
+        >
+          {summary ? <DetailAnswer>{summary}</DetailAnswer> : null}
+          {activities.length ? <ActivityList activities={activities} american={Boolean(role.workProfile?.onetOccupationCodes?.length)} /> : null}
+        </DetailLine> : null}
+
+        {programmeConnection ? <DetailLine
+          question={DETAIL_QUESTIONS.have}
+          moreLabel="More about your programme and this job"
+          more={!programmeConnection.transferableLearningNarrative?.trim() && !programmeConnection.curriculumOutcomes?.length ? null : () => (
+<ProgrammeOutcomeBridge connection={programmeConnection} nextLayer="role" />
+          )}
+        >
+          <DetailAnswer>{programmeConnection.explanation}</DetailAnswer>
+        </DetailLine> : null}
+
+        {hasLearning || education ? <DetailLine
+          question={DETAIL_QUESTIONS.add}
+          moreLabel="See what to learn"
+          more={!hasLearning ? null : () => <>
       <GuidanceContinuation programmeName={programmeConnection?.programmeName} connection={programmeConnection} domainId={role.appearsIn[0]?.domainId} domainHasAreas={visibleAreaRoutes.length > 0} domainName={parent?.domainName ?? "Field"} subgroupName={parent?.subgroupName} roleName={formatCareerLabel(role.name)} domainFoundation={parent?.domainFoundation} domainItems={parent?.domainItems} subgroupItems={parent?.subgroupItems} roleItems={studentContextItems} />
       {(parent?.domainItems?.length || parent?.subgroupItems?.length) ? <View style={[roleRefinedStyles.card, { borderColor: colors.borderRole.subtle, backgroundColor: colors.surface.subtle }]}>
         <View style={roleRefinedStyles.cardHeading}><Feather name="corner-down-right" size={17} color={colors.accentRole.action} /><Text style={[roleRefinedStyles.cardTitle, { color: colors.textRole.primary }, CompassFonts.bodySemibold]}>Earlier-stage learning and choices for this job</Text></View>
@@ -741,15 +774,44 @@ function RoleBody({ role: rawRole, roleKey, guidanceContext }: {
            learningFocus
          />
        </View> : null}
-      {!hasRoleLearning && !hasRoleOptions ? <Text style={[roleRefinedStyles.copy, { color: colors.textRole.muted }]}>No reviewed skills, tools or credentials are listed for this job yet.</Text> : null}
+          </>}
+        >
+          {education ? <DetailAnswer>In United States records, people in this job most often have: {education}. Nigeria may ask for something different, so check with the professional body or an employer here.</DetailAnswer> : null}
+          {needed.length ? <DetailAnswer>{`Required on this path: ${shortList(needed)}.`}</DetailAnswer> : hasLearning ? <DetailAnswer>Optional: choose what fits the work you want.</DetailAnswer> : null}
+        </DetailLine> : null}
+
+        {field || elsewhere.length || !guidanceContext.focused ? <DetailLine question={DETAIL_QUESTIONS.next}>
+          {field ? <LinkRow label={`Other jobs in ${formatCareerLabel(field.name)}`} onPress={() => exploreNav.domain(router, field.id, guidanceContext)} /> : null}
+          {elsewhere.slice(0, 4).map((entry) => <LinkRow key={entry.roleKey} label={`This job in ${formatCareerLabel(entry.domainName)}`} onPress={() => exploreNav.role(router, entry.roleKey, { ...guidanceContext, domainId: entry.domainId, areaId: undefined })} />)}
+          {guidanceContext.focused ? null : <LinkRow label="What can I do with my skills?" onPress={() => exploreNav.skillsMatcher(router)} />}
+        </DetailLine> : null}
+      </DetailLines>
     </View>
   );
+}
+
+/** Three of the recorded activities, then all of them. */
+function ActivityList({ activities, american }: { activities: string[]; american: boolean }) {
+  const { colors } = useTheme();
+  const [all, setAll] = useState(false);
+  return <View style={roleRefinedStyles.subsection}>
+    <Text accessibilityRole="header" aria-level={3} style={[roleRefinedStyles.activityTitle, { color: colors.textRole.primary }]}>What people do</Text>
+    {(all ? activities : activities.slice(0, 3)).map((activity) => <Text key={activity} style={[roleRefinedStyles.copy, { color: colors.textRole.secondary }]}>• {activity}</Text>)}
+    {american ? <Text style={[roleRefinedStyles.source, { color: colors.textRole.muted }]}>From United States job records. The work can differ in Nigeria.</Text> : null}
+    {activities.length > 3 ? <TouchableOpacity accessibilityRole="button" {...a11yState({ expanded: all })} onPress={() => setAll((value) => !value)} style={roleRefinedStyles.seeAll}>
+      <Text style={[roleRefinedStyles.seeAllText, { color: colors.accentRole.action }]}>{all ? "Show fewer" : `See all ${activities.length}`}</Text>
+    </TouchableOpacity> : null}
+  </View>;
 }
 
 const ROLE_OPTION_ITEM_TYPES: CareerContextItem["itemType"][] = ["skill", "competency", "method", "knowledge", "tool", "certification"];
 
 const roleRefinedStyles = StyleSheet.create({
-  page: { gap: Spacing.lg, paddingBottom: Spacing.xxl },
+  page: { paddingBottom: Spacing.md },
+  activityTitle: { fontSize: 16, lineHeight: 24, ...CompassFonts.bodySemibold },
+  source: { fontSize: 14, lineHeight: 20 },
+  seeAll: { alignSelf: "flex-start", minHeight: 44, justifyContent: "center" },
+  seeAllText: { fontSize: 16, lineHeight: 22, ...CompassFonts.bodySemibold },
   card: { borderWidth: 1, borderRadius: Radius.lg, padding: Spacing.lg, gap: Spacing.sm },
   areaRoute: { borderWidth: 1, borderRadius: Radius.md, padding: Spacing.md, gap: Spacing.xs },
   routeCondition: { gap: Spacing.xs, paddingTop: Spacing.xs },

@@ -15,7 +15,7 @@ export interface CareerDisclaimerProps {
 }
 
 const DISCLAIMER_TEXT =
-  "Career guidance is indicative, based on public data and mappings — not a guarantee of admission, employment, salary, immigration, legal or professional outcome. Check official Nigerian institution and regulator sources before acting.";
+  "This is a guide, not a promise of admission, work, pay or a visa. Check with the school, professional body or employer before you decide.";
 
 export function CareerDisclaimer({ variant = "footer" }: CareerDisclaimerProps) {
   const { colors } = useTheme();
@@ -53,9 +53,8 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
   },
   footerText: {
-    fontSize: FontSize.md,
-    lineHeight: FontSize.md * 1.6,
-    textAlign: "center",
+    fontSize: 14,
+    lineHeight: 20,
   },
   inline: {
     borderWidth: 1,

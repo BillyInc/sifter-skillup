@@ -4,6 +4,7 @@
  * go on saying it. The real careerData, careerCache and request() run against a
  * small fake server.
  */
+import { openDetailLines } from "@/lib/testing/openDetailLines";
 import { guidanceRow } from "@/lib/testing/guidanceServer";
 let mockWidth = 1280;
 jest.mock("@/components/careerIntelligence/SaveButton", () => jest.requireActual("@/components/careerIntelligence/planSaveDouble"));
@@ -506,6 +507,7 @@ describe("the Social Sciences plan", () => {
     await press(button("Select Interviews"));
     down = false;
     unread = true; // the server answers, but cannot read the account's path
+    openDetailLines();
     await press(button("Add Jupyter to your learning"));
     expect(screen.getByText("Not saved yet")).toBeTruthy();
   });
@@ -524,6 +526,7 @@ describe("the Social Sciences plan", () => {
     await press(button("Print / download"));
     expect(waits()).toBe(0);
     expect(screen.getAllByText("The report needs a connection. Try again when you are online.").length).toBeGreaterThan(0);
+    openDetailLines();
     await press(button(/^Add .* to your learning/));
     await press(button("Print / download"));
     expect(mockOpenDocument).not.toHaveBeenCalled();

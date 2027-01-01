@@ -1808,17 +1808,11 @@ export default function AdmissionBrowseScreen() {
           </View>
           <Text style={[styles.hint, { color: colors.textMuted }]}>
              {undergraduateContext
-               ? "Search by programme name, open the programme learning profile, and follow its connected fields, specialisations, jobs and next skills."
+               ? "Open a programme to see what it teaches and the jobs it can lead to. Universities can use slightly different names."
                : js1Exploring
                  ? "Search by name and open a programme to see what it is about."
-                 : `Programme search is based on the programme name. Open a result to understand the programme first, then inspect university-specific requirements.${showModeSwitcher ? " Use Subjects when you want subject-based matching." : ""}`}
+                 : `Open a programme to see what it is and which universities offer it. Universities can use slightly different names.${showModeSwitcher ? " To search by your subjects, press Subjects." : ""}`}
           </Text>
-          <View style={[styles.variantNotice, { backgroundColor: colors.surface.subtle, borderColor: colors.border }]}>
-            <Text style={[styles.variantNoticeTitle, { color: colors.text }]}>Why you may see more than one result</Text>
-            <Text style={[styles.noticeText, { color: colors.textSoft }]}>
-              Universities do not always use one identical programme name. A search such as “Business” may return separate recorded JAMB programme names, combined programmes, or university-specific variants. We keep them separate so each result has the right curriculum and university list. Choose the exact programme you mean, then review its universities and requirements.
-            </Text>
-          </View>
         </View>
       ) : js1Exploring ? (
         <View style={styles.panel}>
@@ -2270,8 +2264,6 @@ const styles = StyleSheet.create({
   hint: { fontSize: FontSize.sm, lineHeight: FontSize.sm * 1.45 },
   notice: { borderWidth: 1, borderRadius: Radius.sm, padding: Spacing.md },
   noticeText: { fontSize: FontSize.sm, lineHeight: FontSize.sm * 1.45 },
-  variantNotice: { borderWidth: 1, borderRadius: Radius.sm, padding: Spacing.md, gap: Spacing.xs },
-  variantNoticeTitle: { fontSize: FontSize.sm, fontWeight: FontWeight.black },
   matchLines: { gap: 3 },
   chosenRow: {
     flexDirection: "row",

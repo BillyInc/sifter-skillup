@@ -69,8 +69,9 @@ export function AdminWorkbench({
     else adminNav.students(router as Nav);
   };
 
+  // Nothing to act on is nothing to show.
   const attention =
-    students.status === "real" && students.data ? (
+    students.status === "real" && students.data && attentionItems(students.data, { providerOnly }).length ? (
       <AttentionNeededPanel
         summary={students.data}
         providerOnly={providerOnly}
@@ -114,7 +115,6 @@ export function AttentionNeededPanel({
       <Text style={[styles.title, CompassFonts.displayBold, { color: colors.text }]}>
         Attention needed
       </Text>
-      {items.length ? (
         <View>
           {items.map((item) => (
             <TouchableOpacity
@@ -139,14 +139,6 @@ export function AttentionNeededPanel({
             </TouchableOpacity>
           ))}
         </View>
-      ) : (
-        <View style={styles.clear}>
-          <Feather name="check-circle" size={18} color={colors.textMuted} />
-          <Text style={[styles.note, { color: colors.textMuted }]}>
-            No unused claim codes or unrecorded stages right now.
-          </Text>
-        </View>
-      )}
     </View>
   );
 }
@@ -215,7 +207,6 @@ const styles = StyleSheet.create({
   itemMain: { flex: 1, gap: 2 },
   itemText: { flex: 1, fontSize: FontSize.md },
   itemLabel: { fontSize: FontSize.md },
-  clear: { flexDirection: "row", alignItems: "center", gap: Spacing.sm },
   note: { fontSize: FontSize.sm, lineHeight: FontSize.sm * 1.5 },
 });
 

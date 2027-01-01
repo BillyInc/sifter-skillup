@@ -51,9 +51,9 @@ export function attentionItems(
       count: unclaimed,
       label: `${unclaimed.toLocaleString()} ${plural(
         unclaimed,
-        "claim code has",
-        "claim codes have",
-      )} not been used yet`,
+        "student has",
+        "students have",
+      )} not joined yet`,
       destination,
       actionLabel: "Open the account list",
     });

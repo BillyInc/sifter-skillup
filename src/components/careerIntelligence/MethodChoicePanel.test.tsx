@@ -37,6 +37,8 @@ describe("D078 method and combination picker", () => {
     const methodButtons = screen.getAllByRole("button").filter((button) => String(button.props.accessibilityLabel ?? "").startsWith("Select "));
     expect(methodButtons[0].props.accessibilityLabel).toContain("Quantitative methods");
     expect(methodButtons[1].props.accessibilityLabel).toContain("Qualitative methods");
+    expect(methodButtons).toHaveLength(5);
+    fireEvent.press(screen.getByRole("button", { name: /^See all/ }));
     const firstFourWidths = graph.method_node_ids.slice(0, 4).map((id) => StyleSheet.flatten(screen.getByTestId(`d078-method-card-${id}`).parent?.props.style).width);
     expect(firstFourWidths.every((width) => width === firstFourWidths[0])).toBe(true);
     for (const id of graph.method_node_ids) {
@@ -57,7 +59,7 @@ describe("D078 method and combination picker", () => {
     expect(screen.queryByText("SOC 301")).toBeNull();
     expect(screen.getByText("Methods of research")).toBeTruthy();
     expect(screen.queryByText("Ways these methods can work together")).toBeNull();
-    expect(screen.getByRole("button", { name: "Clear selected methods" }).props.accessibilityState.disabled).toBe(true);
+    expect(screen.queryByRole("button", { name: "Clear selected methods" })).toBeNull();
     } finally {
       Dimensions.set({ window: priorWindow, screen: priorScreen });
     }

@@ -129,9 +129,23 @@ describe("floating controls and the end of a page", () => {
   });
 
   it("puts the learning-plan dock just above the tab bar, and ends the page above the dock", async () => {
+    mockPath = "/explore/domain/D078"; // where a route is put together
     await show(<ReferenceShell><DockPage /></ReferenceShell>);
     expect(dockBottom()).toBe(TABBAR + DOCK_GAP);
     expect(pageRoom()).toBe(DOCK_GAP + DOCK_SPACE);
+  });
+
+  it("keeps the plan, with its Save and Print, on a Social Sciences job", async () => {
+    for (const path of ["/explore/role/D078|analyst", "/explore/role/D078%7Canalyst"]) {
+      mockPath = path;
+      const view = await show(<ReferenceShell><DockPage /></ReferenceShell>);
+      expect(screen.getByTestId("dock")).toBeTruthy();
+      (view as any)?.unmount?.();
+      screen.unmount();
+    }
+    mockPath = "/explore/role/D001|developer";
+    await show(<ReferenceShell><DockPage /></ReferenceShell>);
+    expect(screen.queryByTestId("dock")).toBeNull();
   });
 });
 

@@ -1,7 +1,9 @@
 import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, useWindowDimensions, View } from "react-native";
 import { AdminShell } from "./AdminShell";
-import { a11yToggle } from "@/components/onboarding/a11y";
+import { InterestQuestions } from "@/components/admin/InterestQuestions";
+import { Feather } from "@expo/vector-icons";
+import { a11yState, a11yToggle } from "@/components/onboarding/a11y";
 import { API } from "@/lib/api";
 import { buildLearningInterestCsv } from "@/lib/learningAnalyticsCsv";
 import { describedBy, MetricDefinitionButton, MetricDefinitionPanel, useMetricDefinition } from "@/components/admin/MetricDefinition";
@@ -20,7 +22,7 @@ const TARGET_MIN = 44;
 const WINDOWS = [7, 30, 90, 365] as const;
 const TYPES = [
   ["all", "All choices"], ["programme", "Programmes"], ["institution", "Institutions"],
-  ["domain", "Domains"], ["area", "Areas"], ["role", "Roles"],
+  ["domain", "Fields"], ["area", "Specialisations"], ["role", "Jobs"],
   ["tool", "Tools"], ["method", "Methods"], ["method_item", "Method-linked items"],
   ["research_design", "Combined designs"], ["skill", "Skills"],
   ["competency", "Competencies"], ["knowledge", "Knowledge"], ["certification", "Certifications"],
@@ -221,6 +223,7 @@ export function LearningInterestScreen() {
   // a 1360px viewport; switch to cards before those columns are squeezed.
   const compactLayout = width < 1360;
   const [guideOpen, setGuideOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
   const platformScope = user?.is_internal_staff === true;
   const [days, setDays] = useState<number>(30);
   const [entityType, setEntityType] = useState("all");
@@ -312,7 +315,7 @@ export function LearningInterestScreen() {
 
   const load = useCallback(async () => {
     const requestId = ++latestRequest.current;
-    if (!platformScope && (schoolLoading || !schoolId)) {
+    if (!moreOpen || (!platformScope && (schoolLoading || !schoolId))) {
       setData(null);
       setError("");
       setLoading(false);
@@ -336,7 +339,7 @@ export function LearningInterestScreen() {
     } finally {
       if (requestId === latestRequest.current) setLoading(false);
     }
-  }, [platformScope, days, entityType, contextFilters, schoolId, schoolLoading]);
+  }, [platformScope, days, entityType, contextFilters, moreOpen, schoolId, schoolLoading]);
 
   useEffect(() => {
     void load();
@@ -405,20 +408,16 @@ export function LearningInterestScreen() {
     </View>
   );
 
-  return <AdminShell title={ADMIN_NAV_LABELS.learnerInterest} eyebrow={platformScope ? "LevelUp · aggregate analytics" : "Institution · aggregate analytics"}>
+  return <AdminShell title={ADMIN_NAV_LABELS.learnerInterest} eyebrow="Students who agreed to share">
     <ScrollView contentContainerStyle={[styles.page, webContainer]}>
       <View style={styles.headingRow}>
         <View style={styles.headingCopy}>
-          <Text accessibilityRole="header" style={[styles.title, CompassFonts.displayBold, { color: colors.textRole.primary }]}>What learners choose to learn</Text>
-          <Text style={[styles.subtitle, CompassFonts.body, { color: colors.textRole.secondary }]}>{subtitle}</Text>
-        {data ? <Text style={[styles.help, { color: colors.textRole.secondary }]}>Updated {new Date(data.updated_at).toLocaleString()}</Text> : null}
+          <Text accessibilityRole="header" style={[styles.title, CompassFonts.displayBold, { color: colors.textRole.primary }]}>{ADMIN_NAV_LABELS.learnerInterest}</Text>
         </View>
-        {Platform.OS === "web" ? <TouchableOpacity accessibilityRole="button" onPress={exportCsv} disabled={!data?.top_selections.length} style={[styles.export, { borderColor: colors.borderRole.subtle, opacity: data?.top_selections.length ? 1 : 0.5 }]}><Text style={[CompassFonts.bodySemibold, { color: colors.textRole.primary }]}>Download aggregate CSV</Text></TouchableOpacity> : null}
       </View>
 
       {!platformScope ? <View style={styles.filterBlock}>
-        <Text style={[styles.sectionTitle, CompassFonts.bodySemibold, { color: colors.textRole.primary }]}>Institution scope</Text>
-        <Text style={[styles.help, { color: colors.textRole.secondary }]}>Choose which verified institution’s opted-in learner choices to view. Access is checked by the server.</Text>
+        {schoolOptions.length > 1 ? <Text style={[styles.sectionTitle, CompassFonts.bodySemibold, { color: colors.textRole.primary }]}>Which organisation?</Text> : null}
         {schoolLoading ? <View style={styles.inlineState}><ActivityIndicator color={colors.accentRole.action} /><Text style={[styles.help, { color: colors.textRole.secondary }]}>Loading your institution access…</Text></View>
           : schoolError ? <Text accessibilityRole="alert" style={[styles.help, { color: colors.textRole.secondary }]}>{schoolError === REFUSED ? refusedCopy : schoolError}</Text>
             : schoolOptions.length > 1 ? <View style={styles.chips}>{schoolOptions.map((school) => chip(`${school.school_name} · ${institutionTypeLabel(school.institution_type)}`, schoolId === school.school_id, () => {
@@ -436,6 +435,17 @@ export function LearningInterestScreen() {
                 : <Text style={[styles.help, { color: colors.textRole.secondary }]}>No verified institution analytics access is available for this account.</Text>}
       </View> : null}
 
+      {platformScope || schoolId ? <InterestQuestions schoolId={platformScope ? undefined : schoolId} organizationName={platformScope ? undefined : schoolOptions.find((option) => option.school_id === schoolId)?.school_name} /> : null}
+
+      {platformScope || schoolId ? <TouchableOpacity accessibilityRole="button" {...a11yState({ expanded: moreOpen })} onPress={() => setMoreOpen((open) => !open)} style={[styles.more, { borderTopColor: colors.borderRole.subtle }]}>
+        <Text style={[styles.sectionTitle, CompassFonts.bodySemibold, { color: colors.textRole.primary }]}>More figures and filters</Text>
+        <Feather name={moreOpen ? "chevron-up" : "chevron-down"} size={18} color={colors.textRole.secondary} />
+      </TouchableOpacity> : null}
+
+      {moreOpen ? <>
+      <Text style={[styles.subtitle, CompassFonts.body, { color: colors.textRole.secondary }]}>{subtitle}</Text>
+        {data ? <Text style={[styles.help, { color: colors.textRole.secondary }]}>Updated {new Date(data.updated_at).toLocaleString()}</Text> : null}
+        {Platform.OS === "web" ? <TouchableOpacity accessibilityRole="button" onPress={exportCsv} disabled={!data?.top_selections.length} style={[styles.export, { borderColor: colors.borderRole.subtle, opacity: data?.top_selections.length ? 1 : 0.5 }]}><Text style={[CompassFonts.bodySemibold, { color: colors.textRole.primary }]}>Download aggregate CSV</Text></TouchableOpacity> : null}
       <View style={styles.filterBlock}>
         <Text style={[styles.sectionTitle, CompassFonts.bodySemibold, { color: colors.textRole.primary }]}>Time window</Text>
         <View style={styles.chips}>{WINDOWS.map((window) => chip(`${window} days`, days === window, () => setDays(window)))}</View>
@@ -519,6 +529,7 @@ export function LearningInterestScreen() {
           {activityBuckets.length ? <ScrollView horizontal accessibilityLabel="Scrollable selection activity chart" {...scrollRegion("Scrollable selection activity chart")} showsHorizontalScrollIndicator contentContainerStyle={[styles.chart, { minWidth: Math.max(320, activityBuckets.length * 52) }]} style={styles.chartScroll}>{activityBuckets.map((row) => <View key={row.key} accessible accessibilityRole="image" accessibilityLabel={`${row.label}: ${row.additions} additions and ${row.removals} removals`} style={styles.barColumn}><View style={styles.chartValues}><Text style={[styles.barValue, CompassFonts.bodySemibold, { color: colors.textRole.primary }]}>+{row.additions}</Text><Text style={[styles.barValue, CompassFonts.bodySemibold, { color: colors.textRole.secondary }]}>−{row.removals}</Text></View><View style={styles.barPair}><View style={[styles.bar, { height: row.additions ? Math.max(4, Math.round((row.additions / maxDaily) * 110)) : 0, backgroundColor: colors.accentRole.action }]} /><View style={[styles.bar, styles.barRemoved, { height: row.removals ? Math.max(4, Math.round((row.removals / maxDaily) * 110)) : 0, borderColor: colors.textRole.secondary }]} /></View><Text style={[styles.barDate, CompassFonts.body, { color: colors.textRole.secondary }]}>{row.label}</Text></View>)}</ScrollView> : <Text style={[styles.empty, CompassFonts.body, { color: colors.textRole.secondary }]}>No activity in this period.</Text>}
         </View>
       </> : null}
+      </> : null}
 
     </ScrollView>
   </AdminShell>;
@@ -528,8 +539,9 @@ const styles = StyleSheet.create({
   page: { padding: Spacing.xl, gap: Spacing.lg, width: "100%", maxWidth: 1440, alignSelf: "center" },
   headingRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", gap: Spacing.lg, flexWrap: "wrap" },
   headingCopy: { flexGrow: 1, flexShrink: 1, flexBasis: 280, minWidth: 0, gap: Spacing.xs },
+  more: { minHeight: 48, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: Spacing.md, borderTopWidth: StyleSheet.hairlineWidth },
   title: { fontSize: FontSize.xxl }, subtitle: { fontSize: FontSize.md, lineHeight: 23, maxWidth: 900 },
-  export: { minHeight: TARGET_MIN, borderWidth: 1, borderRadius: Radius.md, paddingHorizontal: Spacing.md, justifyContent: "center" },
+  export: { minHeight: TARGET_MIN, alignSelf: "flex-start", borderWidth: 1, borderRadius: Radius.md, paddingHorizontal: Spacing.md, justifyContent: "center" },
   filterBlock: { gap: Spacing.xs }, sectionTitle: { fontSize: FontSize.md }, chips: { flexDirection: "row", flexWrap: "wrap", gap: Spacing.xs },
   inlineState: { flexDirection: "row", alignItems: "center", gap: Spacing.sm }, schoolScope: { fontSize: FontSize.sm },
   chip: { maxWidth: "100%", borderWidth: 1, borderRadius: Radius.full, paddingVertical: Spacing.xs, paddingHorizontal: Spacing.md, justifyContent: "center" }, chipSelected: { borderWidth: 3, paddingVertical: Spacing.xs - 2, paddingHorizontal: Spacing.md - 2 }, chipText: { fontSize: FontSize.sm },

@@ -1,5 +1,5 @@
 /**
- * Admin navigation model: Home / Manage / Intelligence / Explore / Settings.
+ * Admin navigation model: Home / Explore / Manage / Intelligence / Account.
  *
  * What is pinned here:
  *  - the groups, their order and the rows per audience;
@@ -27,7 +27,7 @@ import legacy from "./adminNavLegacyVisibility.fixture.json";
 const tree = (groups: AdminNavGroup[]) =>
   groups.map((g) => `${g.title}: ${g.items.map((i) => i.label).join(" | ")}`);
 
-const GROUP_ORDER = ["Home", "Manage", "Intelligence", "Explore", "Settings"];
+const GROUP_ORDER = ["Home", "Explore", "Manage", "Intelligence", "Account"];
 
 const school: AdminNavContext = { organizationType: "secondary_school", role: "owner" };
 const tutorial: AdminNavContext = { organizationType: "tutorial_centre", role: "owner" };
@@ -39,64 +39,31 @@ const viewerSchool: AdminNavContext = { organizationType: "secondary_school", ro
 const viewerUniversity: AdminNavContext = { organizationType: "university", role: "data_viewer" };
 
 describe("grouped admin navigation per audience", () => {
+  const E = "Explore: Explore";
+  const A = "Account: Feedback | Account settings";
+
   it("secondary school owner", () => {
-    expect(tree(getAdminNavGroups(school))).toEqual([
-      "Home: Home",
-      "Manage: Students | Referrals",
-      "Intelligence: Market intelligence | Learner interest",
-      "Explore: Knowledge library",
-      "Settings: Profile + team | Class subjects | Verification | Feedback | Account settings",
-    ]);
+    expect(tree(getAdminNavGroups(school))).toEqual(["Home: Home", E, "Manage: Students | Class subjects | Profile + team | Verification | Referrals", "Intelligence: Learner interest", A]);
   });
 
   it("tutorial centre and JAMB café owners (provider)", () => {
-    const expected = [
-      "Home: Home",
-      "Manage: Student sessions | JAMB accounts | Referrals",
-      "Intelligence: Market intelligence | Learner interest",
-      "Explore: Knowledge library",
-      "Settings: Profile + team | Verification | Feedback | Account settings",
-    ];
+    const expected = ["Home: Home", E, "Manage: Student sessions | JAMB accounts | Profile + team | Verification | Referrals", "Intelligence: Learner interest", A];
     expect(tree(getAdminNavGroups(tutorial))).toEqual(expected);
     expect(tree(getAdminNavGroups(cafe))).toEqual(expected);
     expect(tree(getAdminNavGroups(providerSession))).toEqual(expected);
   });
 
   it("university owner", () => {
-    expect(tree(getAdminNavGroups(university))).toEqual([
-      "Home: Home",
-      "Manage: Referrals",
-      "Intelligence: Programme skill coverage | Domain reach audit | Market intelligence | Peer benchmarks | Learner interest",
-      "Explore: Knowledge library",
-      "Settings: Profile + team | Verification | Feedback | Account settings",
-    ]);
+    expect(tree(getAdminNavGroups(university))).toEqual(["Home: Home", E, "Manage: Profile + team | Verification | Referrals", "Intelligence: Learner interest | Your programmes | Fields not reached | Other universities", A]);
   });
 
   it("internal staff without an organisation get the school tree plus Learner interest and Organisation reviews", () => {
-    expect(tree(getAdminNavGroups(staff))).toEqual([
-      "Home: Home",
-      "Manage: Students | Referrals | Organisation reviews",
-      "Intelligence: Market intelligence | Learner interest",
-      "Explore: Knowledge library",
-      "Settings: Profile + team | Verification | Feedback | Account settings",
-    ]);
+    expect(tree(getAdminNavGroups(staff))).toEqual(["Home: Home", E, "Manage: Students | Profile + team | Verification | Referrals | Organisation reviews", "Intelligence: Learner interest", A]);
   });
 
   it("data viewers have Home and the reduced rows: no Learner interest, Verification, Feedback or students", () => {
-    expect(tree(getAdminNavGroups(viewerSchool))).toEqual([
-      "Home: Home",
-      "Manage: Referrals",
-      "Intelligence: Market intelligence",
-      "Explore: Knowledge library",
-      "Settings: Profile + team | Account settings",
-    ]);
-    expect(tree(getAdminNavGroups(viewerUniversity))).toEqual([
-      "Home: Home",
-      "Manage: Referrals",
-      "Intelligence: Programme skill coverage | Domain reach audit | Market intelligence | Peer benchmarks",
-      "Explore: Knowledge library",
-      "Settings: Profile + team | Account settings",
-    ]);
+    expect(tree(getAdminNavGroups(viewerSchool))).toEqual(["Home: Home", E, "Manage: Profile + team | Referrals", "Account: Account settings"]);
+    expect(tree(getAdminNavGroups(viewerUniversity))).toEqual(["Home: Home", E, "Manage: Profile + team | Referrals", "Intelligence: Your programmes | Fields not reached | Other universities", "Account: Account settings"]);
   });
 
   it("the server's educator role, which manages students, has Home and Students", () => {
@@ -182,7 +149,8 @@ describe("structure of every audience's tree", () => {
       const now = getAdminNavGroups(ctx).flatMap((g) => g.items.map((i) => i.key)).sort();
       // Added since: every seat gets Account settings (two-step security is there),
       // and a view-only seat gets the Home row it already lands on.
-      const before = [...sets[combos[id]], "account-settings"];
+      // Left out since: Market intelligence, until it has records.
+      const before = [...sets[combos[id]].filter((key) => key !== "market-intelligence"), "account-settings"];
       const addsHome = ctx.role === "data_viewer" && !before.includes("dashboard");
       // Added since, for secondary schools only.
       const addsClasses = ctx.organizationType === "secondary_school" && !ctx.providerSessionOnly
@@ -364,8 +332,8 @@ describe("nav labels are the single source for row labels", () => {
       }
     }
   });
-  it("every ADMIN_NAV_LABELS entry is used by some audience's row", () => {
+  it("every ADMIN_NAV_LABELS entry is used by some audience's row, or by a page kept out of the menu", () => {
     const used = new Set(everyAudience.flatMap((ctx) => getAdminNavGroups(ctx).flatMap((g) => g.items.map((i) => i.label))));
-    for (const label of Object.values(ADMIN_NAV_LABELS)) expect(used).toContain(label);
+    for (const label of Object.values(ADMIN_NAV_LABELS).filter((name) => name !== ADMIN_NAV_LABELS.marketIntelligence)) expect(used).toContain(label);
   });
 });

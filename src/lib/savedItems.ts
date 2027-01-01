@@ -111,6 +111,9 @@ export const findSaved = (list: List | null, item: Entity): SavedItem | undefine
 /** The saved item as it is known right now, also between two renders. */
 export const savedNow = (item: Entity): SavedItem | undefined => findSaved(shown, item);
 
+/** Everything saved, as it is known right now. */
+export const savedItemsNow = (): SavedItem[] => (shown?.status === "real" ? shown.data ?? [] : []);
+
 /** What a save button says. */
 export type SaveWord = "Save" | "Saving…" | "Only on this device" | "Saved";
 export function saveWord(item: SavedItem | undefined, saving = false): SaveWord {

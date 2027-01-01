@@ -397,11 +397,7 @@ export default function CareerProfileScreen() {
             <Text style={[styles.cardBody, CompassFonts.bodyBold, { color: colors.textRole.primary }]}>
               {Brand.promise}
             </Text>
-            <Text style={[styles.subtle, { color: colors.textRole.muted }]}>
-              {Brand.name} maps your discipline to the fields, jobs and Opportunities it
-              unlocks - local, global and remote - and shows the honest bridge to
-              get there. {Brand.tagline}
-            </Text>
+            <Text style={[styles.subtle, { color: colors.textRole.muted }]}>{Brand.tagline}</Text>
           </View>
         </Section>
 

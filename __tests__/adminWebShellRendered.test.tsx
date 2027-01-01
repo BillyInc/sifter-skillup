@@ -135,8 +135,8 @@ describe("WebAdminShell document title", () => {
 
   it("reads an h1 that is already present when the page mounts, without waiting for a mutation", () => {
     installMatchMedia(false);
-    mount(<Harness title="Knowledge library"><h1>Sociology</h1></Harness>);
-    expect(document.title).toBe("Sociology | Knowledge library | Sifter LevelUp");
+    mount(<Harness title="Explore"><h1>Sociology</h1></Harness>);
+    expect(document.title).toBe("Sociology | Explore | Sifter LevelUp");
   });
 
   it("never shows a stale child title when navigating away from the Knowledge library", async () => {
@@ -154,7 +154,7 @@ describe("WebAdminShell document title", () => {
       },
     });
     try {
-      mount(<Harness title="Knowledge library"><h1>Sociology</h1></Harness>);
+      mount(<Harness title="Explore"><h1>Sociology</h1></Harness>);
       await act(async () => {
         root.render(<Harness title="Home"><h1>Sociology</h1></Harness>);
       });
@@ -165,7 +165,7 @@ describe("WebAdminShell document title", () => {
       delete (document as { title?: string }).title;
     }
     expect(document.title).toBe("Home | Sifter LevelUp");
-    expect(seen).toContain("Sociology | Knowledge library | Sifter LevelUp");
+    expect(seen).toContain("Sociology | Explore | Sifter LevelUp");
     expect(seen.filter((t) => /Sociology \| Home/.test(t))).toEqual([]);
   });
 
@@ -182,14 +182,14 @@ describe("WebAdminShell document title", () => {
       }
     } as unknown as typeof MutationObserver;
     try {
-      mount(<Harness title="Knowledge library" />);
+      mount(<Harness title="Explore" />);
       expect(disconnect).not.toHaveBeenCalled();
       await act(async () => {
         root.render(<Harness title="Home" />);
       });
       expect(disconnect).toHaveBeenCalledTimes(1);
       await act(async () => {
-        root.render(<Harness title="Knowledge library" />);
+        root.render(<Harness title="Explore" />);
       });
       act(() => root.unmount());
       expect(disconnect).toHaveBeenCalledTimes(2);
@@ -210,22 +210,22 @@ describe("WebAdminShell document title", () => {
 
   it("uses a more specific h1 from the content region when one exists, else the shell heading", async () => {
     installMatchMedia(false);
-    mount(<Harness title="Knowledge library" />);
-    expect(document.title).toBe("Knowledge library | Sifter LevelUp");
+    mount(<Harness title="Explore" />);
+    expect(document.title).toBe("Explore | Sifter LevelUp");
     await act(async () => {
-      root.render(<Harness title="Knowledge library"><h1>Sociology</h1></Harness>);
+      root.render(<Harness title="Explore"><h1>Sociology</h1></Harness>);
     });
     await act(async () => {
       await new Promise((resolve) => setTimeout(resolve, 0));
     });
-    expect(document.title).toBe("Sociology | Knowledge library | Sifter LevelUp");
+    expect(document.title).toBe("Sociology | Explore | Sifter LevelUp");
     await act(async () => {
-      root.render(<Harness title="Knowledge library" />);
+      root.render(<Harness title="Explore" />);
     });
     await act(async () => {
       await new Promise((resolve) => setTimeout(resolve, 0));
     });
-    expect(document.title).toBe("Knowledge library | Sifter LevelUp");
+    expect(document.title).toBe("Explore | Sifter LevelUp");
   });
 });
 

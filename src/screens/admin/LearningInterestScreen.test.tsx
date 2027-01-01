@@ -8,7 +8,17 @@ import { LearningInterestScreen } from "./LearningInterestScreen";
 
 jest.mock("@/lib/api", () => ({ API: { getLearningInterestAnalytics: jest.fn(), getLearningInterestFilterOptions: jest.fn(), getLearningInterestSchools: jest.fn() } }));
 jest.mock("@/hooks/useAuth", () => ({ useAuth: jest.fn() }));
+jest.mock("@/components/admin/InterestQuestions", () => ({ InterestQuestions: () => null }));
 jest.mock("./AdminShell", () => ({ AdminShell: ({ children }: { children: React.ReactNode }) => <>{children}</> }));
+
+/** Opens the page and its figures. The two questions at the top have their own test. */
+const openPage = async () => {
+  const page = render(<ThemeProvider><LearningInterestScreen /></ThemeProvider>);
+  await act(async () => { await Promise.resolve(); });
+  const more = screen.queryByText("More figures and filters");
+  if (more) await act(async () => { fireEvent.press(more); });
+  return page;
+};
 
 const sample = {
   scope: "platform",
@@ -50,11 +60,11 @@ describe("LearningInterestScreen", () => {
 
   it("shows current selection counts separately from programme/domain activity and route aggregates", async () => {
     (useAuth as jest.Mock).mockReturnValue({ user: { is_internal_staff: true } });
-    render(<ThemeProvider><LearningInterestScreen /></ThemeProvider>);
+    await openPage();
 
     await waitFor(() => expect(screen.getAllByText("Social Sciences").length).toBeGreaterThan(0));
     expect(screen.getByText("Programmes")).toBeTruthy();
-    expect(screen.getByText("Domains")).toBeTruthy();
+    expect(screen.getByText("Fields")).toBeTruthy();
     expect(screen.getByText("Active route contexts")).toBeTruthy();
     expect(screen.getByLabelText("Active route contexts: 43")).toBeTruthy();
     expect(screen.getByText(/Distinct learner route scopes with at least one current choice; 1 labeled route pattern is represented\./)).toBeTruthy();
@@ -101,7 +111,7 @@ describe("LearningInterestScreen", () => {
     (API.getLearningInterestSchools as jest.Mock).mockResolvedValue({ schools: [
       { school_id: "school-1", school_name: "School One", institution_type: "secondary_school" },
     ] });
-    render(<ThemeProvider><LearningInterestScreen /></ThemeProvider>);
+    await openPage();
     await waitFor(() => expect(API.getLearningInterestAnalytics).toHaveBeenCalledWith(expect.objectContaining({ scope: "school", school_id: "school-1" })));
     expect(screen.getByText("School One · Secondary school")).toBeTruthy();
   });
@@ -111,7 +121,7 @@ describe("LearningInterestScreen", () => {
     (API.getLearningInterestAnalytics as jest.Mock).mockRejectedValueOnce(new Error(
       "Learner-interest analytics is not ready yet. The database updates may be missing or the schema cache may need refreshing. Ask the system administrator to complete the analytics setup, then try again.",
     ));
-    render(<ThemeProvider><LearningInterestScreen /></ThemeProvider>);
+    await openPage();
 
     expect(await screen.findByText(/Learner-interest analytics is not ready yet/)).toBeTruthy();
     expect(screen.getByRole("button", { name: "Try again" })).toBeTruthy();
@@ -123,9 +133,10 @@ describe("LearningInterestScreen", () => {
       { school_id: "school-1", school_name: "School One", institution_type: "secondary_school" },
       { school_id: "school-2", school_name: "School Two", institution_type: "university" },
     ] });
-    render(<ThemeProvider><LearningInterestScreen /></ThemeProvider>);
+    await openPage();
 
     fireEvent.press(await screen.findByRole("button", { name: "School One · Secondary school" }));
+    fireEvent.press(screen.getByText("More figures and filters"));
     await screen.findByLabelText("Learners with choices selected now: 21");
     let finishSchoolRefresh!: (value: typeof sample) => void;
     (API.getLearningInterestAnalytics as jest.Mock).mockImplementationOnce(() => new Promise((resolve) => {
@@ -153,7 +164,7 @@ describe("LearningInterestScreen", () => {
     const priorWindow = Dimensions.get("window");
     const priorScreen = Dimensions.get("screen");
     Dimensions.set({ window: { ...priorWindow, width: 1024 }, screen: { ...priorScreen, width: 1024 } });
-    const rendered = render(<ThemeProvider><LearningInterestScreen /></ThemeProvider>);
+    const rendered = await openPage();
     try {
       await waitFor(() => expect(screen.getByTestId("learning-interest-selection-card")).toBeTruthy());
       expect(screen.queryByText("Choice", { exact: true })).toBeNull();
@@ -170,7 +181,7 @@ describe("LearningInterestScreen", () => {
     Dimensions.set({ window: { ...priorWindow, width: 1280 }, screen: { ...priorScreen, width: 1280 } });
     try {
       (useAuth as jest.Mock).mockReturnValue({ user: { is_internal_staff: true } });
-      render(<ThemeProvider><LearningInterestScreen /></ThemeProvider>);
+      await openPage();
 
       expect(await screen.findAllByTestId("learning-interest-selection-card")).toHaveLength(sample.top_selections.length);
       expect(screen.queryByText("Choice", { exact: true })).toBeNull();
@@ -185,7 +196,7 @@ describe("LearningInterestScreen", () => {
       { filter_type: "programme", filter_id: "sociology-id", filter_label: "Sociology", learners: 12 },
       { filter_type: "domain", filter_id: "D078", filter_label: "Social Sciences", learners: 12 },
     ] });
-    render(<ThemeProvider><LearningInterestScreen /></ThemeProvider>);
+    await openPage();
 
     await screen.findByText("Learning choices selected now and recently");
     const search = screen.getByPlaceholderText("For example, Sociology, Social Sciences, Python, Lagos or school name");
@@ -207,7 +218,7 @@ describe("LearningInterestScreen", () => {
       filter_type: "route_pattern", filter_id: "route-hash",
       filter_label: "Sociology → Social Sciences → Qualitative research", learners: 4,
     }] });
-    render(<ThemeProvider><LearningInterestScreen /></ThemeProvider>);
+    await openPage();
 
     await screen.findByText("Learning choices selected now and recently");
     fireEvent.changeText(screen.getByPlaceholderText("For example, Sociology, Social Sciences, Python, Lagos or school name"), "Qualitative");
@@ -224,7 +235,7 @@ describe("LearningInterestScreen", () => {
     (API.getLearningInterestFilterOptions as jest.Mock).mockResolvedValue({ options: [
       { filter_type: "programme", filter_id: "sociology-id", filter_label: "Sociology", learners: 12 },
     ] });
-    render(<ThemeProvider><LearningInterestScreen /></ThemeProvider>);
+    await openPage();
     await screen.findByText("Learning choices selected now and recently");
 
     fireEvent.changeText(screen.getByPlaceholderText("For example, Sociology, Social Sciences, Python, Lagos or school name"), "Sociology");
@@ -248,7 +259,7 @@ describe("LearningInterestScreen", () => {
 
   it("keeps the last successful dashboard visible and retryable when a refresh fails", async () => {
     (useAuth as jest.Mock).mockReturnValue({ user: { is_internal_staff: true } });
-    render(<ThemeProvider><LearningInterestScreen /></ThemeProvider>);
+    await openPage();
     await screen.findByText("Learning choices selected now and recently");
 
     (API.getLearningInterestAnalytics as jest.Mock).mockRejectedValueOnce(new Error("temporary refresh failure"));
@@ -264,7 +275,7 @@ describe("LearningInterestScreen", () => {
 
   it("ignores an older analytics response that arrives after a newer filter response", async () => {
     (useAuth as jest.Mock).mockReturnValue({ user: { is_internal_staff: true } });
-    render(<ThemeProvider><LearningInterestScreen /></ThemeProvider>);
+    await openPage();
     await screen.findByText("Learning choices selected now and recently");
 
     let resolve90!: (value: typeof sample) => void;
@@ -289,7 +300,7 @@ describe("LearningInterestScreen", () => {
       { filter_type: "tool", filter_id: "python", filter_label: "Python", learners: 8 },
       { filter_type: "skill", filter_id: "sampling", filter_label: "Sampling", learners: 5 },
     ] });
-    render(<ThemeProvider><LearningInterestScreen /></ThemeProvider>);
+    await openPage();
 
     await screen.findByText("Learning choices selected now and recently");
     const search = screen.getByPlaceholderText("For example, Sociology, Social Sciences, Python, Lagos or school name");
@@ -311,7 +322,7 @@ describe("LearningInterestScreen", () => {
       filter_type: "affiliation_school", filter_id: "26ce26b0-5eac-5286-b8b5-179e56a6b320",
       filter_label: "University of Lagos", learners: 17,
     }] });
-    render(<ThemeProvider><LearningInterestScreen /></ThemeProvider>);
+    await openPage();
 
     await screen.findByText("Learning choices selected now and recently");
     fireEvent.changeText(screen.getByPlaceholderText("For example, Sociology, Social Sciences, Python, Lagos or school name"), "University of Lagos");
@@ -339,7 +350,7 @@ describe("LearningInterestScreen", () => {
       top_routes: [{ ...sample.top_routes[0], learners: 1, additions: 1 }],
       daily_activity: [{ day: "2026-10-27", additions: 1, removals: 1, learners: 1 }],
     });
-    render(<ThemeProvider><LearningInterestScreen /></ThemeProvider>);
+    await openPage();
 
     await waitFor(() => expect(screen.getAllByText("1", { exact: true }).length).toBeGreaterThan(0));
     expect(screen.queryByText(/hidden because fewer than/i)).toBeNull();
@@ -353,7 +364,7 @@ describe("LearningInterestScreen", () => {
       selection_additions: 3,
       previous_period: { ...sample.previous_period, selection_additions: 0 },
     });
-    render(<ThemeProvider><LearningInterestScreen /></ThemeProvider>);
+    await openPage();
 
     expect(await screen.findByText("+3 vs previous period; no activity then")).toBeTruthy();
   });
@@ -361,7 +372,7 @@ describe("LearningInterestScreen", () => {
   it("distinguishes a failed filter search from an empty result", async () => {
     (useAuth as jest.Mock).mockReturnValue({ user: { is_internal_staff: true } });
     (API.getLearningInterestFilterOptions as jest.Mock).mockRejectedValue(new Error("network unavailable"));
-    render(<ThemeProvider><LearningInterestScreen /></ThemeProvider>);
+    await openPage();
 
     await screen.findByText("Learning choices selected now and recently");
     fireEvent.changeText(screen.getByPlaceholderText("For example, Sociology, Social Sciences, Python, Lagos or school name"), "Python");
@@ -370,7 +381,7 @@ describe("LearningInterestScreen", () => {
   });
   it("keeps every required caveat, grouped by what it explains, inside one 'How to read this' disclosure", async () => {
     (useAuth as jest.Mock).mockReturnValue({ user: { is_internal_staff: true } });
-    render(<ThemeProvider><LearningInterestScreen /></ThemeProvider>);
+    await openPage();
     await screen.findByText("Learning choices selected now and recently");
     const toggle = screen.getByLabelText("How to read this");
     expect(toggle.props.accessibilityState).toEqual(expect.objectContaining({ expanded: false }));
@@ -395,7 +406,7 @@ describe("LearningInterestScreen", () => {
 
   it("tells added from removed by sign, fill and position, not colour alone", async () => {
     (useAuth as jest.Mock).mockReturnValue({ user: { is_internal_staff: true } });
-    render(<ThemeProvider><LearningInterestScreen /></ThemeProvider>);
+    await openPage();
     await screen.findByText("Selection activity over time");
     expect(screen.getByText("+ Added choices (filled bar, left)")).toBeTruthy();
     expect(screen.getByText("− Removed choices (outlined bar, right)")).toBeTruthy();
@@ -408,18 +419,18 @@ describe("LearningInterestScreen", () => {
   it("words the route-pattern count as 'all N' when everything is shown, and 'X of N' otherwise", async () => {
     (useAuth as jest.Mock).mockReturnValue({ user: { is_internal_staff: true } });
     (API.getLearningInterestAnalytics as jest.Mock).mockResolvedValue({ ...sample, route_combinations_total: 1 });
-    const first = render(<ThemeProvider><LearningInterestScreen /></ThemeProvider>);
+    const first = await openPage();
     expect(await screen.findByText("Showing all 1 route pattern added in this time window.")).toBeTruthy();
     expect(screen.queryByText(/Showing up to 50 of/)).toBeNull();
     first.unmount();
     (API.getLearningInterestAnalytics as jest.Mock).mockResolvedValue({ ...sample, route_combinations_total: 62 });
-    render(<ThemeProvider><LearningInterestScreen /></ThemeProvider>);
+    await openPage();
     expect(await screen.findByText("Showing 1 of 62 route patterns added in this time window.")).toBeTruthy();
   });
 
   it("labels chart days with a spelled-out month, never a bare 10/26", async () => {
     (useAuth as jest.Mock).mockReturnValue({ user: { is_internal_staff: true } });
-    render(<ThemeProvider><LearningInterestScreen /></ThemeProvider>);
+    await openPage();
     await screen.findByText("Selection activity over time");
     fireEvent.press(screen.getByText("7 days"));
     expect(await screen.findByLabelText("27 Oct: 7 additions and 3 removals")).toBeTruthy();
@@ -429,7 +440,7 @@ describe("LearningInterestScreen", () => {
     (useAuth as jest.Mock).mockReturnValue({ user: { is_internal_staff: true } });
     const heights = async (width: number) => {
       jest.spyOn(Dimensions, "get").mockReturnValue({ width, height: 900, scale: 1, fontScale: 1 });
-      const view = render(<ThemeProvider><LearningInterestScreen /></ThemeProvider>);
+      const view = await openPage();
       const chip = await screen.findByText("7 days");
       const touchable = chip.parent?.parent;
       const flat = Object.assign({}, ...[touchable?.props.style].flat(Infinity).filter(Boolean));
@@ -446,7 +457,7 @@ describe("LearningInterestScreen", () => {
       { filter_type: "programme", filter_id: "sociology-id", filter_label: "Sociology", learners: 12 },
     ] });
     const os = jest.replaceProperty(Platform, "OS", "web"); // the export button is web-only
-    render(<ThemeProvider><LearningInterestScreen /></ThemeProvider>);
+    await openPage();
     await screen.findByText("Learning choices selected now and recently");
     const flat = (node: any) => Object.assign({}, ...[node.props.style].flat(Infinity).filter(Boolean));
     const heightOf = (node: any) => {
@@ -480,7 +491,7 @@ describe("LearningInterestScreen", () => {
 
     it("exposes selected through accessibilityState on native, with no web-only prop", async () => {
       (useAuth as jest.Mock).mockReturnValue({ user: { is_internal_staff: true } });
-      render(<ThemeProvider><LearningInterestScreen /></ThemeProvider>);
+      await openPage();
       await screen.findByText("7 days");
       expect(chipOf("7 days").props.accessibilityState).toEqual({ selected: false });
       expect(pressedOf("7 days")).toBeUndefined();
@@ -492,7 +503,7 @@ describe("LearningInterestScreen", () => {
       const os = jest.replaceProperty(Platform, "OS", "web");
       try {
         (useAuth as jest.Mock).mockReturnValue({ user: { is_internal_staff: true } });
-        render(<ThemeProvider><LearningInterestScreen /></ThemeProvider>);
+        await openPage();
         await screen.findByText("7 days");
         expect(pressedOf("7 days")).toBe(false);
         expect(pressedOf("30 days")).toBe(true);
@@ -507,7 +518,7 @@ describe("LearningInterestScreen", () => {
 
     it("shows the selected chip without relying on fill: a check glyph and a thicker border", async () => {
       (useAuth as jest.Mock).mockReturnValue({ user: { is_internal_staff: true } });
-      render(<ThemeProvider><LearningInterestScreen /></ThemeProvider>);
+      await openPage();
       await screen.findByText("7 days");
       expect(within(chipOf("30 days")).getByText("\u2713", { includeHiddenElements: true })).toBeTruthy();
       expect(within(chipOf("7 days")).queryByText("\u2713", { includeHiddenElements: true })).toBeNull();
@@ -526,7 +537,7 @@ describe("LearningInterestScreen", () => {
     it("gives every header cell the same width style as the value cells under it", async () => {
       (useAuth as jest.Mock).mockReturnValue({ user: { is_internal_staff: true } });
       jest.spyOn(Dimensions, "get").mockReturnValue({ width: 1440, height: 900, scale: 1, fontScale: 1 });
-      render(<ThemeProvider><LearningInterestScreen /></ThemeProvider>);
+      await openPage();
       await screen.findByTestId("learning-interest-selection-table");
       for (const id of columnIds) {
         const head = screen.getByTestId(`learning-interest-th-${id}`);
@@ -544,14 +555,14 @@ describe("LearningInterestScreen", () => {
     it("makes the table and chart scrollers keyboard-reachable labelled regions on web only", async () => {
       (useAuth as jest.Mock).mockReturnValue({ user: { is_internal_staff: true } });
       jest.spyOn(Dimensions, "get").mockReturnValue({ width: 1440, height: 900, scale: 1, fontScale: 1 });
-      const native = render(<ThemeProvider><LearningInterestScreen /></ThemeProvider>);
+      const native = await openPage();
       const nativeTable = await screen.findByTestId("learning-interest-selection-table");
       expect(nativeTable.props.role).toBeUndefined();
       expect(nativeTable.props.tabIndex).toBeUndefined();
       native.unmount();
       const os = jest.replaceProperty(Platform, "OS", "web");
       try {
-        render(<ThemeProvider><LearningInterestScreen /></ThemeProvider>);
+        await openPage();
         const table = await screen.findByTestId("learning-interest-selection-table");
         expect(table.props.role).toBe("region");
         expect(table.props.tabIndex).toBe(0);
@@ -568,14 +579,14 @@ describe("LearningInterestScreen", () => {
       (useAuth as jest.Mock).mockReturnValue({ user: { is_internal_staff: true } });
       jest.spyOn(Dimensions, "get").mockReturnValue({ width: 1440, height: 900, scale: 1, fontScale: 1 });
       const flat = (node: any) => Object.assign({}, ...[node.props.style].flat(Infinity).filter(Boolean));
-      const native = render(<ThemeProvider><LearningInterestScreen /></ThemeProvider>);
+      const native = await openPage();
       await screen.findByTestId("learning-interest-selection-table");
       expect(flat(screen.getByTestId("learning-interest-td-choice")).position).toBeUndefined();
       expect(flat(screen.getByTestId("learning-interest-td-choice")).borderRightWidth).toBeUndefined();
       native.unmount();
       const os = jest.replaceProperty(Platform, "OS", "web");
       try {
-        render(<ThemeProvider><LearningInterestScreen /></ThemeProvider>);
+        await openPage();
         await screen.findByTestId("learning-interest-selection-table");
         for (const id of ["th", "td"]) {
           const style = flat(screen.getByTestId(`learning-interest-${id}-choice`));
@@ -592,14 +603,14 @@ describe("LearningInterestScreen", () => {
     it("scrolls horizontally instead of squeezing columns, and carries table roles on web only", async () => {
       (useAuth as jest.Mock).mockReturnValue({ user: { is_internal_staff: true } });
       jest.spyOn(Dimensions, "get").mockReturnValue({ width: 1440, height: 900, scale: 1, fontScale: 1 });
-      const native = render(<ThemeProvider><LearningInterestScreen /></ThemeProvider>);
+      const native = await openPage();
       const scroller = await screen.findByTestId("learning-interest-selection-table");
       expect(scroller.props.horizontal).toBe(true);
       expect(screen.getByTestId("learning-interest-th-choice").props.role).toBeUndefined();
       native.unmount();
       const os = jest.replaceProperty(Platform, "OS", "web");
       try {
-        render(<ThemeProvider><LearningInterestScreen /></ThemeProvider>);
+        await openPage();
         await screen.findByTestId("learning-interest-selection-table");
         expect(screen.getByTestId("learning-interest-th-choice").props.role).toBe("columnheader");
         expect(screen.getByTestId("learning-interest-td-choice").props.role).toBe("rowheader");

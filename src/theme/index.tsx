@@ -586,7 +586,7 @@ export const Brand = {
   name: 'Sifter LevelUp',
   short: 'LevelUp',
   tagline: 'Be the best you can be.',
-  promise: 'See the domains, roles and Opportunities your programme connects to — local, global, remote.',
+  promise: 'See the fields, jobs and opportunities your programme connects to.',
   // The brand MARK colour (logo, splash, intro). Amber; decorative only, never
   // a button fill, because white on it is 2.1:1.
   mark: '#F59E0B',
@@ -705,6 +705,3 @@ export const DataFreshness = {
   inferred: { icon: '⚠️', label: 'Inferred', color: '#F59E0B' },
   pending:  { icon: '🕐', label: 'Pending',  color: '#6B7280' },
 } as const;
-
-// Storage key for the first-launch intro carousel.
-export const INTRO_SEEN_KEY = '@sifter_levelup_intro_seen_v1';

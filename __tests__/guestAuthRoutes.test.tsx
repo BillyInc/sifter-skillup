@@ -35,7 +35,6 @@ const mockTeam = jest.fn();
 jest.mock("@/lib/api", () => ({ ...jest.requireActual("@/lib/api"), request: (...args: unknown[]) => mockTeam(...args) }));
 jest.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: mockUser, loading: mockLoading, signOut: jest.fn() }) }));
 jest.mock("../src/screens/AuthScreen", () => function AuthScreen() { return null; });
-jest.mock("../src/components/brand/IntroCarousel", () => ({ IntroCarousel: () => null }));
 jest.mock("../src/components/brand/LevelUpLogo", () => ({ LevelUpLogo: () => null }));
 
 import AuthLayout from "../app/(auth)/_layout";

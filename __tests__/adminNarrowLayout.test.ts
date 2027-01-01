@@ -25,8 +25,8 @@ describe("admin layout at phone widths", () => {
     expect(source).toContain("<View style={styles.panelHeading}><View style={styles.panelCopy}>");
   });
 
-  it("the Home search field gives way to its Explore link", () => {
-    expect(styleOf(screen("GeneralDashboardScreen.tsx"), "searchInput")).toContain("minWidth: 0");
+  it.each(["FindStudent", "OwnProgrammes"])("the Home search field in %s can shrink", (name) => {
+    expect(styleOf(readFileSync(join(__dirname, `../src/components/admin/${name}.tsx`), "utf8"), "input")).toContain("minWidth: 0");
   });
 
   it("the drawer header keeps its height, so the close button is not covered", () => {

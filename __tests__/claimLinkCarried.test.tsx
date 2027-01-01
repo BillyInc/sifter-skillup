@@ -335,12 +335,14 @@ describe("sign-in", () => {
   });
   it("a guest is shown the code on My school, not Explore", async () => {
     await open(<AuthScreen initialMode="welcome" />, `/?claim=${CODE}`);
-    await press(/Continue as Guest/);
+    await act(async () => { fireEvent.press(screen.getByRole("button", { name: "Search" })); });
+    await flush();
     expect(lastHref()).toBe(`/(tabs)/settings/my-school?from=guest&claim=${CODE}`);
   });
   it("a guest without a code still opens Explore", async () => {
     await open(<AuthScreen initialMode="welcome" />, "/");
-    await press(/Continue as Guest/);
+    await act(async () => { fireEvent.press(screen.getByRole("button", { name: "Search" })); });
+    await flush();
     expect(lastHref()).toBe("/(tabs)/explore");
   });
 });

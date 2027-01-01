@@ -1,35 +1,20 @@
 /**
- * DomainExplorerScreen — the context-free map of every domain, across every
- * cluster. Masonry/editorial grid: cluster colour accent bar at top, Feather
- * icon, domain name, structural cluster and elite badge. Whole card is the tap
- * target.
+ * DomainExplorerScreen — every field, as a short list of groups. A group says
+ * which fields are in it and opens in place. A field's page has its Save.
  *
- * Filter chips: "All", plus "Elite" when anything actually qualifies, plus one
- * per cluster and text search. Market-demand filters are intentionally absent.
- *
- * Counts and cluster names come from GET /api/career/domains. Nothing on this
- * screen is a literal: the header used to claim "168 domains across 37
- * clusters" while getDomainClusters was a stub and the grid was empty.
+ * Counts and group names come from GET /api/career/domains. Nothing on this
+ * screen is a literal.
  */
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import {
-  View,
-  Text,
-  StyleSheet,
-  ScrollView,
-  TouchableOpacity,
-  type DimensionValue,
-} from "react-native";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Feather } from "@expo/vector-icons";
+import { a11yState } from "@/components/onboarding/a11y";
 import {
   DataStateView,
   DomainIcon,
-  FilterChip,
   SearchBar,
-  GuidanceReportButton,
 } from "@/components/careerIntelligence";
-import { StaggerReveal } from "@/components/animations";
 import { careerData, type DomainClusterGroup } from "@/lib/careerData";
 import { studentSummary } from "@/lib/careerLabels";
 import { useExploreNav } from "@/lib/exploreNav";
@@ -37,13 +22,9 @@ import { pending, type DataState } from "@/types/career";
 import {
   useTheme,
   Spacing,
-  Radius,
   FontSize,
   CompassFonts,
-  hScroll,
 } from "@/theme";
-import { useResponsive } from "@/hooks/useResponsive";
-import { getClusterColor } from "@/data/clusterMaps";
 import CareerDisclaimer from "@/components/careerIntelligence/CareerDisclaimer";
 import { StoredPlanTray } from "@/components/careerIntelligence/StoredPlanTray";
 
@@ -52,19 +33,17 @@ type FilterKey = "all" | "elite" | string;
 const countDomains = (groups: DomainClusterGroup[] | null | undefined) =>
   (groups ?? []).reduce((n, g) => n + g.domains.length, 0);
 
-// ─── Cluster identity map (from shared source) ─────────────
-
 export function DomainExplorerScreen() {
   const { colors } = useTheme();
   const router = useRouter();
   const exploreNav = useExploreNav();
-  const resp = useResponsive();
   const [filter, setFilter] = useState("");
   // The address holds the chosen field, so a link opens the list on that field
   // and Back or a refresh keeps it.
   const { field } = useLocalSearchParams<{ field?: string | string[] }>();
   const askedField = ((Array.isArray(field) ? field[0] : field) ?? "").trim().toLowerCase();
-  const setActiveFilter = (key: FilterKey) => router.setParams({ field: key === "all" ? undefined : key });
+  const showAll = () => router.setParams({ field: undefined });
+  const [opened, setOpened] = useState<string[]>([]);
   const [state, setState] = useState<DataState<DomainClusterGroup[]>>(() =>
     pending<DomainClusterGroup[]>("Loading fields..."),
   );
@@ -92,12 +71,7 @@ export function DomainExplorerScreen() {
     return Array.from(seen);
   }, [state]);
 
-  /**
-   * Counted from the payload, never asserted. This line read "168 domains
-   * across 37 clusters" as a literal while the list beneath it was empty and
-   * the real figures were 160 and 35 — a hardcoded number that was wrong AND
-   * described data the screen did not have.
-   */
+  /** Counted from the payload, never asserted. */
   const counts = useMemo(() => {
     if (!state.data) return "";
     const domains = countDomains(state.data);
@@ -107,11 +81,7 @@ export function DomainExplorerScreen() {
     } group${state.data.length === 1 ? "" : "s"}`;
   }, [state]);
 
-  /**
-   * Elite is hidden unless something is actually flagged. No domain currently
-   * carries elite_domain, so the chip was a filter guaranteed to return an
-   * empty screen.
-   */
+  /** An "elite" link filters only when a field really carries the flag. */
   const hasElite = useMemo(
     () => (state.data ?? []).some((g) => g.domains.some((d) => d.eliteFlag)),
     [state],
@@ -157,23 +127,6 @@ export function DomainExplorerScreen() {
     ? `Showing ${countDomains(filtered.data)} of ${countDomains(state.data)} fields.`
     : counts;
 
-  // The row of fields is wider than the page: bring the chosen one into view,
-  // and leave the row alone when it already is.
-  const chipRow = useRef<ScrollView>(null);
-  const chipAt = useRef<Record<string, { x: number; width: number }>>({});
-  const rowX = useRef(0);
-  const rowWidth = useRef(0);
-  const showChosenChip = useCallback(() => {
-    const chip = chipAt.current[activeFilter];
-    if (!chip || !rowWidth.current) return;
-    const hiddenRight = chip.x + chip.width - (rowX.current + rowWidth.current);
-    if (chip.x < rowX.current) chipRow.current?.scrollTo({ x: Math.max(0, chip.x - Spacing.lg), animated: false });
-    else if (hiddenRight > 0) chipRow.current?.scrollTo({ x: Math.min(chip.x, rowX.current + hiddenRight + Spacing.lg), animated: false });
-  }, [activeFilter]);
-  useEffect(() => showChosenChip(), [showChosenChip]);
-
-  const clusterColWidth: DimensionValue = (resp.isDesktop ? "48%" : "100%") as DimensionValue;
-
   return (
     <ScrollView
       style={{ flex: 1, backgroundColor: colors.surface.base }}
@@ -207,10 +160,9 @@ export function DomainExplorerScreen() {
           { color: colors.textRole.secondary },
         ]}
       >
-        Open a group to see its fields and the jobs in them. {countLine}
+        Open a group to see its fields. {countLine}
       </Text>
 
-      
       <SearchBar
         value={filter}
         onChangeText={setFilter}
@@ -218,42 +170,12 @@ export function DomainExplorerScreen() {
         placeholder="Filter fields"
       />
 
-      <ScrollView
-        ref={chipRow}
-        testID="field-chips"
-        horizontal
-        onScroll={(event) => { rowX.current = event.nativeEvent.contentOffset.x; }}
-        scrollEventThrottle={16}
-        onLayout={(event) => { rowWidth.current = event.nativeEvent.layout.width; showChosenChip(); }}
-        showsHorizontalScrollIndicator={false}
-        style={hScroll}
-        contentContainerStyle={styles.chipRow}
-        keyboardShouldPersistTaps="handled"
-      >
-        {["all", ...(hasElite ? ["elite"] : []), ...clusterKeys].map((key) => (
-          <View
-            key={key}
-            testID={`field-chip-${key}`}
-            onLayout={(event) => {
-              chipAt.current[key] = event.nativeEvent.layout;
-              if (key === activeFilter) showChosenChip();
-            }}
-          >
-            <FilterChip
-              label={key === "all" ? "All" : key === "elite" ? "Elite" : key}
-              active={activeFilter === key}
-              onPress={() => setActiveFilter(key)}
-            />
-          </View>
-        ))}
-      </ScrollView>
-
       {activeFilter !== "all" ? (
         <View style={styles.fieldNote}>
           <Text style={[styles.fieldNoteText, { color: colors.textRole.secondary }]}>
             Showing {activeFilter === "elite" ? "Elite" : activeFilter} only.
           </Text>
-          <TouchableOpacity accessibilityRole="button" onPress={() => setActiveFilter("all")} style={styles.showAll}>
+          <TouchableOpacity accessibilityRole="button" onPress={showAll} style={styles.showAll}>
             <Text style={[styles.showAllText, { color: colors.accentRole.action }]}>Show all fields</Text>
           </TouchableOpacity>
         </View>
@@ -265,138 +187,53 @@ export function DomainExplorerScreen() {
 
       <DataStateView state={filtered} empty={(g) => g.length === 0} spinnerOnPending={!filtered.data} onRetry={loadDomains}>
         {(groups) => (
-          <View style={styles.masonry}>
-            {groups.map((g, idx) => {
+          <View>
+            {groups.map((group) => {
+              const open = narrowed || opened.includes(group.cluster);
               return (
-                <StaggerReveal key={g.cluster} index={idx} style={{ width: clusterColWidth, flexShrink: 0 }}>
-                  <View
-                    style={[
-                      styles.clusterCol,
-                      { width: "100%", borderColor: colors.borderRole.subtle, backgroundColor: colors.surface.raised },
-                    ]}
+                <View key={group.cluster} style={[styles.group, { borderBottomColor: colors.borderRole.subtle }]}>
+                  <TouchableOpacity
+                    accessibilityRole="button"
+                    accessibilityLabel={`${group.cluster}, ${group.domains.length} field${group.domains.length === 1 ? "" : "s"}`}
+                    {...a11yState({ expanded: open, disabled: narrowed })}
+                    disabled={narrowed}
+                    onPress={() => setOpened((now) => now.includes(group.cluster) ? now.filter((key) => key !== group.cluster) : [...now, group.cluster])}
+                    style={styles.groupRow}
                   >
-                    {/* Cluster header */}
-                    <View style={styles.clusterHeader}>
-                      <DomainIcon
-                        cluster={g.cluster}
-                        size={16}
-                        rounded
-                      />
-                      <View style={{ flex: 1 }}>
-                        <Text
-                          style={[
-                            styles.clusterName,
-                            CompassFonts.bodySemibold,
-                            { color: colors.textRole.primary },
-                          ]}
-                          numberOfLines={1}
-                        >
-                          {g.cluster}
+                    <DomainIcon cluster={group.cluster} size={16} rounded />
+                    <View style={styles.words}>
+                      <Text style={[styles.groupName, CompassFonts.bodySemibold, { color: colors.textRole.primary }]}>{group.cluster}</Text>
+                      {open ? null : (
+                        <Text numberOfLines={2} style={[styles.small, { color: colors.textRole.secondary }]}>
+                          {group.domains.map((d) => d.name).join(" · ")}
                         </Text>
-                        <Text
-                          style={[
-                            styles.clusterCount,
-                            CompassFonts.bodyMedium,
-                            { color: colors.textRole.muted },
-                          ]}
-                        >
-                          {g.domains.length} field
-                          {g.domains.length === 1 ? "" : "s"}
-                        </Text>
-                        <Text style={[styles.clusterDescription, { color: colors.textRole.secondary }]}>See the fields in this group and the jobs in them.</Text>
-                      </View>
+                      )}
                     </View>
-
-                    {/* Domain cards */}
-                    <View style={styles.domainGrid}>
-                       {g.domains.map((d) => {
-                        // Most fields have no approved summary yet: the card then shows the name alone.
-                        const summary = studentSummary({
-                        shortIntro: d.studentOrientation?.shortIntro,
-                        short_intro: d.studentOrientation?.short_intro,
-                        whatPeopleDo: d.studentOrientation?.whatPeopleDo,
-                        what_people_do: d.studentOrientation?.what_people_do,
-                        whatItStudies: d.studentOrientation?.whatItStudies,
-                        what_it_studies: d.studentOrientation?.what_it_studies,
-                        description: d.description,
-                        fallback: "",
-                      });
-                        return (
-                        <View key={d.id} style={[styles.domainItem, { width: resp.isMobile ? "100%" : "48%" }]}>
-                          <TouchableOpacity
-                          accessibilityRole="button"
-                          activeOpacity={0.85}
-                          onPress={() => exploreNav.domain(router, d.id)}
-                          style={[
-                            styles.domainCard,
-                            {
-                              backgroundColor: colors.surface.raised,
-                              borderColor: colors.borderRole.subtle,
-                            },
-                          ]}
-                        >
-                          {/* Colour accent bar */}
-                          <View
-                            style={[
-                              styles.accentBar,
-                              { backgroundColor: getClusterColor(g.cluster) },
-                            ]}
-                          />
-                          <View style={styles.domainCardBody}>
-                            <View style={styles.domainCardTop}>
-                              <View style={[styles.domainIcon, { backgroundColor: getClusterColor(g.cluster) + "14" }]}>
-                                <Feather name="compass" size={16} color={getClusterColor(g.cluster)} />
-                              </View>
-                              <Text style={[styles.domainCardAction, { color: colors.textRole.muted }]}>Explore field <Feather name="arrow-up-right" size={13} color={colors.textRole.muted} /></Text>
-                            </View>
-                            <Text
-                              style={[
-                                styles.domainCardName,
-                                CompassFonts.bodySemibold,
-                                { color: colors.textRole.primary },
-                              ]}
-                              numberOfLines={2}
-                              >
-                                {d.name}
-                              </Text>
-                              {summary ? (
-                                <Text style={[styles.domainCardSummary, { color: colors.textRole.secondary }]} numberOfLines={3}>
-                                  {summary}
-                                </Text>
-                              ) : null}
-
-                            {d.eliteFlag ? (
-                              <View
-                                style={[
-                                  styles.eliteBadge,
-                                  {
-                                    backgroundColor: colors.accentRole.warning + "15",
-                                    borderColor: colors.accentRole.warning + "30",
-                                  },
-                                ]}
-                              >
-                                <Text
-                                  style={[
-                                    styles.eliteText,
-                                    CompassFonts.bodySemibold,
-                                    { color: colors.accentRole.warning },
-                                  ]}
-                                >
-                                  Elite
-                                </Text>
-                              </View>
-                            ) : null}
-                          </View>
-                          </TouchableOpacity>
-                          <GuidanceReportButton
-                            selection={{ kind: "domains", id: d.id, name: d.name }}
-                          />
+                    {narrowed ? null : <Feather name={open ? "chevron-up" : "chevron-down"} size={18} color={colors.textRole.muted} />}
+                  </TouchableOpacity>
+                  {open ? group.domains.map((d) => {
+                    // Most fields have no approved summary yet: the row then shows the name alone.
+                    const summary = studentSummary({
+                      shortIntro: d.studentOrientation?.shortIntro,
+                      short_intro: d.studentOrientation?.short_intro,
+                      whatPeopleDo: d.studentOrientation?.whatPeopleDo,
+                      what_people_do: d.studentOrientation?.what_people_do,
+                      whatItStudies: d.studentOrientation?.whatItStudies,
+                      what_it_studies: d.studentOrientation?.what_it_studies,
+                      description: d.description,
+                      fallback: "",
+                    });
+                    return (
+                      <TouchableOpacity key={d.id} accessibilityRole="button" onPress={() => exploreNav.domain(router, d.id)} style={styles.fieldRow}>
+                        <View style={styles.words}>
+                          <Text style={[styles.fieldName, { color: colors.textRole.primary }]}>{d.name}</Text>
+                          {summary ? <Text numberOfLines={2} style={[styles.small, { color: colors.textRole.secondary }]}>{summary}</Text> : null}
                         </View>
-                        );
-                      })}
-                    </View>
-                  </View>
-                </StaggerReveal>
+                        <Feather name="chevron-right" size={18} color={colors.textRole.muted} />
+                      </TouchableOpacity>
+                    );
+                  }) : null}
+                </View>
               );
             })}
           </View>
@@ -434,115 +271,11 @@ const styles = StyleSheet.create({
     fontSize: FontSize.md,
     lineHeight: FontSize.md * 1.4,
   },
-  chipRow: {
-    alignItems: "center",
-    flexDirection: "row",
-    gap: Spacing.sm,
-    paddingVertical: Spacing.xs,
-  },
-
-  // Masonry grid
-  masonry: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: Spacing.sm,
-    marginTop: Spacing.xs,
-  },
-  clusterCol: {
-    gap: Spacing.sm,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderRadius: Radius.lg,
-    padding: Spacing.lg,
-  },
-  clusterHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: Spacing.sm,
-    paddingBottom: Spacing.sm,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: "rgba(100, 116, 139, 0.18)",
-  },
-  clusterIconWrap: {
-    width: 32,
-    height: 32,
-    borderRadius: Radius.sm,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  clusterName: {
-    fontSize: FontSize.md,
-  },
-  clusterCount: {
-    fontSize: FontSize.md,
-    marginTop: 1,
-  },
-  clusterDescription: {
-    fontSize: FontSize.md,
-    lineHeight: FontSize.md * 1.4,
-    marginTop: Spacing.xs,
-  },
-
-  // Domain cards — 2-column within each cluster
-  domainGrid: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: Spacing.sm,
-  },
-  domainItem: { gap: Spacing.xs },
-  domainCard: {
-    width: "100%",
-    minHeight: 132,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderRadius: Radius.lg,
-    overflow: "hidden",
-  },
-  accentBar: {
-    height: 5,
-  },
-    domainCardBody: {
-    padding: Spacing.md,
-    gap: Spacing.sm,
-    minHeight: 112,
-    justifyContent: "space-between",
-      alignItems: "center",
-    },
-    domainCardSummary: {
-      fontSize: FontSize.md,
-      lineHeight: 20,
-      textAlign: "center",
-    },
-  domainCardTop: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: Spacing.sm,
-  },
-  domainIcon: {
-    width: 34,
-    height: 34,
-    borderRadius: Radius.sm,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  domainCardAction: {
-    fontSize: FontSize.md,
-    ...CompassFonts.bodySemibold,
-  },
-  domainCardName: {
-    fontSize: FontSize.md,
-    lineHeight: FontSize.md * 1.3,
-    textAlign: "center",
-  },
-  eliteBadge: {
-    alignSelf: "center",
-    borderRadius: Radius.full,
-    borderWidth: StyleSheet.hairlineWidth,
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    marginTop: 2,
-  },
-  eliteText: {
-    fontSize: FontSize.md,
-    letterSpacing: 0.3,
-  },
+  group: { borderBottomWidth: StyleSheet.hairlineWidth, paddingVertical: Spacing.xs },
+  groupRow: { minHeight: 56, flexDirection: "row", alignItems: "center", gap: Spacing.sm, paddingVertical: Spacing.xs },
+  groupName: { fontSize: 16, lineHeight: 22 },
+  words: { flex: 1, gap: 2 },
+  small: { fontSize: FontSize.md, lineHeight: 20 },
+  fieldRow: { minHeight: 48, flexDirection: "row", alignItems: "center", gap: Spacing.sm, paddingVertical: Spacing.xs, paddingLeft: Spacing.xl + Spacing.md },
+  fieldName: { fontSize: 16, lineHeight: 22 },
 });

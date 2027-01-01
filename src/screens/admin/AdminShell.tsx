@@ -39,6 +39,7 @@ import {
 import {
   ADMIN_NAV_LABELS,
   activeAdminNavKey,
+  isOpeningGroup,
   adminNav,
   getAdminNavGroups,
   type AdminNavGroup,
@@ -60,7 +61,8 @@ import {
 } from "@/lib/adminAudience";
 import type { EducatorProfile } from "../../types/institution";
 import { saveAdminResume } from "@/lib/adminResume";
-import { AdminWebNav } from "./AdminWebNav";
+import { AdminWebNav, OPENING_GROUP_ICON, useOpenNavGroups } from "./AdminWebNav";
+import { Feather } from "@expo/vector-icons";
 import "@/styles/sharedWebStyles";
 
 const SIDEBAR_WIDTH = 232;
@@ -163,6 +165,8 @@ export interface AdminShellProps {
    * content, so the content region needs a height; see public/index.html.
    */
   nestedStack?: boolean;
+  /** Leaves out the Explore search: Home asks its own question first. */
+  hideSearch?: boolean;
   children: ReactNode;
 }
 
@@ -171,6 +175,7 @@ export function AdminShell({
   eyebrow,
   actions,
   nestedStack = false,
+  hideSearch = false,
   children,
 }: AdminShellProps) {
   const { colors } = useTheme();
@@ -352,7 +357,7 @@ export function AdminShell({
         onRunAction={() => void runSignOut()}
         adminSearch={adminSearch}
         onAdminSearchChange={setAdminSearch}
-        onAdminSearchSubmit={submitAdminSearch}
+        onAdminSearchSubmit={hideSearch ? undefined : submitAdminSearch}
       />
     );
   }
@@ -424,13 +429,13 @@ export function AdminShell({
           {actions ? <View style={styles.actions}>{actions}</View> : null}
         </View>
 
-        {!focusedGuidance ? (
+        {!focusedGuidance && !hideSearch ? (
           <View style={[styles.adminSearchRow, { backgroundColor: colors.surface.raised, borderBottomColor: colors.borderRole.subtle }]}>
             <TextInput
               value={adminSearch}
               onChangeText={setAdminSearch}
               onSubmitEditing={submitAdminSearch}
-              placeholder="Search programmes, universities, domains, roles or tools…"
+              placeholder="Search programmes, universities, fields or jobs"
               placeholderTextColor={colors.textRole.placeholder}
               returnKeyType="search"
               accessibilityLabel="Search the Explore catalogue"
@@ -537,7 +542,7 @@ export function WebAdminShell({
   onRunAction: () => void;
   adminSearch: string;
   onAdminSearchChange: (value: string) => void;
-  onAdminSearchSubmit: () => void;
+  onAdminSearchSubmit?: () => void;
 }) {
   const workspaceName = profile ? profile.organizationName || adminAudienceLabel(audience) : "Administrator";
   const drawerRef = useRef<HTMLElement | null>(null);
@@ -652,12 +657,12 @@ export function WebAdminShell({
             {eyebrow ? <span>{eyebrow}</span> : null}
             <h1>{heading}</h1>
           </div>
-          {!focusedGuidance ? (
+          {!focusedGuidance && onAdminSearchSubmit ? (
             <form className="web-admin-global-search" onSubmit={(event) => { event.preventDefault(); onAdminSearchSubmit(); }}>
               <input
                 value={adminSearch}
                 onChange={(event) => onAdminSearchChange(event.target.value)}
-                placeholder="Search programmes, universities, domains, roles or tools…"
+                placeholder="Search programmes, universities, fields or jobs"
                 aria-label="Search the Explore catalogue"
               />
               <button type="submit">Search</button>
@@ -715,6 +720,7 @@ function NavList({
   onSignOut: () => void;
 }) {
   const { colors } = useTheme();
+  const { isOpen, toggle } = useOpenNavGroups(groups, activeKey);
   return (
     <View style={{ flex: 1 }}>
       {/* Brand header */}
@@ -748,10 +754,14 @@ function NavList({
       >
         {groups.map((group) => (
           <View key={group.key} style={styles.navGroup}>
-            <Text accessibilityRole="header" style={[styles.groupTitle, CompassFonts.bodySemibold, { color: colors.textMuted }]}>
-              {group.title.toUpperCase()}
-            </Text>
-            {group.items.map((item) => {
+            {isOpeningGroup(group) ? (
+              <TouchableOpacity accessibilityRole="button" accessibilityState={{ expanded: isOpen(group) }} onPress={() => toggle(group)} style={styles.navRow}>
+                <Feather name={OPENING_GROUP_ICON[group.key] ?? "folder"} size={16} color={colors.accentRole.action} />
+                <Text style={[styles.navLabel, CompassFonts.bodySemibold, { color: colors.textRole.primary }]}>{group.title}</Text>
+                <Feather name={isOpen(group) ? "chevron-up" : "chevron-down"} size={16} color={colors.textRole.muted} />
+              </TouchableOpacity>
+            ) : null}
+            {(isOpeningGroup(group) && !isOpen(group) ? [] : group.items).map((item) => {
               const active = item.key === activeKey;
               return (
                 <TouchableOpacity
@@ -795,7 +805,6 @@ function NavList({
         ) : null}
 
         <View style={styles.accountActions}>
-          <Text style={[styles.groupTitle, CompassFonts.bodySemibold, { color: colors.textMuted }]}>ACCOUNT</Text>
           <TouchableOpacity onPress={onSignOut} style={styles.accountRow}>
             <Text style={[styles.accountText, { color: colors.textRole.secondary }]}>Sign out</Text>
           </TouchableOpacity>
@@ -932,17 +941,11 @@ const styles = StyleSheet.create({
   // Nav
   navScroll: { paddingVertical: Spacing.md, gap: Spacing.lg },
   navGroup: { paddingHorizontal: Spacing.md, gap: 2 },
-  groupTitle: {
-    fontSize: 9,
-    letterSpacing: 1,
-    paddingHorizontal: Spacing.sm,
-    paddingBottom: Spacing.xs,
-  },
   navRow: {
     flexDirection: "row",
     alignItems: "center",
     gap: Spacing.sm,
-    minHeight: 38,
+    minHeight: 44,
     paddingVertical: 9,
     paddingHorizontal: Spacing.md,
     borderRadius: Radius.full,

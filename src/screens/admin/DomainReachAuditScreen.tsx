@@ -42,6 +42,7 @@ import type {
   ProgrammeDomainReachRow,
   UnreachedClusterRow,
 } from "../../types/institution";
+import { MoreBelow } from "@/components/admin/MoreBelow";
 import { AdminShell } from "./AdminShell";
 import { ComingSoonPanel } from "./ComingSoonPanel";
 import { AdminDataTable } from "@/components/admin/AdminDataTable";
@@ -123,24 +124,31 @@ export function DomainReachAuditScreen() {
         contentContainerStyle={[styles.scroll, webContainer as object]}
         showsVerticalScrollIndicator={false}
       >
-        {/* ─── Header ─────────────────────────────────────── */}
         <View style={styles.section}>
-          <Text
-            style={[
-              styles.pageTitle,
-              CompassFonts.displayBold,
-              { color: colors.text },
-            ]}
+          <Text accessibilityRole="header" style={[styles.pageTitle, CompassFonts.displayBold, { color: colors.text }]}>
+            Which fields do your programmes not reach?
+          </Text>
+          <Text style={[styles.lede, { color: colors.textMuted }]}>
+            None of your programmes leads to these in the national curriculum. That does not mean one should: use the list
+            to ask whether any belongs in a course review.
+          </Text>
+          <ComingSoonPanel
+            state={audit}
+            empty={(d) => (d.unreachedByCluster?.length ?? 0) === 0}
+            emptyTitle="Every field is reached"
+            emptyBody="Your programmes lead to every field on record, or the list is still being prepared."
           >
-            Programme domain reach audit
-          </Text>
-          <Text style={[styles.lede, { color: colors.textMuted }]}>
-            {institutionName ? `${institutionName} · ` : ""}Internal use only
-          </Text>
-          <Text style={[styles.lede, { color: colors.textMuted }]}>
-            Based on NUC CCMAS 2022–2023 mapping
-          </Text>
+            {(data) => (
+              <View style={styles.clusterList}>
+                {(data.unreachedByCluster ?? []).map((cluster) => (
+                  <UnreachedCluster key={cluster.cluster} cluster={cluster} />
+                ))}
+              </View>
+            )}
+          </ComingSoonPanel>
+        </View>
 
+        <MoreBelow label="Fields you reach, by programme">
           {/* The load-bearing warning: structural, not market demand. */}
           <View
             style={[
@@ -158,17 +166,14 @@ export function DomainReachAuditScreen() {
                 { color: colors.text },
               ]}
             >
-              ⚠ Structural data only — not market demand
+              This is not about the job market
             </Text>
             <Text style={[styles.calloutBody, { color: colors.textSoft }]}>
-              This view counts what your programme mix can reach under the CCMAS
-              mapping. It says nothing about employer demand, salaries or
-              hiring. Market Intelligence is currently unavailable until
-              source-backed labour-market ingestion is live.
+              These counts show where your programmes can lead in the national
+              curriculum (NUC CCMAS 2022–2023). They say nothing about how many
+              jobs there are or what they pay.
             </Text>
           </View>
-        </View>
-
         {/* ─── Summary ────────────────────────────────────── */}
         <View style={styles.section}>
           <SectionHeading>Summary</SectionHeading>
@@ -178,34 +183,6 @@ export function DomainReachAuditScreen() {
             emptyBody="Your domain reach audit appears here once your programme list is mapped."
           >
             {(data) => <SummaryBlock audit={data} />}
-          </ComingSoonPanel>
-        </View>
-
-        {/* ─── Unreached domains ──────────────────────────── */}
-        <View style={styles.section}>
-          <SectionHeading>Your unreached domains</SectionHeading>
-          <Text style={[styles.lede, { color: colors.textMuted }]}>
-            Domains no current programme maps to.
-          </Text>
-          <ComingSoonPanel
-            state={audit}
-            empty={(d) => (d.unreachedByCluster?.length ?? 0) === 0}
-            emptyTitle="Nothing unreached"
-            emptyBody="Every mapped domain is reachable from your current programme mix — or the cluster breakdown is still being compiled."
-          >
-            {(data) => (
-              <View style={styles.clusterList}>
-                {(data.unreachedByCluster ?? []).map((cluster) => (
-                  <UnreachedCluster key={cluster.cluster} cluster={cluster} />
-                ))}
-                <Text style={[styles.note, { color: colors.textMuted }]}>
-                  This audit identifies domains with no active programme mapping
-                  in the current registry. It does not establish that a new
-                  faculty, elective track or programme change would create a
-                  valid connection.
-                </Text>
-              </View>
-            )}
           </ComingSoonPanel>
         </View>
 
@@ -236,6 +213,7 @@ export function DomainReachAuditScreen() {
             ⚠ Internal audit view — not visible to students
           </Text>
         </View>
+        </MoreBelow>
       </ScrollView>
     </AdminShell>
   );
@@ -315,7 +293,7 @@ function SummaryBlock({ audit }: { audit: DomainReachAudit }) {
       />
       <Text style={[styles.footerText, { color: colors.textMuted }]}>{CURRICULUM_PROGRAMMES_MEANING}</Text>
       <SummaryRow
-        label="Total domains reachable"
+        label="Fields reached"
         value={
           universe != null
             ? `${audit.totalDomains ?? 0} of ${universe}`
@@ -335,7 +313,7 @@ function SummaryBlock({ audit }: { audit: DomainReachAudit }) {
         indent
       />
       <SummaryRow
-        label="Domains not reached"
+        label="Fields not reached"
         value={String(audit.unreachedDomains ?? 0)}
       />
     </View>
@@ -366,13 +344,10 @@ function UnreachedCluster({ cluster }: { cluster: UnreachedClusterRow }) {
           { color: colors.text },
         ]}
       >
-        {cluster.cluster} gaps
+        {cluster.cluster}
       </Text>
       {shown.map((d) => (
         <View key={d.domainKey} style={styles.domainRow}>
-          <Text style={[styles.domainKey, { color: colors.textMuted }]}>
-            {d.domainKey}
-          </Text>
           <Text style={[styles.domainName, { color: colors.textSoft }]}>
             {d.name}
           </Text>
@@ -456,7 +431,6 @@ const styles = StyleSheet.create({
     gap: Spacing.sm,
     minHeight: 24,
   },
-  domainKey: { fontSize: FontSize.xs, width: 56 },
   domainName: { flex: 1, fontSize: FontSize.sm },
   showAll: { fontSize: FontSize.sm, paddingTop: Spacing.xs },
   note: {

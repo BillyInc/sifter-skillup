@@ -6,7 +6,7 @@ import ts from "typescript";
 const CONTROLS = ["TouchableOpacity", "Pressable"];
 const FILES = [
   "src/screens/CareerHomeScreen.tsx", "src/screens/CareerProfileScreen.tsx", "src/screens/AuthScreen.tsx",
-  "src/components/brand/IntroCarousel.tsx",
+  "src/screens/auth/VisitorStart.tsx",
 ];
 
 it.each(FILES)("%s has no control without a role", (file) => {

@@ -173,6 +173,9 @@ const TAB_LABEL_FULL_WIDTH = 344;
 const TAB_MARKER_W = 16;
 const TAB_MARKER_H = 3;
 
+/** The pages where a learner puts a route together. Only there does the plan float over the page: anywhere else it covers text, and it is in My World. */
+const ROUTE_PAGES = /^\/explore\/(domain\/D078(\/|$)|domain-guidance(\/|$)|role\/D078(\||%7C))/i;
+
 export function ReferenceShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -339,7 +342,7 @@ export function ReferenceShell({ children }: { children: React.ReactNode }) {
 
   return (
     <SearchLauncherProvider onOpen={(query, scope) => { if (query !== undefined) setSearchQuery(query); if (scope) setOverlayScope(scope); setOverlayVisible(true); }} onClear={resetSearch}>
-    <PersistentLearningPlanDockProvider viewportBottom={dockBottom} viewportTop={insets.top} hidden={authPageInFront} section={activeId} account={user?.id}>
+    <PersistentLearningPlanDockProvider viewportBottom={dockBottom} viewportTop={insets.top} hidden={authPageInFront || !ROUTE_PAGES.test(pathname)} section={activeId} account={user?.id}>
     <View style={[styles.root, { backgroundColor: colors.surface.base }]}>
       {isWide ? <SkipToContent /> : null}
       {isWide && (

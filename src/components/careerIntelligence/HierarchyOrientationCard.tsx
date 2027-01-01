@@ -13,6 +13,20 @@ export interface HierarchyOrientationCardProps {
   workContext?: Array<{ name: string; frequency?: string; share?: number }>;
   activities?: string[];
   orientation?: DomainStudentOrientation;
+  /** The page has already said the title and `alreadySaid`. Only what that leaves out is shown. */
+  detailsOnly?: boolean;
+  alreadySaid?: string;
+}
+
+const normaliseCopy = (value?: string | null) => (value ?? "").trim().replace(/\s+/g, " ").toLocaleLowerCase();
+/** Text that is not in `said` in full. A shortened version does not count. */
+const addsTo = (said: string | undefined, text?: string | null) => Boolean(normaliseCopy(text)) && !normaliseCopy(said).includes(normaliseCopy(text));
+
+/** Whether the card has anything left to show once the page has said `alreadySaid`. */
+export function orientationAdds({ alreadySaid, description, workContext, orientation }: Pick<HierarchyOrientationCardProps, "alreadySaid" | "description" | "workContext" | "orientation">): boolean {
+  const { shortIntro, whatItStudies, whatPeopleDo, questions, outputs, howWorkHappens, whereProgrammeFits, decisionGuide, sourceNote } = orientation ?? {};
+  return [description, shortIntro, whatItStudies, whatPeopleDo].some((text) => addsTo(alreadySaid, text))
+    || [questions, outputs, howWorkHappens, workContext, whereProgrammeFits, decisionGuide, sourceNote].some((value) => Boolean(value?.length));
 }
 
 /** Shared, source-grounded orientation for subgroup and role routes. */
@@ -25,6 +39,8 @@ export function HierarchyOrientationCard({
   workContext = [],
   activities = [],
   orientation,
+  detailsOnly = false,
+  alreadySaid,
 }: HierarchyOrientationCardProps) {
   const { colors } = useTheme();
   const cleanWorkContext = Array.from(
@@ -43,20 +59,21 @@ export function HierarchyOrientationCard({
   const questions = Array.from(new Set((orientation?.questions ?? []).map((item) => item.trim()).filter(Boolean))).slice(0, 4);
   const outputs = Array.from(new Set((orientation?.outputs ?? []).map((item) => item.trim()).filter(Boolean))).slice(0, 4);
   const workSequence = Array.from(new Set((orientation?.howWorkHappens ?? []).map((item) => item.trim()).filter(Boolean))).slice(0, 5);
-  const normaliseCopy = (value?: string | null) => (value ?? "").trim().replace(/\s+/g, " ").toLocaleLowerCase();
   const summaryCopy = normaliseCopy(summary);
   const studiesCopy = normaliseCopy(orientation?.whatItStudies);
   const peopleDoCopy = normaliseCopy(orientation?.whatPeopleDo);
   const descriptionCopy = normaliseCopy(description);
-  const showSummary = Boolean(summaryCopy);
-  const showStudies = Boolean(orientation?.whatItStudies && studiesCopy !== summaryCopy);
-  const showPeopleDo = Boolean(orientation?.whatPeopleDo && peopleDoCopy !== summaryCopy);
-  const showDescription = Boolean(descriptionCopy && descriptionCopy !== summaryCopy && descriptionCopy !== studiesCopy && descriptionCopy !== peopleDoCopy);
+  // With details only, a text is left out when the page has said all of it.
+  const isNew = (copy: string) => detailsOnly ? addsTo(alreadySaid, copy) : copy !== summaryCopy;
+  const showSummary = Boolean(summaryCopy) && (!detailsOnly || (isNew(summaryCopy) && ![studiesCopy, peopleDoCopy, descriptionCopy].includes(summaryCopy)));
+  const showStudies = Boolean(orientation?.whatItStudies && isNew(studiesCopy));
+  const showPeopleDo = Boolean(orientation?.whatPeopleDo && isNew(peopleDoCopy));
+  const showDescription = Boolean(descriptionCopy && isNew(descriptionCopy) && descriptionCopy !== studiesCopy && descriptionCopy !== peopleDoCopy);
   const area = level === "area";
 
   return (
     <View style={[styles.card, { borderColor: colors.borderRole.subtle, backgroundColor: colors.surface.raised }]}>
-      <View style={styles.heading}>
+      {detailsOnly ? null : <View style={styles.heading}>
         <View style={[styles.icon, { backgroundColor: colors.accentRole.action + "18" }]}>
           <Feather name={area ? "grid" : "user"} size={18} color={colors.accentRole.action} />
         </View>
@@ -64,16 +81,16 @@ export function HierarchyOrientationCard({
           <Text style={[styles.label, { color: colors.textRole.muted }]}>{area ? "UNDERSTAND THIS SPECIALISATION" : "UNDERSTAND THIS JOB"}</Text>
           <Text style={[styles.title, { color: colors.textRole.primary }, CompassFonts.bodySemibold]}>{title}</Text>
         </View>
-      </View>
+      </View>}
 
       {showSummary ? <Text style={[styles.copy, { color: colors.textRole.secondary }]}>{summary}</Text> : null}
       {showDescription ? <Subsection title={area ? "Specialisation overview" : "Job overview"} colors={colors}><Text style={[styles.copy, { color: colors.textRole.secondary }]}>{description}</Text></Subsection> : null}
-      {!showSummary && !showStudies && !showPeopleDo && !showDescription ? <Text style={[styles.copy, { color: colors.textRole.secondary }]}>
+      {!detailsOnly && !showSummary && !showStudies && !showPeopleDo && !showDescription ? <Text style={[styles.copy, { color: colors.textRole.secondary }]}>
         {area
           ? `${title} is a focused route inside ${parentLabel}. Open the learning path below to see the capabilities, tools and qualifications recorded for it.`
           : `${title} is a job in ${parentLabel}. We do not have a description of the work yet.`}
       </Text> : null}
-      {area ? <Text style={[styles.note, { color: colors.textRole.muted }]}>This specialisation keeps the foundation of {parentLabel} and adds a more focused way to study or work. Jobs belong inside this specialisation.</Text> : null}
+      {area && !detailsOnly ? <Text style={[styles.note, { color: colors.textRole.muted }]}>This specialisation keeps the foundation of {parentLabel} and adds a more focused way to study or work. Jobs belong inside this specialisation.</Text> : null}
 
       {showStudies ? <Subsection title={area ? "What this specialisation focuses on" : "What this job focuses on"} colors={colors}><Text style={[styles.copy, { color: colors.textRole.secondary }]}>{orientation?.whatItStudies}</Text></Subsection> : null}
       {showPeopleDo ? <Subsection title={area ? "What people do in this specialisation" : "What people do in this job"} colors={colors}><Text style={[styles.copy, { color: colors.textRole.secondary }]}>{orientation?.whatPeopleDo}</Text></Subsection> : null}

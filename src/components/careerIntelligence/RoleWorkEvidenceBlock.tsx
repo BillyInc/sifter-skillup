@@ -6,7 +6,7 @@ import { SectionLabel } from "./RedesignPrimitives";
 import { ExternalLinkGuard } from "./ExternalLinkGuard";
 import { studentSafeUrl } from "@/lib/studentCareerBoundary";
 
-type Props = { profile?: RoleWorkProfile | null };
+type Props = { profile?: RoleWorkProfile | null; /** The page already lists them. */ hideActivities?: boolean };
 
 const WEF_CATEGORY_LABELS: Record<string, string> = {
   fastest_growing_pct: "among the fastest-growing jobs by percentage",
@@ -30,7 +30,7 @@ function FutureOfWorkSignals({ profile, labelColor, copyColor }: { profile: Role
 }
 
 /** Presents occupation evidence separately from a role's preparation path. */
-export function RoleWorkEvidenceBlock({ profile }: Props) {
+export function RoleWorkEvidenceBlock({ profile, hideActivities = false }: Props) {
   const { colors } = useTheme();
   const [expanded, setExpanded] = useState(false);
   if (!profile) return null;
@@ -48,12 +48,12 @@ export function RoleWorkEvidenceBlock({ profile }: Props) {
     .filter((source): source is typeof source & { url: string } => Boolean(source.url));
   return (
     <View style={{ gap: Spacing.md }}>
-      <View style={{ gap: Spacing.sm }}>
+      {hideActivities || !profile.activities.length ? null : <View style={{ gap: Spacing.sm }}>
         <SectionLabel>What this work involves</SectionLabel>
         <Text style={[styles.copy, { color: colors.textRole.secondary }]}>These are source-reported activities for the mapped occupation. They help you picture the work before deciding what to learn.</Text>
         <View style={{ gap: Spacing.xs }}>{activities.map((activity, index) => <Text key={`${activity}-${index}`} style={[styles.item, { color: colors.textRole.primary }]}>• {activity}</Text>)}</View>
         {hiddenCount > 0 || expanded ? <TouchableOpacity accessibilityRole="button" accessibilityState={{ expanded }} onPress={() => setExpanded((value) => !value)} style={[styles.moreButton, { borderColor: colors.borderRole.subtle }]}><Text style={[styles.moreText, { color: colors.accentRole.action }]}>{expanded ? "Show fewer activities" : `See all ${profile.activities.length} activities`}</Text></TouchableOpacity> : null}
-      </View>
+      </View>}
       {(firstZone?.name || firstEducation) ? <View style={{ gap: Spacing.xs }}><Text style={[styles.label, { color: colors.textRole.muted }, CompassFonts.bodySemibold]}>Preparation signals</Text>{firstZone?.name ? <Text style={[styles.copy, { color: colors.textRole.secondary }]}><Text style={CompassFonts.bodySemibold}>Preparation signal: </Text>{firstZone.name.replace(/^Job Zone [^:]+:\s*/i, "")}</Text> : null}{firstEducation ? <Text style={[styles.copy, { color: colors.textRole.secondary }]}><Text style={CompassFonts.bodySemibold}>Education signal: </Text>{firstEducation}</Text> : null}</View> : null}
       {profile.relatedOccupations.length ? <View style={{ gap: Spacing.xs }}><Text style={[styles.label, { color: colors.textRole.muted }, CompassFonts.bodySemibold]}>Related occupation examples</Text><Text style={[styles.copy, { color: colors.textRole.secondary }]}>{profile.relatedOccupations.join(" · ")}</Text></View> : null}
       <View style={{ gap: Spacing.xs }}><Text style={[styles.label, { color: colors.textRole.muted }, CompassFonts.bodySemibold]}>Evidence limits and further reading</Text>{profile.limitations.map((limitation, index) => <Text key={`${limitation}-${index}`} style={[styles.copy, { color: colors.textRole.muted }]}>• {limitation}</Text>)}{studentSourceLinks.length ? studentSourceLinks.map((source, index) => <ExternalLinkGuard key={`${source.url}-${index}`} url={source.url} label={source.label ? `Open ${source.label}` : "Open occupation source"} description="This opens the source used to explain the job activities." />) : <Text style={[styles.copy, { color: colors.textRole.muted }]}>No verified student link is attached to this work evidence yet.</Text>}</View>

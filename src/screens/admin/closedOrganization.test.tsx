@@ -79,7 +79,7 @@ jest.mock("@/lib/adminResume", () => ({
   getAdminProvisioningDrafts: jest.fn(),
 }));
 jest.mock("@/lib/provisioningData", () => ({
-  provisioningData: { listDrafts: jest.fn() },
+  provisioningData: { getRoster: jest.fn().mockResolvedValue({ students: [] }), listDrafts: jest.fn() },
 }));
 jest.mock("@/lib/adminData", () => ({
   adminData: {
@@ -172,8 +172,8 @@ describe.each(["secondary_school", "tutorial_centre", "jamb_cafe"])(
 
         await openHome(profile);
         expect(screen.getByText(WHY[verificationStatus])).toBeTruthy();
-        expect(screen.queryByText("Create student accounts")).toBeNull();
-        expect(screen.getByText("Skip to guidance")).toBeTruthy();
+        expect(screen.queryByText("Add students")).toBeNull();
+        expect(screen.getByText(organizationType === "secondary_school" ? "Who are you helping?" : "What does the student already know?")).toBeTruthy();
       },
     );
 
@@ -191,7 +191,7 @@ describe.each(["secondary_school", "tutorial_centre", "jamb_cafe"])(
       screen.unmount();
       await openHome(profile);
       expect(screen.queryByTestId("closed-organization")).toBeNull();
-      expect(screen.getByText("Create student accounts")).toBeTruthy();
+      expect(screen.getByText("Add students")).toBeTruthy();
     });
   },
 );
@@ -327,7 +327,7 @@ describe("a status that changed since sign-in", () => {
     });
     await openHome(profileOf());
     expect(screen.getByText(WHY.suspended)).toBeTruthy();
-    expect(screen.queryByText("Create student accounts")).toBeNull();
+    expect(screen.queryByText("Add students")).toBeNull();
   });
 });
 

@@ -16,6 +16,7 @@ jest.mock("./AdminShell", () => ({
 }));
 jest.mock("@/lib/educatorProfile", () => ({ getEducatorProfile: jest.fn() }));
 jest.mock("@/lib/adminResume", () => ({ getAdminResume: jest.fn(), getAdminTask: jest.fn() }));
+jest.mock("@/lib/provisioningData", () => ({ provisioningData: { getRoster: jest.fn().mockResolvedValue({ students: [] }) } }));
 jest.mock("@/lib/adminData", () => ({
   adminData: {
     getInstitutionSummary: jest.fn(),
@@ -52,6 +53,8 @@ beforeEach(() => {
   });
 });
 
+const openNumbers = async () => fireEvent.press(await screen.findByRole("button", { name: "See the numbers" }));
+
 describe("SchoolGuidanceDashboardScreen workbench", () => {
   it("renders attention items and a resume card from the loaded payload", async () => {
     render(
@@ -60,10 +63,11 @@ describe("SchoolGuidanceDashboardScreen workbench", () => {
       </ThemeProvider>,
     );
     await waitFor(() => expect(screen.getByText("Attention needed")).toBeTruthy());
-    expect(screen.getByText("3 claim codes have not been used yet")).toBeTruthy();
+    expect(screen.getByText("3 students have not joined yet")).toBeTruthy();
     expect(screen.getByText("2 students have not recorded a stage yet")).toBeTruthy();
     await waitFor(() => expect(screen.getByText("Pick up where you left off")).toBeTruthy());
     // The real payload field names now reach the existing cards and list.
+    await openNumbers();
     expect(screen.getByText("Social Sciences")).toBeTruthy();
     fireEvent.press(screen.getByLabelText(/^Continue: Verification/));
     expect(mockPush).toHaveBeenCalledWith("/(admin)/verify");
@@ -74,9 +78,10 @@ describe("SchoolGuidanceDashboardScreen workbench", () => {
       status: "real", data: { ...students, totalAffiliated: 3, topDomains: [], belowThreshold: true },
     });
     render(<ThemeProvider><SchoolGuidanceDashboardScreen /></ThemeProvider>);
-    expect(await screen.findByText("There is no field mix to show.")).toBeTruthy();
+    await openNumbers();
+    expect(await screen.findByText("Not shown for fewer than 5 linked students.")).toBeTruthy();
     expect(screen.getByText(
-      "Totals only. Small counts are not rounded or hidden. A field mix is never shown for fewer than 5 linked students. This does not show which student chose which field.",
+      "Totals only. Small counts are not rounded or hidden. A field mix is never shown for fewer than 5 linked students.",
     )).toBeTruthy();
   });
 
@@ -98,6 +103,7 @@ describe("SchoolGuidanceDashboardScreen workbench", () => {
         data: { ...students, claimedCount: 4, activeInWindow: 6, activeWindowDays: 30 },
       });
       render(<ThemeProvider><SchoolGuidanceDashboardScreen /></ThemeProvider>);
+      await openNumbers();
       expect(await screen.findByText("of 7 accounts you added (57%)")).toBeTruthy();
       expect(screen.getByText("of 12 students (50%) in the last 30 days")).toBeTruthy();
       expect(screen.queryByText(/Only the latest sign-in is recorded/)).toBeNull();
@@ -108,6 +114,7 @@ describe("SchoolGuidanceDashboardScreen workbench", () => {
 
     it("is honest when the server does not send the new counts", async () => {
       render(<ThemeProvider><SchoolGuidanceDashboardScreen /></ThemeProvider>);
+      await openNumbers();
       await screen.findByText("Claimed accounts");
       expect(screen.getAllByText("Not available right now").length).toBe(2);
     });
@@ -118,6 +125,7 @@ describe("SchoolGuidanceDashboardScreen workbench", () => {
         data: { ...students, provisionedByYou: 0, selfSignedUp: 12, claimedCount: 0, activeInWindow: 0, activeWindowDays: 30 },
       });
       render(<ThemeProvider><SchoolGuidanceDashboardScreen /></ThemeProvider>);
+      await openNumbers();
       expect(await screen.findByText("You have not added any accounts yet")).toBeTruthy();
       expect(screen.getByText("of 12 students (0%) in the last 30 days")).toBeTruthy();
     });

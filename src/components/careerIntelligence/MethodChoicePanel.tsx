@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Animated, Easing, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { inOneSentence } from "@/lib/careerLabels";
 import { CompassFonts, Radius, Spacing, useTheme } from "@/theme";
 import { useReducedMotion } from "@/theme/motion";
 import {
@@ -86,6 +87,8 @@ function MethodCard({ id, label, selected, onToggle }: {
   const programmeContext = data.programme_method_context?.[id];
   const displayLabel = learnerLabel(label);
   const meaning = methodLine(id);
+  // The card says it in one sentence. The rest, with each term explained, opens with the details.
+  const short = inOneSentence(meaning);
   const programmeNote = forReader(learnerCopy(methodNode?.programme_learning_context?.student_note ?? programmeContext?.student_note), sociology);
   const programmeCourseRefs = methodNode?.programme_learning_context?.course_refs ?? [];
   const itemResources = (methodNode?.resources ?? []).filter((resource) => isStudentResource(resource, "domain"));
@@ -95,12 +98,12 @@ function MethodCard({ id, label, selected, onToggle }: {
     ["What you might produce", methodNode?.learner_output],
   ].filter(([, text]) => Boolean(text)) as Array<[string, string]>;
   const limitations = (methodNode?.limitations ?? []).filter(Boolean);
-  const hasDetails = Boolean(programmeNote || programmeCourseRefs.length || skip.chip || skip.line
+  const hasDetails = Boolean(short !== meaning || programmeNote || programmeCourseRefs.length || skip.chip || skip.line
     || explanations.length || limitations.length || itemResources.length);
   return (
     <View testID={`d078-method-card-${id}`} style={[styles.card, expanded && styles.cardExpanded, { borderColor: colors.borderRole.subtle, backgroundColor: colors.surface.raised }]}>
       <Text numberOfLines={3} ellipsizeMode="tail" style={[styles.cardTitle, { color: colors.textRole.primary }, CompassFonts.bodySemibold]}>{displayLabel}</Text>
-      {meaning ? <Text style={[styles.body, { color: colors.textRole.secondary }]}>{meaning}</Text> : null}
+      {meaning ? <Text style={[styles.body, { color: colors.textRole.secondary }]}>{expanded ? meaning : short}</Text> : null}
       <View style={styles.cardActions}>
         {hasDetails ? <RouteButton
           label={expanded ? "See less" : "See more"}
@@ -267,6 +270,16 @@ function CombinationCardView({
   );
 }
 
+/** The ones a newcomer has met before come first. A list on a detail page starts with five. */
+const FAMILIAR_METHOD_IDS = [
+  QUANTITATIVE_METHOD_ID,
+  QUALITATIVE_METHOD_ID,
+  "domain-item:d078-interviews",
+  "domain-item:d078-survey-method",
+  "domain-item:focus-groups-and-workshops",
+];
+const FIRST_METHODS = FAMILIAR_METHOD_IDS.length;
+
 export function MethodChoicePanel({ selection, onToggleMethod, onToggleCombination, onToggleComponentMethod, onClear, headingRef }: {
   selection: D078Selection;
   onToggleMethod: (methodId: string) => void;
@@ -302,7 +315,7 @@ export function MethodChoicePanel({ selection, onToggleMethod, onToggleCombinati
   const mixedMethodsReady = selection.methodIds.includes(QUANTITATIVE_METHOD_ID)
     && selection.methodIds.includes(QUALITATIVE_METHOD_ID);
   const allMethods = useMemo(() => {
-    const preferred = [QUANTITATIVE_METHOD_ID, QUALITATIVE_METHOD_ID];
+    const preferred = FAMILIAR_METHOD_IDS;
     return data.method_node_ids
     .filter((id) => id !== MIXED_METHOD_ID || mixedMethodsReady)
     .sort((left, right) => {
@@ -344,11 +357,14 @@ export function MethodChoicePanel({ selection, onToggleMethod, onToggleCombinati
     if (selectedCombination) onToggleCombination(selectedCombination.id);
   };
   const clearSelection = () => onClear();
+  const [allShown, setAllShown] = useState(false);
+  const startsShort = !selectedMethods.length && visibleMethodCards.length > FIRST_METHODS + 1;
+  const methodCards = startsShort && !allShown ? visibleMethodCards.slice(0, FIRST_METHODS) : visibleMethodCards;
 
   return (
     <View style={styles.panel}>
       <Text ref={headingRef} accessibilityRole="header" style={[styles.sectionTitle, { color: colors.textRole.primary }, CompassFonts.displayBold]}>Methods of research</Text>
-      <Text style={[styles.body, { color: colors.textRole.secondary }]}>A method of research is a planned way of gathering and making sense of evidence. Different questions need different kinds of evidence, so you choose the method that fits the question you want to answer.</Text>
+      <Text style={[styles.body, { color: colors.textRole.secondary }]}>A planned way of gathering evidence about people. Different questions need different methods.</Text>
       <Animated.View style={{ opacity: transitionOpacity, transform: [{ translateY: transitionOffset }] }}>
       {selectedCombination ? (
         <View style={[styles.selectedRoute, { borderColor: colors.borderRole.subtle, backgroundColor: colors.surface.subtle }]} testID="d078-combination-replaces-methods">
@@ -368,7 +384,7 @@ export function MethodChoicePanel({ selection, onToggleMethod, onToggleCombinati
             ? selectedMethods.length === 1
               ? "This method has its own route. You can continue with it alone, or add another method if your question needs a different kind of evidence. Only combinations supported by the learning map can be selected."
               : "These methods are not a route by themselves. Choose the named combined design that fits how you will use their evidence; the app will not merge separate routes."
-            : "Choose a method to follow its own route. After that, you can keep the single-method route or deliberately add another method to see only supported combined designs."}</Text>
+            : "Pick one to start. You can change it, or add another later."}</Text>
           {hasMultiSelection && !editingSelectedMethods ? <View style={styles.selectedRoute} testID="d078-selected-method-summary">
             {selectedMethodLabels.map((label) => <Text key={label} style={[styles.chip, { color: colors.textRole.primary }]}>{label}</Text>)}
             <RouteButton label="Change selected methods" accessibilityLabel="Change selected methods" onPress={() => setEditingSelectedMethods(true)} variant="secondary" style={styles.action} />
@@ -376,12 +392,13 @@ export function MethodChoicePanel({ selection, onToggleMethod, onToggleCombinati
           {showCompatibleMethods ? <Text style={[styles.groupTitle, { color: colors.textRole.primary }, CompassFonts.bodySemibold]}>Methods that can combine with {selectedMethodLabels[0]}</Text> : null}
           {editingSelectedMethods ? <Text style={[styles.groupTitle, { color: colors.textRole.primary }, CompassFonts.bodySemibold]}>Choose compatible methods or remove a selected method</Text> : null}
           {showMethodCards ? <View style={styles.list}>
-            {visibleMethodCards.map((method) => (
+            {methodCards.map((method) => (
               <View key={method.id} style={{ width: cardWidth }}>
                 <MethodCard id={method.id} label={method.label} selected={selection.methodIds.includes(method.id)} onToggle={() => onToggleMethod(method.id)} />
               </View>
             ))}
           </View> : null}
+          {startsShort ? <RouteButton label={allShown ? "Show fewer methods" : `See all ${visibleMethodCards.length} methods`} expanded={allShown} onPress={() => setAllShown(!allShown)} variant="secondary" style={styles.action} /> : null}
           {selectedMethods.length === 1 && compatibleMethodIds.size > 1 && !showCompatibleMethods ? <RouteButton
             label={`Add another method to ${selectedMethodLabels[0]}`}
             accessibilityLabel={`Add another method to ${selectedMethodLabels[0]}`}
@@ -420,13 +437,12 @@ export function MethodChoicePanel({ selection, onToggleMethod, onToggleCombinati
         </View>
       ) : null}
       </Animated.View>
-      <RouteButton
+      {selection.methodIds.length || selection.combinationIds.length ? <RouteButton
         label={selectedCombination ? "Clear selected design" : "Clear selected methods"}
         accessibilityLabel={selectedCombination ? "Clear selected combined design" : "Clear selected methods"}
         onPress={clearSelection}
-        disabled={!selection.methodIds.length && !selection.combinationIds.length}
         style={styles.clear}
-      />
+      /> : null}
     </View>
   );
 }

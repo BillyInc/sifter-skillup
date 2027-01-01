@@ -42,6 +42,9 @@ export type ExploreNav = ReturnType<typeof makeExploreNav>;
 export function makeExploreNav(base: string) {
   return {
     base,
+    explore(router: Nav) {
+      router.push(base as never);
+    },
     programme(router: Nav, programmeId: string, context?: GuidanceRouteContext) {
       const query = guidanceContextQuery(context);
       logGuidanceRoute(`${base}/programme`, context, "programme_preview");

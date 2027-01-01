@@ -3,33 +3,30 @@ import React from "react";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 
 const mockSetParams = jest.fn();
+const mockOpen = jest.fn();
 let mockParams: Record<string, string | string[]> = {};
 let mockElite = false;
 jest.mock("expo-router", () => ({ useRouter: () => ({ push: jest.fn(), setParams: mockSetParams }), useLocalSearchParams: () => mockParams }));
 jest.mock("@expo/vector-icons", () => ({ Feather: () => null }));
-jest.mock("@/hooks/useResponsive", () => ({ useResponsive: () => ({ isMobile: true, isDesktop: false }) }));
-jest.mock("@/components/animations", () => ({ StaggerReveal: ({ children }: { children: React.ReactNode }) => children }));
 jest.mock("@/components/careerIntelligence", () => {
   const { Text } = require("react-native");
   return {
     DataStateView: ({ state, children }: { state: { data?: unknown }; children: (d: unknown) => React.ReactNode }) => <>{state.data ? children(state.data) : null}</>,
-    DomainIcon: () => null, GuidanceReportButton: () => null,
+    DomainIcon: () => null,
     SearchBar: ({ onChangeText }: { onChangeText: (text: string) => void }) => <Text testID="filter-box" onPress={() => onChangeText("nurs")} />,
-    FilterChip: ({ label, active, onPress }: { label: string; active: boolean; onPress: () => void }) => <Text testID={active ? "chosen" : `chip-${label}`} onPress={onPress}>{label}</Text>,
   };
 });
 jest.mock("@/components/careerIntelligence/CareerDisclaimer", () => ({ __esModule: true, default: () => null }));
-jest.mock("@/lib/exploreNav", () => ({ useExploreNav: () => ({}) }));
+jest.mock("@/lib/exploreNav", () => ({ useExploreNav: () => ({ domain: mockOpen }) }));
 jest.mock("@/lib/careerData", () => ({
   careerData: { getDomainClusters: () => Promise.resolve({ status: "real", data: [
-    { cluster: "Health & Biomedical", domains: [{ id: "D1", name: "Nursing", eliteFlag: mockElite }] },
+    { cluster: "Health & Biomedical", domains: [{ id: "D1", name: "Nursing", eliteFlag: mockElite }, { id: "D3", name: "Medicine" }] },
     { cluster: "Legal & Compliance", domains: [{ id: "D2", name: "Legal Practice" }] },
   ] }) },
 }));
 jest.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: { id: "u1", auth_provider: "email" } }) }));
 
-import { ScrollView } from "react-native";
-import { Spacing, ThemeProvider } from "@/theme";
+import { ThemeProvider } from "@/theme";
 import { DomainExplorerScreen } from "./DomainExplorerScreen";
 
 const mount = async (field?: string | string[]) => {
@@ -38,13 +35,12 @@ const mount = async (field?: string | string[]) => {
   await act(async () => { await new Promise((r) => setTimeout(r, 0)); });
 };
 const shown = () => ["Nursing", "Legal Practice"].filter((name) => screen.queryByText(name));
-const chosen = () => screen.getByTestId("chosen").props.children;
+const group = (name: string) => screen.getByRole("button", { name: new RegExp(`^${name}, `) });
 beforeEach(() => { mockSetParams.mockClear(); mockElite = false; });
 
 it.each(["Legal & Compliance", " legal & compliance ", ["Legal & Compliance", "x"]])("opens on the asked field (%j), and says how to leave it", async (field) => {
   await mount(field);
   expect(shown()).toEqual(["Legal Practice"]);
-  expect(chosen()).toBe("Legal & Compliance");
   expect(screen.getByText("Showing Legal & Compliance only.")).toBeTruthy();
   fireEvent.press(screen.getByText("Show all fields"));
   expect(mockSetParams).toHaveBeenCalledWith({ field: undefined });
@@ -52,15 +48,15 @@ it.each(["Legal & Compliance", " legal & compliance ", ["Legal & Compliance", "x
 
 it.each(["ICT", "elite"])("shows every field and says so for a name it does not have (%s)", async (field) => {
   await mount(field);
-  expect(shown()).toHaveLength(2);
-  expect(chosen()).toBe("All");
+  expect(group("Health & Biomedical")).toBeTruthy();
+  expect(group("Legal & Compliance")).toBeTruthy();
   expect(screen.getByText(/That field is not in the list right now/)).toBeTruthy();
   expect(screen.queryByText("Show all fields")).toBeNull();
 });
 
 it.each([undefined, ""])("shows every field with no message when none is asked for (%j)", async (field) => {
   await mount(field);
-  expect(shown()).toHaveLength(2);
+  expect(screen.getAllByRole("button")).toHaveLength(2);
   expect(screen.queryByText(/That field|Showing/)).toBeNull();
 });
 
@@ -71,13 +67,19 @@ it("keeps the Elite filter when something qualifies", async () => {
   expect(screen.getByText("Showing Elite only.")).toBeTruthy();
 });
 
-it("a chosen filter goes into the address, so Back and a refresh keep it", async () => {
+it("starts as a list of groups; one opens in place, and its fields open their page", async () => {
   await mount();
-  fireEvent.press(screen.getByTestId("chip-Health & Biomedical"));
-  expect(mockSetParams).toHaveBeenCalledWith({ field: "Health & Biomedical" });
+  expect(group("Health & Biomedical").props.accessibilityState?.expanded ?? group("Health & Biomedical").props["aria-expanded"]).toBe(false);
+  expect(screen.getByText("Nursing · Medicine")).toBeTruthy(); // says what is inside
+  expect(shown()).toEqual(["Legal Practice"]); // the one field of its group, as the line under it
+  fireEvent.press(group("Health & Biomedical"));
+  fireEvent.press(screen.getByText("Nursing"));
+  expect(mockOpen).toHaveBeenCalledWith(expect.anything(), "D1");
+  fireEvent.press(group("Health & Biomedical"));
+  expect(screen.queryByText("Nursing")).toBeNull();
 });
 
-it.each([[undefined, /2 fields across 2 groups/, /Showing \d/], ["Legal & Compliance", /Showing 1 of 2 fields\./, /across/]])("counts what it shows (%j)", async (field, says, not) => {
+it.each([[undefined, /3 fields across 2 groups/, /Showing \d/], ["Legal & Compliance", /Showing 1 of 3 fields\./, /across/]])("counts what it shows (%j)", async (field, says, not) => {
   await mount(field);
   expect(screen.getByText(says)).toBeTruthy();
   expect(screen.queryByText(not)).toBeNull();
@@ -87,59 +89,11 @@ it("counts what the filter box leaves", async () => {
   await mount();
   fireEvent.press(screen.getByTestId("filter-box"));
   expect(shown()).toEqual(["Nursing"]);
-  expect(screen.getByText(/Showing 1 of 2 fields\./)).toBeTruthy();
-});
-
-describe("the row of fields", () => {
-  const scrollTo = jest.fn();
-  const own = ScrollView.prototype.scrollTo;
-  const at = (id: string, x: number, width: number) => fireEvent(screen.getByTestId(id), "layout", { nativeEvent: { layout: { x, y: 0, width, height: 32 } } });
-  const open = async (field: string) => {
-    await mount(field);
-    (ScrollView.prototype as { scrollTo: unknown }).scrollTo = scrollTo;
-    scrollTo.mockClear();
-  };
-  afterEach(() => { ScrollView.prototype.scrollTo = own; });
-
-  it("brings the chosen one into view, whichever is measured first", async () => {
-    await open("Legal & Compliance");
-    at("field-chips", 0, 300);
-    expect(scrollTo).not.toHaveBeenCalled();
-    at("field-chip-Health & Biomedical", 900, 150); // not the chosen one
-    expect(scrollTo).not.toHaveBeenCalled();
-    at("field-chip-Legal & Compliance", 700, 150);
-    expect(scrollTo).toHaveBeenLastCalledWith({ x: 550 + Spacing.lg, animated: false });
-    screen.unmount();
-    await open("Legal & Compliance");
-    at("field-chip-Legal & Compliance", 700, 150);
-    at("field-chips", 0, 300);
-    expect(scrollTo).toHaveBeenLastCalledWith({ x: 550 + Spacing.lg, animated: false });
-  });
-
-  it("follows a new choice on a page that is already open", async () => {
-    await open("Health & Biomedical");
-    at("field-chips", 0, 300);
-    at("field-chip-Health & Biomedical", 100, 150);
-    at("field-chip-Legal & Compliance", 260, 150);
-    expect(scrollTo).not.toHaveBeenCalled();
-    mockParams = { field: "Legal & Compliance" };
-    screen.rerender(<ThemeProvider><DomainExplorerScreen /></ThemeProvider>);
-    expect(scrollTo).toHaveBeenLastCalledWith({ x: 110 + Spacing.lg, animated: false });
-  });
-
-  it("does not move when it is in view, and goes back for one on the left", async () => {
-    await open("Legal & Compliance");
-    at("field-chips", 0, 300);
-    at("field-chip-Legal & Compliance", 100, 150);
-    expect(scrollTo).not.toHaveBeenCalled();
-    fireEvent.scroll(screen.getByTestId("field-chips"), { nativeEvent: { contentOffset: { x: 400, y: 0 } } });
-    at("field-chip-Legal & Compliance", 101, 150);
-    expect(scrollTo).toHaveBeenLastCalledWith({ x: 101 - Spacing.lg, animated: false });
-  });
+  expect(screen.getByText(/Showing 1 of 3 fields\./)).toBeTruthy();
 });
 
 it("shows a field without a summary by its name alone", async () => {
-  await mount();
+  await mount("Health & Biomedical");
   expect(screen.getByText("Nursing")).toBeTruthy();
   expect(screen.queryByText(/not available/)).toBeNull();
 });

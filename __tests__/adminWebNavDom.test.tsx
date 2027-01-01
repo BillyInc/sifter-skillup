@@ -41,14 +41,42 @@ const nameOf = (el: Element) => {
   return ids ? ids.split(" ").map((id) => document.getElementById(id)?.textContent ?? "").join(" ") : el.getAttribute("aria-label");
 };
 
+function Moving() {
+  const [key, setKey] = React.useState("students");
+  return <><button id="go" onClick={() => setKey("learning-interest")} /><AdminWebNav groups={groups} activeKey={key} idPrefix="sidebar" onNavigate={() => {}} /></>;
+}
+
+/** Opens Manage and Intelligence, which start closed. */
+const openAll = (el: Element) => el.querySelectorAll<HTMLButtonElement>('button[aria-expanded="false"]').forEach((b) => act(() => b.click()));
+
 describe("AdminWebNav DOM", () => {
+  it("shows four entries and the account at first, and opens a group in place", () => {
+    const el = mount(<AdminWebNav groups={groups} activeKey="guidance" idPrefix="sidebar" onNavigate={() => {}} />);
+    const buttons = () => Array.from(el.querySelectorAll("button")).map((b) => (b.querySelector("span[id]") ?? b).textContent);
+    expect(buttons()).toEqual(["Home", "Explore", "Manage", "Intelligence", "Feedback", "Account settings"]);
+    const manage = el.querySelector<HTMLElement>("#sidebar-nav-group-manage")!;
+    act(() => manage.click());
+    expect(buttons()).toContain("Students");
+    act(() => manage.click());
+    expect(buttons()).not.toContain("Students");
+  });
+
+  it("starts with the group of the current page open, and opens the next page's group", () => {
+    const el = mount(<Moving />);
+    const shown = (name: string) => Array.from(el.querySelectorAll("li")).some((li) => li.textContent === name);
+    expect([shown("Students"), shown("Learner interest")]).toEqual([true, false]);
+    act(() => el.querySelector<HTMLButtonElement>("#go")!.click());
+    expect(shown("Learner interest")).toBe(true);
+  });
+
   it("is one named nav landmark with a labelled list per group, in order", () => {
     const el = mount(<AdminWebNav groups={groups} activeKey="guidance" idPrefix="sidebar" onNavigate={() => {}} />);
     const navs = el.querySelectorAll("nav");
     expect(navs).toHaveLength(1);
     expect(navs[0].getAttribute("aria-label")).toBe("Administrator navigation");
+    openAll(el);
     const lists = Array.from(el.querySelectorAll("ul"));
-    expect(lists.map(nameOf)).toEqual(["Home", "Manage", "Intelligence", "Explore", "Settings"]);
+    expect(lists.map(nameOf)).toEqual(["Home", "Explore", "Manage", "Intelligence", "Account"]);
     expect(lists.every((ul) => ul.getAttribute("role") === "list")).toBe(true);
     // Every row is a real button inside a list item; none is a link-less div.
     const rows = Array.from(el.querySelectorAll("li > button"));
@@ -91,13 +119,15 @@ describe("AdminWebNav DOM", () => {
     );
     const ids = Array.from(wrap.querySelectorAll("[id]")).map((n) => n.id);
     expect(new Set(ids).size).toBe(ids.length);
+    openAll(wrap);
     const lists = Array.from(wrap.querySelectorAll("ul"));
-    expect(lists.map(nameOf)).toEqual([...["Home", "Manage", "Intelligence", "Explore", "Settings"], ...["Home", "Manage", "Intelligence", "Explore", "Settings"]]);
+    expect(lists.map(nameOf)).toEqual([...["Home", "Explore", "Manage", "Intelligence", "Account"], ...["Home", "Explore", "Manage", "Intelligence", "Account"]]);
   });
 
   it("activates a row with a click and passes the item through; rows are native focusable buttons", () => {
     const onNavigate = jest.fn();
     const el = mount(<AdminWebNav groups={groups} activeKey="guidance" idPrefix="sidebar" onNavigate={onNavigate} />);
+    openAll(el);
     const students = Array.from(el.querySelectorAll("button")).find((b) => b.textContent === "Students")!;
     expect(students.tagName).toBe("BUTTON");
     expect(students.getAttribute("tabindex")).toBeNull();
@@ -105,7 +135,7 @@ describe("AdminWebNav DOM", () => {
     act(() => students.click());
     expect(onNavigate).toHaveBeenCalledTimes(1);
     expect(onNavigate.mock.calls[0][0].key).toBe("students");
-    // Tab order is document order: Home first, Settings last.
+    // Tab order is document order: Home first, Account last.
     const order = Array.from(el.querySelectorAll("button")).map((b) => b.textContent);
     expect(order[0]).toBe("Home");
     expect(order.slice(-2)).toEqual(["Feedback", "Account settings"]);

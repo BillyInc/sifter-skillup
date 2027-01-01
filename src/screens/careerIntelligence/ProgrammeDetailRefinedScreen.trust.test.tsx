@@ -118,12 +118,13 @@ const selectedSchool = {
 describe("programme page trust panel is reachable", () => {
   it("shows the information status and the report action once a university is selected (overview tab)", () => {
     renderBody({ ...baseProps, tab: "overview", selectedSchool, selectedSchoolId: "unilag" });
+    fireEvent.press(screen.getByRole("button", { name: "Where this comes from" }));
     expect(screen.getByText("Information status")).toBeTruthy();
     expect(screen.getByText("Report incorrect information")).toBeTruthy();
     expect(screen.getByLabelText(/^Information status: /)).toBeTruthy();
   });
 
-  it("does not show the panel before a university is chosen", () => {
+  it("keeps the panel folded away until it is asked for", () => {
     renderBody({ ...baseProps, tab: "overview", selectedSchool: null });
     expect(screen.queryByText("Information status")).toBeNull();
     expect(screen.queryByText("Report incorrect information")).toBeNull();
@@ -131,6 +132,7 @@ describe("programme page trust panel is reachable", () => {
 
   it("shows the panel once, not twice, on the overview tab", () => {
     renderBody({ ...baseProps, tab: "overview", selectedSchool, selectedSchoolId: "unilag" });
+    fireEvent.press(screen.getByRole("button", { name: "Where this comes from" }));
     expect(screen.getAllByText("Information status")).toHaveLength(1);
   });
 });

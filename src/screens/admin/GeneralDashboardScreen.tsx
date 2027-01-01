@@ -10,17 +10,8 @@
  * envelope and is branched through <ComingSoonPanel> / <StatCard>, so an
  * unpopulated area renders a graceful state — never a fabricated number.
  *
- * Sections, in spec order:
- *   - Header: institution name, admin role, Export affordance (AdminShell)
- *   - Stat row: programmes and domains reached. Labour-market figures stay
- *     absent until source-backed demand ingestion exists.
- *   - Intelligence alerts, and one line each for alerts and job-market data
- *     while there is nothing to show
- *   - Programme/domain mapping, beside Market Intelligence once it has rows
- *   - Domain Reach Audit preview: direct/functional/adjacent/unreached when
- *     the audit has figures + [Open full audit →]
- *   - Student Intelligence: affiliated / self-signed-up / provisioned counts
- *     and top domains, with [Open Students →]
+ * In order: pick one of your programmes, one finding to act on, what needs
+ * attention, and the numbers last, closed at first.
  */
 import React, { useEffect, useState } from "react";
 import {
@@ -28,10 +19,10 @@ import {
   Text,
   StyleSheet,
   ScrollView,
-  TextInput,
   TouchableOpacity,
   useWindowDimensions,
 } from "react-native";
+import { Feather } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import {
   useTheme,
@@ -60,6 +51,8 @@ import { AdminShell } from "./AdminShell";
 import { StatCard } from "./StatCard";
 import { StudentStageTable } from "@/components/admin/StudentStageTable";
 import { canSeeJsStageCounts } from "@/lib/jsStageIntelligence";
+import { MoreBelow } from "@/components/admin/MoreBelow";
+import { OwnProgrammes } from "@/components/admin/OwnProgrammes";
 import { AdminWorkbench } from "@/components/admin/AdminWorkbench";
 import { ComingSoonPanel } from "./ComingSoonPanel";
 import { IntelligenceAlerts } from "./IntelligenceAlerts";
@@ -107,7 +100,7 @@ const fmtPct = (n?: number) => (n == null ? "—" : `${Math.round(n)}%`);
 function mappedDomainsText(row: ProgrammeIntelligenceRow): string | undefined {
   const n = (row.domains?.length ?? 0) + (row.domainOverflow ?? 0);
   if (n === 0) return undefined;
-  return `${fmtInt(n)} mapped ${n === 1 ? "domain" : "domains"}`;
+  return `${fmtInt(n)} ${n === 1 ? "field" : "fields"}`;
 }
 
 /**
@@ -218,22 +211,8 @@ export function GeneralDashboardScreen() {
     profile?.organizationName ||
     "Your institution";
 
-  // Nothing to show is one line, not a panel. Errors keep the full state.
-  const alertsLine =
-    alerts.status === "pending"
-      ? "Checking for alerts."
-      : alerts.status === "coming_soon"
-        ? "Alerts are not available yet."
-        : alerts.status === "real" && !alerts.data?.length
-          ? "No alerts right now."
-          : null;
-  const marketLine =
-    domains.status === "pending"
-      ? "Checking for job-market data."
-      : domains.status === "coming_soon" ||
-          (domains.status === "real" && !domains.data?.length)
-        ? "Job-market data is not available yet."
-        : null;
+  const showAlerts = alerts.status === "error" || (alerts.status === "real" && Boolean(alerts.data?.length));
+  const hasMarketRows = domains.status === "error" || (domains.status === "real" && Boolean(domains.data?.length));
 
   // These two count the courses a university offers. A school or centre, which
   // opens this page only by its address, offers none.
@@ -243,46 +222,42 @@ export function GeneralDashboardScreen() {
     <AdminShell
       title={ADMIN_NAV_LABELS.home}
       eyebrow={orgName}
+      hideSearch
     >
       <ScrollView
         style={{ flex: 1, backgroundColor: colors.bg }}
         contentContainerStyle={[styles.scroll, webContainer as object]}
         showsVerticalScrollIndicator={false}
       >
-        {/* ── Header line: institution + admin role ── */}
-        <View style={styles.header}>
-          <Text
-            style={[
-              styles.headerTitle,
-              CompassFonts.displayBold,
-              { color: colors.text },
-            ]}
-            numberOfLines={2}
-          >
-            {orgName}
-          </Text>
-          {profile?.role ? (
-            <Text
-              style={[
-                styles.headerRole,
-                CompassFonts.bodySemibold,
-                { color: colors.textMuted },
-              ]}
-            >
-              Admin: {profile.role}
-            </Text>
-          ) : null}
-        </View>
+        {/* ── What can I do now ── */}
+        {hasOwnProgrammes && profile?.organizationId ? (
+          <OwnProgrammes organizationId={profile.organizationId} onOpen={(id) => router.push(`/(admin)/skills-gap?jamb_programme_id=${encodeURIComponent(id)}` as never)} />
+        ) : null}
 
-        {/* ── Search entry point → Explore ──
-            The dashboard is institution-scoped and glanceable; Explore is the
-            national catalogue and is reached by asking it something. Rather
-            than merge two different scopes onto one surface, this is a single
-            row that carries the question across. */}
-        <ExploreSearchEntry
-          onSubmit={(q) => adminNav.explore(router as Nav, q)}
-        />
+        {/* ── One finding to act on ── */}
+        {hasOwnProgrammes && (reachView.unreachedDomains ?? 0) > 0 ? (
+          <TouchableOpacity accessibilityRole="button" onPress={() => adminNav.domainReach(router as Nav)} style={[styles.finding, { backgroundColor: colors.card, borderColor: colors.border }]}>
+            <View style={styles.previewMain}>
+              <Text style={[styles.previewLabel, CompassFonts.bodySemibold, { color: colors.text }]}>
+                {reachView.unreachedDomains === 1 ? "1 field is not reached by any of your programmes" : `${fmtInt(reachView.unreachedDomains)} fields are not reached by any of your programmes`}
+              </Text>
+              <Text style={[styles.panelNote, { color: colors.textMuted }]}>See which, and decide whether any belongs in a course review.</Text>
+            </View>
+            <Feather name="chevron-right" size={18} color={colors.textMuted} />
+          </TouchableOpacity>
+        ) : null}
 
+        {/* ── What needs attention, and what was I last doing ── */}
+        <AdminWorkbench students={students} wide={wide} />
+
+        {showAlerts ? (
+          <Section title="Intelligence alerts">
+            <IntelligenceAlerts state={alerts} />
+          </Section>
+        ) : null}
+
+        {/* ── Numbers last ── */}
+        <MoreBelow label="See the numbers">
         {/* ── Stat row (§5.0) ── */}
         {hasOwnProgrammes ? <>
         <View style={styles.stats}>
@@ -294,7 +269,7 @@ export function GeneralDashboardScreen() {
           />
           <StatCard
             icon="🧭"
-            label="Domains reached"
+            label="Fields reached"
             state={summary}
             select={(d) =>
               // The LIVE universe from the reach audit, never a constant: the
@@ -333,36 +308,12 @@ export function GeneralDashboardScreen() {
           </Text>
         ) : null}
 
-        {/* ── Workbench: what needs attention, and where to pick up ── */}
-        <AdminWorkbench students={students} wide={wide} />
-
-        {/* ── Alerts: a section only when there is something to read ── */}
-        {alertsLine ? null : (
-          <Section title="Intelligence alerts">
-            <IntelligenceAlerts state={alerts} />
-          </Section>
-        )}
-        {alertsLine || marketLine ? (
-          <View style={styles.lines}>
-            {alertsLine ? (
-              <Text style={[styles.panelNote, { color: colors.textMuted }]}>
-                {alertsLine}
-              </Text>
-            ) : null}
-            {marketLine ? (
-              <Text style={[styles.panelNote, { color: colors.textMuted }]}>
-                {marketLine}
-              </Text>
-            ) : null}
-          </View>
-        ) : null}
-
         {/* ── Programme mapping, beside market intelligence once it has rows ── */}
         <View style={[styles.grid, wide && styles.gridWide]}>
           <View style={wide ? styles.gridCell : undefined}>
             <Panel
-              title="Programme intelligence"
-              linkLabel="Review curriculum"
+              title="Where your programmes lead"
+              linkLabel="See your programmes"
               onPress={() => adminNav.skillsGap(router as Nav)}
             >
               <ComingSoonPanel
@@ -394,7 +345,7 @@ export function GeneralDashboardScreen() {
             </Panel>
           </View>
 
-          {marketLine ? null : (
+          {!hasMarketRows ? null : (
             <View style={wide ? styles.gridCell : undefined}>
               <Panel
                 title="Market intelligence"
@@ -427,12 +378,12 @@ export function GeneralDashboardScreen() {
 
         {/* ── Domain Reach Audit preview (View A, §5.1) ── */}
         <Panel
-          title="Domain reach audit"
-          linkLabel="Open full audit"
+          title="Fields your programmes reach"
+          linkLabel="See the fields"
           onPress={() => adminNav.domainReach(router as Nav)}
         >
           <Text style={[styles.panelNote, { color: colors.textMuted }]}>
-            Structural CCMAS mapping only — not market demand.
+            Which fields your programmes lead to. It says nothing about how many jobs there are.
           </Text>
           <ComingSoonPanel
             state={reach}
@@ -444,7 +395,7 @@ export function GeneralDashboardScreen() {
               if (!hasReachFigures(r)) {
                 return (
                   <Text style={[styles.panelNote, { color: colors.textMuted }]}>
-                    Domain reach figures are not available yet.
+                    Field reach figures are not available yet.
                   </Text>
                 );
               }
@@ -473,7 +424,7 @@ export function GeneralDashboardScreen() {
 
         {/* ── Student intelligence (aggregate, §5.5) ── */}
         <Panel
-          title="Student intelligence"
+          title="Your students"
         >
           <Text style={[styles.panelNote, { color: colors.textMuted }]}>
             Totals only. {SMALL_NUMBERS_NOTE} No individual record is shown here.
@@ -554,68 +505,9 @@ export function GeneralDashboardScreen() {
             }}
           </ComingSoonPanel>
         </Panel>
-
-        <Text style={[styles.footNote, { color: colors.textMuted }]}>
-          This is a summary of every admin view. Open a section for the full
-          working surface.
-        </Text>
+        </MoreBelow>
       </ScrollView>
     </AdminShell>
-  );
-}
-
-/**
- * A one-row hand-off into Explore (§5.4).
- *
- * Deliberately NOT an inline results panel: Explore is the national catalogue
- * with its own navigation stack, and embedding it would nest a whole
- * back-history inside a summary page while putting national figures next to
- * institution-scoped ones. Submitting navigates, carrying the query.
- */
-function ExploreSearchEntry({ onSubmit }: { onSubmit: (q: string) => void }) {
-  const { colors } = useTheme();
-  const [term, setTerm] = useState("");
-  const go = () => {
-    const q = term.trim();
-    if (q.length < 2) return;
-    onSubmit(q);
-  };
-  return (
-    <View
-      style={[
-        styles.searchRow,
-        { backgroundColor: colors.card, borderColor: colors.border },
-      ]}
-    >
-      <Text style={styles.searchIcon}>🔎</Text>
-      <TextInput
-        value={term}
-        onChangeText={setTerm}
-        onSubmitEditing={go}
-        returnKeyType="search"
-        placeholder="Search any programme, domain or role nationally"
-        placeholderTextColor={colors.textMuted}
-        accessibilityLabel="Search the national programme map"
-        style={[styles.searchInput, { color: colors.text }]}
-      />
-      <TouchableOpacity
-        onPress={go}
-        activeOpacity={0.75}
-        accessibilityRole="button"
-        accessibilityLabel="Open Explore with this search"
-        style={styles.link}
-      >
-        <Text
-          style={[
-            styles.linkText,
-            CompassFonts.bodySemibold,
-            { color: colors.accent },
-          ]}
-        >
-          Explore →
-        </Text>
-      </TouchableOpacity>
-    </View>
   );
 }
 
@@ -804,31 +696,17 @@ function MiniStat({
 export default GeneralDashboardScreen;
 
 const styles = StyleSheet.create({
+  finding: { minHeight: 64, flexDirection: "row", alignItems: "center", gap: Spacing.md, borderWidth: 1, borderRadius: Radius.md, padding: Spacing.md },
   scroll: {
     paddingVertical: Spacing.lg,
     paddingHorizontal: Spacing.lg,
     gap: Spacing.xl,
     flexGrow: 1,
   },
-  header: { gap: Spacing.xs },
-  headerTitle: { fontSize: FontSize.xxl },
-  headerRole: { fontSize: FontSize.xs, textTransform: "uppercase" },
   stats: { flexDirection: "row", flexWrap: "wrap", gap: Spacing.sm },
   dataNote: { fontSize: FontSize.xs, marginTop: -Spacing.md },
   section: { gap: Spacing.md },
   sectionTitle: { fontSize: FontSize.lg },
-  searchRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: Spacing.sm,
-    borderWidth: 1,
-    borderRadius: Radius.lg,
-    paddingHorizontal: Spacing.lg,
-    paddingVertical: Spacing.sm,
-    minHeight: 52,
-  },
-  searchIcon: { fontSize: FontSize.md },
-  searchInput: { flex: 1, minWidth: 0, fontSize: FontSize.sm, minHeight: 40 },
   grid: { gap: Spacing.lg },
   gridWide: { flexDirection: "row", alignItems: "flex-start" },
   gridCell: { flex: 1, minWidth: 260 },
@@ -839,7 +717,6 @@ const styles = StyleSheet.create({
     gap: Spacing.md,
   },
   panelNote: { fontSize: FontSize.sm, lineHeight: FontSize.sm * 1.5 },
-  lines: { gap: Spacing.xs },
   list: { gap: 0 },
   previewRow: {
     flexDirection: "row",
@@ -873,5 +750,4 @@ const styles = StyleSheet.create({
   },
   link: { alignSelf: "flex-start", minHeight: 44, justifyContent: "center", paddingTop: Spacing.xs },
   linkText: { fontSize: FontSize.sm },
-  footNote: { fontSize: FontSize.xs, lineHeight: FontSize.xs * 1.6 },
 });

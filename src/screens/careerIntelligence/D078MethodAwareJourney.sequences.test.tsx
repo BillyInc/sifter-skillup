@@ -47,6 +47,7 @@ jest.mock("@/lib/careerData", () => {
 import React from "react";
 import { NavigationContext } from "@react-navigation/native";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import { openDetailLines } from "@/lib/testing/openDetailLines";
 import { ThemeProvider } from "@/theme";
 import { PersistentLearningPlanDockProvider } from "@/components/careerIntelligence/PersistentLearningPlanDock";
 import { comparable } from "@/lib/careerCache";
@@ -108,7 +109,7 @@ const reload = async () => {
 };
 
 const nameOf = (node: ReturnType<typeof screen.getByRole>) => String(node.props.accessibilityLabel ?? "");
-const controls = () => [...screen.queryAllByRole("button"), ...screen.queryAllByRole("checkbox")].filter((node) => nameOf(node) && !node.props.accessibilityState?.disabled);
+const controls = () => { openDetailLines(); return [...screen.queryAllByRole("button"), ...screen.queryAllByRole("checkbox")].filter((node) => nameOf(node) && !node.props.accessibilityState?.disabled); };
 const press = async (name: string) => { fireEvent.press(controls().find((node) => nameOf(node) === name)!); await flush(); };
 const pressPlan = async (name: "Save" | "Print / download") => {
   const open = controls().find((node) => /pen learning plan tray/.test(nameOf(node)));
@@ -220,6 +221,7 @@ it("the last method taken away on an area page can be undone once, and a reload 
   expect(active().methodIds).toEqual([]);
   expect(controls().map(nameOf)).toContain("Undo route change");
   expect(mockRouter.entries.at(-1)!.params.d078_undo_selection).toBeUndefined();
+  fireEvent.press(screen.getByRole("button", { name: /^See all \d+ methods$/ }));
   await press("Select Case-study and comparative-case design");
   const { writes } = mockServer.row;
   await reload();

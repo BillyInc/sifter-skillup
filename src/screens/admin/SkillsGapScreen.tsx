@@ -34,6 +34,8 @@ import type {
 import { AdminShell } from "./AdminShell";
 import { ComingSoonPanel } from "./ComingSoonPanel";
 import { AdminGuidanceEvidencePanel } from "@/components/admin/AdminGuidanceEvidencePanel";
+import { MoreBelow } from "@/components/admin/MoreBelow";
+import { ProgrammeAnswer } from "@/components/admin/ProgrammeAnswer";
 import { StepList } from "@/components/admin/StepList";
 import { ExternalLinkGuard } from "@/components/careerIntelligence/ExternalLinkGuard";
 import { normaliseAdminGuidanceEvidence, type AdminGuidanceEvidenceRecord } from "./adminGuidanceEvidence";
@@ -65,22 +67,22 @@ const PRIORITY: { matchType: MatchType; title: string; description: string }[] =
 function audienceCopy(audience: AdminWorkspaceAudience): { eyebrow: string; title: string; body: string } {
   if (audience === "university") {
     return {
-      eyebrow: "Curriculum intelligence",
+      eyebrow: "Your programmes",
       title: ADMIN_NAV_LABELS.programmeSkillCoverage,
-      body: "Compare the institution's recorded programme teaching with sourced skills, tools, competencies and certifications in its direct, functional and adjacent domain connections. Direct connections come first for curriculum review.",
+      body: "Choose a programme to see what it teaches, where it leads, and what connected jobs need that is not recorded in it.",
     };
   }
   if (audience === "tutorial_centre") {
     return {
-      eyebrow: "Student preparation intelligence",
+      eyebrow: "Programmes",
       title: "Programme preparation",
-      body: "Use source-backed curriculum and downstream comparisons to plan JAMB learner preparation. Start with the direct domain, then functional and adjacent connections. The current report API is institution-scoped and does not yet provide a national report for every JAMB programme.",
+      body: "Choose a programme to see what it teaches and where it leads.",
     };
   }
   return {
-    eyebrow: "Student guidance intelligence",
+    eyebrow: "Programmes",
     title: "Programme guidance",
-    body: "Use this to explain what a programme teaches and what students may need to build next. Start with the direct domain; functional and adjacent connections are later options, not gaps in your school. The current report API does not yet provide the national JAMB programme catalogue here.",
+    body: "Choose a programme to see what it teaches and where it leads.",
   };
 }
 
@@ -521,14 +523,23 @@ export function SkillsGapScreen() {
     loadCoverage(option.id);
   };
 
-  return (
-    <AdminShell title={copy.title} eyebrow={copy.eyebrow}>
-      <ScrollView style={{ flex: 1, backgroundColor: colors.bg }} contentContainerStyle={[styles.scroll, webContainer as object]} showsVerticalScrollIndicator={false}>
-        <View style={styles.section}>
+  /** Staff review the record itself; everyone else reads the answer first. */
+  const opened = (report: ProgrammeSkillCoverage) => reviewer
+    ? <ProgrammeCoverageCard key={reportKey(report)} report={report} reviewer />
+    : <View key={reportKey(report)} style={styles.section}>
+      <ProgrammeAnswer report={report} />
+      <MoreBelow label="The full record"><ProgrammeCoverageCard report={report} reviewer={false} /></MoreBelow>
+    </View>;
+  const intro = (
+    <>
           <Text style={[styles.sectionTitle, CompassFonts.displayBold, { color: colors.text }]}>{copy.title}</Text>
           <Text style={[styles.lede, { color: colors.textMuted }]}>{copy.body}</Text>
+    </>
+  );
+  const chooser = (
+    <>
           {audience === "university" ? <View style={styles.programmeChooser}>
-            <Text style={[styles.meta, { color: colors.textMuted }]}>Showing this university's own programme teaching records by default.</Text>
+            <Text style={[styles.meta, { color: colors.textMuted }]}>Showing this university&apos;s own programme teaching records by default.</Text>
             <TouchableOpacity accessibilityRole="button" onPress={() => {
               const next = !universityJambChooserOpen;
               setUniversityJambChooserOpen(next);
@@ -568,36 +579,54 @@ export function SkillsGapScreen() {
             </TouchableOpacity>)}
             {jambOptions.status === "real" && jambQuery.trim().length >= 2 && !filteredJambOptions.length ? <Text style={[styles.meta, { color: colors.textMuted }]}>No JAMB programme matches that search.</Text> : null}
           </View> : null}
+    </>
+  );
+  const notes = (
+    <>
           <View style={[styles.marketNotice, { backgroundColor: colors.surface.subtle, borderColor: colors.border }]}>
             <Text style={[styles.marketNoticeTitle, CompassFonts.bodyBold, { color: colors.text }]}>How to read this view</Text>
-            <Text style={[styles.meta, { color: colors.textMuted }]}>The institution's recorded programme teaching is the baseline. Sourced domain, subgroup and role records are the downstream comparison layer. A candidate gap means the downstream layer contains an item that the teaching record does not currently evidence; it is not an accreditation requirement, an employment-demand signal or a recommendation.</Text>
+            <Text style={[styles.meta, { color: colors.textMuted }]}>The institution&apos;s recorded programme teaching is the baseline. Sourced domain, subgroup and role records are the downstream comparison layer. A candidate gap means the downstream layer contains an item that the teaching record does not currently evidence; it is not an accreditation requirement, an employment-demand signal or a recommendation.</Text>
           </View>
           {Platform.OS === "web" && reports.length ? <View style={styles.exportActions}>
             <TouchableOpacity accessibilityRole="button" onPress={() => window.print()} style={[styles.exportButton, { borderColor: colors.border }]}><Text style={[styles.meta, { color: colors.text }]}>Print current report</Text></TouchableOpacity>
             <TouchableOpacity accessibilityRole="button" onPress={downloadReport} style={[styles.exportButton, { borderColor: colors.border }]}><Text style={[styles.meta, { color: colors.text }]}>{selectedReport || reports.length === 1 ? "Download current report (CSV)" : "Download all reports (CSV)"}</Text></TouchableOpacity>
             <Text style={[styles.meta, { color: colors.textMuted }]}>{selectedReport ? "Exports the report that is open." : "Exports only the programme records returned for this organisation; it does not imply the full 420-JAMB catalogue."}</Text>
           </View> : null}
-          {advisoryAudience && !selectedJambProgrammeId ? <Text style={[styles.meta, { color: colors.textMuted }]}>Search and choose a JAMB programme to open its available curriculum and downstream comparison.</Text> : null}
+    </>
+  );
+  /** Something is open: its own name is the heading, and the rest of the page waits below it. */
+  const answering = !reviewer && Boolean(selectedReport || selectedJambProgrammeId);
+
+  return (
+    <AdminShell title={copy.title} eyebrow={copy.eyebrow}>
+      <ScrollView style={{ flex: 1, backgroundColor: colors.bg }} contentContainerStyle={[styles.scroll, webContainer as object]} showsVerticalScrollIndicator={false}>
+        <View style={styles.section}>
+          {answering ? null : intro}
+          {reviewer || advisoryAudience ? chooser : null}
+          {reviewer ? notes : null}
           {!advisoryAudience || selectedJambProgrammeId ? <ComingSoonPanel state={coverage} onRetry={() => loadCoverage(selectedJambProgrammeId)} empty={(rows) => rows.length === 0} emptyTitle="No programme intelligence yet" emptyBody="Programme intelligence appears when the programme teaching record and sourced downstream evidence are available.">
             {(rows) => audience === "university" && !selectedJambProgrammeId ? <View style={styles.programmeList}>
               {selectedReport ? <>
-                <TouchableOpacity accessibilityRole="button" onPress={() => setSelectedReportKey(null)} style={styles.actionLink}><Text style={[styles.openLink, { color: colors.accent }]}>← Back to offering reports</Text></TouchableOpacity>
-                <ProgrammeCoverageCard report={selectedReport} reviewer={reviewer} />
+                <TouchableOpacity accessibilityRole="button" onPress={() => setSelectedReportKey(null)} style={styles.actionLink}><Text style={[styles.openLink, { color: colors.accent }]}>← Back to your programmes</Text></TouchableOpacity>
+                {opened(selectedReport)}
               </> : <>
-                <Text style={[styles.cardTitle, CompassFonts.bodyBold, { color: colors.text }]}>Your offering reports ({rows.length})</Text>
+                <Text style={[styles.cardTitle, CompassFonts.bodyBold, { color: colors.text }]}>Your programmes ({rows.length})</Text>
                 <Text style={[styles.meta, { color: colors.textMuted }]}>{JAMB_COURSES_MEANING}</Text>
-                <Text style={[styles.meta, { color: colors.textMuted }]}>Open an offering to review its course outcomes, connected field paths and available evidence. A shared CCMAS curriculum is a baseline, not a claim about institution-specific delivery.</Text>
-                <StepList items={[...rows].sort((a, b) => offeringName(a).localeCompare(offeringName(b)))} step={REPORTS_AT_ONCE} noun="reports" render={(report) => <TouchableOpacity key={reportKey(report)} accessibilityRole="button" onPress={() => setSelectedReportKey(reportKey(report))} style={[styles.indexRow, { borderColor: colors.border, backgroundColor: colors.surface.raised }]}>
+                <Text style={[styles.meta, { color: colors.textMuted }]}>Open one to see what it teaches and where it leads.</Text>
+                <StepList items={[...rows].sort((a, b) => offeringName(a).localeCompare(offeringName(b)))} step={REPORTS_AT_ONCE} noun="programmes" render={(report) => <TouchableOpacity key={reportKey(report)} accessibilityRole="button" onPress={() => setSelectedReportKey(reportKey(report))} style={[styles.indexRow, { borderColor: colors.border, backgroundColor: colors.surface.raised }]}>
                   <View style={styles.baselineCopy}>
                     <Text style={[styles.programmeTitle, CompassFonts.bodyBold, { color: colors.text }]}>{offeringName(report)}</Text>
-                    <Text style={[styles.meta, { color: colors.textMuted }]}>{[reviewer && report.offeringId ? `Offering ${report.offeringId}` : null, report.jambAnchorState === "unmapped" ? "No CCMAS anchor" : "CCMAS curriculum baseline"].filter(Boolean).join(" · ")}</Text>
-                    <Text style={[styles.meta, { color: colors.textSoft }]}>{report.domains.length} connected domains · {report.curriculumEvidence?.filter((row) => row.studentDisplay && row.dataState === "source_backed").length ?? 0} source-backed outcomes</Text>
+                    <Text style={[styles.meta, { color: colors.textMuted }]}>{[reviewer && report.offeringId ? `Offering ${report.offeringId}` : null, report.domains.length ? `${report.domains.length} connected ${report.domains.length === 1 ? "field" : "fields"}` : null].filter(Boolean).join(" · ")}</Text>
                   </View>
-                  <Text style={[styles.openLink, { color: colors.accent }]}>Open report →</Text>
+                  <Text style={[styles.openLink, { color: colors.accent }]}>Open →</Text>
                 </TouchableOpacity>} />
               </>}
-            </View> : <View style={styles.programmeList}>{rows.map((report) => <ProgrammeCoverageCard key={reportKey(report)} report={report} reviewer={reviewer} />)}</View>}
+            </View> : <View style={styles.programmeList}>{rows.map(opened)}</View>}
           </ComingSoonPanel> : null}
+          {reviewer ? null : <MoreBelow label={advisoryAudience ? "About this page and downloads" : "Other programmes and downloads"}>
+            {advisoryAudience ? null : chooser}
+            {notes}
+          </MoreBelow>}
         </View>
       </ScrollView>
     </AdminShell>

@@ -12,8 +12,8 @@ jest.mock("@/lib/educatorProfile", () => ({ getEducatorProfile: () => mockProfil
 jest.mock("@/lib/provisioningData", () => ({ provisioningData: { getRoster: () => Promise.reject(new Error("409")) } }));
 jest.mock("./AdminShell", () => ({ AdminShell: ({ children }: { children: React.ReactNode }) => <>{children}</> }));
 
-const open = async () => { render(<ThemeProvider><GuidanceStartScreen /></ThemeProvider>); await screen.findByText("Choose who and what you are guiding"); };
-const start = () => fireEvent.press(screen.getByRole("button", { name: "Start anonymous guidance" }));
+const open = async () => { render(<ThemeProvider><GuidanceStartScreen /></ThemeProvider>); await screen.findByText(/^(Which class is the student in\?|Guide an undergraduate)$/); };
+const start = () => fireEvent.press(screen.getByRole("button", { name: "Start" }));
 const sent = () => new URLSearchParams(String(mockPush.mock.calls[0]?.[0]).split("?")[1]);
 beforeEach(() => { mockPush.mockClear(); mockProfile.mockReset(); });
 

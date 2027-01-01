@@ -1,7 +1,6 @@
-/** Role page: Save carries the real role name, and a role with no work record shows no empty box. */
+/** Role page: Save carries the real role name, and a line with nothing to say is left out. */
 import React from "react";
-import { StyleSheet, View } from "react-native";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react-native";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import { ThemeProvider } from "@/theme";
 
 const mockSaveProps = jest.fn();
@@ -35,28 +34,41 @@ const role = (workProfile: unknown) => ({
   appearsIn: [{ domainId: "D001", domainName: "Finance", roleKey: "D001|securities trader" }],
   essentialSkills: [], optionalSkills: [], tools: [], certifications: [], resources: [], contextItems: [], workProfile,
 });
-const emptyCards = () => screen.UNSAFE_getAllByType(View).filter((view) => {
-  const style = StyleSheet.flatten(view.props.style) ?? {};
-  const children = React.Children.toArray(view.props.children) as React.ReactElement[];
-  return style.borderWidth && style.padding && children.length === 1 && (children[0].type as { name?: string })?.name === "RoleWorkEvidenceBlock";
-});
 const show = async () => {
   render(<ThemeProvider><RoleDetailScreen /></ThemeProvider>);
   await waitFor(() => expect(screen.getAllByText("Securities Trader").length).toBeGreaterThan(0));
 };
 
-it("saves under the real name and draws no box when there is no work record", async () => {
+it("saves under the real name and says nothing about work that is not recorded", async () => {
   mockRole = role(null);
   await show();
   expect(mockSaveProps).toHaveBeenLastCalledWith(expect.objectContaining({ entityType: "role", label: "Securities Trader" }));
-  expect(emptyCards()).toHaveLength(0);
+  expect(screen.queryByRole("button", { name: "More about this job" })).toBeNull();
+  expect(screen.queryByText("What people do")).toBeNull();
 });
 
-it("keeps the box when there is a work record", async () => {
-  mockRole = role({ sourceRecordStatus: "not_available", wefSignals: [] });
+it("shows three of the recorded activities, says where they come from, and opens the rest", async () => {
+  mockRole = role({
+    sourceRecordStatus: "source_backed", onetOccupationCodes: ["1"], activities: ["One.", "Two.", "Three.", "Four."], workActivities: [], jobZones: [], workContext: [],
+    educationSignals: [{ label: "A Diploma", share: 20 }, { label: "Bachelor's Degree", share: 60 }], relatedOccupations: [], wefSignals: [], sourceLinks: [], limitations: [],
+  });
   await show();
-  expect(screen.getByText("Work evidence")).toBeTruthy();
-  expect(emptyCards()).toHaveLength(1);
+  expect(screen.getByText("• Three.")).toBeTruthy();
+  expect(screen.queryByText("• Four.")).toBeNull();
+  expect(screen.getByText("From United States job records. The work can differ in Nigeria.")).toBeTruthy();
+  expect(screen.getByText(/people in this job most often have: Bachelor's Degree\. Nigeria may ask/)).toBeTruthy();
+  fireEvent.press(screen.getByRole("button", { name: "See all 4" }));
+  expect(screen.getByText("• Four.")).toBeTruthy();
+});
+
+it("keeps general activities that are not in the recorded list", async () => {
+  mockRole = role({
+    sourceRecordStatus: "source_backed", activities: ["One."], workActivities: [{ name: "One." }, { name: "Getting Information" }], jobZones: [], workContext: [],
+    educationSignals: [], relatedOccupations: [], wefSignals: [], sourceLinks: [], limitations: [],
+  });
+  await show();
+  fireEvent.press(screen.getByRole("button", { name: "More about this job" }));
+  expect(screen.getByText("General activities in this job: Getting Information.")).toBeTruthy();
 });
 
 it("gives the Social Sciences role page the programme's name, so its saves carry it", async () => {
@@ -66,13 +78,14 @@ it("gives the Social Sciences role page the programme's name, so its saves carry
   await waitFor(() => expect(mockRoleRoute).toHaveBeenLastCalledWith(expect.objectContaining({ programmeName: "Sociology" })));
 });
 
-it("links to its field and draws a learning card only when it lists something", async () => {
+it("links to its field and has a learning line only when it lists something", async () => {
   mockRole = role(null);
   await show();
-  fireEvent.press(within(screen.getByRole("button", { name: /The field this job belongs to/ })).getByText("Finance"));
+  fireEvent.press(screen.getByRole("button", { name: "Other jobs in Finance" }));
   expect(mockPush).toHaveBeenLastCalledWith(expect.stringMatching(/explore\/domain\/D001/));
   for (const heading of ["How this path builds", "Job learning sequence for relevant work", "Options for particular tasks in this job"]) expect(screen.queryByText(heading)).toBeNull();
-  expect(screen.getByText("No reviewed skills, tools or credentials are listed for this job yet.")).toBeTruthy();
+  expect(screen.queryByText("What you may need to add")).toBeNull();
+  expect(screen.queryByText(/No reviewed/)).toBeNull();
 });
 
 it.each([

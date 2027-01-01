@@ -1,10 +1,11 @@
 import {
   D078_SOCIOLOGY_AREA_CURRICULUM_MAP,
   sociologyCurriculumConnectionForArea,
+  type SociologyCourseLink,
 } from "./d078SociologyAreaCurriculumMap";
 
 const allLinks = Object.values(D078_SOCIOLOGY_AREA_CURRICULUM_MAP)
-  .flatMap((mapping) => mapping.courses)
+  .flatMap<SociologyCourseLink>((mapping) => mapping.courses)
   .flatMap((course) => course.outcomes);
 
 const sociologyConnection = {

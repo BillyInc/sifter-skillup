@@ -64,13 +64,13 @@ describe("AuthScreen guest cooldown", () => {
   const throttle = async (seconds: number) => {
     mockSignInGuest.mockRejectedValueOnce(new RateLimitedError(seconds));
     await act(async () => {
-      fireEvent.press(guestButton("Continue as Guest"));
+      fireEvent.press(guestButton("Search"));
     });
   };
 
   it("has one page heading", () => {
     renderScreen();
-    expect(screen.getAllByRole("header")).toHaveLength(1);
+    expect(screen.getAllByRole("header").filter((node) => node.props["aria-level"] !== 2)).toHaveLength(1);
   });
 
   it("folds the retry into the single guest button, disabled with a countdown", async () => {

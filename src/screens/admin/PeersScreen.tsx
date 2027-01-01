@@ -76,7 +76,7 @@ export function PeersScreen() {
   const peerRows = peers.status === "real" ? (peers.data ?? []).filter((row) => !row.isSelf && row.institutionId) : [];
 
   return (
-    <AdminShell title={ADMIN_NAV_LABELS.peerBenchmarks} eyebrow="Aggregate intelligence">
+    <AdminShell title={ADMIN_NAV_LABELS.peerBenchmarks} eyebrow="Compare">
       <ScrollView
         style={{ flex: 1, backgroundColor: colors.bg }}
         contentContainerStyle={[styles.scroll, webContainer as object]}
@@ -88,8 +88,8 @@ export function PeersScreen() {
           </Text>
           <Text style={[styles.lede, { color: colors.textMuted }]}>
             {organizationType === "university"
-              ? "Compare your university's own JAMB offerings with another university."
-              : "Choose any two universities to compare their JAMB programme offerings and curriculum reach."} Counts describe mapped domain, specialization and role reach—not labour-market demand.
+              ? "Choose a university to see what it offers that yours does not."
+              : "Choose two universities to see what one offers that the other does not."} The counts say where programmes lead, not how many jobs there are.
           </Text>
           <Text style={[styles.meta, { color: colors.textMuted }]}>{organizationType === "university" ? JAMB_COURSES_MEANING : JAMB_COURSES}</Text>
           {peers.status !== "real" ? <ComingSoonPanel state={peers} empty={() => false} emptyTitle="Universities unavailable" emptyBody="University comparisons are not available yet.">{() => null}</ComingSoonPanel> : null}
@@ -111,7 +111,7 @@ function UniversityPicker({ label, value, peers, onSelect }: { label: string; va
     <TextInput accessibilityLabel={label} value={query} onChangeText={setQuery} placeholder="Search all universities" placeholderTextColor={colors.textMuted} style={[styles.search, { borderColor: colors.border, color: colors.text }]} />
     {options.map((peer) => <SpacePressable key={peer.institutionId} accessibilityRole="radio" {...a11yState({ checked: value === peer.institutionId })} onPress={() => onSelect(peer.institutionId)} style={[styles.option, { borderColor: value === peer.institutionId ? colors.accent : colors.border }]}>
       <Text style={[styles.optionText, { color: colors.text }]}>{value === peer.institutionId ? "✓  " : "○  "}{peer.institutionName}</Text>
-      <Text style={[styles.meta, { color: colors.textMuted }]}>{peer.programmesAccessible} JAMB courses · {peer.domainsAccessible} domains · {peer.specializationsAccessible} specializations · {peer.rolesAccessible} roles</Text>
+      <Text style={[styles.meta, { color: colors.textMuted }]}>{peer.programmesAccessible} JAMB courses · {peer.domainsAccessible} fields · {peer.specializationsAccessible} specialisations · {peer.rolesAccessible} jobs</Text>
     </SpacePressable>)}
     {peers.length > 8 ? <Text style={[styles.meta, { color: colors.textMuted }]}>Enter more of the name to narrow the results.</Text> : null}
   </View>;
@@ -123,11 +123,11 @@ function PortfolioComparison({ state }: { state: DataState<PeerProgrammeComparis
   const data = state.data;
   return <View style={[styles.result, { borderColor: colors.border, backgroundColor: colors.card }]}>
     <Text style={[styles.resultTitle, CompassFonts.bodyBold, { color: colors.text }]}>{data.programmesPeerTeachesNotCurrent.length} programmes listed by {data.peer.institutionName} but not by {data.current.institutionName}</Text>
-    <Text style={[styles.meta, { color: colors.textMuted }]}>{data.current.institutionName}: {data.current.programmesAccessible} JAMB courses · {data.current.domainsAccessible} domains · {data.current.specializationsAccessible} specializations · {data.current.rolesAccessible} roles</Text>
-    <Text style={[styles.meta, { color: colors.textMuted }]}>{data.peer.institutionName}: {data.peer.programmesAccessible} JAMB courses · {data.peer.domainsAccessible} domains · {data.peer.specializationsAccessible} specializations · {data.peer.rolesAccessible} roles</Text>
+    <Text style={[styles.meta, { color: colors.textMuted }]}>{data.current.institutionName}: {data.current.programmesAccessible} JAMB courses · {data.current.domainsAccessible} fields · {data.current.specializationsAccessible} specialisations · {data.current.rolesAccessible} jobs</Text>
+    <Text style={[styles.meta, { color: colors.textMuted }]}>{data.peer.institutionName}: {data.peer.programmesAccessible} JAMB courses · {data.peer.domainsAccessible} fields · {data.peer.specializationsAccessible} specialisations · {data.peer.rolesAccessible} jobs</Text>
     {data.programmesPeerTeachesNotCurrent.map((row) => <View key={row.offeringId ?? row.jambProgrammeId} style={[styles.difference, { borderTopColor: colors.border }]}>
       <Text style={[styles.optionText, { color: colors.text }]}>{row.programmeName}</Text>
-      <Text style={[styles.meta, { color: colors.textMuted }]}>{row.domainsAccessible} domains · {row.specializationsAccessible} specializations · {row.rolesAccessible} roles{row.curriculumAnchor === "unmapped" ? " · No CCMAS anchor" : ""}</Text>
+      <Text style={[styles.meta, { color: colors.textMuted }]}>{row.domainsAccessible} fields · {row.specializationsAccessible} specialisations · {row.rolesAccessible} jobs{row.curriculumAnchor === "unmapped" ? " · No CCMAS anchor" : ""}</Text>
     </View>)}
     <Text style={[styles.resultTitle, { color: colors.text }]}>Market demand: Coming soon</Text>
     <Text style={[styles.meta, { color: colors.textMuted }]}>{data.demandNote} Reach counts do not indicate demand.</Text>

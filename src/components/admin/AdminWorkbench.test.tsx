@@ -39,27 +39,26 @@ describe("AdminWorkbench", () => {
   it("shows real counts and opens the roster", async () => {
     wrap(<AdminWorkbench students={{ status: "real", data: summary }} />);
     expect(screen.getByText("Attention needed")).toBeTruthy();
-    expect(screen.getByText("3 claim codes have not been used yet")).toBeTruthy();
+    expect(screen.getByText("3 students have not joined yet")).toBeTruthy();
     expect(screen.getByText("2 students have not recorded a stage yet")).toBeTruthy();
-    fireEvent.press(screen.getByLabelText("3 claim codes have not been used yet. Open the account list"));
+    fireEvent.press(screen.getByLabelText("3 students have not joined yet. Open the account list"));
     expect(mockReplace).not.toHaveBeenCalled();
     expect(mockPush).toHaveBeenCalledWith("/(admin)/students");
   });
 
   it("sends tutorial centres and JAMB cafes to the JAMB accounts", () => {
     wrap(<AdminWorkbench students={{ status: "real", data: summary }} providerOnly />);
-    fireEvent.press(screen.getByLabelText(/3 claim codes have not been used yet/));
+    fireEvent.press(screen.getByLabelText(/3 students have not joined yet/));
     expect(mockPush).toHaveBeenCalledWith("/(admin)/students?mode=jamb");
   });
 
-  it("says plainly when nothing needs attention", () => {
+  it("shows no attention panel when nothing needs it", () => {
     wrap(
       <AdminWorkbench
         students={{ status: "real", data: { ...summary, unclaimedCodes: 0, stageCounts: [] } }}
       />,
     );
-    expect(screen.getByText("Attention needed")).toBeTruthy();
-    expect(screen.getByText("No unused claim codes or unrecorded stages right now.")).toBeTruthy();
+    expect(screen.queryByText("Attention needed")).toBeNull();
   });
 
   it("renders nothing while the payload is pending, unavailable or locked", () => {
@@ -99,7 +98,7 @@ describe("AdminWorkbench", () => {
 
   it("keeps targets at least 44px high", () => {
     wrap(<AdminWorkbench students={{ status: "real", data: summary }} />);
-    const button = screen.getByLabelText(/3 claim codes have not been used yet/);
+    const button = screen.getByLabelText(/3 students have not joined yet/);
     const style = Array.isArray(button.props.style)
       ? Object.assign({}, ...button.props.style.flat())
       : button.props.style;

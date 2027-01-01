@@ -136,7 +136,7 @@ describe("Explore Before You Choose gate", () => {
     await mount();
     expect(screen.queryByTestId("byc-panel")).toBeNull();
     expect(screen.queryByText(ADMISSION)).toBeNull();
-    expect(texts(/jamb|admission|universit|utme|programme|requirement/i).filter((line) => !/not a guarantee of admission/.test(line))).toEqual([]);
+    expect(texts(/jamb|admission|universit|utme|programme|requirement/i).filter((line) => !/not a promise of admission/.test(line))).toEqual([]);
   });
 
   describe("universities, with the JS user types on", () => {

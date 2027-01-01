@@ -23,6 +23,7 @@ jest.mock("@/lib/adminResume", () => ({
   getAdminResume: jest.fn().mockResolvedValue(null),
   getAdminTask: jest.fn().mockResolvedValue(null),
 }));
+jest.mock("@/lib/provisioningData", () => ({ provisioningData: { getRoster: jest.fn().mockResolvedValue({ students: [] }) } }));
 jest.mock("@/lib/adminData", () => ({
   adminData: {
     getInstitutionSummary: jest.fn(),
@@ -48,9 +49,9 @@ async function open(
   (adminData.getIntelligenceAlerts as jest.Mock).mockResolvedValue(alerts);
   (adminData.getStudentIntelligenceSummary as jest.Mock).mockResolvedValue(students);
   render(<ThemeProvider><SchoolGuidanceDashboardScreen /></ThemeProvider>);
-  await screen.findAllByText("Test Org");
   // Profile, students and alerts have all settled.
-  await waitFor(() => expect(screen.queryByText("Checking for guidance signals.")).toBeNull());
+  await waitFor(() => expect(screen.queryByText("Loading your page.")).toBeNull());
+  fireEvent.press(screen.getByRole("button", { name: "See the numbers" }));
 }
 
 const owner = { organizationType: "secondary_school", role: "owner" };
@@ -105,42 +106,51 @@ describe("students by stage", () => {
   });
 });
 
-describe("create student accounts", () => {
+describe("add students", () => {
   it.each([
     ["school", owner, "/(admin)/students"],
     ["tutorial centre", tutorial, "/(admin)/students?mode=jamb"],
     ["tutorial centre without the session flag", { organizationType: "tutorial_centre", role: "owner" }, "/(admin)/students?mode=jamb"],
   ])("takes a %s to its own account page", async (_name, profile, href) => {
     await open(profile);
-    fireEvent.press(screen.getByRole("button", { name: /Create student accounts/ }));
+    fireEvent.press(screen.getByRole("button", { name: "Add students" }));
     expect(mockPush).toHaveBeenCalledWith(href);
   });
 });
 
-describe("copy", () => {
-  it.each([["school", owner], ["tutorial centre", tutorial]])(
-    "does not contradict the page for a %s",
-    async (_name, profile) => {
-      await open(profile);
-      expect(screen.queryByText(/home page|persistent roster|Session students|Explore/)).toBeNull();
-      fireEvent.press(screen.getByRole("button", { name: /Open Knowledge library/ }));
-      expect(mockPush).toHaveBeenCalledWith("/(admin)/workspace-explore");
-    },
-  );
-
-  it("keeps missing market data and no signals to one line each", async () => {
+describe("what the page asks first", () => {
+  it("asks a school who it is helping, and a centre what the student knows", async () => {
     await open(owner);
-    expect(screen.getByText("No guidance signals right now.")).toBeTruthy();
-    expect(screen.getByText("Job-market data is not available yet.")).toBeTruthy();
-    expect(screen.queryByText("No alerts right now")).toBeNull();
-    expect(screen.queryByText("Guidance signals")).toBeNull();
-    expect(screen.queryByText("Guidance market intelligence")).toBeNull();
+    expect(screen.getByText("Who are you helping?")).toBeTruthy();
+    expect(screen.queryByText("What does the student already know?")).toBeNull();
+    screen.unmount();
+    await open(tutorial);
+    expect(screen.queryByText("Who are you helping?")).toBeNull();
+    expect(screen.getByText("Nothing about the student is saved.")).toBeTruthy();
+    fireEvent.press(screen.getByRole("button", { name: /^Neither yet/ }));
+    const sent = new URLSearchParams(mockPush.mock.calls[0][0].split("?")[1]);
+    expect([sent.get("journey"), sent.get("exam_type"), sent.get("guidance_target"), sent.get("guidance_entry")]).toEqual(["guided_subject_discovery", "combined", "provider_session", "/(admin)/guidance"]);
   });
 
-  it("does not report unavailable signals as an empty list", async () => {
-    await open(owner, undefined, { status: "coming_soon", data: null });
-    expect(screen.getByText("Guidance signals are not available yet.")).toBeTruthy();
-    expect(screen.queryByText("No guidance signals right now.")).toBeNull();
+  it("gives a school with no students three steps instead of an empty search", async () => {
+    (getEducatorProfile as jest.Mock).mockResolvedValue({ organizationName: "Test Org", ...owner });
+    (adminData.getInstitutionSummary as jest.Mock).mockResolvedValue({ status: "real", data: { verificationStatus: "pending" } });
+    (adminData.getIntelligenceAlerts as jest.Mock).mockResolvedValue({ status: "real", data: [] });
+    (adminData.getStudentIntelligenceSummary as jest.Mock).mockResolvedValue({ status: "real", data: { totalAffiliated: 0, selfSignedUp: 0, provisionedByYou: 0, stageCounts: [], topDomains: [] } });
+    render(<ThemeProvider><SchoolGuidanceDashboardScreen /></ThemeProvider>);
+    expect(await screen.findByText("Three steps to start")).toBeTruthy();
+    expect(screen.queryByText("Who are you helping?")).toBeNull();
+    expect(screen.queryByText("See the numbers")).toBeNull();
+    fireEvent.press(screen.getByRole("button", { name: /^Verify your school/ }));
+    fireEvent.press(screen.getByRole("button", { name: /^Add students/ }));
+    expect(mockPush.mock.calls.map(([href]) => href)).toEqual(["/(admin)/verify", "/(admin)/students"]);
+  });
+});
+
+describe("signals", () => {
+  it.each([["none", { status: "real", data: [] }], ["not available", { status: "coming_soon", data: null }]])("leaves the section out when there are %s", async (_name, alerts) => {
+    await open(owner, undefined, alerts);
+    expect(screen.queryByText(/signals|Job-market|not available/)).toBeNull();
   });
 
   it("still shows real signals and errors in full", async () => {
