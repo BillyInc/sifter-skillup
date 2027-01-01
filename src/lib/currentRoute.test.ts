@@ -27,7 +27,7 @@ it("never lists the word for a kind as a name, and shows the name once it is fou
   const path = { programme, domains: [{ id: "D001", name: "Field" }], subgroups: [{ id: "a-1", name: "Specialisation" }], roles: [{ id: "D001|dev", name: "Job" }, roles[0]] } as never;
   expect(currentRouteRows(path)).toEqual([{ label: "Programme", value: "Computer Science" }, { label: "Job", value: "Developer" }]);
   expect(currentRouteRows(path, (item) => (item.entityId === "D001" ? "Software" : `Bookmarked ${item.entityType}`))).toContainEqual({ label: "Field", value: "Software" });
-  expect(currentRouteRows(path, () => "Bookmarked field")).not.toContainEqual(expect.objectContaining({ label: "Field" }));
+  expect(currentRouteRows(path, () => "Saved field")).not.toContainEqual(expect.objectContaining({ label: "Field" }));
   expect(currentRouteItems(path)).toHaveLength(4);
 });
 

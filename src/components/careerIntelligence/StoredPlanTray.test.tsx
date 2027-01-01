@@ -5,6 +5,7 @@ let mockUser: any = { id: "u1", auth_provider: "email" };
 let mockPath: any = {};
 const mockOwn = jest.fn();
 const mockStudent = jest.fn();
+jest.mock("@/components/careerIntelligence/SaveButton", () => jest.requireActual("@/components/careerIntelligence/planSaveDouble").byWord);
 jest.mock("expo-router", () => ({
   useFocusEffect: (run: () => void) => jest.requireActual("react").useEffect(run, [run]),
   useLocalSearchParams: () => mockParams,
@@ -53,7 +54,7 @@ it("counts and names everything the plan holds", async () => {
   await open();
   expect(count()).toMatch(/^Open learning plan tray for Sociology, with 6 /);
   fireEvent.press(screen.getByRole("button", { name: /^Open learning plan tray/ }));
-  for (const line of ["Programme: Sociology", "University: Test University", "Field: Education", "Area: Teaching", "Role: Teacher", "Role: Tutor, private"]) expect(screen.getByText(line)).toBeTruthy();
+  for (const line of ["Programme: Sociology", "University: Test University", "Field: Education", "Specialisation: Teaching", "Job: Teacher", "Job: Tutor, private"]) expect(screen.getByText(line)).toBeTruthy();
 });
 
 it("a field without a stored name is named when it is found", async () => {
@@ -116,18 +117,18 @@ it("leaves the tray of a session that saves nothing", async () => {
 
 describe("the button beside it", () => {
   const button = <GuidanceReportButton selection={{ kind: "roles", id: "r1", name: "Teacher" }} />;
-  const says = () => screen.getByRole("button", { name: /^Select(ed)?$/ }).props.accessibilityLabel;
+  const says = () => screen.getByRole("button", { name: /^(Select(ed)?|Saved?)$/ }).props.accessibilityLabel;
   const failed = async () => ({ status: "error", data: null });
 
   it("follows the plan when a change made here gave way to the account's", async () => {
     mockPath = { ...FULL, roles: [] };
     render(page(<><StoredPlanTray />{button}</>));
     await flush();
-    expect([says(), count()]).toEqual(["Select", expect.stringMatching(/with 4 /)]);
+    expect([says(), count()]).toEqual(["Save", expect.stringMatching(/with 4 /)]);
     // Read again: it does not say what the plan holds now.
     await act(async () => { await savePlan("u1", {}, true, async () => { mockPath = FULL; return { status: "real" }; }); });
     await flush();
-    expect([says(), count()]).toEqual(["Selected", expect.stringMatching(/with 6 /)]);
+    expect([says(), count()]).toEqual(["Saved", expect.stringMatching(/with 6 /)]);
   });
 
   it("says the same when it could not read the plan and the tray could, later", async () => {
@@ -135,10 +136,10 @@ describe("the button beside it", () => {
     mockOwn.mockImplementation(failed);
     render(page(<><StoredPlanTray />{button}</>));
     await flush();
-    expect([says(), count()]).toEqual(["Select", null]);
+    expect([says(), count()]).toEqual(["Save", null]);
     await act(async () => { await savePlan("u3", {}, true, async () => ({ status: "real", path: FULL as any })); });
     await flush();
-    expect([says(), count()]).toEqual(["Selected", expect.stringMatching(/with 6 /)]);
+    expect([says(), count()]).toEqual(["Saved", expect.stringMatching(/with 6 /)]);
   });
 
   it("says what the tray last knew when the plan cannot be read on the next page", async () => {
@@ -147,7 +148,7 @@ describe("the button beside it", () => {
     mockOwn.mockImplementation(failed);
     view.rerender(page(<><StoredPlanTray key="b" />{button}</>));
     await flush();
-    expect([says(), count()]).toEqual(["Selected", expect.stringMatching(/with 6 /)]);
+    expect([says(), count()]).toEqual(["Saved", expect.stringMatching(/with 6 /)]);
   });
 
   it("staff: what the tray knows of one student is told to that student's buttons only", async () => {
@@ -158,7 +159,7 @@ describe("the button beside it", () => {
     invalidateGuidancePathCache();
     mockStudent.mockRejectedValue(new Error("no"));
     mockOwn.mockImplementation(failed);
-    for (const [studentId, said] of [["student-1", "Selected"], ["student-2", "Select"], [undefined, "Select"]] as const) {
+    for (const [studentId, said] of [["student-1", "Selected"], ["student-2", "Select"], [undefined, "Save"]] as const) {
       view.rerender(page(forWhom(studentId)));
       await flush();
       expect([studentId, says()]).toEqual([studentId, said]);
@@ -185,14 +186,14 @@ describe("the button beside it", () => {
     const shell = (account: string) => <ThemeProvider><PersistentLearningPlanDockProvider account={account}><StoredPlanTray />{button}</PersistentLearningPlanDockProvider></ThemeProvider>;
     const view = render(shell("u1"));
     await flush();
-    expect([says(), count()]).toEqual(["Selected", expect.stringMatching(/with 6 /)]);
+    expect([says(), count()]).toEqual(["Saved", expect.stringMatching(/with 6 /)]);
     mockUser = { id: "u2", auth_provider: "email" };
     mockOwn.mockImplementation(failed);
     const asked = mockOwn.mock.calls.length;
     view.rerender(shell("u2"));
     await flush();
     expect(mockOwn.mock.calls.length).toBeGreaterThan(asked);
-    expect([says(), count()]).toEqual(["Select", null]);
+    expect([says(), count()]).toEqual(["Save", null]);
   });
 
   it("not from another person's plan", async () => {
@@ -201,7 +202,7 @@ describe("the button beside it", () => {
     mockOwn.mockImplementation(failed);
     render(page(button));
     await flush();
-    expect(says()).toBe("Select");
+    expect(says()).toBe("Save");
   });
 });
 

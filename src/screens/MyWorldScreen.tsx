@@ -94,17 +94,13 @@ import { TOUCH_TARGET_MIN } from "@/theme/touchTarget";
 const PRINT_NEEDS = "Only a route with a programme and a university can be printed. Fields and jobs stay here for you to open and read.";
 
 /** Plural section titles for the saved-items groups (order = display order). */
-const SAVED_GROUP_ORDER: { type: SavedEntityType; title: string }[] = [
-  { type: "programme", title: "Programmes" },
-  { type: "school", title: "Schools" },
-  { type: "domain", title: "Fields" },
-  { type: "subgroup", title: "Specialisations" },
-  { type: "role", title: "Jobs" },
-  { type: "comparison", title: "Comparisons" },
-  { type: "opportunity", title: "Opportunities" },
-  { type: "organisation", title: "Employers" },
-  { type: "elite_pathway", title: "Pathways" },
-  { type: "resource", title: "Learning" },
+const SAVED_GROUP_ORDER: { types: SavedEntityType[]; title: string }[] = [
+  { types: ["programme"], title: "Programmes" },
+  { types: ["school"], title: "Universities" },
+  { types: ["domain", "subgroup", "role", "elite_pathway"], title: "Fields and jobs" },
+  { types: ["resource"], title: "Things to learn" },
+  { types: ["comparison"], title: "Comparisons" },
+  { types: ["opportunity", "organisation"], title: "Opportunities" },
 ];
 
 /** One row that cannot be drawn; the rest of the page still shows. */
@@ -338,7 +334,7 @@ function PersonalPage() {
     >
       <Text style={[styles.eyebrow, { color: colors.accentRole.action }, CompassFonts.bodyBold]}>{WORLD_NAV.eyebrow}</Text>
       <Text accessibilityRole="header" style={[styles.title, { color: colors.textRole.primary }, CompassFonts.displayBold]}>
-        Your careers,{"\n"}bookmarks & notes
+        What you have saved
       </Text>
 
       {isGuest ? (
@@ -1125,7 +1121,7 @@ function groupSavedByType(
   items: SavedItem[],
 ): { title: string; items: SavedItem[] }[] {
   return [
-    ...SAVED_GROUP_ORDER.map(({ type, title }) => ({ title, items: items.filter((i) => i.entityType === type) })),
+    ...SAVED_GROUP_ORDER.map(({ types, title }) => ({ title, items: types.flatMap((type) => items.filter((i) => i.entityType === type)) })),
     // A type this app does not know is still the learner's own: show it, so it can be removed.
     { title: "Other items", items: items.filter((i) => !isSavedEntityType(i.entityType)) },
   ].filter((g) => g.items.length > 0);
@@ -1153,7 +1149,7 @@ function groupNotesByCategory(
     .map(([category, notes]) => ({ category, notes }));
 }
 
-/** A single saved/bookmarked entity row — taps into Explore, with a remove ✕. */
+/** A single saved entity row — taps into Explore, with a remove ✕. */
 function SavedItemRow({
   item,
   onRemoved,

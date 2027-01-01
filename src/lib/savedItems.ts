@@ -108,6 +108,9 @@ const isSame = (a: Entity, b: Entity) => a.entityType === b.entityType && a.enti
 export const findSaved = (list: List | null, item: Entity): SavedItem | undefined =>
   list?.status === "real" ? list.data?.find((entry) => isSame(entry, item)) : undefined;
 
+/** The saved item as it is known right now, also between two renders. */
+export const savedNow = (item: Entity): SavedItem | undefined => findSaved(shown, item);
+
 /** What a save button says. */
 export type SaveWord = "Save" | "Saving…" | "Only on this device" | "Saved";
 export function saveWord(item: SavedItem | undefined, saving = false): SaveWord {

@@ -14,6 +14,7 @@ let mockParams: Record<string, string> = {};
 const mockReplace = jest.fn();
 const mockPush = jest.fn();
 const mockSetParams = jest.fn();
+jest.mock("@/components/careerIntelligence/SaveButton", () => jest.requireActual("@/components/careerIntelligence/planSaveDouble"));
 jest.mock("expo-router", () => ({ useLocalSearchParams: () => mockParams, useRouter: () => ({ push: (...a: unknown[]) => mockPush(...a), back: jest.fn(), canGoBack: () => false, replace: (...a: unknown[]) => mockReplace(...a), setParams: (...a: unknown[]) => mockSetParams(...a) }), usePathname: () => "/explore", useSegments: () => [] }));
 let mockWidth = 1280;
 const mockCheck = jest.fn(async (..._args: unknown[]): Promise<undefined> => undefined);
@@ -557,7 +558,7 @@ describe("a change is always saved, and looking never is", () => {
     render(inShell(<D078AreaRoute domainKey="D078" areaId={area.areaId} programmeName="Sociology" initialSelection={{ ...withInterviews, addedItemIds: ["role-tool:d078-tool-zotero"] }} roles={[]} guidanceContext={{ ...context, areaId: area.areaId }} />));
     await flush();
     expect(mockServer.writes).toBe(0);
-    fireEvent.press(screen.getByRole("checkbox", { name: `Select ${area.label}` }));
+    fireEvent.press(screen.getByRole("checkbox", { name: `Save ${area.label}` }));
     await flush();
     expect(saved()).toMatchObject({ planAreaId: area.areaId, addedItemIds: [] });
   });
@@ -565,7 +566,7 @@ describe("a change is always saved, and looking never is", () => {
   it("an area ticked for the plan leaves it with the last method that leads there", async () => {
     render(inShell(areaPage("Sociology")));
     await flush();
-    fireEvent.press(screen.getByRole("checkbox", { name: `Select ${area.label}` }));
+    fireEvent.press(screen.getByRole("checkbox", { name: `Save ${area.label}` }));
     await flush();
     expect(saved().planAreaId).toBe(area.areaId);
     expect(toggleD078Method(saved(), INTERVIEWS)).not.toHaveProperty("planAreaId");
@@ -792,7 +793,7 @@ describe("the plan on a phone", () => {
   it("does not say so when only Save failed and the plan itself was saved", async () => {
     render(inShell(field));
     await flush();
-    fireEvent.press(screen.getByRole("checkbox", { name: "Select Social Sciences & Behavioural Research" }));
+    fireEvent.press(screen.getByRole("checkbox", { name: "Save Social Sciences & Behavioural Research" }));
     await flush();
     await openPlan();
     mockServer.throws = true;

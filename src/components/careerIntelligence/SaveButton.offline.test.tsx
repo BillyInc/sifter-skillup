@@ -86,7 +86,7 @@ it.each([["sent meanwhile", true], ["still waiting", false]])("saved offline and
     expect(screen.getByText("Saved")).toBeTruthy();
   }
   await press(sent ? "Sociology, saved" : "Sociology, only on this device");
-  expect(screen.getByText("Removed from My World.")).toBeTruthy();
+  expect(jest.requireMock("./Toast").showToast.mock.lastCall[0]).toBe("Removed from My World.");
   expect(rows).toEqual([]);
   expect(seen.includes(`DELETE ${SAVED}/row-1`)).toBe(sent);
   await act(async () => { await flushQueue(); });

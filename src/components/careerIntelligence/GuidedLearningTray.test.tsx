@@ -629,7 +629,7 @@ describe("GuidedLearningTray", () => {
     fireEvent.press(screen.getByRole("button", { name: "Remove Research foundations from this plan" }));
     expect(onRemove).toHaveBeenCalledWith(routeKey, "foundation");
 
-    fireEvent.press(screen.getByRole("button", { name: "Save" }));
+    fireEvent.press(screen.getAllByRole("button", { name: "Save" }).at(-1)!);
     fireEvent.press(screen.getByRole("button", { name: "Print / download" }));
     fireEvent.press(screen.getByRole("button", { name: "Share summary" }));
     expect(onSave).toHaveBeenCalledTimes(1);

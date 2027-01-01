@@ -1,3 +1,4 @@
+jest.mock("@/components/careerIntelligence/SaveButton", () => jest.requireActual("@/components/careerIntelligence/planSaveDouble"));
 jest.mock("@/theme/motion", () => ({ useReducedMotion: () => true }));
 jest.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: { id: "student-1" } }) }));
 jest.mock("react-native-safe-area-context", () => ({
@@ -771,7 +772,7 @@ describe("D078 method-aware journey UI acceptance", () => {
 
   it("checks the field into the bottom-right tray and expands that same tray", () => {
     render(<ThemeProvider><PersistentLearningPlanDockProvider><D078MethodAwareJourney domainKey="D078" programmeName="Sociology" guidanceContext={{ domainId: "D078" }} /></PersistentLearningPlanDockProvider></ThemeProvider>);
-    fireEvent.press(screen.getByRole("checkbox", { name: "Select Social Sciences & Behavioural Research" }));
+    fireEvent.press(screen.getByRole("checkbox", { name: "Save Social Sciences & Behavioural Research" }));
     expect(screen.getByText("Field: Social Sciences")).toBeTruthy();
     expect(screen.getAllByTestId("guided-learning-tray")).toHaveLength(1);
     fireEvent.press(screen.getByRole("button", { name: "Expand learning plan tray" }));
@@ -790,7 +791,7 @@ describe("D078 method-aware journey UI acceptance", () => {
       roles={[]}
       guidanceContext={{ domainId: "D078", areaId: area.areaId }}
     /></PersistentLearningPlanDockProvider></ThemeProvider>);
-    fireEvent.press(screen.getByRole("checkbox", { name: `Select ${area.label}` }));
+    fireEvent.press(screen.getByRole("checkbox", { name: `Save ${area.label}` }));
     expect(screen.getByText(`Specialisation: ${area.label}`)).toBeTruthy();
     expect(screen.getAllByTestId("guided-learning-tray")).toHaveLength(1);
     fireEvent.press(screen.getByRole("button", { name: "Expand learning plan tray" }));

@@ -914,12 +914,20 @@ function ProgrammePage({ programmeId, jambProgrammeId: routeJambProgrammeId, ini
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `selectSchool` is new on every render
   }, [schools, activeResumeStage, initialSchoolId, activeProgrammeId, user?.id, guidanceStudentId]);
 
-  const toggleProgrammeSelection = () => {
+  const canPlan = Boolean(programme) && !universityOptionsOnly && !isViewOnly;
+  const ownSave = !focusedGuidance && !isViewOnly && (Boolean(programme) || state.status === "pending");
+  /** Staff who guide a student keep the tick: it is the student's plan, and Save is their own list. */
+  const oneSave = ownSave && canPlan && !guidanceStudentId;
+  const hasOther = (path: GuidancePath | undefined) => Boolean(path?.programme?.name) && !hasProgramme(path!, idIn(path!));
+  const planProgrammeIsOther = hasOther(knownPlan) && !programmeSelected;
+
+  /** `keepOther`: a plan that turns out to be for another programme stays as it is. */
+  const toggleProgrammeSelection = (keepOther = false) => {
     const nextSelected = !programmeSelected;
     recordProgrammeSelection(nextSelected);
     // On a phone an open plan covers the page, so only the learner opens it.
     if (width >= 768) setProgrammeTrayMode("compact");
-    saveProgrammeSelection(nextSelected);
+    saveProgrammeSelection(nextSelected, keepOther);
   };
 
   const recordProgrammeSelection = (nextSelected: boolean) => {
@@ -943,7 +951,7 @@ function ProgrammePage({ programmeId, jambProgrammeId: routeJambProgrammeId, ini
   };
 
   /** Pressing the tick, and trying again. */
-  const saveProgrammeSelection = (nextSelected: boolean) => {
+  const saveProgrammeSelection = (nextSelected: boolean, keepOther = false) => {
     const isLast = plan.press(nextSelected);
     let sent = false;
     const notSaved = async (notice: string, refused?: boolean) => {
@@ -965,8 +973,9 @@ function ProgrammePage({ programmeId, jambProgrammeId: routeJambProgrammeId, ini
         setProgrammePlanNotice(nextSelected ? isInPlan(programmeName) : NOTHING_CHANGED);
         return plan.settle();
       }
+      if (nextSelected && keepOther && hasOther(plan.now())) return plan.settle();
       setProgrammePlanNotice(notice);
-      setRetrySave(retryOf(() => saveProgrammeSelection(nextSelected), (path) => hasProgramme(path, idIn(path)) === nextSelected));
+      setRetrySave(retryOf(() => saveProgrammeSelection(nextSelected, keepOther), (path) => hasProgramme(path, idIn(path)) === nextSelected));
       plan.readAgain();
     };
     setRetrySave(null);
@@ -991,6 +1000,7 @@ function ProgrammePage({ programmeId, jambProgrammeId: routeJambProgrammeId, ini
           edit: (stored) => {
             const id = idIn(stored);
             plan.learn(stored);
+            if (nextSelected && keepOther && hasOther(stored)) return null;
             sent = true;
             return {
               path: nextSelected
@@ -1069,25 +1079,29 @@ function ProgrammePage({ programmeId, jambProgrammeId: routeJambProgrammeId, ini
     <DetailScaffold
       eyebrow="PROGRAMME"
     title={programmeName}
-      titleAccessory={programme && !universityOptionsOnly && !isViewOnly ? (
+      titleAccessory={!canPlan || oneSave ? undefined : (
         <SpacePressable
           accessibilityRole="checkbox"
           {...a11yState({ checked: programmeSelected })}
           accessibilityLabel={`Select ${programmeName} programme`}
           accessibilityHint="Adds this programme to your learning plan and opens the tray"
-          onPress={toggleProgrammeSelection}
+          onPress={() => toggleProgrammeSelection()}
           style={[styles.programmeSelectCheck, { backgroundColor: programmeSelected ? colors.accentRole.action : colors.surface.raised, borderColor: programmeSelected ? colors.accentRole.action : colors.borderRole.strong }]}
         >
           <Feather name={programmeSelected ? "check" : "square"} size={18} color={programmeSelected ? "#FFFFFF" : colors.textRole.muted} />
         </SpacePressable>
-      ) : undefined}
+      )}
       backLabel={universitySelectionRoute
         ? openedFrom === "my_world" && hasPageBehind() ? "Back to My World" : "Back to programme preview"
         : activeResumeStage === "university_context"
           ? "Back to universities"
           : focusedGuidance ? exploreNav.base === ADMIN_EXPLORE_BASE ? "Back to programme search" : "Back to home" : "Back to programme choices"}
       onBack={backToProgrammeChoices}
-      save={focusedGuidance || isViewOnly || (!programme && state.status !== "pending") ? undefined : { entityType: "programme", entityId: savedAsOther && otherId ? otherId : activeProgrammeId, label: programme ? programmeName : undefined }}
+      save={!ownSave ? undefined : { entityType: "programme", entityId: savedAsOther && otherId ? otherId : activeProgrammeId, label: programme ? programmeName : undefined, ...(oneSave ? { plan: {
+        selected: programmeSelected,
+        // The plan follows one programme. Saving a second one keeps the first as it is.
+        set: (on) => { if (on !== programmeSelected && !(on && planProgrammeIsOther)) toggleProgrammeSelection(true); },
+      } } : {}) }}
        state={waitingForReader && state.status === "real" ? pending<Programme>("Loading programme details...") : state}
       onRetry={loadProgramme}
       header={header}
@@ -1095,6 +1109,10 @@ function ProgrammePage({ programmeId, jambProgrammeId: routeJambProgrammeId, ini
       guestDescription={programme?.overview}
     >
       {(data) => <ShortlistFor stage={jsStage} userId={canSaveGuidance ? user?.id : undefined} programmeId={jambProgrammeId ?? lookedUpJambId} schools={schools}>
+        {oneSave && planProgrammeIsOther ? <View style={[styles.context, { borderColor: colors.borderRole.subtle, backgroundColor: colors.surface.subtle }]}>
+          <Text style={[styles.body, { color: colors.textRole.primary }]}>{`Your learning plan is for ${knownPlan?.programme?.name}.`}</Text>
+          <RouteButton label={`Plan for ${programmeName} instead`} variant="secondary" onPress={() => toggleProgrammeSelection()} />
+        </View> : null}
         {removalWaits || clearedNotice || retryOnPage ? <View style={[styles.context, { borderColor: colors.borderRole.subtle, backgroundColor: colors.surface.subtle }]}>
           {removalWaits ? <Text accessibilityLiveRegion="polite" style={[styles.body, { color: colors.textRole.primary }]}>{REMOVED_ON_DEVICE}</Text> : null}
           {clearedNotice ? <Text accessibilityLiveRegion="polite" style={[styles.body, { color: colors.textRole.primary }]}>{clearedNotice}</Text> : null}

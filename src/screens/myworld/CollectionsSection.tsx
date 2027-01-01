@@ -232,7 +232,7 @@ function CollectionList({
         <Panel
           icon="folder"
           title="No collections yet"
-          body="Group the programmes, jobs and other items you have bookmarked. An item can be in more than one collection."
+          body="Group the programmes, jobs and other items you have saved. An item can be in more than one collection."
           actionLabel="Create your first collection"
           onAction={onStart}
         />
@@ -394,7 +394,7 @@ function CollectionDetail({
         </Text>
       </View>
       <View style={styles.actionRow}>
-        <OutlineBtn label="Add bookmarks" icon="plus" onPress={onAdd} colors={colors} />
+        <OutlineBtn label="Add saved items" icon="plus" onPress={onAdd} colors={colors} />
         <OutlineBtn label="Rename" icon="edit" onPress={onRename} colors={colors} />
         {members.length > 0 ? (
           <OutlineBtn
@@ -423,8 +423,8 @@ function CollectionDetail({
         <Panel
           icon="inbox"
           title="Nothing in this collection yet"
-          body="Add items you have already bookmarked. They stay in My World either way."
-          actionLabel="Add bookmarks"
+          body="Add items you have already saved. They stay in My World either way."
+          actionLabel="Add saved items"
           onAction={onAdd}
         />
       ) : (
@@ -902,7 +902,7 @@ function AddItemsSheet({
     <SheetShell visible={visible} title={`Add to “${collection.name}”`} busy={busy} onClose={onClose}>
       {addable.length === 0 ? (
         <Text style={[styles.muted, CompassFonts.body, { color: colors.textRole.secondary }]}>
-          Every bookmark is already here, or you have none yet. Save programmes, jobs and more from Explore, then add them here.
+          Every saved item is already here, or you have none yet. Save programmes, jobs and more from Explore, then add them here.
         </Text>
       ) : (
         <ScrollView style={styles.pickScroll} contentContainerStyle={styles.pickList}>

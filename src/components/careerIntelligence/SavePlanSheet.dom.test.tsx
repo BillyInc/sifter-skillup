@@ -499,7 +499,7 @@ describe("saving", () => {
   });
   it.each([
     [422, "That target is not in the catalogue. Choose another one.", /not in the catalogue/],
-    [422, "That area is not part of this role's field. Choose the role again.", /not part of this role's field/],
+    [422, "That area is not part of this role's field. Choose the role again.", /not part of this job's field/],
     [503, "We could not check this target. Try again.", /could not check this target/],
   ])("a target problem (%i %s) offers to save without one", async (status, detail, shown) => {
     refuse(status, detail);

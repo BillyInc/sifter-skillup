@@ -72,9 +72,8 @@ const mount = async (props: React.ComponentProps<typeof ExploreScreen> = {}) => 
   render(<ThemeProvider><ExploreScreen {...props} /></ThemeProvider>);
   await act(async () => { await new Promise((r) => setTimeout(r, 0)); });
 };
-const ADMISSION = /Find a programme and university|PROGRAMME \+ UNIVERSITY/;
+const ADMISSION = /Use my subjects/;
 const texts = (match: string | RegExp) => screen.queryAllByText(match).map((line) => [line.props.children].flat().join("").trim());
-const DOOR = /I know what & where|I don't know yet/;
 
 beforeEach(() => {
   mockParams = {};
@@ -106,31 +105,19 @@ describe("Explore Before You Choose gate", () => {
     await mount();
     expect(screen.getByTestId("byc-panel").props.children).toBe(ssClass);
     expect(screen.queryByText(ADMISSION)).toBeNull();
-    expect(screen.queryByText(DOOR)).toBeNull();
   });
 
-  it.each(["ss1", "ss2", "ss3"])("%s: no panel, admission prompts unchanged", async (ssClass) => {
+  it.each(["ss1", "ss2", "ss3"])("%s: no panel, starts from subjects", async (ssClass) => {
     mockStarting = { userType: "senior_secondary", ssClass };
     await mount();
     expect(screen.queryByTestId("byc-panel")).toBeNull();
     expect(screen.getAllByText(ADMISSION).length).toBeGreaterThan(0);
-    expect(screen.getByText(/I know what & where/)).toBeTruthy();
   });
 
   it("graduate: no panel", async () => {
     mockStarting = { userType: "graduate", ssClass: "js1" };
     await mount();
     expect(screen.queryByTestId("byc-panel")).toBeNull();
-  });
-
-  it.each([
-    ["professional", ["Project management", "Data analyst", "Accounting", "Cybersecurity"], ["Nursing", "Civil engineering"]],
-    ["jamb", ["Nursing", "Software engineer", "Accounting", "Civil engineering"], ["Project management", "Data analyst"]],
-  ])("%s: suggested searches that fit", async (userType, offered, others) => {
-    mockStarting = { userType };
-    await mount();
-    for (const term of offered) expect(screen.getByText(term)).toBeTruthy();
-    for (const term of others) expect(screen.queryByText(term)).toBeNull();
   });
 
   it.each([["professional", "skill"], ["jamb", "programme"]])("%s: an empty result suggests a %s", async (userType, kind) => {
@@ -144,55 +131,12 @@ describe("Explore Before You Choose gate", () => {
     expect(screen.getByText(`Try a broader term — a field, a job title, or a ${kind}.`)).toBeTruthy();
   });
 
-  it("professional: own entry card, no admission card, label names the action", async () => {
+  it("professional: nothing about admission", async () => {
     mockStarting = { userType: "professional" };
     await mount();
     expect(screen.queryByTestId("byc-panel")).toBeNull();
-    expect(screen.getByText("Explore jobs and fields")).toBeTruthy();
     expect(screen.queryByText(ADMISSION)).toBeNull();
-    const card = screen.getByRole("button", { name: /MY WORK.*Explore jobs and fields.*Browse fields and jobs/ });
-    expect(card).toBeTruthy();
-  });
-
-  describe("Browse by type chips", () => {
-    it.each([
-      [{ userType: "js1" }, "Explore programmes", "Explore universities"],
-      [{ userType: "js2" }, "Browse programmes", "Browse universities"],
-      [{ userType: "js3" }, "Look up programmes", "Look up universities"],
-      [{ userType: "senior_secondary", ssClass: "js1" }, "Explore programmes", "Explore universities"],
-    ])("%j: stage wording, no JAMB/admission chips", async (profile, programme, school) => {
-      mockStarting = profile;
-      await mount();
-      expect(screen.getByText(programme)).toBeTruthy();
-      expect(screen.getByText(school)).toBeTruthy();
-      expect(screen.queryByText("JAMB programmes")).toBeNull();
-      expect(screen.queryByText("Universities")).toBeNull();
-    });
-
-    it.each([
-      [{ userType: "senior_secondary", ssClass: "ss2" }],
-      [{ userType: "student" }],
-    ])("%j: keeps JAMB programmes / Universities", async (profile) => {
-      mockStarting = profile;
-      await mount();
-      expect(screen.getByText("JAMB programmes")).toBeTruthy();
-      expect(screen.getAllByText("Universities")).toHaveLength(1);
-    });
-
-    it("professional: fields, areas, roles and skills only", async () => {
-      mockStarting = { userType: "professional" };
-      await mount();
-      for (const chip of ["Fields", "Specialisations", "Jobs", "Skills and tools"]) expect(screen.getByText(chip)).toBeTruthy();
-      expect(screen.queryByText(DOOR)).toBeNull();
-      expect(texts(/jamb|admission|universit|utme|programme|requirement/i).filter((line) => !/not a guarantee of admission/.test(line))).toEqual([]);
-    });
-
-    it("graduate keeps its #402 wording", async () => {
-      mockStarting = { userType: "graduate" };
-      await mount();
-      expect(screen.getByText("Browse programmes")).toBeTruthy();
-      expect(screen.getByText("University programmes")).toBeTruthy();
-    });
+    expect(texts(/jamb|admission|universit|utme|programme|requirement/i).filter((line) => !/not a guarantee of admission/.test(line))).toEqual([]);
   });
 
   describe("universities, with the JS user types on", () => {
@@ -202,7 +146,7 @@ describe("Explore Before You Choose gate", () => {
     afterEach(() => { flags.jsUserTypes = before; });
 
     it.each([[{ userType: "js1" }], [{ userType: "js2" }], [{ userType: "js3" }], [{ userType: "senior_secondary", ssClass: "js2" }]])(
-      "%j: no chip, filter or sentence offers one", async (profile) => {
+      "%j: no filter or sentence offers one", async (profile) => {
         mockStarting = profile;
         await mount();
         expect(texts(/universit/i)).toEqual([]);
@@ -242,7 +186,7 @@ describe("Explore Before You Choose gate", () => {
       "%j keeps them", async (profile) => {
         mockStarting = profile;
         await mount();
-        expect(screen.queryAllByText(/^(Universities|University programmes)$/)).toHaveLength(1);
+        expect(texts(/universit/i)).toContain("Search a programme, job or university");
         mockParams = { q: "test" };
         screen.unmount();
         await mount();
@@ -265,7 +209,7 @@ describe("Explore Before You Choose gate", () => {
       await wait();
       expect(screen.getByRole("header", { name: "Results for \u201ccomputer\u201d" })).toBeTruthy();
       expect(texts(/^Computer/)).toEqual(["Computer", "Computer Engineering"]);
-      for (const landing of [ADMISSION, "Browse by type", "Match my skills to roles"]) expect(screen.queryByText(landing)).toBeNull();
+      for (const landing of [ADMISSION, "See all fields"]) expect(screen.queryByText(landing)).toBeNull();
       expect(screen.queryByTestId("byc-panel")).toBeNull();
     });
 
@@ -277,7 +221,7 @@ describe("Explore Before You Choose gate", () => {
       expect(mockClearField).toHaveBeenCalledTimes(1);
       expect(mockSetParams).toHaveBeenCalledWith({ q: undefined, scope: undefined });
       expect(screen.queryByText(/Results for/)).toBeNull();
-      expect(screen.getByText("Browse by type")).toBeTruthy();
+      expect(screen.getByText("See all fields")).toBeTruthy();
       expect(screen.getByTestId("byc-panel")).toBeTruthy();
     });
 
@@ -346,11 +290,9 @@ describe("Explore Before You Choose gate", () => {
       const on = (label: string) => screen.getAllByText(label)[0].props.accessibilityState?.selected;
       expect([on("All"), on("Programmes")]).toEqual([false, true]);
       fireEvent.press(screen.getByRole("button", { name: "Clear search results" }));
-      const page = window as unknown as { dispatchEvent?: () => boolean };
-      const before = page.dispatchEvent;
-      page.dispatchEvent = () => true; // a browser has it; this renderer does not
-      fireEvent.press(screen.getByText("Nursing")); // a suggested search
-      page.dispatchEvent = before;
+      screen.unmount();
+      mockParams = { q: "nursing" };
+      await mount();
       expect([on("All"), on("Programmes")]).toEqual([true, false]);
     });
   });
@@ -381,13 +323,11 @@ describe("Explore Before You Choose gate", () => {
     expect(screen.queryByText(ADMISSION)).toBeNull();
   });
 
-  // A graduate's entry card is the "programme I completed" variant, not the
-  // admission copy, so each profile is matched to its own card text.
   it.each([
     [{ userType: "senior_secondary", ssClass: "ss2" }, ADMISSION],
-    [{ userType: "graduate" }, /MY PROGRAMME|Explore the programme I completed/],
+    [{ userType: "graduate" }, /Find my programme/],
   ])(
-    "holds the entry card until the profile resolves, then shows it for %j", async (profile, expected) => {
+    "holds the ways in until the profile resolves, then shows it for %j", async (profile, expected) => {
       mockHold = true;
       mockStarting = profile;
       await mount();
@@ -397,7 +337,7 @@ describe("Explore Before You Choose gate", () => {
       expect(screen.getAllByText(expected as RegExp).length).toBeGreaterThan(0);
     });
 
-  it("guests still see the entry card at once", async () => {
+  it("guests see the ways in at once", async () => {
     mockUser = { id: "g1", auth_provider: "guest" };
     mockHold = true;
     await mount();

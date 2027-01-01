@@ -7,6 +7,7 @@ import React from "react";
 const mockSignOut = jest.fn(async () => undefined);
 const mockReplace = jest.fn();
 let mockUser: Record<string, unknown> = { id: "u1", auth_provider: "email", account_type: "student", settings: {} };
+jest.mock("@/components/careerIntelligence/SaveButton", () => jest.requireActual("@/components/careerIntelligence/planSaveDouble").byWord);
 jest.mock("@/hooks/useAuth", () => ({
   useAuth: () => ({ user: mockUser, signOut: mockSignOut, deleteAccount: jest.fn(), clearDeleteAttempt: mockClear, refreshUser: jest.fn() }),
 }));
@@ -230,7 +231,7 @@ it.each(["GET", "PUT"])("names two guidance choices until the second one is on t
   const button = (id: string) => <GuidanceReportButton selection={{ kind: "domains", id, name: `Field ${id}` }} />;
   await show(<>{button("D1")}{button("D2")}<CareerProfileScreen /></>);
   const answer = holdAll(method);
-  screen.getAllByRole("button", { name: "Select" }).forEach((one) => fireEvent.press(one));
+  screen.getAllByRole("button", { name: "Save" }).forEach((one) => fireEvent.press(one));
   await settle();
   await press("Sign out");
   const choices = ONE.replace("1 saved item", "your latest guidance choices").replace("it may", "they may");

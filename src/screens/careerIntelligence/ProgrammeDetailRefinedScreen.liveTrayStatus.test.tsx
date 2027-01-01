@@ -7,6 +7,7 @@
  * message. The tray renders unmocked.
  */
 let mockParams: Record<string, string> = {};
+jest.mock("@/components/careerIntelligence/SaveButton", () => jest.requireActual("@/components/careerIntelligence/planSaveDouble"));
 jest.mock("react-native/Libraries/Utilities/useWindowDimensions", () => ({ __esModule: true, default: () => ({ width: 1280, height: 900, scale: 1, fontScale: 1 }) }));
 jest.mock("expo-router", () => ({
   useFocusEffect: (run: () => void) => jest.requireActual("react").useEffect(run, [run]),
@@ -106,7 +107,7 @@ describe.each([
     render(<ThemeProvider><Host /><ProgrammeDetailRefinedScreen programmeId="jamb-1" jambProgrammeId="jamb-1" userType="jamb" /></ThemeProvider>);
     await flush();
     const registrationsBefore = mockRegistrations;
-    fireEvent.press(screen.getByRole("checkbox", { name: "Select Sociology programme" }));
+    fireEvent.press(screen.getByRole("checkbox", { name: "Save Sociology" }));
     // While the save is in flight the tray says that, not its own "Added"...
     const host = () => within(screen.getByTestId("tray-host"));
     expect(host().queryByText("Adding to your learning plan…")).toBeTruthy();

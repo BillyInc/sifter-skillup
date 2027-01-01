@@ -4,7 +4,7 @@
  * title/eyebrow header, and a scrollable body that renders a DataState
  * gracefully (Coming Soon / Pending / Error) before showing content.
  */
-import React, { createContext, useCallback, useContext, useRef, useState, type ReactNode, type RefObject } from "react";
+import React, { useCallback, useRef, useState, type ReactNode, type RefObject } from "react";
 import {
   Platform,
   View,
@@ -30,7 +30,7 @@ import {
 import type { DataState, SavedEntityType } from "../../types/career";
 import type { PlanTarget } from "../../types/careerPlan";
 import { DataStateView } from "./DataStateView";
-import { SaveButton } from "./SaveButton";
+import { SaveButton, type SaveButtonProps } from "./SaveButton";
 import { SavePlanButton } from "./SavePlanSheet";
 import { PdfExportButton } from "./PdfExportButton";
 import { ShareExportButton } from "./ShareExportButton";
@@ -38,7 +38,6 @@ import { CareerDisclaimer } from "./CareerDisclaimer";
 import { GuidanceReportButton, type GuidanceReportSelection } from "./GuidanceReportButton";
 import { useAuth } from "@/hooks/useAuth";
 import { StoredPlanTray } from "@/components/careerIntelligence/StoredPlanTray";
-import { SpacePressable, a11yState } from "@/components/onboarding/a11y";
 import { DetailScrollProvider, DetailViewportOverlayProvider } from "./DetailScrollContext";
 
 export interface DetailScaffoldProps<T> {
@@ -52,7 +51,7 @@ export interface DetailScaffoldProps<T> {
   onBack?: () => void;
   /** When provided, a Save bookmark action appears in the header. `label` is the
    *  loaded name shown in My World; undefined until it is known, never a placeholder. */
-  save?: { entityType: SavedEntityType; entityId: string; label: string | undefined };
+  save?: { entityType: SavedEntityType; entityId: string; label: string | undefined; plan?: SaveButtonProps["plan"] };
   /** The page's own target for "Save as a plan". Absent until the page has loaded. */
   planTarget?: PlanTarget | null;
   /** Show online report printing/download action. */
@@ -96,39 +95,6 @@ export function d078ContentGutter(width: number): number {
   return width < 768 ? 16 : 24;
 }
 
-type InstantPlanCheckControl = {
-  checked: boolean;
-  label: string;
-  onToggle: () => void;
-};
-
-const InstantPlanCheckContext = createContext<((control: InstantPlanCheckControl | null) => void) | null>(null);
-
-/** Register the programme-style page check into the detail header. */
-export function useInstantPlanCheckRegistration(): ((control: InstantPlanCheckControl | null) => void) | null {
-  return useContext(InstantPlanCheckContext);
-}
-
-function InstantPlanCheck({ checked, label, onToggle }: InstantPlanCheckControl) {
-  const { colors } = useTheme();
-  return (
-    <SpacePressable
-      accessibilityRole="checkbox"
-      {...a11yState({ checked })}
-      accessibilityLabel={label}
-      accessibilityHint="Adds this to your learning plan"
-      onPress={onToggle}
-      style={[styles.planCheck, {
-        backgroundColor: checked ? colors.accentRole.action : colors.surface.raised,
-        borderColor: checked ? colors.accentRole.action : colors.borderRole.strong,
-      }]}
-    >
-      <Feather name={checked ? "check" : "square"} size={18} color={checked ? "#FFFFFF" : colors.textRole.muted} />
-      <Text style={[styles.planCheckText, { color: checked ? "#FFFFFF" : colors.textRole.primary }]}>{checked ? "Selected" : "Select"}</Text>
-    </SpacePressable>
-  );
-}
-
 export function DetailScaffold<T>({
   eyebrow,
   title,
@@ -165,14 +131,6 @@ export function DetailScaffold<T>({
   const fallbackScrollRef = useRef<ScrollView>(null);
   const activeScrollRef = scrollRef ?? fallbackScrollRef;
   const [viewportOverlay, setViewportOverlay] = useState<(() => ReactNode) | null>(null);
-  const [pageSelect, setPageSelect] = useState<InstantPlanCheckControl | null>(null);
-  const registerPageSelect = useCallback((control: InstantPlanCheckControl | null) => {
-    setPageSelect((current) => {
-      if (!control) return current ? null : current;
-      if (current && current.checked === control.checked && current.label === control.label && current.onToggle === control.onToggle) return current;
-      return control;
-    });
-  }, []);
   const setViewportOverlayRenderer = useCallback((renderOverlay: (() => ReactNode) | null) => {
     setViewportOverlay(() => renderOverlay);
   }, []);
@@ -202,9 +160,11 @@ export function DetailScaffold<T>({
     }
   };
 
+  // One Save: where the plan also has a place for this, that button keeps both.
+  const choice = hideScreenTitle || isGuest ? undefined : reportSelection;
+
   return (
     <DetailScrollProvider value={{ scrollRef: activeScrollRef, scrollOffsetRef }}>
-      <InstantPlanCheckContext.Provider value={registerPageSelect}>
       <DetailViewportOverlayProvider value={{ setOverlay: setViewportOverlayRenderer }}>
       <View style={styles.viewport}>
       <ScrollView
@@ -267,18 +227,18 @@ export function DetailScaffold<T>({
           <View style={[styles.actions, hideScreenTitle ? styles.actionsFarRight : null]}>
             {planTarget && !targetStudentId ? <SavePlanButton target={planTarget} /> : null}
             {planTarget !== undefined && !isGuest ? <StoredPlanTray studentId={targetStudentId} pageHasTray={hideScreenTitle} /> : null}
-            {save ? (
+            {save && !hideScreenTitle && (!choice || targetStudentId) ? (
               <SaveButton
                 entityType={save.entityType}
                 entityId={save.entityId}
                 label={save.label}
                 compact
+                plan={save.plan}
               />
             ) : null}
-            {hideScreenTitle || pageSelect || !reportSelection || isGuest ? null : <GuidanceReportButton selection={reportSelection} targetStudentId={targetStudentId} />}
+            {!choice ? null : <GuidanceReportButton selection={choice} targetStudentId={targetStudentId} />}
             {reportActionsEnabled && pdf && !isGuest ? <PdfExportButton title={pdfTitle ?? (pdfPath ? "Open / print report" : "Save as PDF")} documentPath={pdfPath} /> : null}
             {reportActionsEnabled && pdfPath && !isGuest ? <ShareExportButton documentPath={pdfPath} fileName={`${(pdfTitle ?? title).replace(/[^a-z0-9]+/gi, "-").toLowerCase()}-report.html`} /> : null}
-            {pageSelect ? <InstantPlanCheck {...pageSelect} /> : null}
           </View>
         </View>
       </View>
@@ -304,7 +264,6 @@ export function DetailScaffold<T>({
       {viewportOverlay ? <View pointerEvents="box-none" style={styles.viewportOverlay}>{viewportOverlay()}</View> : null}
       </View>
       </DetailViewportOverlayProvider>
-      </InstantPlanCheckContext.Provider>
     </DetailScrollProvider>
   );
 }
@@ -379,8 +338,6 @@ const styles = StyleSheet.create({
   titleBlock: { flex: 1, minWidth: 220, gap: 3 },
   titleSpacer: { flex: 1, minWidth: 0 },
   actionsFarRight: { marginLeft: "auto" },
-  planCheck: { minHeight: 36, paddingHorizontal: Spacing.sm, flexDirection: "row", gap: Spacing.xs, borderRadius: Radius.sm, borderWidth: 1, alignItems: "center", justifyContent: "center" },
-  planCheckText: { fontSize: FontSize.sm, ...CompassFonts.bodySemibold },
   titleContentRow: { width: "100%", flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: Spacing.md },
   titleText: { flexShrink: 1, minWidth: 0 },
   actions: {

@@ -73,17 +73,9 @@ export function typePrompt(type: SurfaceUserType): TypePrompt {
   return JS_OPPORTUNITIES[type];
 }
 
-/** Explore entry card wording for a professional (their own start: current work, not admission). */
-export const PROFESSIONAL_EXPLORE_ENTRY = {
-  eyebrow: "MY WORK",
-  title: "Explore jobs and fields",
-  body: "Look at fields and the jobs in them to see what other work involves. This is for looking around, not a recommendation or a promise of any outcome.",
-  action: "Browse fields and jobs",
-} as const;
-
 export function allTypeSurfaceCopy(): string[] {
   const types: SurfaceUserType[] = ["js1", "js2", "js3", "graduate", "professional"];
-  const out: string[] = [PROFESSIONAL_EXPLORE_ENTRY.eyebrow, PROFESSIONAL_EXPLORE_ENTRY.title, PROFESSIONAL_EXPLORE_ENTRY.body, PROFESSIONAL_EXPLORE_ENTRY.action];
+  const out: string[] = [];
   for (const t of types) {
     const p = typePrompt(t);
     out.push(p.eyebrow, p.title, p.body, p.action?.label ?? "");

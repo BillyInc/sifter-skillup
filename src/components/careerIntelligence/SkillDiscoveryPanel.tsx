@@ -179,7 +179,7 @@ export function SkillDiscoveryPanel({ adminType }: SkillDiscoveryPanelProps) {
   useEffect(() => {
     let active = true;
     setState(null);
-    if (isGuest) return () => { active = false; };
+    if (isGuest || !selected.length) return () => { active = false; };
     const timer = setTimeout(() => {
       setState(pending<SkillDiscoveryResult>("Updating the map for your selected items…"));
       careerData.discoverBySkills({
@@ -232,7 +232,7 @@ export function SkillDiscoveryPanel({ adminType }: SkillDiscoveryPanelProps) {
         </View>
         <View style={styles.guestCopy}>
           <Text style={[styles.eyebrow, { color: colors.accentRole.action }]}>SKILLS MATCH</Text>
-          <Text style={[CompassFonts.bodyBold, styles.guestTitle, { color: colors.textRole.primary }]}>See where your skills can take you</Text>
+          <Text style={[CompassFonts.bodyBold, styles.guestTitle, { color: colors.textRole.primary }]}>What can I do with my skills?</Text>
           <Text style={[styles.help, { color: colors.textRole.secondary }]}>Create an account to match your skills to fields, specialisations and jobs, then save what you find.</Text>
           <Text style={[styles.guestAction, { color: colors.accentRole.action }]}>Create account to start →</Text>
         </View>
@@ -253,10 +253,10 @@ export function SkillDiscoveryPanel({ adminType }: SkillDiscoveryPanelProps) {
   return (
     <View style={styles.container}>
       <View style={[styles.workspace, { backgroundColor: colors.surface.base, borderColor: colors.borderRole.subtle }]}>
-          <View style={styles.heading}>
-            <Text accessibilityRole="header" style={[CompassFonts.displaySemi, styles.heroTitle, { color: colors.textRole.primary }]}>See where your skills can take you</Text>
+          {isAdmin ? <View style={styles.heading}>
+            <Text accessibilityRole="header" style={[CompassFonts.displaySemi, styles.heroTitle, { color: colors.textRole.primary }]}>What can I do with my skills?</Text>
             {adminCopy ? <Text style={[styles.heroBody, { color: colors.textRole.secondary }]}>{adminCopy}</Text> : null}
-          </View>
+          </View> : null}
           {isAdmin ? (
             <View style={styles.field}>
               <SectionLabel>WHO ARE YOU GUIDING?</SectionLabel>
@@ -287,7 +287,7 @@ export function SkillDiscoveryPanel({ adminType }: SkillDiscoveryPanelProps) {
             <View style={styles.inputRow}>
               <View style={[styles.inputWrap, { borderColor: colors.borderRole.subtle, backgroundColor: colors.surface.raised }]}>
                 <Feather name="search" size={17} color={colors.textRole.muted} />
-                <TextInput value={draft} onChangeText={setDraft} onSubmitEditing={() => addSkillValue(draft)} returnKeyType="done" placeholder="For example Python or Excel" placeholderTextColor={colors.textRole.muted} accessibilityLabel="Add a skill, competency, tool, method, area of knowledge or certification" style={[styles.input, { color: colors.textRole.primary }]} />
+                <TextInput value={draft} onChangeText={setDraft} onSubmitEditing={() => addSkillValue(draft)} returnKeyType="done" placeholder={isAdmin ? "For example Python or Excel" : "Type something you can do"} placeholderTextColor={colors.textRole.muted} accessibilityLabel="Add a skill, competency, tool, method, area of knowledge or certification" style={[styles.input, { color: colors.textRole.primary }]} />
               </View>
               <TouchableOpacity onPress={() => addSkillValue(draft)} disabled={!draft.trim()} accessibilityRole="button" accessibilityLabel="Add" style={[styles.addButton, { backgroundColor: draft.trim() ? colors.accentRole.action : colors.borderRole.subtle }]}>
                 <Feather name="plus" size={17} color={draft.trim() ? colors.textRole.inverse : colors.textRole.muted} />
@@ -328,18 +328,18 @@ export function SkillDiscoveryPanel({ adminType }: SkillDiscoveryPanelProps) {
             </View>
           ) : null}
 
-          {data?.categories?.length ? (
+          {selected.length && data?.categories?.length ? (
             <View style={styles.field}>
-              <SectionLabel>FILTER BY FIELD CLUSTER</SectionLabel>
+              <SectionLabel>SHOW ONE FIELD</SectionLabel>
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
-                <TouchableOpacity accessibilityRole="button" {...a11yToggle(!category)} onPress={() => setCategory(undefined)} style={[styles.chip, { borderColor: !category ? colors.accentRole.action : colors.borderRole.subtle, backgroundColor: !category ? colors.surface.subtle : colors.surface.raised }]}><Text style={{ color: colors.textRole.primary, fontSize: FontSize.xs, fontWeight: "700" }}>All clusters</Text></TouchableOpacity>
+                <TouchableOpacity accessibilityRole="button" {...a11yToggle(!category)} onPress={() => setCategory(undefined)} style={[styles.chip, { borderColor: !category ? colors.accentRole.action : colors.borderRole.subtle, backgroundColor: !category ? colors.surface.subtle : colors.surface.raised }]}><Text style={{ color: colors.textRole.primary, fontSize: FontSize.xs, fontWeight: "700" }}>All fields</Text></TouchableOpacity>
                 {data.categories.map((item) => <TouchableOpacity accessibilityRole="button" {...a11yToggle(category === item)} key={item} onPress={() => setCategory(item)} style={[styles.chip, { borderColor: category === item ? colors.accentRole.action : colors.borderRole.subtle, backgroundColor: category === item ? colors.surface.subtle : colors.surface.raised }]}><Text style={{ color: colors.textRole.primary, fontSize: FontSize.xs, fontWeight: "700" }}>{item}</Text></TouchableOpacity>)}
               </ScrollView>
             </View>
           ) : null}
 
           {state?.status === "pending" ? <View accessibilityLiveRegion="polite" style={styles.loading}><ActivityIndicator color={colors.accentRole.action} /><Text style={[styles.help, { color: colors.textRole.muted }]}>{state.meta?.notice ?? "Following your items through the career map…"}</Text></View> : null}
-          {data ? <SkillResults data={data} colors={colors} intent={intent} adminMode={isAdmin} canSave={!adminType} onAdd={addSkillValue} onOpenDomain={openDomain} onOpenSubgroup={openSubgroup} onOpenRole={openRole} onOpenPath={openPath} /> : null}
+          {data && selected.length ? <SkillResults data={data} colors={colors} intent={intent} adminMode={isAdmin} canSave={!adminType} onAdd={addSkillValue} onOpenDomain={openDomain} onOpenSubgroup={openSubgroup} onOpenRole={openRole} onOpenPath={openPath} /> : null}
           {state && state.status !== "real" && state.status !== "pending" && state.meta?.notice ? (
             <View style={styles.unavailableState}>
               <Text style={[styles.notice, { color: colors.textRole.muted }]}>{state.meta.notice}</Text>

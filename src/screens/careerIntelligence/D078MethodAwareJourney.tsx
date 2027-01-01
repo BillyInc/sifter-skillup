@@ -7,6 +7,7 @@ import { CompassFonts, Radius, Spacing, useTheme } from "@/theme";
 import { useReducedMotion } from "@/theme/motion";
 import { MethodChoicePanel } from "@/components/careerIntelligence/MethodChoicePanel";
 import { RouteButton } from "@/components/careerIntelligence/RouteButton";
+import { SaveButton } from "@/components/careerIntelligence/SaveButton";
 import { ExternalLinkGuard } from "@/components/careerIntelligence/ExternalLinkGuard";
 import { GuidedLearningTray, type D078TrayChoice, type D078TrayContext, type GuidedLearningTrayMode } from "@/components/careerIntelligence/GuidedLearningTray";
 import { careerData, type GuidanceReportPath } from "@/lib/careerData";
@@ -26,7 +27,7 @@ import { buildLearningPlanStackSet } from "@/lib/guidedLearningPlan";
 import type { GuidanceRouteContext } from "@/lib/guidanceRouteContext";
 import { guidanceContextQuery } from "@/lib/guidanceRouteContext";
 import { useExploreNav } from "@/lib/exploreNav";
-import type { DomainRoleSummary } from "@/types/career";
+import type { DomainRoleSummary, SavedEntityType } from "@/types/career";
 import type { ProgrammeDomainConnection } from "@/types/career";
 import type { CareerLearningResource, DataState } from "@/types/career";
 import { LearningResourcesBlock } from "@/components/careerIntelligence/LearningResourcesBlock";
@@ -2049,7 +2050,8 @@ export function D078MethodAwareJourney({ domainKey, programmeName, programmeConn
       titleRef={stageEntry.titleRef}
       title={FIELD_TITLE}
       checked={Boolean(selection.domainInPlan)}
-      checkLabel={`Select ${FIELD_TITLE}`}
+      saveAs={{ entityType: "domain", entityId: "D078" }}
+      forStudent={Boolean(guidanceContext?.guidanceStudentId)}
       onToggle={() => setSelection(toggleDomainPlan(selection))}
     />
     <View style={[styles.fieldEntryRow, width >= 700 && styles.fieldEntryRowWide]}>
@@ -2458,7 +2460,8 @@ export function D078AreaRoute({ domainKey, areaId, programmeName, initialSelecti
         titleRef={stageEntry.titleRef}
         title={area.label}
         checked={selection.planAreaId === normalizedAreaId}
-        checkLabel={`Select ${area.label}`}
+        saveAs={{ entityType: "subgroup", entityId: normalizedAreaId }}
+        forStudent={Boolean(guidanceContext?.guidanceStudentId)}
         onToggle={() => setSelection(toggleAreaPlan(selection, normalizedAreaId))}
       />
       <Text style={[styles.body, { color: colors.textRole.secondary }]}>{`Shown because you selected ${supports.join(" and ")}.`}</Text>
@@ -2878,7 +2881,8 @@ export function D078RoleRoute({ areaId, roleId, roleName, roleKey, programmeName
         titleRef={stageEntry.titleRef}
         title={titleCase(routeRole.label)}
         checked={selection.planRoleId === resolvedRoleId}
-        checkLabel={`Select ${titleCase(routeRole.label)}`}
+        saveAs={{ entityType: "role", entityId: roleKey ?? `D078|${roleName}` }}
+        forStudent={Boolean(guidanceContext?.guidanceStudentId)}
         onToggle={() => {
           if (!areaId || !resolvedRoleId) return;
           setSelection(toggleRolePlan(selection, areaId, resolvedRoleId));
@@ -3041,31 +3045,28 @@ function RouteTitleRow({
   title,
   titleRef,
   checked,
-  checkLabel,
+  saveAs,
+  forStudent,
   onToggle,
 }: {
   title: string;
   titleRef?: React.Ref<Text>;
   checked: boolean;
-  checkLabel: string;
+  /** What My World keeps when this is saved. */
+  saveAs: { entityType: SavedEntityType; entityId: string };
+  /** Staff choose for the student's plan; nothing goes to their own My World. */
+  forStudent?: boolean;
   onToggle: () => void;
 }) {
   const { colors } = useTheme();
   return <View style={styles.routeTitleRow}>
     <Text ref={titleRef} accessibilityRole="header" style={[styles.title, styles.routeTitleText, { color: colors.textRole.primary }, CompassFonts.displayBold]}>{title}</Text>
-    <SpacePressable
-      accessibilityRole="checkbox"
-      {...a11yState({ checked })}
-      accessibilityLabel={checkLabel}
-      accessibilityHint="Adds this to your learning plan"
+    {forStudent ? <RouteButton
+      label={checked ? "Selected" : "Select"}
+      accessibilityLabel={`${checked ? "Deselect" : "Select"} ${title}`}
+      variant={checked ? "selected" : "quiet"}
       onPress={onToggle}
-      style={[styles.routeSelectCheck, {
-        backgroundColor: checked ? colors.accentRole.action : colors.surface.raised,
-        borderColor: checked ? colors.accentRole.action : colors.borderRole.strong,
-      }]}
-    >
-      <Feather name={checked ? "check" : "square"} size={18} color={checked ? "#FFFFFF" : colors.textRole.muted} />
-    </SpacePressable>
+    /> : <SaveButton {...saveAs} label={title} compact plan={{ selected: checked, set: (on) => { if (on !== checked) onToggle(); } }} />}
   </View>;
 }
 
@@ -3115,7 +3116,6 @@ const styles = StyleSheet.create({
   title: { fontSize: 26, lineHeight: 32 },
   routeTitleRow: { width: "100%", flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between", gap: Spacing.md },
   routeTitleText: { flex: 1, minWidth: 0 },
-  routeSelectCheck: { width: 36, height: 36, marginLeft: "auto", borderRadius: Radius.sm, borderWidth: 1, alignItems: "center", justifyContent: "center" },
   trayExpanded: { height: "78vh" as any, maxHeight: "78vh" as any, minHeight: 320, flex: 0, alignSelf: "flex-end" },
   section: { gap: Spacing.sm },
   learningLayer: { gap: Spacing.sm, borderWidth: 1, borderRadius: Radius.md, padding: Spacing.md },

@@ -127,8 +127,8 @@ describe("two different targets with one name", () => {
   });
   it("say when the field, the kind or the entry itself differs", () => {
     expect(targetRow({ id: "D002|a" }, { id: "D001|a" })).toEqual(["A role (in a different field)", "A role"]);
-    expect(targetRow({ id: "D001|A Role" }, { id: "D001|a role" })).toEqual(["A role (a different role)", "A role"]);
-    expect(targetRow({ kind: "domain", id: "D001" }, { id: "D001|a" })).toEqual(["A role (field)", "A role (role)"]);
+    expect(targetRow({ id: "D001|A Role" }, { id: "D001|a role" })).toEqual(["A role (a different job)", "A role"]);
+    expect(targetRow({ kind: "domain", id: "D001" }, { id: "D001|a" })).toEqual(["A role (field)", "A role (job)"]);
   });
   it("leave names that already differ alone", () => {
     expect(targetRow({ label: "B role", areaId: "D078:psychology-social-behaviour" }, { ...D078, areaId: "D078:sociology-social-anthropology" })).toEqual(["B role", "A role"]);

@@ -29,7 +29,6 @@ import {
 } from "@/theme";
 import {
   DataStateView,
-  LockedPill,
   TierBadgeView,
   FilterChip,
   ListRow,
@@ -49,12 +48,11 @@ import { SaveButton } from "@/components/careerIntelligence/SaveButton";
 import { SkillDiscoveryPanel } from "@/components/careerIntelligence/SkillDiscoveryPanel";
 import { CareerDisclaimer } from "@/components/careerIntelligence/CareerDisclaimer";
 import { getStartingPoint, wasProfessional } from "@/lib/startingPoint";
-import { browseByTypeLabels, openBrowseByType, openExploreEntry, openUndergraduateProgrammes, savedProgrammeId } from "@/lib/exploreEntry";
-import { undergraduateProgramme } from "@/lib/homeStage";
-import { PROFESSIONAL_EXPLORE_ENTRY } from "@/lib/typeSurfaces";
-import { graduateUniversityRow, hidesUniversities, PROFESSIONAL_SEARCHES, universityHref } from "@/lib/searchResults";
+import { openExploreEntry, openMySubjects, openUndergraduateProgrammes } from "@/lib/exploreEntry";
+import { ExploreFields, ExploreSearchBox, ExploreStarts } from "@/components/explore/ExploreLanding";
+import { graduateUniversityRow, hidesUniversities, universityHref } from "@/lib/searchResults";
 import { BeforeYouChoosePanel } from "@/components/careerIntelligence/BeforeYouChoosePanel";
-import { exploreJsStage, resolveJsStage } from "@/lib/beforeYouChoose";
+import { exploreJsStage } from "@/lib/beforeYouChoose";
 import { featureFlags } from "@/lib/featureFlags";
 import { exactResultsFirst } from "@/lib/exactMatchFirst";
 import { useClearSearchField, useSearchLauncher } from "@/components/shell/searchLauncher";
@@ -71,18 +69,20 @@ export const CLUSTER_HEROES: {
   id: string;
   name: string;
   description: string;
+  /** Jobs the catalogue lists in this field. */
+  examples: string;
   color: string;
   icon: keyof typeof Feather.glyphMap;
   cluster: string;
 }[] = [
-  { id: "ict", name: "Technology", description: "Digital fields, systems and data", color: "#3B3AC4", icon: "code", cluster: "Information & Communication Technology" },
-  { id: "health", name: "Health", description: "People, health and wellbeing", color: "#0E9F6E", icon: "heart", cluster: "Health & Biomedical" },
-  { id: "eng", name: "Engineering", description: "Design, infrastructure and making", color: "#D97706", icon: "tool", cluster: "Engineering & Built Environment" },
-  { id: "finance", name: "Finance", description: "Money, markets and organisations", color: "#0D9488", icon: "trending-up", cluster: "Financial Services" },
-  { id: "legal", name: "Legal", description: "Rules, justice and public systems", color: "#111111", icon: "shield", cluster: "Legal & Compliance" },
-  { id: "agri", name: "Agriculture", description: "Agricultural science and food science", color: "#F5A65B", icon: "sun", cluster: "Agriculture & Food Systems" },
-  { id: "edu", name: "Education", description: "Learning, teaching and development", color: "#2563EB", icon: "book-open", cluster: "Education & Research" },
-  { id: "creative", name: "Creative", description: "Media, design and expression", color: "#F5A65B", icon: "star", cluster: "Creative & Media" },
+  { id: "ict", name: "Technology", description: "Digital fields, systems and data", examples: "Software developers, data analysts, web developers", color: "#3B3AC4", icon: "code", cluster: "Information & Communication Technology" },
+  { id: "health", name: "Health", description: "People, health and wellbeing", examples: "Nurses, doctors, pharmacists", color: "#0E9F6E", icon: "heart", cluster: "Health & Biomedical" },
+  { id: "eng", name: "Engineering", description: "Design, infrastructure and making", examples: "Civil engineers, architects, electrical engineers", color: "#D97706", icon: "tool", cluster: "Engineering & Built Environment" },
+  { id: "finance", name: "Finance", description: "Money, markets and organisations", examples: "Accountants, financial analysts, insurance brokers", color: "#0D9488", icon: "trending-up", cluster: "Financial Services" },
+  { id: "legal", name: "Legal", description: "Rules, justice and public systems", examples: "Lawyers, judges, paralegals", color: "#111111", icon: "shield", cluster: "Legal & Compliance" },
+  { id: "agri", name: "Agriculture", description: "Agricultural science and food science", examples: "Agronomists, food technologists, agricultural engineers", color: "#F5A65B", icon: "sun", cluster: "Agriculture & Food Systems" },
+  { id: "edu", name: "Education", description: "Learning, teaching and development", examples: "Teachers, lecturers, headteachers", color: "#2563EB", icon: "book-open", cluster: "Education & Research" },
+  { id: "creative", name: "Creative", description: "Media, design and expression", examples: "Writers, photographers, fashion designers", color: "#F5A65B", icon: "star", cluster: "Creative & Media" },
 ];
 
 const MIN_QUERY = 2;
@@ -180,12 +180,6 @@ export default function ExploreScreen({
   const browseScroll = useBrowseScroll(browseKey);
   const [loading, setLoading] = useState(false);
   const [searchTry, setSearchTry] = useState(0);
-  // Starts EMPTY. This was seeded with ["Medicine", "Data analyst", "Law"] and
-  // labelled "Recent" — three searches the user had never run, presented as
-  // their own history. In a product whose stated rule is "degrade to '—'
-  // rather than invent a number", inventing history is the same defect with a
-  // friendlier face. Suggested searches below are honestly labelled as such.
-  const [recents, setRecents] = useState<string[]>([]);
   const [results, setResults] = useState<DataState<CareerSearchResult> | null>(
     null,
   );
@@ -269,9 +263,6 @@ export default function ExploreScreen({
     [results, universitiesHidden],
   );
 
-  const undergraduate = startingPoint?.userType === "student";
-  const ownProgramme = undergraduate && startingPoint && savedProgrammeId(startingPoint) ? undergraduateProgramme(startingPoint) : null;
-
   const trimmed = query.trim();
   const searching = trimmed.length >= MIN_QUERY;
   const filters = [
@@ -310,12 +301,6 @@ export default function ExploreScreen({
     if (searchInTheWay) clearSearch();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once per such link
   }, [searchInTheWay]);
-
-  const rememberSearch = () => {
-    const q = query.trim();
-    if (q.length < MIN_QUERY) return;
-    setRecents((prev) => [q, ...prev.filter((item) => item.toLowerCase() !== q.toLowerCase())].slice(0, 5));
-  };
 
   const padH = responsive.isWide ? Spacing.xxl : responsive.isDesktop ? Spacing.xl : Spacing.lg;
   const showSkillMatcher = !adminAudience || (
@@ -373,7 +358,12 @@ export default function ExploreScreen({
       {intro}
 
       {/* ── Search ────────────────────────────────────────────── */}
-      {!isGuest && !adminAudience && !searching ? <Text style={[styles.stateLine, { color: colors.textRole.muted }]}>Use Search in the header to find {professional ? "" : `programmes, ${universitiesHidden ? "" : "universities, "}`}fields, jobs or skills. The results open here.</Text> : null}
+      {!adminAudience && !searching ? (
+        <ExploreSearchBox
+          label={professional ? "Search a job, field or skill" : universitiesHidden ? "Search a programme, field or job" : "Search a programme, job or university"}
+          onPress={() => launchSearch("", "all")}
+        />
+      ) : null}
 
       {/* While a search is open the page is that search: the words, the way out,
           the filters and the results. The landing returns with Clear. */}
@@ -421,65 +411,20 @@ export default function ExploreScreen({
         />
       ) : null}
 
-      {/* The main student task belongs immediately below search. It should not
-          be buried beneath the skill workspace or field discovery cards. */}
-      {!adminAudience && !searching && !jsStage && (isGuest || startingPointResolved) ? (
-        <AdmissionEntryCard
-          isGuest={isGuest}
-          undergraduate={undergraduate}
-          ownProgramme={ownProgramme}
-          graduate={startingPoint?.userType === "graduate"}
-          professional={startingPoint?.userType === "professional"}
-          onPress={() => openExploreEntry(router, exploreNav as never, { isGuest, startingPoint })}
+      {!adminAudience && !searching && (isGuest || startingPointResolved) ? (
+        <ExploreStarts
+          startingPoint={startingPoint}
+          onStart={(key) => {
+            if (isGuest) router.push("/(auth)/signup" as never);
+            else if (key === "own") openExploreEntry(router, exploreNav as never, { isGuest, startingPoint });
+            else if (key === "others") openUndergraduateProgrammes(router, exploreNav as never);
+            else if (key === "jobs") launchSearch("", "roles");
+            else if (key === "subjects") openMySubjects(router, exploreNav as never, startingPoint);
+            else exploreNav.skillsMatcher(router);
+          }}
         />
       ) : null}
-      {ownProgramme && !adminAudience && !searching && !isGuest ? (
-        <View style={styles.programmeLinks}>
-          <FilterChip label="Change my programme" onPress={() => router.push("/(auth)/onboarding?restart=1" as never)} />
-          <FilterChip label="Look at other programmes" onPress={() => openUndergraduateProgrammes(router, exploreNav as never)} />
-        </View>
-      ) : null}
 
-      {/* Blueprint section 8: Skills Matcher follows the main search and
-          starting points and precedes the broader catalogue categories. */}
-      {!adminAudience && !searching ? (
-        <TouchableOpacity
-          activeOpacity={0.88}
-          accessibilityRole="button"
-          accessibilityLabel="Skills Matcher. See where your skills could connect to fields and jobs."
-          onPress={() => exploreNav.skillsMatcher(router)}
-          style={[styles.admissionCard, { backgroundColor: colors.surface.raised, borderColor: colors.borderRole.subtle }]}
-        >
-          <View style={[styles.admissionIcon, { backgroundColor: colors.accentRole.action + "14" }]}>
-            <Feather name="compass" size={22} color={colors.accentRole.action} />
-          </View>
-          <View style={styles.admissionLeft}>
-            <Text style={[styles.admissionEyebrow, { color: colors.accentRole.action }]}>SKILLS MATCHER</Text>
-            <Text style={[styles.admissionTitle, { color: colors.textRole.primary }]}>Start from what you can do</Text>
-            <Text style={[styles.admissionBody, { color: colors.textRole.secondary }]}>{isGuest ? "Create an account to add the skills you have and see the fields and jobs they could connect to." : "Add skills you have or want to learn and see the fields and jobs they could connect to."}</Text>
-            <Text style={[styles.admissionAction, { color: colors.accentRole.action }]}>Open Skills Matcher <Text style={{ fontSize: 16 }}>→</Text></Text>
-          </View>
-          <Feather name="arrow-up-right" size={20} color={colors.textRole.muted} />
-        </TouchableOpacity>
-      ) : null}
-
-      {!adminAudience && !searching ? (
-        <View style={styles.section}>
-          <SectionLabel>Browse by type</SectionLabel>
-          <Text style={[styles.guestExploreIntro, { color: colors.textRole.secondary }]}>Choose a catalogue area to explore. Opening a result is optional; you can browse without starting a guidance workflow.</Text>
-          <View style={styles.filterRow}>
-            {professional ? null : <FilterChip label={browseByTypeLabels(startingPoint).programme} onPress={() => openBrowseByType(router, exploreNav as never, "programme", startingPoint)} />}
-            {universitiesHidden || professional ? null : <FilterChip label={browseByTypeLabels(startingPoint).school} onPress={() => openBrowseByType(router, exploreNav as never, "school", startingPoint)} />}
-            <FilterChip label="Fields" onPress={() => exploreNav.domains(router)} />
-            <FilterChip label="Specialisations" onPress={() => launchSearch("", "subgroups")} />
-            <FilterChip label="Jobs" onPress={() => launchSearch("", "roles")} />
-            <FilterChip label="Skills and tools" onPress={() => launchSearch("", "skills")} />
-          </View>
-        </View>
-      ) : null}
-
-      {/* Skills Match is an independent optional tool. Keep the main search
-          primary and expose this flipped-discovery route after its scope. */}
       {trimmed.length > 0 && trimmed.length < MIN_QUERY ? (
         <Text style={[styles.stateLine, { color: colors.textRole.muted }]}>
           Type at least {MIN_QUERY} characters to search the career map.
@@ -489,17 +434,9 @@ export default function ExploreScreen({
       {/* ── Idle / Search / Results ────────────────────────────── */}
       {!searching ? (
         <ExploreIdle
-          recents={recents}
           isGuest={isGuest}
           router={router}
           nav={exploreNav}
-          startingPoint={startingPoint}
-          startingPointResolved={startingPointResolved}
-          onPick={(term) => {
-            setQuery(term);
-            launchSearch(term);
-          }}
-          onFocusSearch={launchSearch}
           adminAudience={adminAudience}
           adminType={adminType}
         />
@@ -524,6 +461,49 @@ export default function ExploreScreen({
         >
           {(data) => (
             <View style={styles.results}>
+              {(filter === "all" || filter === "programmes") && data.programmes.length ? (
+                <View style={styles.group}>
+                  <View style={styles.groupHead}>
+                    <SectionLabel>Programmes</SectionLabel>
+                    {!isGuest ? <TouchableOpacity
+                      activeOpacity={0.8}
+                      accessibilityRole="button"
+                      onPress={() =>
+                        exploreNav.compare(
+                          router,
+                          data.programmes.slice(0, 4).map((p) => p.id),
+                        )
+                      }
+                      style={styles.compareLink}
+                    >
+                      <Text style={[styles.compareText, { color: colors.accentRole.action }]}>
+                        Compare visible →
+                      </Text>
+                    </TouchableOpacity> : (
+                      <Text style={[styles.compareText, { color: colors.textRole.muted }]}>Sign in to compare</Text>
+                    )}
+                  </View>
+                  {(isGuest ? data.programmes.slice(0, 2) : data.programmes).map((p, i) => {
+                    const meta = p.discipline ?? p.institutionType;
+                    return (
+                      <StaggerReveal key={p.id} index={i}>
+                        <ListRow
+                          onPress={() => exploreNav.programme(router, p.id, searchUserType === "student"
+                            ? { userType: "student", schoolId: searchSchoolId ?? undefined, journeyMode: "undergraduate_career" }
+                            : searchUserType === "graduate"
+                              ? { userType: "graduate" }
+                              : undefined)}
+                          icon="book-open"
+                          title={p.name}
+                          subtitle={meta}
+                          meta="Programme"
+                          right={!isGuest ? <SaveButton entityType="programme" entityId={p.id} label={p.name} compact /> : undefined}
+                        />
+                      </StaggerReveal>
+                    );
+                  })}
+                </View>
+              ) : null}
               {(filter === "all" || filter === "domains") && data.domains.length ? (
                 <View style={styles.group}>
                   <SectionLabel>Fields</SectionLabel>
@@ -534,7 +514,7 @@ export default function ExploreScreen({
                         icon="compass"
                         title={d.name}
                         subtitle={d.cluster}
-                        meta="Field route"
+                        meta="Field"
                         right={!isGuest ? <SaveButton entityType="domain" entityId={d.id} label={d.name} compact /> : undefined}
                       />
                     </StaggerReveal>
@@ -563,7 +543,7 @@ export default function ExploreScreen({
                             style={[styles.rowMeta, styles.roleField, { color: colors.textRole.muted }]}
                             numberOfLines={1}
                           >
-                            in {single.domainName}
+                            Job in {single.domainName}
                           </Text>
                         ) : (
                           <View style={styles.chips}>
@@ -615,49 +595,6 @@ export default function ExploreScreen({
                 </View>
               ) : null}
 
-              {(filter === "all" || filter === "programmes") && data.programmes.length ? (
-                <View style={styles.group}>
-                  <View style={styles.groupHead}>
-                    <SectionLabel>Programmes</SectionLabel>
-                    {!isGuest ? <TouchableOpacity
-                      activeOpacity={0.8}
-                      accessibilityRole="button"
-                      onPress={() =>
-                        exploreNav.compare(
-                          router,
-                          data.programmes.slice(0, 4).map((p) => p.id),
-                        )
-                      }
-                      style={styles.compareLink}
-                    >
-                      <Text style={[styles.compareText, { color: colors.accentRole.action }]}>
-                        Compare visible →
-                      </Text>
-                    </TouchableOpacity> : (
-                      <Text style={[styles.compareText, { color: colors.textRole.muted }]}>Sign in to compare</Text>
-                    )}
-                  </View>
-                  {(isGuest ? data.programmes.slice(0, 2) : data.programmes).map((p, i) => {
-                    const meta = p.discipline ?? p.institutionType;
-                    return (
-                      <StaggerReveal key={p.id} index={i}>
-                        <ListRow
-                          onPress={() => exploreNav.programme(router, p.id, searchUserType === "student"
-                            ? { userType: "student", schoolId: searchSchoolId ?? undefined, journeyMode: "undergraduate_career" }
-                            : searchUserType === "graduate"
-                              ? { userType: "graduate" }
-                              : undefined)}
-                          icon="book-open"
-                          title={p.name}
-                          subtitle={meta}
-                          meta={p.institutionType ?? "Programme"}
-                          right={!isGuest ? <SaveButton entityType="programme" entityId={p.id} label={p.name} compact /> : undefined}
-                        />
-                      </StaggerReveal>
-                    );
-                  })}
-                </View>
-              ) : null}
               {isGuest && (
                 data.domains.length > 2 || data.roles.length > 2 || data.programmes.length > 2 ||
                 (data.universities?.length ?? 0) > 2 || (data.subgroups?.length ?? 0) > 2 ||
@@ -708,32 +645,26 @@ export default function ExploreScreen({
 // ─── Idle state (editorial front page) ───────────────────────────
 
 function ExploreIdle({
-  recents,
   isGuest,
   router,
   nav,
-  onPick,
-  onFocusSearch,
-  startingPoint,
-  startingPointResolved,
   adminAudience,
   adminType,
 }: {
-  recents: string[];
   isGuest: boolean;
   router: ReturnType<typeof useRouter>;
   /** Base-aware: the same cards route into whichever stack is mounted. */
   nav: ExploreNav;
-  onPick: (term: string) => void;
-  onFocusSearch: () => void;
-  startingPoint: StartingPointProfile | null;
-  startingPointResolved: boolean;
   adminAudience?: "school" | "university";
   adminType?: string | null;
 }) {
   const { colors } = useTheme();
   const { isMobile, columns } = useResponsive();
-  const visibleClusters = isGuest || adminAudience ? CLUSTER_HEROES.slice(0, 4) : CLUSTER_HEROES;
+  const openDomains = (cluster?: string) => {
+    if (isGuest) router.push("/(auth)/signup" as never);
+    else nav.domains(router, cluster);
+  };
+  const visibleClusters = CLUSTER_HEROES.slice(0, 4);
   const advisoryOrg = adminType === "tutorial_centre" || adminType === "jamb_cafe";
   const exploreLabel = adminAudience === "university"
     ? "Fields connected to your programmes"
@@ -742,16 +673,9 @@ function ExploreIdle({
       : adminAudience === "school"
         ? "Learning fields for SS1–SS3"
         : "Explore by field";
-  const openDomains = (cluster?: string) => {
-    if (isGuest) {
-      router.push("/(auth)/signup" as never);
-      return;
-    }
-    nav.domains(router, cluster);
-  };
   return (
     <View style={styles.idle}>
-      {/* ── Hero cluster carousel ──────────────────────────────── */}
+      {!adminAudience ? <ExploreFields fields={CLUSTER_HEROES} onOpen={openDomains} onSeeAll={() => openDomains()} /> : (
       <View style={styles.section}>
         <SectionLabel>{exploreLabel}</SectionLabel>
         {isMobile ? (
@@ -823,182 +747,16 @@ function ExploreIdle({
           style={styles.seeAllLink}
         >
           <Text style={[styles.seeAllText, { color: colors.accentRole.action }]}>
-            {isGuest ? "Create an account to browse all fields →" : adminAudience ? "Browse the full field catalogue →" : "Browse all fields →"}
+            Browse the full field catalogue →
           </Text>
         </TouchableOpacity>
       </View>
+      )}
 
       {adminAudience ? (
         <AdminExploreActions audience={adminAudience} adminType={adminType} router={router} nav={nav} />
       ) : null}
 
-      {/* Pathways remain available by direct route while their product surface
-          is intentionally not promoted from the student Explore landing. */}
-      {/* ── Suggested searches ─────────────────────────────────── */}
-      {!adminAudience && !isGuest ? <View style={styles.section}>
-        <SectionLabel>Suggested searches</SectionLabel>
-        <View style={styles.filterRow}>
-          {(startingPoint?.userType === "professional" ? PROFESSIONAL_SEARCHES : ["Nursing", "Software engineer", "Accounting", "Civil engineering"]).map(
-            (term) => (
-              <FilterChip key={term} label={term} onPress={() => onPick(term)} />
-            ),
-          )}
-        </View>
-      </View> : null}
-
-      {/* ── Recents ────────────────────────────────────────────── */}
-      {recents.length ? (
-        <View style={styles.section}>
-          <SectionLabel>Recent</SectionLabel>
-          {recents.map((term, i) => (
-            <StaggerReveal key={term} index={i}>
-              <ListRow
-                title={term}
-                subtitle="Search again"
-                meta="Recent query"
-                icon="clock"
-                onPress={() => onPick(term)}
-              />
-            </StaggerReveal>
-          ))}
-        </View>
-      ) : null}
-
-      {/* Signed-in users get the three guided doors. Guests see the same
-          choices as explicit account-entry actions rather than entering a
-          partially initialised guidance route. */}
-      {!adminAudience && isGuest ? (
-        <GuestExploreActions onCreateAccount={() => router.push("/(auth)/signup" as never)} />
-      ) : !adminAudience && startingPointResolved && (startingPoint?.userType === "student" || startingPoint?.userType === "graduate" || startingPoint?.userType === "professional" || resolveJsStage(startingPoint)) ? null
-      : !adminAudience && startingPointResolved ? (
-        <View style={styles.section}>
-          <SectionLabel>Starting points</SectionLabel>
-          {DOORS.map((d, i) => (
-            <StaggerReveal key={d.key} index={i}>
-              <TouchableOpacity
-                activeOpacity={0.85}
-                accessibilityRole="button"
-                onPress={
-                  d.key === "know"
-                    ? () => nav.admissionHub(router, "programme", null, {
-                        entry: "programme_and_university",
-                        userType: startingPoint?.userType,
-                        className: startingPoint?.ssClass,
-                        stream: startingPoint?.stream,
-                      })
-                    : d.key === "what"
-                      ? () => nav.admissionHub(router, "programme", null, {
-                          entry: "programme_search",
-                          userType: startingPoint?.userType,
-                          className: startingPoint?.ssClass,
-                          stream: startingPoint?.stream,
-                        })
-                      : () => nav.admissionHub(router, "subjects", null, {
-                          entry: "subject_match",
-                          userType: startingPoint?.userType,
-                          className: startingPoint?.ssClass,
-                          stream: startingPoint?.stream,
-                          examType: startingPoint?.userType === "senior_secondary" ? "olevel" : "combined",
-                        })
-                }
-                style={[
-                  styles.card,
-                  { backgroundColor: colors.surface.raised, borderColor: colors.borderRole.subtle },
-                ]}
-              >
-                <View style={[styles.cardIconBox, { backgroundColor: colors.surface.subtle }]}>
-                  <Feather name={d.icon} size={18} color={colors.accentRole.action} />
-                </View>
-                <View style={{ flex: 1 }}>
-                  <View style={styles.cardHeadRow}>
-                    <Text style={[styles.cardTitle, { color: colors.textRole.primary }]}>
-                      {d.title}
-                    </Text>
-                    {d.live ? null : <LockedPill />}
-                  </View>
-                  <Text style={[styles.cardBody, { color: colors.textRole.secondary }]}>
-                    {d.body}
-                  </Text>
-                </View>
-              </TouchableOpacity>
-            </StaggerReveal>
-          ))}
-        </View>
-      ) : null}
-    </View>
-  );
-}
-
-export function AdmissionEntryCard({ isGuest, undergraduate, ownProgramme = null, graduate = false, professional = false, onPress }: { isGuest: boolean; undergraduate: boolean; /** An undergraduate's saved programme, when it can be opened. */ ownProgramme?: { programme: string | null; university: string | null } | null; graduate?: boolean; professional?: boolean; onPress: () => void }) {
-  const { colors } = useTheme();
-  if (professional && !isGuest) {
-    return (
-      <TouchableOpacity
-        activeOpacity={0.88}
-        onPress={onPress}
-        accessibilityRole="button"
-        accessibilityLabel={`${PROFESSIONAL_EXPLORE_ENTRY.eyebrow}. ${PROFESSIONAL_EXPLORE_ENTRY.title}. ${PROFESSIONAL_EXPLORE_ENTRY.body} ${PROFESSIONAL_EXPLORE_ENTRY.action}.`}
-        style={[styles.admissionCard, { backgroundColor: colors.surface.raised, borderColor: colors.borderRole.subtle }]}
-      >
-        <View style={[styles.admissionIcon, { backgroundColor: colors.accentRole.action + "14" }]}>
-          <Feather name="compass" size={22} color={colors.accentRole.action} />
-        </View>
-        <View style={styles.admissionLeft}>
-          <Text style={[styles.admissionEyebrow, { color: colors.accentRole.action }]}>{PROFESSIONAL_EXPLORE_ENTRY.eyebrow}</Text>
-          <Text style={[styles.admissionTitle, { color: colors.textRole.primary }]}>{PROFESSIONAL_EXPLORE_ENTRY.title}</Text>
-          <Text style={[styles.admissionBody, { color: colors.textRole.secondary }]}>{PROFESSIONAL_EXPLORE_ENTRY.body}</Text>
-          <Text style={[styles.admissionAction, { color: colors.accentRole.action }]}>{PROFESSIONAL_EXPLORE_ENTRY.action} <Text style={{ fontSize: 16 }}>→</Text></Text>
-        </View>
-        <Feather name="arrow-up-right" size={20} color={colors.textRole.muted} />
-      </TouchableOpacity>
-    );
-  }
-  return (
-    <TouchableOpacity
-      activeOpacity={0.88}
-      accessibilityRole="button"
-      onPress={onPress}
-      style={[styles.admissionCard, { backgroundColor: colors.surface.raised, borderColor: colors.borderRole.subtle }]}
-    >
-      <View style={[styles.admissionIcon, { backgroundColor: colors.accentRole.action + "14" }]}>
-        <Feather name="book-open" size={22} color={colors.accentRole.action} />
-      </View>
-      <View style={styles.admissionLeft}>
-        <Text style={[styles.admissionEyebrow, { color: colors.accentRole.action }]}>{graduate || ownProgramme ? "MY PROGRAMME" : undergraduate ? "MY UNIVERSITY" : "PROGRAMME + UNIVERSITY"}</Text>
-        <Text style={[styles.admissionTitle, { color: colors.textRole.primary }]}>{graduate ? "Explore the programme I completed" : ownProgramme ? ownProgramme.programme ?? "The programme I’m studying" : undergraduate ? "I’m studying this programme" : "Find a programme and university"}</Text>
-        <Text style={[styles.admissionBody, { color: colors.textRole.secondary }]}>
-          {isGuest ? "Create an account to start connected guidance." : graduate ? "See the fields, jobs and skills your completed programme connects to. These are possible directions, not guaranteed outcomes." : ownProgramme ? `${ownProgramme.university ? `You are studying this at ${ownProgramme.university}. ` : ""}See the fields, jobs and skills it connects to. These are possible directions, not guaranteed outcomes.` : undergraduate ? "Choose your university and programme, then follow what you are learning into fields, specialisations, jobs and next skills." : "Start with what you know, your subjects, or a university and compare the right options."}
-        </Text>
-        <Text style={[styles.admissionAction, { color: colors.accentRole.action }]}>
-          {isGuest ? "Create account to start" : graduate ? "Explore programme" : ownProgramme ? "Open my programme" : "Start matching"} <Text style={{ fontSize: 16 }}>→</Text>
-        </Text>
-      </View>
-      <Feather name="arrow-up-right" size={20} color={colors.textRole.muted} />
-    </TouchableOpacity>
-  );
-}
-
-function GuestExploreActions({ onCreateAccount }: { onCreateAccount: () => void }) {
-  const { colors } = useTheme();
-  const actions = [
-    { icon: "book-open" as const, title: "Find a programme and university", body: "Start with a programme idea or compare university options." },
-    { icon: "check-circle" as const, title: "Match from subjects", body: "Use your O’level or UTME subjects to find possible programmes." },
-    { icon: "compass" as const, title: "Explore fields and jobs", body: "Browse the career map and see where each field can lead." },
-  ];
-  return (
-    <View style={styles.section}>
-      <SectionLabel>What do you want to do?</SectionLabel>
-      <Text style={[styles.guestExploreIntro, { color: colors.textRole.secondary }]}>Choose a starting point. We’ll ask you to create an account when you’re ready to continue and save your choices.</Text>
-      <View style={styles.guestActionGrid}>
-        {actions.map((action) => (
-          <TouchableOpacity key={action.title} accessibilityRole="button" activeOpacity={0.86} onPress={onCreateAccount} style={[styles.guestActionCard, { backgroundColor: colors.surface.raised, borderColor: colors.borderRole.subtle }]}>
-            <View style={[styles.guestActionIcon, { backgroundColor: colors.surface.subtle }]}><Feather name={action.icon} size={18} color={colors.accentRole.action} /></View>
-            <Text style={[styles.guestActionTitle, { color: colors.textRole.primary }]}>{action.title}</Text>
-            <Text style={[styles.guestActionBody, { color: colors.textRole.secondary }]}>{action.body}</Text>
-            <Text style={[styles.guestActionLink, { color: colors.accentRole.action }]}>Create account to start →</Text>
-          </TouchableOpacity>
-        ))}
-      </View>
     </View>
   );
 }
@@ -1049,30 +807,6 @@ function AdminExploreActions({
 }
 
 // ─── Sub-components ──────────────────────────────────────────────
-
-const DOORS = [
-  {
-    key: "know",
-    icon: "check-circle" as const,
-    title: "I know what & where",
-    body: "Pick your programme and see the fields and jobs it connects to.",
-    live: true,
-  },
-  {
-    key: "what",
-    icon: "map-pin" as const,
-    title: "I know what, not where",
-    body: "See which institutions offer it, then review cycle-labelled requirements.",
-    live: true,
-  },
-  {
-    key: "unsure",
-    icon: "compass" as const,
-    title: "I don't know yet",
-    body: "Enter your strongest subjects and see possible programme matches.",
-    live: true,
-  },
-];
 
 function SearchLoadingRows() {
   return (
@@ -1301,7 +1035,6 @@ const styles = StyleSheet.create({
     flexWrap: "wrap",
     gap: Spacing.xs,
   },
-  programmeLinks: { flexDirection: "row", flexWrap: "wrap", gap: Spacing.xs, marginTop: Spacing.sm },
   schoolMatcherToggle: {
     borderWidth: StyleSheet.hairlineWidth,
     borderRadius: Radius.md,
@@ -1431,184 +1164,13 @@ const styles = StyleSheet.create({
   },
 
   // Pathways strip
-  pathwayCarousel: {
-    alignItems: "center",
-    flexDirection: "row",
-    gap: Spacing.sm,
-    paddingVertical: Spacing.xs,
-  },
-  pathwayCard: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: Spacing.sm,
-    paddingHorizontal: Spacing.md,
-    paddingVertical: Spacing.sm,
-    borderRadius: Radius.full,
-    borderWidth: StyleSheet.hairlineWidth,
-  },
-  pathwayLabel: {
-    fontSize: FontSize.md,
-    ...CompassFonts.bodySemibold,
-  },
-  unifiedPathwayCard: {
-    borderRadius: Radius.md,
-    flex: 1,
-  },
-  unifiedPathwayCopy: {
-    flex: 1,
-    gap: 3,
-  },
-  unifiedPathwayBody: {
-    fontSize: FontSize.md,
-    lineHeight: FontSize.md * 1.45,
-  },
 
   // Admission card
-  admissionCard: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    padding: Spacing.lg,
-    borderRadius: Radius.md,
-    borderWidth: StyleSheet.hairlineWidth,
-    gap: Spacing.md,
-  },
-  admissionLeft: {
-    flex: 1,
-    gap: Spacing.xs,
-  },
-  admissionIcon: {
-    width: 48,
-    height: 48,
-    borderRadius: Radius.md,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  admissionEyebrow: {
-    fontSize: FontSize.md,
-    ...CompassFonts.bodySemibold,
-    letterSpacing: 0.8,
-  },
-  admissionTitle: {
-    fontSize: FontSize.md,
-    ...CompassFonts.bodySemibold,
-    lineHeight: FontSize.md * 1.3,
-  },
-  admissionBody: {
-    fontSize: FontSize.md,
-    lineHeight: FontSize.md * 1.45,
-  },
-  admissionAction: {
-    fontSize: FontSize.md,
-    ...CompassFonts.bodySemibold,
-    marginTop: Spacing.xs,
-  },
-  admissionNumeral: {
-    width: 72,
-    height: 72,
-    borderRadius: Radius.lg,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  admissionNumeralText: {
-    fontSize: 28,
-    ...CompassFonts.displayBold,
-    lineHeight: 30,
-  },
-  admissionNumeralUnit: {
-    fontSize: FontSize.md,
-    ...CompassFonts.bodySemibold,
-    letterSpacing: 0.5,
-    marginTop: 1,
-  },
 
-  guestExploreIntro: {
-    fontSize: FontSize.md,
-    lineHeight: FontSize.md * 1.45,
-    maxWidth: 720,
-  },
-  guestActionGrid: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: Spacing.sm,
-  },
-  guestActionCard: {
-    flex: 1,
-    minWidth: 220,
-    minHeight: 166,
-    padding: Spacing.md,
-    borderRadius: Radius.md,
-    borderWidth: StyleSheet.hairlineWidth,
-    gap: Spacing.sm,
-  },
-  guestActionIcon: {
-    width: 36,
-    height: 36,
-    borderRadius: Radius.sm,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  guestActionTitle: {
-    fontSize: FontSize.md,
-    ...CompassFonts.bodySemibold,
-    lineHeight: FontSize.md * 1.3,
-  },
-  guestActionBody: {
-    fontSize: FontSize.md,
-    lineHeight: FontSize.md * 1.45,
-    flex: 1,
-  },
-  guestActionLink: {
-    fontSize: FontSize.md,
-    ...CompassFonts.bodySemibold,
-  },
 
   // Elite strip
-  eliteStrip: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: Spacing.md,
-    padding: Spacing.md,
-    borderRadius: Radius.md,
-    borderWidth: StyleSheet.hairlineWidth,
-  },
-  eliteTitle: {
-    fontSize: FontSize.md,
-    ...CompassFonts.bodySemibold,
-  },
-  eliteSub: {
-    fontSize: FontSize.md,
-    marginTop: 2,
-  },
 
   // Doors
-  card: {
-    flexDirection: "row",
-    gap: Spacing.md,
-    padding: Spacing.lg,
-    borderRadius: Radius.md,
-    borderWidth: StyleSheet.hairlineWidth,
-    alignItems: "flex-start",
-  },
-  cardIconBox: {
-    width: 36,
-    height: 36,
-    borderRadius: Radius.md,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  cardHeadRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: Spacing.sm,
-    flexWrap: "wrap",
-  },
-  cardTitle: { fontSize: FontSize.md, ...CompassFonts.bodySemibold },
-  cardBody: {
-    fontSize: FontSize.md,
-    lineHeight: FontSize.md * 1.5,
-    marginTop: 2,
-  },
 
   // ── Results ──────────────────────────────────────────────────
   results: { gap: Spacing.lg, marginTop: Spacing.xs },

@@ -50,7 +50,7 @@ const open = async (targetStudentId?: string) => {
   await flush();
 };
 const press = async () => {
-  fireEvent.press(screen.getByRole("button", { name: /Add to/ }));
+  fireEvent.press(screen.getByRole("button", { name: /^(Save|Select)$/ }));
   await flush();
 };
 

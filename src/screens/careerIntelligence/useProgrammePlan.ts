@@ -97,6 +97,7 @@ export function useProgrammePlan({ owner, mine, ready, has, read }: Options) {
     known,
     /** What the known plan says now, also for code that began before this render. */
     inPlan: () => (knownNow.current ? latest.current.has(knownNow.current) : undefined),
+    now: () => knownNow.current,
     selected: choice ?? (known ? has(known) : false),
     shown,
     /** Starts a choice (null: a university, which moves the tick only once it is stored). Returns whether it is still the last one. */

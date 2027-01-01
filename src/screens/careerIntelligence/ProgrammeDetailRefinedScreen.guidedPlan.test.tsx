@@ -12,6 +12,7 @@ let mockReadOnly = false;
 let mockSearch: () => Promise<unknown> = async () => ({ status: "real", data: [], meta: {} });
 const mockRouter = { push: jest.fn(), replace: jest.fn(), back: jest.fn(), dismissTo: jest.fn(), canGoBack: () => true };
 const mockFocus = new Set<() => void>();
+jest.mock("@/components/careerIntelligence/SaveButton", () => jest.requireActual("@/components/careerIntelligence/planSaveDouble"));
 jest.mock("expo-router", () => ({
   useFocusEffect: (run: () => void) => jest.requireActual("react").useEffect(() => { mockFocus.add(run); run(); return () => { mockFocus.delete(run); }; }, [run]),
   useLocalSearchParams: () => mockParams,
@@ -69,7 +70,7 @@ const show = async (props: Partial<React.ComponentProps<typeof ProgrammeDetailRe
   await flush();
 };
 const press = async (target: Parameters<typeof fireEvent.press>[0]) => { fireEvent.press(target); await flush(); };
-const tick = () => screen.getByRole("checkbox", { name: "Select Sociology programme" });
+const tick = () => screen.getByRole("checkbox", { name: /^(Save Sociology|Select Sociology programme)$/ });
 const ticked = () => tick().props.accessibilityState.checked;
 const chosen = { programme: { id: "jamb-1", name: "Sociology" }, programmes: [{ programme: { id: "jamb-1", name: "Sociology" } }] };
 

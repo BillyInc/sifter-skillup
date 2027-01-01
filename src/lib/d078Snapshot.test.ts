@@ -292,7 +292,7 @@ test("share summary preserves each saved D078 route as a separate branch", () =>
   expect(share?.routeDetails.join(" ")).toContain("Route 2");
   expect(share?.routeDetails.join(" ")).toContain("Route 3");
   expect(share?.routeDetails.join(" ")).toContain("Methods and designs: Interviews");
-  expect(share?.routeDetails.join(" ")).toContain("Role: Sociologist");
+  expect(share?.routeDetails.join(" ")).toContain("Job: Sociologist");
   expect(share?.routeDetails.join(" ")).toContain("Items added: Find and compare patterns in accounts and records");
   expect(share?.routeDetails.join(" ")).toContain("Items added: Python");
   expect(share?.routeDetails.join(" ")).toContain("Route 1: Stop point: Field only");

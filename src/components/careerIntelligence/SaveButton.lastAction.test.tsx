@@ -54,7 +54,7 @@ it("save, remove, save: ends with the save, and nothing older follows it", async
   await wait(700);
   await press("Sociology, save");
   expect(shown()).toEqual([SAVED]);
-  await wait(2900);
+  await wait(5900);
   expect(shown()).toEqual([SAVED]);
   for (let waited = 0; waited < 4000; waited += 200) {
     await wait(200);
@@ -83,7 +83,7 @@ it("another item's newer result replaces an earlier confirmation", async () => {
   await press("Sociology, saved");
   await press("Sociology, save");
   expect(shown()).toEqual([SAVED]);
-  await wait(3300);
+  await wait(6300);
   expect(shown()).toEqual([]);
 });
 
@@ -104,7 +104,7 @@ it("drops a waiting message of the same button, and leaves other messages alone"
   await wait(1000);
   await wait(300);
   expect(shown()).toEqual([REMOVED]);
-  await wait(3000);
+  await wait(6000);
   await wait(300);
   expect(shown()).toEqual([]);
 });
