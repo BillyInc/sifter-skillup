@@ -1,5 +1,5 @@
 import React from "react";
-import { render, screen } from "@testing-library/react-native";
+import { fireEvent, render, screen } from "@testing-library/react-native";
 import { ThemeProvider } from "@/theme";
 import { adminData } from "@/lib/adminData";
 import { getEducatorProfile } from "@/lib/educatorProfile";
@@ -55,18 +55,19 @@ beforeEach(() => {
 
 const open = async () => {
   render(<ThemeProvider><GeneralDashboardScreen /></ThemeProvider>);
-  await screen.findByText("Programme intelligence");
+  fireEvent.press(await screen.findByRole("button", { name: "See the numbers" }));
+  await screen.findByText("Where your programmes lead");
 };
 
 describe("university Home shows real values or nothing", () => {
   it("counts each programme's mapped domains, including those the API cut off", async () => {
     set("getProgrammeIntelligence", real([programme("A", 1), programme("B", 8, 4), programme("C", 0)]));
     await open();
-    expect(await screen.findByText("1 mapped domain")).toBeTruthy();
-    expect(screen.getByText("12 mapped domains")).toBeTruthy();
+    expect(await screen.findByText("1 field")).toBeTruthy();
+    expect(screen.getByText("12 fields")).toBeTruthy();
     expect(screen.getByText("Programme C")).toBeTruthy();
     // C has no recorded mapping: no figure, no zero, no placeholder.
-    expect(screen.getAllByText(/mapped domain/i)).toHaveLength(2);
+    expect(screen.getAllByText(/^\d+ fields?$/)).toHaveLength(2);
   });
 
   it("says what it does with small counts, and promises no field mix", async () => {
@@ -77,19 +78,18 @@ describe("university Home shows real values or nothing", () => {
     expect(screen.queryByText(/Field mix among your students/)).toBeNull();
   });
 
-  it("keeps market data and alerts to one line each while there is nothing to show", async () => {
+  it("leaves out market data and alerts while there is nothing to show", async () => {
     await open();
-    expect(await screen.findByText("Job-market data is not available yet.")).toBeTruthy();
-    expect(await screen.findByText("No alerts right now.")).toBeTruthy();
+    expect(screen.queryByText(/Job-market data|No alerts/)).toBeNull();
     expect(screen.queryByText("Market intelligence")).toBeNull();
     expect(screen.queryByText("Intelligence alerts")).toBeNull();
     expect(screen.queryByText("Not available yet")).toBeNull();
   });
 
-  it("says alerts are unavailable, not that there are none, when they could not load", async () => {
+  it("says nothing about alerts when they are not available", async () => {
     set("getIntelligenceAlerts", soon);
     await open();
-    expect(await screen.findByText("Alerts are not available yet.")).toBeTruthy();
+    expect(screen.queryByText(/[Aa]lerts/)).toBeNull();
     expect(screen.queryByText("No alerts right now.")).toBeNull();
   });
 
@@ -120,10 +120,10 @@ describe("university Home shows real values or nothing", () => {
   ])("hides the reach tiles when they are %s", async (_name, state) => {
     set("getDomainReachAudit", state);
     await open();
-    expect(await screen.findByText("Domain reach figures are not available yet.")).toBeTruthy();
+    expect(await screen.findByText("Field reach figures are not available yet.")).toBeTruthy();
     expect(screen.queryByText("Direct")).toBeNull();
     expect(screen.queryByText("Unreached")).toBeNull();
-    expect(screen.getByRole("button", { name: "Open full audit: Domain reach audit" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "See the fields: Fields your programmes reach" })).toBeTruthy();
   });
 
   it("keeps the reach tiles, with a real zero, when any figure is known", async () => {
@@ -131,6 +131,6 @@ describe("university Home shows real values or nothing", () => {
     await open();
     expect(await screen.findByText("160")).toBeTruthy();
     expect(screen.getAllByText("0")).toHaveLength(3);
-    expect(screen.queryByText("Domain reach figures are not available yet.")).toBeNull();
+    expect(screen.queryByText("Field reach figures are not available yet.")).toBeNull();
   });
 });

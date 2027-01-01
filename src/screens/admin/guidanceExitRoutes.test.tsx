@@ -25,18 +25,18 @@ beforeEach(() => mockPush.mockClear());
 it.each(["secondary_school", "university"])("guidance setup, %s", async (organizationType) => {
   mockProfile.mockResolvedValue({ organizationType, role: "owner" });
   render(<ThemeProvider><GuidanceStartScreen /></ThemeProvider>);
-  await screen.findByText("Choose who and what you are guiding");
+  await screen.findByText(/^(Which class is the student in\?|Guide an undergraduate)$/);
   if (organizationType === "secondary_school") {
     fireEvent.press(screen.getByText("SS2"));
     fireEvent.press(screen.getByText("Science"));
   }
-  fireEvent.press(screen.getByRole("button", { name: "Start anonymous guidance" }));
+  fireEvent.press(screen.getByRole("button", { name: "Start" }));
   expectRealPage("/(admin)/guidance-start");
 });
 
 it.each(["tutorial_centre", "jamb_cafe"])("student sessions, %s", async (organizationType) => {
   mockProfile.mockResolvedValue({ organizationType, providerSessionOnly: true, role: "owner" });
   render(<ThemeProvider><SessionModeScreen /></ThemeProvider>);
-  fireEvent.press(await screen.findByText("I know the programme, but not the university"));
+  fireEvent.press(await screen.findByText("The programme, but not the university"));
   expectRealPage("/(admin)/session");
 });

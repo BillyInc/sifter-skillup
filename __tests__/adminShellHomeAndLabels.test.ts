@@ -70,7 +70,7 @@ describe("admin shell wiring", () => {
   it("names the header search for what it searches, in both the web and native chrome", () => {
     expect(shell).not.toContain("admin catalogue");
     expect(shell.match(/Search the Explore catalogue/g)).toHaveLength(2);
-    expect(shell.match(/Search programmes, universities, domains, roles or tools…/g)).toHaveLength(2);
+    expect(shell.match(/Search programmes, universities, fields or jobs/g)).toHaveLength(2);
     // The Explore page's own box no longer shares the shell search's accessible name.
     expect(read("src/screens/admin/AdminExplorePage.tsx")).not.toContain('accessibilityLabel="Search the admin catalogue"');
   });

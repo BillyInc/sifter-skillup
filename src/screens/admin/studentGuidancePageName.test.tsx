@@ -33,6 +33,6 @@ it.each([
 ])("gives no name when the roster %s", async (_, answer) => {
   answer();
   await open();
-  expect(screen.getByText("Guidance is scoped to this student")).toBeTruthy();
+  expect(screen.getByText("This student")).toBeTruthy();
   expect(screen.queryByText(/Roster/)).toBeNull();
 });

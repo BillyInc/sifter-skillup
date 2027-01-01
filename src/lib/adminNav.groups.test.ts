@@ -54,7 +54,7 @@ describe("grouped admin navigation per audience", () => {
   });
 
   it("university owner", () => {
-    expect(tree(getAdminNavGroups(university))).toEqual(["Home: Home", E, "Manage: Profile + team | Verification | Referrals", "Intelligence: Learner interest | Programme skill coverage | Domain reach audit | Peer benchmarks", A]);
+    expect(tree(getAdminNavGroups(university))).toEqual(["Home: Home", E, "Manage: Profile + team | Verification | Referrals", "Intelligence: Learner interest | Your programmes | Fields not reached | Other universities", A]);
   });
 
   it("internal staff without an organisation get the school tree plus Learner interest and Organisation reviews", () => {
@@ -63,7 +63,7 @@ describe("grouped admin navigation per audience", () => {
 
   it("data viewers have Home and the reduced rows: no Learner interest, Verification, Feedback or students", () => {
     expect(tree(getAdminNavGroups(viewerSchool))).toEqual(["Home: Home", E, "Manage: Profile + team | Referrals", "Account: Account settings"]);
-    expect(tree(getAdminNavGroups(viewerUniversity))).toEqual(["Home: Home", E, "Manage: Profile + team | Referrals", "Intelligence: Programme skill coverage | Domain reach audit | Peer benchmarks", "Account: Account settings"]);
+    expect(tree(getAdminNavGroups(viewerUniversity))).toEqual(["Home: Home", E, "Manage: Profile + team | Referrals", "Intelligence: Your programmes | Fields not reached | Other universities", "Account: Account settings"]);
   });
 
   it("the server's educator role, which manages students, has Home and Students", () => {

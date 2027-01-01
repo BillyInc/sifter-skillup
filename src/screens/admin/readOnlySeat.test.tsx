@@ -26,11 +26,10 @@ const open = (role: string, page: React.ReactElement) => {
   render(<ThemeProvider>{page}</ThemeProvider>);
 };
 
-it.each([["owner", true], ["educator", true], ["data_viewer", false], ["counsellor", false]])("Home for %s offers Create: %s", async (role, offered) => {
+it.each([["owner", true], ["educator", true], ["data_viewer", false], ["counsellor", false]])("Home for %s offers Add students: %s", async (role, offered) => {
   open(role, <SchoolGuidanceDashboardScreen />);
-  await screen.findByText(new RegExp(`${offered ? "Admin" : "Your role"}: `));
-  expect(Boolean(screen.queryByText("Create student accounts"))).toBe(offered);
-  expect(screen.getByText("Skip to guidance")).toBeTruthy();
+  await screen.findByText(role === "data_viewer" ? "Help a student" : "Who are you helping?");
+  expect(Boolean(screen.queryByText("Add students"))).toBe(offered);
 });
 
 it.each([["owner", true], ["counsellor", true], ["data_viewer", false], ["admissions_officer", false]])("student guidance for %s offers Start: %s", async (role, offered) => {

@@ -24,13 +24,13 @@ describe("attentionItems", () => {
     const [item] = attentionItems({ ...base, unclaimedCodes: 4 });
     expect(item.key).toBe("unclaimed_codes");
     expect(item.count).toBe(4);
-    expect(item.label).toBe("4 claim codes have not been used yet");
+    expect(item.label).toBe("4 students have not joined yet");
     expect(item.destination).toBe("students");
   });
 
   it("uses the singular for one", () => {
     expect(attentionItems({ ...base, unclaimedCodes: 1 })[0].label).toBe(
-      "1 claim code has not been used yet",
+      "1 student has not joined yet",
     );
   });
 

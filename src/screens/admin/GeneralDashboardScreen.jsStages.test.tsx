@@ -1,5 +1,5 @@
 import React from "react";
-import { render, screen, waitFor } from "@testing-library/react-native";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import { ThemeProvider } from "@/theme";
 import { adminData } from "@/lib/adminData";
 import { getEducatorProfile } from "@/lib/educatorProfile";
@@ -56,7 +56,10 @@ beforeEach(() => {
   (getAdminResume as jest.Mock).mockResolvedValue(null);
 });
 
-const renderScreen = () => render(<ThemeProvider><GeneralDashboardScreen /></ThemeProvider>);
+const renderScreen = () => {
+  render(<ThemeProvider><GeneralDashboardScreen /></ThemeProvider>);
+  fireEvent.press(screen.getByRole("button", { name: "See the numbers" }));
+};
 
 describe("Institution Intelligence: JS1-JS3 for school owners only", () => {
   it("shows JS1-JS3 counts to an owner of a secondary school", async () => {
@@ -148,7 +151,7 @@ describe("Programme counts belong to an organisation that offers programmes", ()
     expect(await screen.findByText("Senior secondary (SS3)")).toBeTruthy();
     await waitFor(() => expect(screen.queryByText(/your JAMB courses/)).toBeNull());
     expect(screen.queryByText("Curriculum programmes")).toBeNull();
-    expect(screen.queryByText("Domains reached")).toBeNull();
+    expect(screen.queryByText("Fields reached")).toBeNull();
   });
 
   it("keeps both counts and what they mean for a university", async () => {
@@ -157,7 +160,7 @@ describe("Programme counts belong to an organisation that offers programmes", ()
     renderScreen();
     expect(await screen.findByText("Senior secondary (SS3)")).toBeTruthy();
     expect(screen.getByText("Curriculum programmes")).toBeTruthy();
-    expect(screen.getByText("Domains reached")).toBeTruthy();
+    expect(screen.getByText("Fields reached")).toBeTruthy();
     expect(screen.getByText(/your JAMB courses/)).toBeTruthy();
   });
 });

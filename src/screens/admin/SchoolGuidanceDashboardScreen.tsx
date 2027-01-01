@@ -14,15 +14,9 @@
  * mix of its own to audit or benchmark. Those surfaces are university-only
  * (§0.6) and are deliberately absent here. Student data is aggregate-only.
  *
- * Sections, per §6.0:
- *   - Header: school name, school type, admin role
- *   - Student counts (aggregate) + domains represented
- *   - Students by stage, from the same response. JS1-JS3 rows only for a
- *     write-role seat in a secondary school, and only when the server sent them
- *   - Guidance signals (one line while there are none) and one line for
- *     job-market data, which has no source yet
- *   - Hand-off to Explore for programme lookup
- *   - Your students' interests (aggregate, no PII) with a link to the accounts
+ * In order: what can I do now (find a student by name; the session choices for
+ * a centre; three steps for a school with no students yet), what needs
+ * attention, what was I last doing, and the numbers last, closed at first.
  */
 import React, { useEffect, useState } from "react";
 import {
@@ -43,8 +37,8 @@ import {
   webContainer,
 } from "@/theme";
 import { adminData } from "@/lib/adminData";
-import { ADMIN_NAV_LABELS, adminNav, type Nav } from "@/lib/adminNav";
-import { canManageStudents, seatRoleLabel } from "@/lib/adminSeat";
+import { ADMIN_NAV_LABELS, LEARNER_INTEREST_ROLES, adminNav, type Nav } from "@/lib/adminNav";
+import { canGuideStudents, canManageStudents } from "@/lib/adminSeat";
 import { getEducatorProfile } from "@/lib/educatorProfile";
 import { useAuth } from "@/hooks/useAuth";
 import { canSeeJsStageCounts, withoutJsStageRows } from "@/lib/jsStageIntelligence";
@@ -59,6 +53,11 @@ import { AdminShell } from "./AdminShell";
 import { StatCard } from "./StatCard";
 import { ComingSoonPanel } from "./ComingSoonPanel";
 import { ClosedOrganizationNotice, isClosedOrganization } from "@/components/admin/ClosedOrganizationNotice";
+import { FindStudent } from "@/components/admin/FindStudent";
+import { FirstSteps } from "@/components/admin/FirstSteps";
+import { MoreBelow } from "@/components/admin/MoreBelow";
+import { SessionDoors, SessionQuestion } from "@/components/admin/SessionDoors";
+import { SifterButton } from "@/components/ui";
 import { AdminWorkbench } from "@/components/admin/AdminWorkbench";
 import { StudentStageTable } from "@/components/admin/StudentStageTable";
 import { IntelligenceAlerts } from "./IntelligenceAlerts";
@@ -69,13 +68,9 @@ import { SMALL_NUMBERS_NOTE, STUDENT_KPI_DEFINITIONS, studentKpis } from "@/lib/
  * to read a hand-written shape through an unchecked cast, and four field names
  * did not match what the API sends (provisioned / unclaimedProvisioned /
  * domainName / domainId vs provisionedByYou / unclaimedCodes / label /
- * domainKey), so those figures rendered blank. `domainsRepresented` is not in
- * the payload at all; it stays optional and the card shows "—" until the API
- * supplies it, rather than a number derived from something else.
+ * domainKey), so those figures rendered blank.
  */
-type LearnerIntelligenceView = Partial<StudentIntelligenceSummary> & {
-  domainsRepresented?: number;
-};
+type LearnerIntelligenceView = Partial<StudentIntelligenceSummary>;
 
 function loadingState<T>(): DataState<T> {
   return { status: "pending", data: null };
@@ -96,6 +91,7 @@ export function SchoolGuidanceDashboardScreen() {
   const { user } = useAuth();
 
   const [profile, setProfile] = useState<EducatorProfile | null>(null);
+  const [profileRead, setProfileRead] = useState(false);
   const [summary, setSummary] =
     useState<DataState<InstitutionSummary>>(loadingState);
   const [alerts, setAlerts] =
@@ -107,7 +103,7 @@ export function SchoolGuidanceDashboardScreen() {
     let active = true;
     getEducatorProfile(user?.id).then((p) => {
       if (active) setProfile(p);
-    }).catch(() => undefined);
+    }).catch(() => undefined).finally(() => { if (active) setProfileRead(true); });
     return () => {
       active = false;
     };
@@ -167,95 +163,57 @@ export function SchoolGuidanceDashboardScreen() {
   const hasStageRows =
     (showJsStages ? stageRows : withoutJsStageRows(stageRows)).length > 0;
 
-  // No signals to show is one line, not a panel. Errors keep the full state.
-  const alertsLine =
-    alerts.status === "pending"
-      ? "Checking for guidance signals."
-      : alerts.status === "coming_soon"
-        ? "Guidance signals are not available yet."
-        : alerts.status === "real" && !alerts.data?.length
-          ? "No guidance signals right now."
-          : null;
+  const showSignals = alerts.status === "error" || (alerts.status === "real" && Boolean(alerts.data?.length));
+
+  const canAdd = canManageStudents(profile) && !closedStatus;
+  const addStudents = () => (providerOnly ? adminNav.jambAccounts(router as Nav) : adminNav.students(router as Nav));
+  /** A school with no students yet sees what to do first instead of an empty search. */
+  const starting = canAdd && !providerOnly && students.status === "real" && !students.data?.totalAffiliated && !students.data?.provisionedByYou;
 
   return (
-    <AdminShell title={title} eyebrow={orgName}>
+    <AdminShell title={title} eyebrow={orgName} hideSearch>
       <ScrollView
         style={{ flex: 1, backgroundColor: colors.bg }}
         contentContainerStyle={[styles.scroll, webContainer as object]}
         showsVerticalScrollIndicator={false}
       >
-        {/* ── Header: school name · school type · role ── */}
-        <View style={styles.header}>
-          <Text
-            style={[
-              styles.headerTitle,
-              CompassFonts.displayBold,
-              { color: colors.text },
-            ]}
-            numberOfLines={2}
-          >
-            {orgName}
-          </Text>
-          <Text
-            style={[
-              styles.headerMeta,
-              CompassFonts.bodySemibold,
-              { color: colors.textMuted },
-            ]}
-          >
-            {[
-              profile?.organizationType?.replace(/_/g, " "),
-              profile?.role ? `${canManageStudents(profile) ? "Admin" : "Your role"}: ${seatRoleLabel(profile.role)}` : null,
-            ]
-              .filter(Boolean)
-              .join("  ·  ")}
-          </Text>
-          <Text style={[styles.lede, { color: colors.textMuted }]}>
-            Who your students are, taken together. You never see an individual
-            student&apos;s choices unless they explicitly link their account.
-          </Text>
-        </View>
-
         {closedStatus ? <ClosedOrganizationNotice status={closedStatus} role={profile?.role} /> : null}
 
-        {/* ── Aggregate student stats ── */}
-        <View style={styles.guidanceActions}>
-          {canManageStudents(profile) && !closedStatus ? <TouchableOpacity
-            onPress={() =>
-              providerOnly
-                ? adminNav.jambAccounts(router as Nav)
-                : adminNav.students(router as Nav)
-            }
-            accessibilityRole="button"
-            style={[styles.guidanceAction, { borderColor: colors.border }]}
-          >
-            <Text style={[styles.guidanceActionTitle, { color: colors.text }, CompassFonts.bodySemibold]}>
-              Create student accounts
-            </Text>
-            <Text style={[styles.guidanceActionBody, { color: colors.textMuted }]}>
-              {providerOnly
-                ? "Add O-level and UTME students and print claim cards."
-                : "Add students and print claim cards."}
-            </Text>
-          </TouchableOpacity> : null}
-          <TouchableOpacity
-            onPress={() =>
-              providerOnly
-                ? adminNav.session(router as Nav)
-                : adminNav.guidanceStart(router as Nav)
-            }
-            accessibilityRole="button"
-            style={[styles.guidanceAction, { borderColor: colors.border }]}
-          >
-            <Text style={[styles.guidanceActionTitle, { color: colors.text }, CompassFonts.bodySemibold]}>
-              Skip to guidance
-            </Text>
-            <Text style={[styles.guidanceActionBody, { color: colors.textMuted }]}>
-                Choose a target and journey before opening the catalogue.
-            </Text>
-          </TouchableOpacity>
-        </View>
+        {/* ── What can I do now ── */}
+        {!profileRead || (canAdd && !providerOnly && students.status === "pending") ? (
+          <Text style={[styles.panelNote, { color: colors.textMuted }]}>Loading your page.</Text>
+        ) : starting ? (
+          <FirstSteps verified={status === "verified"} onVerify={() => adminNav.verify(router as Nav)} onAddStudents={addStudents} />
+        ) : providerOnly ? (
+          <>
+            <SessionQuestion />
+            <SessionDoors organizationType={profile?.organizationType} entryPath="/(admin)/guidance" />
+          </>
+        ) : canGuideStudents(profile) ? (
+          <FindStudent adminId={user?.id} onWithoutName={() => adminNav.guidanceStart(router as Nav)} />
+        ) : (
+          <SifterButton label="Help a student" onPress={() => adminNav.guidanceStart(router as Nav)} variant="ghost" color={colors.accentRole.action} size="lg" />
+        )}
+        {canAdd && profileRead && !starting ? (
+          <SifterButton label="Add students" onPress={addStudents} variant="ghost" color={colors.accentRole.action} size="lg" />
+        ) : null}
 
+        {/* ── What needs attention, and what was I last doing ── */}
+        <AdminWorkbench students={students} providerOnly={providerOnly} wide={wide} />
+
+        {/* ── Signals: only when there is something to read ── */}
+        {showSignals ? (
+          <View style={styles.section}>
+            <Text style={[styles.sectionTitle, CompassFonts.displayBold, { color: colors.text }]}>Guidance signals</Text>
+            <IntelligenceAlerts state={alerts} />
+          </View>
+        ) : null}
+
+        {/* ── Numbers last ── */}
+        {starting ? null : <MoreBelow label="See the numbers">
+        <Text style={[styles.panelNote, { color: colors.textMuted }]}>
+          Totals only. {SMALL_NUMBERS_NOTE}
+        </Text>
         <View style={styles.stats}>
           <StatCard
             icon="👥"
@@ -297,14 +255,6 @@ export function SchoolGuidanceDashboardScreen() {
             selectDelta={(d) => studentKpis(view<LearnerIntelligenceView>(d)).signedIn.detail}
             deltaPositive={() => false}
           />
-          <StatCard
-            icon="🧭"
-            label="Domains represented"
-            state={learnerState}
-            select={(d) =>
-              fmtInt(view<LearnerIntelligenceView>(d).domainsRepresented)
-            }
-          />
         </View>
 
         {/* ── Students by stage (counts only) ── */}
@@ -329,60 +279,12 @@ export function SchoolGuidanceDashboardScreen() {
           </View>
         ) : null}
 
-        {/* ── Workbench: what needs attention, and where to pick up ── */}
-        <AdminWorkbench students={students} providerOnly={providerOnly} wide={wide} />
-
-        {/* ── Signals: a section only when there is something to read ── */}
-        <View style={styles.section}>
-          {alertsLine ? (
-            <Text style={[styles.panelNote, { color: colors.textMuted }]}>
-              {alertsLine}
-            </Text>
-          ) : (
-            <>
-              <Text
-                style={[
-                  styles.sectionTitle,
-                  CompassFonts.displayBold,
-                  { color: colors.text },
-                ]}
-              >
-                Guidance signals
-              </Text>
-              <IntelligenceAlerts state={alerts} />
-            </>
-          )}
-          <Text style={[styles.panelNote, { color: colors.textMuted }]}>
-            Job-market data is not available yet.
-          </Text>
-        </View>
-
-        {/* ── Lookup hand-off ── */}
-        <Panel
-          title="Advising a student?"
-          linkLabel={`Open ${ADMIN_NAV_LABELS.knowledgeLibrary}`}
-          onPress={() => adminNav.explore(router as Nav)}
-        >
-          <Text style={[styles.panelNote, { color: colors.textMuted }]}>
-            Look up programmes, universities and entry requirements in the{" "}
-            {ADMIN_NAV_LABELS.knowledgeLibrary}.
-          </Text>
-        </Panel>
-
         {/* ── Students' interests (aggregate, no PII) ── */}
         <Panel
-          title="Your students' interests"
-          linkLabel={`Open ${providerOnly ? ADMIN_NAV_LABELS.jambAccounts : ADMIN_NAV_LABELS.students}`}
-          onPress={() =>
-            providerOnly
-              ? adminNav.jambAccounts(router as Nav)
-              : adminNav.students(router as Nav)
-          }
+          title="Fields your students chose"
+          linkLabel={profile?.role && LEARNER_INTEREST_ROLES.includes(profile.role) ? "See what students want to explore" : undefined}
+          onPress={() => adminNav.learningInterest(router as Nav)}
         >
-          <Text style={[styles.panelNote, { color: colors.textMuted }]}>
-            Totals only. {SMALL_NUMBERS_NOTE} This does not show which student
-            chose which field.
-          </Text>
           <ComingSoonPanel
             state={learnerState}
             emptyTitle="No student interests to show"
@@ -394,7 +296,7 @@ export function SchoolGuidanceDashboardScreen() {
               if (!top.length) {
                 return (
                   <Text style={[styles.panelNote, { color: colors.textMuted }]}>
-                    There is no field mix to show.
+                    {v.belowThreshold ? "Not shown for fewer than 5 linked students." : "No fields to show yet."}
                   </Text>
                 );
               }
@@ -434,12 +336,7 @@ export function SchoolGuidanceDashboardScreen() {
             }}
           </ComingSoonPanel>
         </Panel>
-
-        <Text style={[styles.footNote, { color: colors.textMuted }]}>
-          {providerOnly
-            ? `Accounts you create are kept in ${ADMIN_NAV_LABELS.jambAccounts}. Use ${ADMIN_NAV_LABELS.sessions} to advise someone without an account.`
-            : "Secondary schools do not have a programme mix to audit. Use guidance and peer context to support student decisions."}
-        </Text>
+        </MoreBelow>}
       </ScrollView>
     </AdminShell>
   );
@@ -452,7 +349,7 @@ function Panel({
   children,
 }: {
   title: string;
-  linkLabel: string;
+  linkLabel?: string;
   onPress: () => void;
   children: React.ReactNode;
 }) {
@@ -474,7 +371,7 @@ function Panel({
         {title}
       </Text>
       {children}
-      <TouchableOpacity
+      {linkLabel ? <TouchableOpacity
         onPress={onPress}
         activeOpacity={0.75}
         accessibilityRole="button"
@@ -490,7 +387,7 @@ function Panel({
         >
           {linkLabel} →
         </Text>
-      </TouchableOpacity>
+      </TouchableOpacity> : null}
     </View>
   );
 }
@@ -504,30 +401,7 @@ const styles = StyleSheet.create({
     gap: Spacing.xl,
     flexGrow: 1,
   },
-  header: { gap: Spacing.xs },
-  headerTitle: { fontSize: FontSize.xxl },
-  headerMeta: { fontSize: FontSize.xs, textTransform: "uppercase" },
-  lede: {
-    maxWidth: 760,
-    fontSize: FontSize.sm,
-    lineHeight: FontSize.sm * 1.5,
-  },
   stats: { flexDirection: "row", flexWrap: "wrap", gap: Spacing.sm },
-  guidanceActions: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: Spacing.sm,
-  },
-  guidanceAction: {
-    flex: 1,
-    minWidth: 220,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderRadius: Radius.md,
-    padding: Spacing.md,
-    gap: Spacing.xs,
-  },
-  guidanceActionTitle: { fontSize: FontSize.sm },
-  guidanceActionBody: { fontSize: FontSize.xs, lineHeight: FontSize.xs * 1.5 },
   section: { gap: Spacing.md },
   sectionTitle: { fontSize: FontSize.lg },
   panel: {
@@ -537,15 +411,6 @@ const styles = StyleSheet.create({
     gap: Spacing.md,
   },
   panelNote: { fontSize: FontSize.sm, lineHeight: FontSize.sm * 1.5 },
-  step: {
-    flexDirection: "row",
-    gap: Spacing.md,
-    alignItems: "flex-start",
-    borderTopWidth: StyleSheet.hairlineWidth,
-    paddingTop: Spacing.sm,
-  },
-  stepIndex: { fontSize: FontSize.sm, letterSpacing: 0, minWidth: 16 },
-  stepBody: { flex: 1, fontSize: FontSize.sm, lineHeight: FontSize.sm * 1.5 },
   list: { gap: 0 },
   interestRow: {
     flexDirection: "row",
@@ -555,9 +420,7 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing.sm,
   },
   interestName: { flex: 1, fontSize: FontSize.sm },
-  interestDelta: { fontSize: FontSize.xs },
   interestPct: { fontSize: FontSize.sm, letterSpacing: 0 },
   link: { alignSelf: "flex-start", minHeight: 44, justifyContent: "center", paddingTop: Spacing.xs },
   linkText: { fontSize: FontSize.sm },
-  footNote: { fontSize: FontSize.xs, lineHeight: FontSize.xs * 1.6 },
 });

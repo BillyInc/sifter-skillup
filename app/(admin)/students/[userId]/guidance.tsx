@@ -12,6 +12,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useVisibleStudentName } from "@/hooks/useVisibleStudentName";
 import { provisioningData } from "../../../../src/lib/provisioningData";
 import { ApiError } from "../../../../src/lib/errors";
+import { rememberStudent } from "../../../../src/lib/recentStudents";
 import { careerData } from "../../../../src/lib/careerData";
 import { guidanceContextQuery, type GuidanceRouteContext } from "../../../../src/lib/guidanceRouteContext";
 import { savedGuidanceHref, savedGuidancePathLabel, savedGuidancePlace, type SavedGuidancePlace } from "../../../../src/lib/adminGuidanceResume";
@@ -78,6 +79,8 @@ export default function AdminStudentGuidancePage() {
     return () => { active = false; };
   }, [user?.id]);
 
+  useEffect(() => { void rememberStudent(userId, user?.id); }, [userId, user?.id]);
+
   useEffect(() => {
     if (!userId) return;
     let active = true;
@@ -136,16 +139,10 @@ export default function AdminStudentGuidancePage() {
         contentContainerStyle={[styles.content, webContainer as object]}
       >
         <View style={styles.intro}>
-          <Text style={[styles.title, CompassFonts.displayBold, { color: colors.text }]}>Build this student&apos;s guidance path</Text>
-          <Text style={[styles.body, { color: colors.textMuted }]}>Use the same subject, programme, university, domain, subgroup and role flow the student would see. You can finish it now or leave at any point; what you choose is saved for this student, and the next visit returns to the last saved programme, university or field.</Text>
+          <Text style={[styles.title, CompassFonts.displayBold, { color: colors.text }]}>{studentName || "This student"}</Text>
+          {contextClass || stream ? <Text style={[styles.contextMeta, { color: colors.textMuted }]}>{[contextClass.toUpperCase(), stream].filter(Boolean).join(" · ")}</Text> : null}
+          <Text style={[styles.body, { color: colors.textMuted }]}>What you choose together is saved for this student. You can stop at any point and carry on later.</Text>
         </View>
-        <View style={[styles.contextCard, { backgroundColor: colors.surface.subtle, borderColor: colors.borderRole.subtle }]} accessibilityRole="summary">
-          <Text style={[styles.contextLabel, CompassFonts.bodySemibold, { color: colors.accentRole.action }]}>TARGET STUDENT</Text>
-          <Text style={[styles.contextTitle, CompassFonts.bodySemibold, { color: colors.text }]}>{studentName || "Guidance is scoped to this student"}</Text>
-          <Text style={[styles.contextBody, { color: colors.textMuted }]}>The student&apos;s path and report remain separate from your personal guidance. Access and consent checks are enforced before records are shown.</Text>
-          {contextClass || stream ? <Text style={[styles.contextMeta, CompassFonts.data, { color: colors.textMuted }]}>{[contextClass, stream].filter(Boolean).join(" · ")}</Text> : null}
-        </View>
-        <LocalLegalNotice audience="institution" />
         {saved.label && resumeState !== "loading" && resumeState !== "failed" ? (
           <View testID="saved-guidance" style={styles.intro}>
             <Text style={[styles.contextLabel, CompassFonts.bodySemibold, { color: colors.textMuted }]}>SAVED SO FAR</Text>
@@ -178,6 +175,7 @@ export default function AdminStudentGuidancePage() {
             fullWidth
           /> : null}
         </View>}
+        <LocalLegalNotice audience="institution" />
       </ScrollView>
     </AdminShell>
   );
@@ -189,9 +187,6 @@ const styles = StyleSheet.create({
   actions: { gap: Spacing.md },
   title: { fontSize: FontSize.xxl, lineHeight: FontSize.xxl * 1.2 },
   body: { fontSize: FontSize.md, lineHeight: FontSize.md * 1.5 },
-  contextCard: { borderWidth: 1, borderRadius: 12, padding: Spacing.lg, gap: Spacing.xs, maxWidth: 720 },
   contextLabel: { fontSize: FontSize.xs, letterSpacing: 0.8 },
-  contextTitle: { fontSize: FontSize.md },
-  contextBody: { fontSize: FontSize.sm, lineHeight: FontSize.sm * 1.45 },
-  contextMeta: { fontSize: FontSize.xs, textTransform: "capitalize" },
+  contextMeta: { fontSize: FontSize.md, textTransform: "capitalize" },
 });

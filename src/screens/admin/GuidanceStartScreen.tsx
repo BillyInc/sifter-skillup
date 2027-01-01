@@ -9,6 +9,7 @@ import {
 import { a11yState, SpacePressable } from "@/components/onboarding/a11y";
 import { useRouter } from "expo-router";
 
+import { MoreBelow } from "@/components/admin/MoreBelow";
 import { SifterButton } from "@/components/ui";
 import { useAuth } from "@/hooks/useAuth";
 import { UNCONFIRMED_AUDIENCE, adminLearnerAudienceForOrg, learnerStageLabel, type AdminLearnerAudience } from "@/lib/adminLearnerAudience";
@@ -31,37 +32,17 @@ type TargetMode = "anonymous" | "student";
 type JourneyMode = "full" | "programme_to_role" | "programme_preview" | "guided_subject_discovery" | "utme_only" | "olevel_only" | "universities_only";
 
 const ADMISSION_DOORS: { value: JourneyMode; title: string; body: string }[] = [
-  { value: "programme_to_role", title: "I know the programme and university", body: "Open the programme and university-specific details, then continue into domains, areas and roles." },
-  { value: "programme_preview", title: "I know the programme, but not the university", body: "Open one programme identity first, then choose the university before viewing its requirements." },
-  { value: "guided_subject_discovery", title: "I want help finding a programme", body: "Use the student's O-level and UTME subjects to narrow programme identities, then choose a university." },
+  { value: "guided_subject_discovery", title: "Start from their subjects", body: "Find programmes that fit, then choose a university." },
+  { value: "programme_preview", title: "They know the programme", body: "See it, then the universities that offer it." },
+  { value: "programme_to_role", title: "They know the programme and the university", body: "See what that university asks for, then where the programme leads." },
 ];
 
-const JOURNEYS: { value: JourneyMode; title: string; body: string; university?: boolean }[] = [
-  {
-    value: "full",
-    title: "Full guidance flow",
-    body: "Subjects → programme preview → universities → requirements → domain → subgroup → role.",
-  },
-  {
-    value: "programme_to_role",
-    title: "Programme to career route",
-    body: "Programme → university context → domain → subgroup → role.",
-  },
-  {
-    value: "utme_only",
-    title: "UTME-only check",
-    body: "Check UTME subject fit. It remains incomplete until O-level requirements are reviewed.",
-  },
-  {
-    value: "olevel_only",
-    title: "O-level-only check",
-    body: "Check O-level subject fit. It does not confirm the UTME subject gate.",
-  },
-  {
-    value: "universities_only",
-    title: "University options only",
-    body: "Review programmes, addresses, requirements and notes without entering career guidance.",
-  },
+const JOURNEYS: { value: JourneyMode; title: string; body: string }[] = [
+  { value: "full", title: "Start from their subjects", body: "Find programmes that fit, then universities and where they lead." },
+  { value: "programme_to_role", title: "Start from a programme", body: "See it, then universities and where it leads." },
+  { value: "utme_only", title: "Check UTME subjects only", body: "O-level subjects still need checking afterwards." },
+  { value: "olevel_only", title: "Check O-level subjects only", body: "UTME subjects still need checking afterwards." },
+  { value: "universities_only", title: "Look at universities only", body: "Addresses, requirements and notes." },
 ];
 
 const UNDERGRADUATE_JOURNEYS: JourneyMode[] = ["programme_to_role", "universities_only"];
@@ -177,12 +158,12 @@ export function GuidanceStartScreen() {
   };
 
   if (loading) {
-    return <AdminShell title="Start guidance" eyebrow="Guidance setup"><View style={styles.center}><ActivityIndicator color={colors.text} /><Text style={[styles.body, { color: colors.textMuted }]}>Loading your guidance scope…</Text></View></AdminShell>;
+    return <AdminShell title="Help a student" eyebrow="Without a name"><View style={styles.center}><ActivityIndicator color={colors.text} /><Text style={[styles.body, { color: colors.textMuted }]}>Loading your guidance scope…</Text></View></AdminShell>;
   }
 
   if (!providerOnly && !audience) {
     return (
-      <AdminShell title="Start guidance" eyebrow="Guidance setup">
+      <AdminShell title="Help a student" eyebrow="Without a name">
         <View style={[styles.scroll, webContainer as object]} accessibilityRole="alert">
           <Text style={[styles.title, CompassFonts.displayBold, { color: colors.text }]}>We could not confirm your organisation</Text>
           <Text style={[styles.body, { color: colors.textMuted }]}>Guidance setup depends on the kind of organisation you work in. Try again.</Text>
@@ -194,7 +175,7 @@ export function GuidanceStartScreen() {
 
   if (!audience || providerOnly) {
     return (
-      <AdminShell title="Start guidance" eyebrow="Guidance setup">
+      <AdminShell title="Help a student" eyebrow="Without a name">
         <View style={[styles.scroll, webContainer as object]}>
           <Text style={[styles.eyebrow, { color: colors.textMuted }]}>PROVIDER SESSION</Text>
           <Text style={[styles.title, CompassFonts.displayBold, { color: colors.text }]}>Use Session mode for a walk-in student</Text>
@@ -206,12 +187,11 @@ export function GuidanceStartScreen() {
   }
 
   return (
-    <AdminShell title="Start guidance" eyebrow="Guidance setup">
+    <AdminShell title="Help a student" eyebrow="Without a name">
       <ScrollView style={{ flex: 1, backgroundColor: colors.bg }} contentContainerStyle={[styles.scroll, webContainer as object]} showsVerticalScrollIndicator={false}>
         <View style={styles.intro}>
-          <Text style={[styles.eyebrow, { color: colors.textMuted }]}>GUIDANCE SETUP</Text>
-          <Text style={[styles.title, CompassFonts.displayBold, { color: colors.text }]}>Choose who and what you are guiding</Text>
-          <Text style={[styles.body, { color: colors.textMuted }]}>{unconfirmed ? "Your organisation is not confirmed yet, so guidance here is anonymous. No student record is opened or saved." : "Start with yourself/an anonymous exploration, or choose a student already visible to your organisation. You cannot search for or inspect an arbitrary student from this flow."}</Text>
+          <Text accessibilityRole="header" style={[styles.title, CompassFonts.displayBold, { color: colors.text }]}>{target === "student" ? "Which student?" : undergraduate && !unconfirmed ? "Guide an undergraduate" : "Which class is the student in?"}</Text>
+          <Text style={[styles.body, { color: colors.textMuted }]}>{target === "student" ? "What you choose together is saved for this student." : "Nothing about the student is saved."}</Text>
         </View>
 
         {error ? (
@@ -221,44 +201,34 @@ export function GuidanceStartScreen() {
           </View>
         ) : null}
 
-        <View style={styles.section}>
-          <Text style={[styles.sectionTitle, CompassFonts.bodySemibold, { color: colors.text }]}>Guidance target</Text>
+        {target === "student" ? (
           <View style={styles.optionRow}>
-            <Choice title="Myself / anonymous" body="No student identity or student guidance path is saved." active={target === "anonymous"} onPress={() => { setTarget("anonymous"); setStudentId(""); }} colors={colors} />
-            {hasRosterTargets ? <Choice title="Authorised student" body="Use a visible provisioned or consented student record." active={target === "student"} onPress={() => setTarget("student")} colors={colors} /> : null}
+            {roster.map((student) => (
+              <Choice key={student.userId} title={student.fullName || "Unnamed student"} body={[(student.studentClass ?? student.studentType ?? "").toUpperCase(), student.stream].filter(Boolean).join(" · ")} active={student.userId === studentId} onPress={() => setStudentId(student.userId)} colors={colors} />
+            ))}
           </View>
-          {target === "student" ? (
-            <View style={styles.optionRow}>
-              {roster.map((student) => {
-                const active = student.userId === studentId;
-                return <Choice key={student.userId} title={student.fullName || "Unnamed student"} body={[student.studentType ?? student.studentClass, student.stream, student.hasConsent ? "Consent recorded" : "Provisioned account"].filter(Boolean).join(" · ")} active={active} onPress={() => setStudentId(student.userId)} colors={colors} />;
-              })}
-            </View>
-          ) : null}
-        </View>
+        ) : audience.learnerTypes.length > 1 ? (
+          <View style={styles.optionRow}>{audience.learnerTypes.map((value) => <Choice key={value} title={learnerStageLabel(value, organizationType)} active={learnerType === value} onPress={() => setLearnerType(value)} colors={colors} />)}</View>
+        ) : null}
 
-        {target === "anonymous" ? <View style={styles.section}>
-          <Text style={[styles.sectionTitle, CompassFonts.bodySemibold, { color: colors.text }]}>Student context</Text>
-          <Text style={[styles.body, { color: colors.textMuted }]}>{audience.description} This context controls which admission questions and stream filters appear.</Text>
-          <View style={styles.optionRow}>{audience.learnerTypes.map((value) => <Choice key={value} title={learnerStageLabel(value, organizationType)} body="Use this student context for the guidance check." active={learnerType === value} onPress={() => setLearnerType(value)} colors={colors} />)}</View>
-          {needsStream ? <><Text style={[styles.label, { color: colors.textMuted }]}>Stream</Text><View style={styles.optionRow}>{audience.streams.map((value) => <Choice key={value} title={value[0].toUpperCase() + value.slice(1)} body="A guidance filter, not a permanent eligibility judgement." active={stream === value} onPress={() => setStream(value)} colors={colors} />)}</View></> : null}
+        {target === "anonymous" && needsStream && learnerType ? <View style={styles.section}>
+          <Text style={[styles.sectionTitle, CompassFonts.bodySemibold, { color: colors.text }]}>Stream</Text>
+          <View style={styles.optionRow}>{audience.streams.map((value) => <Choice key={value} title={value[0].toUpperCase() + value.slice(1)} active={stream === value} onPress={() => setStream(value)} colors={colors} />)}</View>
         </View> : null}
 
-        <View style={styles.section}>
-          <Text style={[styles.sectionTitle, CompassFonts.bodySemibold, { color: colors.text }]}>Journey mode</Text>
-          <Text style={[styles.body, { color: colors.textMuted }]}>{admissionLearner ? "Use the same three starting questions the student sees. The answer controls whether the flow starts from a known university, a programme preview, or subject discovery." : "Choose the smallest useful check. You can return and run a fuller journey later."}</Text>
-          <View style={styles.optionRow}>{(admissionLearner ? ADMISSION_DOORS : JOURNEYS.filter((item) => !undergraduate || UNDERGRADUATE_JOURNEYS.includes(item.value))).map((item) => <Choice key={item.value} title={item.title} body={item.body} active={journey === item.value} onPress={() => setJourney(item.value)} colors={colors} />)}</View>
-        </View>
+        <SifterButton label="Start" onPress={start} disabled={!contextReady || (target === "student" && !selectedStudent)} variant="track" color={colors.accentRole.action} size="lg" fullWidth />
 
-        <SifterButton label={target === "student" ? "Open student guidance" : "Start anonymous guidance"} onPress={start} disabled={!contextReady || (target === "student" && !selectedStudent)} variant="track" color={colors.accentRole.action} size="lg" fullWidth />
-        <Text style={[styles.privacy, { color: colors.textMuted }]}>The selected journey and target are shown in the guidance workspace. Anonymous work stays separate from your own account; student work is limited to the selected authorised record.</Text>
+        <MoreBelow label="Other ways to start">
+          <View style={styles.optionRow}>{(admissionLearner ? ADMISSION_DOORS : JOURNEYS.filter((item) => !undergraduate || UNDERGRADUATE_JOURNEYS.includes(item.value))).map((item) => <Choice key={item.value} title={item.title} body={item.body} active={journey === item.value} onPress={() => setJourney(item.value)} colors={colors} />)}</View>
+          {hasRosterTargets ? <SifterButton label={target === "student" ? "Guide without a name" : "Choose a student on your list"} onPress={() => { setTarget(target === "student" ? "anonymous" : "student"); setStudentId(""); }} variant="ghost" color={colors.accentRole.action} size="sm" /> : null}
+        </MoreBelow>
       </ScrollView>
     </AdminShell>
   );
 }
 
-function Choice({ title, body, active, onPress, colors }: { title: string; body: string; active: boolean; onPress: () => void; colors: ReturnType<typeof useTheme>["colors"] }) {
-  return <SpacePressable accessibilityRole="radio" {...a11yState({ checked: active })} onPress={onPress} style={[styles.choice, { backgroundColor: active ? colors.surface.subtle : colors.card, borderColor: active ? colors.accentRole.action : colors.border }]}><View style={{ flex: 1, gap: 3 }}><Text style={[styles.choiceTitle, { color: colors.text }, CompassFonts.bodySemibold]}>{title}</Text><Text style={[styles.choiceBody, { color: colors.textMuted }]}>{body}</Text></View><Text style={[styles.check, { color: active ? colors.accentRole.action : colors.textMuted }]}>{active ? "●" : "○"}</Text></SpacePressable>;
+function Choice({ title, body, active, onPress, colors }: { title: string; body?: string; active: boolean; onPress: () => void; colors: ReturnType<typeof useTheme>["colors"] }) {
+  return <SpacePressable accessibilityRole="radio" {...a11yState({ checked: active })} onPress={onPress} style={[styles.choice, { backgroundColor: active ? colors.surface.subtle : colors.card, borderColor: active ? colors.accentRole.action : colors.border }]}><View style={{ flex: 1, gap: 3 }}><Text style={[styles.choiceTitle, { color: colors.text }, CompassFonts.bodySemibold]}>{title}</Text>{body ? <Text style={[styles.choiceBody, { color: colors.textMuted }]}>{body}</Text> : null}</View><Text style={[styles.check, { color: active ? colors.accentRole.action : colors.textMuted }]}>{active ? "●" : "○"}</Text></SpacePressable>;
 }
 
 const styles = StyleSheet.create({
@@ -270,7 +240,6 @@ const styles = StyleSheet.create({
   body: { fontSize: FontSize.sm, lineHeight: FontSize.sm * 1.55 },
   section: { gap: Spacing.md, maxWidth: 900 },
   sectionTitle: { fontSize: FontSize.lg },
-  label: { fontSize: FontSize.sm, fontWeight: "700" },
   optionRow: { flexDirection: "row", flexWrap: "wrap", gap: Spacing.sm },
   choice: { flex: 1, minWidth: 230, borderWidth: 1, borderRadius: Radius.md, padding: Spacing.md, flexDirection: "row", gap: Spacing.sm, alignItems: "flex-start" },
   choiceTitle: { fontSize: FontSize.sm },
@@ -278,7 +247,6 @@ const styles = StyleSheet.create({
   check: { fontSize: FontSize.lg, lineHeight: FontSize.lg },
   error: { fontSize: FontSize.sm },
   errorBlock: { gap: Spacing.sm, alignItems: "flex-start" },
-  privacy: { maxWidth: 760, fontSize: FontSize.xs, lineHeight: FontSize.xs * 1.5 },
 });
 
 export default GuidanceStartScreen;

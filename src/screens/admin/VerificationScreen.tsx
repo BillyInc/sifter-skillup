@@ -365,7 +365,7 @@ export function VerificationScreen() {
               </Text>
               <Text style={[styles.lede, { color: colors.textMuted }]}>
                 Assurance is tiered - higher tiers unlock more scoped
-                intelligence. Peer benchmarks are for verified institutions.
+                intelligence. Other universities are for verified institutions.
                 School and tutorial owners compare external schools as public
                 guidance, not their own school against a peer set. Individual
                 student data is never unlocked by verification alone; it always

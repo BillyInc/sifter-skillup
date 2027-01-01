@@ -49,9 +49,7 @@
 .web-admin-nav-group > ul { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
 .web-admin-nav-group > ul > li { margin: 0; padding: 0; }
 .web-admin-nav-group button, .web-admin-account button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 9px 10px; border: 1px solid transparent; border-radius: 9px; color: #475569; background: transparent; text-align: left; font-size: 13px; font-weight: 750; }
-.web-admin-nav-group .web-admin-nav-toggle { justify-content: space-between; }
-.web-admin-nav-group .web-admin-nav-toggle > span:first-child { width: auto; color: inherit; text-align: left; }
-.web-admin-nav-chevron { display: inline-flex; }
+.web-admin-nav-chevron { display: inline-flex; margin-left: auto; }
 .web-admin-nav-group > ul.is-nested { padding-left: 12px; }
 .web-admin-nav-group button:hover { color: #9a3412; background: #fff7ed; }
 .web-admin-nav-group button.active { color: #fff; background: #0f172a; }

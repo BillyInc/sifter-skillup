@@ -61,7 +61,7 @@ import {
 } from "@/lib/adminAudience";
 import type { EducatorProfile } from "../../types/institution";
 import { saveAdminResume } from "@/lib/adminResume";
-import { AdminWebNav, useOpenNavGroups } from "./AdminWebNav";
+import { AdminWebNav, OPENING_GROUP_ICON, useOpenNavGroups } from "./AdminWebNav";
 import { Feather } from "@expo/vector-icons";
 import "@/styles/sharedWebStyles";
 
@@ -165,6 +165,8 @@ export interface AdminShellProps {
    * content, so the content region needs a height; see public/index.html.
    */
   nestedStack?: boolean;
+  /** Leaves out the Explore search: Home asks its own question first. */
+  hideSearch?: boolean;
   children: ReactNode;
 }
 
@@ -173,6 +175,7 @@ export function AdminShell({
   eyebrow,
   actions,
   nestedStack = false,
+  hideSearch = false,
   children,
 }: AdminShellProps) {
   const { colors } = useTheme();
@@ -354,7 +357,7 @@ export function AdminShell({
         onRunAction={() => void runSignOut()}
         adminSearch={adminSearch}
         onAdminSearchChange={setAdminSearch}
-        onAdminSearchSubmit={submitAdminSearch}
+        onAdminSearchSubmit={hideSearch ? undefined : submitAdminSearch}
       />
     );
   }
@@ -426,13 +429,13 @@ export function AdminShell({
           {actions ? <View style={styles.actions}>{actions}</View> : null}
         </View>
 
-        {!focusedGuidance ? (
+        {!focusedGuidance && !hideSearch ? (
           <View style={[styles.adminSearchRow, { backgroundColor: colors.surface.raised, borderBottomColor: colors.borderRole.subtle }]}>
             <TextInput
               value={adminSearch}
               onChangeText={setAdminSearch}
               onSubmitEditing={submitAdminSearch}
-              placeholder="Search programmes, universities, domains, roles or tools…"
+              placeholder="Search programmes, universities, fields or jobs"
               placeholderTextColor={colors.textRole.placeholder}
               returnKeyType="search"
               accessibilityLabel="Search the Explore catalogue"
@@ -539,7 +542,7 @@ export function WebAdminShell({
   onRunAction: () => void;
   adminSearch: string;
   onAdminSearchChange: (value: string) => void;
-  onAdminSearchSubmit: () => void;
+  onAdminSearchSubmit?: () => void;
 }) {
   const workspaceName = profile ? profile.organizationName || adminAudienceLabel(audience) : "Administrator";
   const drawerRef = useRef<HTMLElement | null>(null);
@@ -654,12 +657,12 @@ export function WebAdminShell({
             {eyebrow ? <span>{eyebrow}</span> : null}
             <h1>{heading}</h1>
           </div>
-          {!focusedGuidance ? (
+          {!focusedGuidance && onAdminSearchSubmit ? (
             <form className="web-admin-global-search" onSubmit={(event) => { event.preventDefault(); onAdminSearchSubmit(); }}>
               <input
                 value={adminSearch}
                 onChange={(event) => onAdminSearchChange(event.target.value)}
-                placeholder="Search programmes, universities, domains, roles or tools…"
+                placeholder="Search programmes, universities, fields or jobs"
                 aria-label="Search the Explore catalogue"
               />
               <button type="submit">Search</button>
@@ -753,6 +756,7 @@ function NavList({
           <View key={group.key} style={styles.navGroup}>
             {isOpeningGroup(group) ? (
               <TouchableOpacity accessibilityRole="button" accessibilityState={{ expanded: isOpen(group) }} onPress={() => toggle(group)} style={styles.navRow}>
+                <Feather name={OPENING_GROUP_ICON[group.key] ?? "folder"} size={16} color={colors.accentRole.action} />
                 <Text style={[styles.navLabel, CompassFonts.bodySemibold, { color: colors.textRole.primary }]}>{group.title}</Text>
                 <Feather name={isOpen(group) ? "chevron-up" : "chevron-down"} size={16} color={colors.textRole.muted} />
               </TouchableOpacity>

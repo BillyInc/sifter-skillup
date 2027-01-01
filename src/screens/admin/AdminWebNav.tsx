@@ -16,6 +16,8 @@ import { Feather } from "@expo/vector-icons";
 import { GlyphIcon } from "../../components/icons/GlyphIcon";
 import { isOpeningGroup, type AdminNavGroup, type AdminNavItem } from "@/lib/adminNav";
 
+export const OPENING_GROUP_ICON: Record<string, React.ComponentProps<typeof Feather>["name"]> = { manage: "users", intelligence: "bar-chart-2" };
+
 export function AdminWebNav({
   groups,
   activeKey,
@@ -41,7 +43,7 @@ export function AdminWebNav({
           <div key={group.key} className="web-admin-nav-group">
             {opens ? (
               <button className="web-admin-nav-toggle" aria-expanded={open} onClick={() => toggle(group)}>
-                <span id={labelId}>{group.title}</span><span aria-hidden="true" className="web-admin-nav-chevron"><Feather name={open ? "chevron-up" : "chevron-down"} size={16} color="currentColor" /></span>
+                <span aria-hidden="true" className="web-admin-nav-icon"><Feather name={OPENING_GROUP_ICON[group.key] ?? "folder"} size={16} color="currentColor" /></span><span id={labelId}>{group.title}</span><span aria-hidden="true" className="web-admin-nav-chevron"><Feather name={open ? "chevron-up" : "chevron-down"} size={16} color="currentColor" /></span>
               </button>
             ) : null}
             {open ? <ul role="list" {...(opens ? { "aria-labelledby": labelId, className: "is-nested" } : { "aria-label": group.title })}>
