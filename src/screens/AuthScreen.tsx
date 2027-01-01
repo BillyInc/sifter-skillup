@@ -346,8 +346,7 @@ export default function AuthScreen({ initialMode = "login" }: { initialMode?: Ex
                 setClaimCode(linkClaim);
                 setMode("login");
               }}
-              variant="track"
-              color={Brand.primary}
+              variant="ghost"
               size="lg"
               fullWidth
             />

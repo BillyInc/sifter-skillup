@@ -235,6 +235,7 @@ describe("D078 method-aware journey UI acceptance", () => {
       roles={[]}
       guidanceContext={{ domainId: "D078", areaId: area.areaId }}
     /></ThemeProvider>);
+    openDetailLines();
 
     // Student-facing term expansion can add a short parenthetical to a title
     // (for example, "participant observation"); match the unchanged title
@@ -274,6 +275,7 @@ describe("D078 method-aware journey UI acceptance", () => {
       roles={[]}
       guidanceContext={{ domainId: "D078", areaId: role.areaId, roleId: role.roleId }}
     /></ThemeProvider>);
+    openDetailLines();
 
     fireEvent.press(screen.getByRole("button", { name: `Add ${item.label} to your learning` }));
     await waitFor(() => expect(analytics).toHaveBeenCalledWith(expect.objectContaining({
@@ -528,6 +530,7 @@ describe("D078 method-aware journey UI acceptance", () => {
     expect(screen.queryByTestId("d078-intermediate-learning-layers")).toBeNull();
 
     fireEvent.press(screen.getByRole("button", { name: "Select Interviews" }));
+    openDetailLines();
     expect(screen.getByText("Preparation for your selected method")).toBeTruthy();
     expect(screen.getByText("Field-wide knowledge and useful learning")).toBeTruthy();
     for (const id of layerIds.filter((candidate) => candidate !== SOCIETY_KNOWLEDGE)) {
@@ -596,6 +599,7 @@ describe("D078 method-aware journey UI acceptance", () => {
       initialSelection={selection}
       guidanceContext={{ domainId: "D078" }}
     /></ThemeProvider>);
+    openDetailLines();
     expect(screen.getByRole("button", { name: `Add ${sourceLabel} to your learning` })).toBeTruthy();
     expect(screen.getByRole("button", { name: `Add ${targetLabel} to your learning` })).toBeTruthy();
     fireEvent.press(screen.getByRole("button", { name: `Add ${sourceLabel} to your learning` }));
@@ -657,6 +661,7 @@ describe("D078 method-aware journey UI acceptance", () => {
       roles={[]}
       guidanceContext={{ domainId: "D078", areaId }}
     /></ThemeProvider>);
+    openDetailLines();
 
     expect(screen.getByRole("button", { name: `Add ${toolLabel} to your learning` })).toBeTruthy();
     // The selected work focus already limits the tools to those linked to its area
@@ -763,6 +768,7 @@ describe("D078 method-aware journey UI acceptance", () => {
       roles={[]}
       guidanceContext={{ domainId: "D078", areaId, roleId: role!.roleId }}
     /></ThemeProvider>);
+    openDetailLines();
 
     expect(screen.getByRole("button", { name: `Add ${selectedLabel} to your learning` })).toBeTruthy();
     fireEvent.press(screen.getByRole("button", { name: `Add ${selectedLabel} to your learning` }));
@@ -817,6 +823,7 @@ describe("D078 method-aware journey UI acceptance", () => {
       roles={[]}
       guidanceContext={{ domainId: "D078", areaId }}
     /></PersistentLearningPlanDockProvider></ThemeProvider>);
+    openDetailLines();
 
     expect(screen.getByText("Learning resources for Sociology and Social Anthropology")).toBeTruthy();
     expect(screen.getByText("Learning resources for this work focus")).toBeTruthy();
@@ -858,6 +865,7 @@ describe("D078 method-aware journey UI acceptance", () => {
       programmeConnection={programmeConnection}
       domainOverviewAlreadyPresented
     /></ThemeProvider>);
+    openDetailLines();
 
     expect(screen.getByText("Where Sociology curriculum connects to Human Geography and Population Studies")).toBeTruthy();
     expect(screen.getByText(/SOC 403 — Regional Ethnography/)).toBeTruthy();
@@ -896,6 +904,7 @@ describe("D078 method-aware journey UI acceptance", () => {
       programmeConnection={programmeConnection}
       domainOverviewAlreadyPresented
     /></ThemeProvider>);
+    openDetailLines();
 
     expect(screen.getByText(/population measurement, projection and geospatial tools are additional learning/)).toBeTruthy();
     expect(screen.getAllByText(/SOC 403.*Regional Ethnography/).length).toBeGreaterThan(0);
@@ -913,6 +922,7 @@ describe("D078 method-aware journey UI acceptance", () => {
       roles={[]}
       guidanceContext={{ domainId: "D078", areaId }}
     /></PersistentLearningPlanDockProvider></ThemeProvider>);
+    openDetailLines();
 
     expect(screen.getByText("Learning resources for Human Geography and Population Studies")).toBeTruthy();
     expect(screen.getAllByText("Videos").length).toBeGreaterThan(0);
@@ -962,6 +972,7 @@ describe("D078 method-aware journey UI acceptance", () => {
       programmeConnection={programmeConnection}
       domainOverviewAlreadyPresented
     /></PersistentLearningPlanDockProvider></ThemeProvider>);
+    openDetailLines();
 
     fireEvent.press(screen.getByRole("button", { name: `Add ${item!.label} to the learning tray with its resources` }));
     fireEvent.press(screen.getByRole("button", { name: "Expand learning plan tray" }));
@@ -1440,6 +1451,7 @@ describe("D078 method-aware journey UI acceptance", () => {
       roles={areaRoles.map((role) => ({ key: `D078|${role.label}`, name: role.label, areaIds: [area!.areaId] }))}
       guidanceContext={{ domainId: "D078", areaId: area!.areaId }}
     /></ThemeProvider>);
+    openDetailLines();
 
     const areaTitle = screen.getByRole("header", { name: area!.label });
     expect(StyleSheet.flatten(areaTitle.props.style)).toMatchObject({ fontSize: 26, lineHeight: 32 });
@@ -1910,6 +1922,7 @@ describe("D078 method-aware journey UI acceptance", () => {
     expect(StyleSheet.flatten(roleBackButton.props.style)).toMatchObject({ alignSelf: "flex-start" });
     expect(screen.getByRole("button", { name: "Back to Social Sciences field" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: /Show what carries into/ })).toBeNull();
+    openDetailLines();
     expect(screen.getByText("Work examples for this job")).toBeTruthy();
     expect(screen.getByText("Selected field learning linked to this specialisation")).toBeTruthy();
     expect(screen.getByText("Selected learning from this specialisation")).toBeTruthy();
@@ -1981,6 +1994,7 @@ describe("D078 method-aware journey UI acceptance", () => {
       roleResources={roleResources}
       guidanceContext={{ domainId: "D078", areaId: role!.areaId }}
     /></ThemeProvider>);
+    openDetailLines();
 
     expect(screen.getByText("Learning resources for this job")).toBeTruthy();
     expect(screen.getByText("Learning resources for this job task")).toBeTruthy();
@@ -2416,6 +2430,7 @@ describe("D078 method-aware journey UI acceptance", () => {
       roles={[]}
       guidanceContext={{ domainId: "D078", areaId, roleId: role!.roleId }}
     /></ThemeProvider>);
+    openDetailLines();
     fireEvent.press(screen.getByRole("button", { name: `Add ${sourceLabel} to your learning` }));
     expect(screen.queryByRole("button", { name: `Add ${targetLabel} to your learning` })).toBeNull();
     fireEvent.press(screen.getByRole("button", { name: "Show other tools and compare alternatives" }));

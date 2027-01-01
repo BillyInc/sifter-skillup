@@ -134,7 +134,6 @@ export function AuthScaffold({
                   <Text accessibilityRole="header" style={[styles.heroHeadline, { color: colors.textRole.primary }, CompassFonts.displayBold]}>
                     {AUTH_HEADLINE}
                   </Text>
-                  <RouteGraphic tone={isDark ? "dark" : "light"} size="sm" />
                 </View>
               ) : null}
               {children}

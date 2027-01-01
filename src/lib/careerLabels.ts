@@ -73,6 +73,11 @@ export function firstSentences(text: string | null | undefined, count = 2): stri
   return last ? copy.slice(0, last.index + last[0].length) : copy;
 }
 
+/** One sentence for a card, without the explanations of terms in brackets. The full text has to be one press away. */
+export function inOneSentence(text: string | null | undefined): string {
+  return firstSentences(text?.replace(/\s*\([^()]*\)/g, ""), 1);
+}
+
 /** For display only: a long text that stops in mid-sentence ends at its last full sentence. */
 export function endAtSentence(text: string | null | undefined): string | undefined {
   const copy = text?.trim();

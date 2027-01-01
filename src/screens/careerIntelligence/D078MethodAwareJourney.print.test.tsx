@@ -40,6 +40,7 @@ jest.mock("@/lib/careerData", () => {
 });
 import React from "react";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import { openDetailLines } from "@/lib/testing/openDetailLines";
 import { ThemeProvider } from "@/theme";
 import { ApiError } from "@/lib/errors";
 import { PersistentLearningPlanDockProvider } from "@/components/careerIntelligence/PersistentLearningPlanDock";
@@ -47,7 +48,7 @@ import { D078MethodAwareJourney } from "./D078MethodAwareJourney";
 
 const PRINT = "Print / download";
 const flush = async () => { for (let i = 0; i < 6; i += 1) await act(async () => { await new Promise((r) => setTimeout(r, 0)); }); };
-const press = async (name: string) => { fireEvent.press(screen.getAllByRole("button", { name })[0]); await flush(); };
+const press = async (name: string) => { openDetailLines(); fireEvent.press(screen.getAllByRole("button", { name })[0]); await flush(); };
 const open = async (guidanceStudentId?: string) => {
   render(<ThemeProvider><PersistentLearningPlanDockProvider><D078MethodAwareJourney domainKey="D078" programmeName="Sociology" guidanceContext={{ domainId: "D078", programmeId: "prog-soc", guidanceStudentId }} /></PersistentLearningPlanDockProvider></ThemeProvider>);
   await flush();

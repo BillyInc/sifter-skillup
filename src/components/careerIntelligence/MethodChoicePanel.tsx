@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Animated, Easing, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { inOneSentence } from "@/lib/careerLabels";
 import { CompassFonts, Radius, Spacing, useTheme } from "@/theme";
 import { useReducedMotion } from "@/theme/motion";
 import {
@@ -86,6 +87,8 @@ function MethodCard({ id, label, selected, onToggle }: {
   const programmeContext = data.programme_method_context?.[id];
   const displayLabel = learnerLabel(label);
   const meaning = methodLine(id);
+  // The card says it in one sentence. The rest, with each term explained, opens with the details.
+  const short = inOneSentence(meaning);
   const programmeNote = forReader(learnerCopy(methodNode?.programme_learning_context?.student_note ?? programmeContext?.student_note), sociology);
   const programmeCourseRefs = methodNode?.programme_learning_context?.course_refs ?? [];
   const itemResources = (methodNode?.resources ?? []).filter((resource) => isStudentResource(resource, "domain"));
@@ -95,12 +98,12 @@ function MethodCard({ id, label, selected, onToggle }: {
     ["What you might produce", methodNode?.learner_output],
   ].filter(([, text]) => Boolean(text)) as Array<[string, string]>;
   const limitations = (methodNode?.limitations ?? []).filter(Boolean);
-  const hasDetails = Boolean(programmeNote || programmeCourseRefs.length || skip.chip || skip.line
+  const hasDetails = Boolean(short !== meaning || programmeNote || programmeCourseRefs.length || skip.chip || skip.line
     || explanations.length || limitations.length || itemResources.length);
   return (
     <View testID={`d078-method-card-${id}`} style={[styles.card, expanded && styles.cardExpanded, { borderColor: colors.borderRole.subtle, backgroundColor: colors.surface.raised }]}>
       <Text numberOfLines={3} ellipsizeMode="tail" style={[styles.cardTitle, { color: colors.textRole.primary }, CompassFonts.bodySemibold]}>{displayLabel}</Text>
-      {meaning ? <Text style={[styles.body, { color: colors.textRole.secondary }]}>{meaning}</Text> : null}
+      {meaning ? <Text style={[styles.body, { color: colors.textRole.secondary }]}>{expanded ? meaning : short}</Text> : null}
       <View style={styles.cardActions}>
         {hasDetails ? <RouteButton
           label={expanded ? "See less" : "See more"}

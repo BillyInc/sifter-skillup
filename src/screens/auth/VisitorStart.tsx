@@ -58,7 +58,7 @@ export function VisitorStart({ onSearch, onStart, onExample }: {
         <ExploreStarts startingPoint={null} onStart={onStart} />
       </View>
       <View style={[styles.example, { borderColor: colors.borderRole.subtle, backgroundColor: colors.surface.subtle }]}>
-        <Text accessibilityRole="header" aria-level={2} style={[styles.name, CompassFonts.displayBold, { color: colors.textRole.primary }]}>{EXAMPLE_FIELD.name}</Text>
+        <Text accessibilityRole="header" aria-level={2} style={[styles.name, CompassFonts.displayBold, { color: colors.textRole.primary }]}>{`An example: ${EXAMPLE_FIELD.name}`}</Text>
         <Text style={body}>{EXAMPLE_FIELD.what}</Text>
         <Text style={label}>A question people work on</Text>
         <Text style={body}>{EXAMPLE_FIELD.question}</Text>

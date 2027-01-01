@@ -34,7 +34,6 @@ describe("D078 layer presentation order", () => {
       'ItemLane title="Compulsory foundations"',
       'ItemLane title="Knowledge of society and the social world"',
       "<MethodChoicePanel",
-      "Your selected method route",
       'ItemLane title="Use when this condition applies"',
       "<D078AreaResults projection={projection}",
     ]);

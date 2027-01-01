@@ -52,7 +52,7 @@ import { mergeSavedPath } from "@/lib/testing/guidanceServer";
 import { D078AreaRoute, D078MethodAwareJourney, laneLabel, saveD078Selection } from "./D078MethodAwareJourney";
 
 const flush = async () => { for (let i = 0; i < 6; i += 1) await act(async () => { await new Promise((r) => setTimeout(r, 0)); }); };
-const press = async (name: string | RegExp) => { fireEvent.press(screen.getAllByRole("button", { name })[0]); await flush(); };
+const press = async (name: string | RegExp) => { openDetailLines(); fireEvent.press(screen.getAllByRole("button", { name })[0]); await flush(); };
 const show = async (node: React.ReactElement, adminPages = false) => {
   const page = <PersistentLearningPlanDockProvider>{node}</PersistentLearningPlanDockProvider>;
   render(<ThemeProvider>{adminPages ? <ExploreBaseProvider base={ADMIN_EXPLORE_BASE}>{page}</ExploreBaseProvider> : page}</ThemeProvider>);

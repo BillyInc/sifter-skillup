@@ -7,6 +7,7 @@ jest.mock("react-native-safe-area-context", () => ({
 }));
 import React from "react";
 import { render, screen } from "@testing-library/react-native";
+import { openDetailLines } from "@/lib/testing/openDetailLines";
 import { ThemeProvider } from "@/theme";
 import { D078RoleRoute } from "./D078MethodAwareJourney";
 import {
@@ -53,6 +54,7 @@ describe("D078 role-item learner meaning", () => {
       roles={[]}
       guidanceContext={{ domainId: "D078", areaId }}
     /></ThemeProvider>);
+    openDetailLines();
 
     expect(screen.getByText("Learning linked to this job task")).toBeTruthy();
     expect(screen.getAllByText(taskContext.familyLabel).length).toBeGreaterThan(0);
