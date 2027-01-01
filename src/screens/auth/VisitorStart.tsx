@@ -3,7 +3,7 @@
  * name to type, and one real field open to read. Nothing here asks for an account.
  */
 import React, { useState } from "react";
-import { Linking, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
+import { Linking, Platform, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import { CompassFonts, Radius, Spacing, useTheme } from "@/theme";
 import { ExploreStarts } from "@/components/explore/ExploreLanding";
@@ -70,13 +70,17 @@ export function VisitorStart({ onSearch, onStart, onExample }: {
   );
 }
 
+const MAIL = `mailto:${CONTACT_EMAIL}`;
+/** On the web a real link, so Enter opens it too. */
+const mailLink = Platform.OS === "web" ? { href: MAIL } as object : { onPress: () => void Linking.openURL(MAIL).catch(() => {}) };
+
 /** What LevelUp does not promise, and who to write to. */
 export function VisitorLimits() {
   const { colors } = useTheme();
   const text = [styles.small, CompassFonts.body, { color: colors.textRole.secondary }];
   return <Text style={text}>
     LevelUp does not promise admission or a job. Schools and employers decide. Questions? Write to{" "}
-    <Text accessibilityRole="link" onPress={() => void Linking.openURL(`mailto:${CONTACT_EMAIL}`).catch(() => {})} style={{ color: colors.accentRole.action }}>{CONTACT_EMAIL}</Text>.
+    <Text accessibilityRole="link" {...mailLink} style={{ color: colors.accentRole.action }}>{CONTACT_EMAIL}</Text>.
   </Text>;
 }
 

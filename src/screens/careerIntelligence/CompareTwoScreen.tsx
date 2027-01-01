@@ -8,22 +8,37 @@ import CareerDisclaimer from "@/components/careerIntelligence/CareerDisclaimer";
 import { LinkRow, shortList } from "@/components/careerIntelligence/DetailLines";
 import { useAuth } from "@/hooks/useAuth";
 import { useSavedItemNames } from "@/lib/savedItemNames";
-import { careerData } from "@/lib/careerData";
+import { careerData, couldNotBeRead } from "@/lib/careerData";
 import { comparedField, comparedJob, inBoth, whatSetsApart, type ComparedKind, type ComparedSide } from "@/lib/compareTwo";
+import { formatCareerLabel } from "@/lib/careerLabels";
+import { rolesForArea } from "@/lib/areaRoleOptions";
+import { visibleDomainAreas } from "@/lib/d078RoutePresentation";
 import { useExploreNav } from "@/lib/exploreNav";
 import { askSavedItems, useSavedItems } from "@/lib/savedItems";
-import { pending, type DataState, type SavedItem } from "@/types/career";
+import { error, pending, type DataState, type SavedItem } from "@/types/career";
 
 const WORDS = { domain: { one: "field", title: "How these fields differ" }, role: { one: "job", title: "How these jobs differ" } } as const;
 const NOT_RECORDED = "Not recorded";
 
-async function readSide(kind: ComparedKind, id: string): Promise<DataState<ComparedSide>> {
-  if (kind === "domain") {
-    const read = await careerData.getDomainV2ForStudent(id);
-    return { ...read, data: read.data ? comparedField(read.data) : null };
-  }
-  const read = await careerData.getRoleV2ForStudent(id);
-  return { ...read, data: read.data ? comparedJob(read.data) : null };
+/** A Social Sciences job is described within one specialisation, which the reader chooses. */
+const needsArea = (kind: ComparedKind, id: string) => kind === "role" && id.startsWith("D078|");
+type Area = { id: string; name: string };
+
+/** What was read, or an error that offers a retry when it could not be read for now. */
+const side = <T, R>(read: DataState<T>, words: string, from: (data: T) => R): DataState<R> =>
+  couldNotBeRead(read) ? error<R>(`We could not load this ${words}. Check your connection and try again.`) : { ...read, data: read.data ? from(read.data) : null };
+
+async function readSide(kind: ComparedKind, id: string, areaId?: string): Promise<DataState<ComparedSide>> {
+  return kind === "domain"
+    ? side(await careerData.getDomainV2ForStudent(id), "field", comparedField)
+    : side(await (areaId ? careerData.getRoleV2ForStudent(id, undefined, areaId) : careerData.getRoleV2ForStudent(id)), "job", comparedJob);
+}
+
+/** The specialisations a Social Sciences job is recorded in. */
+async function readAreas(id: string): Promise<DataState<Area[]>> {
+  return side(await careerData.getDomainV2ForStudent("D078"), "job", (domain) => visibleDomainAreas(domain)
+    .filter((area) => rolesForArea("D078", area, domain.roles).some((role) => role.key === id))
+    .map(({ id: areaId, name }) => ({ id: areaId, name })));
 }
 
 export default function CompareTwoScreen({ kind, ids }: { kind: ComparedKind; ids: string[] }) {
@@ -37,6 +52,9 @@ export default function CompareTwoScreen({ kind, ids }: { kind: ComparedKind; id
   useEffect(() => { setPair(key.split("\n").filter(Boolean)); }, [key]);
   const [sides, setSides] = useState<Record<string, DataState<ComparedSide>>>({});
   const [attempt, setAttempt] = useState(0);
+  const [areas, setAreas] = useState<Record<string, DataState<Area[]>>>({});
+  const [chosen, setChosen] = useState<Record<string, string>>({});
+  const [allOthers, setAllOthers] = useState(false);
   const signedIn = Boolean(user && user.auth_provider !== "guest");
   const saved = useSavedItems(signedIn);
   useEffect(() => { if (signedIn) void askSavedItems(); }, [signedIn]);
@@ -46,11 +64,17 @@ export default function CompareTwoScreen({ kind, ids }: { kind: ComparedKind; id
 
   useEffect(() => {
     let active = true;
-    for (const id of pair) void readSide(kind, id).then((side) => { if (active) setSides((now) => ({ ...now, [id]: side })); });
+    for (const id of pair) {
+      if (needsArea(kind, id) && !chosen[id]) void readAreas(id).then((read) => { if (active) setAreas((now) => ({ ...now, [id]: read })); });
+      else void readSide(kind, id, chosen[id]).then((read) => { if (active) setSides((now) => ({ ...now, [id]: read })); });
+    }
     return () => { active = false; };
-  }, [kind, pair, attempt]);
+  }, [kind, pair, attempt, chosen]);
 
   const states = pair.map((id) => sides[id] ?? pending<ComparedSide>(`Loading this ${words.one}…`));
+  const unplaced = pair.filter((id) => needsArea(kind, id) && !chosen[id]);
+  const areasWaiting = unplaced.map((id) => areas[id] ?? pending<Area[]>("Loading the specialisations…")).find((read) => read.status !== "real" || !read.data);
+  const retry = () => { setSides({}); setAreas({}); setAttempt((value) => value + 1); };
   const waiting = states.find((state) => state.status !== "real" || !state.data);
   const [a, b] = states.map((state) => state.data);
   const open = (id: string) => kind === "domain" ? nav.domain(router, encodeURIComponent(id)) : nav.role(router, encodeURIComponent(id));
@@ -64,7 +88,18 @@ export default function CompareTwoScreen({ kind, ids }: { kind: ComparedKind; id
     <ScrollView style={{ flex: 1, backgroundColor: colors.surface.base }} contentContainerStyle={styles.page} showsVerticalScrollIndicator={false}>
       <Text accessibilityRole="header" aria-level={1} style={[styles.title, CompassFonts.displaySemi, { color: colors.textRole.primary }]}>{words.title}</Text>
       {pair.length < 2 ? <Text style={body}>{`Save two ${words.one}s, then compare them here.`}</Text>
-        : waiting || !a || !b ? <DataStateView state={waiting ?? states[0]} onRetry={() => { setSides({}); setAttempt((value) => value + 1); }}>{() => null}</DataStateView>
+        : unplaced.length ? areasWaiting ? <DataStateView state={areasWaiting} onRetry={retry}>{() => null}</DataStateView>
+          : unplaced.map((id) => <View key={id} style={styles.section}>
+            <Text accessibilityRole="header" aria-level={2} style={heading}>{`In which specialisation do you want to see ${formatCareerLabel(id.split("|").slice(1).join("|"))}?`}</Text>
+            {areas[id].data?.length ? <View style={styles.choices}>{areas[id].data.map((area) => <TouchableOpacity
+              key={area.id}
+              accessibilityRole="button"
+              onPress={() => setChosen((now) => ({ ...now, [id]: area.id }))}
+              style={[styles.choice, { borderColor: colors.borderRole.control, backgroundColor: colors.surface.raised }]}
+            ><Text style={[styles.small, { color: colors.textRole.primary }]}>{area.name}</Text></TouchableOpacity>)}</View>
+              : <Text style={body}>This job cannot be compared yet.</Text>}
+          </View>)
+        : waiting || !a || !b ? <DataStateView state={waiting ?? states[0]} onRetry={retry}>{() => null}</DataStateView>
           : <>
             <View style={styles.section}>
               <Text accessibilityRole="header" aria-level={2} style={heading}>The main difference</Text>
@@ -92,12 +127,13 @@ export default function CompareTwoScreen({ kind, ids }: { kind: ComparedKind; id
           </>}
       {others.length && pair.length === 2 ? <View style={styles.section}>
         <Text accessibilityRole="header" aria-level={2} style={heading}>{`Compare ${a?.name ?? `the first ${words.one}`} with`}</Text>
-        <View style={styles.choices}>{others.slice(0, 5).map((item: SavedItem) => <TouchableOpacity
+        <View style={styles.choices}>{(allOthers ? others : others.slice(0, 5)).map((item: SavedItem) => <TouchableOpacity
           key={item.id}
           accessibilityRole="button"
           onPress={() => setPair([pair[0], item.entityId])}
           style={[styles.choice, { borderColor: colors.borderRole.control, backgroundColor: colors.surface.raised }]}
         ><Text style={[styles.small, { color: colors.textRole.primary }]}>{nameOf(item)}</Text></TouchableOpacity>)}</View>
+        {others.length > 5 && !allOthers ? <LinkRow label={`Show all ${others.length}`} onPress={() => setAllOthers(true)} /> : null}
       </View> : null}
       <CareerDisclaimer variant="footer" />
     </ScrollView>

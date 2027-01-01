@@ -174,7 +174,7 @@ const TAB_MARKER_W = 16;
 const TAB_MARKER_H = 3;
 
 /** The pages where a learner puts a route together. Only there does the plan float over the page: anywhere else it covers text, and it is in My World. */
-const ROUTE_PAGES = /^\/explore\/(domain\/D078|domain-guidance)(\/|$)/;
+const ROUTE_PAGES = /^\/explore\/(domain\/D078(\/|$)|domain-guidance(\/|$)|role\/D078(\||%7C))/i;
 
 export function ReferenceShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();

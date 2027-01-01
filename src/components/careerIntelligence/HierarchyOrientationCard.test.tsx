@@ -1,7 +1,7 @@
 import React from "react";
 import { render, screen } from "@testing-library/react-native";
 import { ThemeProvider } from "@/theme";
-import { HierarchyOrientationCard } from "./HierarchyOrientationCard";
+import { HierarchyOrientationCard, orientationAdds } from "./HierarchyOrientationCard";
 
 test("shows a repeated overview sentence once while retaining distinct role explanations", () => {
   const sharedSentence = "Researchers examine how people interact and how institutions shape social life.";
@@ -61,4 +61,14 @@ test("adds no note to a role that has a description", () => {
   render(<ThemeProvider><HierarchyOrientationCard level="role" title="Archivist" parentLabel="Information work" summary="Looks after records." /></ThemeProvider>);
   expect(screen.getByText("Looks after records.")).toBeTruthy();
   expect(screen.queryByText(/do not have a description|will appear below/)).toBeNull();
+});
+
+test("with details only, keeps what the page has shortened or not said, and drops what it has said in full", () => {
+  const long = "Archivists keep records. They also decide what is kept, and help people find it.";
+  render(<ThemeProvider><HierarchyOrientationCard level="role" title="Archivist" parentLabel="Information work" detailsOnly
+    alreadySaid="Archivists keep records. They also…" summary={long} description={long} orientation={{ whatItStudies: "Archivists keep records." }} /></ThemeProvider>);
+  expect(screen.getAllByText(long)).toHaveLength(1);
+  expect(screen.queryByText("Archivists keep records.")).toBeNull();
+  expect(orientationAdds({ alreadySaid: long, description: long })).toBe(false);
+  expect(orientationAdds({ alreadySaid: "Archivists keep…", description: long })).toBe(true);
 });

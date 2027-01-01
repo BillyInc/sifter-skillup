@@ -302,7 +302,7 @@ function DomainBody({
   return (
     <View style={refinedStyles.page}>
       <DetailLines>
-        {summary || examples ? <DetailLine
+        {summary || examples || hasOverview || orientationResources.length ? <DetailLine
           question={DETAIL_QUESTIONS.what}
           moreLabel="More about this field"
           more={!hasOverview && !orientationResources.length ? null : () => <>

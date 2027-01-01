@@ -23,6 +23,7 @@ import { fieldJobs } from "@/lib/fieldJobs";
 import { careerData } from "@/lib/careerData";
 import { formatCareerLabel, studentSummary } from "@/lib/careerLabels";
 import { areaRoleOptions, type AreaRoleOption } from "@/lib/d078RoutePresentation";
+import { orientationAdds } from "@/components/careerIntelligence/HierarchyOrientationCard";
 import { useExploreNav } from "@/lib/exploreNav";
 import { inGuidedSession } from "@/lib/guidedSession";
 import { parentPageAddress } from "@/lib/parentPageAddress";
@@ -105,7 +106,7 @@ export default function SubgroupDetailScreen() {
       hideEyebrow={state.data?.id === "D078"}
       contentHasBack={state.data?.id === "D078" && Boolean(subgroup) && !targetStudentId}
     >
-      {() => subgroup ? (state.data?.id === "D078" ? <D078RuntimeBoundary>{({ D078AreaRoute, resolveD078AreaId }) => <D078AreaRoute
+      {() => subgroup ? (state.data?.id === "D078" ? <D078RuntimeBoundary back={targetStudentId ? undefined : { label: `Back to ${state.data.name}`, onPress: onBack }}>{({ D078AreaRoute, resolveD078AreaId }) => <D078AreaRoute
         domainKey={domainId || "D078"}
         programmeName={programmeConnection?.programmeName}
         areaId={resolveD078AreaId(subgroup.id) ?? subgroup.id}
@@ -187,7 +188,7 @@ function SubgroupBody({ subgroup, domain, roles, programmeConnection, guidanceCo
   const needed = [...domainItems, ...subgroupItems].filter((item) => item.requirementLevel === "needed").map((item) => item.name);
   const orientation = subgroup.studentOrientation;
   const summary = studentSummary({ shortIntro: orientation?.shortIntro, whatItStudies: orientation?.whatItStudies, whatPeopleDo: orientation?.whatPeopleDo || subgroup.whatPeopleDo, description: subgroup.description, fallback: "" }, 320);
-  const orientationHasMore = Boolean(orientation && Object.values(orientation).some((value) => Array.isArray(value) ? value.length : value)) || Boolean(subgroup.workContext?.length);
+  const orientationHasMore = orientationAdds({ alreadySaid: summary, description: subgroup.description, workContext: subgroup.workContext, orientation });
   const hasSources = Boolean(subgroup.isCurrentAreaOfSpecialization && subgroup.areaSources?.length);
   const jobs = fieldJobs(roles, subgroup.name);
   const routeOf = (role: AreaRoleOption) => role.areaRoutes?.find((candidate) => candidate.areaId === subgroup.id)
@@ -195,7 +196,7 @@ function SubgroupBody({ subgroup, domain, roles, programmeConnection, guidanceCo
   return (
     <View style={styles.body}>
       <DetailLines>
-        {summary || jobs.length ? <DetailLine
+        {summary || jobs.length || orientationHasMore || hasSources ? <DetailLine
           question={DETAIL_QUESTIONS.what}
           moreLabel="More about this specialisation"
           more={!orientationHasMore && !hasSources ? null : () => <>
@@ -208,6 +209,7 @@ function SubgroupBody({ subgroup, domain, roles, programmeConnection, guidanceCo
           workContext={subgroup.workContext}
           orientation={subgroup.studentOrientation}
           detailsOnly
+          alreadySaid={summary}
         /> : null}
         {subgroup.isCurrentAreaOfSpecialization && subgroup.areaSources?.length ? <View style={[styles.detail, { backgroundColor: colors.surface.subtle, borderColor: colors.borderRole.subtle }]}>
           <SectionLabel>Sources for this specialisation description</SectionLabel>

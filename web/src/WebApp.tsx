@@ -59,7 +59,7 @@ const DomainDetailScreen = lazy(() => import("../../src/screens/careerIntelligen
 const SubgroupDetailScreen = lazy(() => import("../../src/screens/careerIntelligence/SubgroupDetailScreen"));
 const RoleDetailScreen = lazy(() => import("../../src/screens/careerIntelligence/RoleDetailScreen"));
 const SkillsMatcherScreen = lazy(() => import("../../src/screens/SkillsMatcherScreen"));
-const ProgrammeCompareScreen = lazy(() => import("../../src/screens/careerIntelligence/ProgrammeCompareScreen"));
+const CompareRoute = lazy(() => import("../../app/(tabs)/explore/compare"));
 const CareerHomeScreen = lazy(() => import("../../src/screens/CareerHomeScreen"));
 const MyWorldScreen = lazy(() => import("../../src/screens/MyWorldScreen"));
 const ProfileScreen = lazy(() => import("../../src/screens/ProfileScreen"));
@@ -723,7 +723,7 @@ function AuthenticatedWebApp({ user, path }: { user: WebUser; path: string }) {
     const legacyAdmission = route.match(/^\/explore\/admission\/([^/]+)$/)?.[1];
     if (legacyAdmission) return <LegacyAdmissionRedirect jambName={decodeURIComponent(legacyAdmission)} admin={isAdminRoute} />;
     if (route === "/explore/domains") return <DomainExplorerScreen />;
-    if (route === "/explore/compare") return <ProgrammeCompareScreen />;
+    if (route === "/explore/compare") return <CompareRoute />;
     if (route === "/explore/skills-matcher" && !isAdminRoute) return <SkillsMatcherScreen studentView />;
     if (route === "/explore/pathways") return <PathwaysHubScreen />;
     if (route === "/explore/pathways/entrepreneurship") return <EntrepreneurshipPathwayScreen />;

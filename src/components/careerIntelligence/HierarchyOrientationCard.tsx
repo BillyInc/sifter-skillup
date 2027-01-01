@@ -13,8 +13,20 @@ export interface HierarchyOrientationCardProps {
   workContext?: Array<{ name: string; frequency?: string; share?: number }>;
   activities?: string[];
   orientation?: DomainStudentOrientation;
-  /** The page has already said the title and the summary. */
+  /** The page has already said the title and `alreadySaid`. Only what that leaves out is shown. */
   detailsOnly?: boolean;
+  alreadySaid?: string;
+}
+
+const normaliseCopy = (value?: string | null) => (value ?? "").trim().replace(/\s+/g, " ").toLocaleLowerCase();
+/** Text that is not in `said` in full. A shortened version does not count. */
+const addsTo = (said: string | undefined, text?: string | null) => Boolean(normaliseCopy(text)) && !normaliseCopy(said).includes(normaliseCopy(text));
+
+/** Whether the card has anything left to show once the page has said `alreadySaid`. */
+export function orientationAdds({ alreadySaid, description, workContext, orientation }: Pick<HierarchyOrientationCardProps, "alreadySaid" | "description" | "workContext" | "orientation">): boolean {
+  const { shortIntro, whatItStudies, whatPeopleDo, questions, outputs, howWorkHappens, whereProgrammeFits, decisionGuide, sourceNote } = orientation ?? {};
+  return [description, shortIntro, whatItStudies, whatPeopleDo].some((text) => addsTo(alreadySaid, text))
+    || [questions, outputs, howWorkHappens, workContext, whereProgrammeFits, decisionGuide, sourceNote].some((value) => Boolean(value?.length));
 }
 
 /** Shared, source-grounded orientation for subgroup and role routes. */
@@ -28,6 +40,7 @@ export function HierarchyOrientationCard({
   activities = [],
   orientation,
   detailsOnly = false,
+  alreadySaid,
 }: HierarchyOrientationCardProps) {
   const { colors } = useTheme();
   const cleanWorkContext = Array.from(
@@ -46,15 +59,16 @@ export function HierarchyOrientationCard({
   const questions = Array.from(new Set((orientation?.questions ?? []).map((item) => item.trim()).filter(Boolean))).slice(0, 4);
   const outputs = Array.from(new Set((orientation?.outputs ?? []).map((item) => item.trim()).filter(Boolean))).slice(0, 4);
   const workSequence = Array.from(new Set((orientation?.howWorkHappens ?? []).map((item) => item.trim()).filter(Boolean))).slice(0, 5);
-  const normaliseCopy = (value?: string | null) => (value ?? "").trim().replace(/\s+/g, " ").toLocaleLowerCase();
   const summaryCopy = normaliseCopy(summary);
   const studiesCopy = normaliseCopy(orientation?.whatItStudies);
   const peopleDoCopy = normaliseCopy(orientation?.whatPeopleDo);
   const descriptionCopy = normaliseCopy(description);
-  const showSummary = Boolean(summaryCopy) && !detailsOnly;
-  const showStudies = Boolean(orientation?.whatItStudies && studiesCopy !== summaryCopy);
-  const showPeopleDo = Boolean(orientation?.whatPeopleDo && peopleDoCopy !== summaryCopy);
-  const showDescription = !detailsOnly && Boolean(descriptionCopy && descriptionCopy !== summaryCopy && descriptionCopy !== studiesCopy && descriptionCopy !== peopleDoCopy);
+  // With details only, a text is left out when the page has said all of it.
+  const isNew = (copy: string) => detailsOnly ? addsTo(alreadySaid, copy) : copy !== summaryCopy;
+  const showSummary = Boolean(summaryCopy) && (!detailsOnly || (isNew(summaryCopy) && ![studiesCopy, peopleDoCopy, descriptionCopy].includes(summaryCopy)));
+  const showStudies = Boolean(orientation?.whatItStudies && isNew(studiesCopy));
+  const showPeopleDo = Boolean(orientation?.whatPeopleDo && isNew(peopleDoCopy));
+  const showDescription = Boolean(descriptionCopy && isNew(descriptionCopy) && descriptionCopy !== studiesCopy && descriptionCopy !== peopleDoCopy);
   const area = level === "area";
 
   return (
