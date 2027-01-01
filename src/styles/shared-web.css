@@ -40,16 +40,19 @@
 .web-admin-brand-context { display: block; width: 100%; padding-left: 5px; }
 .web-admin-brand small { display: block; overflow: hidden; color: #64748b; font-size: 11px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
 .web-admin-heading img { align-self: flex-start; background: #fdfdff; }
-.web-admin-nav { display: grid; gap: 22px; overflow: auto; overscroll-behavior: contain; padding: 22px 0; }
+.web-admin-nav { display: grid; align-content: start; gap: 6px; overflow: auto; overscroll-behavior: contain; padding: 22px 0; }
 /* The nav scrolls inside the sidebar/drawer on short screens (Sign out stays pinned below it).
    Edge shadows show only while there is more to scroll, so clipped rows are visible as such. */
 .web-admin-nav { background: linear-gradient(#fff 30%, rgba(255,255,255,0)) center top, linear-gradient(rgba(255,255,255,0), #fff 70%) center bottom, radial-gradient(farthest-side at 50% 0, rgba(15,23,42,.24), rgba(15,23,42,0)) center top, radial-gradient(farthest-side at 50% 100%, rgba(15,23,42,.24), rgba(15,23,42,0)) center bottom; background-repeat: no-repeat; background-color: #fff; background-size: 100% 36px, 100% 36px, 100% 12px, 100% 12px; background-attachment: local, local, scroll, scroll; }
-@media (max-width: 900px) { .web-admin-nav { gap: 16px; padding: 14px 0; } }
+@media (max-width: 900px) { .web-admin-nav { padding: 14px 0; } }
 .web-admin-nav-group { display: grid; gap: 4px; }
 .web-admin-nav-group > ul { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
 .web-admin-nav-group > ul > li { margin: 0; padding: 0; }
-.web-admin-nav-group > p { margin: 0 8px 5px; color: #475569; font-size: 11px; font-weight: 850; letter-spacing: .1em; text-transform: uppercase; }
 .web-admin-nav-group button, .web-admin-account button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 9px 10px; border: 1px solid transparent; border-radius: 9px; color: #475569; background: transparent; text-align: left; font-size: 13px; font-weight: 750; }
+.web-admin-nav-group .web-admin-nav-toggle { justify-content: space-between; }
+.web-admin-nav-group .web-admin-nav-toggle > span:first-child { width: auto; color: inherit; text-align: left; }
+.web-admin-nav-chevron { display: inline-flex; }
+.web-admin-nav-group > ul.is-nested { padding-left: 12px; }
 .web-admin-nav-group button:hover { color: #9a3412; background: #fff7ed; }
 .web-admin-nav-group button.active { color: #fff; background: #0f172a; }
 .web-admin-nav-group button > span:first-child { width: 18px; color: #c2410c; text-align: center; }

@@ -21,7 +21,7 @@
  *     write-role seat in a secondary school, and only when the server sent them
  *   - Guidance signals (one line while there are none) and one line for
  *     job-market data, which has no source yet
- *   - Hand-off to the Knowledge library for programme lookup
+ *   - Hand-off to Explore for programme lookup
  *   - Your students' interests (aggregate, no PII) with a link to the accounts
  */
 import React, { useEffect, useState } from "react";

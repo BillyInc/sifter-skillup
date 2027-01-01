@@ -39,6 +39,7 @@ import {
 import {
   ADMIN_NAV_LABELS,
   activeAdminNavKey,
+  isOpeningGroup,
   adminNav,
   getAdminNavGroups,
   type AdminNavGroup,
@@ -60,7 +61,8 @@ import {
 } from "@/lib/adminAudience";
 import type { EducatorProfile } from "../../types/institution";
 import { saveAdminResume } from "@/lib/adminResume";
-import { AdminWebNav } from "./AdminWebNav";
+import { AdminWebNav, useOpenNavGroups } from "./AdminWebNav";
+import { Feather } from "@expo/vector-icons";
 import "@/styles/sharedWebStyles";
 
 const SIDEBAR_WIDTH = 232;
@@ -715,6 +717,7 @@ function NavList({
   onSignOut: () => void;
 }) {
   const { colors } = useTheme();
+  const { isOpen, toggle } = useOpenNavGroups(groups, activeKey);
   return (
     <View style={{ flex: 1 }}>
       {/* Brand header */}
@@ -748,10 +751,13 @@ function NavList({
       >
         {groups.map((group) => (
           <View key={group.key} style={styles.navGroup}>
-            <Text accessibilityRole="header" style={[styles.groupTitle, CompassFonts.bodySemibold, { color: colors.textMuted }]}>
-              {group.title.toUpperCase()}
-            </Text>
-            {group.items.map((item) => {
+            {isOpeningGroup(group) ? (
+              <TouchableOpacity accessibilityRole="button" accessibilityState={{ expanded: isOpen(group) }} onPress={() => toggle(group)} style={styles.navRow}>
+                <Text style={[styles.navLabel, CompassFonts.bodySemibold, { color: colors.textRole.primary }]}>{group.title}</Text>
+                <Feather name={isOpen(group) ? "chevron-up" : "chevron-down"} size={16} color={colors.textRole.muted} />
+              </TouchableOpacity>
+            ) : null}
+            {(isOpeningGroup(group) && !isOpen(group) ? [] : group.items).map((item) => {
               const active = item.key === activeKey;
               return (
                 <TouchableOpacity
@@ -795,7 +801,6 @@ function NavList({
         ) : null}
 
         <View style={styles.accountActions}>
-          <Text style={[styles.groupTitle, CompassFonts.bodySemibold, { color: colors.textMuted }]}>ACCOUNT</Text>
           <TouchableOpacity onPress={onSignOut} style={styles.accountRow}>
             <Text style={[styles.accountText, { color: colors.textRole.secondary }]}>Sign out</Text>
           </TouchableOpacity>
@@ -932,17 +937,11 @@ const styles = StyleSheet.create({
   // Nav
   navScroll: { paddingVertical: Spacing.md, gap: Spacing.lg },
   navGroup: { paddingHorizontal: Spacing.md, gap: 2 },
-  groupTitle: {
-    fontSize: 9,
-    letterSpacing: 1,
-    paddingHorizontal: Spacing.sm,
-    paddingBottom: Spacing.xs,
-  },
   navRow: {
     flexDirection: "row",
     alignItems: "center",
     gap: Spacing.sm,
-    minHeight: 38,
+    minHeight: 44,
     paddingVertical: 9,
     paddingHorizontal: Spacing.md,
     borderRadius: Radius.full,

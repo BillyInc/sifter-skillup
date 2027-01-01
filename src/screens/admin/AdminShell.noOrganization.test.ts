@@ -8,7 +8,7 @@ jest.mock("@/hooks/useAuth", () => ({ useAuth: () => ({}) }));
 const keys = (profile: EducatorProfile | null, staff = false) => navGroupsFor(profile, staff).flatMap((group) => group.items.map((item) => item.key));
 
 it("shows no student, session, home, peer or report row, and no empty heading", () => {
-  expect(keys(null).sort()).toEqual(["explore", "feedback", "market-intelligence", "profile", "verify"]);
+  expect(keys(null).sort()).toEqual(["explore", "feedback", "profile", "verify"]);
   expect(navGroupsFor(null, false).every((group) => group.items.length > 0)).toBe(true);
 });
 
@@ -19,6 +19,6 @@ it("shows the full menu again once the organisation is confirmed", () => {
 });
 
 it("lists for staff without a seat only the pages that work without an organisation", () => {
-  expect(keys(null, true).sort()).toEqual(["account-settings", "explore", "feedback", "learning-interest", "market-intelligence", "organisation-reviews"]);
+  expect(keys(null, true).sort()).toEqual(["account-settings", "explore", "feedback", "learning-interest", "organisation-reviews"]);
   expect(keys({ organizationType: "secondary_school", role: "owner" } as EducatorProfile, true)).toEqual(expect.arrayContaining(["guidance", "students", "verify"]));
 });
