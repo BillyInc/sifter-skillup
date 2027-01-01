@@ -33,28 +33,34 @@ export interface StageHomeProps {
   subjectReadiness?: SubjectReadiness;
   /** Opens the existing subject matcher in subject mode ("Add or edit subjects"). */
   onAddSubjects?: () => void;
+  /** SS1 to SS3 and JAMB, once the saved subjects are enough: the programmes that fit them. */
+  matches?: React.ReactNode;
 }
 
 const HEADINGS: Record<HomeStageInfo["key"], { title: string; body: string }> =
   {
     early_secondary: {
-      title: "Your future can start with what you study",
-      body: "Explore programmes connected to your O-level subjects, or start with a programme you are curious about. Possible matches are a discovery aid, not an admission decision.",
+      title: "Where would you like to start?",
+      body: "Use your subjects, or start with a programme you are curious about.",
     },
     admission: {
-      title: "Ready to narrow down your options?",
-      body: "Choose the route that best describes where you are now. You can change your answers at any time.",
+      title: "What do you know already?",
+      body: "You can change your answer at any time.",
     },
     undergraduate: {
       title: "Your programme",
-      body: "See what your programme can connect to. Connections are possible routes, not guaranteed outcomes.",
+      body: "Read what it covers, or change it here.",
     },
   };
 
 export function StageHome(props: StageHomeProps) {
   const { colors } = useTheme();
-  const { stage, routes } = props;
+  const { stage } = props;
+  const answered = Boolean(props.matches);
+  // The answer already stands above, so the way to ask for it is not offered again.
+  const routes = answered ? props.routes.filter((route) => route.mode !== "subjects") : props.routes;
   const head = HEADINGS[stage.key];
+  const programmeName = props.programme?.programme ?? null;
   const card = {
     backgroundColor: colors.surface.raised,
     borderColor: colors.borderRole.subtle,
@@ -112,17 +118,27 @@ export function StageHome(props: StageHomeProps) {
         />
       ) : null}
 
+      {props.matches}
+      {stage.key === "undergraduate" && props.connections?.length ? (
+        <ProgrammeConnections
+          groups={props.connections}
+          onOpenDomain={props.onOpenDomain}
+          title={programmeName ? `Where can ${programmeName} take you?` : undefined}
+        />
+      ) : null}
+
       <View style={[homeStyles.primary, card]}>
         <Text
+          accessibilityRole="header"
           style={[
             homeStyles.title,
             { color: colors.textRole.primary },
             CompassFonts.displayBold,
           ]}
         >
-          {head.title}
+          {answered ? "Or start from a programme" : head.title}
         </Text>
-        <Text
+        {answered ? null : <Text
           style={[
             homeStyles.body,
             { color: colors.textRole.secondary },
@@ -130,7 +146,7 @@ export function StageHome(props: StageHomeProps) {
           ]}
         >
           {head.body}
-        </Text>
+        </Text>}
 
         {stage.key === "undergraduate" ? (
           <UndergraduateProgramme {...props} />
@@ -161,7 +177,7 @@ export function StageHome(props: StageHomeProps) {
                   ]}
                   testID={`home-route-${route.key}`}
                 >
-                  {stage.key === "admission" ? (
+                  {stage.key === "admission" && !answered ? (
                     <Text
                       style={[
                         homeStyles.routeNum,
@@ -213,7 +229,7 @@ export function StageHome(props: StageHomeProps) {
             })}
           </View>
         )}
-        {stage.key !== "undergraduate" &&
+        {!answered && stage.key !== "undergraduate" &&
         props.subjectReadiness?.status === "ready" &&
         props.onAddSubjects ? (
           <TouchableOpacity
@@ -237,21 +253,18 @@ export function StageHome(props: StageHomeProps) {
         ) : null}
       </View>
 
-      {stage.key === "undergraduate" && props.connections?.length ? (
-        <ProgrammeConnections
-          groups={props.connections}
-          onOpenDomain={props.onOpenDomain}
-        />
-      ) : null}
     </View>
   );
 }
 
+/** How many fields of each kind show before the rest are asked for. */
+const FIRST_FIELDS = 5;
+
 export function ProgrammeConnections({
   groups,
   onOpenDomain,
-  title = "Where your programme can take you",
-  body = "The fields linked to your programme, grouped by how closely they connect. Choose one to see its jobs.",
+  title = "Fields you can go into",
+  body = "Choose a field to see what people do in it and its jobs. These are directions to look at, not promises.",
   testID = "home-connections",
 }: {
   groups: HomeConnectionGroup[];
@@ -261,6 +274,7 @@ export function ProgrammeConnections({
   testID?: string;
 }) {
   const { colors } = useTheme();
+  const [open, setOpen] = React.useState<ReadonlySet<string>>(new Set());
   return (
     <View
       style={[
@@ -291,7 +305,9 @@ export function ProgrammeConnections({
       >
         {body}
       </Text>
-      {groups.map((group) => (
+      {groups.map((group) => {
+        const all = open.has(group.key) || group.domains.length <= FIRST_FIELDS + 1;
+        return (
         <View
           key={group.key}
           style={homeStyles.tier}
@@ -316,7 +332,7 @@ export function ProgrammeConnections({
             {group.hint}
           </Text>
           <View style={homeStyles.chips}>
-            {group.domains.map((d) => (
+            {(all ? group.domains : group.domains.slice(0, FIRST_FIELDS)).map((d) => (
               <TouchableOpacity
                 key={d.domainId}
                 accessibilityRole="button"
@@ -343,9 +359,23 @@ export function ProgrammeConnections({
                 </Text>
               </TouchableOpacity>
             ))}
+            {all ? null : (
+              <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityLabel={`Show all ${group.domains.length} fields: ${group.title}`}
+                onPress={() => setOpen((now) => new Set(now).add(group.key))}
+                style={homeStyles.cardLink}
+                testID={`home-connections-${group.key}-all`}
+              >
+                <Text style={[homeStyles.editText, { color: colors.accentRole.action }, CompassFonts.bodyBold]}>
+                  Show all {group.domains.length}
+                </Text>
+              </TouchableOpacity>
+            )}
           </View>
         </View>
-      ))}
+        );
+      })}
     </View>
   );
 }
@@ -447,14 +477,14 @@ function UndergraduateProgramme(props: StageHomeProps) {
         {hasProgramme && programmeHref ? (
           <TouchableOpacity
             accessibilityRole="button"
-            accessibilityLabel="Open programme intelligence"
+            accessibilityLabel={`See what you learn in ${programme?.programme}`}
             activeOpacity={0.85}
             onPress={props.onOpenProgramme}
             style={[homeStyles.cta, { backgroundColor: colors.accentRole.action }]}
             testID="home-open-programme"
           >
             <Text style={[homeStyles.ctaText, CompassFonts.bodyBold]}>
-              Open programme intelligence
+              See what you learn
             </Text>
           </TouchableOpacity>
         ) : null}

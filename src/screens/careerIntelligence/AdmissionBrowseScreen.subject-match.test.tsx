@@ -35,10 +35,11 @@ jest.mock("@/theme", () => ({
   FontWeight: { bold: "700", heavy: "800" },
   Radius: { sm: 6, md: 8 },
   Spacing: { xs: 3, sm: 6, md: 10, lg: 14, xl: 18 },
+  CompassFonts: {},
   webContainer: () => ({}),
   useTheme: () => ({ colors: {
     accent: "#f80", bg: "#fff", border: "#ddd", card: "#fff", goldSoft: "#fcf3dd",
-    surface: { subtle: "#eee" }, text: "#111", textInverse: "#fff", textMuted: "#666", textSoft: "#333",
+    surface: { subtle: "#eee" }, textRole: { secondary: "#333", muted: "#666" }, success: "#0a0", warning: "#a50", text: "#111", textInverse: "#fff", textMuted: "#666", textSoft: "#333",
   } }),
 }));
 
@@ -166,6 +167,6 @@ describe("AdmissionBrowseScreen subject-match programme rows", () => {
     expect(ui.getByText("Grades meet this requirement")).toBeTruthy();
     expect(ui.getAllByText("Grades may not meet this requirement").length).toBeGreaterThan(0);
     expect(ui.getByText("Add your grade to check")).toBeTruthy();
-    expect(ui.getByText(/a grade you entered may not meet this requirement/)).toBeTruthy();
+    expect(ui.getByText(/A grade you entered may be too low/)).toBeTruthy();
   });
 });

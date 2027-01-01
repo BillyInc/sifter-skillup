@@ -173,6 +173,8 @@ export function makeExploreNav(base: string) {
         stream?: string | null;
         examType?: "utme" | "olevel" | "combined";
         journey?: string | null;
+        /** Open on the answer from the saved subjects instead of on the subject choice. */
+        results?: boolean;
       },
     ) {
       const query = [
@@ -182,6 +184,7 @@ export function makeExploreNav(base: string) {
           options?.className ? `class_name=${encodeURIComponent(options.className)}` : "",
           options?.stream ? `stream=${encodeURIComponent(options.stream)}` : "",
           options?.examType ? `exam_type=${options.examType}` : "",
+          options?.results ? "results=1" : "",
           options?.journey ? `journey=${encodeURIComponent(options.journey)}` : "",
           base === ADMIN_EXPLORE_BASE ? "admin=1" : "",
           base === ADMIN_EXPLORE_BASE && adminType ? `admin_type=${encodeURIComponent(adminType)}` : "",

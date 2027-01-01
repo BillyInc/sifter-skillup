@@ -46,7 +46,7 @@ import { getStartingPoint } from "../lib/startingPoint";
 import { getOnboardingDraft } from "../lib/onboardingDraft";
 import { guidanceContextQuery } from "../lib/guidanceRouteContext";
 import { useResponsive } from "@/hooks/useResponsive";
-import type { GuidanceReportPath } from "../lib/careerData";
+import type { GuidanceReportPath, SubjectProgrammeMatch } from "../lib/careerData";
 import {
   error,
   locked,
@@ -74,6 +74,8 @@ import {
   type HomeRoute,
   type HomeConnectionGroup,
 } from "../lib/homeStage";
+import { SubjectMatches } from "../components/home/SubjectMatches";
+import { savedMatchInput } from "../lib/subjectMatches";
 import { StageHome } from "../components/home/StageHome";
 import { GraduateHome } from "../components/home/GraduateHome";
 import { GraduateProfileEditor } from "../components/home/GraduateProfileEditor";
@@ -546,6 +548,21 @@ export default function CareerHomeScreen() {
       },
       matchType,
     );
+  const matchInput = stage && stage.key !== "undergraduate" ? savedMatchInput(starting) : null;
+  const openMatch = (item: SubjectProgrammeMatch) => {
+    const id = item.jambProgrammeId || item.id;
+    exploreNav.programme(router, id, {
+      jambProgrammeId: id,
+      userType: starting?.userType,
+      className: starting?.ssClass,
+      stream: starting?.stream,
+      entryPath: "/(tabs)/home",
+      resumeStage: "programme_preview",
+      subjectMatchOlevel: matchInput?.olevelSubjects,
+      subjectMatchUtme: matchInput?.examType === "olevel" ? undefined : matchInput?.subjects,
+      subjectMatchBasis: item.matchBasis,
+    });
+  };
   const openStageRoute = (route: HomeRoute) =>
     exploreNav.admissionHub(router, route.mode, null, route.options);
   // The cards above are the way on for everyone whose starting point is known;
@@ -762,6 +779,17 @@ export default function CareerHomeScreen() {
             onEditStage={() => router.push("/(auth)/onboarding?restart=1")}
             connections={stage.key === "undergraduate" ? connections : undefined}
             onOpenDomain={openStageDomain}
+            matches={matchInput ? (
+              <SubjectMatches
+                input={matchInput}
+                onOpen={openMatch}
+                onSeeAll={() => exploreNav.admissionHub(router, "subjects", null, {
+                  entry: "subject_match", userType: starting.userType, className: starting.ssClass, stream: starting.stream, examType: matchInput.examType, results: true,
+                })}
+                onChange={() => router.push(subjectsEditorHref(starting) as never)}
+                onSearch={() => exploreNav.admissionHub(router, "programme", null, { entry: "programme_search", userType: starting.userType })}
+              />
+            ) : undefined}
           />
           {contextCardEl}
         </>
