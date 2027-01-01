@@ -50,9 +50,9 @@ export function professionalNextAction(
   if (goal === "explore_transition") {
     return {
       kind: "browse_fields",
-      label: "Browse fields and roles",
+      label: "Browse fields and jobs",
       description:
-        "Look through fields and the roles in them to see what other work involves. This is for looking around, not a recommendation.",
+        "Look through fields and the jobs in them to see what other work involves. This is for looking around, not a recommendation.",
     };
   }
   return role
@@ -60,13 +60,13 @@ export function professionalNextAction(
         kind: "search_roles",
         label: `Search Explore for “${role}”`,
         description:
-          "See whether this role is in the catalogue and what the work around it includes. A different title may be listed under another name.",
+          "See whether this job is in the catalogue and what the work around it includes. A different title may be listed under another name.",
         query: role,
       }
     : {
         kind: "search_roles",
         label: "Search for your job",
-        description: "Look up the role you work in, or one close to it, and see what the work around it includes.",
+        description: "Look up the job you work in, or one close to it, and see what the work around it includes.",
       };
 }
 

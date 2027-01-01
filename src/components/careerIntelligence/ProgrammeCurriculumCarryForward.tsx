@@ -113,14 +113,14 @@ export function ProgrammeOutcomeBridge({
   return (
     <View style={[styles.container, { borderColor: colors.borderRole.subtle, backgroundColor: colors.surface.raised }]}>
       <View style={styles.headingBlock}>
-        <Text accessibilityRole="header" style={[styles.sectionHeading, { color: colors.textRole.primary }, CompassFonts.bodySemibold]}>{`Programme learning context for this ${nextLayer}`}</Text>
+        <Text accessibilityRole="header" style={[styles.sectionHeading, { color: colors.textRole.primary }, CompassFonts.bodySemibold]}>{`Programme learning context for this ${nextLayer === "area" ? "specialisation" : "job"}`}</Text>
         {connection.transferableLearningNarrative ? (
           <Text style={[styles.copy, { color: colors.textRole.secondary }]}>
             {connection.transferableLearningNarrative}
           </Text>
         ) : null}
         <Text style={[styles.copy, { color: colors.textRole.muted }]}>
-          This evidence shows what your programme has covered that can help you understand the wider field. It does not mean the programme teaches every area or role task shown next.
+          This evidence shows what your programme has covered that can help you understand the wider field. It does not mean the programme teaches every specialisation or job task shown next.
         </Text>
       </View>
       {outcomes.length ? (

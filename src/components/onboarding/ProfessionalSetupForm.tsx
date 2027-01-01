@@ -243,7 +243,7 @@ export function ProfessionalSetupForm({ value, onChange, onContinue, userId }: S
   // Text still in a box counts toward the requirement: Continue commits it first.
   const pendingFills = Boolean(roleText.trim() || itemText.trim());
   const effectiveMissing = pendingFills
-    ? missing.filter((m) => !m.startsWith("your current role"))
+    ? missing.filter((m) => !m.startsWith("your current job"))
     : missing;
 
   return (
@@ -253,7 +253,7 @@ export function ProfessionalSetupForm({ value, onChange, onContinue, userId }: S
           Describe your work
         </Text>
         <Text style={[styles.sub, { color: colors.textSoft }]}>
-          Tell us your current role and the skills, tools and methods you use, in your own words, then choose what you want to do with it.
+          Tell us your current job and the skills, tools and methods you use, in your own words, then choose what you want to do with it.
         </Text>
       </View>
       <View style={[styles.notice, { backgroundColor: colors.surface.subtle, borderColor: colors.borderRole.subtle }]}>
@@ -265,7 +265,7 @@ export function ProfessionalSetupForm({ value, onChange, onContinue, userId }: S
 
       <View style={styles.field}>
         <Text nativeID="pro-role-label" style={[styles.fieldLabel, { color: colors.textSoft }]}>
-          Your current role
+          Your current job
         </Text>
         <TextInput
           value={roleText}
@@ -280,9 +280,9 @@ export function ProfessionalSetupForm({ value, onChange, onContinue, userId }: S
           }}
           onBlur={commitRole}
           maxLength={MAX_ROLE_LENGTH}
-          placeholder="Type your role title"
+          placeholder="Type your job title"
           placeholderTextColor={colors.textMuted}
-          accessibilityLabel="Your current role"
+          accessibilityLabel="Your current job"
           {...({ "aria-labelledby": "pro-role-label" } as object)}
           style={[styles.input, { color: colors.text, borderColor: roleError ? colors.accentRole.danger : colors.borderRole.subtle, backgroundColor: colors.surface.base }]}
         />
@@ -403,7 +403,7 @@ export function ProfessionalSetupForm({ value, onChange, onContinue, userId }: S
           <Text style={[styles.goalTitle, { color: colors.text }]}>{STACK_CHOICE_TITLE}</Text>
           <Text style={[styles.noticeText, { color: colors.textSoft }]}>
             {[
-              conflict.stack.role ? `Current role: ${conflict.stack.role}.` : "",
+              conflict.stack.role ? `Current job: ${conflict.stack.role}.` : "",
               conflict.stack.items.length ? `Skills, tools and methods: ${conflict.stack.items.join(", ")}.` : "",
               conflict.goal ? `Goal: ${GOAL_COPY[conflict.goal].label}.` : "",
             ].filter(Boolean).join(" ")}

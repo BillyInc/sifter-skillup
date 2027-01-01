@@ -260,7 +260,7 @@ it("offers Professional as its own card, not nested under Graduate or Undergradu
   await flush();
   const pro = radios(m.container).find((r) => r.getAttribute("aria-label") === "Professional")!;
   expect(pro).toBeTruthy();
-  expect(pro.textContent).toMatch(/current role and the skills and tools you use at work/);
+  expect(pro.textContent).toMatch(/current job and the skills and tools you use at work/);
   expect(pro.textContent).not.toMatch(/admission|salary|promotion|guarantee|job offer/i);
   click(pro);
   await flush();

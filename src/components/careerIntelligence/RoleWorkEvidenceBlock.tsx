@@ -9,11 +9,11 @@ import { studentSafeUrl } from "@/lib/studentCareerBoundary";
 type Props = { profile?: RoleWorkProfile | null };
 
 const WEF_CATEGORY_LABELS: Record<string, string> = {
-  fastest_growing_pct: "among the fastest-growing roles by percentage",
-  fastest_declining_pct: "among the fastest-declining roles by percentage",
-  largest_growth_absolute: "among roles with the largest projected growth in number",
-  largest_decline_absolute: "among roles with the largest projected decline in number",
-  emerging_tech_roles: "listed as an emerging technology role",
+  fastest_growing_pct: "among the fastest-growing jobs by percentage",
+  fastest_declining_pct: "among the fastest-declining jobs by percentage",
+  largest_growth_absolute: "among jobs with the largest projected growth in number",
+  largest_decline_absolute: "among jobs with the largest projected decline in number",
+  emerging_tech_roles: "listed as an emerging technology job",
 };
 
 function FutureOfWorkSignals({ profile, labelColor, copyColor }: { profile: RoleWorkProfile; labelColor: string; copyColor: string }) {
@@ -36,7 +36,7 @@ export function RoleWorkEvidenceBlock({ profile }: Props) {
   if (!profile) return null;
 
   if (profile.sourceRecordStatus === "not_available") {
-    return <View style={{ gap: Spacing.sm }}><SectionLabel>Work evidence</SectionLabel><Text style={[styles.copy, { color: colors.textRole.muted }]}>A detailed occupation activity profile is not attached to this role yet. No duties or Nigerian demand have been inferred from the title alone.</Text></View>;
+    return <View style={{ gap: Spacing.sm }}><SectionLabel>Work evidence</SectionLabel><Text style={[styles.copy, { color: colors.textRole.muted }]}>A detailed occupation activity profile is not attached to this job yet. No duties or Nigerian demand have been inferred from the title alone.</Text></View>;
   }
 
   const activities = expanded ? profile.activities : profile.activities.slice(0, 5);
@@ -56,7 +56,7 @@ export function RoleWorkEvidenceBlock({ profile }: Props) {
       </View>
       {(firstZone?.name || firstEducation) ? <View style={{ gap: Spacing.xs }}><Text style={[styles.label, { color: colors.textRole.muted }, CompassFonts.bodySemibold]}>Preparation signals</Text>{firstZone?.name ? <Text style={[styles.copy, { color: colors.textRole.secondary }]}><Text style={CompassFonts.bodySemibold}>Preparation signal: </Text>{firstZone.name.replace(/^Job Zone [^:]+:\s*/i, "")}</Text> : null}{firstEducation ? <Text style={[styles.copy, { color: colors.textRole.secondary }]}><Text style={CompassFonts.bodySemibold}>Education signal: </Text>{firstEducation}</Text> : null}</View> : null}
       {profile.relatedOccupations.length ? <View style={{ gap: Spacing.xs }}><Text style={[styles.label, { color: colors.textRole.muted }, CompassFonts.bodySemibold]}>Related occupation examples</Text><Text style={[styles.copy, { color: colors.textRole.secondary }]}>{profile.relatedOccupations.join(" · ")}</Text></View> : null}
-      <View style={{ gap: Spacing.xs }}><Text style={[styles.label, { color: colors.textRole.muted }, CompassFonts.bodySemibold]}>Evidence limits and further reading</Text>{profile.limitations.map((limitation, index) => <Text key={`${limitation}-${index}`} style={[styles.copy, { color: colors.textRole.muted }]}>• {limitation}</Text>)}{studentSourceLinks.length ? studentSourceLinks.map((source, index) => <ExternalLinkGuard key={`${source.url}-${index}`} url={source.url} label={source.label ? `Open ${source.label}` : "Open occupation source"} description="This opens the source used to explain the role activities." />) : <Text style={[styles.copy, { color: colors.textRole.muted }]}>No verified student link is attached to this work evidence yet.</Text>}</View>
+      <View style={{ gap: Spacing.xs }}><Text style={[styles.label, { color: colors.textRole.muted }, CompassFonts.bodySemibold]}>Evidence limits and further reading</Text>{profile.limitations.map((limitation, index) => <Text key={`${limitation}-${index}`} style={[styles.copy, { color: colors.textRole.muted }]}>• {limitation}</Text>)}{studentSourceLinks.length ? studentSourceLinks.map((source, index) => <ExternalLinkGuard key={`${source.url}-${index}`} url={source.url} label={source.label ? `Open ${source.label}` : "Open occupation source"} description="This opens the source used to explain the job activities." />) : <Text style={[styles.copy, { color: colors.textRole.muted }]}>No verified student link is attached to this work evidence yet.</Text>}</View>
       <FutureOfWorkSignals profile={profile} labelColor={colors.textRole.primary} copyColor={colors.textRole.secondary} />
     </View>
   );

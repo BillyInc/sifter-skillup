@@ -62,9 +62,9 @@ const ADULT: Record<"graduate" | "professional", TypePrompt> = {
   },
   professional: {
     eyebrow: "PROFESSIONAL",
-    title: "Opportunities near your current or a possible role",
-    body: "Look up your role or one you are curious about, then see listings connected to it where they exist. A listing is information, not a recommendation or a sign you meet its requirements.",
-    action: { kind: "browse_fields", label: "Browse fields and roles" },
+    title: "Opportunities near your current or a possible job",
+    body: "Look up your job or one you are curious about, then see listings connected to it where they exist. A listing is information, not a recommendation or a sign you meet its requirements.",
+    action: { kind: "browse_fields", label: "Browse fields and jobs" },
   },
 };
 
@@ -76,9 +76,9 @@ export function typePrompt(type: SurfaceUserType): TypePrompt {
 /** Explore entry card wording for a professional (their own start: current work, not admission). */
 export const PROFESSIONAL_EXPLORE_ENTRY = {
   eyebrow: "MY WORK",
-  title: "Explore roles and fields",
-  body: "Look at fields and the roles in them to see what other work involves. This is for looking around, not a recommendation or a promise of any outcome.",
-  action: "Browse fields and roles",
+  title: "Explore jobs and fields",
+  body: "Look at fields and the jobs in them to see what other work involves. This is for looking around, not a recommendation or a promise of any outcome.",
+  action: "Browse fields and jobs",
 } as const;
 
 export function allTypeSurfaceCopy(): string[] {

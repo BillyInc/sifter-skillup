@@ -57,16 +57,16 @@ export const GRADUATE_CONNECTION_NOTES: Record<
   string
 > = {
   no_programme:
-    "Add it to see the domains it connects to, or start from your skills instead.",
+    "Add it to see the fields it connects to, or start from your skills instead.",
   no_identity:
-    "This programme was added by name only, so its recorded domain links cannot be shown yet.",
+    "This programme was added by name only, so its recorded field links cannot be shown yet.",
   unavailable:
-    "The domain links for this programme could not be loaded.",
-  none: "No domain links are recorded for this programme yet.",
+    "The field links for this programme could not be loaded.",
+  none: "No field links are recorded for this programme yet.",
 };
 
 export const GRADUATE_RELATIONSHIP_NOTE =
-  "These labels describe how the programme relates to a domain. They are not a ranking of pay, demand or suitability, and they do not promise a job.";
+  "These labels describe how the programme relates to a field. They are not a ranking of pay, demand or suitability, and they do not promise a job.";
 
 export const GRADUATE_SKILLS_NOTE =
   "Skills you want to learn are kept separate from skills you already use. Wanting to learn something is not treated as having it.";

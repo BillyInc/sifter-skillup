@@ -340,7 +340,7 @@ describe("field selection", () => {
     await press(screen.getAllByText("Review")[1]);
     expect(await waitingGuidancePath()).not.toBeNull();
     expect(await unsentWork()).toBeNull();
-    await press(screen.getAllByText("Domains")[1]);
+    await press(screen.getAllByText("Fields")[1]);
     await add();
     expect(await unsentWork()).toEqual({ saves: 0, removals: 0, notes: 0, guidance: true });
     await online();
@@ -353,7 +353,7 @@ describe("field selection", () => {
     await press(screen.getAllByText("Review")[1]);
     expect(await chosen()).toBe(false);
     await letGo();
-    await press(screen.getAllByText("Domains")[1]);
+    await press(screen.getAllByText("Fields")[1]);
     await add(); // behind the step
     expect(await chosen()).toBe(true);
     await add();
@@ -393,7 +393,7 @@ describe("field selection", () => {
     await online();
     expect(screen.getAllByText(PATH_SET_ASIDE_NOTICE)).toHaveLength(1);
     await add();
-    await press(screen.getAllByText("Domains")[1]);
+    await press(screen.getAllByText("Fields")[1]);
     expect(screen.getAllByText(PATH_SET_ASIDE_NOTICE)).toHaveLength(1);
     expect(await heldGuidancePath()).not.toBeNull();
   });

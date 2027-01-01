@@ -17,17 +17,17 @@ const opened = (path: Record<string, unknown>) => {
 
 it("lists only the stored choices, in the order they are made", () => {
   expect(currentRouteRows({ programme, university, domains, subgroups, roles } as never).map((row) => `${row.label}: ${row.value}`)).toEqual([
-    "Programme: Computer Science", "University: University of Lagos", "Field: Software", "Area: Web", "Role: Developer",
+    "Programme: Computer Science", "University: University of Lagos", "Field: Software", "Specialisation: Web", "Job: Developer",
   ]);
   expect(currentRouteRows({ domains: [...domains, { id: "D002", name: "Data" }] } as never)).toEqual([{ label: "Fields", value: "Software, Data" }]);
   expect(currentRouteRows({} as never)).toEqual([]);
 });
 
 it("never lists the word for a kind as a name, and shows the name once it is found", () => {
-  const path = { programme, domains: [{ id: "D001", name: "Domain" }], subgroups: [{ id: "a-1", name: "Area" }], roles: [{ id: "D001|dev", name: "Role" }, roles[0]] } as never;
-  expect(currentRouteRows(path)).toEqual([{ label: "Programme", value: "Computer Science" }, { label: "Role", value: "Developer" }]);
+  const path = { programme, domains: [{ id: "D001", name: "Field" }], subgroups: [{ id: "a-1", name: "Specialisation" }], roles: [{ id: "D001|dev", name: "Job" }, roles[0]] } as never;
+  expect(currentRouteRows(path)).toEqual([{ label: "Programme", value: "Computer Science" }, { label: "Job", value: "Developer" }]);
   expect(currentRouteRows(path, (item) => (item.entityId === "D001" ? "Software" : `Bookmarked ${item.entityType}`))).toContainEqual({ label: "Field", value: "Software" });
-  expect(currentRouteRows(path, () => "Bookmarked domain")).not.toContainEqual(expect.objectContaining({ label: "Field" }));
+  expect(currentRouteRows(path, () => "Bookmarked field")).not.toContainEqual(expect.objectContaining({ label: "Field" }));
   expect(currentRouteItems(path)).toHaveLength(4);
 });
 

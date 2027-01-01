@@ -42,7 +42,7 @@ const PAYLOAD: CareerSearchResult = {
 describe("toSearchGroups", () => {
   it("maps every section of a real payload", () => {
     const groups = toSearchGroups(PAYLOAD, "all");
-    expect(groups.map((g) => g.label)).toEqual(["Programmes", "Domains", "Roles"]);
+    expect(groups.map((g) => g.label)).toEqual(["Programmes", "Fields", "Jobs"]);
     expect(countResults(groups)).toBe(1 + 1 + 2);
   });
 
@@ -67,7 +67,7 @@ describe("toSearchGroups", () => {
   });
 
   it("honours the scope control", () => {
-    expect(toSearchGroups(PAYLOAD, "domains").map((g) => g.label)).toEqual(["Domains"]);
+    expect(toSearchGroups(PAYLOAD, "domains").map((g) => g.label)).toEqual(["Fields"]);
     expect(toSearchGroups(PAYLOAD, "programmes").map((g) => g.label)).toEqual(["Programmes"]);
   });
 
@@ -92,7 +92,7 @@ describe("toSearchGroups", () => {
     }, "all", "programme_guidance");
     const programme = groups[0].items[0];
     expect(programme.actionLabel).toBe("Open programme-to-career guidance");
-    expect(programme.contextHint).toContain("domains");
+    expect(programme.contextHint).toContain("fields");
     expect(programme.href).toContain("user_type=student");
     expect(programme.href).toContain("journey_mode=undergraduate_career");
     expect(programme.href).toContain("school_id=U1");
@@ -113,7 +113,7 @@ describe("toSearchGroups", () => {
       userType: "student",
     }, "all", "university_requirements");
     expect(undergraduate[0].items[0].actionLabel).toBe("Explore university programmes");
-    expect(undergraduate[0].items[0].contextHint).toContain("domains");
+    expect(undergraduate[0].items[0].contextHint).toContain("fields");
     expect(undergraduate[0].items[0].href).toContain("journey=undergraduate_programmes");
     expect(undergraduate[0].items[0].href).not.toContain("requirements");
   });

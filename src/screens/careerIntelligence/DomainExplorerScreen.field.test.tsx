@@ -77,7 +77,7 @@ it("a chosen filter goes into the address, so Back and a refresh keep it", async
   expect(mockSetParams).toHaveBeenCalledWith({ field: "Health & Biomedical" });
 });
 
-it.each([[undefined, /2 domains across 2 clusters/, /Showing \d/], ["Legal & Compliance", /Showing 1 of 2 domains\./, /across/]])("counts what it shows (%j)", async (field, says, not) => {
+it.each([[undefined, /2 fields across 2 clusters/, /Showing \d/], ["Legal & Compliance", /Showing 1 of 2 fields\./, /across/]])("counts what it shows (%j)", async (field, says, not) => {
   await mount(field);
   expect(screen.getByText(says)).toBeTruthy();
   expect(screen.queryByText(not)).toBeNull();
@@ -87,7 +87,7 @@ it("counts what the filter box leaves", async () => {
   await mount();
   fireEvent.press(screen.getByTestId("filter-box"));
   expect(shown()).toEqual(["Nursing"]);
-  expect(screen.getByText(/Showing 1 of 2 domains\./)).toBeTruthy();
+  expect(screen.getByText(/Showing 1 of 2 fields\./)).toBeTruthy();
 });
 
 describe("the row of fields", () => {

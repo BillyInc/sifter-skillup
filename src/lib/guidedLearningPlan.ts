@@ -342,14 +342,14 @@ export function multiRouteWarnings(routes: LearningPlanRoute[]): LearningPlanRou
   const warnings: LearningPlanRouteWarning[] = [];
   if (routes.length > 1) warnings.push({
     code: "multiple_routes",
-    message: "You are building more than one route. Each route will keep its own foundation, additions and role choices in the final report.",
+    message: "You are building more than one route. Each route will keep its own foundation, additions and job choices in the final report.",
     routeKeys,
   });
   const dimensions: [keyof LearningPlanRoute, LearningPlanRouteWarning["code"], string][] = [
     ["programmeId", "multiple_programmes", "You selected routes from more than one programme."],
-    ["domainId", "multiple_domains", "You selected more than one domain in this programme lane."],
-    ["areaId", "multiple_areas", "You selected more than one area of specialization/practice."],
-    ["roleId", "multiple_roles", "You selected more than one role route."],
+    ["domainId", "multiple_domains", "You selected more than one field in this programme lane."],
+    ["areaId", "multiple_areas", "You selected more than one specialisation."],
+    ["roleId", "multiple_roles", "You selected more than one job route."],
   ];
   for (const [key, code, message] of dimensions) {
     if (uniqueRouteValues(routes, key).length > 1) warnings.push({ code, message, routeKeys });

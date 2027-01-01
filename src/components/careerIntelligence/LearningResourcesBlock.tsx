@@ -103,7 +103,7 @@ function resourceKind(resource: CareerLearningResource): string {
   switch (resource.resourceType) {
     case "programme_reading": return "Programme reference";
     case "domain_overview": return "Field reference";
-    case "role_reference": return "Role reference";
+    case "role_reference": return "Job reference";
     case "skill_learning": return "Learning resource";
     case "skill_reference": return "Skill reference";
     case "tool_learning": return "Tool guide";
@@ -238,7 +238,7 @@ export function LearningResourcesBlock({
       <View testID={testID} style={[styles.container, style]}>
       <SectionLabel>{title}</SectionLabel>
       <Text style={[styles.intro, { color: colors.textRole.muted }]}>
-        Each link is shown for the specific programme, field, skill, tool or role it supports. Check its note to see why it is relevant and what it helps you explore.
+        Each link is shown for the specific programme, field, skill, tool or job it supports. Check its note to see why it is relevant and what it helps you explore.
       </Text>
        {grouped.map((group) => {
          const expanded = Boolean(expandedStages[group.label]);

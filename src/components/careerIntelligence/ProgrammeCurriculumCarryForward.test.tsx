@@ -102,9 +102,9 @@ test("carries relevant programme outcomes into area and role explanations withou
   };
   render(<ThemeProvider><ProgrammeOutcomeBridge connection={routeConnection} nextLayer="area" /></ThemeProvider>);
 
-  const sectionHeading = screen.getByText("Programme learning context for this area");
+  const sectionHeading = screen.getByText("Programme learning context for this specialisation");
   expect(StyleSheet.flatten(sectionHeading.props.style)).toMatchObject({ fontSize: 20, lineHeight: 26 });
-  expect(screen.getByText(/does not mean the programme teaches every area or role task/)).toBeTruthy();
+  expect(screen.getByText(/does not mean the programme teaches every specialisation or job task/)).toBeTruthy();
   expect(screen.getByText("Choose ways to gather evidence for a social question.")).toBeTruthy();
   expect(screen.queryByText("Examine how policy responds to social needs.")).toBeNull();
   fireEvent.press(screen.getByRole("button", { name: "See all 4 connected outcomes" }));

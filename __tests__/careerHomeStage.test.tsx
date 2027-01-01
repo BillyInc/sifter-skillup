@@ -80,7 +80,7 @@ it("shows icons, not words, beside saved items", async () => {
   renderHome();
   await screen.findByText("Software");
   expect(screen.queryByText("Map")).toBeNull();
-  expect(screen.getAllByText("Role")).toHaveLength(1); // the type line only
+  expect(screen.getAllByText("Job")).toHaveLength(1); // the type line only
   mockSavedItems = [];
 });
 
@@ -268,7 +268,7 @@ describe("CareerHomeScreen stage-aware Home", () => {
     expect(screen.getByTestId("home-connections-direct")).toBeTruthy();
     expect(screen.getByTestId("home-connections-functional")).toBeTruthy();
     expect(screen.getByTestId("home-connections-adjacent")).toBeTruthy();
-    expect(screen.getByText("Direct · 1")).toBeTruthy();
+    expect(screen.getByText("Directly connected to your programme · 1")).toBeTruthy();
     expect(screen.getByText(/grouped by how closely they connect/)).toBeTruthy();
     fireEvent.press(screen.getByTestId("home-domain-d2"));
     expect(mockPush).toHaveBeenCalledWith(expect.stringMatching(/\/domain\/d2\?.*match_type=functional/));
@@ -454,7 +454,7 @@ describe("CareerHomeScreen stage-aware Home", () => {
       mockStarting = { userType: "graduate" };
       renderHome();
       await screen.findByTestId("graduate-programme-note");
-      expect(screen.getByTestId("graduate-programme-note").props.children).toMatch(/Add it to see the domains/);
+      expect(screen.getByTestId("graduate-programme-note").props.children).toMatch(/Add it to see the fields/);
       expect(screen.queryByTestId("graduate-programme-name")).toBeNull();
       expect(screen.getByTestId("graduate-skills-matcher")).toBeTruthy();
     });
@@ -551,7 +551,7 @@ describe("CareerHomeScreen stage-aware Home", () => {
             data: { jambName: "Sociology", domains: [{ domainId: "dOld", domainName: "Stale Domain", matchType: "direct" }] },
           });
         });
-        expect(screen.queryByText("Stale Domain")).toBeNull();
+        expect(screen.queryByText("Stale Field")).toBeNull();
         expect(screen.getByText("Current Domain")).toBeTruthy();
       } finally {
         mockGetDomains.mockImplementation((_id: string) => Promise.resolve(mockDomains));

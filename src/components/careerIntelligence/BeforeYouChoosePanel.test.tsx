@@ -61,7 +61,7 @@ describe("routes", () => {
   it("career in mind opens role search; field opens domains; discover offers both and no verdict", async () => {
     const a = await open("js1");
     await pressEntry(/^A career I have in mind/);
-    fireEvent.press(screen.getByRole("button", { name: "Search roles" }));
+    fireEvent.press(screen.getByRole("button", { name: "Search jobs" }));
     expect(a.openRoles).toHaveBeenCalledTimes(1);
     await pressEntry(/^A field I like/);
     fireEvent.press(screen.getByRole("button", { name: "Browse fields" }));

@@ -6,6 +6,7 @@ import { Feather } from "@expo/vector-icons";
 import { DetailScaffold, RouteLine } from "@/components/careerIntelligence";
 import { hasGuidanceReportContextForRoute, isGuidanceReportReadyForRoute } from "@/components/careerIntelligence/GuidanceReportButton";
 import { careerData, PATH_SET_ASIDE_NOTICE, type GuidanceDomainSelection, type GuidanceReportPath } from "@/lib/careerData";
+import { connectionLabel } from "@/lib/words";
 import { HELD_ON_DEVICE } from "@/lib/heldOnDevice";
 import { useAuth } from "@/hooks/useAuth";
 import { isSessionChangedMessage, trayStatusMessage } from "@/lib/sessionChangedNotice";
@@ -87,10 +88,7 @@ function domainItem(id: string, name: string, extra: Partial<GuidanceDomainSelec
 }
 
 function relationLabel(matchType?: DomainMatchType): string {
-  if (matchType === "functional") return "Related application";
-  if (matchType === "adjacent") return "Nearby direction";
-  if (matchType === "direct") return "Primary connection";
-  return "Connected field";
+  return connectionLabel(matchType);
 }
 
 function evidenceLabel(state: GuidanceEvidenceState): string {
@@ -152,7 +150,7 @@ export default function GuidedFieldSelectionScreen() {
   const sessionOnlyGuidance = Boolean(
     guidanceContext.guidanceTarget && guidanceContext.guidanceTarget !== "authorised_student",
   );
-  const [state, setState] = useState<DataState<DomainV2[]>>(() => pending("Loading the domains connected to this programme..."));
+  const [state, setState] = useState<DataState<DomainV2[]>>(() => pending("Loading the fields connected to this programme..."));
   const [path, setPath] = useState<GuidanceReportPath["path"]>({});
   const [step, setStep] = useState<Step>("domains");
   const [saving, setSaving] = useState(false);
@@ -249,7 +247,7 @@ export default function GuidedFieldSelectionScreen() {
 
   useEffect(() => {
     let active = true;
-    setState(pending("Loading the domains connected to this programme..."));
+    setState(pending("Loading the fields connected to this programme..."));
     void (async () => {
        let savedPath: GuidanceReportPath["path"] = {};
        if (targetStudentId) {
@@ -330,7 +328,7 @@ export default function GuidedFieldSelectionScreen() {
         // empty or partially unavailable mapping with the entire domain
         // catalogue: that would present unrelated domains as valid guidance.
         if (active) {
-          setState(domains.length ? real(domains) : comingSoon("No mapped domains are available for this programme yet."));
+          setState(domains.length ? real(domains) : comingSoon("No mapped fields are available for this programme yet."));
         }
         return;
       }
@@ -345,7 +343,7 @@ export default function GuidedFieldSelectionScreen() {
         domains = loaded.filter((entry): entry is DataState<DomainV2> & { data: DomainV2 } => Boolean(entry.data)).map((entry) => ({ ...entry.data, subgroups: studentDomainAreas(entry.data) }));
       }
       if (active) {
-        setState(domains.length ? real(domains) : comingSoon("No domains are available yet."));
+        setState(domains.length ? real(domains) : comingSoon("No fields are available yet."));
       }
     })();
     return () => { active = false; };
@@ -507,7 +505,7 @@ export default function GuidedFieldSelectionScreen() {
         areas.forEach(({ subgroup }) => {
           const areaRoles = domainRoles.filter((entry) => String(entry.subgroupId ?? "") === subgroup.id);
           if (areaRoles.length) {
-            areaRoles.forEach((entry) => addRoute(routeFor(domain.id, subgroup.id, String(entry.id ?? ""), programmeId), { domain: domain.name, area: subgroup.name, role: String(entry.name ?? "Role") }));
+            areaRoles.forEach((entry) => addRoute(routeFor(domain.id, subgroup.id, String(entry.id ?? ""), programmeId), { domain: domain.name, area: subgroup.name, role: String(entry.name ?? "Job") }));
           } else {
             addRoute(routeFor(domain.id, subgroup.id, undefined, programmeId), { domain: domain.name, area: subgroup.name });
           }
@@ -515,7 +513,7 @@ export default function GuidedFieldSelectionScreen() {
       } else {
         const directRoles = domainRoles.filter((entry) => !entry.subgroupId);
         if (directRoles.length) {
-          directRoles.forEach((entry) => addRoute(routeFor(domain.id, undefined, String(entry.id ?? ""), programmeId), { domain: domain.name, role: String(entry.name ?? "Role") }));
+          directRoles.forEach((entry) => addRoute(routeFor(domain.id, undefined, String(entry.id ?? ""), programmeId), { domain: domain.name, role: String(entry.name ?? "Job") }));
         } else {
           addRoute(routeFor(domain.id, undefined, undefined, programmeId), { domain: domain.name }, domain.subgroups.map((subgroup) => subgroup.name));
         }
@@ -1025,26 +1023,26 @@ export default function GuidedFieldSelectionScreen() {
       );
       for (const area of currentPath.subgroups ?? []) {
         if (String(area.domainId ?? "") !== domain.id) continue;
-        recordLearningInterest(user?.id, "selection_removed", "area", String(area.id ?? ""), String(area.name ?? "Area"), {
+        recordLearningInterest(user?.id, "selection_removed", "area", String(area.id ?? ""), String(area.name ?? "Specialisation"), {
           learner_stage: guidanceContext.className || guidanceContext.userType,
           programme_id: String((currentPath.programme as Snapshot | undefined)?.id ?? programmeId ?? ""),
           institution_id: String((currentPath.university as Snapshot | undefined)?.id ?? guidanceContext.schoolId ?? ""),
           domain_id: domain.id,
           area_id: String(area.id ?? ""),
-          route_label: `${domain.name} → ${String(area.name ?? "Area")}`,
+          route_label: `${domain.name} → ${String(area.name ?? "Specialisation")}`,
           selection_scope_id: `guided:${String((currentPath.programme as Snapshot | undefined)?.id ?? programmeId ?? "")}:area:${domain.id}:${String(area.id ?? "")}`,
         });
       }
       for (const role of currentPath.roles ?? []) {
         if (String(role.domainId ?? "") !== domain.id) continue;
-        recordLearningInterest(user?.id, "selection_removed", "role", String(role.id ?? ""), String(role.name ?? "Role"), {
+        recordLearningInterest(user?.id, "selection_removed", "role", String(role.id ?? ""), String(role.name ?? "Job"), {
           learner_stage: guidanceContext.className || guidanceContext.userType,
           programme_id: String((currentPath.programme as Snapshot | undefined)?.id ?? programmeId ?? ""),
           institution_id: String((currentPath.university as Snapshot | undefined)?.id ?? guidanceContext.schoolId ?? ""),
           domain_id: domain.id,
           area_id: role.subgroupId ? String(role.subgroupId) : undefined,
           role_id: String(role.id ?? ""),
-          route_label: `${domain.name}${role.subgroupName ? ` → ${role.subgroupName}` : ""} → ${String(role.name ?? "Role")}`,
+          route_label: `${domain.name}${role.subgroupName ? ` → ${role.subgroupName}` : ""} → ${String(role.name ?? "Job")}`,
           selection_scope_id: `guided:${String((currentPath.programme as Snapshot | undefined)?.id ?? programmeId ?? "")}:role:${domain.id}:${String(role.subgroupId ?? "")}:${String(role.id ?? "")}`,
         });
       }
@@ -1115,14 +1113,14 @@ export default function GuidedFieldSelectionScreen() {
       );
       for (const role of currentPath.roles ?? []) {
         if (String(role.subgroupId ?? "") !== subgroup.id) continue;
-        recordLearningInterest(user?.id, "selection_removed", "role", String(role.id ?? ""), String(role.name ?? "Role"), {
+        recordLearningInterest(user?.id, "selection_removed", "role", String(role.id ?? ""), String(role.name ?? "Job"), {
           learner_stage: guidanceContext.className || guidanceContext.userType,
           programme_id: String((currentPath.programme as Snapshot | undefined)?.id ?? programmeId ?? ""),
           institution_id: String((currentPath.university as Snapshot | undefined)?.id ?? guidanceContext.schoolId ?? ""),
           domain_id: domain.id,
           area_id: subgroup.id,
           role_id: String(role.id ?? ""),
-          route_label: `${domain.name} → ${subgroup.name} → ${String(role.name ?? "Role")}`,
+          route_label: `${domain.name} → ${subgroup.name} → ${String(role.name ?? "Job")}`,
           selection_scope_id: `guided:${String((currentPath.programme as Snapshot | undefined)?.id ?? programmeId ?? "")}:role:${domain.id}:${subgroup.id}:${String(role.id ?? "")}`,
         });
       }
@@ -1307,9 +1305,9 @@ export default function GuidedFieldSelectionScreen() {
     >
       {() => (
         <View style={styles.body}>
-           <Text style={[styles.lead, { color: colors.textRole.secondary }]}>Start with the domains connected to your programme. Choose one primary route; add a secondary domain only when you want to compare or plan a pivot. Ticks change your selections on this screen. Your route is saved when you continue or complete Review.</Text>
-           <RouteLine variant="spine" stations={showSubgroupStep ? [{ state: displayedStep === "domains" ? "you" : "bridge", label: "Domains" }, { state: displayedStep === "subgroups" ? "you" : displayedStep === "domains" ? "target" : "bridge", label: "Areas" }, { state: displayedStep === "roles" ? "you" : displayedStep === "review" ? "bridge" : "target", label: "Roles" }, { state: displayedStep === "review" ? "you" : "target", label: "Review" }] : [{ state: displayedStep === "domains" ? "you" : "bridge", label: "Domains" }, { state: displayedStep === "roles" ? "you" : displayedStep === "review" ? "bridge" : "target", label: "Roles" }, { state: displayedStep === "review" ? "you" : "target", label: "Review" }]} edges={showSubgroupStep ? ["solid", "dashed", "dashed"] : ["solid", "dashed"]} style={styles.route} />
-           <View style={styles.steps}>{visibleSteps.map((name, index) => <TouchableOpacity key={name} accessibilityRole="button" {...a11yToggle(displayedStep === name)} onPress={() => index === 0 || selectedDomainIds.size > 0 ? updateStep(name) : undefined} style={[styles.step, { borderColor: displayedStep === name ? colors.accentRole.action : colors.borderRole.subtle, backgroundColor: displayedStep === name ? colors.surface.subtle : colors.surface.raised }]}><Text style={[styles.stepNumber, { color: colors.accentRole.action }]}>{index + 1}</Text><Text style={[styles.stepText, { color: colors.textRole.primary }]}>{name === "domains" ? "Domains" : name === "subgroups" ? "Areas" : name === "roles" ? "Roles" : "Review"}</Text></TouchableOpacity>)}</View>
+           <Text style={[styles.lead, { color: colors.textRole.secondary }]}>Start with the fields connected to your programme. Choose one primary route; add a secondary field only when you want to compare or plan a pivot. Ticks change your selections on this screen. Your route is saved when you continue or complete Review.</Text>
+           <RouteLine variant="spine" stations={showSubgroupStep ? [{ state: displayedStep === "domains" ? "you" : "bridge", label: "Fields" }, { state: displayedStep === "subgroups" ? "you" : displayedStep === "domains" ? "target" : "bridge", label: "Specialisations" }, { state: displayedStep === "roles" ? "you" : displayedStep === "review" ? "bridge" : "target", label: "Jobs" }, { state: displayedStep === "review" ? "you" : "target", label: "Review" }] : [{ state: displayedStep === "domains" ? "you" : "bridge", label: "Fields" }, { state: displayedStep === "roles" ? "you" : displayedStep === "review" ? "bridge" : "target", label: "Jobs" }, { state: displayedStep === "review" ? "you" : "target", label: "Review" }]} edges={showSubgroupStep ? ["solid", "dashed", "dashed"] : ["solid", "dashed"]} style={styles.route} />
+           <View style={styles.steps}>{visibleSteps.map((name, index) => <TouchableOpacity key={name} accessibilityRole="button" {...a11yToggle(displayedStep === name)} onPress={() => index === 0 || selectedDomainIds.size > 0 ? updateStep(name) : undefined} style={[styles.step, { borderColor: displayedStep === name ? colors.accentRole.action : colors.borderRole.subtle, backgroundColor: displayedStep === name ? colors.surface.subtle : colors.surface.raised }]}><Text style={[styles.stepNumber, { color: colors.accentRole.action }]}>{index + 1}</Text><Text style={[styles.stepText, { color: colors.textRole.primary }]}>{name === "domains" ? "Fields" : name === "subgroups" ? "Specialisations" : name === "roles" ? "Jobs" : "Review"}</Text></TouchableOpacity>)}</View>
            {!persistentDock ? learningTray : null}
            {cleared ? <Text accessibilityLiveRegion="polite" style={[styles.notice, { color: colors.textRole.primary }]}>{cleared}</Text> : null}
            {setAside ? <Text accessibilityLiveRegion="polite" style={[styles.notice, { color: colors.textRole.primary }]}>{PATH_SET_ASIDE_NOTICE}</Text> : null}
@@ -1324,7 +1322,7 @@ export default function GuidedFieldSelectionScreen() {
              onShare={shareSelectedCopy}
              onCopy={copySelectedShareCopy}
            />
-            {displayedStep === "domains" ? <DomainStepRefined colors={colors} domains={domains} selected={selectedDomainIds} primaryId={primaryDomainId} onToggle={toggleDomain} onSetPrimary={setPrimaryDomain} onView={viewDomain} onNext={() => updateStep(showSubgroupStep ? "subgroups" : "roles")} onBack={() => { if (router.canGoBack()) router.back(); else router.replace("/(tabs)/explore" as never); }} nextLabel={showSubgroupStep ? "Review areas" : "Choose roles"} /> : null}
+            {displayedStep === "domains" ? <DomainStepRefined colors={colors} domains={domains} selected={selectedDomainIds} primaryId={primaryDomainId} onToggle={toggleDomain} onSetPrimary={setPrimaryDomain} onView={viewDomain} onNext={() => updateStep(showSubgroupStep ? "subgroups" : "roles")} onBack={() => { if (router.canGoBack()) router.back(); else router.replace("/(tabs)/explore" as never); }} nextLabel={showSubgroupStep ? "Review specialisations" : "Choose jobs"} /> : null}
            {displayedStep === "subgroups" ? <SubgroupStepRefined colors={colors} domains={selectedDomains} primaryId={primaryDomainId} selected={selectedSubgroupIds} onToggle={toggleSubgroup} onView={(domain, subgroup) => exploreNav.subgroup(router, domain.id, subgroup.id, { ...guidanceContext, focused: true })} onNext={() => updateStep("roles")} onBack={() => updateStep("domains")} /> : null}
              {displayedStep === "roles" ? <RoleStepRefined colors={colors} entries={roleEntries} selected={selectedRoleIds} onToggle={toggleRole} onView={(role, areaId) => exploreNav.role(router, role.key, { ...guidanceContext, ...(areaId ? { areaId } : {}), focused: true })} onNext={() => updateStep("review")} onBack={() => updateStep(showSubgroupStep ? "subgroups" : "domains")} /> : null}
             {displayedStep === "review" ? <ReviewStep colors={colors} domains={selectedDomains} primaryId={primaryDomainId} programmeName={String((path.programme as Snapshot | undefined)?.name ?? "")} universityName={String((path.university as Snapshot | undefined)?.name ?? "")} subgroups={selectedSubgroups} roles={selectedRoleSelections} saving={saving} notice={shownNotice} reviewComplete={reviewComplete} canComplete={reportContextReady} onComplete={completeReview} onBack={() => updateStep("roles")} /> : null}
@@ -1361,17 +1359,17 @@ function DomainStep({ colors, domains, selected, onToggle, onNext }: { colors: C
 */
 function DomainStepRefined({ colors, domains, selected, primaryId, onToggle, onSetPrimary, onView, onNext, onBack, nextLabel }: { colors: ColorPalette; domains: DomainV2[]; selected: Set<string>; primaryId: string; onToggle: (domain: DomainV2) => void; onSetPrimary: (domain: DomainV2) => void; onView: (domain: DomainV2) => void; onNext: () => void; onBack: () => void; nextLabel: string }) {
   const groups: { label: string; items: DomainV2[] }[] = [
-    { label: "Closest matches", items: domains.filter((domain) => domain.programmeMatchType === "direct") },
-    { label: "Useful foundations", items: domains.filter((domain) => domain.programmeMatchType === "functional") },
-    { label: "Possible next directions", items: domains.filter((domain) => domain.programmeMatchType === "adjacent") },
+    { label: connectionLabel("direct"), items: domains.filter((domain) => domain.programmeMatchType === "direct") },
+    { label: connectionLabel("functional"), items: domains.filter((domain) => domain.programmeMatchType === "functional") },
+    { label: connectionLabel("adjacent"), items: domains.filter((domain) => domain.programmeMatchType === "adjacent") },
     { label: "Other available fields", items: domains.filter((domain) => !domain.programmeMatchType) },
   ].filter((group) => group.items.length);
   return <View style={styles.section}>
-    <Text style={[styles.heading, { color: colors.textRole.primary }]}>First, understand the domains</Text>
-    <Text style={[styles.copy, { color: colors.textRole.secondary }]}>Open a domain to understand what it covers. Choose one primary route for active guidance, then add secondary domains if you want to compare or plan a future pivot.</Text>
-    {primaryId && selected.has(primaryId) && domains.find((domain) => domain.id === primaryId)?.programmeMatchType === "direct" ? <Text style={[styles.copy, { color: colors.textRole.secondary }]}>Your programme has a close connection to this domain. Read the domain details to see what it covers and what you may want to build next.</Text> : null}
+    <Text style={[styles.heading, { color: colors.textRole.primary }]}>First, understand the fields</Text>
+    <Text style={[styles.copy, { color: colors.textRole.secondary }]}>Open a field to understand what it covers. Choose one primary route for active guidance, then add secondary fields if you want to compare or plan a future pivot.</Text>
+    {primaryId && selected.has(primaryId) && domains.find((domain) => domain.id === primaryId)?.programmeMatchType === "direct" ? <Text style={[styles.copy, { color: colors.textRole.secondary }]}>Your programme has a close connection to this field. Read the field details to see what it covers and what you may want to build next.</Text> : null}
     {groups.map((group) => <View key={group.label} style={styles.group}><Text style={[styles.groupTitle, { color: colors.textRole.primary }]}>{group.label}</Text>{group.items.map((domain) => <View key={domain.id} style={[styles.card, { borderColor: selected.has(domain.id) ? colors.accentRole.action : colors.borderRole.subtle, backgroundColor: selected.has(domain.id) ? colors.surface.subtle : colors.surface.raised }]}>
-      <View style={styles.cardText}><View style={styles.cardHeading}><Text style={[styles.cardTitle, { color: colors.textRole.primary }, CompassFonts.bodySemibold]}>{domain.name}</Text><Text style={[styles.relation, { color: colors.textRole.muted }]}>{relationLabel(domain.programmeMatchType)}</Text></View><Text style={[styles.cardBody, { color: colors.textRole.secondary }]}>{studentSummary({ shortIntro: domain.studentOrientation?.shortIntro, short_intro: domain.studentOrientation?.short_intro, whatPeopleDo: domain.studentOrientation?.whatPeopleDo, what_people_do: domain.studentOrientation?.what_people_do, whatItStudies: domain.studentOrientation?.whatItStudies, what_it_studies: domain.studentOrientation?.what_it_studies, description: domain.description, fallback: "A student-friendly summary is not available yet." })}</Text>{domain.programmeConnection?.explanation ? <Text style={[styles.copy, { color: colors.textRole.muted }]}>Programme connection: {domain.programmeConnection.explanation}</Text> : null}<EvidenceSummary colors={colors} evidence={domain.guidanceEvidence} /><View style={styles.cardActions}><TouchableOpacity accessibilityRole="button" onPress={() => onView(domain)}><Text style={[styles.link, { color: colors.accentRole.action }]}>View domain</Text></TouchableOpacity><TouchableOpacity accessibilityRole="button" onPress={() => onToggle(domain)}><Text style={[styles.link, { color: colors.accentRole.action }]}>{selected.has(domain.id) ? "Remove" : "Add secondary"}</Text></TouchableOpacity>{selected.has(domain.id) && primaryId !== domain.id ? <TouchableOpacity accessibilityRole="button" onPress={() => onSetPrimary(domain)}><Text style={[styles.link, { color: colors.accentRole.action }]}>Make primary</Text></TouchableOpacity> : null}{primaryId === domain.id ? <Text style={[styles.primaryLabel, { color: colors.accentRole.action }]}>Primary route</Text> : null}</View></View><Feather name={selected.has(domain.id) ? "check" : "circle"} size={18} color={colors.accentRole.action} />
+      <View style={styles.cardText}><View style={styles.cardHeading}><Text style={[styles.cardTitle, { color: colors.textRole.primary }, CompassFonts.bodySemibold]}>{domain.name}</Text><Text style={[styles.relation, { color: colors.textRole.muted }]}>{relationLabel(domain.programmeMatchType)}</Text></View><Text style={[styles.cardBody, { color: colors.textRole.secondary }]}>{studentSummary({ shortIntro: domain.studentOrientation?.shortIntro, short_intro: domain.studentOrientation?.short_intro, whatPeopleDo: domain.studentOrientation?.whatPeopleDo, what_people_do: domain.studentOrientation?.what_people_do, whatItStudies: domain.studentOrientation?.whatItStudies, what_it_studies: domain.studentOrientation?.what_it_studies, description: domain.description, fallback: "A student-friendly summary is not available yet." })}</Text>{domain.programmeConnection?.explanation ? <Text style={[styles.copy, { color: colors.textRole.muted }]}>Programme connection: {domain.programmeConnection.explanation}</Text> : null}<EvidenceSummary colors={colors} evidence={domain.guidanceEvidence} /><View style={styles.cardActions}><TouchableOpacity accessibilityRole="button" onPress={() => onView(domain)}><Text style={[styles.link, { color: colors.accentRole.action }]}>View field</Text></TouchableOpacity><TouchableOpacity accessibilityRole="button" onPress={() => onToggle(domain)}><Text style={[styles.link, { color: colors.accentRole.action }]}>{selected.has(domain.id) ? "Remove" : "Add secondary"}</Text></TouchableOpacity>{selected.has(domain.id) && primaryId !== domain.id ? <TouchableOpacity accessibilityRole="button" onPress={() => onSetPrimary(domain)}><Text style={[styles.link, { color: colors.accentRole.action }]}>Make primary</Text></TouchableOpacity> : null}{primaryId === domain.id ? <Text style={[styles.primaryLabel, { color: colors.accentRole.action }]}>Primary route</Text> : null}</View></View><Feather name={selected.has(domain.id) ? "check" : "circle"} size={18} color={colors.accentRole.action} />
     </View>)}</View>)}
     <ActionRow colors={colors} onBack={onBack} onNext={onNext} nextLabel={nextLabel} disabled={!selected.size} />
   </View>;
@@ -1380,20 +1378,20 @@ function DomainStepRefined({ colors, domains, selected, primaryId, onToggle, onS
 function SubgroupStepRefined({ colors, domains, primaryId, selected, onToggle, onView, onNext, onBack }: { colors: ColorPalette; domains: DomainV2[]; primaryId: string; selected: Set<string>; onToggle: (domain: DomainV2, subgroup: DomainV2["subgroups"][number]) => void; onView: (domain: DomainV2, subgroup: DomainV2["subgroups"][number]) => void; onNext: () => void; onBack: () => void }) {
   return <View style={styles.section}>
     <Text style={[styles.heading, { color: colors.textRole.primary }]}>Now choose areas of work</Text>
-    <Text style={[styles.copy, { color: colors.textRole.secondary }]}>Your domain foundation stays portable. These are the additional capabilities to build as you narrow into an area of work.</Text>
-    {!selected.size ? <Text style={[styles.copy, { color: colors.textRole.muted }]}>You can continue without choosing an area. We will keep these areas as suggestions, and add area-specific learning only after you choose one.</Text> : null}
-    {domains.map((domain) => <View key={domain.id} style={styles.group}><Text style={[styles.groupTitle, { color: colors.textRole.primary }]}>{domain.name} <Text style={[styles.relation, { color: colors.textRole.muted }]}>{domain.id === primaryId ? "· Primary route" : "· Secondary route"}</Text></Text>{domain.id !== primaryId && (domain.programmeMatchType === "functional" || domain.programmeMatchType === "adjacent") ? <Text style={[styles.copy, { color: colors.textRole.secondary }]}>{domain.programmeMatchType === "adjacent" ? "This is a possible direction outside your programme. Read the domain details to see what further learning may be needed." : "This domain uses some ideas from your programme in a different setting. Read the details to see the connection."}</Text> : null}{domain.subgroups.length ? domain.subgroups.map((subgroup) => <View key={subgroup.id} style={[styles.card, { borderColor: selected.has(subgroup.id) ? colors.accentRole.action : colors.borderRole.subtle, backgroundColor: selected.has(subgroup.id) ? colors.surface.subtle : colors.surface.raised }]}>
-        <View style={styles.cardText}><Text style={[styles.cardTitle, { color: colors.textRole.primary }, CompassFonts.bodySemibold]}>{subgroup.name}</Text><Text style={[styles.cardBody, { color: colors.textRole.secondary }]}>{studentSummary({ shortIntro: subgroup.studentOrientation?.shortIntro, short_intro: subgroup.studentOrientation?.short_intro, whatPeopleDo: subgroup.studentOrientation?.whatPeopleDo || subgroup.studentOrientation?.what_people_do || subgroup.whatPeopleDo, what_people_do: subgroup.studentOrientation?.what_people_do, whatItStudies: subgroup.studentOrientation?.whatItStudies, what_it_studies: subgroup.studentOrientation?.what_it_studies, description: subgroup.description, fallback: "A student-friendly summary is not available yet." })}</Text><EvidenceSummary colors={colors} evidence={subgroup.guidanceEvidence} /><View style={styles.cardActions}><TouchableOpacity accessibilityRole="button" onPress={() => onView(domain, subgroup)}><Text style={[styles.link, { color: colors.accentRole.action }]}>View area</Text></TouchableOpacity><TouchableOpacity accessibilityRole="button" onPress={() => onToggle(domain, subgroup)}><Text style={[styles.link, { color: colors.accentRole.action }]}>{selected.has(subgroup.id) ? "Remove" : "Select area"}</Text></TouchableOpacity></View></View><Feather name={selected.has(subgroup.id) ? "check" : "circle"} size={18} color={colors.accentRole.action} />
-      </View>) : <Text style={[styles.copy, { color: colors.textRole.muted }]}>This domain does not use a separate area structure here, so we’ll take you directly to its roles.</Text>}</View>)}
-    <ActionRow colors={colors} onBack={onBack} onNext={onNext} nextLabel="Choose roles" />
+    <Text style={[styles.copy, { color: colors.textRole.secondary }]}>Your field foundation stays portable. These are the additional capabilities to build as you narrow into an area of work.</Text>
+    {!selected.size ? <Text style={[styles.copy, { color: colors.textRole.muted }]}>You can continue without choosing a specialisation. We will keep these specialisations as suggestions, and add specialisation-specific learning only after you choose one.</Text> : null}
+    {domains.map((domain) => <View key={domain.id} style={styles.group}><Text style={[styles.groupTitle, { color: colors.textRole.primary }]}>{domain.name} <Text style={[styles.relation, { color: colors.textRole.muted }]}>{domain.id === primaryId ? "· Primary route" : "· Secondary route"}</Text></Text>{domain.id !== primaryId && (domain.programmeMatchType === "functional" || domain.programmeMatchType === "adjacent") ? <Text style={[styles.copy, { color: colors.textRole.secondary }]}>{domain.programmeMatchType === "adjacent" ? "This is a possible direction outside your programme. Read the field details to see what further learning may be needed." : "This field uses some ideas from your programme in a different setting. Read the details to see the connection."}</Text> : null}{domain.subgroups.length ? domain.subgroups.map((subgroup) => <View key={subgroup.id} style={[styles.card, { borderColor: selected.has(subgroup.id) ? colors.accentRole.action : colors.borderRole.subtle, backgroundColor: selected.has(subgroup.id) ? colors.surface.subtle : colors.surface.raised }]}>
+        <View style={styles.cardText}><Text style={[styles.cardTitle, { color: colors.textRole.primary }, CompassFonts.bodySemibold]}>{subgroup.name}</Text><Text style={[styles.cardBody, { color: colors.textRole.secondary }]}>{studentSummary({ shortIntro: subgroup.studentOrientation?.shortIntro, short_intro: subgroup.studentOrientation?.short_intro, whatPeopleDo: subgroup.studentOrientation?.whatPeopleDo || subgroup.studentOrientation?.what_people_do || subgroup.whatPeopleDo, what_people_do: subgroup.studentOrientation?.what_people_do, whatItStudies: subgroup.studentOrientation?.whatItStudies, what_it_studies: subgroup.studentOrientation?.what_it_studies, description: subgroup.description, fallback: "A student-friendly summary is not available yet." })}</Text><EvidenceSummary colors={colors} evidence={subgroup.guidanceEvidence} /><View style={styles.cardActions}><TouchableOpacity accessibilityRole="button" onPress={() => onView(domain, subgroup)}><Text style={[styles.link, { color: colors.accentRole.action }]}>View specialisation</Text></TouchableOpacity><TouchableOpacity accessibilityRole="button" onPress={() => onToggle(domain, subgroup)}><Text style={[styles.link, { color: colors.accentRole.action }]}>{selected.has(subgroup.id) ? "Remove" : "Select specialisation"}</Text></TouchableOpacity></View></View><Feather name={selected.has(subgroup.id) ? "check" : "circle"} size={18} color={colors.accentRole.action} />
+      </View>) : <Text style={[styles.copy, { color: colors.textRole.muted }]}>This field does not use a separate specialisation structure here, so we’ll take you directly to its jobs.</Text>}</View>)}
+    <ActionRow colors={colors} onBack={onBack} onNext={onNext} nextLabel="Choose jobs" />
   </View>;
 }
 
 function RoleStepRefined({ colors, entries, selected, onToggle, onView, onNext, onBack }: { colors: ColorPalette; entries: RoleEntry[]; selected: Set<string>; onToggle: (domain: DomainV2, subgroup: DomainV2["subgroups"][number] | undefined, role: DomainRoleSummary) => void; onView: (role: DomainRoleSummary, areaId?: string) => void; onNext: () => void; onBack: () => void }) {
   return <View style={styles.section}>
-    <Text style={[styles.heading, { color: colors.textRole.primary }]}>Choose roles along your route</Text>
-    <Text style={[styles.copy, { color: colors.textRole.secondary }]}>Choose a role to see the skills, tools, credentials and proof that matter for that route. Select one or more roles for your report. Entry-level roles appear first so you can see a realistic starting point.</Text>
-    {!entries.length ? <Text style={[styles.copy, { color: colors.textRole.muted }]}>No area or direct-domain route is selected yet. You can review the portable domain foundation now and return to add an area later.</Text> : null}
+    <Text style={[styles.heading, { color: colors.textRole.primary }]}>Choose jobs along your route</Text>
+    <Text style={[styles.copy, { color: colors.textRole.secondary }]}>Choose a job to see the skills, tools, credentials and proof that matter for that route. Select one or more jobs for your report. Entry-level jobs appear first so you can see a realistic starting point.</Text>
+    {!entries.length ? <Text style={[styles.copy, { color: colors.textRole.muted }]}>No specialisation or direct-field route is selected yet. You can review the portable field foundation now and return to add a specialisation later.</Text> : null}
     {entries.map(({ domain, subgroup, directOnly }) => {
       const roles: AreaRoleOption[] = subgroup
         ? rolesForArea(domain.id, subgroup, domain.roles)
@@ -1402,7 +1400,7 @@ function RoleStepRefined({ colors, entries, selected, onToggle, onView, onNext, 
       const tiers = ["entry", "mid", "senior", "unknown"] as const;
       const areaKey = subgroup?.id ?? domain.id;
       return <View key={areaKey} style={styles.group}>
-        <Text style={[styles.groupTitle, { color: colors.textRole.primary }]}>{subgroup?.name ?? (directOnly ? `${domain.name} direct roles` : `${domain.name} roles`)}</Text>
+        <Text style={[styles.groupTitle, { color: colors.textRole.primary }]}>{subgroup?.name ?? (directOnly ? `${domain.name} direct jobs` : `${domain.name} jobs`)}</Text>
         {roles.length ? tiers.map((tier) => {
           const tierRoles = roles.filter((role) => tier === "unknown" ? !role.tier : role.tier === tier);
           if (!tierRoles.length) return null;
@@ -1416,15 +1414,15 @@ function RoleStepRefined({ colors, entries, selected, onToggle, onView, onNext, 
               } : undefined)) : undefined;
               return <View key={role.key} style={[styles.card, { borderColor: selected.has(role.key) ? colors.accentRole.action : colors.borderRole.subtle, backgroundColor: selected.has(role.key) ? colors.surface.subtle : colors.surface.raised }]}>
                <View style={styles.cardText}><Text style={[styles.cardTitle, { color: colors.textRole.primary }, CompassFonts.bodySemibold]}>{role.name}</Text><Text style={[styles.cardBody, { color: colors.textRole.secondary }]}>{studentSummary({ shortIntro: role.studentOrientation?.shortIntro, short_intro: role.studentOrientation?.short_intro, whatPeopleDo: role.studentOrientation?.whatPeopleDo, what_people_do: role.studentOrientation?.what_people_do, whatItStudies: role.studentOrientation?.whatItStudies, what_it_studies: role.studentOrientation?.what_it_studies, description: role.description, fallback: "A student-friendly summary is not available yet." })}</Text>
-               {areaRoute?.status === "reviewed_conditional" ? <Text style={[styles.cardBody, { color: colors.textRole.secondary }]}>This role fits this area in a specific context{areaRoute.condition ? `: ${areaRoute.condition}` : "."}</Text> : null}
-               <View style={styles.cardActions}><TouchableOpacity accessibilityRole="button" onPress={() => onView(role, subgroup?.id)}><Text style={[styles.link, { color: colors.accentRole.action }]}>View more</Text></TouchableOpacity><TouchableOpacity accessibilityRole="button" onPress={() => onToggle(domain, subgroup, role)}><Text style={[styles.link, { color: colors.accentRole.action }]}>{selected.has(role.key) ? "Remove" : "Select role"}</Text></TouchableOpacity></View></View><Feather name={selected.has(role.key) ? "check" : "circle"} size={18} color={colors.accentRole.action} />
+               {areaRoute?.status === "reviewed_conditional" ? <Text style={[styles.cardBody, { color: colors.textRole.secondary }]}>This job fits this specialisation in a specific context{areaRoute.condition ? `: ${areaRoute.condition}` : "."}</Text> : null}
+               <View style={styles.cardActions}><TouchableOpacity accessibilityRole="button" onPress={() => onView(role, subgroup?.id)}><Text style={[styles.link, { color: colors.accentRole.action }]}>View more</Text></TouchableOpacity><TouchableOpacity accessibilityRole="button" onPress={() => onToggle(domain, subgroup, role)}><Text style={[styles.link, { color: colors.accentRole.action }]}>{selected.has(role.key) ? "Remove" : "Select job"}</Text></TouchableOpacity></View></View><Feather name={selected.has(role.key) ? "check" : "circle"} size={18} color={colors.accentRole.action} />
             </View>;
             })}
           </View>;
-        }) : <Text accessibilityLabel={`Role routes not returned for ${subgroup?.name ?? domain.name}`} style={[styles.copy, { color: colors.textRole.muted }]}>No reviewed role routes were returned for this area. This response may be incomplete; it does not mean that no roles fit. You can continue with your selected area and return to roles later.</Text>}
+        }) : <Text accessibilityLabel={`Job routes not returned for ${subgroup?.name ?? domain.name}`} style={[styles.copy, { color: colors.textRole.muted }]}>No reviewed job routes were returned for this specialisation. This response may be incomplete; it does not mean that no jobs fit. You can continue with your selected specialisation and return to jobs later.</Text>}
       </View>;
     })}
-    <ActionRow colors={colors} onBack={onBack} onNext={onNext} nextLabel={selected.size ? "Review my selections" : "Review domain route"} />
+    <ActionRow colors={colors} onBack={onBack} onNext={onNext} nextLabel={selected.size ? "Review my selections" : "Review field route"} />
   </View>;
 }
 
@@ -1432,13 +1430,13 @@ export function ReviewStep({ colors, domains, primaryId, programmeName, universi
   const primary = domains.find((domain) => domain.id === primaryId);
   const secondary = domains.filter((domain) => domain.id !== primaryId);
   const advisoryAreas = subgroups.length ? [] : domains.flatMap((domain) => domain.subgroups.map((subgroup) => `${domain.name} · ${subgroup.name}`));
-  return <View style={styles.section}><Text style={[styles.heading, { color: colors.textRole.primary }]}>Review your guidance route</Text><Text style={[styles.copy, { color: colors.textRole.secondary }]}>{reviewComplete ? "Your completed route is ready to become a report. The report keeps the academic context and selected downstream path together." : roles.length ? "Check your primary route, selected areas and roles. Complete this Review step when the route is correct." : "Check your domain route. You can add areas and roles now or complete the review with the domain foundation."}</Text><PrioritySummary colors={colors} /><SummaryList colors={colors} title="Programme" values={programmeName ? [programmeName] : []} /><SummaryList colors={colors} title="University" values={universityName ? [universityName] : []} /><SummaryList colors={colors} title="Primary domain" values={primary ? [primary.name] : []} /><SummaryList colors={colors} title="Secondary domains" values={secondary.map((domain) => `${domain.name} · ${relationLabel(domain.programmeMatchType)}`)} /><SummaryList colors={colors} title="Areas" values={subgroups.map(({ subgroup }) => subgroup.name)} />{advisoryAreas.length ? <View style={[styles.summary, { borderColor: colors.borderRole.subtle, backgroundColor: colors.surface.subtle }]}><Text style={[styles.groupTitle, { color: colors.textRole.primary }]}>Areas you can explore later</Text><Text style={[styles.copy, { color: colors.textRole.secondary }]}>These are advisory options, not selected requirements. Choose an area before its learning items are added to your plan.</Text>{advisoryAreas.map((area) => <Text key={area} style={[styles.copy, { color: colors.textRole.muted }]}>· {area}</Text>)}</View> : null}<SummaryList colors={colors} title="Roles" values={roles.map((role) => String(role.name ?? "Role"))} />{isSessionChangedMessage(notice) && !saving ? <SessionChangedAlert message={notice} /> : <Text style={[styles.copy, { color: colors.textRole.muted }]}>{saving ? "Saving your draft…" : notice || (reviewComplete ? "Review complete. Print, download and share are now available above." : canComplete ? "Complete Review to unlock the report actions." : "Choose a programme and university before completing Review.")}</Text>}<ActionRow colors={colors} onBack={onBack} onNext={onComplete} nextLabel={reviewComplete ? "Review complete" : "Complete review"} disabled={reviewComplete || saving || !canComplete} /></View>;
+  return <View style={styles.section}><Text style={[styles.heading, { color: colors.textRole.primary }]}>Review your guidance route</Text><Text style={[styles.copy, { color: colors.textRole.secondary }]}>{reviewComplete ? "Your completed route is ready to become a report. The report keeps the academic context and selected downstream path together." : roles.length ? "Check your primary route, selected specialisations and jobs. Complete this Review step when the route is correct." : "Check your field route. You can add specialisations and jobs now or complete the review with the field foundation."}</Text><PrioritySummary colors={colors} /><SummaryList colors={colors} title="Programme" values={programmeName ? [programmeName] : []} /><SummaryList colors={colors} title="University" values={universityName ? [universityName] : []} /><SummaryList colors={colors} title="Primary field" values={primary ? [primary.name] : []} /><SummaryList colors={colors} title="Secondary fields" values={secondary.map((domain) => `${domain.name} · ${relationLabel(domain.programmeMatchType)}`)} /><SummaryList colors={colors} title="Specialisations" values={subgroups.map(({ subgroup }) => subgroup.name)} />{advisoryAreas.length ? <View style={[styles.summary, { borderColor: colors.borderRole.subtle, backgroundColor: colors.surface.subtle }]}><Text style={[styles.groupTitle, { color: colors.textRole.primary }]}>Specialisations you can explore later</Text><Text style={[styles.copy, { color: colors.textRole.secondary }]}>These are advisory options, not selected requirements. Choose a specialisation before its learning items are added to your plan.</Text>{advisoryAreas.map((area) => <Text key={area} style={[styles.copy, { color: colors.textRole.muted }]}>· {area}</Text>)}</View> : null}<SummaryList colors={colors} title="Jobs" values={roles.map((role) => String(role.name ?? "Job"))} />{isSessionChangedMessage(notice) && !saving ? <SessionChangedAlert message={notice} /> : <Text style={[styles.copy, { color: colors.textRole.muted }]}>{saving ? "Saving your draft…" : notice || (reviewComplete ? "Review complete. Print, download and share are now available above." : canComplete ? "Complete Review to unlock the report actions." : "Choose a programme and university before completing Review.")}</Text>}<ActionRow colors={colors} onBack={onBack} onNext={onComplete} nextLabel={reviewComplete ? "Review complete" : "Complete review"} disabled={reviewComplete || saving || !canComplete} /></View>;
 }
 
 function PrioritySummary({ colors }: { colors: ColorPalette }) {
   return <View style={[styles.summary, { borderColor: colors.borderRole.subtle, backgroundColor: colors.surface.subtle }]}>
     <Text style={[styles.groupTitle, { color: colors.textRole.primary }]}>How your route is organized</Text>
-    <Text style={[styles.copy, { color: colors.textRole.secondary }]}>Your guide connects the programme context to the domain foundation, then to any area or role routes you choose. Each selected area adds its own focus; a role adds optional, role-specific learning.</Text>
+    <Text style={[styles.copy, { color: colors.textRole.secondary }]}>Your guide connects the programme context to the field foundation, then to any specialisation or job routes you choose. Each selected specialisation adds its own focus; a job adds optional, job-specific learning.</Text>
     <Text style={[styles.copy, { color: colors.textRole.muted }]}>This broad-to-specific layout does not make every item in an earlier layer a prerequisite for every later one. Only an explicitly reviewed prerequisite for your selected route can constrain the learning order.</Text>
   </View>;
 }

@@ -55,7 +55,7 @@ const WINDOWS: [string, string, () => Promise<void>, string][] = [
   ["New collection", "create", async () => { await press("New collection"); type(field()!, "Ideas"); }, "Create collection"],
   ["Rename", "rename", async () => { await open(); await press("Rename"); type(field()!, "Ideas"); }, "Save name"],
   ["Note", "setNote", async () => { await open(); await press("Add note to BSc Sociology"); }, "Save note"],
-  ["Add bookmarks", "addItems", async () => { await open(); await press("Add bookmarks"); await press("Data Analyst, Role", sheet()!); }, "Add 1 item"],
+  ["Add bookmarks", "addItems", async () => { await open(); await press("Add bookmarks"); await press("Data Analyst, Job", sheet()!); }, "Add 1 item"],
   ["Remove", "removeItem", async () => { await open(); await press("Remove BSc Sociology from this collection"); }, "Remove from collection"],
   ["Delete", "remove", async () => { await open(); await press("Delete collection"); }, "Delete collection"],
 ];

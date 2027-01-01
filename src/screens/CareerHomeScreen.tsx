@@ -93,13 +93,13 @@ type QuickAction = {
 
 const PROGRAMMES: QuickAction = {
   title: "Explore programmes",
-  body: "Find programmes, universities and connected domains",
+  body: "Find programmes, universities and connected fields",
   icon: "search",
   href: "/(tabs)/explore",
 };
 const FIELDS: QuickAction = {
-  title: "Fields and roles",
-  body: "Browse the fields and see the roles in each one",
+  title: "Fields and jobs",
+  body: "Browse the fields and see the jobs in each one",
   icon: "map",
   href: "/(tabs)/explore/domains",
 };
@@ -350,7 +350,7 @@ export default function CareerHomeScreen() {
   );
   const savedList = useSavedItems(!isGuest);
   const saved = isGuest
-    ? locked<SavedItem[]>("Create an account to save programmes, domains and roles.")
+    ? locked<SavedItem[]>("Create an account to save programmes, fields and jobs.")
     : savedList ?? pending<SavedItem[]>("Loading your saved paths…");
   const realGuidance = guidance.status === "real" ? guidance.data : null;
   // Until the account has these choices, nothing here calls them saved.
@@ -589,17 +589,17 @@ export default function CareerHomeScreen() {
           ) : null}
           {activeDomainNames.length ? (
             <Text style={[styles.contextMeta, { color: colors.textRole.secondary }, CompassFonts.body]}>
-              Domains: {activeDomainNames.join(", ")}
+              Fields: {activeDomainNames.join(", ")}
             </Text>
           ) : null}
           {activeSubgroupNames.length ? (
             <Text style={[styles.contextMeta, { color: colors.textRole.secondary }, CompassFonts.body]}>
-              Subgroups: {activeSubgroupNames.join(", ")}
+              Specialisations: {activeSubgroupNames.join(", ")}
             </Text>
           ) : null}
           {activeRoleNames.length ? (
             <Text style={[styles.contextMeta, { color: colors.textRole.secondary }, CompassFonts.body]}>
-              Roles: {activeRoleNames.join(", ")}
+              Jobs: {activeRoleNames.join(", ")}
             </Text>
           ) : null}
           {guidanceWaits || realGuidance.path.resume?.status === "in_progress" ? (

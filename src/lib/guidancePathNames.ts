@@ -30,9 +30,9 @@ export async function guidancePathNames(ids: GuidancePathIds): Promise<string> {
   const steps: [string, Promise<string | null> | null][] = [
     ["Programme", programme ? lookupSavedName({ entityType: "programme", entityId: programme }) : null],
     ["University", ids.schoolId ? universityName(ids.schoolId, ids.jambProgrammeId) : null],
-    ["Domain", ids.domainId ? lookupSavedName({ entityType: "domain", entityId: ids.domainId }) : null],
-    ["Area", ids.subgroupId ? lookupSavedName({ entityType: "subgroup", entityId: ids.subgroupId }) : null],
-    ["Role", ids.roleId ? lookupSavedName({ entityType: "role", entityId: ids.roleId }) : null],
+    ["Field", ids.domainId ? lookupSavedName({ entityType: "domain", entityId: ids.domainId }) : null],
+    ["Specialisation", ids.subgroupId ? lookupSavedName({ entityType: "subgroup", entityId: ids.subgroupId }) : null],
+    ["Job", ids.roleId ? lookupSavedName({ entityType: "role", entityId: ids.roleId }) : null],
   ];
   const named = await Promise.all(steps.map(async ([label, name]) => {
     const value = name && (await name);

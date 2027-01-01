@@ -210,7 +210,7 @@ export default function ProgrammeCompareScreen() {
           Compare programmes side by side
         </Text>
         <Text style={[styles.lede, { color: colors.textRole.secondary }]}>
-           Pick two to four programmes and compare the domains and build paths they
+           Pick two to four programmes and compare the fields and build paths they
            open. This is a decision view, not a database export.
         </Text>
       </View>
@@ -351,14 +351,14 @@ function ProgrammeCompareCard({
               <>
                 {/* Domain match metrics */}
                 <View style={styles.metrics}>
-                  <MiniMetric label="Direct" value={counts.direct} colors={colors} accent={colors.accentRole.action} />
-                  <MiniMetric label="Functional" value={counts.functional} colors={colors} accent={colors.demand} />
-                  <MiniMetric label="Adjacent" value={counts.adjacent} colors={colors} accent={colors.textRole.muted} />
+                  <MiniMetric label="Directly connected" value={counts.direct} colors={colors} accent={colors.accentRole.action} />
+                  <MiniMetric label="Related" value={counts.functional} colors={colors} accent={colors.demand} />
+                  <MiniMetric label="Another direction" value={counts.adjacent} colors={colors} accent={colors.textRole.muted} />
                 </View>
 
                 {/* Top linked domains */}
                 <View style={styles.domainSection}>
-                  <SectionLabel>Top domains</SectionLabel>
+                  <SectionLabel>Top fields</SectionLabel>
                   <View style={styles.domainChips}>
                     {topDomains.map((domain) => (
                       <DomainChip

@@ -71,9 +71,9 @@ it.each(TYPES.flatMap((type) => [undefined, "in_progress"].map((resume) => [type
   mockGuidance = guidance(true, resume); // offline, or the server keeps refusing, or read again after a reload
   mockSaved = [item(true)];
   await show();
-  expect(screen.getByText(/Domains: Software/)).toBeTruthy();
+  expect(screen.getByText(/Fields: Software/)).toBeTruthy();
   expect(screen.getByText(ON_DEVICE)).toBeTruthy();
-  expect(screen.getByText("Role · Only on this device")).toBeTruthy();
+  expect(screen.getByText("Job · Only on this device")).toBeTruthy();
   expect(claims()).toEqual([]);
 
   mockGuidance = guidance(false, resume);

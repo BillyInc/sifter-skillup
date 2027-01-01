@@ -27,9 +27,9 @@ const tid = (c: HTMLElement, id: string) => q(c, `[data-testid="${id}"]`);
 it("ready: shows the typed stack and goal, a device-only note, and no admission framing", () => {
   const m = mount(<ProfessionalHome {...props()} />);
   expect(text(tid(m.container, "professional-label")!)).toBe("Professional");
-  expect(text(tid(m.container, "professional-role")!)).toBe("Current role: Data analyst");
+  expect(text(tid(m.container, "professional-role")!)).toBe("Current job: Data analyst");
   expect(text(tid(m.container, "professional-items")!)).toContain("SQL, Excel");
-  expect(text(tid(m.container, "professional-goal")!)).toContain("Grow in my current role");
+  expect(text(tid(m.container, "professional-goal")!)).toContain("Grow in my current job");
   expect(text(tid(m.container, "professional-device-note")!)).toMatch(/only/);
   expect(text(m.container)).not.toMatch(/admission|undergraduate|programme you completed|JAMB|UTME/i);
   m.unmount();

@@ -275,11 +275,11 @@ export function ContextualItemList({ items, itemTypes, title = "Your preparation
     <View style={[styles.emptyCard, { backgroundColor: colors.surface.subtle, borderColor: colors.borderRole.subtle }]}>
       <Feather name="inbox" size={17} color={colors.textRole.muted} />
       <Text style={[styles.copy, { color: colors.textRole.secondary }]}>{contextLevel === "role"
-        ? itemScope === "shared-foundation" ? "No reviewed shared capabilities were returned for this role." : "No reviewed task-specific options were returned for this role."
-        : itemScope === "learning-options" && learningRoute?.areaId ? "No domain options with a verified link to this area are recorded yet." : "No connected learning items are available for this level yet."}</Text>
+        ? itemScope === "shared-foundation" ? "No reviewed shared capabilities were returned for this job." : "No reviewed task-specific options were returned for this job."
+        : itemScope === "learning-options" && learningRoute?.areaId ? "No field options with a verified link to this specialisation are recorded yet." : "No connected learning items are available for this level yet."}</Text>
       <Text style={[styles.limit, { color: colors.textRole.muted }]}>{contextLevel === "role"
-        ? "This response may be incomplete; it does not mean the role has no relevant skills, methods, tools or knowledge. Unreviewed items are not shown as recommendations."
-        : itemScope === "learning-options" && learningRoute?.areaId ? "Other domain options remain available on the domain page; this area view shows only options with a reviewed route connection." : "Items appear here only after their explanation is checked for this level and a relevant learning link is verified."}</Text>
+        ? "This response may be incomplete; it does not mean the job has no relevant skills, methods, tools or knowledge. Unreviewed items are not shown as recommendations."
+        : itemScope === "learning-options" && learningRoute?.areaId ? "Other field options remain available on the field page; this specialisation view shows only options with a reviewed route connection." : "Items appear here only after their explanation is checked for this level and a relevant learning link is verified."}</Text>
     </View>
   </View>;
   const visible = expanded ? ordered : ordered.slice(0, 5);
@@ -287,7 +287,7 @@ export function ContextualItemList({ items, itemTypes, title = "Your preparation
     <SectionLabel>{title}</SectionLabel>
     {showCaption ? <Text style={[styles.caption, { color: colors.textRole.muted }]}>{contextLevel === "domain"
       ? itemScope === "shared-foundation"
-        ? "These foundations give you a common base for exploring different areas of the field."
+        ? "These foundations give you a common base for exploring different specialisations of the field."
         : itemScope === "learning-options"
           ? "Choose from these additional options when they fit the work or direction you want to explore."
           : "These named items can support specific work in this field. Open one to see how it fits, what it connects to and its verified learning link."
@@ -344,7 +344,7 @@ export function ContextualItemList({ items, itemTypes, title = "Your preparation
                 <Text style={[styles.levelText, { color: colors.textRole.secondary }]}>{item.sequenceKind === "alternative" ? "Alternative route" : item.sequenceKind === "complementary" ? "Can be learned together" : item.sequenceKind === "tool_support" ? "Supporting tool" : item.sequenceKind === "specialist" ? "Specialist extension" : "Next in sequence"}</Text>
               </View> : null}
               {learningRoute?.roleId && item.contextLevel === "subgroup" ? <View style={[styles.levelBadge, { backgroundColor: colors.surface.subtle, borderColor: colors.borderRole.subtle }]}>
-                <Text style={[styles.levelText, { color: colors.textRole.secondary }]}>From selected area</Text>
+                <Text style={[styles.levelText, { color: colors.textRole.secondary }]}>From selected specialisation</Text>
               </View> : null}
             </View>
             <Text style={[styles.name, { color: colors.textRole.primary }, CompassFonts.bodySemibold]}>{item.name}</Text>
@@ -384,8 +384,8 @@ export function ContextualItemList({ items, itemTypes, title = "Your preparation
           <View style={[styles.itemSection, { borderColor: colors.borderRole.subtle, backgroundColor: colors.surface.subtle }]}><Text style={[styles.detailLabel, { color: colors.textRole.primary }, CompassFonts.bodySemibold]}>What it is</Text><Text style={[styles.copy, { color: colors.textRole.secondary }]}>{itemMeaning}</Text></View>
           {item.programmeContext ? <View style={[styles.itemSection, { borderColor: colors.borderRole.subtle, backgroundColor: colors.surface.subtle }]}><Text style={[styles.detailLabel, { color: colors.textRole.primary }, CompassFonts.bodySemibold]}>How this builds on your programme</Text><Text style={[styles.copy, { color: colors.textRole.secondary }]}>{studentCopy(item.programmeContext)}</Text></View> : null}
           {item.domainContext ? <View style={[styles.itemSection, { borderColor: colors.borderRole.subtle, backgroundColor: colors.surface.subtle }]}><Text style={[styles.detailLabel, { color: colors.textRole.primary }, CompassFonts.bodySemibold]}>Why it matters in this field</Text><Text style={[styles.copy, { color: colors.textRole.secondary }]}>{studentCopy(item.domainContext)}</Text></View> : null}
-          {item.areaContext ? <View style={[styles.itemSection, { borderColor: colors.borderRole.subtle, backgroundColor: colors.surface.subtle }]}><Text style={[styles.detailLabel, { color: colors.textRole.primary }, CompassFonts.bodySemibold]}>How it connects to the selected area</Text><Text style={[styles.copy, { color: colors.textRole.secondary }]}>{studentCopy(item.areaContext)}</Text></View> : null}
-          {hasDistinctRoleContext ? <View style={[styles.itemSection, { borderColor: colors.borderRole.subtle, backgroundColor: colors.surface.subtle }]}><Text style={[styles.detailLabel, { color: colors.textRole.primary }, CompassFonts.bodySemibold]}>How it connects to this role</Text><Text style={[styles.copy, { color: colors.textRole.secondary }]}>{roleContext}</Text></View> : null}
+          {item.areaContext ? <View style={[styles.itemSection, { borderColor: colors.borderRole.subtle, backgroundColor: colors.surface.subtle }]}><Text style={[styles.detailLabel, { color: colors.textRole.primary }, CompassFonts.bodySemibold]}>How it connects to the selected specialisation</Text><Text style={[styles.copy, { color: colors.textRole.secondary }]}>{studentCopy(item.areaContext)}</Text></View> : null}
+          {hasDistinctRoleContext ? <View style={[styles.itemSection, { borderColor: colors.borderRole.subtle, backgroundColor: colors.surface.subtle }]}><Text style={[styles.detailLabel, { color: colors.textRole.primary }, CompassFonts.bodySemibold]}>How it connects to this job</Text><Text style={[styles.copy, { color: colors.textRole.secondary }]}>{roleContext}</Text></View> : null}
           <View style={[styles.itemSection, { borderColor: colors.borderRole.subtle, backgroundColor: colors.surface.subtle }]}><Text style={[styles.detailLabel, { color: colors.textRole.primary }, CompassFonts.bodySemibold]}>How you might use it</Text><Text style={[styles.copy, { color: colors.textRole.secondary }]}>{practicalCopy}</Text></View>
           {itemScope === "learning-options" && item.pathTargets?.length ? <View style={[styles.itemSection, { borderColor: colors.borderRole.subtle, backgroundColor: colors.surface.subtle }]}><Text style={[styles.detailLabel, { color: colors.textRole.primary }, CompassFonts.bodySemibold]}>Why it may help on this direction</Text>{item.pathTargets.map((target) => <View key={`${target.targetLevel}:${target.targetKey}:${target.useCaseKey ?? ""}`} style={styles.routeReason}><Text style={[styles.routeLabel, { color: colors.accentRole.action }]}>{target.targetLabel} · {routeContributionLabel(target.requirementLevel)}</Text>{studentCopy(target.pathReason) ? <Text style={[styles.copy, { color: colors.textRole.secondary }]}>{studentCopy(target.pathReason)}</Text> : null}{target.evidenceLimitations.map(studentCopy).filter(Boolean).map((limitation) => <Text key={limitation} style={[styles.limit, { color: colors.textRole.muted }]}>{limitation}</Text>)}</View>)}</View> : null}
           {studentSections(item.contextualUse).guardrail ? <View style={[styles.itemSection, { borderColor: colors.borderRole.subtle, backgroundColor: colors.surface.subtle }]}><Text style={[styles.detailLabel, { color: colors.textRole.primary }, CompassFonts.bodySemibold]}>What to keep in mind</Text><Text style={[styles.copy, { color: colors.textRole.secondary }]}>{studentSections(item.contextualUse).guardrail}</Text></View> : null}
@@ -409,7 +409,7 @@ export function ContextualItemList({ items, itemTypes, title = "Your preparation
                 const target = ordered.find((candidate) => candidate.itemKey === relationship.targetItemKey);
                 if (target) { setRelationshipReturn({ key, name: item.name }); setExpanded(true); setOpenKey(`${target.contextKey}:${target.itemType}:${target.itemKey}`); }
               }}><Text style={[styles.more, { color: colors.accentRole.action }]}>See {relationship.target}</Text></TouchableOpacity> : null}
-              {!relationship.targetItemKey && relationship.targetRouteKey && relationship.targetRouteLevel && learningRoute?.domainId ? <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Open ${relationship.targetRouteLevel === "subgroup" ? "area" : "role"}: ${relationship.target}`} onPress={() => {
+              {!relationship.targetItemKey && relationship.targetRouteKey && relationship.targetRouteLevel && learningRoute?.domainId ? <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Open ${relationship.targetRouteLevel === "subgroup" ? "specialisation" : "job"}: ${relationship.target}`} onPress={() => {
                 // Area and role targets leave this list for their own route page. Keep the
                 // current route as history so the learner can come back to this item.
                 const routeContext = {

@@ -216,7 +216,7 @@ describe("changing programme", () => {
   it("clears what was chosen for the old one and nothing else", () => {
     const next = forProgramme(path, sociology);
     expect(next).toEqual({ programme: sociology, learningPlanSnapshot: null, notes: ["mine"], subjects: { utme: ["Biology"] }, resume: { stage: "domains", status: "in_progress" } });
-    expect(clearedNotice(path, next)).toBe("Cleared, because they were chosen for Law: Test University, the entry requirements, 1 field, 1 area and 1 role. The route for Law is still in My World.");
+    expect(clearedNotice(path, next)).toBe("Cleared, because they were chosen for Law: Test University, the entry requirements, 1 field, 1 specialisation and 1 job. The route for Law is still in My World.");
   });
 
   it("is not one when only the kind of id differs, or when there was none", () => {

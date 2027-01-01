@@ -43,7 +43,7 @@ export const PLAN_KIND_USER_TYPE: Record<PlanKind, PlanUserType> = {
 export const PLAN_KIND_LABEL: Record<PlanKind, string> = {
   graduate_programme: "Start from my programme",
   graduate_skills: "Start from my skills",
-  role_growth: "Grow in my current role",
+  role_growth: "Grow in my current job",
   career_transition: "Explore a transition",
 };
 
@@ -253,7 +253,7 @@ export function cleanPlan(raw: unknown, { contact = true }: { contact?: boolean 
 
 const FIELD_LABEL: Record<PlanField, string> = {
   title: "The title",
-  currentRole: "Your current role",
+  currentRole: "Your current job",
   capabilities: "What you already use",
   toExplore: "What you want to explore",
   programme: "Your programme",
@@ -287,9 +287,9 @@ export function planProblemMessage(problem: PlanProblem, field: PlanField): stri
     case "start_missing":
       if (field === "programme") return "Add the programme this plan starts from.";
       if (field === "capabilities") return "Add at least one skill this plan starts from.";
-      return "Add your current role, or at least one skill if you are exploring a transition.";
+      return "Add your current job, or at least one skill if you are exploring a transition.";
     case "area_missing":
-      return "Choose a connected area for this role.";
+      return "Choose a connected specialisation for this job.";
     case "newer_version":
       return PLAN_UNREADABLE_NOTE.newer_version;
     default:

@@ -278,7 +278,7 @@ export function BeforeYouChoosePanel({ stage, userId, actions, schoolClasses = f
           {active === "career_in_mind" ? (
             <>
               <Text style={[styles.text, body]}>{PANEL_COPY.careerInMind}</Text>
-              {link("Search roles", actions.openRoles, "Opens Search filtered to roles")}
+              {link("Search jobs", actions.openRoles, "Opens Search filtered to jobs")}
             </>
           ) : null}
 

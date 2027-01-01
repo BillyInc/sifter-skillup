@@ -51,7 +51,7 @@ export default function SubgroupDetailScreen() {
   };
   const router = useRouter();
   const exploreNav = useExploreNav();
-  const [state, setState] = useState<DataState<DomainV2>>(() => pending("Loading area details..."));
+  const [state, setState] = useState<DataState<DomainV2>>(() => pending("Loading specialisation details..."));
 
   const onBack = useCallback(() => {
     const canGoBack = typeof (router as typeof router & { canGoBack?: () => boolean }).canGoBack === "function"
@@ -62,7 +62,7 @@ export default function SubgroupDetailScreen() {
   }, [domainId, exploreNav.base, params, router]);
 
   const loadDomain = useCallback(() => {
-    setState(pending("Loading area details..."));
+    setState(pending("Loading specialisation details..."));
     let active = true;
     const request = nestedRoute
       ? careerData.getDomainV2ForStudent(domainId, guidanceContext.programmeId)
@@ -80,13 +80,13 @@ export default function SubgroupDetailScreen() {
 
   return (
     <DetailScaffold
-      eyebrow="AREA"
-      title={formatCareerLabel(subgroup?.name ?? "Area")}
+      eyebrow="SPECIALISATION"
+      title={formatCareerLabel(subgroup?.name ?? "Specialisation")}
       backLabel={`Back to ${state.data?.name ?? "domain"}`}
       onBack={onBack}
       save={focusedGuidance ? undefined : { entityType: "subgroup", entityId: subgroupId, label: subgroup ? formatCareerLabel(subgroup.name) : undefined }}
       planTarget={!state.data || !subgroup ? undefined : areaTarget(state.data.id, subgroup.id, subgroup.name)}
-      reportSelection={domainId === "D078" || state.data?.id === "D078" ? undefined : { kind: "subgroups", id: subgroupId, name: subgroup?.name ?? "Area", domainId: resolvedDomainId, domainName: state.data?.name }}
+      reportSelection={domainId === "D078" || state.data?.id === "D078" ? undefined : { kind: "subgroups", id: subgroupId, name: subgroup?.name ?? "Specialisation", domainId: resolvedDomainId, domainName: state.data?.name }}
       targetStudentId={targetStudentId}
       state={state}
       onRetry={loadDomain}
@@ -111,8 +111,8 @@ export default function SubgroupDetailScreen() {
         domainResources={state.data?.resources}
       />}</D078RuntimeBoundary> : <SubgroupBody subgroup={subgroup} domain={state.data} roles={roles} programmeConnection={programmeConnection} guidanceContext={guidanceContext} router={router} exploreNav={exploreNav} targetStudentId={targetStudentId} />) : (
         <EntityUnavailableCard
-          entityLabel="focused area"
-          parentLabel={state.data?.name ?? "the domain"}
+          entityLabel="focused specialisation"
+          parentLabel={state.data?.name ?? "the field"}
           onBack={onBack}
           onRetry={loadDomain}
         />
@@ -219,42 +219,42 @@ function SubgroupBody({ subgroup, domain, roles, programmeConnection, guidanceCo
   );
   return (
     <View style={styles.body}>
-      <Text style={[styles.pathText, { color: colors.textRole.muted }]}>{domain?.name ?? "Domain"} / {formatCareerLabel(subgroup.name)}</Text>
+      <Text style={[styles.pathText, { color: colors.textRole.muted }]}>{domain?.name ?? "Field"} / {formatCareerLabel(subgroup.name)}</Text>
       <View style={styles.section}>
         <HierarchyOrientationCard
           level="area"
           title={subgroup.name}
-          parentLabel={domain?.name ?? "the wider domain"}
+          parentLabel={domain?.name ?? "the wider field"}
           summary={subgroup.studentOrientation?.whatItStudies || subgroup.studentOrientation?.whatPeopleDo || subgroup.whatPeopleDo || subgroup.description}
             description={subgroup.description}
           workContext={subgroup.workContext}
           orientation={subgroup.studentOrientation}
         />
         {subgroup.isCurrentAreaOfSpecialization && subgroup.areaSources?.length ? <View style={[styles.detail, { backgroundColor: colors.surface.subtle, borderColor: colors.borderRole.subtle }]}>
-          <SectionLabel>Sources for this area description</SectionLabel>
+          <SectionLabel>Sources for this specialisation description</SectionLabel>
           {subgroup.areaSources.map((source, index) => <TouchableOpacity key={`${source.id ?? source.url}-${index}`} accessibilityRole="link" onPress={() => { void openExternalUrl(source.url); }}>
             <Text style={[styles.moreText, { color: colors.accentRole.action }]}>{source.title ?? "Open source"} ↗</Text>
           </TouchableOpacity>)}
         </View> : null}
       </View>
-      {studentConnection ? <ProgrammeOutcomeBridge connection={studentConnection} nextLayer="area" /> : programmeConnection ? <View style={[styles.detail, { backgroundColor: colors.surface.subtle, borderColor: colors.borderRole.subtle }]}><SectionLabel>Programme connection not available yet</SectionLabel><Text style={[styles.copy, { color: colors.textRole.secondary }]}>We do not have enough verified information to explain this programme-to-area connection safely.</Text></View> : null}
+      {studentConnection ? <ProgrammeOutcomeBridge connection={studentConnection} nextLayer="area" /> : programmeConnection ? <View style={[styles.detail, { backgroundColor: colors.surface.subtle, borderColor: colors.borderRole.subtle }]}><SectionLabel>Programme connection not available yet</SectionLabel><Text style={[styles.copy, { color: colors.textRole.secondary }]}>We do not have enough verified information to explain this programme-to-specialisation connection safely.</Text></View> : null}
       {domain?.studentOrientation || domain?.description ? <View style={[styles.detail, { backgroundColor: colors.surface.subtle, borderColor: colors.borderRole.subtle }]}>
         <SectionLabel>{`What the ${domain?.name ?? "field"} studies`}</SectionLabel>
         <Text style={[styles.copy, { color: colors.textRole.secondary }]}>{studentSummary({ shortIntro: domain?.studentOrientation?.shortIntro, whatItStudies: domain?.studentOrientation?.whatItStudies, whatPeopleDo: domain?.studentOrientation?.whatPeopleDo, description: domain?.description, fallback: "This section explains the wider field before showing its shared starting points." })}</Text>
       </View> : null}
       {inheritedDomainCompulsory || inheritedDomainOptions ? <View style={styles.section}>
         <View style={styles.badgeRow}><Feather name="layers" size={18} color={colors.accentRole.action} /><Text style={[styles.roleTitle, { color: colors.textRole.primary }, CompassFonts.bodySemibold]}>{`What carries forward from ${domain?.name ?? "the field"}`}</Text></View>
-        <Text style={[styles.copy, { color: colors.textRole.secondary }]}>The selected area keeps relevant domain learning in view. Compulsory foundations continue as inherited learning; useful edges remain optional choices and are not added unless you select them.</Text>
-        {inheritedDomainCompulsory ? <ContextualItemList items={domainItems} itemTypes={["skill", "competency", "method", "knowledge", "tool", "certification"]} resources={domain?.resources} contextLevel="domain" itemScope="shared-foundation" title="Compulsory domain foundations carried forward" learningRoute={{ programmeId: guidanceContext.programmeId, domainId: domain?.id, areaId: subgroup.id }} domainName={domain?.name} areaName={subgroup.name} learningFocus targetStudentId={targetStudentId} /> : null}
+        <Text style={[styles.copy, { color: colors.textRole.secondary }]}>The selected specialisation keeps relevant field learning in view. Compulsory foundations continue as inherited learning; useful edges remain optional choices and are not added unless you select them.</Text>
+        {inheritedDomainCompulsory ? <ContextualItemList items={domainItems} itemTypes={["skill", "competency", "method", "knowledge", "tool", "certification"]} resources={domain?.resources} contextLevel="domain" itemScope="shared-foundation" title="Compulsory field foundations carried forward" learningRoute={{ programmeId: guidanceContext.programmeId, domainId: domain?.id, areaId: subgroup.id }} domainName={domain?.name} areaName={subgroup.name} learningFocus targetStudentId={targetStudentId} /> : null}
         {inheritedDomainOptions ? <>
-          <ContextualItemList items={domainItems} itemTypes={["skill", "competency", "method", "knowledge", "tool", "certification"]} resources={domain?.resources} contextLevel="domain" itemScope="learning-options" title="Optional domain edges relevant to this area or its roles" learningRoute={{ programmeId: guidanceContext.programmeId, domainId: domain?.id, areaId: subgroup.id }} domainName={domain?.name} areaName={subgroup.name} routeRoleIds={roles.map((role) => role.key)} learningFocus targetStudentId={targetStudentId} />
-          <Text style={[styles.copy, { color: colors.textRole.muted }]}>These field-level options may support this area or one of its roles. They remain optional and are added to your route only if you choose them; opening this area does not select them automatically.</Text>
+          <ContextualItemList items={domainItems} itemTypes={["skill", "competency", "method", "knowledge", "tool", "certification"]} resources={domain?.resources} contextLevel="domain" itemScope="learning-options" title="Optional field edges relevant to this specialisation or its jobs" learningRoute={{ programmeId: guidanceContext.programmeId, domainId: domain?.id, areaId: subgroup.id }} domainName={domain?.name} areaName={subgroup.name} routeRoleIds={roles.map((role) => role.key)} learningFocus targetStudentId={targetStudentId} />
+          <Text style={[styles.copy, { color: colors.textRole.muted }]}>These field-level options may support this specialisation or one of its jobs. They remain optional and are added to your route only if you choose them; opening this specialisation does not select them automatically.</Text>
         </> : null}
-        {selectedAreaDomainTools.length ? <ToolGroupsBlock tools={{ common: [], distinctive: [] }} resources={domain?.resources} contextItems={selectedAreaDomainTools} contextLevel="domain" title="Field tools connected to this area or its roles" explanation="Only tools with an explicit reviewed connection to this area or one of its roles appear here. Open a tool to understand the work it supports, what it does not replace and how it relates to the selected route." learningFocus targetStudentId={targetStudentId} learningRoute={{ programmeId: guidanceContext.programmeId, domainId: domain?.id, areaId: subgroup.id }} areaName={subgroup.name} /> : null}
+        {selectedAreaDomainTools.length ? <ToolGroupsBlock tools={{ common: [], distinctive: [] }} resources={domain?.resources} contextItems={selectedAreaDomainTools} contextLevel="domain" title="Field tools connected to this specialisation or its jobs" explanation="Only tools with an explicit reviewed connection to this specialisation or one of its jobs appear here. Open a tool to understand the work it supports, what it does not replace and how it relates to the selected route." learningFocus targetStudentId={targetStudentId} learningRoute={{ programmeId: guidanceContext.programmeId, domainId: domain?.id, areaId: subgroup.id }} areaName={subgroup.name} /> : null}
       </View> : null}
       <View style={styles.section}>
-        <View style={styles.badgeRow}><Feather name="layers" size={18} color={colors.accentRole.action} /><SectionLabel>What this area adds</SectionLabel></View>
-        <Text style={[styles.copy, { color: colors.textRole.secondary }]}>The domain learning above carries into this area. These are this area’s own additions, shown in their reviewed order. Skills, tools, methods, knowledge, competencies and credentials stay together; optional useful edges can be skipped when you continue to a role.</Text>
+        <View style={styles.badgeRow}><Feather name="layers" size={18} color={colors.accentRole.action} /><SectionLabel>What this specialisation adds</SectionLabel></View>
+        <Text style={[styles.copy, { color: colors.textRole.secondary }]}>The field learning above carries into this specialisation. These are this specialisation’s own additions, shown in their reviewed order. Skills, tools, methods, knowledge, competencies and credentials stay together; optional useful edges can be skipped when you continue to a job.</Text>
         <ContextualItemList
           items={subgroupItems}
           itemTypes={["skill", "competency", "method", "knowledge", "tool", "certification"]}
@@ -262,7 +262,7 @@ function SubgroupBody({ subgroup, domain, roles, programmeConnection, guidanceCo
           contextLevel="subgroup"
           itemScope="learning-options"
           sequenceBand="area_additions"
-          title="Area learning sequence"
+          title="Specialisation learning sequence"
           methods={subgroup.methodEvidence}
           learningRoute={{ programmeId: guidanceContext.programmeId, domainId: domain?.id, areaId: subgroup.id }}
           domainName={domain?.name}
@@ -270,12 +270,12 @@ function SubgroupBody({ subgroup, domain, roles, programmeConnection, guidanceCo
           learningFocus
           targetStudentId={targetStudentId}
         />
-        <ToolGroupsBlock tools={subgroup.tools} resources={subgroupResources} contextItems={subgroupItems} contextLevel="subgroup" title="Tools for work in this area" commonLabel="Used across this area" distinctiveLabel="Useful for particular work" explanation="These named tools are connected to reviewed work in this area. Open one for its purpose, route, relationships and limits; the list is not a requirement to learn every tool." learningFocus targetStudentId={targetStudentId} learningRoute={{ programmeId: guidanceContext.programmeId, domainId: domain?.id, areaId: subgroup.id }} areaName={subgroup.name} />
-        <View style={[styles.detail, { backgroundColor: colors.surface.subtle, borderColor: colors.borderRole.subtle }]}><SectionLabel>Credentials and professional routes</SectionLabel><CertPlacementList subgroup={subgroup.certifications} contextItems={subgroupItems} resources={subgroupResources} contextLevel="subgroup" learningFocus targetStudentId={targetStudentId} emptyMessage="No reviewed area-level credential is recorded here. A credential may apply only to a specific role." /></View>
+        <ToolGroupsBlock tools={subgroup.tools} resources={subgroupResources} contextItems={subgroupItems} contextLevel="subgroup" title="Tools for work in this specialisation" commonLabel="Used across this specialisation" distinctiveLabel="Useful for particular work" explanation="These named tools are connected to reviewed work in this specialisation. Open one for its purpose, route, relationships and limits; the list is not a requirement to learn every tool." learningFocus targetStudentId={targetStudentId} learningRoute={{ programmeId: guidanceContext.programmeId, domainId: domain?.id, areaId: subgroup.id }} areaName={subgroup.name} />
+        <View style={[styles.detail, { backgroundColor: colors.surface.subtle, borderColor: colors.borderRole.subtle }]}><SectionLabel>Credentials and professional routes</SectionLabel><CertPlacementList subgroup={subgroup.certifications} contextItems={subgroupItems} resources={subgroupResources} contextLevel="subgroup" learningFocus targetStudentId={targetStudentId} emptyMessage="No reviewed specialisation-level credential is recorded here. A credential may apply only to a specific job." /></View>
       </View>
       <View style={styles.section}>
-        <View style={styles.badgeRow}><Feather name="users" size={18} color={colors.accentRole.action} /><SectionLabel>Roles inside this area</SectionLabel></View>
-        <Text style={[styles.copy, { color: colors.textRole.secondary }]}>Roles are shown here only when the reviewed evidence connects their work to this area. A conditional route applies only in the stated work context; it is not a promise of employment or a qualification decision.</Text>
+        <View style={styles.badgeRow}><Feather name="users" size={18} color={colors.accentRole.action} /><SectionLabel>Jobs inside this specialisation</SectionLabel></View>
+        <Text style={[styles.copy, { color: colors.textRole.secondary }]}>Jobs are shown here only when the reviewed evidence connects their work to this specialisation. A conditional route applies only in the stated work context; it is not a promise of employment or a qualification decision.</Text>
           {roles.length ? <View style={styles.roleGrid}>{roles.map((role) => {
             const areaOption = role as AreaRoleOption;
             const route = role.areaRoutes?.find((candidate) => candidate.areaId === subgroup.id)
@@ -290,15 +290,15 @@ function SubgroupBody({ subgroup, domain, roles, programmeConnection, guidanceCo
               <Feather name="user" size={20} color={colors.accentRole.action} />
               <View style={{ flex: 1, gap: Spacing.xs }}>
                 <Text style={[styles.roleTitle, { color: colors.textRole.primary }, CompassFonts.bodySemibold]}>{formatCareerLabel(role.name)}</Text>
-                {route?.status ? <Text style={[styles.tierLabel, { color: colors.textRole.muted }]}>{route.status === "reviewed_conditional" ? "Connected in a specific work context" : "Connected to this area"}</Text> : null}
-                <Text style={[styles.copy, { color: colors.textRole.secondary }]}>{studentSummary({ shortIntro: role.studentOrientation?.shortIntro, whatPeopleDo: role.studentOrientation?.whatPeopleDo, whatItStudies: role.studentOrientation?.whatItStudies, description: role.description, fallback: "A plain-language explanation of this role is not available yet." })}</Text>
+                {route?.status ? <Text style={[styles.tierLabel, { color: colors.textRole.muted }]}>{route.status === "reviewed_conditional" ? "Connected in a specific work context" : "Connected to this specialisation"}</Text> : null}
+                <Text style={[styles.copy, { color: colors.textRole.secondary }]}>{studentSummary({ shortIntro: role.studentOrientation?.shortIntro, whatPeopleDo: role.studentOrientation?.whatPeopleDo, whatItStudies: role.studentOrientation?.whatItStudies, description: role.description, fallback: "A plain-language explanation of this job is not available yet." })}</Text>
                 {route?.condition ? <View style={styles.routeNote}><Text style={[styles.tierLabel, { color: colors.textRole.primary }]}>When this route applies</Text><Text style={[styles.copy, { color: colors.textRole.secondary }]}>{route.condition}</Text></View> : null}
-                {route?.positiveTaskEvidence ? <View style={styles.routeNote}><Text style={[styles.tierLabel, { color: colors.textRole.primary }]}>Why this role connects to the area</Text><Text style={[styles.copy, { color: colors.textRole.secondary }]}>{studentFacingCopy(route.positiveTaskEvidence)}</Text></View> : null}
+                {route?.positiveTaskEvidence ? <View style={styles.routeNote}><Text style={[styles.tierLabel, { color: colors.textRole.primary }]}>Why this job connects to the specialisation</Text><Text style={[styles.copy, { color: colors.textRole.secondary }]}>{studentFacingCopy(route.positiveTaskEvidence)}</Text></View> : null}
                 {role.areaRoutes?.filter((candidate) => candidate.areaId !== subgroup.id && ["reviewed_supported", "reviewed_conditional"].includes(candidate.status ?? "") && candidate.areaName).length ? <Text style={[styles.copy, { color: colors.textRole.muted }]}>Also connected to: {role.areaRoutes.filter((candidate) => candidate.areaId !== subgroup.id && ["reviewed_supported", "reviewed_conditional"].includes(candidate.status ?? "") && candidate.areaName).map((candidate) => candidate.areaName).join(", ")}</Text> : null}
-                <Text style={[styles.moreText, { color: colors.accentRole.action }]}>Explore role →</Text>
+                <Text style={[styles.moreText, { color: colors.accentRole.action }]}>Explore job →</Text>
               </View>
             </TouchableOpacity>;
-          })}</View> : <Text accessibilityLabel={`Role routes not returned for ${subgroup.name}`} style={[styles.copy, { color: colors.textRole.muted }]}>No reviewed role routes were returned for this area. This response may be incomplete; it does not mean that no roles fit.</Text>}
+          })}</View> : <Text accessibilityLabel={`Job routes not returned for ${subgroup.name}`} style={[styles.copy, { color: colors.textRole.muted }]}>No reviewed job routes were returned for this specialisation. This response may be incomplete; it does not mean that no jobs fit.</Text>}
       </View>
     </View>
   );

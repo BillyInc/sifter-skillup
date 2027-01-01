@@ -202,11 +202,11 @@ describe("Back across tabs", () => {
 
 describe.each(["/explore", "/admin"])("pathway pages under %s", (base) => {
   it.each([
-    ["pathways", "Find a role"],
+    ["pathways", "Find a job"],
     ["pathways/upgrades", "Qualification upgrades"],
     ["pathways/credentials", "Credentials"],
     ["pathways/phd", "PhD and research routes"],
-    ["pathways/career-change", "Domains you can move into"],
+    ["pathways/career-change", "Fields you can move into"],
     ["pathways/entrepreneurship", "Build ideas"],
     ["elite", "Published pathways"],
     ["elite/p1", "Pathway"],
@@ -235,8 +235,8 @@ describe("the role finder", () => {
     await open("/explore/pathways");
     await press("Stub Software");
     await press("Empty Area");
-    expect(screen.getByText("No roles are recorded for this area yet.")).toBeTruthy();
-    await press("Choose another domain");
+    expect(screen.getByText("No jobs are recorded for this specialisation yet.")).toBeTruthy();
+    await press("Choose another field");
     expect(screen.getByText("Stub Data")).toBeTruthy();
   });
 
@@ -247,7 +247,7 @@ describe("the role finder", () => {
     })));
     await open("/explore/pathways");
     await press("Stub Software");
-    expect(screen.getByText("Choose an area above to see its roles.")).toBeTruthy();
+    expect(screen.getByText("Choose a specialisation above to see its jobs.")).toBeTruthy();
     expect(screen.queryByText("Unrouted Role")).toBeNull();
     await press("Stub Social Area");
     await press("Routed Role");
@@ -259,7 +259,7 @@ describe("the role finder", () => {
     mockApi.getDomainV2ForStudent.mockReturnValueOnce(new Promise((resolve) => { slow = resolve; }));
     await open("/explore/pathways");
     await press("Stub Data");
-    await press("Choose another domain");
+    await press("Choose another field");
     await press("Stub Software");
     slow(real(domain({ roles: [role("D002|z", "Late Role", null)] })));
     await settle();

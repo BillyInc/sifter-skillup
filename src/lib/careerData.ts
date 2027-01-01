@@ -1127,7 +1127,7 @@ export const careerData = {
         `/api/student/jamb-programmes/${encodeURIComponent(jambProgrammeId)}/domains`,
         { timeoutMs: CAREER_DETAIL_TIMEOUT_MS },
       ),
-      "Domain paths are unavailable.",
+      "Field paths are unavailable.",
       DETAIL_TTL_MS,
     );
   },
@@ -1192,7 +1192,7 @@ export const careerData = {
     return readThrough(
       "domain_clusters",
       () => request<DataState<DomainClusterGroup[]>>("/api/career/domains"),
-      "The domain explorer is temporarily unavailable.",
+      "The field explorer is temporarily unavailable.",
     );
   },
 
@@ -1367,7 +1367,7 @@ export const careerData = {
     return readThrough(
       `jamb_domains_${jambName}`,
       () => request<DataState<JambDomainResult>>(`/api/career/jamb/${encodeURIComponent(jambName)}/domains`),
-      "Domains for this JAMB programme are being populated.",
+      "Fields for this JAMB programme are being populated.",
       DETAIL_TTL_MS,
     );
   },
@@ -1375,7 +1375,7 @@ export const careerData = {
   /** A domain incl. its domain-level bridge skills and role list. */
   async getDomain(_domainId: string): Promise<DataState<Domain>> {
     // TODO(career-data): GET /api/career/domains/{id}
-    return comingSoon<Domain>("See what this field does, the skills it needs, and the roles it can unlock.");
+    return comingSoon<Domain>("See what this field does, the skills it needs, and the jobs it can unlock.");
   },
 
   /** v2 domain detail: foundation skills, subgroups, tools, certs, demand metrics. */
@@ -1387,7 +1387,7 @@ export const careerData = {
         `/api/career/domains/${encodeURIComponent(domainKey)}${query}`,
         { timeoutMs: CAREER_DETAIL_TIMEOUT_MS },
       ),
-      "See what this field does, the skills it needs, and the roles it can unlock.",
+      "See what this field does, the skills it needs, and the jobs it can unlock.",
       DETAIL_TTL_MS,
     );
   },
@@ -1406,7 +1406,7 @@ export const careerData = {
         `/api/career/subgroups/${encodeURIComponent(subgroupId)}${query}`,
         { timeoutMs: CAREER_DETAIL_TIMEOUT_MS },
       ),
-      "See what this area does, the skills it needs, and the roles it can unlock.",
+      "See what this specialisation does, the skills it needs, and the jobs it can unlock.",
       DETAIL_TTL_MS,
     );
   },
@@ -1419,7 +1419,7 @@ export const careerData = {
   /** A role incl. its role-level bridge skills and coverage. */
   async getRole(_roleId: string): Promise<DataState<Role>> {
     // TODO(career-data): GET /api/career/roles/{id}
-    return comingSoon<Role>("Understand the role, the bridge skills, and the proof you need to become credible.");
+    return comingSoon<Role>("Understand the job, the bridge skills, and the proof you need to become credible.");
   },
 
   /** v2 role detail: essential/optional skills, tier, appearsIn, demand metrics. */
@@ -1435,7 +1435,7 @@ export const careerData = {
         `/api/career/roles/${encodeURIComponent(roleKey)}${query}`,
         { timeoutMs: CAREER_DETAIL_TIMEOUT_MS },
       ),
-      "Understand the role, the bridge skills, and the proof you need to become credible.",
+      "Understand the job, the bridge skills, and the proof you need to become credible.",
       DETAIL_TTL_MS,
     );
   },
@@ -1493,7 +1493,7 @@ export const careerData = {
   ): Promise<DataState<Organisation>> {
     // TODO(career-data): GET /api/career/organisations/{id}
     return comingSoon<Organisation>(
-      "See what this employer does, the roles it hires for, and the routes into its team.",
+      "See what this employer does, the jobs it hires for, and the routes into its team.",
     );
   },
 
@@ -2048,7 +2048,7 @@ export const careerData = {
   async getCareerChangerPaths(): Promise<DataState<CareerChangerPath[]>> {
     // TODO(career-data): GET /api/career/career-changer
     return comingSoon<CareerChangerPath[]>(
-      "Translate your current experience into adjacent pivots, fast-stability routes, and longer-term paths.",
+      "Translate your current experience into nearby changes, fast-stability routes, and longer-term paths.",
     );
   },
 

@@ -232,7 +232,7 @@ function CollectionList({
         <Panel
           icon="folder"
           title="No collections yet"
-          body="Group the programmes, roles and other items you have bookmarked. An item can be in more than one collection."
+          body="Group the programmes, jobs and other items you have bookmarked. An item can be in more than one collection."
           actionLabel="Create your first collection"
           onAction={onStart}
         />
@@ -902,7 +902,7 @@ function AddItemsSheet({
     <SheetShell visible={visible} title={`Add to “${collection.name}”`} busy={busy} onClose={onClose}>
       {addable.length === 0 ? (
         <Text style={[styles.muted, CompassFonts.body, { color: colors.textRole.secondary }]}>
-          Every bookmark is already here, or you have none yet. Save programmes, roles and more from Explore, then add them here.
+          Every bookmark is already here, or you have none yet. Save programmes, jobs and more from Explore, then add them here.
         </Text>
       ) : (
         <ScrollView style={styles.pickScroll} contentContainerStyle={styles.pickList}>

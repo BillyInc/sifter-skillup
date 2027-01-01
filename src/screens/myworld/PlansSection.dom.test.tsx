@@ -334,7 +334,7 @@ describe("list", () => {
     view.rerender(<PlansSection />);
     expect(text()).not.toContain("Plan 1");
     await flush(50);
-    expect(text()).toContain("No plans yetOpen a role or field and choose Save as a plan.");
+    expect(text()).toContain("No plans yetOpen a job or field and choose Save as a plan.");
   });
   it("renders plan text as text", async () => {
     const html = "<img src=x onerror=alert(1)>";
@@ -400,16 +400,16 @@ describe("choosing a target", () => {
     await choosing({}, "unavailable", "Choose another target");
     await press("Example field");
     await press("Example Area");
-    expect(has("Use this role: Second Role")).toBe(false);
-    await press("Use this role: First Role");
+    expect(has("Use this job: Second Role")).toBe(false);
+    await press("Use this job: First Role");
     expect(sent()).toEqual([{ target: { kind: "role", id: "D001|first role", label: "first role", domainId: "D001", areaId: AREA } }]);
   });
   it("a D078 role is offered only inside its area, and takes that area", async () => {
     await choosing({}, "available", "Change target");
     await press("Social Sciences");
-    expect(text()).toContain("Open an area to see its roles.");
+    expect(text()).toContain("Open a specialisation to see its jobs.");
     await press("Reviewed Area");
-    await press("Use this role: Area Role");
+    await press("Use this job: Area Role");
     expect(sent()).toEqual([{ target: { kind: "role", id: "D078|area role", label: "area role", domainId: "D078", areaId: "D078:example-area" } }]);
   });
   it("finds a hyphenated field or role typed with a space, and the other way round", async () => {
@@ -424,12 +424,12 @@ describe("choosing a target", () => {
     }
     await press("Co-pilot training");
     for (const [typed, found, other] of [["Co Pilot", "Co Pilot", "Flight Planner"], ["co-pilot", "Co Pilot", "Flight Planner"], ["flight-planner", "Flight Planner", "Co Pilot"]]) {
-      type(input("Find a role"), typed);
-      expect(has(`Use this role: ${found}`)).toBe(true);
-      expect(has(`Use this role: ${other}`)).toBe(false);
+      type(input("Find a job"), typed);
+      expect(has(`Use this job: ${found}`)).toBe(true);
+      expect(has(`Use this job: ${other}`)).toBe(false);
     }
-    type(input("Find a role"), "Co Pilot");
-    await press("Use this role: Co Pilot");
+    type(input("Find a job"), "Co Pilot");
+    await press("Use this job: Co Pilot");
     expect(sent()).toEqual([{ target: { kind: "role", id: "D002|co-pilot", label: "co-pilot", domainId: "D002", areaId: null } }]);
   });
   it("can be removed", async () => {

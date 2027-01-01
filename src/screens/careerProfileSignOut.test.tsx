@@ -230,10 +230,10 @@ it("marks a saved item that is only on this device until it was sent, with the p
   const read = careerData.getSavedItems as jest.Mock;
   read.mockResolvedValueOnce({ status: "real", data: [{ ...row, id: "local_role_D001|dev" }] });
   show();
-  expect(await screen.findByText("Role \u00b7 Only on this device")).toBeTruthy();
+  expect(await screen.findByText("Job \u00b7 Only on this device")).toBeTruthy();
   (careerData.savedItemsHere as jest.Mock).mockResolvedValueOnce({ status: "real", data: [{ ...row, id: "row-1" }] });
   await act(async () => { mockChanged(); });
-  expect(await screen.findByText("Role")).toBeTruthy();
+  expect(await screen.findByText("Job")).toBeTruthy();
   expect(screen.queryByText(/Only on this device/)).toBeNull();
 });
 
@@ -242,5 +242,5 @@ it("says plainly that learning tracks are not open, and its links are buttons", 
   await flush();
   expect(screen.queryByText(/gamified|verifiable|learning layer/)).toBeNull();
   expect(screen.getByRole("button", { name: /Learning tracks and your portfolio are not open yet/ })).toBeTruthy();
-  expect(screen.getByRole("button", { name: /Explore & save domains/ })).toBeTruthy();
+  expect(screen.getByRole("button", { name: /Explore & save fields/ })).toBeTruthy();
 });

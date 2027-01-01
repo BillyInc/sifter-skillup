@@ -24,8 +24,8 @@ const several = (list: unknown, word: string) => (Array.isArray(list) && list.le
 export function replacedProgramme(path: GuidancePath, programme: string): string {
   const old = String(path.programme?.name ?? "");
   const gone = [
-    path.university?.name ? "university" : "", several(path.domains, "field"), several(path.subgroups, "area"),
-    several(path.roles, "role"), several(path.learningFocus, "learning choice"),
+    path.university?.name ? "university" : "", several(path.domains, "field"), several(path.subgroups, "specialisation"),
+    several(path.roles, "job"), several(path.learningFocus, "learning choice"),
   ].filter(Boolean);
   const list = gone.length > 1 ? `${gone.slice(0, -1).join(", ")} and ${gone.at(-1)}` : gone[0];
   return `Your learning plan is for ${old} now, and ${programme} takes its place.${list ? ` The ${list} you chose with ${old} will be removed too.` : ""}`;

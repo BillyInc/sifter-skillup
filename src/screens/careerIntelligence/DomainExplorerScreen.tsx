@@ -69,11 +69,11 @@ export function DomainExplorerScreen() {
   const askedField = ((Array.isArray(field) ? field[0] : field) ?? "").trim().toLowerCase();
   const setActiveFilter = (key: FilterKey) => router.setParams({ field: key === "all" ? undefined : key });
   const [state, setState] = useState<DataState<DomainClusterGroup[]>>(() =>
-    pending<DomainClusterGroup[]>("Loading domains..."),
+    pending<DomainClusterGroup[]>("Loading fields..."),
   );
 
   const loadDomains = useCallback(() => {
-    setState(pending<DomainClusterGroup[]>("Loading domains..."));
+    setState(pending<DomainClusterGroup[]>("Loading fields..."));
     if (isGuest) return () => undefined;
     let active = true;
     void (async () => {
@@ -106,7 +106,7 @@ export function DomainExplorerScreen() {
     if (!state.data) return "";
     const domains = countDomains(state.data);
     if (!domains) return "";
-    return `${domains} domain${domains === 1 ? "" : "s"} across ${
+    return `${domains} field${domains === 1 ? "" : "s"} across ${
       state.data.length
     } cluster${state.data.length === 1 ? "" : "s"}`;
   }, [state]);
@@ -158,7 +158,7 @@ export function DomainExplorerScreen() {
 
   const narrowed = activeFilter !== "all" || filter.trim() !== "";
   const countLine = narrowed && counts
-    ? `Showing ${countDomains(filtered.data)} of ${countDomains(state.data)} domains.`
+    ? `Showing ${countDomains(filtered.data)} of ${countDomains(state.data)} fields.`
     : counts;
 
   // The row of fields is wider than the page: bring the chosen one into view,
@@ -186,8 +186,8 @@ export function DomainExplorerScreen() {
             <DomainIcon cluster="Technology" size={22} rounded />
           </View>
           <Text style={[styles.eyebrow, { color: colors.accentRole.action }]}>CAREER MAP</Text>
-          <Text accessibilityRole="header" style={[styles.guestTitle, { color: colors.textRole.primary }]}>Explore fields, domains and roles</Text>
-          <Text style={[styles.guestBody, { color: colors.textRole.secondary }]}>Create an account to browse the full field map and save the domains, subgroups and roles that interest you.</Text>
+          <Text accessibilityRole="header" style={[styles.guestTitle, { color: colors.textRole.primary }]}>Explore fields and jobs</Text>
+          <Text style={[styles.guestBody, { color: colors.textRole.secondary }]}>Create an account to browse the full field map and save the fields, specialisations and jobs that interest you.</Text>
           <TouchableOpacity accessibilityRole="button" onPress={() => router.push("/(auth)/signup" as never)} style={styles.guestAction}>
             <Text style={[styles.guestActionText, { color: colors.accentRole.action }]}>Create account to start →</Text>
           </TouchableOpacity>
@@ -229,15 +229,15 @@ export function DomainExplorerScreen() {
           { color: colors.textRole.secondary },
         ]}
       >
-        Explore the domains, skills and roles inside each field. {countLine}
+        Open a group to see its fields and the jobs in them. {countLine}
       </Text>
 
       
       <SearchBar
         value={filter}
         onChangeText={setFilter}
-        scope="Domains"
-        placeholder="Filter domains"
+        scope="Fields"
+        placeholder="Filter fields"
       />
 
       <ScrollView
@@ -322,10 +322,10 @@ export function DomainExplorerScreen() {
                             { color: colors.textRole.muted },
                           ]}
                         >
-                          {g.domains.length} domain
+                          {g.domains.length} field
                           {g.domains.length === 1 ? "" : "s"}
                         </Text>
-                        <Text style={[styles.clusterDescription, { color: colors.textRole.secondary }]}>Explore the domains, skills and roles inside this field.</Text>
+                        <Text style={[styles.clusterDescription, { color: colors.textRole.secondary }]}>See the fields in this group and the jobs in them.</Text>
                       </View>
                     </View>
 

@@ -49,8 +49,8 @@ function roleRows(result: CareerSearchResult): SearchResult[] {
         title: role.name,
         subtitle: ctx.domainName,
         meta: role.tier ?? undefined,
-        actionLabel: "Open role guidance",
-        contextHint: "See the work, preparation, and next steps in this domain.",
+        actionLabel: "Open job guidance",
+        contextHint: "See the work, preparation, and next steps in this field.",
         icon: "briefcase",
       });
     }
@@ -64,7 +64,7 @@ function domainRows(result: CareerSearchResult): SearchResult[] {
     type: "domain" as const,
     title: d.name,
     subtitle: d.cluster,
-    actionLabel: "Open domain guidance",
+    actionLabel: "Open field guidance",
     contextHint: "Understand the field before choosing a specialisation.",
     icon: "grid",
   }));
@@ -76,8 +76,8 @@ function subgroupRows(result: CareerSearchResult): SearchResult[] {
     type: "subgroup" as const,
     title: item.name,
     subtitle: item.domainName ? `In ${item.domainName}` : undefined,
-    actionLabel: "Open subgroup guidance",
-    contextHint: "See what this specialisation adds to the domain foundation.",
+    actionLabel: "Open specialisation guidance",
+    contextHint: "See what this specialisation adds to the field foundation.",
     href: item.domainId
       ? `/(tabs)/explore/domain/${encodeURIComponent(item.domainId)}/subgroup/${encodeURIComponent(item.id)}`
       : undefined,
@@ -102,7 +102,7 @@ export function graduateUniversityRow(school: { id: string; name: string }, base
     meta: "Explore programmes",
     actionLabel: "View university programmes",
     contextHint:
-      "Open a programme to see the domains, roles and skills it connects to. Your completed programme is background, not an admission step.",
+      "Open a programme to see the fields, jobs and skills it connects to. Your completed programme is background, not an admission step.",
     href: `${universityHref(school, basePath)}&user_type=graduate`,
   };
 }
@@ -120,7 +120,7 @@ function universityRows(result: CareerSearchResult): SearchResult[] {
           meta: student ? "Explore programmes" : "View programmes and requirements",
           actionLabel: student ? "Explore university programmes" : "Check university requirements",
           contextHint: student
-            ? "Open a programme to follow its domains, subgroups, roles, and next skills."
+            ? "Open a programme to follow its fields, specialisations, jobs, and next skills."
             : "Review this university's programmes and admission requirements.",
           href: `${universityHref(item)}${student ? "&user_type=student&journey=undergraduate_programmes" : ""}`,
         }),
@@ -150,7 +150,7 @@ function toolRows(result: CareerSearchResult): SearchResult[] {
     subtitle: item.domainName ? `Used in ${item.domainName}` : "Career tool",
     meta: item.group,
     actionLabel: "See this tool in context",
-    contextHint: "See what this tool is used to produce in the domain.",
+    contextHint: "See what this tool is used to produce in the field.",
     href: item.domainId ? `/(tabs)/explore/domain/${encodeURIComponent(item.domainId)}` : undefined,
     icon: "tool",
   }));
@@ -195,9 +195,9 @@ function programmeRows(result: CareerSearchResult, universitiesHidden: boolean):
     meta: p.institutionType,
     actionLabel: graduate || student ? "Open programme-to-career guidance" : "Open programme preview",
     contextHint: graduate
-      ? "See the domains, roles and skills this programme connects to. Connections are possible directions, not guaranteed outcomes."
+      ? "See the fields, jobs and skills this programme connects to. Connections are possible directions, not guaranteed outcomes."
       : student
-        ? "Follow what your programme teaches into domains, subgroups, roles, and what to learn next."
+        ? "Follow what your programme teaches into fields, specialisations, jobs, and what to learn next."
         : universitiesHidden
           ? "See what it covers, the fields it can lead to and the subjects it asks for."
           : "Start with the programme preview, then choose a university.",
@@ -254,13 +254,13 @@ export function toSearchGroups(
     groups.push({ label: "Universities", items: universityRows(result) });
   }
   if (wants("domains")) {
-    groups.push({ label: "Domains", items: domainRows(result) });
+    groups.push({ label: "Fields", items: domainRows(result) });
   }
   if (wants("subgroups")) {
-    groups.push({ label: "Areas of specialisation", items: subgroupRows(result) });
+    groups.push({ label: "Specialisations", items: subgroupRows(result) });
   }
   if (wants("roles")) {
-    groups.push({ label: "Roles", items: roleRows(result) });
+    groups.push({ label: "Jobs", items: roleRows(result) });
   }
   if (wants("skills")) {
     groups.push({ label: "Skills", items: skillRows(result) });

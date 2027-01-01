@@ -147,7 +147,7 @@ it("unticking the only field stores no field, and the next one is the primary", 
 it("a save without any field leaves a stored route as it is", async () => {
   mockRow = guidanceRow({ programme: law, learningPlanSnapshot: route("r1", { choice: 1 }), resume: { stage: "roles", status: "in_progress" } });
   await show();
-  await press(step("Domains"));
+  await press(step("Fields"));
   expect(mockRow.writes).toBe(1);
   expect(stored().learningPlanSnapshot).toMatchObject({ choice: 1, reportPathContext: { programme: law } });
 });
@@ -200,7 +200,7 @@ it("Complete review adds one version with its own mark, which the next choice do
   await review();
   expect(versions()).toHaveLength(1);
   expect(versions()[0].keptAs).toEqual({ snapshotId: versions()[0].snapshotId, kind: "deliberate" });
-  await press(step("Domains"));
+  await press(step("Fields"));
   await add();
   expect(versions()).toHaveLength(1);
   expect(stored().learningPlanSnapshot.keptAs).toBeUndefined();
@@ -235,7 +235,7 @@ it.each(["learningPlanSnapshots", "automaticLearningPlanSnapshots"])("an older r
   const older = route("older", { reportPathContext: { programme: law, university, domains: [{ id: "D002", name: "Field D002", intent: "primary" }] }, ...(list === "learningPlanSnapshots" ? {} : { keptAs: { snapshotId: "older", kind: "automatic" } }) });
   mockRow = guidanceRow({ ...lawPath, learningPlanSnapshot: route("now", { choice: 1 }), learningPlanSnapshots: [older] });
   await show({ snapshot_id: "older" });
-  await press(step("Domains"));
+  await press(step("Fields"));
   await add();
   expect(domains()).toEqual(["D002", "D001"]);
   expect(automatic().map((entry) => entry.snapshotId)).toContain("now");
@@ -416,8 +416,8 @@ it.each(["learningPlanSnapshots", "automaticLearningPlanSnapshots"])("looking th
   const older = route("older", { reportPathContext: { programme: law, university, domains: [{ id: "D002", name: "Field D002", intent: "primary" }] }, ...(list === "learningPlanSnapshots" ? {} : { keptAs: { snapshotId: "older", kind: "automatic" } }) });
   mockRow = guidanceRow({ ...lawPath, learningPlanSnapshot: route("now", { choice: 1 }), learningPlanSnapshots: [older] });
   await show({ snapshot_id: "older" });
-  await press(step("Domains"));
-  await press(step("Roles"));
+  await press(step("Fields"));
+  await press(step("Jobs"));
   await press(step("Review"));
   expect(mockRow.writes).toBe(0);
   await press(screen.getByText("Complete review"));

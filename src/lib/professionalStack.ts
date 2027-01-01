@@ -42,14 +42,14 @@ export function isProfessionalGoal(value: unknown): value is ProfessionalGoal {
 
 export const GOAL_COPY: Record<ProfessionalGoal, { label: string; description: string; homeTitle: string }> = {
   grow_current_role: {
-    label: "Grow in my current role",
+    label: "Grow in my current job",
     description: "Look at the skills, tools and methods around the work you already do.",
-    homeTitle: "Look at the work around your current role",
+    homeTitle: "Look at the work around your current job",
   },
   explore_transition: {
     label: "Explore a transition",
-    description: "Look at other roles, fields or specialisations and what they involve.",
-    homeTitle: "Look at roles and fields beyond your current one",
+    description: "Look at other jobs, fields or specialisations and what they involve.",
+    homeTitle: "Look at jobs and fields beyond your current one",
   },
 };
 
@@ -204,7 +204,7 @@ export function addStackItem(current: readonly string[] | undefined, text: strin
 
 export const STACK_MESSAGE = {
   contact: "Please do not add names, phone numbers, email addresses or links. Describe the skill, tool or method instead. What you typed is still in the box.",
-  roleContact: "Please do not add names, phone numbers, email addresses or links. Type the role title only.",
+  roleContact: "Please do not add names, phone numbers, email addresses or links. Type the job title only.",
   duplicate: "That is already in your stack.",
   full: `You can add up to ${MAX_STACK_ITEMS} items. Remove one to add another.`,
   empty: "Type something first.",
@@ -235,7 +235,7 @@ export function professionalMissing(value: {
   professionalGoal?: ProfessionalGoal;
 }): string[] {
   const missing: string[] = [];
-  if (stackIsEmpty(value.professionalStack)) missing.push("your current role or at least one skill, tool or method");
+  if (stackIsEmpty(value.professionalStack)) missing.push("your current job or at least one skill, tool or method");
   if (!isProfessionalGoal(value.professionalGoal)) missing.push("your goal");
   return missing;
 }

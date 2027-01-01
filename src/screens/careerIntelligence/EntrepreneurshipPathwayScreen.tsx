@@ -168,7 +168,7 @@ export function EntrepreneurshipPathwayScreen() {
         {oneDomain && domainName ? `Build in ${domainName}` : "Build ideas"}
       </Text>
       <Text style={[styles.lead, { color: colors.textRole.secondary }, CompassFonts.body]}>
-        Project, service and venture ideas linked to {oneDomain ? "this domain" : "different domains"}. They are starting points to explore, not a promise of work or income.
+        Project, service and venture ideas linked to {oneDomain ? "this field" : "different fields"}. They are starting points to explore, not a promise of work or income.
       </Text>
 
       {state.status === "pending" ? (
@@ -181,8 +181,8 @@ export function EntrepreneurshipPathwayScreen() {
         <>
           {domainId && hasOtherDomains && (allDomains || domainRows.length > 0) ? (
             <View style={styles.toolbar}>
-              <Chip label={domainName ?? "This domain"} active={!allDomains} onPress={() => changeScope(false)} colors={colors} />
-              <Chip label="All domains" active={allDomains} onPress={() => changeScope(true)} colors={colors} />
+              <Chip label={domainName ?? "This field"} active={!allDomains} onPress={() => changeScope(false)} colors={colors} />
+              <Chip label="All fields" active={allDomains} onPress={() => changeScope(true)} colors={colors} />
             </View>
           ) : null}
 
@@ -224,23 +224,23 @@ export function EntrepreneurshipPathwayScreen() {
               </Text>
               <Text style={[styles.bodyText, { color: colors.textRole.secondary }, CompassFonts.body]}>
                 We only list ideas that have been reviewed. {domainId
-                  ? "You can still look at the work, skills and roles in this domain."
-                  : "You can still look at the work, skills and roles in each domain."}
+                  ? "You can still look at the work, skills and jobs in this field."
+                  : "You can still look at the work, skills and jobs in each field."}
               </Text>
               {domainId ? (
                 <TextLink
-                  label={`Open ${domainName ?? "this domain"}`}
+                  label={`Open ${domainName ?? "this field"}`}
                   onPress={() => exploreNav.domain(router, domainId)}
                   colors={colors}
                 />
               ) : (
-                <TextLink label="Browse domains" onPress={() => exploreNav.domains(router)} colors={colors} />
+                <TextLink label="Browse fields" onPress={() => exploreNav.domains(router)} colors={colors} />
               )}
               {isAdmin ? null : (
                 <TextLink label="Open the Skills Matcher" onPress={() => exploreNav.skillsMatcher(router)} colors={colors} />
               )}
               {hasOtherDomains ? (
-                <TextLink label="See ideas from other domains" onPress={() => changeScope(true)} colors={colors} />
+                <TextLink label="See ideas from other fields" onPress={() => changeScope(true)} colors={colors} />
               ) : null}
             </View>
           )}

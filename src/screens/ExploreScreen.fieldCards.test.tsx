@@ -146,7 +146,7 @@ describe("a professional", () => {
     mockStarting = profile;
     mockWasProfessional = known;
     await mount();
-    expect(screen.getByText("Explore roles and fields")).toBeTruthy();
+    expect(screen.getByText("Explore jobs and fields")).toBeTruthy();
     expect(screen.queryAllByText(admission).map((line) => String(line.props.children)).filter((line) => !/not a guarantee of admission/.test(line))).toEqual([]);
     screen.unmount();
     for (const scope of ["programmes", "universities"]) {
@@ -155,7 +155,7 @@ describe("a professional", () => {
       await settle(320);
       expect(screen.queryByText("Programmes")).toBeNull();
       expect(screen.queryByText("Universities")).toBeNull();
-      expect(screen.getByText("Domains")).toBeTruthy();
+      expect(screen.getByText("Fields")).toBeTruthy();
       expect(screen.getAllByTestId("group").length).toBeGreaterThan(1); // a link's filter that is not offered shows everything
       screen.unmount();
     }

@@ -75,7 +75,7 @@ describe("GuidanceContinuation", () => {
       </ThemeProvider>,
     );
 
-    expect(screen.getByText("Compulsory domain foundations")).toBeTruthy();
+    expect(screen.getByText("Compulsory field foundations")).toBeTruthy();
     expect(screen.getByText("Compulsory additions for Computational and Digital Social Science")).toBeTruthy();
     expect(screen.getByText("Compulsory additions for Social Researcher")).toBeTruthy();
     expect(screen.getAllByText("Optional useful edges").length).toBeGreaterThan(0);
@@ -94,15 +94,15 @@ describe("GuidanceContinuation", () => {
       </ThemeProvider>,
     );
 
-    expect(screen.getByText("Compulsory domain foundations")).toBeTruthy();
+    expect(screen.getByText("Compulsory field foundations")).toBeTruthy();
     expect(screen.getByText("Compulsory additions for Scientific Programmer")).toBeTruthy();
-    expect(screen.getByText(/This role adds learning for its own tasks after the learning shared across the field\./)).toBeTruthy();
-    expect(screen.getByText(/^This view follows the learning from a field into an area and role/)).toBeTruthy();
+    expect(screen.getByText(/This job adds learning for its own tasks after the learning shared across the field\./)).toBeTruthy();
+    expect(screen.getByText(/^This view follows the learning from a field into a specialisation and job/)).toBeTruthy();
   });
 
   it("without a programme, draws only the stages that list learning", () => {
     render(<ThemeProvider><GuidanceContinuation domainName="Medicine" roleName="Specialised Doctor" roleItems={[contextItem("role", "Clinical notes")]} /></ThemeProvider>);
-    expect(screen.queryByText("Compulsory domain foundations")).toBeNull();
+    expect(screen.queryByText("Compulsory field foundations")).toBeNull();
     expect(screen.getByText("Compulsory additions for Specialised Doctor")).toBeTruthy();
     screen.unmount();
     render(<ThemeProvider><GuidanceContinuation domainName="Medicine" roleName="Specialised Doctor" /></ThemeProvider>);
@@ -122,8 +122,8 @@ describe("GuidanceContinuation", () => {
       </ThemeProvider>,
     );
 
-    expect(screen.getByText(/This role is supported through one or more areas in this domain/)).toBeTruthy();
-    expect(screen.queryByText(/no area-specific learning is implied/)).toBeNull();
+    expect(screen.getByText(/This job is supported through one or more specialisations in this field/)).toBeTruthy();
+    expect(screen.queryByText(/no specialisation-specific learning is implied/)).toBeNull();
   });
 
   it("shows the complete programme → domain → area → role route cumulatively", () => {
@@ -159,7 +159,7 @@ describe("GuidanceContinuation", () => {
     expect(screen.getByText("What your Sociology programme covers")).toBeTruthy();
     expect(screen.getByText("How that learning carries into Social Sciences and Behavioural Research")).toBeTruthy();
     expect(screen.getByText(/Your Sociology studies already introduce you to analysing social structures/)).toBeTruthy();
-    expect(screen.getByText("Compulsory domain foundations")).toBeTruthy();
+    expect(screen.getByText("Compulsory field foundations")).toBeTruthy();
     expect(screen.getByText("Compulsory additions for Computational and Digital Social Science")).toBeTruthy();
     expect(screen.getByText("Compulsory additions for Social Researcher")).toBeTruthy();
     expect(screen.getByText(/The connection is supported by Methods of Social Research and Statistics\./)).toBeTruthy();
@@ -192,7 +192,7 @@ describe("GuidanceContinuation", () => {
     expect(screen.getByText(/The connection is supported by Methods of Social Research and Statistics\./)).toBeTruthy();
     expect(screen.queryByText("Relevant outcome evidence already covered")).toBeNull();
     expect(screen.queryByText("Compare qualitative and quantitative evidence.")).toBeNull();
-    expect(screen.getByText("Compulsory domain foundations")).toBeTruthy();
+    expect(screen.getByText("Compulsory field foundations")).toBeTruthy();
     expect(screen.queryByText("Include in my focus")).toBeNull();
   });
 });

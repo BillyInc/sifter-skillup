@@ -141,9 +141,9 @@ export interface GuidedLearningTrayProps {
 
 const LAYER_LABELS: Record<LearningPlanLayer, string> = {
   programme: "Programme",
-  domain: "Domain learning",
-  area: "Area of specialization",
-  role: "Role route",
+  domain: "Field learning",
+  area: "Specialisation",
+  role: "Job route",
 };
 
 const ITEM_TYPE_LABELS: Record<NonNullable<LearningPlanCandidate["itemType"]>, string> = {
@@ -220,9 +220,9 @@ function candidatePlacementLabel(candidate: LearningPlanCandidate): string {
   if (candidate.category === "useful_edge") return "Optional useful edge";
   if (candidate.category === "alternative") return "Alternative choice";
   if (candidate.category === "conditional") return "Use when it fits the task";
-  if (candidate.category === "shared_foundation") return "Compulsory domain foundation";
-  if (candidate.category === "area_addition") return "Compulsory area addition";
-  if (candidate.category === "role_addition") return "Compulsory role addition";
+  if (candidate.category === "shared_foundation") return "Compulsory field foundation";
+  if (candidate.category === "area_addition") return "Compulsory specialisation addition";
+  if (candidate.category === "role_addition") return "Compulsory job addition";
   return "Route option";
 }
 
@@ -286,9 +286,9 @@ function LearningItemDetails({ item, route }: { item: LearningPlanCandidate; rou
     {section("What it is", meaning)}
     {item.plainMeaning ? section("A little more context", distinctExtraExplanation) : null}
     {section("How it connects to your programme", item.programmeContext)}
-    {section("What it means in this domain", item.domainContext)}
-    {section("What it adds in this area", item.areaContext)}
-    {!sameCopy(item.roleContext, item.contextualUse) ? section("How it applies to this role", item.roleContext) : null}
+    {section("What it means in this field", item.domainContext)}
+    {section("What it adds in this specialisation", item.areaContext)}
+    {!sameCopy(item.roleContext, item.contextualUse) ? section("How it applies to this job", item.roleContext) : null}
     <View style={[styles.explanationSection, { borderColor: colors.borderRole.subtle, backgroundColor: colors.surface.subtle }]}>
       <Text accessibilityRole="header" style={[styles.explanationHeading, { color: colors.textRole.primary }]}>How you might use it</Text>
       <Text style={[styles.detailText, { color: colors.textRole.secondary }]}>{useMeaning || "Use it when it fits the work described for this route."}</Text>
@@ -437,7 +437,7 @@ function RouteLayers({
     <View style={styles.routeBody}>
       {programmeContextItems.length ? <View style={styles.selectedLane}>
         <Text style={[styles.choiceTitle, { color: colors.textRole.primary }]}>Programme learning already covered</Text>
-        <Text style={[styles.choiceText, { color: colors.textRole.secondary }]}>This is the programme context carried into your plan; it is not an extra domain, area or role requirement.</Text>
+        <Text style={[styles.choiceText, { color: colors.textRole.secondary }]}>This is the programme context carried into your plan; it is not an extra field, specialisation or job requirement.</Text>
         {programmeContextItems.map((item, index) => renderSelectedItem(item, programmeContextItems, index, "context"))}
       </View> : null}
       {compulsoryItems.length ? <View style={styles.selectedLane}>
@@ -514,8 +514,8 @@ function RouteLayers({
         </View>
       ) : null}
       {(stack.advisoryAreas.length || advisoryAreaLabels?.length) ? <View style={[styles.advisoryBox, { backgroundColor: colors.surface.subtle, borderColor: colors.borderRole.subtle }]}>
-        <Text style={[styles.choiceTitle, { color: colors.textRole.primary }]}>Areas to explore next</Text>
-        <Text style={[styles.choiceText, { color: colors.textRole.secondary }]}>These are advisory options, not selected requirements. Choose an area before its learning items are added to your plan.</Text>
+        <Text style={[styles.choiceTitle, { color: colors.textRole.primary }]}>Specialisations to explore next</Text>
+        <Text style={[styles.choiceText, { color: colors.textRole.secondary }]}>These are advisory options, not selected requirements. Choose a specialisation before its learning items are added to your plan.</Text>
         <Text style={[styles.choiceText, { color: colors.textRole.muted }]}>{[...stack.advisoryAreas.map((item) => item.name), ...(advisoryAreaLabels ?? [])].filter((value, index, values) => values.indexOf(value) === index).join("  ·  ")}</Text>
       </View> : null}
       {!items.length && !choices.length && !availableItems.length && !stack.advisoryAreas.length && !advisoryAreaLabels?.length ? (
@@ -773,8 +773,8 @@ export function GuidedLearningTray({
         {route.institutionContextLabel ? <View key={route.institutionId ?? route.institutionContextLabel} style={styles.d078Row}><Feather name="check-square" size={18} color={colors.accentRole.action} /><Text style={[styles.d078Copy, { color: colors.textRole.secondary }]}>{route.institutionContextLabel}</Text></View> : null}
         {route.comparisonLabel ? <View style={styles.d078Row}><Feather name="columns" size={18} color={colors.textRole.muted} /><Text style={[styles.d078Copy, { color: colors.textRole.secondary }]}>{route.comparisonLabel}</Text></View> : null}
         {route.domainLabel ? <View key={route.domainId ?? route.domainLabel} style={styles.d078Row}><Feather name="check-square" size={18} color={colors.accentRole.action} /><Text style={[styles.d078Copy, { color: colors.textRole.secondary }]}>Field: {route.domainLabel}</Text></View> : null}
-        {route.areaLabel ? <View key={route.areaId ?? route.areaLabel} style={styles.d078Row}><Feather name="check-square" size={18} color={colors.accentRole.action} /><Text style={[styles.d078Copy, { color: colors.textRole.secondary }]}>Area: {route.areaLabel}</Text></View> : null}
-        {route.roleLabel ? <View key={route.roleId ?? route.roleLabel} style={styles.d078Row}><Feather name="check-square" size={18} color={colors.accentRole.action} /><Text style={[styles.d078Copy, { color: colors.textRole.secondary }]}>Role: {route.roleLabel}</Text></View> : null}
+        {route.areaLabel ? <View key={route.areaId ?? route.areaLabel} style={styles.d078Row}><Feather name="check-square" size={18} color={colors.accentRole.action} /><Text style={[styles.d078Copy, { color: colors.textRole.secondary }]}>Specialisation: {route.areaLabel}</Text></View> : null}
+        {route.roleLabel ? <View key={route.roleId ?? route.roleLabel} style={styles.d078Row}><Feather name="check-square" size={18} color={colors.accentRole.action} /><Text style={[styles.d078Copy, { color: colors.textRole.secondary }]}>Job: {route.roleLabel}</Text></View> : null}
         {(route.planRows ?? []).map((row, index) => <View key={`${index}:${row.label}`} style={styles.d078Row}><Feather name="check-square" size={18} color={colors.accentRole.action} /><Text style={[styles.d078Copy, { color: colors.textRole.secondary }]}>{row.label}: {row.value}</Text></View>)}
         {route.choices.length ? <View style={styles.d078Section}>
           <Text style={[styles.d078Heading, { color: colors.textRole.primary }]}>Your selected approaches and work focuses</Text>
@@ -783,7 +783,7 @@ export function GuidedLearningTray({
         {(["domain", "area", "role"] as const).map((level) => {
           const items = route.selectedItems.filter((item) => item.contextLevel === level);
           if (!items.length) return null;
-          const title = level === "domain" ? "Domain learning" : level === "area" ? "Area learning" : "Role learning";
+          const title = level === "domain" ? "Field learning" : level === "area" ? "Specialisation learning" : "Job learning";
           return <View key={level} style={styles.d078Section}>
             <Text style={[styles.d078Heading, { color: colors.textRole.primary }]}>{title}</Text>
             {items.map((item) => <View key={item.id} style={styles.d078Row}><Feather name="check-square" size={18} color={colors.accentRole.action} /><Text style={[styles.d078Copy, { color: colors.textRole.secondary }]}>{item.label} · {item.lane}</Text></View>)}
@@ -798,9 +798,9 @@ export function GuidedLearningTray({
           // may be changed until the learner switches to it.
           const routeIsActive = route.active ?? d078RouteList.length === 1;
           const d078ItemGroups = [
-            { key: "domain", title: "Domain learning you added" },
-            { key: "area", title: "Area learning you added" },
-            { key: "role", title: "Role learning you added" },
+            { key: "domain", title: "Field learning you added" },
+            { key: "area", title: "Specialisation learning you added" },
+            { key: "role", title: "Job learning you added" },
           ].map((group) => ({ ...group, items: route.selectedItems.filter((item) => item.contextLevel === group.key) }))
             .filter((group) => group.items.length > 0);
           return <View key={route.stackId ?? `d078-${routeIndex}`} style={[styles.routeCard, { borderColor: routeIsActive ? colors.accentRole.action : colors.borderRole.subtle }]}>
@@ -821,8 +821,8 @@ export function GuidedLearningTray({
           {route.institutionContextLabel ? <View style={styles.d078Row}><Feather name="check-square" size={18} color={colors.accentRole.action} /><Text style={[styles.d078Copy, { color: colors.textRole.secondary }]}>{route.institutionContextLabel}</Text></View> : null}
           {route.comparisonLabel ? <View style={styles.d078Row}><Feather name="columns" size={18} color={colors.textRole.muted} /><Text style={[styles.d078Copy, { color: colors.textRole.secondary }]}>{route.comparisonLabel}</Text></View> : null}
           {route.domainLabel ? <View style={styles.d078Row}><Feather name="check-square" size={18} color={colors.accentRole.action} /><Text style={[styles.d078Copy, { color: colors.textRole.secondary }]}>Field: {route.domainLabel}</Text></View> : null}
-          {route.areaLabel ? <View style={styles.d078Row}><Feather name="check-square" size={18} color={colors.accentRole.action} /><Text style={[styles.d078Copy, { color: colors.textRole.secondary }]}>Area: {route.areaLabel}</Text></View> : null}
-          {route.roleLabel ? <View style={styles.d078Row}><Feather name="check-square" size={18} color={colors.accentRole.action} /><Text style={[styles.d078Copy, { color: colors.textRole.secondary }]}>Role: {route.roleLabel}</Text></View> : null}
+          {route.areaLabel ? <View style={styles.d078Row}><Feather name="check-square" size={18} color={colors.accentRole.action} /><Text style={[styles.d078Copy, { color: colors.textRole.secondary }]}>Specialisation: {route.areaLabel}</Text></View> : null}
+          {route.roleLabel ? <View style={styles.d078Row}><Feather name="check-square" size={18} color={colors.accentRole.action} /><Text style={[styles.d078Copy, { color: colors.textRole.secondary }]}>Job: {route.roleLabel}</Text></View> : null}
           {(route.planRows ?? []).map((row, index) => <View key={`${index}:${row.label}`} style={styles.d078Row}><Feather name="check-square" size={18} color={colors.accentRole.action} /><Text style={[styles.d078Copy, { color: colors.textRole.secondary }]}>{row.label}: {row.value}</Text></View>)}
           {route.choices.length ? <View style={styles.d078Section}>
             <Text style={[styles.d078Heading, { color: colors.textRole.primary }]}>Your selected approaches and work focuses</Text>

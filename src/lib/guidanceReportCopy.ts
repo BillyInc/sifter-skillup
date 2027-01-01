@@ -51,7 +51,7 @@ const isQuiet = (facts: GuidanceReportFacts) => !facts.ready && Boolean(facts.ex
 function bodyText(facts: GuidanceReportFacts): string {
   const { onDeviceOnly, sociologyProgramme, programmeName, institution } = facts;
   if (facts.roleOnly) {
-    if (!facts.canOpenRoute) return "Choose a field or a role in Explore and it is kept here.";
+    if (!facts.canOpenRoute) return "Choose a field or a job in Explore and it is kept here.";
     return onDeviceOnly
       ? "Open your choices to keep reading or to change them."
       : "Your choices are saved. Open them to keep reading or to change them.";
@@ -109,7 +109,7 @@ export function guidanceReportCopy(facts: GuidanceReportFacts) {
     eyebrow: quiet ? "YOUR CHOICES" : "YOUR GUIDANCE REPORT",
     rowSelected: quiet ? "Selected" : "Selected for preview and export",
     rowOther: quiet ? "Tap to select" : "Tap to preview and export",
-    ownChoices: `Each route keeps its own methods, area, role and added learning choices${quiet ? "" : " in the report"}.`,
+    ownChoices: `Each route keeps its own methods, specialisation, job and added learning choices${quiet ? "" : " in the report"}.`,
     separateRoutes: quiet ? "Routes remain separate." : "Routes remain separate in the report.",
     body: bodyText(facts),
     planTitle: planTitle(facts),

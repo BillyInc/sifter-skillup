@@ -29,8 +29,8 @@ export function compareCareerRoles(a: CareerRoleListItem, b: CareerRoleListItem)
 }
 
 export function careerRoleTierLabel(tier?: CareerRoleTier): string {
-  if (tier === "entry") return "Starting roles";
-  if (tier === "mid") return "Roles usually reached after experience";
-  if (tier === "senior") return "Advanced and leadership roles";
+  if (tier === "entry") return "Starting jobs";
+  if (tier === "mid") return "Jobs usually reached after experience";
+  if (tier === "senior") return "Advanced and leadership jobs";
   return "Seniority not yet verified";
 }

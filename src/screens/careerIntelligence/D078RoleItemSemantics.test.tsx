@@ -54,7 +54,7 @@ describe("D078 role-item learner meaning", () => {
       guidanceContext={{ domainId: "D078", areaId }}
     /></ThemeProvider>);
 
-    expect(screen.getByText("Learning linked to this role task")).toBeTruthy();
+    expect(screen.getByText("Learning linked to this job task")).toBeTruthy();
     expect(screen.getAllByText(taskContext.familyLabel).length).toBeGreaterThan(0);
     expect(screen.getByRole("button", { name: `Add ${taskItem!.label} to your learning` })).toBeTruthy();
     expect(screen.queryByText("Role learning within this selected path")).toBeNull();

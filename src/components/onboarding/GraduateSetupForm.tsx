@@ -48,7 +48,7 @@ export function GraduateSetupForm({
           Tell us what you completed
         </Text>
         <Text style={[styles.sub, { color: colors.textSoft }]}>
-          Add the university and programme you completed to see the domains it connects to. You can
+          Add the university and programme you completed to see the fields it connects to. You can
           skip this and start from your skills, tools and methods instead.
         </Text>
       </View>

@@ -191,7 +191,7 @@ export function GraduateHome(props: GraduateHomeProps) {
             groups={props.connections}
             onOpenDomain={props.onOpenDomain}
             title="Programme connections"
-            body="The domains recorded as linked to your programme, grouped by how closely they connect. Choose one to see its roles."
+            body="The fields recorded as linked to your programme, grouped by how closely they connect. Choose one to see its jobs."
             testID="graduate-connections"
           />
           <Text
@@ -216,7 +216,7 @@ export function GraduateHome(props: GraduateHomeProps) {
         <SkillsMatcherCard
           onOpen={props.onOpenSkillsMatcher}
           heading="Add skills, tools and methods"
-          body="See the domains and roles they could connect to. This is separate from your programme connections."
+          body="See the fields and jobs they could connect to. This is separate from your programme connections."
           testID="graduate-skills-matcher"
         />
       </View>

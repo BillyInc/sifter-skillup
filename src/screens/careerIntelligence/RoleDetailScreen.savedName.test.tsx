@@ -69,14 +69,14 @@ it("gives the Social Sciences role page the programme's name, so its saves carry
 it("links to its field and draws a learning card only when it lists something", async () => {
   mockRole = role(null);
   await show();
-  fireEvent.press(within(screen.getByRole("button", { name: /The field this role belongs to/ })).getByText("Finance"));
+  fireEvent.press(within(screen.getByRole("button", { name: /The field this job belongs to/ })).getByText("Finance"));
   expect(mockPush).toHaveBeenLastCalledWith(expect.stringMatching(/explore\/domain\/D001/));
-  for (const heading of ["How this path builds", "Role learning sequence for relevant work", "Options for particular tasks in this role"]) expect(screen.queryByText(heading)).toBeNull();
-  expect(screen.getByText("No reviewed skills, tools or credentials are listed for this role yet.")).toBeTruthy();
+  for (const heading of ["How this path builds", "Job learning sequence for relevant work", "Options for particular tasks in this job"]) expect(screen.queryByText(heading)).toBeNull();
+  expect(screen.getByText("No reviewed skills, tools or credentials are listed for this job yet.")).toBeTruthy();
 });
 
 it.each([
-  [true, {}, "Back"], [false, {}, "Back to field"], [false, { area_id: "a1" }, "Back to area"],
+  [true, {}, "Back"], [false, {}, "Back to field"], [false, { area_id: "a1" }, "Back to specialisation"],
 ])("names where Back goes (history %s, %j)", async (history, params, label) => {
   mockHasHistory = history;
   mockParams = { id: "D001|securities trader", ...params } as Record<string, string>;

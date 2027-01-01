@@ -25,6 +25,7 @@ import {
 } from "@/components/careerIntelligence";
 import { useTellGuidanceButtons } from "@/components/careerIntelligence/GuidanceReportButton";
 import { lastKnownGuidance } from "@/lib/careerCache";
+import { connectionLabel } from "@/lib/words";
 import { HELD_ON_DEVICE, REMOVED_ON_DEVICE } from "@/lib/heldOnDevice";
 import { careerData, PATH_SET_ASIDE_NOTICE, type GuidanceReportPath, type JambProgrammeRequirements, type JambProgrammeSchool, type JambProgrammeSuggestion } from "@/lib/careerData";
 import { FINISH_ERROR_SESSION_CHANGED, SessionChangedError, checkedWriteHeaders } from "@/lib/onboardingDraft";
@@ -121,7 +122,7 @@ function relationshipCopy(link: DomainLink): string {
     case "adjacent":
       return `This is a related direction near ${link.domainName}, but you may need extra learning before moving into it.${anchorText}`;
     default:
-      return `Some recorded course outcomes connect this area to your programme.${anchorText}`;
+      return `Some recorded course outcomes connect this specialisation to your programme.${anchorText}`;
   }
 }
 
@@ -145,9 +146,7 @@ function institutionLocation(school: JambProgrammeSchool): string | null {
 }
 
 function relationshipLabel(matchType: DomainLink["matchType"]): string {
-  if (matchType === "direct") return "Closely connected to this programme";
-  if (matchType === "functional") return "Uses things this programme teaches";
-  return "A possible next direction—not a close match";
+  return connectionLabel(matchType, false);
 }
 
 function relationshipOrder(matchType: DomainLink["matchType"]): number {
@@ -157,9 +156,7 @@ function relationshipOrder(matchType: DomainLink["matchType"]): number {
 const DOMAIN_CONNECTIONS: DomainLink["matchType"][] = ["direct", "functional", "adjacent"];
 
 function connectionHeading(matchType: DomainLink["matchType"]): string {
-  if (matchType === "direct") return "Closest to this programme";
-  if (matchType === "functional") return "These fields use things this programme teaches";
-  return "This could be a new direction for you";
+  return connectionLabel(matchType, false);
 }
 
 function connectionGroupLabel(matchType: DomainLink["matchType"]): string {
@@ -210,7 +207,7 @@ function ProgrammeDomainTransition({
             {link.domainDescription ? <Text style={[styles.body, { color: colors.textRole.secondary }]}>{link.domainDescription}</Text> : null}
             <Text style={[styles.meta, { color: colors.textRole.muted }]}>Why this field is listed</Text>
             <Text style={[styles.body, { color: colors.textRole.secondary }]}>{link.explanation?.trim() || relationshipCopy(link)}</Text>
-            <Text style={[styles.link, { color: colors.accentRole.action }]}>{link.domainId === "D078" ? "See how Sociology continues in this field" : "Open domain"}</Text>
+            <Text style={[styles.link, { color: colors.accentRole.action }]}>{link.domainId === "D078" ? "See how Sociology continues in this field" : "Open field"}</Text>
           </TouchableOpacity>)}
         </View>
         {links.length > 3 ? <TouchableOpacity accessibilityRole="button" accessibilityLabel={isExpanded ? `Show fewer ${connectionGroupLabel(matchType)}` : `See all ${links.length} ${connectionGroupLabel(matchType)}`} accessibilityState={{ expanded: isExpanded }} onPress={() => setExpanded((current) => ({ ...current, [matchType]: !current[matchType] }))} style={[styles.moreButton, { borderColor: colors.borderRole.subtle }]}><Text style={[styles.moreButtonText, { color: colors.accentRole.action }]}>{isExpanded ? `Show fewer ${connectionGroupLabel(matchType)}` : `See all ${links.length} ${connectionGroupLabel(matchType)}`}</Text></TouchableOpacity> : null}
@@ -1676,7 +1673,7 @@ export function ProgrammeDetailBody({
               /> : null}
               {data.curriculumContract?.status === "available" ? <DataSourceBadge verification="verified" source="National curriculum and admission programme records" /> : null}
               <View style={styles.block}>
-                {undergraduateContext ? <Text style={[styles.body, { color: colors.textRole.secondary }]}>{graduateContext ? "This is the programme you completed. Follow" : "This is your current programme. Follow"} what it teaches into the domains, subgroups, roles, skills, tools, and certifications that can help you plan what to learn next.</Text> : null}
+                {undergraduateContext ? <Text style={[styles.body, { color: colors.textRole.secondary }]}>{graduateContext ? "This is the programme you completed. Follow" : "This is your current programme. Follow"} what it teaches into the fields, specialisations, jobs, skills, tools, and certifications that can help you plan what to learn next.</Text> : null}
                 {viewOnly ? <Text style={[styles.body, { color: colors.textRole.muted }]}>This is a read-only route because subject fit has not been confirmed. You can inspect the programme and requirements while keeping your current choices unchanged.</Text> : null}
                 {showCareerGuidance ? <ProgrammeDomainTransition domains={orderedDomains} colors={colors} onOpenDomain={(link) => exploreNav.domain(router, link.domainId, { ...guidanceContext, openedFrom: "programme" })} /> : <View style={[styles.context, { borderColor: colors.borderRole.subtle, backgroundColor: colors.surface.subtle }]}><SectionLabel>University options review</SectionLabel><Text style={[styles.body, { color: colors.textRole.secondary }]}>You have reviewed this university&apos;s programme details and requirements. Career guidance is not part of this session mode.</Text><TouchableOpacity accessibilityRole="button" onPress={onChooseSchool} style={[styles.primaryButton, { backgroundColor: colors.accentRole.action }]}><Text style={styles.primaryText}>Change university</Text></TouchableOpacity></View>}
               </View>

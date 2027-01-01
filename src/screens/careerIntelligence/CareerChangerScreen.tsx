@@ -152,7 +152,7 @@ export function CareerChangerScreen() {
         CAREER CHANGE
       </Text>
       <Text style={[styles.title, { color: colors.textRole.primary }, CompassFonts.displayBold]}>
-        Domains you can move into
+        Fields you can move into
       </Text>
 
       {/* ── Background picker ─────────────────────────────────── */}
@@ -161,7 +161,7 @@ export function CareerChangerScreen() {
           What did you study or do?
         </Text>
         <Text style={[styles.pickerHelp, { color: colors.textRole.muted }, CompassFonts.body]}>
-          Tell us your background domain and we&apos;ll find the domains your existing
+          Tell us your background field and we&apos;ll find the fields your existing
           skills transfer into.
         </Text>
         <View
@@ -193,7 +193,7 @@ export function CareerChangerScreen() {
           <DataStateView
             state={searchState}
             empty={() => domainMatches.length === 0}
-            emptyTitle="No matching domains"
+            emptyTitle="No matching fields"
             emptyBody="Try another word for what you studied or did."
             compact
           >
@@ -264,8 +264,8 @@ export function CareerChangerScreen() {
             spinnerOnPending
             onRetry={() => setPivotAttempt((value) => value + 1)}
             empty={(d) => d.moves.length === 0}
-            emptyTitle="No domains to suggest yet"
-            emptyBody="We do not have skill overlaps recorded for this domain yet."
+            emptyTitle="No fields to suggest yet"
+            emptyBody="We do not have skill overlaps recorded for this field yet."
           >
             {(data) => <PivotResults data={data} colors={colors} router={router} />}
           </DataStateView>
@@ -285,7 +285,7 @@ function IntroCard({ colors }: { colors: ColorPalette }) {
         Changing direction isn&apos;t starting from zero
       </Text>
       <Text style={[styles.introBody, { color: colors.textRole.secondary }, CompassFonts.body]}>
-        Pick the domain you studied or worked in above. We will list the domains
+        Pick the field you studied or worked in above. We will list the fields
         that share skills with it, ordered by overlap, and show which skills
         carry over. Some are close; others would mean learning much more.
       </Text>
@@ -333,7 +333,7 @@ function PivotResults({
         >
           {isStretch
             ? "These are meaningful stretches — expect real re-skilling. The overlap below shows how much of a head start you already have."
-            : "These domains share skills with your background. The strongest overlap is at the top."}
+            : "These fields share skills with your background. The strongest overlap is at the top."}
         </Text>
       </View>
 

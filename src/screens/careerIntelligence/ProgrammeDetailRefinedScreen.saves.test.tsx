@@ -86,7 +86,7 @@ const show = async (guidanceStudentId?: string) => {
 };
 const press = async (target: Parameters<typeof fireEvent.press>[0]) => { fireEvent.press(target); await flush(); };
 const select = () => screen.getByRole("checkbox", { name: "Select Sociology programme" });
-const CLEARED = "Cleared, because they were chosen for Law: Old University, the entry requirements, 1 field and 1 role. The route for Law is still in My World.";
+const CLEARED = "Cleared, because they were chosen for Law: Old University, the entry requirements, 1 field and 1 job. The route for Law is still in My World.";
 
 const REFUSED = "Not saved. Your role cannot change this student's guidance.";
 

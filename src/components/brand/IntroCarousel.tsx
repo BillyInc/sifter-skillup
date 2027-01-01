@@ -53,12 +53,12 @@ const SLIDES: Slide[] = [
   {
     eyebrow: "WHAT YOU GET",
     title: "Your programme,\nfully mapped",
-    body: "Search any programme and see the domains, roles and skills it connects to. Opportunities appear when available, with local, global and remote signals kept separate.",
+    body: "Search any programme and see the fields, jobs and skills it connects to. Opportunities appear when available, with local, global and remote signals kept separate.",
   },
   {
     eyebrow: "WHAT YOU GET",
     title: "Opportunities,\nwhen available",
-    body: "See the domains, roles and skills connected to your programme, then see Opportunities when they are available.",
+    body: "See the fields, jobs and skills connected to your programme, then see Opportunities when they are available.",
   },
 ];
 

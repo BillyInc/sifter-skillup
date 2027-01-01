@@ -233,7 +233,7 @@ export default function ExploreScreen({
     if (!hasSession) {
       setResults(
         locked<CareerSearchResult>(
-          "Start a guest session to search programmes, domains and roles.",
+          "Start a guest session to search programmes, fields and jobs.",
         ),
       );
       return;
@@ -278,9 +278,9 @@ export default function ExploreScreen({
     { value: "all" as const, label: "All" },
     { value: "programmes" as const, label: "Programmes" },
     { value: "universities" as const, label: "Universities" },
-    { value: "domains" as const, label: "Domains" },
-    { value: "subgroups" as const, label: "Areas of specialisation" },
-    { value: "roles" as const, label: "Roles" },
+    { value: "domains" as const, label: "Fields" },
+    { value: "subgroups" as const, label: "Specialisations" },
+    { value: "roles" as const, label: "Jobs" },
     { value: "skills" as const, label: "Skills" },
     { value: "tools" as const, label: "Tools" },
     { value: "certifications" as const, label: "Credentials" },
@@ -349,7 +349,7 @@ export default function ExploreScreen({
       </Text>
       <View style={styles.titleRow}>
         <Text accessibilityRole="header" style={[styles.title, { color: colors.textRole.primary }]}>
-          {heading ?? (adminAudience ? "Explore learning and career routes" : professional ? "Find fields, roles\nand skills" : `Find your domain, role\nor programme`)}
+          {heading ?? (adminAudience ? "Explore learning and career routes" : professional ? "Find fields, jobs\nand skills" : `Find your field, job\nor programme`)}
         </Text>
       </View>
 
@@ -373,7 +373,7 @@ export default function ExploreScreen({
       {intro}
 
       {/* ── Search ────────────────────────────────────────────── */}
-      {!isGuest && !adminAudience && !searching ? <Text style={[styles.stateLine, { color: colors.textRole.muted }]}>Use Search in the header to find {professional ? "" : `programmes, ${universitiesHidden ? "" : "universities, "}`}domains, roles or skills. The results open here.</Text> : null}
+      {!isGuest && !adminAudience && !searching ? <Text style={[styles.stateLine, { color: colors.textRole.muted }]}>Use Search in the header to find {professional ? "" : `programmes, ${universitiesHidden ? "" : "universities, "}`}fields, jobs or skills. The results open here.</Text> : null}
 
       {/* While a search is open the page is that search: the words, the way out,
           the filters and the results. The landing returns with Clear. */}
@@ -446,7 +446,7 @@ export default function ExploreScreen({
         <TouchableOpacity
           activeOpacity={0.88}
           accessibilityRole="button"
-          accessibilityLabel="Skills Matcher. See where your skills could connect to domains and roles."
+          accessibilityLabel="Skills Matcher. See where your skills could connect to fields and jobs."
           onPress={() => exploreNav.skillsMatcher(router)}
           style={[styles.admissionCard, { backgroundColor: colors.surface.raised, borderColor: colors.borderRole.subtle }]}
         >
@@ -456,7 +456,7 @@ export default function ExploreScreen({
           <View style={styles.admissionLeft}>
             <Text style={[styles.admissionEyebrow, { color: colors.accentRole.action }]}>SKILLS MATCHER</Text>
             <Text style={[styles.admissionTitle, { color: colors.textRole.primary }]}>Start from what you can do</Text>
-            <Text style={[styles.admissionBody, { color: colors.textRole.secondary }]}>{isGuest ? "Create an account to add the skills you have and see the domains and roles they could connect to." : "Add skills you have or want to learn and see the domains and roles they could connect to."}</Text>
+            <Text style={[styles.admissionBody, { color: colors.textRole.secondary }]}>{isGuest ? "Create an account to add the skills you have and see the fields and jobs they could connect to." : "Add skills you have or want to learn and see the fields and jobs they could connect to."}</Text>
             <Text style={[styles.admissionAction, { color: colors.accentRole.action }]}>Open Skills Matcher <Text style={{ fontSize: 16 }}>→</Text></Text>
           </View>
           <Feather name="arrow-up-right" size={20} color={colors.textRole.muted} />
@@ -470,9 +470,9 @@ export default function ExploreScreen({
           <View style={styles.filterRow}>
             {professional ? null : <FilterChip label={browseByTypeLabels(startingPoint).programme} onPress={() => openBrowseByType(router, exploreNav as never, "programme", startingPoint)} />}
             {universitiesHidden || professional ? null : <FilterChip label={browseByTypeLabels(startingPoint).school} onPress={() => openBrowseByType(router, exploreNav as never, "school", startingPoint)} />}
-            <FilterChip label="Domains" onPress={() => exploreNav.domains(router)} />
-            <FilterChip label="Areas of specialisation" onPress={() => launchSearch("", "subgroups")} />
-            <FilterChip label="Roles" onPress={() => launchSearch("", "roles")} />
+            <FilterChip label="Fields" onPress={() => exploreNav.domains(router)} />
+            <FilterChip label="Specialisations" onPress={() => launchSearch("", "subgroups")} />
+            <FilterChip label="Jobs" onPress={() => launchSearch("", "roles")} />
             <FilterChip label="Skills and tools" onPress={() => launchSearch("", "skills")} />
           </View>
         </View>
@@ -520,13 +520,13 @@ export default function ExploreScreen({
           empty={isEmptyResult}
           onRetry={() => setSearchTry((n) => n + 1)}
           emptyTitle={`No matches for \u201c${trimmed}\u201d`}
-          emptyBody={`Try a broader term — a domain, a role title, or a ${professional ? "skill" : "programme"}.`}
+          emptyBody={`Try a broader term — a field, a job title, or a ${professional ? "skill" : "programme"}.`}
         >
           {(data) => (
             <View style={styles.results}>
               {(filter === "all" || filter === "domains") && data.domains.length ? (
                 <View style={styles.group}>
-                  <SectionLabel>Domains</SectionLabel>
+                  <SectionLabel>Fields</SectionLabel>
                   {(isGuest ? data.domains.slice(0, 2) : data.domains).map((d, i) => (
                     <StaggerReveal key={d.id} index={i}>
                       <ListRow
@@ -534,7 +534,7 @@ export default function ExploreScreen({
                         icon="compass"
                         title={d.name}
                         subtitle={d.cluster}
-                        meta="Domain route"
+                        meta="Field route"
                         right={!isGuest ? <SaveButton entityType="domain" entityId={d.id} label={d.name} compact /> : undefined}
                       />
                     </StaggerReveal>
@@ -544,7 +544,7 @@ export default function ExploreScreen({
 
               {(filter === "all" || filter === "roles") && data.roles.length ? (
                 <View style={styles.group}>
-                  <SectionLabel>Roles</SectionLabel>
+                  <SectionLabel>Jobs</SectionLabel>
                   {(isGuest ? data.roles.slice(0, 2) : data.roles).map((r, ri) => {
                     const single = r.domains.length === 1 ? r.domains[0] : undefined;
                     const roleBody = (
@@ -741,7 +741,7 @@ function ExploreIdle({
       ? "JAMB fields to explore with learners"
       : adminAudience === "school"
         ? "Learning fields for SS1–SS3"
-        : "Explore by domain";
+        : "Explore by field";
   const openDomains = (cluster?: string) => {
     if (isGuest) {
       router.push("/(auth)/signup" as never);
@@ -967,7 +967,7 @@ export function AdmissionEntryCard({ isGuest, undergraduate, ownProgramme = null
         <Text style={[styles.admissionEyebrow, { color: colors.accentRole.action }]}>{graduate || ownProgramme ? "MY PROGRAMME" : undergraduate ? "MY UNIVERSITY" : "PROGRAMME + UNIVERSITY"}</Text>
         <Text style={[styles.admissionTitle, { color: colors.textRole.primary }]}>{graduate ? "Explore the programme I completed" : ownProgramme ? ownProgramme.programme ?? "The programme I’m studying" : undergraduate ? "I’m studying this programme" : "Find a programme and university"}</Text>
         <Text style={[styles.admissionBody, { color: colors.textRole.secondary }]}>
-          {isGuest ? "Create an account to start connected guidance." : graduate ? "See the domains, roles and skills your completed programme connects to. These are possible directions, not guaranteed outcomes." : ownProgramme ? `${ownProgramme.university ? `You are studying this at ${ownProgramme.university}. ` : ""}See the domains, roles and skills it connects to. These are possible directions, not guaranteed outcomes.` : undergraduate ? "Choose your university and programme, then follow what you are learning into domains, subgroups, roles and next skills." : "Start with what you know, your subjects, or a university and compare the right options."}
+          {isGuest ? "Create an account to start connected guidance." : graduate ? "See the fields, jobs and skills your completed programme connects to. These are possible directions, not guaranteed outcomes." : ownProgramme ? `${ownProgramme.university ? `You are studying this at ${ownProgramme.university}. ` : ""}See the fields, jobs and skills it connects to. These are possible directions, not guaranteed outcomes.` : undergraduate ? "Choose your university and programme, then follow what you are learning into fields, specialisations, jobs and next skills." : "Start with what you know, your subjects, or a university and compare the right options."}
         </Text>
         <Text style={[styles.admissionAction, { color: colors.accentRole.action }]}>
           {isGuest ? "Create account to start" : graduate ? "Explore programme" : ownProgramme ? "Open my programme" : "Start matching"} <Text style={{ fontSize: 16 }}>→</Text>
@@ -983,7 +983,7 @@ function GuestExploreActions({ onCreateAccount }: { onCreateAccount: () => void 
   const actions = [
     { icon: "book-open" as const, title: "Find a programme and university", body: "Start with a programme idea or compare university options." },
     { icon: "check-circle" as const, title: "Match from subjects", body: "Use your O’level or UTME subjects to find possible programmes." },
-    { icon: "compass" as const, title: "Explore fields and roles", body: "Browse the career map and see where each field can lead." },
+    { icon: "compass" as const, title: "Explore fields and jobs", body: "Browse the career map and see where each field can lead." },
   ];
   return (
     <View style={styles.section}>
@@ -1018,9 +1018,9 @@ function AdminExploreActions({
   const provider = adminType === "tutorial_centre" || adminType === "jamb_cafe";
   const items = audience === "university"
     ? [
-        { title: "Review your programme mix", body: "Review programmes and connected domains in the institution dashboard.", onPress: () => router.push("/(admin)/dashboard" as never), icon: "bar-chart-2" as const },
-        { title: "Compare peer universities", body: "Compare your programme and domain coverage with other universities.", onPress: () => router.push("/(admin)/peers" as never), icon: "users" as const },
-        { title: "Audit domain reach", body: "Review direct, functional and adjacent domain connections.", onPress: () => router.push("/(admin)/domain-reach" as never), icon: "map" as const },
+        { title: "Review your programme mix", body: "Review programmes and connected fields in the institution dashboard.", onPress: () => router.push("/(admin)/dashboard" as never), icon: "bar-chart-2" as const },
+        { title: "Compare peer universities", body: "Compare your programme and field coverage with other universities.", onPress: () => router.push("/(admin)/peers" as never), icon: "users" as const },
+        { title: "Audit field reach", body: "Review direct, functional and adjacent field connections.", onPress: () => router.push("/(admin)/domain-reach" as never), icon: "map" as const },
       ]
     : provider ? [
         { title: "Find a JAMB programme", body: "Compare universities and published requirements for a learner’s chosen programme.", onPress: () => nav.admissionHub(router, "programme", adminType), icon: "book-open" as const },
@@ -1055,7 +1055,7 @@ const DOORS = [
     key: "know",
     icon: "check-circle" as const,
     title: "I know what & where",
-    body: "Pick your programme and see the domains and roles it connects to.",
+    body: "Pick your programme and see the fields and jobs it connects to.",
     live: true,
   },
   {
@@ -1078,8 +1078,8 @@ function SearchLoadingRows() {
   return (
     <View style={styles.results}>
       <SectionLabel>Searching</SectionLabel>
-      <ListRow title="Loading domain matches" icon="search" loading />
-      <ListRow title="Loading role matches" icon="briefcase" loading />
+      <ListRow title="Loading field matches" icon="search" loading />
+      <ListRow title="Loading job matches" icon="briefcase" loading />
       <ListRow title="Loading programme matches" icon="book-open" loading />
     </View>
   );
@@ -1108,7 +1108,7 @@ function GuestLimitedSearch({
       </Text>
       <View style={styles.guestRows}>
         <ListRow title="Programme matches" subtitle="Preview available after guest session" meta="Limited" icon="book-open" locked />
-        <ListRow title="Role matches" subtitle="Preview available after guest session" meta="Limited" icon="briefcase" locked />
+        <ListRow title="Job matches" subtitle="Preview available after guest session" meta="Limited" icon="briefcase" locked />
       </View>
     </View>
   );
@@ -1176,13 +1176,13 @@ function buildExtendedSearchGroups(
           : professional ? {
               meta: "Explore programmes",
               actionLabel: "View university programmes",
-              contextHint: "Open a programme to see the domains, roles and skills it connects to.",
+              contextHint: "Open a programme to see the fields, jobs and skills it connects to.",
               href: universityHref(item, basePath),
             } : {
               meta: undergraduate ? "Explore programmes" : "View programmes and requirements",
               actionLabel: undergraduate ? "Explore university programmes" : "Check university requirements",
               contextHint: undergraduate
-                ? "Open a programme to follow its domains, subgroups, roles, and next skills."
+                ? "Open a programme to follow its fields, specialisations, jobs, and next skills."
                 : "Review this university's programmes and admission requirements.",
               href: `${universityHref(item, basePath)}${undergraduate ? "&user_type=student&journey=undergraduate_programmes" : ""}`,
             }),
@@ -1190,13 +1190,13 @@ function buildExtendedSearchGroups(
       })),
     },
     {
-      label: "Areas of specialisation",
+      label: "Specialisations",
       scope: "subgroups" as const,
       items: (data.subgroups ?? []).map((item) => ({
         id: item.id,
         type: "subgroup" as const,
         title: item.name,
-        subtitle: item.domainName ? `In ${item.domainName}` : "Area of specialisation",
+        subtitle: item.domainName ? `In ${item.domainName}` : "Specialisation",
         href: item.domainId ? `${basePath}/domain/${encodeURIComponent(item.domainId)}/subgroup/${encodeURIComponent(item.id)}` : undefined,
         icon: "layers",
       })),

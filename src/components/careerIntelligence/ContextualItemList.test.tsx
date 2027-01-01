@@ -114,9 +114,9 @@ describe("ContextualItemList", () => {
   });
 
   it("describes the domain compulsory branch by requirement, not as a generic shared-foundation list", () => {
-    render(<ThemeProvider><ContextualItemList items={[{ ...item, requirementLevel: "needed" }]} contextLevel="domain" itemScope="shared-foundation" title="Compulsory domain foundations" /></ThemeProvider>);
+    render(<ThemeProvider><ContextualItemList items={[{ ...item, requirementLevel: "needed" }]} contextLevel="domain" itemScope="shared-foundation" title="Compulsory field foundations" /></ThemeProvider>);
 
-    expect(screen.getByText("These foundations give you a common base for exploring different areas of the field.")).toBeTruthy();
+    expect(screen.getByText("These foundations give you a common base for exploring different specialisations of the field.")).toBeTruthy();
     expect(screen.queryByText(/shared starting points/)).toBeNull();
     expect(screen.queryByText(/Choose from these additional options/)).toBeNull();
   });
@@ -124,8 +124,8 @@ describe("ContextualItemList", () => {
   it("does not turn missing role-owned records into a claim that the role has no learning needs", () => {
     render(<ThemeProvider><ContextualItemList items={[]} contextLevel="role" itemScope="learning-options" title="Role-specific learning options" /></ThemeProvider>);
 
-    expect(screen.getByText("No reviewed task-specific options were returned for this role.")).toBeTruthy();
-    expect(screen.getByText(/This response may be incomplete; it does not mean the role has no relevant skills, methods, tools or knowledge\./)).toBeTruthy();
+    expect(screen.getByText("No reviewed task-specific options were returned for this job.")).toBeTruthy();
+    expect(screen.getByText(/This response may be incomplete; it does not mean the job has no relevant skills, methods, tools or knowledge\./)).toBeTruthy();
   });
 
   it("shows a domain use-case option and its supported downstream area", () => {
@@ -243,7 +243,7 @@ describe("ContextualItemList", () => {
     /></ThemeProvider>);
 
     fireEvent.press(screen.getByRole("button", { name: "Open details for Research design" }));
-    expect(screen.getByText("How it connects to this role")).toBeTruthy();
+    expect(screen.getByText("How it connects to this job")).toBeTruthy();
     expect(screen.getByText(plainText(routeItem.roleContext!))).toBeTruthy();
     expect(screen.getByText("How you might use it")).toBeTruthy();
 
@@ -253,7 +253,7 @@ describe("ContextualItemList", () => {
       itemScope="learning-options"
       learningRoute={{ programmeId: "sociology", domainId: "D078" }}
     /></ThemeProvider>);
-    expect(screen.queryByText("How it connects to this role")).toBeNull();
+    expect(screen.queryByText("How it connects to this job")).toBeNull();
 
     const duplicateRoleItem = { ...routeItem, roleContext: item.contextualUse };
     rerender(<ThemeProvider><ContextualItemList
@@ -263,7 +263,7 @@ describe("ContextualItemList", () => {
       roleName="Social researcher"
       learningRoute={{ programmeId: "sociology", domainId: "D078", roleId: "D078|social-researcher" }}
     /></ThemeProvider>);
-    expect(screen.queryByText("How it connects to this role")).toBeNull();
+    expect(screen.queryByText("How it connects to this job")).toBeNull();
   });
 
   it("does not show role-specific meaning until a role route is selected and suppresses duplicate copy", () => {
@@ -279,7 +279,7 @@ describe("ContextualItemList", () => {
     /></ThemeProvider>);
 
     fireEvent.press(screen.getByRole("button", { name: "Open details for Research design" }));
-    expect(screen.queryByText("How it connects to this role")).toBeNull();
+    expect(screen.queryByText("How it connects to this job")).toBeNull();
 
     unmount();
     render(<ThemeProvider><ContextualItemList
@@ -289,7 +289,7 @@ describe("ContextualItemList", () => {
       learningRoute={{ programmeId: "sociology", domainId: "D078", roleId: "D078|social-researcher" }}
     /></ThemeProvider>);
     fireEvent.press(screen.getByRole("button", { name: "Open details for Research design" }));
-    expect(screen.queryByText("How it connects to this role")).toBeNull();
+    expect(screen.queryByText("How it connects to this job")).toBeNull();
   });
 
   it("keeps item types together inside shared and route-option bands", () => {
@@ -495,7 +495,7 @@ describe("ContextualItemList", () => {
     /></ThemeProvider>);
 
     fireEvent.press(screen.getByRole("button", { name: "Open details for Research design" }));
-    fireEvent.press(screen.getByRole("button", { name: "Open role: Sociologist" }));
+    fireEvent.press(screen.getByRole("button", { name: "Open job: Sociologist" }));
 
     expect(mockRole).toHaveBeenCalledWith(expect.any(Object), "D078|sociologist", expect.objectContaining({
       programmeId: "sociology",
@@ -518,7 +518,7 @@ describe("ContextualItemList", () => {
     /></ThemeProvider>);
 
     fireEvent.press(screen.getByRole("button", { name: "Open details for Research design" }));
-    fireEvent.press(screen.getByRole("button", { name: "Open area: Computational and Digital Social Science" }));
+    fireEvent.press(screen.getByRole("button", { name: "Open specialisation: Computational and Digital Social Science" }));
 
     expect(mockSubgroup).toHaveBeenCalledWith(expect.any(Object), "D078", "D078|sg:21", expect.objectContaining({
       programmeId: "sociology",
@@ -532,6 +532,6 @@ describe("ContextualItemList", () => {
   it("offers no route navigation when there is no selected domain route to carry", () => {
     render(<ThemeProvider><ContextualItemList items={[item]} contextLevel="domain" itemScope="learning-options" /></ThemeProvider>);
     fireEvent.press(screen.getByRole("button", { name: "Open details for Research design" }));
-    expect(screen.queryByRole("button", { name: /^Open (area|role):/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Open (specialisation|job):/ })).toBeNull();
   });
 });

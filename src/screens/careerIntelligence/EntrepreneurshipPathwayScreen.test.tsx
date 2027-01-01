@@ -67,7 +67,7 @@ describe("nothing published", () => {
   it("shows no filters, no Save or Compare and none of the developer wording", async () => {
     show();
     await screen.findByText(/No build ideas to show/);
-    for (const text of ["Way of working", "Kind of idea", "All domains", "Save", "Compare", "Opportunity Map"]) {
+    for (const text of ["Way of working", "Kind of idea", "All fields", "Save", "Compare", "Opportunity Map"]) {
       expect(screen.queryByText(text)).toBeNull();
     }
     expect(screen.queryByText(/evidence|imported|entitlement/i)).toBeNull();
@@ -78,7 +78,7 @@ describe("nothing published", () => {
     show();
     await screen.findByText("No build ideas to show right now");
     expect(screen.getByText("Build ideas")).toBeTruthy();
-    fireEvent.press(button("Browse domains")!);
+    fireEvent.press(button("Browse fields")!);
     expect(mockRouter.push).toHaveBeenLastCalledWith("/(tabs)/explore/domains");
   });
 
@@ -110,7 +110,7 @@ describe("real rows", () => {
     show();
     await screen.findByText("Idea a");
     expect(screen.queryByText("Idea b")).toBeNull();
-    fireEvent.press(button("All domains")!);
+    fireEvent.press(button("All fields")!);
     expect(screen.getByText("Idea b")).toBeTruthy();
     expect(screen.getByText("Build ideas")).toBeTruthy();
   });
@@ -120,7 +120,7 @@ describe("real rows", () => {
     show();
     await screen.findByText(/No build ideas to show for/);
     expect(screen.queryByText("Idea b")).toBeNull();
-    fireEvent.press(button("See ideas from other domains")!);
+    fireEvent.press(button("See ideas from other fields")!);
     expect(screen.getByText("Idea b")).toBeTruthy();
   });
 

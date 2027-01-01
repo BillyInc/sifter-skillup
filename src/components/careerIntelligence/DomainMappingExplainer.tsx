@@ -18,6 +18,7 @@ import {
   TouchableOpacity,
 } from "react-native";
 import { useTheme, Spacing, Radius, FontSize, FontWeight, Brand } from "../../theme";
+import { CONNECTION_WORDS } from "../../lib/words";
 
 export interface DomainMappingExplainerProps {
   visible: boolean;
@@ -27,18 +28,18 @@ export interface DomainMappingExplainerProps {
 const DOMAIN_ROWS: { dot: string; title: string; body: string }[] = [
   {
     dot: "🎯",
-    title: "Direct",
-    body: "The programme's stated purpose IS the domain's core function. The most natural fit.",
+    title: CONNECTION_WORDS.direct.label,
+    body: CONNECTION_WORDS.direct.meaning,
   },
   {
     dot: "🔁",
-    title: "Functional",
-    body: "The curriculum content maps into the domain even though the title points elsewhere.",
+    title: CONNECTION_WORDS.functional.label,
+    body: CONNECTION_WORDS.functional.meaning,
   },
   {
     dot: "🧭",
-    title: "Adjacent",
-    body: "Foundational or transferable overlap only — a real switch that needs bridging skills first.",
+    title: CONNECTION_WORDS.adjacent.label,
+    body: CONNECTION_WORDS.adjacent.meaning,
   },
 ];
 
@@ -46,11 +47,11 @@ const ROLE_ROWS: { dot: string; title: string; body: string }[] = [
   {
     dot: "✅",
     title: "Match",
-    body: "You already cover most of the role's essential skills — a direct, ready fit.",
+    body: "You already cover most of the job's essential skills — a direct, ready fit.",
   },
   {
     dot: "➕",
-    title: "Adjacent",
+    title: "Partly covered",
     body: "A partial fit; the mapping shows the additional skills to review.",
   },
 ];
@@ -91,12 +92,12 @@ export function DomainMappingExplainer({
               How mapping works
             </Text>
             <Text style={[styles.intro, { color: colors.textSoft }]}>
-              One programme can open several career domains. We rank them by how
+              One programme can open several career fields. We rank them by how
               strongly the programme maps in — so you see the closest fits first.
             </Text>
 
             <Text style={[styles.groupLabel, { color: Brand.primaryDeep }]}>
-              DOMAINS — by match strength
+              FIELDS — by match strength
             </Text>
             {DOMAIN_ROWS.map((r) => (
               <ExplainerRow key={r.title} {...r} colors={colors} />
@@ -108,7 +109,7 @@ export function DomainMappingExplainer({
                 { color: Brand.primaryDeep, marginTop: Spacing.lg },
               ]}
             >
-              ROLES — within a matched domain
+              JOBS — within a matched field
             </Text>
             {ROLE_ROWS.map((r) => (
               <ExplainerRow key={r.title} {...r} colors={colors} />
@@ -116,7 +117,7 @@ export function DomainMappingExplainer({
 
             <Text style={[styles.footnote, { color: colors.textMuted }]}>
               The subjects you enter only decide which programmes you can be
-              admitted to — your programme alone determines the domains and roles
+              admitted to — your programme alone determines the fields and jobs
               it unlocks.
             </Text>
           </ScrollView>

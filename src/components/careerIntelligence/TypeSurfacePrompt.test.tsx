@@ -72,8 +72,8 @@ describe("TypeSurfacePrompt", () => {
   it("sends a professional from Opportunities to browse fields and roles", async () => {
     mockStarting = { userType: "professional" };
     await mount();
-    expect(screen.getByText("Opportunities near your current or a possible role")).toBeTruthy();
-    fireEvent.press(screen.getByRole("button", { name: "Browse fields and roles" }));
+    expect(screen.getByText("Opportunities near your current or a possible job")).toBeTruthy();
+    fireEvent.press(screen.getByRole("button", { name: "Browse fields and jobs" }));
     expect(mockNav.domains).toHaveBeenCalled();
     expect(mockPush).not.toHaveBeenCalled();
   });
@@ -110,6 +110,6 @@ describe("TypeSurfacePrompt", () => {
     view.rerender(<ThemeProvider><TypeSurfacePrompt /></ThemeProvider>);
     await act(async () => { resolveOld({ userType: "js1" }); await Promise.resolve(); });
     expect(screen.queryByText("Just looking is fine")).toBeNull();
-    expect(screen.getByText("Opportunities near your current or a possible role")).toBeTruthy();
+    expect(screen.getByText("Opportunities near your current or a possible job")).toBeTruthy();
   });
 });

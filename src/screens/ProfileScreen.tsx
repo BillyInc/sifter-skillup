@@ -150,7 +150,7 @@ export default function ProfileScreen() {
         </TouchableOpacity>
       </> : null}
       {isAdmin ? <AccountRow label="Admin workspace" sub="Organisation tools and student guidance" onPress={handleAdmin} /> : null}
-      {!isGuest ? <AccountRow label="Explore guidance" sub="Programmes, universities, domains and roles" onPress={() => go("/(tabs)/explore")} /> : null}
+      {!isGuest ? <AccountRow label="Explore guidance" sub="Programmes, universities, fields and jobs" onPress={() => go("/(tabs)/explore")} /> : null}
       <AccountRow label="Settings" sub="Notifications, legal choices and account settings" onPress={() => go("/(tabs)/settings")} />
       {!isGuest ? <AccountRow label="Delete account" sub="Start the account deletion cooldown" onPress={() => setAccountAction("delete")} danger /> : null}
       <WebDivider />
@@ -170,7 +170,7 @@ export default function ProfileScreen() {
       {isWide ? (
         <WebShell>
           <WebPageHeader title="Profile" subtitle={isGuest ? "Your guest account" : "Your account and guidance context"} accentColor={colors.accentRole.action} />
-          <WebRow><WebCol weight={1} style={{ gap: Spacing.md }}>{content}</WebCol>{!isGuest ? <WebCol weight={1}><WebCard title="Career guidance" accentBar accentColor={colors.accentRole.action}><Text style={[styles.body, { color: colors.textRole.secondary }]}>Your guidance is kept here as a connected path: subjects, programmes, universities, domains, subgroups and roles.</Text><TouchableOpacity onPress={() => go("/(tabs)/explore")} style={styles.primaryAction}><Text style={styles.primaryActionText}>Open Explore</Text></TouchableOpacity></WebCard></WebCol> : null}</WebRow>
+          <WebRow><WebCol weight={1} style={{ gap: Spacing.md }}>{content}</WebCol>{!isGuest ? <WebCol weight={1}><WebCard title="Career guidance" accentBar accentColor={colors.accentRole.action}><Text style={[styles.body, { color: colors.textRole.secondary }]}>Your guidance is kept here as a connected path: subjects, programmes, universities, fields, specialisations and jobs.</Text><TouchableOpacity onPress={() => go("/(tabs)/explore")} style={styles.primaryAction}><Text style={styles.primaryActionText}>Open Explore</Text></TouchableOpacity></WebCard></WebCol> : null}</WebRow>
         </WebShell>
       ) : (
         <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}><Text style={[styles.title, { color: colors.textRole.primary }, CompassFonts.displayBold]}>Profile</Text>{content}</ScrollView>

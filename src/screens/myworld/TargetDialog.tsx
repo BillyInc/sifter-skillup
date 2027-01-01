@@ -128,32 +128,32 @@ export function TargetDialog({
             <>
               <View style={planStyles.actions}>
                 {area ? (
-                  <PlanButton label="Use this area" tone="primary" accessibilityLabel={`Use this area: ${formatCareerLabel(area.name)}`} onPress={() => choose(areaTarget(found.id, area.id, area.name))} />
+                  <PlanButton label="Use this specialisation" tone="primary" accessibilityLabel={`Use this specialisation: ${formatCareerLabel(area.name)}`} onPress={() => choose(areaTarget(found.id, area.id, area.name))} />
                 ) : (
                   <PlanButton label="Use this field" tone="primary" accessibilityLabel={`Use this field: ${field.name}`} onPress={() => choose(fieldTarget(found.id, field.name))} />
                 )}
               </View>
               {!area && areas.length ? (
                 <>
-                  <PlanText strong>Areas in this field</PlanText>
+                  <PlanText strong>Specialisations in this field</PlanText>
                   {areas.map((a) => <Row key={a.id} label={formatCareerLabel(a.name)} onPress={back(() => setAreaId(a.id))} />)}
                 </>
               ) : null}
-              <PlanText strong>{area ? "Roles in this area" : "Roles in this field"}</PlanText>
+              <PlanText strong>{area ? "Jobs in this specialisation" : "Jobs in this field"}</PlanText>
               {found.id === "D078" && !area ? (
-                <PlanText>Open an area to see its roles.</PlanText>
+                <PlanText>Open a specialisation to see its jobs.</PlanText>
               ) : (
                 <>
-                  <Find label="Find a role" value={find} onChange={setFind} />
+                  <Find label="Find a job" value={find} onChange={setFind} />
                   {roles.map((role) => (
                     <Row
                       key={role.key}
                       label={formatCareerLabel(role.name)}
-                      accessibilityLabel={`Use this role: ${formatCareerLabel(role.name)}`}
+                      accessibilityLabel={`Use this job: ${formatCareerLabel(role.name)}`}
                       onPress={() => choose(roleTarget(role, areaId))}
                     />
                   ))}
-                  {roles.length ? null : <PlanText>{wanted ? "No role here has that in its name." : "No roles are recorded here yet."}</PlanText>}
+                  {roles.length ? null : <PlanText>{wanted ? "No job here has that in its name." : "No jobs are recorded here yet."}</PlanText>}
                 </>
               )}
             </>

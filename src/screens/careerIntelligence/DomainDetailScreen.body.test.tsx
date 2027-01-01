@@ -115,7 +115,7 @@ describe("domain page for fields other than Social Sciences", () => {
     expect(screen.getAllByText(EMPTY_LINE)).toHaveLength(1);
     const text = pageText();
     expect(text).not.toMatch(/sociology|social question/i);
-    expect(text.indexOf("Understand ")).toBeLessThan(text.indexOf("Choose a focused area"));
+    expect(text.indexOf("Understand ")).toBeLessThan(text.indexOf("Choose a focused specialisation"));
     expect(text.indexOf("Test Area")).toBeLessThan(text.search(EMPTY_LINE));
   });
 
@@ -126,17 +126,17 @@ describe("domain page for fields other than Social Sciences", () => {
 
   it("does not point to areas when there are none", async () => {
     await open(domain({ subgroups: [] }));
-    expect(screen.getByText("No reviewed areas are available yet.")).toBeTruthy();
-    expect(pageText()).not.toContain("You can still open an area above");
+    expect(screen.getByText("No reviewed specialisations are available yet.")).toBeTruthy();
+    expect(pageText()).not.toContain("You can still open a specialisation above");
   });
 
   it("lists the roles of a field without areas, and opens one", async () => {
     await open(domain({ subgroups: [], roles: [{ key: "D001|b", name: "senior role", tier: "senior" }, { key: "D001|a", name: "starter role", tier: "entry" }, { key: "D001|c", name: "held role", guidanceAvailable: false }] }));
-    expect(screen.getByRole("header", { name: "Roles in this field" })).toBeTruthy();
+    expect(screen.getByRole("header", { name: "Jobs in this field" })).toBeTruthy();
     expect(pageText().indexOf("Starter Role")).toBeLessThan(pageText().indexOf("Senior Role"));
     expect(screen.queryByText("Held Role")).toBeNull();
-    expect(screen.queryByText("Choose a focused area")).toBeNull();
-    expect(screen.queryByText(/before choosing an area/)).toBeNull();
+    expect(screen.queryByText("Choose a focused specialisation")).toBeNull();
+    expect(screen.queryByText(/before choosing a specialisation/)).toBeNull();
     fireEvent.press(screen.getByRole("button", { name: /Starter Role/ }));
     expect(mockRouter.push).toHaveBeenLastCalledWith(expect.stringContaining("/role/D001|a"));
   });
@@ -144,7 +144,7 @@ describe("domain page for fields other than Social Sciences", () => {
   it("draws the overview only when there is something in it", async () => {
     (careerData.getDomainV2ForStudent as jest.Mock).mockResolvedValue({ status: "real", data: domain({ description: "" }) });
     render(<ThemeProvider><DomainDetailScreen domainId="D001" /></ThemeProvider>);
-    await screen.findByText("Choose a focused area");
+    await screen.findByText("Choose a focused specialisation");
     expect(screen.queryByText(/^Understand Test Domain/)).toBeNull();
     screen.unmount();
     await open(domain());
@@ -153,16 +153,16 @@ describe("domain page for fields other than Social Sciences", () => {
 
   it("beside areas, lists only the roles no area leads to", async () => {
     await open(domain({ roles: [{ key: "D001|a", name: "area role", subgroupId: "a1" }, { key: "D001|b", name: "field role" }] }));
-    expect(screen.getByText("Other roles in this field")).toBeTruthy();
+    expect(screen.getByText("Other jobs in this field")).toBeTruthy();
     expect(screen.getByText("Field Role")).toBeTruthy();
     expect(screen.queryByText("Area Role")).toBeNull();
   });
 
   it("shows a long role list in part, with a button for the rest", async () => {
     await open(domain({ subgroups: [], roles: Array.from({ length: 20 }, (_, i) => ({ key: `D001|r${i}`, name: `role ${i}` })) }));
-    expect(screen.getAllByText("Explore role →")).toHaveLength(12);
-    fireEvent.press(screen.getByRole("button", { name: "Show all 20 roles" }));
-    expect(screen.getAllByText("Explore role →")).toHaveLength(20);
+    expect(screen.getAllByText("Explore job →")).toHaveLength(12);
+    fireEvent.press(screen.getByRole("button", { name: "Show all 20 jobs" }));
+    expect(screen.getAllByText("Explore job →")).toHaveLength(20);
   });
 
   it("shows only the sections that have items, including optional items without a display band", async () => {
@@ -237,7 +237,7 @@ describe("domain page for fields other than Social Sciences", () => {
   ])("describes only the path that is below: %s", async (_name, contextItems, compulsory, optional) => {
     await open(domain({ programmeConnection: connection(), contextItems }));
     const note = screen.getByText(/^Your programme provides a starting point\./).props.children as string;
-    expect(note.includes("compulsory domain path below")).toBe(compulsory);
+    expect(note.includes("compulsory field path below")).toBe(compulsory);
     expect(note.includes("optional choices below")).toBe(optional);
     expect(/compulsory/i.test(pageText())).toBe(compulsory);
     // The connected course title is shown once, whichever block carries it.
@@ -258,7 +258,7 @@ describe("domain page for fields other than Social Sciences", () => {
   it("opens the domain list, and says so, when there is no page to go back to", async () => {
     mockParams = { programme_id: "p1" };
     await open(domain());
-    fireEvent.press(screen.getByText("Back to all domains"));
+    fireEvent.press(screen.getByText("Back to all fields"));
     expect(mockRouter.replace).toHaveBeenCalledWith("/(tabs)/explore/domains");
   });
 
@@ -306,7 +306,7 @@ describe("domainBackLabel", () => {
     ["a student's own guidance", { hasHistory: true, openedFrom: "guidance" }, "Back"],
     ["guidance for a student", { hasHistory: true, openedFrom: "guidance", targetStudentId: "s1" }, "Back to student guidance"],
     ["unrecognised origin in the URL", { hasHistory: true, openedFrom: "anything" }, "Back"],
-    ["shared link", { hasHistory: false, openedFrom: "programme", targetStudentId: "s1" }, "Back to all domains"],
+    ["shared link", { hasHistory: false, openedFrom: "programme", targetStudentId: "s1" }, "Back to all fields"],
   ])("%s", (_name, input, expected) => {
     expect(domainBackLabel(input)).toBe(expected);
   });

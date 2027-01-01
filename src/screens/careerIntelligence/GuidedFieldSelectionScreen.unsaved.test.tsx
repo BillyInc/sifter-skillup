@@ -170,7 +170,7 @@ async function check(start: string, moves: Move[], student: boolean) {
   for (const [action, how] of moves) {
     server = how;
     done.push(`${action} (${how})`);
-    if (action === "step") await press(screen.getAllByText("Domains")[1]);
+    if (action === "step") await press(screen.getAllByText("Fields")[1]);
     else {
       await press(fieldButton(action));
       page = page.includes(action) ? page.filter((id) => id !== action) : [...page, action];
@@ -262,7 +262,7 @@ it("a review that did not save, with no field on the page, shows no plan and lea
   await press(retry()!);
   await dockOther();
   server = "read fails";
-  await step("Domains");
+  await step("Fields");
   await step("Review");
   await press(screen.getByText("Complete review"));
   expect(screen.getByText(OTHER_PLAN)).toBeTruthy();
@@ -304,7 +304,7 @@ it.each<Server>(["up", "write fails"])("a save still under way says nothing abou
   await act(async () => answer());
   await settle();
   server = "read fails";
-  await step("Domains");
+  await step("Fields");
   expect(saysUnsaved()).toEqual([]);
 });
 
@@ -349,7 +349,7 @@ it("a held choice that has arrived is not called unsaved when a later step fails
   await settle();
   expect(has(row.stored, "D002")).toBe(true);
   server = "read fails";
-  await step("Domains");
+  await step("Fields");
   expect(saysUnsaved()).toEqual([]);
 });
 
@@ -368,7 +368,7 @@ it("a learning item the page leaves out by itself is not an unsaved choice", asy
   const old = { id: "x", name: "No longer offered", contextLevel: "domain", contextKey: "D001", itemType: "tool", itemKey: "x", domainId: "D001" };
   await open({ ...LISTED, learningFocus: [old] });
   server = "read fails";
-  await step("Domains");
+  await step("Fields");
   expect(saysUnsaved()).toEqual([]);
   await press(fieldButton("D002"));
   await press(fieldButton("D002"));
@@ -382,7 +382,7 @@ it("a review that did not save is named as such, and choices with it when they a
   await press(screen.getByText("Complete review"));
   expect(screen.getByText("Your review is not saved yet.")).toBeTruthy();
   expect(screen.queryByText("Your last choices are not saved yet.")).toBeNull();
-  await step("Domains");
+  await step("Fields");
   await press(fieldButton("D002"));
   await step("Review");
   await press(screen.getByText("Complete review"));
@@ -426,11 +426,11 @@ it("a choice that waits on this device is still said to wait on the next visit, 
   await comeBack();
   expect(screen.getAllByText("Remove")).toHaveLength(2);
   expect(saysUnsaved()).not.toEqual([]);
-  await step("Domains");
+  await step("Fields");
   expect(saysUnsaved()).not.toEqual([]);
   for (const how of ["read fails", "write fails"] as const) {
     server = how;
-    await step("Domains");
+    await step("Fields");
     expect(saysUnsaved()).not.toEqual([]);
   }
   server = "up";
@@ -439,10 +439,10 @@ it("a choice that waits on this device is still said to wait on the next visit, 
   expect(has(row.stored, "D002")).toBe(true);
   expect(saysUnsaved()).toEqual([]);
   server = "offline";
-  await step("Domains");
+  await step("Fields");
   expect(saysUnsaved()).toEqual([]);
   await comeBack();
-  await step("Domains");
+  await step("Fields");
   expect(saysUnsaved()).toEqual([]); // only a step waits
 });
 
@@ -465,7 +465,7 @@ it("on the next visit the message goes once the waiting choice arrives, or a new
   expect(has(row.stored, "D001")).toBe(false);
   expect(saysUnsaved()).toEqual([]);
   server = "offline";
-  await step("Domains");
+  await step("Fields");
   expect(saysUnsaved()).toEqual([]);
 });
 
@@ -481,10 +481,10 @@ it("after the waiting choice was set aside, a step on the account's own path say
   await act(async () => { await flushQueue(); });
   await settle();
   expect(setAside()).toBe(true);
-  await step("Domains");
+  await step("Fields");
   expect(screen.getAllByText("Remove")).toHaveLength(1);
   server = "offline";
-  await step("Domains");
+  await step("Fields");
   expect(saysUnsaved()).toEqual([]);
 });
 
@@ -537,6 +537,6 @@ it("a save that was still reading when another route was opened leaves no unsave
   await act(async () => release());
   await settle();
   server = "read fails";
-  await step("Domains");
+  await step("Fields");
   expect(saysUnsaved()).toEqual([]);
 });

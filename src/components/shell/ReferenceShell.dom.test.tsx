@@ -223,7 +223,7 @@ describe("universities in header search", () => {
     mockWasProfessional = known;
     const text = await search(390);
     mockWasProfessional = false;
-    expect(text).toContain("Understand a domain or role");
+    expect(text).toContain("Understand a field or job");
     expect(text).not.toMatch(/Find a programme|Check a university|AllProgrammes/);
   });
 

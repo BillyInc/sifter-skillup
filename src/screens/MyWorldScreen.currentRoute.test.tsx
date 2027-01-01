@@ -62,7 +62,7 @@ it.each([[true], [false]])("lists the route chosen so far and opens it (report r
   };
   await show();
   const route = within(screen.getByLabelText("Current route"));
-  for (const line of ["Programme: Computer Science", "University: University of Lagos", "Field: Software", "Role: Developer"]) expect(route.getByText(line)).toBeTruthy();
+  for (const line of ["Programme: Computer Science", "University: University of Lagos", "Field: Software", "Job: Developer"]) expect(route.getByText(line)).toBeTruthy();
   fireEvent.press(route.getByRole("button", { name: "Open this route" }));
   expect(mockPush).toHaveBeenCalledWith(expect.stringMatching(/explore\/role\/D001%7Cdev\?programme_id=p-cs&/));
   expect(screen.getByText("Find something to save")).toBeTruthy();
@@ -74,7 +74,7 @@ it("offers a professional their role, without asking for a programme", async () 
   await show();
   expect(screen.queryByText(PROMPT)).toBeNull();
   expect(screen.queryByRole("button", { name: "Continue" })).toBeNull();
-  fireEvent.press(screen.getByRole("button", { name: "Open your role" }));
+  fireEvent.press(screen.getByRole("button", { name: "Open your job" }));
   expect(mockPush).toHaveBeenCalledWith(expect.stringContaining("/explore/role/D001%7Cdev"));
 });
 
@@ -88,7 +88,7 @@ it.each([[true], [false]])("says where a professional's choices are kept (only o
   expect([Boolean(here), Boolean(saved)]).toEqual([onDevice, !onDevice]);
   // Kept in the account, it says what a report needs; before that, only where the choices are.
   expect(screen.queryByText(/^Only a route with a programme and a university can be printed/) !== null).toBe(!onDevice);
-  expect(screen.getByRole("button", { name: "Open your role" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Open your job" })).toBeTruthy();
 });
 
 it.each([
@@ -117,7 +117,7 @@ it("offers a professional the report when the server can print it", async () => 
   mockPath = { roles: [role] };
   await show();
   expect(screen.getByText("Download editable copy")).toBeTruthy();
-  expect(screen.queryByText("Open your role")).toBeNull();
+  expect(screen.queryByText("Open your job")).toBeNull();
   expect(screen.getByText(/Open the report when you are ready to print, save or share it/)).toBeTruthy();
   expect(screen.queryByText(/Open them to keep reading/)).toBeNull();
   expect(screen.getByRole("button", { name: "Open this route" })).toBeTruthy();
@@ -125,17 +125,17 @@ it("offers a professional the report when the server can print it", async () => 
 
 it("looks up a field's name when only the word for its kind was stored", async () => {
   mockType = "ss3_secondary";
-  mockPath = { domains: [{ id: "D001", name: "Domain" }] };
+  mockPath = { domains: [{ id: "D001", name: "Field" }] };
   await show();
   expect(screen.getByText("Field: Software")).toBeTruthy();
-  expect(screen.queryByText("Field: Domain")).toBeNull();
+  expect(screen.queryByText("Field: Field")).toBeNull();
 });
 
 it("offers a professional with no choices the fields and roles", async () => {
   mockType = "professional";
   mockPath = { resume: { status: "in_progress" } };
   await show();
-  fireEvent.press(screen.getByRole("button", { name: "Explore fields and roles" }));
+  fireEvent.press(screen.getByRole("button", { name: "Explore fields and jobs" }));
   expect(mockPush).toHaveBeenCalledWith("/(tabs)/explore");
 });
 
@@ -144,7 +144,7 @@ it("asks a student without a programme to choose one", async () => {
   mockPath = { roles: [role] };
   await show();
   expect(screen.getByText(PROMPT)).toBeTruthy();
-  expect(screen.queryByText("Open your role")).toBeNull();
+  expect(screen.queryByText("Open your job")).toBeNull();
   fireEvent.press(screen.getByRole("button", { name: "Continue" }));
   expect(mockPush).toHaveBeenCalledWith("/(tabs)/explore/admission");
 });

@@ -211,7 +211,7 @@ export function versionLabel(version: Snapshot): string {
   return [typeof programme?.name === "string" ? programme.name : "", date].filter(Boolean).join(", ");
 }
 
-const CLEARED_LISTS = [["domains", "field"], ["subgroups", "area"], ["roles", "role"], ["learningFocus", "learning choice"]] as const;
+const CLEARED_LISTS = [["domains", "field"], ["subgroups", "specialisation"], ["roles", "job"], ["learningFocus", "learning choice"]] as const;
 
 /** What a programme change cleared, in words, or null when nothing was. */
 export function clearedNotice(before: GuidancePath, after: GuidancePath): string | null {

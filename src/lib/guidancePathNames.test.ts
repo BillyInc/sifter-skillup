@@ -15,7 +15,7 @@ beforeEach(() => {
 });
 
 it("names each step once, in route order", async () => {
-  expect(await guidancePathNames(ids)).toBe("Programme: Sociology → University: Testville University → Domain: Social Sciences → Area: Social research → Role: Researcher");
+  expect(await guidancePathNames(ids)).toBe("Programme: Sociology → University: Testville University → Field: Social Sciences → Specialisation: Social research → Job: Researcher");
 });
 
 it("leaves out what it cannot name and never shows an id", async () => {

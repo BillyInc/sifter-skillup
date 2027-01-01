@@ -35,11 +35,11 @@ export interface SkillsBridgeProps {
 
 const GAP_CAPTION: Record<DomainMatchType, string> = {
   direct:
-    "Direct match — only a small bridge of skills stands between you and this domain.",
+    "Directly connected to your programme. There are a few more skills to learn.",
   functional:
-    "Functional match — a moderate bridge of skills to cross into this domain.",
+    "Related to what you study. There are more skills to learn about this field.",
   adjacent:
-    "Adjacent match — a larger bridge; learn the foundations first, then build up.",
+    "Another direction you can explore. Learn the foundations first, then build up.",
 };
 
 function SkillPill({ skill }: { skill: BridgeSkill }) {
@@ -134,10 +134,10 @@ export function SkillsBridge({
         />
       ) : null}
 
-      <SkillSection title="Domain bridge skills" skills={domainBridgeSkills} />
+      <SkillSection title="Skills to learn for this field" skills={domainBridgeSkills} />
 
       {roleBridgeSkills?.length ? (
-        <SkillSection title="Role-specific skills" skills={roleBridgeSkills} />
+        <SkillSection title="Job-specific skills" skills={roleBridgeSkills} />
       ) : null}
     </View>
   );

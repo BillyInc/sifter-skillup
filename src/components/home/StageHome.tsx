@@ -251,7 +251,7 @@ export function ProgrammeConnections({
   groups,
   onOpenDomain,
   title = "Where your programme can take you",
-  body = "The domains linked to your programme, grouped by how closely they connect. Choose one to see its roles.",
+  body = "The fields linked to your programme, grouped by how closely they connect. Choose one to see its jobs.",
   testID = "home-connections",
 }: {
   groups: HomeConnectionGroup[];
@@ -353,7 +353,7 @@ export function ProgrammeConnections({
 export function SkillsMatcherCard({
   onOpen,
   heading = "Start from what you can do",
-  body = "Add skills you have or want to learn and see the domains and roles they could connect to.",
+  body = "Add skills you have or want to learn and see the fields and jobs they could connect to.",
   testID = "home-skills-matcher",
 }: {
   onOpen: () => void;
@@ -365,7 +365,7 @@ export function SkillsMatcherCard({
   return (
     <TouchableOpacity
       accessibilityRole="button"
-      accessibilityLabel="Skills Matcher. See where your skills could connect to domains and roles."
+      accessibilityLabel="Skills Matcher. See where your skills could connect to fields and jobs."
       activeOpacity={0.88}
       onPress={onOpen}
       style={[

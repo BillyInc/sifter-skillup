@@ -146,7 +146,7 @@ const BASE_PERSONAS: Persona[] = [
     type: "professional",
     icon: "briefcase",
     title: "Professional",
-    subtitle: "Start from your current role and the skills and tools you use at work",
+    subtitle: "Start from your current job and the skills and tools you use at work",
     userType: "professional",
     preset: { userType: "professional" },
   },

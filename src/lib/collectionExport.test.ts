@@ -2,18 +2,18 @@ import { collectionToPrintHtml, collectionToText, escapeHtml } from "./collectio
 
 const ITEMS = [
   { name: "BSc Sociology", typeLabel: "Programme", note: "Ask about fees.\nCheck cut-off." },
-  { name: "Data Analyst", typeLabel: "Role", note: null },
+  { name: "Data Analyst", typeLabel: "Job", note: null },
 ];
 
 describe("collection export", () => {
   it("keeps the collection's order and the student's notes in plain text", () => {
     expect(collectionToText("Shortlist", ITEMS)).toBe(
-      ["Shortlist", "", "1. BSc Sociology (Programme)", "   Note: Ask about fees.", "   Note: Check cut-off.", "2. Data Analyst (Role)"].join("\n"),
+      ["Shortlist", "", "1. BSc Sociology (Programme)", "   Note: Ask about fees.", "   Note: Check cut-off.", "2. Data Analyst (Job)"].join("\n"),
     );
   });
 
   it("escapes every text value in the print document", () => {
-    const html = collectionToPrintHtml('<b>"A" & B</b>', [{ name: "<script>x</script>", typeLabel: "Role", note: "<img onerror=1>" }]);
+    const html = collectionToPrintHtml('<b>"A" & B</b>', [{ name: "<script>x</script>", typeLabel: "Job", note: "<img onerror=1>" }]);
     expect(html).not.toContain("<script>x");
     expect(html).not.toContain("<img onerror");
     expect(html).toContain("&lt;script&gt;x&lt;/script&gt;");

@@ -63,7 +63,7 @@ describe("GuidanceReportButton learning-focus interaction", () => {
     expect(mockGuidedOpen).toHaveBeenCalledTimes(1);
   });
 
-  it.each([["domains", "D1", "Domain", "One"], ["subgroups", "a1", "Area", "Two"], ["roles", "D1|x", "Role", "Three"]] as const)("lets a %s choice be made once its own name is known", async (kind, id, title, name) => {
+  it.each([["domains", "D1", "Field", "One"], ["subgroups", "a1", "Specialisation", "Two"], ["roles", "D1|x", "Job", "Three"]] as const)("lets a %s choice be made once its own name is known", async (kind, id, title, name) => {
     const { careerData } = jest.requireMock("../../lib/careerData");
     const button = (shown: string) => <ThemeProvider><GuidanceReportButton selection={{ kind, id, name: shown }} /></ThemeProvider>;
     const page = render(button(title));

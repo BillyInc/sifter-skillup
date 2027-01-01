@@ -17,7 +17,7 @@ export default function DisabledLearningScreen({ area }: { area?: string }) {
         <Text style={[styles.eyebrow, CompassFonts.bodyBold, { color: colors.accentRole.action }]}>{area ? `${area} · Coming later` : "Coming later"}</Text>
         <Text accessibilityRole="header" style={[styles.title, CompassFonts.displayBold, { color: colors.textRole.primary }]}>This page is not open yet</Text>
         <Text style={[styles.body, CompassFonts.body, { color: colors.textRole.secondary }]}>
-          You can still look at programmes, domains, roles and opportunities in Explore.
+          You can still look at programmes, fields, jobs and opportunities in Explore.
         </Text>
         <Pressable
           accessibilityRole="button"

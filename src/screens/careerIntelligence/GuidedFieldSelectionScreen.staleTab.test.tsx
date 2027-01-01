@@ -109,7 +109,7 @@ describe.each([
     await flush();
     harness.token = jwt("u2");
     harness.seen.length = 0;
-    fireEvent.press(screen.getByText("Choose roles"));
+    fireEvent.press(screen.getByText("Choose jobs"));
     await flush();
     expect(wrote(path)).toHaveLength(0);
     const alerts = screen.getAllByText(FINISH_ERROR_SESSION_CHANGED);
@@ -122,7 +122,7 @@ describe.each([
     fireEvent.press(screen.getByText("Add secondary"));
     await flush();
     harness.seen.length = 0;
-    fireEvent.press(screen.getByText("Choose roles"));
+    fireEvent.press(screen.getByText("Choose jobs"));
     await flush();
     const sent = wrote(path);
     expect(sent.length).toBeGreaterThan(0);

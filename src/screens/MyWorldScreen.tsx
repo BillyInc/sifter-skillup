@@ -91,15 +91,15 @@ import { currentRecord, fitsChoices, otherProgramme, savedRecord, type GuidanceR
 import { TOUCH_TARGET_MIN } from "@/theme/touchTarget";
 
 /** For a professional, whose route may have no programme to print. */
-const PRINT_NEEDS = "Only a route with a programme and a university can be printed. Fields and roles stay here for you to open and read.";
+const PRINT_NEEDS = "Only a route with a programme and a university can be printed. Fields and jobs stay here for you to open and read.";
 
 /** Plural section titles for the saved-items groups (order = display order). */
 const SAVED_GROUP_ORDER: { type: SavedEntityType; title: string }[] = [
   { type: "programme", title: "Programmes" },
   { type: "school", title: "Schools" },
-  { type: "domain", title: "Domains" },
-  { type: "subgroup", title: "Subgroups" },
-  { type: "role", title: "Roles" },
+  { type: "domain", title: "Fields" },
+  { type: "subgroup", title: "Specialisations" },
+  { type: "role", title: "Jobs" },
   { type: "comparison", title: "Comparisons" },
   { type: "opportunity", title: "Opportunities" },
   { type: "organisation", title: "Employers" },
@@ -124,7 +124,7 @@ interface PersonalData {
  *  on demand (after any mutation). Active-guarded so late responses are dropped. */
 function usePersonalData(enabled = true): PersonalData {
   const list = useSavedItems(enabled);
-  const saved = enabled ? list : locked<SavedItem[]>("Create an account to save programmes, schools, domains, roles and notes.");
+  const saved = enabled ? list : locked<SavedItem[]>("Create an account to save programmes, schools, fields, jobs and notes.");
   const [notes, setNotes] = useState<DataState<Note[]> | null>(null);
 
   // The newest request for notes: an answer to an earlier one is not used.
@@ -305,7 +305,7 @@ function GuestMyWorldGate() {
       <Text style={[styles.eyebrow, { color: colors.accentRole.action }, CompassFonts.bodyBold]}>{WORLD_NAV.eyebrow}</Text>
       <Text accessibilityRole="header" style={[styles.title, { color: colors.textRole.primary }, CompassFonts.displayBold]}>Your private space</Text>
       <Text style={[styles.bannerText, { color: colors.textRole.secondary }, CompassFonts.body]}>
-        Create an account to save programmes, universities, fields and roles, and to write private notes. They are kept here.
+        Create an account to save programmes, universities, fields and jobs, and to write private notes. They are kept here.
       </Text>
       <TouchableOpacity accessibilityRole="button" onPress={() => router.push("/(auth)/signup" as any)} style={[styles.guestCta, { backgroundColor: colors.accentRole.action }]}>
         <Text style={[styles.guestCtaText, CompassFonts.bodyBold]}>Create account</Text>
@@ -352,7 +352,7 @@ function PersonalPage() {
           ]}
         >
           <Text style={[styles.bannerText, CompassFonts.bodySemibold, { color: colors.accentRole.action }]}>
-            {"You\u2019re browsing as a guest. Create an account to save domains, roles, programmes, schools, comparisons and notes here."}
+            {"You\u2019re browsing as a guest. Create an account to save fields, jobs, programmes, schools, comparisons and notes here."}
           </Text>
         </View>
       ) : null}
@@ -923,7 +923,7 @@ function GuidanceReportCard({ pathVersion }: { pathVersion: number }) {
       : "The editable copy is unavailable right now. Try again when you are online.");
   };
 
-  const openRouteLabel = routeOpener?.kind === "role" ? "Open your role" : routeOpener?.kind === "area" ? "Open your area" : "Open your field";
+  const openRouteLabel = routeOpener?.kind === "role" ? "Open your job" : routeOpener?.kind === "area" ? "Open your specialisation" : "Open your field";
   const versionRow = (snapshot: Record<string, unknown>, index: number, { ownRow = false, deletable = true }: { ownRow?: boolean; deletable?: boolean } = {}) => {
     // `ownRow`: the current route on a row of its own, not a listed version.
     const createdAt = typeof snapshot.createdAt === "string" ? new Date(snapshot.createdAt) : null;
@@ -1016,7 +1016,7 @@ function GuidanceReportCard({ pathVersion }: { pathVersion: number }) {
         </View>
       ) : (readerUnknown && noProgrammeChosen) || olderVersionOpen ? null : roleOnly ? (
         <TouchableOpacity onPress={() => (routeOpener ? routeOpener.open(router) : router.push("/(tabs)/explore" as never))} accessibilityRole="button" style={[styles.reportLink, styles.reportLinkAlone, { borderColor: colors.borderRole.subtle }]}>
-          <Text style={[styles.reportLinkText, CompassFonts.bodyBold, { color: colors.accentRole.action }]}>{routeOpener ? openRouteLabel : "Explore fields and roles"}</Text>
+          <Text style={[styles.reportLinkText, CompassFonts.bodyBold, { color: colors.accentRole.action }]}>{routeOpener ? openRouteLabel : "Explore fields and jobs"}</Text>
         </TouchableOpacity>
       ) : (
         <TouchableOpacity accessibilityRole="button" onPress={() => (openUniversities ? openUniversities(router) : router.push("/(tabs)/explore/admission" as never))} style={[styles.reportLink, { borderColor: colors.borderRole.subtle }]}>
@@ -1074,7 +1074,7 @@ const PRIMARY_SECTIONS: {
   {
     icon: "🗺️",
     title: "Tracks",
-    body: "Your upskilling world — islands, fields and levels. Master your domain step by step.",
+    body: "Your upskilling world — islands, fields and levels. Master your field step by step.",
     accent: "accent",
     links: [
       { label: "Map", href: "/(tabs)/map" },

@@ -80,7 +80,7 @@ it("names a programme without field links, opens it and removes it", async () =>
   answers[`/api/student/jamb-programmes/${jamb()}/domains`] = real({ domains: [] });
   await show();
   expect(screen.getByText(NO_FIELDS)).toBeTruthy();
-  expect(screen.getAllByText("Functional")).toHaveLength(1);
+  expect(screen.getAllByText("Related")).toHaveLength(1);
   fireEvent.press(screen.getAllByText("Open programme")[1]);
   expect(mockOpen).toHaveBeenCalledWith(expect.anything(), jamb());
   await removes("Peace and Conflict Resolution");

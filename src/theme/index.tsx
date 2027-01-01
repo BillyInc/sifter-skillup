@@ -622,25 +622,25 @@ export interface CareerBadgeStyle {
 // Light-mode badge styles. Green = Direct, Blue = Functional, Amber = Adjacent.
 export const DomainBadge: Record<DomainMatchType, CareerBadgeStyle> = {
   direct:     { bg: '#ECFDF5', border: '#A7F3D0', text: '#047857', label: 'Direct' },
-  functional: { bg: '#EFF6FF', border: '#BFDBFE', text: '#1D4ED8', label: 'Functional' },
-  adjacent:   { bg: '#FFFBEB', border: '#FDE68A', text: '#B45309', label: 'Adjacent' },
+  functional: { bg: '#EFF6FF', border: '#BFDBFE', text: '#1D4ED8', label: 'Related' },
+  adjacent:   { bg: '#FFFBEB', border: '#FDE68A', text: '#B45309', label: 'Another direction' },
 };
 
 export const DomainBadgeDark: Record<DomainMatchType, CareerBadgeStyle> = {
   direct:     { bg: '#0C2A22', border: '#1E5345', text: '#34D399', label: 'Direct' },
-  functional: { bg: '#0E1E3A', border: '#244B85', text: '#7C96FF', label: 'Functional' },
-  adjacent:   { bg: '#2A2008', border: '#5C4715', text: '#F4B74A', label: 'Adjacent' },
+  functional: { bg: '#0E1E3A', border: '#244B85', text: '#7C96FF', label: 'Related' },
+  adjacent:   { bg: '#2A2008', border: '#5C4715', text: '#F4B74A', label: 'Another direction' },
 };
 
 // Role match label: "Match" (>=50% ESCO coverage) or "Adjacent" (20-49%).
 export const RoleBadge: Record<RoleMatchType, CareerBadgeStyle> = {
   match:    { bg: '#ECFDF5', border: '#A7F3D0', text: '#047857', label: 'Match' },
-  adjacent: { bg: '#FFFBEB', border: '#FDE68A', text: '#B45309', label: 'Adjacent' },
+  adjacent: { bg: '#FFFBEB', border: '#FDE68A', text: '#B45309', label: 'Partly covered' },
 };
 
 export const RoleBadgeDark: Record<RoleMatchType, CareerBadgeStyle> = {
   match:    { bg: '#0C2A22', border: '#1E5345', text: '#34D399', label: 'Match' },
-  adjacent: { bg: '#2A2008', border: '#5C4715', text: '#F4B74A', label: 'Adjacent' },
+  adjacent: { bg: '#2A2008', border: '#5C4715', text: '#F4B74A', label: 'Partly covered' },
 };
 
 export function getDomainBadge(type: DomainMatchType, isDark = false): CareerBadgeStyle {

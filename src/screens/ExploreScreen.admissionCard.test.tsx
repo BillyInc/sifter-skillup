@@ -27,7 +27,7 @@ describe("Explore entry card by user type", () => {
 
   it.each([
     [{ programme: "Sociology", university: "Test University" }, "Sociology", /^You are studying this at Test University\. See/],
-    [{ programme: null, university: null }, "The programme I’m studying", /^See the domains, roles and skills/],
+    [{ programme: null, university: null }, "The programme I’m studying", /^See the fields, jobs and skills/],
   ])("names an undergraduate's saved programme (%j)", (ownProgramme, title, body) => {
     render(<ThemeProvider><AdmissionEntryCard isGuest={false} undergraduate ownProgramme={ownProgramme} onPress={() => undefined} /></ThemeProvider>);
     for (const line of ["MY PROGRAMME", title, body, /Open my programme/, /not guaranteed outcomes/]) expect(screen.getByText(line)).toBeTruthy();
@@ -42,7 +42,7 @@ describe("Explore entry card by user type", () => {
   it("gives a professional their own start from current work, with no admission copy or promise", () => {
     renderCard({ undergraduate: false, professional: true });
     expect(screen.getByText("MY WORK")).toBeTruthy();
-    expect(screen.getByText("Explore roles and fields")).toBeTruthy();
+    expect(screen.getByText("Explore jobs and fields")).toBeTruthy();
     expect(screen.getByText(/not a recommendation or a promise/)).toBeTruthy();
     expect(screen.queryByText(/Start matching|Find a programme and university|PROGRAMME \+ UNIVERSITY/i)).toBeNull();
   });

@@ -149,7 +149,7 @@ describe("Skills Matcher panel", () => {
   it("still opens each result, and offers no save on a role that has no record", async () => {
     await open();
     await add("Python");
-    fireEvent.press(screen.getByText(/Open domain explanation/));
+    fireEvent.press(screen.getByText(/Open field explanation/));
     fireEvent.press(screen.getByText("Test Area"));
     fireEvent.press(screen.getByText("Test Role"));
     expect(mockNav.domain).toHaveBeenCalledWith(expect.anything(), "D001");

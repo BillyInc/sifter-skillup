@@ -400,7 +400,7 @@ export function SearchEmptyState({
     : "Search Sifter LevelUp";
   const message = query
     ? "Try a different search term or broaden your scope."
-    : `Explore ${studyHidden ? "" : `programmes, ${universitiesHidden ? "" : "universities, "}`}domains, roles, skills, and opportunities.`;
+    : `Explore ${studyHidden ? "" : `programmes, ${universitiesHidden ? "" : "universities, "}`}fields, jobs, skills, and opportunities.`;
 
   return (
     <View style={[styles.emptyState, style]}>
@@ -464,9 +464,9 @@ const SCOPE_OPTIONS: { value: SearchScope; label: string }[] = [
   { value: "all", label: "All" },
   { value: "programmes", label: "Programmes" },
   { value: "universities", label: "Universities" },
-  { value: "domains", label: "Domains" },
-  { value: "subgroups", label: "Areas of specialisation" },
-  { value: "roles", label: "Roles" },
+  { value: "domains", label: "Fields" },
+  { value: "subgroups", label: "Specialisations" },
+  { value: "roles", label: "Jobs" },
   { value: "skills", label: "Skills" },
   { value: "tools", label: "Tools" },
   { value: "certifications", label: "Credentials" },
@@ -476,7 +476,7 @@ const SCOPE_OPTIONS: { value: SearchScope; label: string }[] = [
 const INTENT_OPTIONS: { value: SearchIntent; label: string; description: string }[] = [
   { value: "programme_guidance", label: "Find a programme", description: "Preview what it teaches, then choose a university." },
   { value: "university_requirements", label: "Check a university", description: "See programmes and admission requirements." },
-  { value: "career_exploration", label: "Understand a domain or role", description: "Follow the field from domain to role." },
+  { value: "career_exploration", label: "Understand a field or job", description: "Follow the field from field to job." },
   { value: "skills_and_tools", label: "Find skills or tools", description: "See what each item does in its career context." },
   { value: "opportunities", label: "Find opportunities", description: "See relevant opportunities and eligibility." },
 ];
@@ -590,7 +590,7 @@ export function SearchOverlay({
   // generic "choose a university" / "admission requirements" lines are replaced
   // (the backend search context is not changed).
   const graduateIntentDescription = isGraduate && intent === "programme_guidance"
-    ? "Open the programme you completed to see the domains, roles and skills it connects to."
+    ? "Open the programme you completed to see the fields, jobs and skills it connects to."
     : isGraduate && intent === "university_requirements"
       ? "See the programmes a university lists. Your completed programme is background, not an admission step."
       : undefined;
@@ -600,7 +600,7 @@ export function SearchOverlay({
     : undefined;
   const selectedIntentDescription = graduateIntentDescription ?? jsIntentDescription ?? searchContext?.guidance ?? (
     isUndergraduate && intent === "programme_guidance"
-      ? "Open your programme to see what it teaches, then follow it into domains, subgroups, roles, and what to learn next."
+      ? "Open your programme to see what it teaches, then follow it into fields, specialisations, jobs, and what to learn next."
       : isUndergraduate && intent === "university_requirements"
         ? "Explore the programmes connected to your university and open one to follow its career guidance."
         : selectedIntent?.description
@@ -708,7 +708,7 @@ export function SearchOverlay({
             onChangeText={(text) => { fieldInUse(); onChangeText(text); }}
             onFocus={fieldInUse}
             onKeyPress={openOnWeb ? passKeyToDocument : undefined}
-            placeholder={`Search ${studyHidden ? "" : `programmes, ${universitiesHidden ? "" : "universities, "}`}domains, roles or skills…`}
+            placeholder={`Search ${studyHidden ? "" : `programmes, ${universitiesHidden ? "" : "universities, "}`}fields, jobs or skills…`}
             loading={loading}
             error={showFailed}
             style={styles.overlaySearchBar}

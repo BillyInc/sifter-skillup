@@ -92,7 +92,7 @@ export function ProfessionalHome(props: ProfessionalHomeProps) {
           <>
             {stack?.role ? (
               <Text style={[styles.routeTitle, { color: colors.textRole.primary }, CompassFonts.bodyBold]} testID="professional-role">
-                Current role: {stack.role}
+                Current job: {stack.role}
               </Text>
             ) : null}
             {stack?.items.length ? (
@@ -150,7 +150,7 @@ export function ProfessionalHome(props: ProfessionalHomeProps) {
         <SkillsMatcherCard
           onOpen={props.onOpenSkillsMatcher}
           heading="Add skills, tools and methods"
-          body="See the domains and roles they could connect to. Skills you want to learn are kept separate from skills you already use."
+          body="See the fields and jobs they could connect to. Skills you want to learn are kept separate from skills you already use."
           testID="professional-skills-matcher"
         />
       </View>

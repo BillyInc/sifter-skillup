@@ -238,7 +238,7 @@ describe("saved versions", () => {
     render(inShell(field));
     await flush();
     await press("Select Interviews");
-    await press(`Select area ${area.label}`);
+    await press(`Select specialisation ${area.label}`);
     const query = new URLSearchParams(String(mockPush.mock.calls[0][0]).split("?")[1]);
     expect(query.get("snapshot_id")).toBe(mockServer.path.learningPlanSnapshot.snapshotId);
   });
@@ -298,7 +298,7 @@ describe("saved versions", () => {
     it("keeping the oldest leaves the current route the one to go on with", async () => {
       await open();
       await press("Keep the oldest version");
-      await press(`Select area ${area.label}`);
+      await press(`Select specialisation ${area.label}`);
       const query = new URLSearchParams(String(mockPush.mock.calls[0][0]).split("?")[1]);
       expect(query.get("snapshot_id")).toBe(mockServer.path.learningPlanSnapshot.snapshotId);
     });
@@ -327,7 +327,7 @@ describe("saved versions", () => {
     expect(path.notes).toBe("mine");
     expect(path.learningPlanSnapshot.reportPathContext.programme).toMatchObject({ name: "Sociology" });
     expect(automatic().map((entry) => entry.snapshotId)).toEqual(["law"]);
-    expect(screen.getByText("Cleared, because they were chosen for Law: Test University, the entry requirements, 1 field and 1 role. The route for Law is still in My World.")).toBeTruthy();
+    expect(screen.getByText("Cleared, because they were chosen for Law: Test University, the entry requirements, 1 field and 1 job. The route for Law is still in My World.")).toBeTruthy();
   });
 
   it.each([
@@ -668,7 +668,7 @@ describe("an area opened from My World", () => {
     const before = mockServer.row.stored;
     render(inShell(plain));
     await flush();
-    await press("Open this area in my route");
+    await press("Open this specialisation in my route");
     const [path, query] = (mockReplace.mock.calls[0][0] as string).split("?");
     const params = new URLSearchParams(query);
     expect(decodeURIComponent(path)).toMatch(new RegExp(`/domain/D078/subgroup/${area.areaId}$`));
@@ -844,6 +844,6 @@ describe("the plan on a phone", () => {
 it("asks for a work focus instead of saying no role is linked", async () => {
   render(inShell(areaPage("Sociology")));
   await flush();
-  expect(screen.getByText("Choose a work focus above to see the roles linked to it.")).toBeTruthy();
-  expect(screen.queryByText(/No role here is linked/)).toBeNull();
+  expect(screen.getByText("Choose a work focus above to see the jobs linked to it.")).toBeTruthy();
+  expect(screen.queryByText(/No job here is linked/)).toBeNull();
 });

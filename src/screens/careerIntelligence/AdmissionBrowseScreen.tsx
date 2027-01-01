@@ -1662,9 +1662,9 @@ export default function AdmissionBrowseScreen() {
           </View>
           <Text style={[styles.hint, { color: colors.textMuted }]}>
             {graduateContext
-              ? "Pick your university and choose the programme you completed from its own list. Open it to see the domains, subgroups and roles it connects to. This is not an admission step."
+              ? "Pick your university and choose the programme you completed from its own list. Open it to see the fields, specialisations and jobs it connects to. This is not an admission step."
               : undergraduateContext
-              ? "Pick your university and choose a programme from its own list. Open the programme to follow what it teaches into domains, subgroups and roles."
+              ? "Pick your university and choose a programme from its own list. Open the programme to follow what it teaches into fields, specialisations and jobs."
               : "Already studying? Pick your university and choose your course from its own list — under the name your school uses."}
           </Text>
 
@@ -1813,7 +1813,7 @@ export default function AdmissionBrowseScreen() {
           </View>
           <Text style={[styles.hint, { color: colors.textMuted }]}>
              {undergraduateContext
-               ? "Search by programme name, open the programme learning profile, and follow its connected domains, subgroups, roles and next skills."
+               ? "Search by programme name, open the programme learning profile, and follow its connected fields, specialisations, jobs and next skills."
                : js1Exploring
                  ? "Search by name and open a programme to see what it is about."
                  : `Programme search is based on the programme name. Open a result to understand the programme first, then inspect university-specific requirements.${showModeSwitcher ? " Use Subjects when you want subject-based matching." : ""}`}

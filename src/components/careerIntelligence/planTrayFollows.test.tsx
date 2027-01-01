@@ -115,7 +115,7 @@ const open = async (way: string, choice: Choice) => {
   await flush();
 };
 const openTray = () => { fireEvent.press(screen.getByRole("button", { name: /^Open learning plan tray/ })); };
-const line = (choice: Choice) => `${choice.kind === "roles" ? "Role" : "Field"}: ${choice.name}`;
+const line = (choice: Choice) => `${choice.kind === "roles" ? "Job" : "Field"}: ${choice.name}`;
 const says = (choice: Choice) => screen.queryAllByText(line(choice)).length;
 
 beforeEach(() => {

@@ -211,7 +211,7 @@ it.each(seeds)("any order of choices, Back, reload, print and a second device (s
 it("the last method taken away on an area page can be undone once, and a reload keeps what is chosen next", async () => {
   await start();
   await press("Select Interviews");
-  await press(controls().map(nameOf).find((name) => name.startsWith("Select area "))!);
+  await press(controls().map(nameOf).find((name) => name.startsWith("Select specialisation "))!);
   const plan = controls().map(nameOf).find((name) => /pen learning plan tray|Expand learning plan tray/.test(name));
   if (plan) await press(plan);
   await press("Delete Interviews from your selected approaches");
@@ -233,13 +233,13 @@ it("the last method taken away on an area page can be undone once, and a reload 
 const openArea = async () => {
   await start();
   await press("Select Interviews");
-  await press(controls().map(nameOf).find((name) => name.startsWith("Select area "))!);
+  await press(controls().map(nameOf).find((name) => name.startsWith("Select specialisation "))!);
 };
 const openRole = async () => {
   await openArea();
   const { area } = routes.find((route) => route.selection.areaId === active().areaId && route.selection.methodIds[0] === active().methodIds[0])!;
   await press(`Select work focus: ${label(area.taskFamilyIds[0])}`);
-  await press(controls().map(nameOf).find((name) => name.startsWith("Select role "))!);
+  await press(controls().map(nameOf).find((name) => name.startsWith("Select job "))!);
 };
 const removeInterviews = async () => {
   for (let more; (more = controls().map(nameOf).find((name) => /pen learning plan tray|Expand learning plan tray/.test(name)));) await press(more);

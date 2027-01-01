@@ -243,8 +243,8 @@ export function d078ShareInputFromSnapshot(snapshot: unknown, programmeId?: stri
     focusNames: [...choices, ...added].slice(0, 3),
     routeDetails: [
       choices.length ? `Methods and designs: ${choices.join(", ")}` : "No method or design selected yet",
-      area ? `Area: ${area}` : "",
-      role ? `Role: ${role}` : "",
+      area ? `Specialisation: ${area}` : "",
+      role ? `Job: ${role}` : "",
       added.length ? `Items added: ${added.join(", ")}` : "",
       stopPoint,
     ],
@@ -268,8 +268,8 @@ export function d078ShareInputForAllRoutesFromSnapshot(snapshot: unknown, progra
     const added = selection.addedItemIds.map((id) => d078Node(id)?.label ?? id);
     const details = [
       choices.length ? `Methods and designs: ${choices.join(", ")}` : "No method or design selected yet",
-      area ? `Area: ${area}` : "",
-      role ? `Role: ${role}` : "",
+      area ? `Specialisation: ${area}` : "",
+      role ? `Job: ${role}` : "",
       added.length ? `Items added: ${added.join(", ")}` : "",
       stopPoint,
     ].filter(Boolean);

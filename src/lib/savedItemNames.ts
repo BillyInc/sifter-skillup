@@ -20,7 +20,7 @@ const keyOf = (item: NameableSavedItem) => `${item.entityType}\n${item.entityId}
 
 /** "Domain" is the title of a field page that is still loading, not a field's name. */
 const KIND_WORDS: Partial<Record<SavedEntityType, RegExp>> = {
-  programme: /^programme$/i, domain: /^(?:domain|field)$/i, subgroup: /^(?:area|subgroup)$/i, role: /^role$/i,
+  programme: /^programme$/i, domain: /^(?:domain|field)$/i, subgroup: /^(?:area|subgroup|specialisation)$/i, role: /^(?:role|job)$/i,
 };
 export const isKindWord = (entityType: SavedEntityType, label: string): boolean => KIND_WORDS[entityType]?.test(label.trim()) ?? false;
 

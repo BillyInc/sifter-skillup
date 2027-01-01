@@ -51,9 +51,9 @@ it("shows Direct, Functional and Adjacent with their unchanged meanings and a no
   const m = mount(<GraduateHome {...props()} />);
   const t = text(q(m.container, '[data-testid="graduate-connections"]')!);
   expect(t).toContain("Direct");
-  expect(t).toContain("The programme's stated purpose is the domain's core function.");
-  expect(t).toContain("The curriculum content maps into the domain even though the title points elsewhere.");
-  expect(t).toContain("Foundational or transferable overlap only; bridging skills are needed first.");
+  expect(t).toContain("What you study is the main work of these fields.");
+  expect(t).toContain("These fields use some of what you study.");
+  expect(t).toContain("These fields share a few ideas with what you study. You would need to learn new things first.");
   expect(text(q(m.container, '[data-testid="graduate-relationship-note"]')!)).toMatch(/not a ranking of pay, demand or suitability/);
   m.unmount();
 });
@@ -83,10 +83,10 @@ it("keeps a wish to learn apart from a skill the graduate has", () => {
 });
 
 it.each([
-  ["no_programme", /Add it to see the domains/],
+  ["no_programme", /Add it to see the fields/],
   ["no_identity", /added by name only/],
   ["unavailable", /could not be loaded/],
-  ["none", /No domain links are recorded/],
+  ["none", /No field links are recorded/],
 ] as const)("%s shows an honest note and no connection list", (status, re) => {
   const m = mount(
     <GraduateHome

@@ -141,16 +141,16 @@ describe("Explore Before You Choose gate", () => {
     await act(async () => { await new Promise((r) => setTimeout(r, 400)); });
     mockParams = {};
     mockFound = null;
-    expect(screen.getByText(`Try a broader term — a domain, a role title, or a ${kind}.`)).toBeTruthy();
+    expect(screen.getByText(`Try a broader term — a field, a job title, or a ${kind}.`)).toBeTruthy();
   });
 
   it("professional: own entry card, no admission card, label names the action", async () => {
     mockStarting = { userType: "professional" };
     await mount();
     expect(screen.queryByTestId("byc-panel")).toBeNull();
-    expect(screen.getByText("Explore roles and fields")).toBeTruthy();
+    expect(screen.getByText("Explore jobs and fields")).toBeTruthy();
     expect(screen.queryByText(ADMISSION)).toBeNull();
-    const card = screen.getByRole("button", { name: /MY WORK.*Explore roles and fields.*Browse fields and roles/ });
+    const card = screen.getByRole("button", { name: /MY WORK.*Explore jobs and fields.*Browse fields and jobs/ });
     expect(card).toBeTruthy();
   });
 
@@ -182,7 +182,7 @@ describe("Explore Before You Choose gate", () => {
     it("professional: fields, areas, roles and skills only", async () => {
       mockStarting = { userType: "professional" };
       await mount();
-      for (const chip of ["Domains", "Areas of specialisation", "Roles", "Skills and tools"]) expect(screen.getByText(chip)).toBeTruthy();
+      for (const chip of ["Fields", "Specialisations", "Jobs", "Skills and tools"]) expect(screen.getByText(chip)).toBeTruthy();
       expect(screen.queryByText(DOOR)).toBeNull();
       expect(texts(/jamb|admission|universit|utme|programme|requirement/i).filter((line) => !/not a guarantee of admission/.test(line))).toEqual([]);
     });

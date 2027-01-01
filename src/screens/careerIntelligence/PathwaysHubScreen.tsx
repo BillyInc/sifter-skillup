@@ -40,15 +40,15 @@ export interface PathwaysHubScreenProps {
 const FOCUS_COPY: Record<PathwayRequirementFocus, { title: string; note: string }> = {
   qualification: {
     title: "Qualification upgrades",
-    note: "We do not have checked upgrade routes to show yet. You can still choose a role and see what is recorded for it.",
+    note: "We do not have checked upgrade routes to show yet. You can still choose a job and see what is recorded for it.",
   },
   credentials: {
     title: "Credentials",
-    note: "We do not have a separate list of credentials to show yet. Choose a role: any reviewed credentials for it are on its page.",
+    note: "We do not have a separate list of credentials to show yet. Choose a job: any reviewed credentials for it are on its page.",
   },
   research: {
     title: "PhD and research routes",
-    note: "We do not have checked PhD or research routes to show yet. You can still choose a role and see what is recorded for it.",
+    note: "We do not have checked PhD or research routes to show yet. You can still choose a job and see what is recorded for it.",
   },
   elite: { title: "Published pathways", note: "" },
 };
@@ -110,7 +110,7 @@ function RoleFinder({ focus }: { focus?: PathwayRequirementFocus }) {
   const rows = (published.status === "real" && published.data) || [];
 
   return (
-    <DetailScaffold eyebrow="PATHWAYS" title={copy?.title ?? "Find a role"} state={{ status: "real", data: true }}>
+    <DetailScaffold eyebrow="PATHWAYS" title={copy?.title ?? "Find a job"} state={{ status: "real", data: true }}>
       {() => (
         <View style={styles.body}>
           {copy?.note ? <Copy colors={colors}>{copy.note}</Copy> : null}
@@ -134,15 +134,15 @@ function RoleFinder({ focus }: { focus?: PathwayRequirementFocus }) {
             ) : published.status === "error" ? (
               <LoadFailed state={published} onRetry={loadPublished} />
             ) : (
-              <Copy colors={colors}>There are no published pathways to show right now. You can still choose a role and see what is recorded for it.</Copy>
+              <Copy colors={colors}>There are no published pathways to show right now. You can still choose a job and see what is recorded for it.</Copy>
             )
           ) : null}
 
           <View style={styles.section}>
-            <Heading colors={colors}>{chosen ? chosen.name : "Choose a domain"}</Heading>
+            <Heading colors={colors}>{chosen ? chosen.name : "Choose a field"}</Heading>
             {chosen ? (
               <>
-                <TextLink label="Choose another domain" onPress={changeDomain} colors={colors} />
+                <TextLink label="Choose another field" onPress={changeDomain} colors={colors} />
                 <DataStateView state={domainState} spinnerOnPending onRetry={() => chooseDomain(chosen)}>
                   {(domain) => (
                     <DomainRoles
@@ -160,7 +160,7 @@ function RoleFinder({ focus }: { focus?: PathwayRequirementFocus }) {
                 state={domains}
                 spinnerOnPending
                 empty={(groups) => !groups.some((group) => group.domains.length)}
-                emptyTitle="No domains to show"
+                emptyTitle="No fields to show"
                 emptyBody="Please try again later."
                 onRetry={loadDomains}
               >
@@ -180,7 +180,7 @@ function RoleFinder({ focus }: { focus?: PathwayRequirementFocus }) {
 
           <View style={styles.section}>
             <Heading colors={colors}>Other places to look</Heading>
-            <TextLink label="See domains your skills could carry into" onPress={() => exploreNav.careerChange(router)} colors={colors} />
+            <TextLink label="See fields your skills could carry into" onPress={() => exploreNav.careerChange(router)} colors={colors} />
             <TextLink label="See build ideas" onPress={() => exploreNav.entrepreneurship(router)} colors={colors} />
           </View>
         </View>
@@ -203,21 +203,21 @@ function DomainRoles({ domain, areaId, onArea, onRole, colors }: {
     <View style={styles.section}>
       {domain.subgroups.length ? (
         <>
-          <Heading colors={colors}>Choose an area</Heading>
+          <Heading colors={colors}>Choose a specialisation</Heading>
           <View style={styles.chips}>
-            {domain.id === "D078" ? null : <Chip label="All areas" active={!areaId} onPress={() => onArea(null)} colors={colors} />}
+            {domain.id === "D078" ? null : <Chip label="All specialisations" active={!areaId} onPress={() => onArea(null)} colors={colors} />}
             {domain.subgroups.map((area) => (
               <Chip key={area.id} label={area.name} active={area.id === areaId} onPress={() => onArea(area.id)} colors={colors} />
             ))}
           </View>
         </>
       ) : null}
-      <Heading colors={colors}>Choose a role</Heading>
+      <Heading colors={colors}>Choose a job</Heading>
       {roles.length ? (
         roles.map((role) => <RowButton key={role.key} title={role.name} onPress={() => onRole(role.key)} colors={colors} />)
       ) : (
         <Copy colors={colors}>
-          {needsArea ? "Choose an area above to see its roles." : areaId ? "No roles are recorded for this area yet." : "No roles are recorded for this domain yet."}
+          {needsArea ? "Choose a specialisation above to see its jobs." : areaId ? "No jobs are recorded for this specialisation yet." : "No jobs are recorded for this field yet."}
         </Copy>
       )}
     </View>
@@ -271,7 +271,7 @@ function PublishedPathway({ pathwayId }: { pathwayId: string }) {
       ) : state.status === "error" ? (
         <View style={styles.body}>
           <LoadFailed state={state} onRetry={() => { void load(); }} />
-          <TextLink label="Find a role" onPress={() => exploreNav.pathways(router)} colors={colors} />
+          <TextLink label="Find a job" onPress={() => exploreNav.pathways(router)} colors={colors} />
         </View>
       ) : (
         <View style={styles.body}>
@@ -290,7 +290,7 @@ function PublishedPathway({ pathwayId }: { pathwayId: string }) {
               {layer.items?.map((item) => <Copy key={item} colors={colors}>- {item}</Copy>)}
             </View>
           ))}
-          <TextLink label="Find a role" onPress={() => exploreNav.pathways(router)} colors={colors} />
+          <TextLink label="Find a job" onPress={() => exploreNav.pathways(router)} colors={colors} />
         </View>
       )}
     </DetailScaffold>
