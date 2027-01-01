@@ -51,7 +51,7 @@ export interface DetailScaffoldProps<T> {
   onBack?: () => void;
   /** When provided, a Save bookmark action appears in the header. `label` is the
    *  loaded name shown in My World; undefined until it is known, never a placeholder. */
-  save?: { entityType: SavedEntityType; entityId: string; label: string | undefined; plan?: SaveButtonProps["plan"] };
+  save?: { entityType: SavedEntityType; entityId: string; plan?: SaveButtonProps["plan"]; label: string | undefined };
   /** The page's own target for "Save as a plan". Absent until the page has loaded. */
   planTarget?: PlanTarget | null;
   /** Show online report printing/download action. */
