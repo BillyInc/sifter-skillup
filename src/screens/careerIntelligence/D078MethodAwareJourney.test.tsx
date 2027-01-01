@@ -154,7 +154,7 @@ function JourneyHarness({ initial = INITIAL_D078_SELECTION }: { initial?: typeof
       onClear={() => setSelection(INITIAL_D078_SELECTION)}
     />
     {projection.hiddenBecause
-      ? <Text>{"Choose one or more ways to investigate. Specialisations and jobs appear only for the methods or named design you select."}</Text>
+      ? <Text>{"Choose a method to see its specialisations and jobs."}</Text>
       : <D078AreaResults projection={projection} onOpenArea={() => undefined} />}
   </>;
 }
@@ -494,7 +494,7 @@ describe("D078 method-aware journey UI acceptance", () => {
 
   it("shows no areas at zero selection, then shows and removes Interviews areas", () => {
     render(<ThemeProvider><JourneyHarness /></ThemeProvider>);
-    expect(screen.getByText("Choose one or more ways to investigate. Specialisations and jobs appear only for the methods or named design you select.")).toBeTruthy();
+    expect(screen.getByText("Choose a method to see its specialisations and jobs.")).toBeTruthy();
     expect(screen.queryByText("Economics and Applied Economic Analysis")).toBeNull();
     const select = screen.getByRole("button", { name: "Select Interviews" });
     expect(StyleSheet.flatten(select.props.style).minHeight).toBeGreaterThanOrEqual(44);
@@ -509,7 +509,7 @@ describe("D078 method-aware journey UI acceptance", () => {
     expect(screen.queryByText("Economics and Applied Economic Analysis")).toBeNull();
     fireEvent.press(screen.getByRole("button", { name: "Deselect Interviews" }));
     expect(screen.queryByText("Specialisations for what you selected")).toBeNull();
-    expect(screen.getByText("Choose one or more ways to investigate. Specialisations and jobs appear only for the methods or named design you select.")).toBeTruthy();
+    expect(screen.getByText("Choose a method to see its specialisations and jobs.")).toBeTruthy();
   });
 
   it("reveals only route-linked Layer 2/3 items after method selection", () => {
@@ -526,7 +526,7 @@ describe("D078 method-aware journey UI acceptance", () => {
     expect(screen.queryByRole("button", { name: "Continue to methods after reviewing the three compulsory foundations" })).toBeNull();
     expect(screen.getByText(d078Node(SOCIETY_KNOWLEDGE)!.label)).toBeTruthy();
     layerIds.filter((id) => id !== SOCIETY_KNOWLEDGE).forEach((id) => expect(screen.queryByText(d078Node(id)?.label ?? id)).toBeNull());
-    expect(screen.getByText("Choose one or more ways to investigate. Specialisations and jobs appear only for the methods or named design you select.")).toBeTruthy();
+    expect(screen.getByText("Choose a method to see its specialisations and jobs.")).toBeTruthy();
     expect(screen.queryByTestId("d078-intermediate-learning-layers")).toBeNull();
 
     fireEvent.press(screen.getByRole("button", { name: "Select Interviews" }));
@@ -1920,7 +1920,7 @@ describe("D078 method-aware journey UI acceptance", () => {
     const roleAreaLabel = projectD078Route(selection).visibleAreas.find((area) => area.areaId === role!.areaId)?.label ?? "area";
     const roleBackButton = screen.getByRole("button", { name: `Back to ${roleAreaLabel}` });
     expect(StyleSheet.flatten(roleBackButton.props.style)).toMatchObject({ alignSelf: "flex-start" });
-    expect(screen.getByRole("button", { name: "Back to Social Sciences field" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Back to Social Sciences field" })).toBeNull(); // one step back at a time
     expect(screen.queryByRole("button", { name: /Show what carries into/ })).toBeNull();
     openDetailLines();
     expect(screen.getByText("Work examples for this job")).toBeTruthy();

@@ -846,6 +846,6 @@ describe("the plan on a phone", () => {
 it("asks for a work focus instead of saying no role is linked", async () => {
   render(inShell(areaPage("Sociology")));
   await flush();
-  expect(screen.getByText("Choose a work focus above to see the jobs linked to it.")).toBeTruthy();
+  expect(screen.getByText("Choose a kind of work above to see the jobs linked to it.")).toBeTruthy();
   expect(screen.queryByText(/No job here is linked/)).toBeNull();
 });

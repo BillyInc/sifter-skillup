@@ -1893,7 +1893,7 @@ export function D078MethodAwareJourney({ domainKey, programmeName, programmeConn
     ];
     const removedChoice = labels.length < previousChoiceCount.current;
     const message = count === 0
-      ? "No specialisations are shown. Choose one or more ways to investigate."
+      ? "No specialisations are shown. Choose a method first."
       : removedChoice
         ? `Specialisations updated. Showing ${count} specialisations.`
         : `Showing ${count} specialisations for ${labels.join(", ")}.`;
@@ -2020,7 +2020,7 @@ export function D078MethodAwareJourney({ domainKey, programmeName, programmeConn
       ? "Your selected methods are part of a larger reviewed plan. Add the missing method or remove a selection; unfinished plans do not open combined routes."
       : projection.hiddenBecause === "unsupported_method_combination"
         ? "There is no reviewed combined research design for this exact set of methods yet. Remove a method to continue with one supported route."
-        : "Choose one or more ways to investigate. Specialisations and jobs appear only for the methods or named design you select.";
+        : "Choose a method to see its specialisations and jobs.";
   const updateSelection = (next: D078Selection) => {
     selectionTouched.current = true;
     setSelection(next);
@@ -2750,7 +2750,7 @@ export function D078AreaRoute({ domainKey, areaId, programmeName, initialSelecti
       })}</View> : <Text style={[styles.body, { color: colors.textRole.secondary }]}>{selectedContextFamilyIds.size
         ? "No job here is linked to the work focus you selected."
         : visibleTaskFamilyIds.length
-          ? "Choose a work focus above to see the jobs linked to it."
+          ? "Choose a kind of work above to see the jobs linked to it."
           : "No job here is linked to the methods you selected."}</Text>}
     </View>
     </D078JourneyPage>
@@ -2910,7 +2910,6 @@ export function D078RoleRoute({ areaId, roleId, roleName, roleKey, programmeName
     <D078JourneyPage stage="role" trayRevision={JSON.stringify(routeStackState)} tray={<D078JourneyTray sociologyReader={sociologyReader} changes={changes} onSaved={onSaved} made={changes.current.made} selection={selection} setSelection={setSelection} onRemoveChoice={removeChoice} projection={projection} context={{ ...guidanceContext, domainId: "D078", areaId, roleId: resolvedRoleId }} programmeName={programmeName} routeStackState={routeStackState} setRouteStackState={changeRoutes} onActivateRoute={(next, state) => router.replace(`${exploreNav.base}/domain/D078?${routeSelectionQuery(next, { ...guidanceContext, domainId: "D078" }, state, changes.current, true)}` as never)} />}>
     <View style={styles.backActions}>
       <RouteButton label={`Back to ${projection.visibleAreas.find((area) => area.areaId === areaId)?.label ?? "area"}`} onPress={() => returnToArea()} variant="secondary" style={styles.hugSecondaryAction} />
-      <RouteButton label="Back to Social Sciences field" onPress={returnToDomain} variant="secondary" style={styles.hugSecondaryAction} />
     </View>
     <View style={styles.hero}>
       <RouteTitleRow

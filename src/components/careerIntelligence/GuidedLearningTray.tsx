@@ -702,6 +702,8 @@ export function GuidedLearningTray({
   const dockRouteLabel = activeD078SelectionLabel || firstRouteLabel;
   const dockLabel = d078RouteList.length > 1 ? `${d078RouteList.length} learning routes` : dockRouteLabel;
 
+  // Nothing chosen and nothing to say: a closed, empty plan would only cover the page.
+  if (displayMode === "icon" && !totalSelected && !closedLabel && d078RouteList.length === 1) return null;
   if (displayMode === "icon") {
     return (
       <View pointerEvents="box-none" style={[styles.iconWrap, style]}>

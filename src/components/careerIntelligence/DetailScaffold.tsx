@@ -88,6 +88,8 @@ export interface DetailScaffoldProps<T> {
   hideScreenTitle?: boolean;
   /** Hide staff-style entity eyebrows on the D078 learning journey. */
   hideEyebrow?: boolean;
+  /** The loaded page has its own Back, which keeps the choices made on it. */
+  contentHasBack?: boolean;
 }
 
 export function d078ContentGutter(width: number): number {
@@ -120,6 +122,7 @@ export function DetailScaffold<T>({
   wideContent = false,
   hideScreenTitle = false,
   hideEyebrow = false,
+  contentHasBack = false,
 }: DetailScaffoldProps<T>) {
   const router = useRouter();
   const { colors } = useTheme();
@@ -183,9 +186,10 @@ export function DetailScaffold<T>({
         style={[
           styles.header,
           { borderBottomColor: colors.borderRole.subtle },
+          contentHasBack ? styles.headerBare : null,
         ]}
       >
-        <View style={styles.breadcrumbRow}>
+        {contentHasBack ? null : <View style={styles.breadcrumbRow}>
           <TouchableOpacity
             accessibilityRole="button"
             onPress={goBack}
@@ -209,7 +213,7 @@ export function DetailScaffold<T>({
               {eyebrow ?? "DETAIL"}
             </Text>
           </> : null}
-        </View>
+        </View>}
 
         <View style={styles.titleRow}>
           {!hideScreenTitle ? <View style={styles.titleBlock}>
@@ -293,6 +297,7 @@ const styles = StyleSheet.create({
   d078Back: { minHeight: 44 },
   backText: { fontSize: FontSize.xs, fontWeight: "600" },
   backLabel: { fontSize: FontSize.md },
+  headerBare: { borderBottomWidth: 0, paddingTop: 0, paddingBottom: 0, marginBottom: 0 },
   d078BackText: { fontSize: 16, lineHeight: 20 },
   crumb: { minHeight: 28, flexShrink: 1, justifyContent: "center" },
   crumbText: { fontSize: 14, lineHeight: 20 },

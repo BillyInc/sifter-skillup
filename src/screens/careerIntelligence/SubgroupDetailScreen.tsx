@@ -103,6 +103,7 @@ export default function SubgroupDetailScreen() {
       wideContent={state.data?.id === "D078"}
       hideScreenTitle={state.data?.id === "D078"}
       hideEyebrow={state.data?.id === "D078"}
+      contentHasBack={state.data?.id === "D078" && Boolean(subgroup) && !targetStudentId}
     >
       {() => subgroup ? (state.data?.id === "D078" ? <D078RuntimeBoundary>{({ D078AreaRoute, resolveD078AreaId }) => <D078AreaRoute
         domainKey={domainId || "D078"}
