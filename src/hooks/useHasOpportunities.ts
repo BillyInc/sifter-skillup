@@ -2,11 +2,14 @@
  * Whether Opportunities has anything to open: a listing, a scholarship or an
  * application window that has not closed. The menu shows the destination only
  * then. Nothing is remembered after a failed read, so the next page asks again.
+ * "Nothing to open" is asked again after a while, so new listings show up.
  */
 import { useEffect, useState } from "react";
 import { careerData } from "@/lib/careerData";
 
+const ASK_AGAIN_AFTER_MS = 5 * 60 * 1000;
 let known: boolean | null = null;
+let knownAt = 0;
 let asking: Promise<boolean | null> | null = null;
 
 async function read(): Promise<boolean | null> {
@@ -37,13 +40,14 @@ export function useHasOpportunities(enabled: boolean, page: string): boolean {
   const [has, setHas] = useState(known === true);
   useEffect(() => {
     if (!enabled) return undefined;
-    if (known !== null) {
+    if (known || (known === false && Date.now() - knownAt < ASK_AGAIN_AFTER_MS)) {
       setHas(known);
       return undefined;
     }
     let active = true;
     asking ??= read().then((answer) => {
       known = answer;
+      knownAt = Date.now();
       asking = null;
       return answer;
     });

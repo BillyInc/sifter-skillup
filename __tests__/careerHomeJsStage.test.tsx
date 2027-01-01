@@ -31,6 +31,9 @@ jest.mock("../src/lib/startingPoint", () => ({
 let mockDraft: any = null;
 jest.mock("../src/lib/onboardingDraft", () => ({ getOnboardingDraft: jest.fn(() => Promise.resolve(mockDraft)) }));
 
+// The class lookup has its own tests. Here the school has confirmed nothing.
+jest.mock("@/lib/schoolClasses", () => ({ ...jest.requireActual("@/lib/schoolClasses"), readMyClasses: async () => ({ kind: "not_confirmed" }) }));
+
 let mockGuidance: any = { status: "real", data: null };
 let mockDomains: any = { status: "real", data: { jambName: "Sociology", domains: [] } };
 const mockGetDomains = jest.fn((_id: string) => Promise.resolve(mockDomains));

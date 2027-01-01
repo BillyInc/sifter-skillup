@@ -134,6 +134,19 @@ describe("floating controls and the end of a page", () => {
     expect(dockBottom()).toBe(TABBAR + DOCK_GAP);
     expect(pageRoom()).toBe(DOCK_GAP + DOCK_SPACE);
   });
+
+  it("keeps the plan, with its Save and Print, on a Social Sciences job", async () => {
+    for (const path of ["/explore/role/D078|analyst", "/explore/role/D078%7Canalyst"]) {
+      mockPath = path;
+      const view = await show(<ReferenceShell><DockPage /></ReferenceShell>);
+      expect(screen.getByTestId("dock")).toBeTruthy();
+      (view as any)?.unmount?.();
+      screen.unmount();
+    }
+    mockPath = "/explore/role/D001|developer";
+    await show(<ReferenceShell><DockPage /></ReferenceShell>);
+    expect(screen.queryByTestId("dock")).toBeNull();
+  });
 });
 
 describe("Profile and Settings", () => {

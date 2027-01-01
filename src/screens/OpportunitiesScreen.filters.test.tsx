@@ -59,7 +59,7 @@ it("offers only the filters that can tell the listings apart", async () => {
   expect(screen.queryByText("Global")).toBeNull();
   expect(screen.queryByText("Type")).toBeNull();
   await act(async () => { fireEvent.press(screen.getByText("Remote")); });
-  expect(mockOpportunities).toHaveBeenLastCalledWith({ scope: "remote" });
+  expect(mockOpportunities).toHaveBeenLastCalledWith({ scope: "remote", limit: 100 });
   expect(screen.getByText("Local")).toBeTruthy(); // the choices stay while one is used
 });
 
@@ -80,4 +80,16 @@ it("links to scholarships and windows when they have entries, or could not be re
   await show([]);
   expect(screen.getByText("Scholarships")).toBeTruthy();
   expect(screen.getByText("Application windows")).toBeTruthy();
+});
+
+it("keeps a filter that one listing meets and another does not, even when the other has no choice of its own", async () => {
+  await show([item("a", { likelihood: "high" }), item("b", { likelihood: "low" })]);
+  expect(screen.getByText("High")).toBeTruthy();
+});
+
+it("with a full list offers every filter and says that the search covers the newest only", async () => {
+  await show(Array.from({ length: 100 }, (_, n) => item(`n${n}`)));
+  expect(screen.getByText("Global")).toBeTruthy();
+  fireEvent.changeText(screen.getByPlaceholderText(SEARCH), "zzz");
+  expect(screen.getByText(/searches the newest 100 listings/)).toBeTruthy();
 });

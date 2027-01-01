@@ -93,7 +93,8 @@ export function CollectionsSection({ saved, hideWhenNone = false }: { saved: Dat
   const collections = list?.status === "real" && list.data ? list.data : [];
   const open = collections.find((c) => c.id === openId) ?? null;
   const supported = list?.status === "real";
-  if (hideWhenNone && !collections.length && !notice) return null;
+  // A list that could not be read stays, with its retry.
+  if (hideWhenNone && !collections.length && !notice && list?.status !== "error") return null;
 
   return (
     <View style={styles.wrap} accessibilityLabel="Collections">

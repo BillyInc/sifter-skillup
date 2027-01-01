@@ -1453,9 +1453,11 @@ export const careerData = {
       programmeId?: string;
       domainId?: string;
       roleId?: string;
+      limit?: number;
     } & OpportunityFilter = {},
   ): Promise<DataState<Opportunity[]>> {
     const qs = new URLSearchParams();
+    if (params.limit) qs.set("limit", String(params.limit));
     if (params.domainId) qs.set("domain_id", params.domainId);
     if (params.institutionType) qs.set("institution_type", params.institutionType);
     if (params.scope) qs.set("scope", params.scope);

@@ -28,6 +28,7 @@ import {
   HierarchyOrientationCard,
 } from "@/components/careerIntelligence";
 import { careerData } from "@/lib/careerData";
+import { orientationAdds } from "@/components/careerIntelligence/HierarchyOrientationCard";
 import { useExploreNav } from "@/lib/exploreNav";
 import { inGuidedSession } from "@/lib/guidedSession";
 import { parentPageAddress } from "@/lib/parentPageAddress";
@@ -52,7 +53,7 @@ import { useResponsive } from "@/hooks/useResponsive";
 import { studentContextSections, studentFacingCopy, studentOutputCopy } from "@/lib/studentExplanation";
 import { contextItemFor, relationshipTargets as resolveRelationshipTargets } from "@/components/careerIntelligence/contextRelations";
 import { isStudentResource, studentItemLinkUrl, studentSafeUrl } from "@/components/careerIntelligence/resourceLinks";
-import { endAtSentence, formatCareerLabel, studentSummary } from "@/lib/careerLabels";
+import { formatCareerLabel, studentSummary } from "@/lib/careerLabels";
 import { jobDescription } from "@/lib/fieldJobs";
 import { a11yState } from "@/components/onboarding/a11y";
 import { DETAIL_QUESTIONS, DetailAnswer, DetailLine, DetailLines, LinkRow, shortList } from "@/components/careerIntelligence/DetailLines";
@@ -164,7 +165,7 @@ const guidanceContext: GuidanceRouteContext = {
   }, [exploreNav.base, guidanceContext.areaId, params, roleKey, router, state.data]);
 
   if (isD078RoleKey && !guidanceContext.areaId) {
-    return <D078RuntimeBoundary>{({ D078RoleRoute }) => <D078RoleRoute
+    return <D078RuntimeBoundary back={{ label: backLabel, onPress: onBack }}>{({ D078RoleRoute }) => <D078RoleRoute
       roleId={Array.isArray(params.d078_role_id) ? params.d078_role_id[0] : params.d078_role_id}
       roleName={roleKey.split("|").slice(1).join("|")}
       roleKey={roleKey}
@@ -205,7 +206,7 @@ const guidanceContext: GuidanceRouteContext = {
       hideEyebrow={Boolean(state.data?.appearsIn.some((entry) => entry.domainId === "D078"))}
       contentHasBack={!targetStudentId && Boolean(state.data?.appearsIn.some((entry) => entry.domainId === "D078"))}
     >
-      {(role) => role.appearsIn.some((entry) => entry.domainId === "D078") ? <D078RuntimeBoundary>{({ D078RoleRoute, resolveD078AreaId }) => <D078RoleRoute
+      {(role) => role.appearsIn.some((entry) => entry.domainId === "D078") ? <D078RuntimeBoundary back={targetStudentId ? undefined : { label: backLabel, onPress: onBack }}>{({ D078RoleRoute, resolveD078AreaId }) => <D078RoleRoute
         areaId={guidanceContext.areaId ? resolveD078AreaId(guidanceContext.areaId) ?? guidanceContext.areaId : undefined}
         roleId={Array.isArray(params.d078_role_id) ? params.d078_role_id[0] : params.d078_role_id}
         roleName={role.name}
@@ -674,26 +675,29 @@ function RoleBody({ role: rawRole, roleKey, guidanceContext }: {
   const needed = [...(parent?.domainItems ?? []), ...(parent?.subgroupItems ?? []), ...studentContextItems].filter((item) => item.requirementLevel === "needed").map((item) => item.name);
   const hasEarlier = Boolean(parent?.domainItems?.length || parent?.subgroupItems?.length);
   const hasLearning = hasRoleLearning || hasRoleOptions || hasEarlier;
-  const orientationHasMore = Boolean(role.studentOrientation && Object.values(role.studentOrientation).some((value) => Array.isArray(value) ? value.length : value)) || Boolean(role.workProfile?.workContext?.length);
+  const orientationHasMore = orientationAdds({ alreadySaid: summary, description, workContext: role.workProfile?.workContext, orientation: role.studentOrientation });
+  const workEvidence = role.workProfile && role.workProfile.sourceRecordStatus !== "not_available" ? role.workProfile : null;
+  const hasMore = orientationHasMore || visibleAreaRoutes.length > 0 || Boolean(workEvidence) || otherNames.length > 0;
   // The same job in other fields has its own page there.
   const elsewhere = role.appearsIn.filter((entry) => entry.domainId !== field?.id && entry.domainId !== "D078" && entry.roleKey);
   return (
     <View style={roleRefinedStyles.page}>
       <DetailLines>
-        {summary || activities.length ? <DetailLine
+        {summary || activities.length || hasMore ? <DetailLine
           question={DETAIL_QUESTIONS.what}
           moreLabel="More about this job"
-          more={!orientationHasMore && !visibleAreaRoutes.length && !role.workProfile && !otherNames.length ? null : () => <>
+          more={!hasMore ? null : () => <>
             {otherNames.length ? <Text style={[roleRefinedStyles.copy, { color: colors.textRole.secondary }]}>Also called: {otherNames.join(", ")}.</Text> : null}
       {orientationHasMore ? <HierarchyOrientationCard
         level="role"
         title={formatCareerLabel(role.name)}
         parentLabel={parent?.subgroupName || parent?.domainName || "its parent specialisation"}
-        summary={role.studentOrientation?.shortIntro || role.studentOrientation?.whatPeopleDo || role.studentOrientation?.whatItStudies || endAtSentence(role.description)}
-        description={endAtSentence(role.description)}
+        summary={role.studentOrientation?.shortIntro || role.studentOrientation?.whatPeopleDo || role.studentOrientation?.whatItStudies || description}
+        description={description}
         workContext={role.workProfile?.workContext}
         orientation={role.studentOrientation}
         detailsOnly
+        alreadySaid={summary}
       /> : null}
       {visibleAreaRoutes.length ? <View style={[roleRefinedStyles.card, { borderColor: colors.borderRole.subtle, backgroundColor: colors.surface.subtle }]}>
         <View style={roleRefinedStyles.cardHeading}><Feather name="layers" size={17} color={colors.accentRole.action} /><Text style={[roleRefinedStyles.cardTitle, { color: colors.textRole.primary }, CompassFonts.bodySemibold]}>Specialisations this job can connect to</Text></View>
@@ -715,7 +719,7 @@ function RoleBody({ role: rawRole, roleKey, guidanceContext }: {
           </View>;
         })}
       </View> : null}
-            {role.workProfile && role.workProfile.sourceRecordStatus !== "not_available" ? <RoleWorkEvidenceBlock profile={role.workProfile} hideActivities /> : null}
+            {workEvidence ? <RoleWorkEvidenceBlock profile={workEvidence} hideActivities /> : null}
           </>}
         >
           {summary ? <DetailAnswer>{summary}</DetailAnswer> : null}

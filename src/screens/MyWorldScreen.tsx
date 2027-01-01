@@ -207,6 +207,7 @@ function PersonalCareerBlocks({ saved, notes, refresh }: PersonalData) {
       {nothingYet ? (
         <View style={[styles.nothingYet, { backgroundColor: colors.surface.raised, borderColor: colors.borderRole.subtle }]}>
           {notice}
+          {saved?.meta?.notice ? <LoadingLine text={saved.meta.notice} /> : null}
           <Text style={[styles.bannerText, CompassFonts.body, { color: colors.textRole.primary }]}>Save a programme, field or job and it will appear here.</Text>
           <TouchableOpacity accessibilityRole="button" onPress={() => router.push("/(tabs)/explore" as never)} style={[styles.guestCta, { backgroundColor: colors.accentRole.action }]}>
             <Text style={[styles.guestCtaText, CompassFonts.bodyBold]}>Find something to save</Text>
@@ -260,7 +261,8 @@ function PersonalCareerBlocks({ saved, notes, refresh }: PersonalData) {
 
       {/* ── My notes, filed into folders by category ──────────────── */}
       <Text style={[styles.section, CompassFonts.bodyBold, { color: colors.textRole.secondary }]}>My notes</Text>
-      <NoteButton onSaved={refresh} />
+      {/* Not before both lists are read: an empty page would close a note being written. */}
+      {saved && saved.status !== "pending" && notes && notes.status !== "pending" ? <NoteButton onSaved={refresh} /> : null}
       {notes && !(notes.status === "real" && !notes.data?.length) ? (
         <DataStateView
           state={notes}

@@ -70,10 +70,15 @@ const LIKELIHOOD_OPTIONS: { label: string; value?: Likelihood }[] = [
   { label: "Medium", value: "medium" },
 ];
 
-/** The choices some listing has. One choice, or none, is nothing to choose between. */
-function offered<T extends string>(options: { label: string; value?: T }[], present: (T | undefined)[]) {
+/** The most listings the server sends, newest first. A full list may leave older ones out. */
+const MOST_LISTED = 100;
+
+/** The choices that can tell the listings apart. With a full list an older listing may have any of them. */
+function offered<T extends string>(options: { label: string; value?: T }[], present: (T | null | undefined)[]) {
+  if (present.length >= MOST_LISTED) return options;
+  if (new Set(present.map((value) => value ?? "")).size < 2) return [];
   const shown = options.filter((option) => !option.value || present.includes(option.value));
-  return shown.length > 2 ? shown : [];
+  return shown.length > 1 ? shown : [];
 }
 
 const matches = (item: Opportunity, words: string) =>
@@ -113,7 +118,7 @@ export function OpportunitiesScreen() {
     if (isGuest) return () => undefined;
     let active = true;
     void (async () => {
-      const result = await careerData.getOpportunities(filter);
+      const result = await careerData.getOpportunities({ ...filter, limit: MOST_LISTED });
       if (!active) return;
       setState(result);
       if (!Object.values(filter).some(Boolean)) setAll(result.data ?? []);
@@ -234,13 +239,15 @@ export function OpportunitiesScreen() {
           spinnerOnPending={!state.data} onRetry={loadOpportunities}>
           {(listed) => {
             const opportunities = words ? listed.filter((item) => matches(item, words)) : listed;
+            const older = words && listed.length >= MOST_LISTED ? <Text style={[styles.subtitle, { color: colors.textRole.secondary }]}>{`This searches the newest ${MOST_LISTED} listings. A filter can bring up older ones.`}</Text> : null;
             return opportunities.length === 0 ? (
               <View style={styles.noMatch}>
                 <Text accessibilityLiveRegion="polite" style={[styles.subtitle, { color: colors.textRole.primary }]}>No opportunities match that.</Text>
+                {older}
                 <WayOn label="Show all opportunities" onPress={clear} />
               </View>
             ) : (
-            <View style={[styles.cards, (isDesktop || isTablet) ? styles.cardsGrid : undefined]}>
+            <>{older}<View style={[styles.cards, (isDesktop || isTablet) ? styles.cardsGrid : undefined]}>
               {opportunities.map((o, i) => (
                 <View key={o.id} style={(isDesktop || isTablet) ? styles.cardWrap : undefined}>
                   <StaggerReveal index={i}>
@@ -254,7 +261,7 @@ export function OpportunitiesScreen() {
                   </StaggerReveal>
                 </View>
               ))}
-            </View>
+            </View></>
             );
           }}
         </DataStateView>
