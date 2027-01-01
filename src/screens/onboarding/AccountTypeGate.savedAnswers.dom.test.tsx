@@ -76,6 +76,7 @@ jest.mock("@/components/home/WorkspaceReturnCard", () => ({
   },
 }));
 
+import { GROUP_OF } from "@/lib/testing/whoAreYou";
 import AccountTypeGate, { ADMIN_NO_STARTING_POINT, ANOTHER_ORGANISATION_LABEL } from "./AccountTypeGate";
 import { SAVED_DEVICE_NOTE, SAVED_FILLED_NOTE, SAVED_GRADES_NOTE, SAVED_UNREADABLE_NOTE } from "@/lib/savedAnswers";
 import {
@@ -96,16 +97,15 @@ const profile = {
   secondarySchoolId: "s1",
   secondarySchoolName: "Testville Secondary School",
 };
-const chooserNote = (c: HTMLElement) =>
-  q(c, '[data-testid="saved-answers-chooser-notice"]')?.textContent ?? "";
 const statusNote = (c: HTMLElement) =>
   q(c, '[data-testid="saved-answers-status"]')?.textContent ?? "";
 const formNote = (c: HTMLElement) =>
   q(c, '[data-testid="saved-answers-notice"]')?.textContent ?? "";
-const pick = (c: HTMLElement, name: string) =>
-  click(
-    qa(c, '[role="radio"]').find((r) => r.getAttribute("aria-label") === name)!,
-  );
+const pick = (c: HTMLElement, name: string) => {
+  const find = (text: string) => qa(c, '[role="button"]').find((r) => r.getAttribute("aria-label") === text);
+  if (!find(name)) click(find(GROUP_OF[name])!);
+  click(find(name)!);
+};
 const press = (c: HTMLElement, text: string) =>
   click(qa(c, '[role="button"], button').find((b) => b.textContent === text)!);
 const opened = () => mockFlow.mock.calls.at(-1)?.[0].initialProfile;
@@ -125,11 +125,7 @@ it("opens the form, and the draft, filled with the saved answers for the chosen 
   mockLoad.mockResolvedValue({ source: "account", profile });
   m = mount(<AccountTypeGate />);
   await flush();
-  pick(m.container, "SS2 Student");
-  expect(chooserNote(m.container)).toContain(
-    "Your UTME subjects are kept",
-  );
-  press(m.container, "Continue");
+  pick(m.container, "SS2");
   const expected = {
     userType: "senior_secondary",
     ssClass: "ss2",
@@ -145,6 +141,7 @@ it("opens the form, and the draft, filled with the saved answers for the chosen 
     studentProfile: expected,
   });
   expect(formNote(m.container)).toContain(SAVED_FILLED_NOTE);
+  expect(formNote(m.container)).toContain("Your UTME subjects are kept");
 });
 
 it("waits for the saved answers instead of opening blank, and opens once", async () => {
@@ -156,8 +153,7 @@ it("waits for the saved answers instead of opening blank, and opens once", async
   );
   m = mount(<AccountTypeGate />);
   await flush();
-  pick(m.container, "SS3 Student");
-  press(m.container, "Continue");
+  pick(m.container, "SS3");
   expect(mockFlow).not.toHaveBeenCalled();
   await act(async () => answer({ source: "account", profile }));
   await flush();
@@ -178,8 +174,7 @@ it("says when the saved answers could not be read, and reads them again on reque
   press(m.container, "Try reading my answers again");
   await flush();
   expect(statusNote(m.container)).toBe("");
-  pick(m.container, "SS3 Student");
-  press(m.container, "Continue");
+  pick(m.container, "SS3");
   expect(opened()).toMatchObject({ secondarySchoolId: "s1" });
 });
 
@@ -187,8 +182,7 @@ it("shows the same message in a form that opens without the saved answers", asyn
   mockLoad.mockResolvedValue({ source: "unreadable", profile: null });
   m = mount(<AccountTypeGate />);
   await flush();
-  pick(m.container, "SS3 Student");
-  press(m.container, "Continue");
+  pick(m.container, "SS3");
   expect(opened()).toEqual({ userType: "ss3_secondary", ssClass: "ss3" });
   expect(formNote(m.container)).toBe(SAVED_UNREADABLE_NOTE);
 });
@@ -199,8 +193,7 @@ it("someone new does not wait and sees no message about saved answers", async ()
   mockLoad.mockReturnValue(new Promise(() => {}));
   m = mount(<AccountTypeGate />);
   await flush();
-  pick(m.container, "SS1 Student");
-  press(m.container, "Continue");
+  pick(m.container, "SS1");
   expect(opened()).toEqual({ userType: "senior_secondary", ssClass: "ss1" });
   expect(formNote(m.container)).toBe("");
 });
@@ -233,7 +226,7 @@ describe("after claiming a card", () => {
     // Going back leaves the choice open; it does not jump into the form again.
     press(m.container, "back");
     await flush(50);
-    expect(qa(m.container, '[role="radio"]').length).toBeGreaterThan(0);
+    expect(qa(m.container, '[role="button"]').filter((b) => /Secondary school|JAMB|SS1/.test(b.getAttribute("aria-label") ?? "")).length).toBeGreaterThan(0);
     expect(statusNote(m.container)).toContain("Your claim worked");
   });
 
@@ -261,16 +254,14 @@ it("never opens the next user's form with the previous user's answers", async ()
     .mockResolvedValue({ source: "account", profile: null });
   m = mount(<AccountTypeGate />);
   await flush();
-  pick(m.container, "SS3 Student");
-  press(m.container, "Continue");
+  pick(m.container, "SS3");
   mockAuth.user = { id: "u2", onboarding_completed: true };
   m.rerender(<AccountTypeGate />);
   await flush();
   await act(async () => first({ source: "account", profile }));
   await flush();
   expect(mockFlow).not.toHaveBeenCalled();
-  pick(m.container, "SS3 Student");
-  press(m.container, "Continue");
+  pick(m.container, "SS3");
   expect(opened()).toEqual({ userType: "ss3_secondary", ssClass: "ss3" });
 });
 
@@ -278,17 +269,15 @@ it("says so when the device copy is shown and the grades were not read, only whe
   mockLoad.mockResolvedValue({ source: "device", profile, gradesUnread: true });
   m = mount(<AccountTypeGate />);
   await flush();
-  pick(m.container, "SS3 Student");
-  press(m.container, "Continue");
+  pick(m.container, "SS3");
   expect(formNote(m.container)).toBe(SAVED_DEVICE_NOTE + SAVED_GRADES_NOTE);
   press(m.container, "back");
-  pick(m.container, "SS2 Student");
-  press(m.container, "Continue");
+  pick(m.container, "SS2");
   expect(formNote(m.container)).not.toContain(SAVED_GRADES_NOTE);
 });
 
 describe("an administrator", () => {
-  const cards = () => qa(m.container, '[role="radio"]').length;
+  const cards = () => qa(m.container, '[role="button"]').filter((b) => /Secondary school|JAMB|SS1/.test(b.getAttribute("aria-label") ?? "")).length;
   const open = async () => {
     mockAuth.user = { id: "a1", onboarding_completed: true, account_type: "institution_admin" };
     mockLoad.mockResolvedValue({ source: "account", profile: null });
@@ -320,9 +309,8 @@ describe("an administrator", () => {
     mockLoad.mockResolvedValue({ source: "account", profile: null });
     m = mount(<AccountTypeGate />);
     await flush();
-    pick(m.container, "Educator / Institution");
-    press(m.container, "Continue");
-    mockAuth.user = { id: "a1", onboarding_completed: true, account_type: "institution_admin" };
+    pick(m.container, "I work at a school or institution");
+      mockAuth.user = { id: "a1", onboarding_completed: true, account_type: "institution_admin" };
     m.rerender(<AccountTypeGate />);
     await flush();
     expect(m.container.textContent).toBe("organisation setupback");

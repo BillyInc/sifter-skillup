@@ -15,6 +15,7 @@ import { useTheme, Spacing, FontSize, Brand } from "../../theme";
 import { TOUCH_TARGET_MIN } from "../../theme/touchTarget";
 import { SifterButton } from "../ui";
 import { CONTINUE_HELPER_ID, ContinueHelper } from "./continueHelper";
+import { SavedAnswersNotice } from "./SavedAnswersNotice";
 import { a11yState, radioGroupKeys, SpacePressable, webNoTabStop } from "./a11y";
 import {
   GOAL_COPY,
@@ -250,12 +251,13 @@ export function ProfessionalSetupForm({ value, onChange, onContinue, userId }: S
     <View style={styles.form}>
       <View style={styles.heading}>
         <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>
-          Describe your work
+          What work do you do?
         </Text>
         <Text style={[styles.sub, { color: colors.textSoft }]}>
-          Tell us your current job and the skills, tools and methods you use, in your own words, then choose what you want to do with it.
+          Use your own words. Then say what you want to do next.
         </Text>
       </View>
+      <SavedAnswersNotice />
       <View style={[styles.notice, { backgroundColor: colors.surface.subtle, borderColor: colors.borderRole.subtle }]}>
         <Text style={[styles.label, { color: colors.textMuted }]}>DATA USE NOTICE</Text>
         <Text accessibilityLiveRegion="polite" testID="professional-save-notice" style={[styles.noticeText, { color: colors.textSoft }]}>

@@ -36,7 +36,6 @@ export function SeniorSecondaryExploreSetupForm({
   const { colors } = useTheme();
   const ssClass = value.ssClass;
   const stream = value.stream as SchoolStream | undefined;
-  const hasSchool = Boolean(value.secondarySchoolId);
   // "I'll add my subjects later" is local to this form; nothing is stored.
   // It only applies while the subject requirement is actually unmet.
   const subjectsShort = seniorSecondarySubjectsShort(value);
@@ -46,55 +45,19 @@ export function SeniorSecondaryExploreSetupForm({
   }, [subjectsShort]);
   const deferred = subjectsLater && subjectsShort;
   const missing = seniorSecondaryMissing(value, { subjectsLater: deferred });
-  const classLabel =
-    ssClass === "ss2" ? "SS2" : ssClass === "ss1" ? "SS1" : "Secondary student";
 
   return (
     <View style={{ gap: Spacing.xl }}>
       <SavedAnswersNotice />
       <View style={{ gap: Spacing.xs }}>
-        <Text style={[styles.heading, { color: colors.text }]}>
-          Plan your {classLabel} subjects
-        </Text>
+        <Text accessibilityRole="header" style={[styles.heading, { color: colors.text }]}>Which subjects do you take?</Text>
         <Text style={[styles.sub, { color: colors.textSoft }]}>
-            Choose subjects you take or are considering, and optionally choose a
-            programme. We will show the programme's general requirements before
-            you compare universities.
+          We use them to show programmes that fit.
         </Text>
       </View>
       <LocalLegalNotice audience="student" />
 
-      <View
-        style={[
-          styles.lockedContext,
-          { backgroundColor: colors.surface.subtle, borderColor: colors.borderRole.subtle },
-        ]}
-      >
-        <Text style={[styles.lockedLabel, { color: colors.textMuted }]}>Your current class</Text>
-        <Text style={[styles.lockedText, { color: colors.text }]}>{classLabel}</Text>
-      </View>
-
       {ssClass ? (
-        <>
-          <LiveAdmissionSearchField
-            label="Your secondary school"
-            value={value.secondarySchoolName ?? ""}
-            selectedId={value.secondarySchoolId}
-            onSelect={(item) => onChange({
-              secondarySchoolName: item.name,
-              secondarySchoolId: item.id || undefined,
-            })}
-            placeholder="Search or type your school name"
-            kind="school"
-            institutionType="secondary_school"
-            allowRegister
-            userId={userId}
-            helperText="Add your school so your guidance can be connected to the right students and programmes. If it is listed, select it; otherwise add its name."
-          />
-        </>
-      ) : null}
-
-      {ssClass && hasSchool ? (
         <>
           <SelectField
             label="Your subject stream"
@@ -107,10 +70,6 @@ export function SeniorSecondaryExploreSetupForm({
               })
             }
           />
-          <Text style={[styles.caption, { color: colors.textMuted }]}>
-            Your stream helps us show relevant WAEC subjects first. The programme
-            results will still explain the exact O-level and UTME requirements.
-          </Text>
         </>
       ) : null}
 
@@ -135,7 +94,7 @@ export function SeniorSecondaryExploreSetupForm({
       {stream ? (
         <View style={{ gap: Spacing.lg }}>
           <LiveAdmissionSearchField
-            label="Or type a programme you are considering"
+            label="A programme you have in mind (optional)"
             value={value.intendedProgramme ?? ""}
             selectedId={value.intendedJambProgrammeId}
             onSelect={(item) => onChange({
@@ -146,6 +105,24 @@ export function SeniorSecondaryExploreSetupForm({
             kind="programme"
           />
         </View>
+      ) : null}
+
+      {stream ? (
+          <LiveAdmissionSearchField
+            label="Your secondary school (optional)"
+            value={value.secondarySchoolName ?? ""}
+            selectedId={value.secondarySchoolId}
+            onSelect={(item) => onChange({
+              secondarySchoolName: item.name,
+              secondarySchoolId: item.id || undefined,
+            })}
+            placeholder="Search or type your school name"
+            kind="school"
+            institutionType="secondary_school"
+            allowRegister
+            userId={userId}
+            helperText="Choose it from the list, or add its name."
+          />
       ) : null}
 
       <View style={{ gap: Spacing.sm }}>
@@ -179,16 +156,6 @@ const styles = StyleSheet.create({
     lineHeight: FontSize.xxl * 1.2,
   },
   sub: { fontSize: FontSize.md, lineHeight: FontSize.md * 1.5 },
-  caption: { fontSize: FontSize.md, lineHeight: FontSize.md * 1.5 },
-  lockedContext: {
-    borderWidth: 1,
-    borderRadius: 10,
-    paddingHorizontal: Spacing.md,
-    paddingVertical: Spacing.sm,
-    gap: 2,
-  },
-  lockedLabel: { fontSize: FontSize.md, fontWeight: "800" },
-  lockedText: { fontSize: FontSize.md, fontWeight: "900" },
 });
 
 export default SeniorSecondaryExploreSetupForm;

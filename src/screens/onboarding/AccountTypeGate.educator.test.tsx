@@ -89,8 +89,7 @@ describe("educator stage draft with a slow draft GET", () => {
     mockServer.get = gate.promise;
     const first = render(<AccountTypeGate />);
     await flush();
-    fireEvent.press(screen.getAllByText("Educator / Institution").slice(-1)[0]);
-    fireEvent.press(screen.getByText("Continue"));
+    fireEvent.press(screen.getByText("I work at a school or institution"));
     await flush();
     expect(mockStore.get(KEY)).toBeUndefined(); // nothing written while the GET is pending
     expect(puts()).toHaveLength(0);
@@ -106,7 +105,7 @@ describe("educator stage draft with a slow draft GET", () => {
     mockServer.get = null;
     render(<AccountTypeGate />); // refresh, still no edit
     await flush();
-    expect(screen.queryByText("Choose your starting point")).toBeNull();
+    expect(screen.queryByText("Who are you?")).toBeNull();
   });
 
   it("restores the educator draft and the write count settles (no loop)", async () => {
@@ -142,8 +141,7 @@ describe("educator stage draft with a slow draft GET", () => {
     );
     render(<AccountTypeGate />);
     await flush();
-    fireEvent.press(screen.getAllByText("Educator / Institution").slice(-1)[0]);
-    fireEvent.press(screen.getByText("Continue"));
+    fireEvent.press(screen.getByText("I work at a school or institution"));
     await flush();
     expect(mockStore.get(KEY)).toBeUndefined(); // nothing written while the GET is pending
     expect(puts()).toHaveLength(0);

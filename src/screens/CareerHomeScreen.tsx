@@ -106,7 +106,7 @@ const FIELDS: QuickAction = {
   href: "/(tabs)/explore/domains",
 };
 const SKILLS: QuickAction = {
-  title: "Skills Matcher",
+  title: "What can I do with my skills?",
   body: "Add skills you have or want to learn and see where they could connect",
   icon: "compass",
   href: "/(tabs)/explore/skills-matcher",

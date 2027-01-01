@@ -112,13 +112,10 @@ export function JambSetupForm({ value, onChange, onContinue, userId }: SetupForm
       preferredSchoolId: university ? kept.preferredSchoolId : undefined,
     });
   };
-  const hasBaseInstitution = isSs3Student
-    ? Boolean(value.secondarySchoolId)
-    : value.jambPrepMode === "self_taught" || Boolean(value.tutorialCentreId);
   // "I'll add my subjects later" is local to this form; nothing is stored.
   // It only applies on the "I don't know the programme yet" door while its
   // subject requirement is unmet.
-  const subjectsShort = jambSubjectsShort(value) && hasBaseInstitution;
+  const subjectsShort = jambSubjectsShort(value);
   const [subjectsLater, setSubjectsLater] = useState(false);
   useEffect(() => {
     if (!subjectsShort) setSubjectsLater(false);
@@ -132,77 +129,11 @@ export function JambSetupForm({ value, onChange, onContinue, userId }: SetupForm
       <SavedAnswersNotice />
       <LocalLegalNotice audience="student" />
       <View style={{ gap: Spacing.xs }}>
-        <Text style={[styles.heading, { color: colors.text }]}>
-          {isSs3Student ? "Build your SS3 admission plan" : "Build your JAMB admission plan"}
-        </Text>
-        <Text style={[styles.sub, { color: colors.textSoft }]}>
-          Tell us where you are preparing from, then choose the question you want
-          answered first. If you already know the programme or university, we will
-          show its requirements first. Subjects are only needed when you ask us to
-          check your current combination or find options for you.
-        </Text>
+        <Text accessibilityRole="header" style={[styles.heading, { color: colors.text }]}>What do you know already?</Text>
+        <Text style={[styles.sub, { color: colors.textSoft }]}>We will show what you need for admission.</Text>
       </View>
 
-      {isSs3Student ? (
-        <LiveAdmissionSearchField
-          label="Your secondary school"
-          value={value.secondarySchoolName ?? ""}
-          selectedId={value.secondarySchoolId}
-          onSelect={(item) =>
-            onChange({
-              secondarySchoolName: item.name,
-              secondarySchoolId: item.id || undefined,
-            })
-          }
-          placeholder="Search or type your school name"
-          kind="school"
-          institutionType="secondary_school"
-          allowRegister
-          userId={userId}
-           helperText="Your school is required. Select it if it is listed, or add its name so it can be connected to your guidance record."
-        />
-      ) : null}
-
-      {isJambCandidate ? (
-        <View style={{ gap: Spacing.lg }}>
-          <ChoiceChips
-            label="How are you preparing for JAMB?"
-            options={JAMB_PREP_MODES}
-            value={value.jambPrepMode}
-            onChange={(v) =>
-              onChange({
-                jambPrepMode: v,
-                tutorialCentreName: v === "self_taught" ? undefined : value.tutorialCentreName,
-                tutorialCentreId: v === "self_taught" ? undefined : value.tutorialCentreId,
-              })
-            }
-          />
-          {value.jambPrepMode === "tutorial_centre" ? (
-            <LiveAdmissionSearchField
-              label="Your tutorial centre"
-              value={value.tutorialCentreName ?? ""}
-              selectedId={value.tutorialCentreId}
-              onSelect={(item) =>
-                onChange({
-                  tutorialCentreName: item.name,
-                  tutorialCentreId: item.id || undefined,
-                })
-              }
-              placeholder="Search or type your tutorial centre"
-              kind="school"
-              institutionType="tutorial_centre"
-                allowRegister
-                userId={userId}
-                helperText="Choose your tutorial centre if it is listed, or add its name. You can also choose self-taught."
-            />
-          ) : null}
-        </View>
-      ) : null}
-
-      {hasBaseInstitution ? (
-        <>
       <View style={{ gap: Spacing.md }}>
-        <Text style={[styles.sectionLabel, { color: colors.text }]}>What would you like to find out first?</Text>
         {DOORS.map((d) => (
           <OptionCard
             key={d.value}
@@ -373,7 +304,61 @@ export function JambSetupForm({ value, onChange, onContinue, userId }: SetupForm
           </Text>
         </View>
       ) : null}
-        </>
+
+      {door && isSs3Student ? (
+        <LiveAdmissionSearchField
+          label="Your secondary school (optional)"
+          value={value.secondarySchoolName ?? ""}
+          selectedId={value.secondarySchoolId}
+          onSelect={(item) =>
+            onChange({
+              secondarySchoolName: item.name,
+              secondarySchoolId: item.id || undefined,
+            })
+          }
+          placeholder="Search or type your school name"
+          kind="school"
+          institutionType="secondary_school"
+          allowRegister
+          userId={userId}
+           helperText="Choose it from the list, or add its name."
+        />
+      ) : null}
+
+      {door && isJambCandidate ? (
+        <View style={{ gap: Spacing.lg }}>
+          <ChoiceChips
+            label="How are you preparing for JAMB? (optional)"
+            options={JAMB_PREP_MODES}
+            value={value.jambPrepMode}
+            onChange={(v) =>
+              onChange({
+                jambPrepMode: v,
+                tutorialCentreName: v === "self_taught" ? undefined : value.tutorialCentreName,
+                tutorialCentreId: v === "self_taught" ? undefined : value.tutorialCentreId,
+              })
+            }
+          />
+          {value.jambPrepMode === "tutorial_centre" ? (
+            <LiveAdmissionSearchField
+              label="Your tutorial centre"
+              value={value.tutorialCentreName ?? ""}
+              selectedId={value.tutorialCentreId}
+              onSelect={(item) =>
+                onChange({
+                  tutorialCentreName: item.name,
+                  tutorialCentreId: item.id || undefined,
+                })
+              }
+              placeholder="Search or type your tutorial centre"
+              kind="school"
+              institutionType="tutorial_centre"
+                allowRegister
+                userId={userId}
+                helperText="Choose your tutorial centre if it is listed, or add its name. You can also choose self-taught."
+            />
+          ) : null}
+        </View>
       ) : null}
 
       <View style={{ gap: Spacing.sm }}>
@@ -413,7 +398,6 @@ const styles = StyleSheet.create({
   sub: { fontSize: FontSize.md, lineHeight: FontSize.md * 1.5 },
   note: { fontSize: FontSize.md, lineHeight: FontSize.md * 1.5 },
   caption: { fontSize: FontSize.md, lineHeight: FontSize.md * 1.5 },
-  sectionLabel: { fontSize: FontSize.md, fontWeight: "800" },
   subjectCheckButton: {
     alignSelf: "flex-start",
     minHeight: TOUCH_TARGET_MIN,

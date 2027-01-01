@@ -1827,7 +1827,7 @@ export default function AdmissionBrowseScreen() {
           <View style={styles.lookLinks}>
             <RouteButton label="Browse fields" variant="secondary" onPress={() => exploreNav.domains(router)} />
             <RouteButton label="Look at a programme" variant="secondary" onPress={() => setMode("programme")} />
-            <RouteButton label="Open Skills Matcher" variant="secondary" onPress={() => exploreNav.skillsMatcher(router)} />
+            <RouteButton label="What can I do with my skills?" variant="secondary" onPress={() => exploreNav.skillsMatcher(router)} />
           </View>
         </View>
       ) : stageAwaited ? (

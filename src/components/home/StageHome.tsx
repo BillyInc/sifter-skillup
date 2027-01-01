@@ -395,7 +395,7 @@ export function SkillsMatcherCard({
   return (
     <TouchableOpacity
       accessibilityRole="button"
-      accessibilityLabel="Skills Matcher. See where your skills could connect to fields and jobs."
+      accessibilityLabel="What can I do with my skills?"
       activeOpacity={0.88}
       onPress={onOpen}
       style={[
@@ -416,7 +416,7 @@ export function SkillsMatcherCard({
             CompassFonts.bodyBold,
           ]}
         >
-          Skills Matcher
+          What can I do with my skills?
         </Text>
         <Text
           style={[

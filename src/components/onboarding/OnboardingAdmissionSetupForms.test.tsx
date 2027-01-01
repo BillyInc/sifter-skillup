@@ -80,7 +80,7 @@ describe("admission onboarding setup forms", () => {
     ui.rerender(<SeniorSecondaryExploreSetupForm value={{ ...base, intendedJambProgrammeId: "programme-id" }} onChange={jest.fn()} onContinue={jest.fn()} />);
     expect(ui.getByRole("button", { name: "Continue" }).props.accessibilityState.disabled).toBe(false);
     expect(ui.getByLabelText("Subjects in Science|science|English Language,Mathematics|scoped")).toBeTruthy();
-    expect(ui.getByLabelText("Or type a programme you are considering")).toBeTruthy();
+    expect(ui.getByLabelText("A programme you have in mind (optional)")).toBeTruthy();
   });
 
   it("shows the three SS3/JAMB doors and the correct fields for each choice", () => {

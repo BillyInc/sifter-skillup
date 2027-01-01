@@ -439,7 +439,7 @@ describe("the Subjects tab of a junior student", () => {
     expect(c.textContent).not.toMatch(/UTME|O-level/);
     expect(qa(c, '[aria-label="Continue"]')).toHaveLength(0);
     press(c, "Browse fields");
-    press(c, "Open Skills Matcher");
+    press(c, "What can I do with my skills?");
     expect([mockDomains.mock.calls.length, mockMatcher.mock.calls.length]).toEqual([1, 1]);
     press(c, "Look at a programme");
     expect(c.textContent).toContain("Programme name");

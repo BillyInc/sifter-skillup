@@ -1,5 +1,5 @@
 /**
- * Hit size of the OnboardingFlow chrome: "Back to user selection", the school
+ * Hit size of the OnboardingFlow chrome: "Back", the school
  * code Show toggle and its Hide button, each at least 44 px. Setup forms and
  * the network are fakes; styles are read off the rendered controls.
  */
@@ -40,8 +40,8 @@ describe("OnboardingFlow progress", () => {
 });
 
 describe("OnboardingFlow control sizes", () => {
-  it("Back to user selection is a button at least 44 high", () => {
-    expect(flat(screen.getByRole("button", { name: "Back to user selection" })).minHeight).toBeGreaterThanOrEqual(TOUCH_TARGET_MIN);
+  it("Back is a button at least 44 high", () => {
+    expect(flat(screen.getByRole("button", { name: "Back" })).minHeight).toBeGreaterThanOrEqual(TOUCH_TARGET_MIN);
   });
 
   it("the school code toggle is at least 44 high", () => {

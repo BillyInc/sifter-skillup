@@ -60,7 +60,7 @@ describe("nothing published", () => {
     expect(mockGetMap).toHaveBeenCalledWith({ domainId: "D001", programmeName: undefined });
     fireEvent.press(button("Open Stub Software")!);
     expect(mockRouter.push).toHaveBeenLastCalledWith("/(tabs)/explore/domain/D001");
-    fireEvent.press(button("Open the Skills Matcher")!);
+    fireEvent.press(button("What can I do with my skills?")!);
     expect(mockRouter.push).toHaveBeenLastCalledWith("/(tabs)/explore/skills-matcher");
   });
 
@@ -87,7 +87,7 @@ describe("nothing published", () => {
     mockRouter.canDismiss.mockReturnValue(false);
     show();
     await screen.findByText(/No build ideas to show/);
-    expect(button("Open the Skills Matcher")).toBeNull();
+    expect(button("What can I do with my skills?")).toBeNull();
     fireEvent.press(button("Back")!);
     expect(mockRouter.replace).toHaveBeenCalledWith("/(admin)/workspace-explore/domain/D001");
   });

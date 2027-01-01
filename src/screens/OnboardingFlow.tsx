@@ -120,6 +120,8 @@ export function nextHrefForStartingPoint(profile: StartingPointProfile): string 
       return guidanceHref("/(tabs)/explore/admission", [
         "mode=subjects",
         "exam_type=olevel",
+        // Their subjects are known, so the next screen is the programmes that fit.
+        "results=1",
       ], {
         ...baseContext,
         journeyMode: "guided_subject_discovery",
@@ -138,6 +140,7 @@ export function nextHrefForStartingPoint(profile: StartingPointProfile): string 
       if (subjectsDeferred) return programmeDoorHref;
       return guidanceHref("/(tabs)/explore/admission", [
         "mode=subjects",
+        "results=1",
       ], {
         ...baseContext,
         journeyMode: "guided_subject_discovery",
@@ -623,7 +626,7 @@ export default function OnboardingFlow({
             accessibilityRole="button"
             style={styles.choiceBack}
           >
-            <Text style={styles.choiceBackText}>Back to user selection</Text>
+            <Text style={styles.choiceBackText}>Back</Text>
           </TouchableOpacity>
         ) : null}
 

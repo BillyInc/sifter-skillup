@@ -45,11 +45,10 @@ export function GraduateSetupForm({
       <SavedAnswersNotice />
       <View style={styles.heading}>
         <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>
-          Tell us what you completed
+          What did you study?
         </Text>
         <Text style={[styles.sub, { color: colors.textSoft }]}>
-          Add the university and programme you completed to see the fields it connects to. You can
-          skip this and start from your skills, tools and methods instead.
+          We will show where it can take you. You can also skip this and start from your skills.
         </Text>
       </View>
       <LocalLegalNotice audience="graduate" />

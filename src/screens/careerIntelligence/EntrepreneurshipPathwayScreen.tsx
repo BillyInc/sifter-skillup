@@ -237,7 +237,7 @@ export function EntrepreneurshipPathwayScreen() {
                 <TextLink label="Browse fields" onPress={() => exploreNav.domains(router)} colors={colors} />
               )}
               {isAdmin ? null : (
-                <TextLink label="Open the Skills Matcher" onPress={() => exploreNav.skillsMatcher(router)} colors={colors} />
+                <TextLink label="What can I do with my skills?" onPress={() => exploreNav.skillsMatcher(router)} colors={colors} />
               )}
               {hasOtherDomains ? (
                 <TextLink label="See ideas from other fields" onPress={() => changeScope(true)} colors={colors} />

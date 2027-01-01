@@ -61,7 +61,7 @@ it("starts blocked and says what is missing, with the button described by the he
 it("has labelled inputs, a header, a radiogroup of exactly two goals and one tab stop", async () => {
   const m = mount(<Harness />);
   await flush();
-  expect(q(m.container, '[role="heading"]')!.textContent).toBe("Describe your work");
+  expect(q(m.container, '[role="heading"]')!.textContent).toBe("What work do you do?");
   expect(input(m.container, "Your current job")).toBeTruthy();
   expect(input(m.container, "Skills, tools and methods you use")).toBeTruthy();
   expect(q(m.container, '[role="radiogroup"]')!.getAttribute("aria-label")).toBe("Your goal");

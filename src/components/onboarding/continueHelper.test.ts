@@ -1,8 +1,9 @@
 /**
  * The "what is missing" lists must agree with the validation that disables
- * Continue. The `legacy*` functions below are the exact expressions the forms
- * used before the helper existed; every combination in the matrix must give the
- * same enabled/disabled answer as the list being empty.
+ * Continue. The `legacy*` functions below are the expressions the forms used
+ * before the helper existed, without the school and tutorial centre, which are
+ * optional now; every combination in the matrix must give the same
+ * enabled/disabled answer as the list being empty.
  */
 import {
   isSubjectItem,
@@ -13,7 +14,6 @@ import {
   missingSentence,
   seniorSecondaryMissing,
   seniorSecondarySubjectsShort,
-  stageMissing,
   undergraduateMissing,
 } from "./continueHelper";
 import { DarkColors, LightColors } from "../../theme";
@@ -24,11 +24,9 @@ type P = Partial<StartingPointProfile>;
 const subjects = (n: number) => Array.from({ length: n }, (_, i) => `S${i}`);
 
 const legacySs = (v: P) =>
-  !v.ssClass || !v.secondarySchoolId || !v.stream || ((v.olevelSubjects ?? []).length < 5 && !v.intendedJambProgrammeId);
+  !v.ssClass || !v.stream || ((v.olevelSubjects ?? []).length < 5 && !v.intendedJambProgrammeId);
 const legacyUg = (v: P) => !v.preferredSchoolId || !v.intendedJambProgrammeId;
 const legacyJamb = (v: P) => {
-  const ss3 = v.userType === "ss3_secondary";
-  const base = ss3 ? Boolean(v.secondarySchoolId) : v.jambPrepMode === "self_taught" || Boolean(v.tutorialCentreId);
   const o = (v.olevelSubjects ?? []).length >= 5;
   const j = (v.jambSubjects ?? []).length;
   const door =
@@ -39,7 +37,7 @@ const legacyJamb = (v: P) => {
         : v.ssDoor === "know_where"
           ? Boolean(v.intendedJambProgrammeId && v.preferredSchoolId)
           : false;
-  return !base || !door;
+  return !door;
 };
 
 function* combos(axes: Record<string, unknown[]>): Generator<P> {
@@ -59,10 +57,6 @@ describe("wording", () => {
     expect(missingSentence([])).toBe("");
     expect(missingSentence(["your school", "your subject stream"])).toBe("To continue, add your school and your subject stream.");
   });
-  it("stage", () => {
-    expect(stageMissing(null)).toEqual(["your starting point"]);
-    expect(stageMissing("jamb")).toEqual([]);
-  });
 });
 
 describe("SS1/SS2 helper agrees with the form validation", () => {
@@ -81,7 +75,7 @@ describe("SS1/SS2 helper agrees with the form validation", () => {
     expect(n).toBe(3 * 2 * 2 * 5 * 3);
   });
   it("names exactly the missing items", () => {
-    expect(seniorSecondaryMissing({ ssClass: "ss1" })).toEqual(["your school", "your subject stream", "5 subjects or a programme"]);
+    expect(seniorSecondaryMissing({ ssClass: "ss1" })).toEqual(["your subject stream", "5 subjects or a programme"]);
     expect(seniorSecondaryMissing({ ssClass: "ss1", secondarySchoolId: "s", stream: "art", olevelSubjects: subjects(2) })).toEqual([
       "3 more subjects or a programme",
     ]);
@@ -124,10 +118,9 @@ describe("SS3 / JAMB helper agrees with the form validation", () => {
     expect(n).toBe(2 * 2 * 3 * 2 * 4 * 3 * 3 * 2 * 2);
   });
   it("names the missing items per route", () => {
-    expect(jambMissing({ userType: "ss3_secondary" })).toEqual(["your school", "what you want to find out first"]);
-    expect(jambMissing({ userType: "jamb" })).toEqual(["how you are preparing", "what you want to find out first"]);
+    expect(jambMissing({ userType: "ss3_secondary" })).toEqual(["what you know already"]);
+    expect(jambMissing({ userType: "jamb" })).toEqual(["what you know already"]);
     expect(jambMissing({ userType: "jamb", jambPrepMode: "tutorial_centre", ssDoor: "know_what" })).toEqual([
-      "your tutorial centre",
       "your programme",
     ]);
     expect(jambMissing({ userType: "jamb", jambPrepMode: "self_taught", ssDoor: "know_where", intendedJambProgrammeId: "p" })).toEqual([
@@ -179,7 +172,7 @@ describe("I\u2019ll add my subjects later", () => {
       expect(subjectItems(deferred)).toEqual([]);
       // Everything that is not a subject item is still required.
       expect(deferred).toEqual(seniorSecondaryMissing(v).filter((i) => !isSubjectItem(i)));
-      expect(deferred.length > 0).toBe(!v.ssClass || !v.secondarySchoolId || !v.stream);
+      expect(deferred.length > 0).toBe(!v.ssClass || !v.stream);
       n++;
     }
     expect(n).toBe(3 * 2 * 2 * 5 * 2);
@@ -192,13 +185,13 @@ describe("I\u2019ll add my subjects later", () => {
     expect(seniorSecondarySubjectsShort({})).toBe(true);
   });
 
-  it("unsure door: drops the stream and both subject lists, but never the school or the door", () => {
+  it("unsure door: drops the stream and both subject lists, but never the door", () => {
     const base = { userType: "jamb", jambPrepMode: "self_taught", ssDoor: "unsure" } as const;
     expect(jambMissing(base, later)).toEqual([]);
     expect(jambMissing({ ...base, olevelSubjects: subjects(2), jambSubjects: subjects(1) }, later)).toEqual([]);
-    expect(jambMissing({ userType: "ss3_secondary", ssDoor: "unsure" }, later)).toEqual(["your school"]);
-    expect(jambMissing({ userType: "jamb", ssDoor: "unsure" }, later)).toEqual(["how you are preparing"]);
-    expect(jambMissing({ userType: "jamb", jambPrepMode: "self_taught" }, later)).toEqual(["what you want to find out first"]);
+    expect(jambMissing({ userType: "ss3_secondary", ssDoor: "unsure" }, later)).toEqual([]);
+    expect(jambMissing({ userType: "jamb", ssDoor: "unsure" }, later)).toEqual([]);
+    expect(jambMissing({ userType: "jamb", jambPrepMode: "self_taught" }, later)).toEqual(["what you know already"]);
   });
 
   it("the choice does not relax the programme doors", () => {
