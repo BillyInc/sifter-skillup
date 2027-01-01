@@ -431,7 +431,9 @@ function ProgrammePage({ programmeId, jambProgrammeId: routeJambProgrammeId, ini
   const [askAgain, setAskAgain] = useState<string | null>(null);
   /** An empty plan has no line of its own, so the page says that the change waits. */
   const removalWaits = programmePlanNotice === REMOVED_ON_DEVICE;
-  const canSaveGuidance = Boolean(user && user.auth_provider !== "guest");
+  // A guest has no plan to show or add to.
+  const isGuest = user?.auth_provider === "guest";
+  const canSaveGuidance = Boolean(user && !isGuest);
 
   useEffect(() => {
     if (universitySelectionRoute) setTab("schools");
@@ -1078,7 +1080,7 @@ function ProgrammePage({ programmeId, jambProgrammeId: routeJambProgrammeId, ini
 
   return (
     <>
-    {persistentDock && !universityOptionsOnly && !isViewOnly ? <ProgrammePageLearningTray
+    {persistentDock && !universityOptionsOnly && !isViewOnly && !isGuest ? <ProgrammePageLearningTray
       programmeId={activeProgrammeId}
       programmeName={programmeName}
       programmeSelected={programmeSelected}

@@ -28,6 +28,7 @@ import { CLAIM_HREF, CLAIM_SIGN_IN_NOTE, normaliseClaimCode, withClaimCode } fro
 import { isAdminAccount, type AccountType } from "@/lib/accountType";
 import { getSavedSessionProfile } from "@/lib/sessionProfile";
 import { guestSaveName } from "@/lib/guestSave";
+import { useSharedLink } from "@/lib/sharedLink";
 import { friendlyLoginError, guestNote, isValidEmail } from "@/lib/authMessages";
 import { GUEST_READY_TEXT, GUEST_THROTTLED_TEXT, RateLimitedError } from "@/lib/rateLimit";
 import { useResponsive } from "@/hooks/useResponsive";
@@ -71,6 +72,9 @@ export default function AuthScreen({ initialMode = "login" }: { initialMode?: Ex
   // This screen is the login form only. The shared auth entry lives at `/`.
   const [mode, setMode] = useState<Mode>(initialMode);
   const sessionNotice = useSignInNotice(mode === "login");
+  // Someone who opened a link to an Explore page can see it as a guest (OpenSharedLink).
+  // A session that ended belongs to an account: that person logs in again.
+  const linkOpenToGuests = /^\/explore([/?]|$)/.test(useSharedLink() ?? "") && !user && !sessionNotice;
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [schoolCode, setSchoolCode] = useState(() => {
@@ -157,12 +161,12 @@ export default function AuthScreen({ initialMode = "login" }: { initialMode?: Ex
   useEffect(() => {
     if (guestCooldown === null) return;
     if (guestCooldown <= 0) {
-      // The cooldown belongs to the welcome screen. If the user has moved on to
+      // The cooldown belongs to the guest button. If the user has moved on to
       // log in, expiry must not wipe their login error or announce anything.
-      if (mode !== "welcome") return;
+      if (mode !== "welcome" && !linkOpenToGuests) return;
       // The wait is over: the "wait a moment" text is now stale, so it is
       // replaced (not just removed) and announced once.
-      setError("");
+      setError((shown) => (mode === "welcome" || shown === GUEST_THROTTLED_TEXT ? "" : shown));
       setGuestReadyNote(GUEST_READY_TEXT);
       announceGuest(GUEST_READY_TEXT);
       restoreGuestFocus(guestButtonRef.current);
@@ -170,7 +174,7 @@ export default function AuthScreen({ initialMode = "login" }: { initialMode?: Ex
     }
     const id = setTimeout(() => setGuestCooldown((s) => (s === null ? null : s - 1)), 1000);
     return () => clearTimeout(id);
-  }, [guestCooldown, mode, announceGuest]);
+  }, [guestCooldown, mode, linkOpenToGuests, announceGuest]);
 
   const handleGuest = async () => {
     if (guestLoading || (guestCooldown !== null && guestCooldown > 0)) return;
@@ -271,6 +275,41 @@ export default function AuthScreen({ initialMode = "login" }: { initialMode?: Ex
     </>
   );
 
+  const guestEntry = (
+    <View style={[styles.guest, { borderTopColor: colors.borderRole.subtle }]}>
+      <AuthNote>{linkOpenToGuests ? "You don't need an account to see this page." : "Not ready to sign up? You can explore first."}</AuthNote>
+      <SifterButton
+        label={
+          guestCooldown === null
+            ? "Continue as Guest"
+            : guestCooldown > 0
+              ? `Try again in ${guestCooldown}s`
+              : "Try again"
+        }
+        onPress={handleGuest}
+        buttonRef={guestButtonRef}
+        loading={guestLoading}
+        disabled={guestCooldown !== null && guestCooldown > 0}
+        variant="ghost"
+        size="lg"
+        fullWidth
+      />
+    </View>
+  );
+  const guestStatus = (
+    <>
+      <InfoNote message={guestReadyNote} />
+      <Text
+        accessibilityLiveRegion="polite"
+        accessibilityRole="text"
+        style={styles.srOnly}
+        testID="guest-announcement"
+      >
+        {guestAnnouncement}
+      </Text>
+    </>
+  );
+
   if (mode === "welcome") {
     return (
       <>
@@ -299,36 +338,10 @@ export default function AuthScreen({ initialMode = "login" }: { initialMode?: Ex
               fullWidth
             />
           </View>
-          <View style={[styles.guest, { borderTopColor: colors.borderRole.subtle }]}>
-            <AuthNote>Not ready to sign up? You can explore first.</AuthNote>
-            <SifterButton
-              label={
-                guestCooldown === null
-                  ? "Continue as Guest"
-                  : guestCooldown > 0
-                    ? `Try again in ${guestCooldown}s`
-                    : "Try again"
-              }
-              onPress={handleGuest}
-              buttonRef={guestButtonRef}
-              loading={guestLoading}
-              disabled={guestCooldown !== null && guestCooldown > 0}
-              variant="ghost"
-              size="lg"
-              fullWidth
-            />
-          </View>
+          {guestEntry}
 
           <ErrorNote message={error} alert={guestCooldown !== null} />
-          <InfoNote message={guestReadyNote} />
-          <Text
-            accessibilityLiveRegion="polite"
-            accessibilityRole="text"
-            style={styles.srOnly}
-            testID="guest-announcement"
-          >
-            {guestAnnouncement}
-          </Text>
+          {guestStatus}
           <LegalFooter
             action="continuing"
             agreement={false}
@@ -432,6 +445,7 @@ export default function AuthScreen({ initialMode = "login" }: { initialMode?: Ex
           fullWidth
         />
         <AuthSwitch question="New to LevelUp?" action="Create an account" onPress={requestSignup} />
+        {linkOpenToGuests ? <>{guestEntry}{guestStatus}</> : null}
         <LegalFooter
           action="logging in"
           agreement={false}
