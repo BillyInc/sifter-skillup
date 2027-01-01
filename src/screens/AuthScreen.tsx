@@ -271,7 +271,7 @@ export default function AuthScreen({ initialMode = "login" }: { initialMode?: Ex
   if (mode === "connecting") {
     return (
       <View style={[styles.connecting, { backgroundColor: colors.surface.base }]}>
-        <ActivityIndicator color={Brand.primary} size="large" />
+        <ActivityIndicator color={colors.accentRole.action} size="large" />
         <Text
           style={[
             styles.connectingText,
@@ -534,14 +534,14 @@ const styles = StyleSheet.create({
   // Visually hidden but still exposed to assistive technology.
   srOnly: { position: "absolute", width: 1, height: 1, overflow: "hidden", opacity: 0 },
   connecting: { flex: 1, alignItems: "center", justifyContent: "center" },
-  connectingText: { marginTop: 12, fontSize: 15 },
+  connectingText: { marginTop: 12, fontSize: 16 },
   actions: { gap: 12 },
   accounts: { paddingTop: 18, borderTopWidth: 1 },
   school: { minHeight: 44, justifyContent: "center", alignSelf: "center" },
   guest: { gap: 12, paddingTop: 18, borderTopWidth: 1 },
-  formSub: { fontSize: 15, lineHeight: 22 },
+  formSub: { fontSize: 16, lineHeight: 23 },
   forgot: { alignSelf: "flex-end", minHeight: TOUCH_TARGET_MIN, justifyContent: "center" },
-  link: { fontSize: 14, lineHeight: 20 },
+  link: { fontSize: 15, lineHeight: 22 },
   modalBackdrop: {
     flex: 1,
     backgroundColor: "rgba(0,0,0,0.45)",
@@ -558,7 +558,7 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   modalTitle: { fontSize: 20, lineHeight: 26 },
-  modalBody: { fontSize: 15, lineHeight: 22 },
+  modalBody: { fontSize: 16, lineHeight: 23 },
   modalActions: {
     flexDirection: "row",
     justifyContent: "flex-end",

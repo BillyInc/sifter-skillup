@@ -143,7 +143,7 @@ Respond ONLY with a JSON object — no markdown, no preamble — in this exact s
           <Text style={[styles.blockedIcon]}>🔒</Text>
           <Text style={[styles.blockedTitle, { color: colors.text }]}>AI Help Unavailable Here</Text>
           <Text style={[styles.blockedMsg, { color: colors.textSoft }]}>{BLOCKED_MESSAGE}</Text>
-          <TouchableOpacity style={[styles.closeBtn, { backgroundColor: colors.accent }]} onPress={dismiss}>
+          <TouchableOpacity style={[styles.closeBtn, { backgroundColor: colors.accentRole.fill }]} onPress={dismiss}>
             <Text style={styles.closeBtnText}>Got it</Text>
           </TouchableOpacity>
         </View>
@@ -271,7 +271,7 @@ Respond ONLY with a JSON object — no markdown, no preamble — in this exact s
                 <TouchableOpacity
                   style={[
                     styles.explainBtn,
-                    { backgroundColor: remaining > 0 ? colors.accent : colors.bgSecondary },
+                    { backgroundColor: remaining > 0 ? colors.accentRole.fill : colors.bgSecondary },
                   ]}
                   onPress={handleExplain}
                   disabled={remaining <= 0 || loading}
@@ -284,7 +284,7 @@ Respond ONLY with a JSON object — no markdown, no preamble — in this exact s
               )}
               {result && (
                 <TouchableOpacity
-                  style={[styles.gotItBtn, { backgroundColor: colors.accent }]}
+                  style={[styles.gotItBtn, { backgroundColor: colors.accentRole.fill }]}
                   onPress={dismiss}
                 >
                   <Text style={styles.gotItText}>Got it ✓</Text>

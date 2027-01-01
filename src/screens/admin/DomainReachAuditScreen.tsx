@@ -390,7 +390,7 @@ const styles = StyleSheet.create({
   },
   section: { gap: Spacing.md },
   pageTitle: { fontSize: FontSize.xl },
-  sectionTitle: { fontSize: FontSize.xs, letterSpacing: 1 },
+  sectionTitle: { fontSize: FontSize.xs },
   lede: {
     fontSize: FontSize.sm,
     lineHeight: FontSize.sm * 1.5,

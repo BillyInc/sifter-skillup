@@ -112,7 +112,7 @@ export function GraduateHome(props: GraduateHomeProps) {
       <View style={[styles.primary, card]} testID="graduate-programme">
         <Text
           accessibilityRole="header"
-          style={[styles.eyebrow, { color: colors.accentRole.action }, CompassFonts.bodyBold]}
+          style={[styles.eyebrow, { color: colors.textRole.primary }, CompassFonts.bodyBold]}
         >
           {needsProgramme ? "What did you study?" : "Start from my programme"}
         </Text>
@@ -148,7 +148,7 @@ export function GraduateHome(props: GraduateHomeProps) {
               accessibilityRole="button"
               activeOpacity={0.85}
               onPress={props.onEdit}
-              style={[styles.cta, { backgroundColor: colors.accentRole.action }]}
+              style={[styles.cta, { backgroundColor: colors.accentRole.fill }]}
               testID="graduate-add-programme"
             >
               <Text style={[styles.ctaText, CompassFonts.bodyBold]}>
@@ -162,7 +162,7 @@ export function GraduateHome(props: GraduateHomeProps) {
               accessibilityLabel="Open programme intelligence"
               activeOpacity={0.85}
               onPress={props.onOpenProgramme}
-              style={[styles.cta, { backgroundColor: colors.accentRole.action }]}
+              style={[styles.cta, { backgroundColor: colors.accentRole.fill }]}
               testID="graduate-open-programme"
             >
               <Text style={[styles.ctaText, CompassFonts.bodyBold]}>Open programme intelligence</Text>
@@ -206,7 +206,7 @@ export function GraduateHome(props: GraduateHomeProps) {
       <View style={[styles.primary, card]} testID="graduate-skills">
         <Text
           accessibilityRole="header"
-          style={[styles.eyebrow, { color: colors.accentRole.action }, CompassFonts.bodyBold]}
+          style={[styles.eyebrow, { color: colors.textRole.primary }, CompassFonts.bodyBold]}
         >
           Start from my skills
         </Text>

@@ -167,7 +167,7 @@ export function GuidanceStartScreen() {
         <View style={[styles.scroll, webContainer as object]} accessibilityRole="alert">
           <Text style={[styles.title, CompassFonts.displayBold, { color: colors.text }]}>We could not confirm your organisation</Text>
           <Text style={[styles.body, { color: colors.textMuted }]}>Guidance setup depends on the kind of organisation you work in. Try again.</Text>
-          <SifterButton label="Try again" onPress={() => setAttempt((value) => value + 1)} variant="track" color={colors.accentRole.action} size="lg" fullWidth />
+          <SifterButton label="Try again" onPress={() => setAttempt((value) => value + 1)} variant="primary" size="lg" fullWidth />
         </View>
       </AdminShell>
     );
@@ -177,10 +177,10 @@ export function GuidanceStartScreen() {
     return (
       <AdminShell title="Help a student" eyebrow="Without a name">
         <View style={[styles.scroll, webContainer as object]}>
-          <Text style={[styles.eyebrow, { color: colors.textMuted }]}>PROVIDER SESSION</Text>
+          <Text style={[styles.eyebrow, { color: colors.textMuted }]}>Provider session</Text>
           <Text style={[styles.title, CompassFonts.displayBold, { color: colors.text }]}>Use Session mode for a walk-in student</Text>
           <Text style={[styles.body, { color: colors.textMuted }]}>Tutorial centres and JAMB cafés can run temporary guidance sessions without creating a roster record. No arbitrary student account is exposed here.</Text>
-          <SifterButton label="Open session mode" onPress={() => router.replace("/(admin)/session" as never)} variant="track" color={colors.accentRole.action} size="lg" fullWidth />
+          <SifterButton label="Open session mode" onPress={() => router.replace("/(admin)/session" as never)} variant="primary" size="lg" fullWidth />
         </View>
       </AdminShell>
     );
@@ -216,7 +216,7 @@ export function GuidanceStartScreen() {
           <View style={styles.optionRow}>{audience.streams.map((value) => <Choice key={value} title={value[0].toUpperCase() + value.slice(1)} active={stream === value} onPress={() => setStream(value)} colors={colors} />)}</View>
         </View> : null}
 
-        <SifterButton label="Start" onPress={start} disabled={!contextReady || (target === "student" && !selectedStudent)} variant="track" color={colors.accentRole.action} size="lg" fullWidth />
+        <SifterButton label="Start" onPress={start} disabled={!contextReady || (target === "student" && !selectedStudent)} variant="primary" size="lg" fullWidth />
 
         <MoreBelow label="Other ways to start">
           <View style={styles.optionRow}>{(admissionLearner ? ADMISSION_DOORS : JOURNEYS.filter((item) => !undergraduate || UNDERGRADUATE_JOURNEYS.includes(item.value))).map((item) => <Choice key={item.value} title={item.title} body={item.body} active={journey === item.value} onPress={() => setJourney(item.value)} colors={colors} />)}</View>
@@ -235,7 +235,7 @@ const styles = StyleSheet.create({
   scroll: { flexGrow: 1, padding: Spacing.xl, gap: Spacing.xl },
   center: { flex: 1, alignItems: "center", justifyContent: "center", gap: Spacing.md, padding: Spacing.xl },
   intro: { gap: Spacing.sm, maxWidth: 760 },
-  eyebrow: { fontSize: FontSize.xs, letterSpacing: 1, fontWeight: "800" },
+  eyebrow: { fontSize: FontSize.xs, fontWeight: "800" },
   title: { fontSize: FontSize.xxl, lineHeight: FontSize.xxl * 1.2 },
   body: { fontSize: FontSize.sm, lineHeight: FontSize.sm * 1.55 },
   section: { gap: Spacing.md, maxWidth: 900 },

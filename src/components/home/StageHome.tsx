@@ -101,7 +101,7 @@ export function StageHome(props: StageHomeProps) {
           <Text
             style={[
               homeStyles.editText,
-              { color: colors.accentRole.action },
+              { color: colors.textRole.primary },
               CompassFonts.bodyBold,
             ]}
           >
@@ -181,7 +181,7 @@ export function StageHome(props: StageHomeProps) {
                     <Text
                       style={[
                         homeStyles.routeNum,
-                        { color: colors.accentRole.action },
+                        { color: colors.textRole.primary },
                         CompassFonts.displayBold,
                       ]}
                     >
@@ -243,7 +243,7 @@ export function StageHome(props: StageHomeProps) {
             <Text
               style={[
                 homeStyles.editText,
-                { color: colors.accentRole.action },
+                { color: colors.textRole.primary },
                 CompassFonts.bodyBold,
               ]}
             >
@@ -412,7 +412,7 @@ export function SkillsMatcherCard({
         <Text
           style={[
             homeStyles.eyebrow,
-            { color: colors.accentRole.action },
+            { color: colors.textRole.primary },
             CompassFonts.bodyBold,
           ]}
         >
@@ -480,7 +480,7 @@ function UndergraduateProgramme(props: StageHomeProps) {
             accessibilityLabel={`See what you learn in ${programme?.programme}`}
             activeOpacity={0.85}
             onPress={props.onOpenProgramme}
-            style={[homeStyles.cta, { backgroundColor: colors.accentRole.action }]}
+            style={[homeStyles.cta, { backgroundColor: colors.accentRole.fill }]}
             testID="home-open-programme"
           >
             <Text style={[homeStyles.ctaText, CompassFonts.bodyBold]}>
@@ -501,7 +501,7 @@ function UndergraduateProgramme(props: StageHomeProps) {
           <Text
             style={[
               homeStyles.editText,
-              { color: colors.accentRole.action },
+              { color: colors.textRole.primary },
               CompassFonts.bodyBold,
             ]}
           >
@@ -525,8 +525,6 @@ export const homeStyles = StyleSheet.create({
   },
   eyebrow: {
     fontSize: FontSize.md,
-    letterSpacing: 0.5,
-    textTransform: "uppercase",
   },
   stageValue: { fontSize: FontSize.lg },
   edit: {

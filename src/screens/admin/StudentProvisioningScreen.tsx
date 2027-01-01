@@ -1670,7 +1670,7 @@ function GeneratedCards({
             {g.studentClass ? `  ·  ${g.studentClass}` : ""}
           </Text>
           <Text style={[styles.cardCodeLabel, CompassFonts.bodyBold, { color: colors.textMuted }]}>
-            CLAIM CODE
+            Claim code
           </Text>
           <TouchableOpacity
             accessibilityRole="button"
@@ -1860,12 +1860,12 @@ function PrimaryButton({
       accessibilityRole="button"
       onPress={onPress}
       disabled={busy}
-      style={[styles.btnPrimary, { backgroundColor: colors.text, opacity: busy ? 0.6 : 1 }]}
+      style={[styles.btnPrimary, { backgroundColor: colors.accentRole.fill, opacity: busy ? 0.6 : 1 }]}
     >
       {busy ? (
-        <ActivityIndicator color={colors.bg} />
+        <ActivityIndicator color={colors.accentRole.onFill} />
       ) : (
-        <Text style={[styles.btnPrimaryText, CompassFonts.bodyBold, { color: colors.bg }]}>{label}</Text>
+        <Text style={[styles.btnPrimaryText, CompassFonts.bodyBold, { color: colors.accentRole.onFill }]}>{label}</Text>
       )}
     </TouchableOpacity>
   );
@@ -1957,7 +1957,6 @@ const styles = StyleSheet.create({
   mergeNameBlock: { flex: 1, minWidth: 180, gap: 2 },
   mergeLabel: {
     fontSize: FontSize.xs,
-    textTransform: "uppercase",
   },
   mergeArrow: { fontSize: FontSize.lg },
   mergeReason: { fontSize: FontSize.xs },
@@ -2017,7 +2016,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  checkmark: { color: "#fff", fontSize: 14 },
+  checkmark: { color: "#fff", fontSize: 15 },
   input: {
     borderWidth: 1,
     borderRadius: Radius.md,
@@ -2059,7 +2058,7 @@ const styles = StyleSheet.create({
     gap: Spacing.xs,
   },
   cardName: { fontSize: FontSize.md },
-  cardCodeLabel: { fontSize: FontSize.xs, letterSpacing: 1.2, marginTop: Spacing.sm },
+  cardCodeLabel: { fontSize: FontSize.xs, marginTop: Spacing.sm },
   // The code is up to 40 characters: on a phone it wraps inside the card.
   cardCodeButton: { maxWidth: "100%" },
   cardCode: { fontSize: FontSize.xxxl, lineHeight: FontSize.xxxl * 1.4, letterSpacing: 1, textAlign: "center" },
@@ -2071,7 +2070,6 @@ const styles = StyleSheet.create({
   streamPickerCompact: { flex: 1, minWidth: 180 },
   streamPickerLabel: {
     fontSize: FontSize.xs,
-    textTransform: "uppercase",
   },
   streamPills: {
     flexDirection: "row",
@@ -2092,7 +2090,7 @@ const styles = StyleSheet.create({
   },
 
   btnPrimary: {
-    borderRadius: Radius.full,
+    borderRadius: Radius.md,
     paddingVertical: Spacing.md,
     alignItems: "center",
     justifyContent: "center",
@@ -2105,7 +2103,7 @@ const styles = StyleSheet.create({
   btnSecondary: {
     justifyContent: "center",
     borderWidth: 1,
-    borderRadius: Radius.full,
+    borderRadius: Radius.md,
     paddingVertical: Spacing.md,
     paddingHorizontal: Spacing.lg,
     alignItems: "center",

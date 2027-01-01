@@ -120,7 +120,7 @@ export default function ProfileScreen() {
 
   const context = (
     <View style={[styles.context, { backgroundColor: colors.surface.raised, borderColor: colors.borderRole.subtle }]}>
-      <Text style={[styles.contextLabel, { color: colors.textRole.muted }, CompassFonts.bodySemibold]}>GUIDANCE CONTEXT</Text>
+      <Text style={[styles.contextLabel, { color: colors.textRole.muted }, CompassFonts.bodySemibold]}>Guidance context</Text>
       <Text style={[styles.contextTitle, { color: colors.textRole.primary }, CompassFonts.displayBold]}>
         {starting ? USER_TYPE_LABEL[starting.userType] : user?.account_type === "student" ? "Student" : "Account context not selected"}
       </Text>
@@ -137,7 +137,7 @@ export default function ProfileScreen() {
 
   const account = (
     <View style={[styles.context, { backgroundColor: colors.surface.raised, borderColor: colors.borderRole.subtle }]}>
-      <Text style={[styles.contextLabel, { color: colors.textRole.muted }, CompassFonts.bodySemibold]}>ACCOUNT</Text>
+      <Text style={[styles.contextLabel, { color: colors.textRole.muted }, CompassFonts.bodySemibold]}>Account</Text>
       {!isGuest ? <View style={styles.identity}>
         <Avatar user={user} size={48} />
         {displayName ? <Text style={[styles.contextTitle, { color: colors.textRole.primary }, CompassFonts.displayBold]}>{displayName}</Text> : null}
@@ -191,16 +191,16 @@ export default function ProfileScreen() {
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   scroll: { ...webContainer, padding: Spacing.lg, gap: Spacing.md },
-  title: { fontSize: FontSize.xxl, marginBottom: Spacing.sm },
+  title: { fontSize: FontSize.display, marginBottom: Spacing.sm },
   context: { borderWidth: 1, borderRadius: Radius.xl, padding: Spacing.lg, gap: Spacing.sm },
   contextLabel: { fontSize: FontSize.md, letterSpacing: 0.8 },
   identity: { flexDirection: "row", alignItems: "center", gap: Spacing.sm },
   contextTitle: { fontSize: FontSize.lg },
   body: { fontSize: FontSize.md, lineHeight: 21 },
-  meta: { fontSize: FontSize.md, lineHeight: 18 },
+  meta: { fontSize: FontSize.md, lineHeight: 22 },
   inlineAction: { minHeight: TOUCH_TARGET_MIN, justifyContent: "center", alignSelf: "flex-start", paddingVertical: Spacing.xs },
   inlineActionText: { fontSize: FontSize.md },
-  primaryAction: { minHeight: TOUCH_TARGET_MIN, justifyContent: "center", alignSelf: "flex-start", marginTop: Spacing.md, borderRadius: Radius.md, backgroundColor: "#f59e0b", paddingHorizontal: Spacing.lg, paddingVertical: Spacing.sm },
+  primaryAction: { minHeight: TOUCH_TARGET_MIN, justifyContent: "center", alignSelf: "flex-start", marginTop: Spacing.md, borderRadius: Radius.md, backgroundColor: "#C2410C", paddingHorizontal: Spacing.lg, paddingVertical: Spacing.sm },
   primaryActionText: { color: "#fff", fontSize: FontSize.md, ...CompassFonts.bodySemibold },
   accountRow: { minHeight: TOUCH_TARGET_MIN, flexDirection: "row", alignItems: "center", gap: Spacing.sm, paddingVertical: Spacing.sm },
   accountLabel: { fontSize: FontSize.md },

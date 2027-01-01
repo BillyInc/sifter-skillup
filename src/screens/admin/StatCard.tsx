@@ -143,12 +143,10 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  icon: { fontSize: 15 },
+  icon: { fontSize: 16 },
   label: {
     flex: 1,
     fontSize: FontSize.xs,
-    letterSpacing: 0.8,
-    textTransform: "uppercase",
   },
   value: {
     fontSize: FontSize.display,

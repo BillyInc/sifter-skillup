@@ -91,7 +91,7 @@ export default function TermsScreen({
       </TouchableOpacity>
       {requireExplicitConfirmation && readToEnd && !confirmed ? (
         <TouchableOpacity
-          style={[styles.confirmBtn, { backgroundColor: colors.accentRole.action }]}
+          style={[styles.confirmBtn, { backgroundColor: colors.accentRole.fill }]}
           onPress={confirmRead}
           accessibilityRole="button"
         >
@@ -106,7 +106,7 @@ export default function TermsScreen({
     <SafeAreaView style={[styles.safe, { backgroundColor: colors.surface.base }]}>
       <View style={[styles.header, { backgroundColor: colors.surface.raised, borderBottomColor: colors.borderRole.subtle }]}>
         <View style={{ flex: 1 }}>
-          <Text style={[styles.eyebrow, { color: colors.textRole.muted }, CompassFonts.bodyMedium]}>LEGAL</Text>
+          <Text style={[styles.eyebrow, { color: colors.textRole.muted }, CompassFonts.bodyMedium]}>Legal</Text>
           <Text style={[styles.title, { color: colors.textRole.primary }, CompassFonts.displayBold]}>Terms of service</Text>
           <Text style={[styles.sub, { color: colors.textRole.secondary }, CompassFonts.body]}>Plain-language overview of the platform rules.</Text>
         </View>
@@ -236,7 +236,7 @@ const styles = StyleSheet.create({
   },
   sectionBody: {
     fontSize: FontSize.xs,
-    lineHeight: 18,
+    lineHeight: 19,
   },
   emailBtn: {
     borderRadius: Radius.lg,
@@ -275,8 +275,6 @@ const styles = StyleSheet.create({
   },
   navTitle: {
     fontSize: FontSize.xs,
-    letterSpacing: 0.7,
-    textTransform: 'uppercase',
     marginBottom: Spacing.sm,
   },
   navItem: {

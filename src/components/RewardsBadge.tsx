@@ -98,7 +98,7 @@ export function BadgeDetailCard({ badge, onClose }: { badge: Badge; onClose: () 
       {earnedDate && (
         <Text style={[styles.earnedDate, { color: colors.textMuted }]}>Earned {earnedDate}</Text>
       )}
-      <TouchableOpacity style={[styles.detailClose, { backgroundColor: colors.accent }]} onPress={onClose}>
+      <TouchableOpacity style={[styles.detailClose, { backgroundColor: colors.accentRole.fill }]} onPress={onClose}>
         <Text style={{ color: '#fff', fontWeight: FontWeight.bold }}>Close</Text>
       </TouchableOpacity>
     </View>
@@ -108,7 +108,7 @@ export function BadgeDetailCard({ badge, onClose }: { badge: Badge; onClose: () 
 const styles = StyleSheet.create({
   badgeCell:     { alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   badgeEmoji:    { textAlign: 'center' },
-  rarityDot:     { fontSize: 8, marginTop: 2 },
+  rarityDot:     { fontSize: 12, marginTop: 2 },
   detailCard:    { borderRadius: Radius.xl, padding: Spacing.xl, alignItems: 'center', gap: Spacing.md, maxWidth: 320, alignSelf: 'center' },
   detailGlow:    { width: 100, height: 100, borderRadius: 50, alignItems: 'center', justifyContent: 'center' },
   detailEmoji:   { fontSize: 18 },

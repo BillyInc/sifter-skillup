@@ -228,7 +228,7 @@ export function BeforeYouChoosePanel({ stage, userId, actions, schoolClasses = f
   return (
     <View style={styles.wrap} role="region" aria-label="Before You Choose">
       <View style={card}>
-        <Text style={[styles.eyebrow, CompassFonts.bodyBold, { color: colors.accentRole.action }]}>BEFORE YOU CHOOSE · {copy.label}</Text>
+        <Text style={[styles.eyebrow, CompassFonts.bodyBold, { color: colors.accentRole.action }]}>Before you choose · {copy.label}</Text>
         <Text accessibilityRole="header" style={[styles.title, CompassFonts.bodyBold, { color: colors.textRole.primary }]}>{copy.headline}</Text>
         <Text style={[styles.text, body]}>{copy.body}</Text>
         <Text style={[styles.small, muted]}>{copy.outlook}</Text>

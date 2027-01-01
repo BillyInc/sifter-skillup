@@ -71,8 +71,8 @@ function CheckRow({
         style={[
           styles.box,
           {
-            borderColor: checked ? Brand.primary : colors.borderRole.control,
-            backgroundColor: checked ? Brand.primary : "transparent",
+            borderColor: checked ? colors.accentRole.action : colors.borderRole.control,
+            backgroundColor: checked ? colors.accentRole.action : "transparent",
           },
         ]}
       >
@@ -145,7 +145,7 @@ export default function SignUpPage() {
   if (loading) {
     return (
       <View style={[styles.center, { backgroundColor: colors.bg }]}>
-        <ActivityIndicator color={Brand.primary} />
+        <ActivityIndicator color={colors.accentRole.action} />
       </View>
 
     );
@@ -185,7 +185,7 @@ export default function SignUpPage() {
             onPress={() => router.replace(withClaimCode("/(auth)/sign-in", claimCode) as any)}
             style={styles.signIn}
           >
-            <Text style={[styles.backText, { color: Brand.primaryDeep }]}>Already have an account? Sign in</Text>
+            <Text style={[styles.backText, { color: colors.accentRole.action }]}>Already have an account? Sign in</Text>
           </TouchableOpacity>
         </>
       ) : null}

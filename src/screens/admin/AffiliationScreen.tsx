@@ -128,7 +128,7 @@ export function AffiliationScreen() {
           ]}
         >
           <Text style={[styles.codeLabel, CompassFonts.bodyBold, { color: colors.textMuted }]}>
-            SCHOOL CODE
+            School code
           </Text>
           {code ? (
             <Text style={[styles.codeValue, CompassFonts.displayBold, { color: colors.text }]}>
@@ -251,7 +251,6 @@ const styles = StyleSheet.create({
   },
   codeLabel: {
     fontSize: FontSize.xs,
-    letterSpacing: 1.2,
   },
   codeValue: {
     fontSize: FontSize.hero,

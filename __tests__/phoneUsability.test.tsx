@@ -81,7 +81,7 @@ describe("text size on student surfaces (M4)", () => {
         <BeforeYouChooseHomeCard stage={stage} userId="u1" onOpen={jest.fn()} />
       </>,
     );
-    await waitFor(() => expect(screen.getAllByText(/BEFORE YOU CHOOSE/).length).toBe(2));
+    await waitFor(() => expect(screen.getAllByText(/Before you choose/).length).toBe(2));
     expect(smallTexts()).toEqual([]);
   });
 
@@ -195,7 +195,7 @@ describe("touch targets (M6)", () => {
   it("the guest My World button is a full target", () => {
     mockUser = { id: "g1", auth_provider: "guest" };
     show(<MyWorldScreen />);
-    expect(pressable("Create account").minHeight).toBe(44);
+    expect(pressable("Create account").minHeight).toBeGreaterThanOrEqual(44);
   });
 
   it("secondary-school home routes can shrink and wrap instead of running off a phone", () => {

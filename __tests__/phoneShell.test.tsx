@@ -68,12 +68,13 @@ beforeEach(() => { mockWidth = 390; mockPath = "/(tabs)/explore"; mockParams = {
 afterEach(() => jest.restoreAllMocks());
 
 describe("tab bar", () => {
-  it.each([[320, 11], [360, 12], [390, 12]])("at %ipx labels are %ipx on one line in columns as wide as they need", async (width, size) => {
+  it.each([[320, 13], [360, 13], [390, 13]])("at %ipx labels are %ipx on one line in columns as wide as they need", async (width, size) => {
     mockWidth = width;
     await show(<ReferenceShell>{null}</ReferenceShell>);
     for (const name of ["Home", "Explore", "My World"]) {
       const tab = screen.getByRole("tab", { name });
-      expect(flat(tab)).toMatchObject({ flexBasis: "auto", flexGrow: 1, minWidth: TOUCH_TARGET_MIN, minHeight: TOUCH_TARGET_MIN });
+      expect(flat(tab)).toMatchObject({ flexBasis: "auto", flexGrow: 1, minWidth: TOUCH_TARGET_MIN });
+      expect(flat(tab).height).toBeGreaterThanOrEqual(TOUCH_TARGET_MIN);
       const label = screen.getAllByText(name).find((n) => n.props.numberOfLines === 1 && flat(n).textAlign === "center")!;
       expect(flat(label).fontSize).toBe(size);
     }
@@ -87,8 +88,8 @@ describe("tab bar", () => {
     expect(screen.queryByTestId("tab-marker")).toBeNull(); // not measured yet: no marker in the wrong place
     fireEvent(screen.getByRole("tab", { name: "Explore" }), "layout", { nativeEvent: { layout: { x: 50, y: 6, width: 60, height: 44 } } });
     const marker = flat(screen.getByTestId("tab-marker"));
-    expect(marker).toMatchObject({ left: 0, width: 16 });
-    expect(marker.transform).toEqual([{ translateX: 72 }]);
+    expect(marker).toMatchObject({ left: 0, width: 56 });
+    expect(marker.transform).toEqual([{ translateX: 52 }]);
   });
 
   it("takes its own space, so pages end above it", async () => {
@@ -121,7 +122,7 @@ describe("floating controls and the end of a page", () => {
     while (node && flat(node)?.zIndex !== 1000) node = node.parent;
     return flat(node).bottom;
   };
-  const TABBAR = 6 + TOUCH_TARGET_MIN + 6;
+  const TABBAR = 6 + 52 + 6; // TAB_HEIGHT in ReferenceShell
 
   it("keeps no strip free where nothing floats", async () => {
     await show(<ReferenceShell><CareerDisclaimer /></ReferenceShell>);

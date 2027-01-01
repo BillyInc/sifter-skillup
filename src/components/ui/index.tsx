@@ -167,6 +167,8 @@ export function PressableCard({
 
 // ─── SifterButton ──────────────────────────────────────────────────────────────
 
+const TRACK_INK = '#0B1430';
+
 type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'destructive' | 'success' | 'track';
 
 interface ButtonProps {
@@ -210,17 +212,12 @@ export function SifterButton({
     : colors.bgSecondary;
 
   const borderColor = variant === 'ghost' ? colors.border : variant === 'secondary' ? colors.border : 'transparent';
-  // Dark label on the orange fill: white would be 2.36:1, below AA. Every
-  // other filled variant keeps a white label, which each of them passes.
-  //
-  // 'track' takes whatever colour the caller passes, so the label is chosen
-  // against that fill. The dark label stays where it already meets AA (the
-  // dark-theme accent, #FF8A00); on the darker light-theme accent #C2410C it
-  // is 3.45:1, so the on-primary white (5.18:1) is used there instead.
+  // 'track' takes whatever colour the caller passes, so its label is chosen
+  // against that fill: dark ink where it meets AA, otherwise white.
   const txtColor    = variant === 'ghost' ? colors.text
     : variant === 'secondary' ? colors.text
-    : variant === 'track'     ? readableOn(bg, colors.accentRole.onFill, Brand.onPrimary)
-    : colors.accentRole.onFill;
+    : variant === 'track'     ? readableOn(bg, TRACK_INK, Brand.onPrimary)
+    : readableOn(bg, colors.accentRole.onFill, TRACK_INK);
 
   // 'sm' is narrower (padding), not smaller type: FontSize.sm is 11px, too small for a button label.
   const fontSize = size === 'lg' ? FontSize.lg : FontSize.md;
@@ -712,7 +709,7 @@ export function AvatarBadge({
           borderWidth: 1.5, borderColor: colors.card,
         }}>
           <Text style={{
-            fontSize: 9, fontWeight: FontWeight.black,
+            fontSize: 13, fontWeight: FontWeight.black,
             color: colors.levelBadgeText,
           }}>
             {level}

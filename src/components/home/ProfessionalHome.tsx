@@ -75,7 +75,7 @@ export function ProfessionalHome(props: ProfessionalHomeProps) {
       </View>
 
       <View style={[styles.primary, card]} testID="professional-stack">
-        <Text accessibilityRole="header" style={[styles.eyebrow, { color: colors.accentRole.action }, CompassFonts.bodyBold]}>
+        <Text accessibilityRole="header" style={[styles.eyebrow, { color: colors.textRole.primary }, CompassFonts.bodyBold]}>
           My stack
         </Text>
         {status === "loading" ? (
@@ -126,7 +126,7 @@ export function ProfessionalHome(props: ProfessionalHomeProps) {
       </View>
 
       <View style={[styles.primary, card]} testID="professional-next">
-        <Text accessibilityRole="header" style={[styles.eyebrow, { color: colors.accentRole.action }, CompassFonts.bodyBold]}>
+        <Text accessibilityRole="header" style={[styles.eyebrow, { color: colors.textRole.primary }, CompassFonts.bodyBold]}>
           Next step
         </Text>
         <Text style={[styles.body, { color: colors.textRole.secondary }, CompassFonts.body]}>{next.description}</Text>
@@ -136,7 +136,7 @@ export function ProfessionalHome(props: ProfessionalHomeProps) {
             accessibilityLabel={next.label}
             activeOpacity={0.85}
             onPress={onNext}
-            style={[styles.cta, { backgroundColor: colors.accentRole.action }]}
+            style={[styles.cta, { backgroundColor: colors.accentRole.fill }]}
             testID="professional-next-action"
           >
             <Text style={[styles.ctaText, CompassFonts.bodyBold]}>{next.label}</Text>

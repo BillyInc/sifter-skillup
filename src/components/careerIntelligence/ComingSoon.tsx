@@ -30,7 +30,7 @@ export interface ComingSoonProps {
 
 export function ComingSoon({
   icon = "lock",
-  eyebrow = "LOCKED",
+  eyebrow = "Locked",
   title,
   body,
   bullets,
@@ -142,9 +142,7 @@ const styles = StyleSheet.create({
   eyebrow: {
     fontSize: FontSize.xs,
     fontWeight: "600",
-    letterSpacing: 0.9,
     marginTop: Spacing.sm,
-    textTransform: "uppercase",
   },
   title: {
     fontSize: FontSize.display,

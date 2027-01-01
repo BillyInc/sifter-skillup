@@ -71,6 +71,6 @@ const styles = StyleSheet.create({
   item: { gap: 4, borderWidth: StyleSheet.hairlineWidth, borderRadius: Radius.md, padding: Spacing.md },
   titleRow: { flexDirection: "row", alignItems: "baseline", justifyContent: "space-between", gap: Spacing.sm, flexWrap: "wrap" },
   name: { fontSize: FontSize.md, flexShrink: 1 },
-  kind: { fontSize: FontSize.xs, textTransform: "uppercase" },
+  kind: { fontSize: FontSize.xs, },
   description: { fontSize: FontSize.sm, lineHeight: FontSize.sm * 1.4 },
 });

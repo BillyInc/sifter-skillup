@@ -37,7 +37,7 @@ export default function LandingPage() {
     return (
       <View style={[styles.loading, { backgroundColor: colors.bg }]}>
         <LevelUpLogo size={96} animated />
-        <ActivityIndicator color={Brand.primary} />
+        <ActivityIndicator color={colors.accentRole.action} />
       </View>
     );
   }

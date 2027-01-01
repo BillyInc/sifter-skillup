@@ -1446,7 +1446,7 @@ function SummaryList({ colors, title, values }: { colors: ColorPalette; title: s
 }
 
 function ActionRow({ colors, onBack, onNext, nextLabel, disabled }: { colors: ColorPalette; onBack: () => void; onNext: () => void; nextLabel: string; disabled?: boolean }) {
-  return <View style={styles.actions}><TouchableOpacity accessibilityRole="button" onPress={onBack} style={[styles.secondary, { borderColor: colors.borderRole.subtle }]}><Text style={[styles.actionText, { color: colors.textRole.primary }]}>Back</Text></TouchableOpacity><TouchableOpacity accessibilityRole="button" onPress={onNext} disabled={disabled} style={[styles.primary, { backgroundColor: disabled ? colors.borderRole.subtle : colors.accentRole.action }]}><Text style={styles.primaryText}>{nextLabel}</Text></TouchableOpacity></View>;
+  return <View style={styles.actions}><TouchableOpacity accessibilityRole="button" onPress={onBack} style={[styles.secondary, { borderColor: colors.borderRole.subtle }]}><Text style={[styles.actionText, { color: colors.textRole.primary }]}>Back</Text></TouchableOpacity><TouchableOpacity accessibilityRole="button" onPress={onNext} disabled={disabled} style={[styles.primary, { backgroundColor: disabled ? colors.borderRole.subtle : colors.accentRole.fill }]}><Text style={styles.primaryText}>{nextLabel}</Text></TouchableOpacity></View>;
 }
 
 const styles = StyleSheet.create({
@@ -1478,7 +1478,7 @@ const styles = StyleSheet.create({
   evidenceItems: { flexDirection: "row", flexWrap: "wrap", gap: Spacing.xs },
   evidenceItem: { borderWidth: StyleSheet.hairlineWidth, borderRadius: Radius.sm, paddingHorizontal: Spacing.xs, paddingVertical: 3, gap: 1 },
   evidenceLabel: { fontSize: FontSize.xs, fontWeight: "700" },
-  evidenceState: { fontSize: 10, lineHeight: 12 },
+  evidenceState: { fontSize: 13, lineHeight: 16 },
   actions: { flexDirection: "row", justifyContent: "space-between", gap: Spacing.sm, marginTop: Spacing.sm },
   secondary: { borderWidth: 1, borderRadius: Radius.md, paddingHorizontal: Spacing.lg, paddingVertical: Spacing.sm },
   primary: { borderRadius: Radius.md, paddingHorizontal: Spacing.lg, paddingVertical: Spacing.sm },

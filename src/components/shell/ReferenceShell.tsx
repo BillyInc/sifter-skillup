@@ -6,14 +6,15 @@ import {
   Text,
   TouchableOpacity,
   View,
-  type DimensionValue,
   useWindowDimensions,
 } from 'react-native';
 import Animated, { useSharedValue, useAnimatedStyle, withSpring } from 'react-native-reanimated';
 import { useGlobalSearchParams, usePathname, useRouter, useSegments } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Feather } from '@expo/vector-icons';
-import { FontSize, CompassFonts, Radius, Spacing, useTheme } from '@/theme';
+import { FontSize, CompassFonts, Navy, Radius, Spacing, useTheme } from '@/theme';
+import { LevelUpLockup } from '@/components/brand/LevelUpLockup';
+import { PhoneShellContext } from '@/components/shell/PageHero';
 import { useAuth } from '@/hooks/useAuth';
 import { a11yState } from '@/components/onboarding/a11y';
 import Avatar from '@/components/account/Avatar';
@@ -84,8 +85,6 @@ function NavList({
   activeId: NavId;
   onNavigate: (item: ShellNavItem) => void;
 }) {
-  const { colors } = useTheme();
-
   return (
     <View style={styles.navList}>
       {items.map(item => {
@@ -99,30 +98,10 @@ function NavList({
             accessibilityLabel={item.label}
             // Active state is otherwise conveyed by colour alone.
             {...a11yState({ selected: active })}
-            style={[
-              styles.navItem,
-              {
-                backgroundColor: active ? colors.textRole.primary : colors.surface.raised,
-                borderColor: active ? colors.textRole.primary : colors.borderRole.subtle,
-              },
-            ]}
+            style={[styles.navItem, active ? styles.navItemActive : null]}
           >
-            {active && <View style={[styles.navActiveDot, { backgroundColor: colors.accentRole.action }]} />}
-            <View
-              style={[
-                styles.navIconWrap,
-                { backgroundColor: active ? 'rgba(255,255,255,0.12)' : 'transparent' },
-              ]}
-            >
-              <Feather
-                name={item.icon}
-                size={15}
-                color={active ? colors.textRole.inverse : colors.textRole.muted}
-              />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Text style={[styles.navLabel, { color: active ? colors.textRole.inverse : colors.textRole.secondary }]}>{item.label}</Text>
-            </View>
+            <Feather name={item.icon} size={19} color={active ? Navy.text : Navy.soft} />
+            <Text style={[styles.navLabel, { color: active ? Navy.text : Navy.soft }]}>{item.label}</Text>
           </TouchableOpacity>
         );
       })}
@@ -170,8 +149,10 @@ function PageArea({ dockGap, children }: { dockGap: number; children: React.Reac
 
 /** Below this width five 12px tab labels cannot keep an 8px gap, so they are 11px. */
 const TAB_LABEL_FULL_WIDTH = 344;
-const TAB_MARKER_W = 16;
-const TAB_MARKER_H = 3;
+/** The light pill behind the icon of the tab you are on. */
+const TAB_MARKER_W = 56;
+const TAB_MARKER_H = 30;
+const TAB_HEIGHT = 52;
 
 /** The pages where a learner puts a route together. Only there does the plan float over the page: anywhere else it covers text, and it is in My World. */
 const ROUTE_PAGES = /^\/explore\/(domain\/D078(\/|$)|domain-guidance(\/|$)|role\/D078(\||%7C))/i;
@@ -210,7 +191,6 @@ export function ReferenceShell({ children }: { children: React.ReactNode }) {
   const hasOpportunities = useHasOpportunities(!isGuest, activeId);
   // Someone already there, for example from a link, still sees where they are.
   const menu = useMemo(() => buildMenu(hasOpportunities || activeId === 'opportunities'), [hasOpportunities, activeId]);
-  const pageTitle = (DESTINATIONS.find(item => item.id === activeId) ?? DESTINATIONS[0]).label;
   const reduced = useReducedMotion();
   // 1100 was not a defined breakpoint at all, and useSidebarNav() -- which
   // returns exactly this intent -- already existed but went unused here. The
@@ -330,11 +310,10 @@ export function ReferenceShell({ children }: { children: React.ReactNode }) {
   const markerStyle = useAnimatedStyle(() => ({ transform: [{ translateX: markerX.value }] }));
 
   const tabbarPad = Math.max(insets.bottom, Spacing.sm);
-  const tabbarHeight = Spacing.sm + TOUCH_TARGET_MIN + tabbarPad;
+  const tabbarHeight = Spacing.sm + TAB_HEIGHT + tabbarPad;
   // The learning-plan dock sits just above the tab bar.
   const dockBottom = isWide ? WIDE_DOCK_BOTTOM : tabbarHeight + DOCK_GAP;
   const narrowTabs = width < TAB_LABEL_FULL_WIDTH;
-  const narrowTitle = !isWide && width < 360;
 
   const goTo = (item: ShellNavItem) => {
     router.push(item.href as any);
@@ -351,20 +330,10 @@ export function ReferenceShell({ children }: { children: React.ReactNode }) {
             styles.sidebar,
             {
               paddingTop: Math.max(insets.top, Spacing.lg),
-              backgroundColor: colors.surface.raised,
-              borderRightColor: colors.borderRole.subtle,
             },
           ]}
         >
-          <View style={styles.brandRow}>
-            <View style={[styles.brandBadge, { backgroundColor: colors.textRole.primary }]}>
-              <Text style={[styles.brandBadgeText, { color: colors.textRole.inverse }]}>S</Text>
-            </View>
-            <View>
-              <Text style={[styles.brandTitle, { color: colors.textRole.primary }]}>Sifter</Text>
-              <Text style={[styles.brandSub, { color: colors.textRole.muted }]}>LEVELUP</Text>
-            </View>
-          </View>
+          <LevelUpLockup variant="dark" width={156} style={styles.brand} />
 
           <NavList items={menu} activeId={activeId} onNavigate={goTo} />
 
@@ -379,19 +348,21 @@ export function ReferenceShell({ children }: { children: React.ReactNode }) {
             focusedGuidance && styles.focusTopbar,
             {
               paddingTop: Math.max(insets.top, isWide ? Spacing.md : Spacing.sm),
-              backgroundColor: colors.surface.raised,
-              borderBottomColor: colors.borderRole.subtle,
+              backgroundColor: isWide ? colors.surface.base : Navy.base,
+              borderBottomColor: isWide ? colors.borderRole.subtle : Navy.base,
             },
           ]}
         >
-          <View style={[styles.topbarLeft, !isWide && styles.topbarGapPhone]}>
-            <View style={styles.pageMeta}>
-              <Text numberOfLines={1} style={[styles.pageEyebrow, { color: colors.textRole.muted }]}>{focusedGuidance ? 'Sifter guidance' : 'Sifter LevelUp'}</Text>
-              <Text style={[styles.pageTitle, narrowTitle && styles.pageTitleNarrow, { color: colors.textRole.primary }]}>{focusedGuidance ? 'Choose your next step' : pageTitle}</Text>
+          {/* A computer has the logo and the name of the place in the side menu. */}
+          {isWide && !focusedGuidance ? null : (
+            <View style={styles.topbarLeft}>
+              {isWide
+                ? <Text style={[styles.pageTitle, { color: colors.textRole.primary }]}>Choose your next step</Text>
+                : <LevelUpLockup variant="dark" width={118} />}
             </View>
-          </View>
+          )}
 
-          <View style={[styles.topbarActions, !isWide && styles.topbarActionsPhone]}>
+          <View style={[styles.topbarActions, !isWide && styles.topbarActionsPhone, isWide && !focusedGuidance ? styles.topbarActionsWide : null]}>
             {focusedGuidance ? (
               <TouchableOpacity
                 accessibilityRole="button"
@@ -400,9 +371,9 @@ export function ReferenceShell({ children }: { children: React.ReactNode }) {
                   if (guidanceEntry?.startsWith('/')) router.replace(guidanceEntry as any);
                   else router.replace('/(tabs)/home' as any);
                 }}
-                style={[styles.focusExitButton, { borderColor: colors.borderRole.subtle, backgroundColor: colors.surface.subtle }]}
+                style={[styles.focusExitButton, isWide ? { borderColor: colors.borderRole.control } : { borderColor: Navy.soft }]}
               >
-                <Text style={[styles.focusExitText, { color: colors.textRole.primary }]}>Exit guidance</Text>
+                <Text style={[styles.focusExitText, { color: isWide ? colors.textRole.primary : Navy.text }]}>Exit guidance</Text>
               </TouchableOpacity>
             ) : null}
             {!focusedGuidance ? <>
@@ -427,22 +398,22 @@ export function ReferenceShell({ children }: { children: React.ReactNode }) {
 
             {!isWide && (
               <TopbarButton touch accessibilityLabel="Open contextual search" onPress={() => setOverlayVisible(true)}>
-                <View style={[styles.topbarIconBtn, { backgroundColor: colors.surface.subtle }]}>
-                  <Feather name="search" size={18} color={colors.textRole.primary} />
+                <View style={[styles.topbarIconBtn, { backgroundColor: isWide ? colors.surface.subtle : Navy.raised }]}>
+                  <Feather name="search" size={18} color={Navy.text} />
                 </View>
               </TopbarButton>
             )}
 
             <TopbarButton touch={!isWide} accessibilityLabel={isDark ? 'Switch to light theme' : 'Switch to dark theme'} onPress={toggle}>
-              <View style={[styles.topbarIconBtn, { backgroundColor: colors.surface.subtle }]}>
-                <Feather name={isDark ? 'sun' : 'moon'} size={16} color={colors.textRole.primary} />
+              <View style={[styles.topbarIconBtn, { backgroundColor: isWide ? colors.surface.subtle : Navy.raised }]}>
+                <Feather name={isDark ? 'sun' : 'moon'} size={16} color={isWide ? colors.textRole.primary : Navy.text} />
               </View>
             </TopbarButton>
 
             <TopbarButton touch={!isWide} accessibilityLabel="Open your profile and settings" onPress={() => router.push('/(tabs)/profile' as any)}>
               {isGuest ? (
-                <View style={[styles.topbarIconBtn, { backgroundColor: colors.surface.subtle }]}>
-                  <Feather name="user" size={16} color={colors.textRole.primary} />
+                <View style={[styles.topbarIconBtn, { backgroundColor: isWide ? colors.surface.subtle : Navy.raised }]}>
+                  <Feather name="user" size={16} color={isWide ? colors.textRole.primary : Navy.text} />
                 </View>
               ) : <Avatar user={user} size={34} />}
             </TopbarButton>
@@ -451,7 +422,9 @@ export function ReferenceShell({ children }: { children: React.ReactNode }) {
           </View>
         </View>
 
-        <PageArea dockGap={isWide ? WIDE_DOCK_BOTTOM : DOCK_GAP}>{children}</PageArea>
+        <PhoneShellContext.Provider value={!isWide}>
+          <PageArea dockGap={isWide ? WIDE_DOCK_BOTTOM : DOCK_GAP}>{children}</PageArea>
+        </PhoneShellContext.Provider>
 
         {!isWide ? (
           <View
@@ -470,7 +443,7 @@ export function ReferenceShell({ children }: { children: React.ReactNode }) {
                 style={[
                   styles.tabMarker,
                   markerStyle,
-                  { bottom: tabbarPad - TAB_MARKER_H, backgroundColor: colors.accentRole.action },
+                  { backgroundColor: colors.accentSoft },
                 ]}
               />
             ) : null}
@@ -492,7 +465,7 @@ export function ReferenceShell({ children }: { children: React.ReactNode }) {
                 >
                   <Feather
                     name={item.icon}
-                    size={16}
+                    size={22}
                     color={active ? colors.accentRole.action : colors.textRole.muted}
                   />
                   <Text
@@ -500,7 +473,7 @@ export function ReferenceShell({ children }: { children: React.ReactNode }) {
                     style={[
                       styles.mobileTabLabel,
                       narrowTabs && styles.mobileTabLabelNarrow,
-                      { color: active ? colors.textRole.primary : colors.textRole.muted },
+                      { color: active ? colors.accentRole.action : colors.textRole.muted },
                     ]}
                   >
                     {item.label}
@@ -562,110 +535,29 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
   },
   sidebar: {
-    width: 224,
-    borderRightWidth: 1,
-    paddingHorizontal: 12,
+    width: 232,
+    backgroundColor: Navy.base,
+    paddingHorizontal: 14,
     paddingBottom: Spacing.lg,
   },
-  brandRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    marginBottom: 12,
-  },
-  brandBadge: {
-    width: 30,
-    height: 30,
-    borderRadius: 8,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  brandBadgeText: {
-    fontSize: 14,
-    ...CompassFonts.displayBold,
-  },
-  brandTitle: {
-    fontSize: 14,
-    ...CompassFonts.bodySemibold,
-  },
-  brandSub: {
-    fontSize: TEXT_MIN,
-    ...CompassFonts.bodySemibold,
-    letterSpacing: 1,
-  },
-  navList: {
-    gap: 2,
-  },
+  brand: { marginTop: Spacing.sm, marginLeft: 10, marginBottom: Spacing.xxl },
+  navList: { gap: 4 },
   navItem: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 9,
-    minHeight: 40,
-    paddingHorizontal: 12,
-    paddingVertical: 9,
-    borderRadius: Radius.full,
-    borderWidth: 0,
+    gap: 12,
+    minHeight: 46,
+    paddingHorizontal: 14,
+    borderRadius: Radius.lg,
   },
-  navActiveDot: {
-    position: 'absolute',
-    left: -2,
-    top: '50%',
-    width: 3,
-    height: 14,
-    borderRadius: 1.5,
-    marginTop: -7,
-  },
-  navIconWrap: {
-    width: 16,
-    height: 16,
-    borderRadius: 4,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: 'transparent',
-  },
-  navIcon: {
-    fontSize: 13,
-  },
-  navLabel: {
-    fontSize: 13,
-    ...CompassFonts.bodySemibold,
-  },
-  sidebarFooter: {
-    marginTop: 'auto',
-    paddingTop: 14,
-    borderTopWidth: 1,
-  },
-  profileMini: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    borderRadius: 10,
-    borderWidth: 1,
-    paddingHorizontal: 10,
-    paddingVertical: 8,
-  },
-  profileMiniAvatar: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    borderWidth: StyleSheet.hairlineWidth,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  profileMiniLabel: {
-    fontSize: 11,
-    ...CompassFonts.bodySemibold,
-  },
-  profileMiniSub: {
-    fontSize: 9,
-    marginTop: 2,
-  },
+  navItemActive: { backgroundColor: Navy.raised },
+  navLabel: { flex: 1, fontSize: 16, ...CompassFonts.bodySemibold },
   main: {
     flex: 1,
   },
   topbar: {
     borderBottomWidth: StyleSheet.hairlineWidth,
-    paddingHorizontal: 16,
+    paddingHorizontal: 24,
     paddingBottom: 12,
     flexDirection: 'row',
     alignItems: 'center',
@@ -674,19 +566,19 @@ const styles = StyleSheet.create({
   },
   topbarPhone: {
     // The 44px targets carry their own space around the 34px boxes.
-    paddingHorizontal: 8,
+    paddingLeft: 14,
+    paddingRight: 8,
     paddingBottom: Spacing.sm,
     gap: 2,
   },
-  topbarGapPhone: { gap: 2 },
   topbarActionsPhone: { gap: 0 },
+  topbarActionsWide: { flex: 1, justifyContent: 'flex-end' },
   topbarTouch: {
     width: TOUCH_TARGET_MIN,
     height: TOUCH_TARGET_MIN,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  pageMeta: { flexShrink: 1, minWidth: 0 },
   focusTopbar: {
     minHeight: 62,
   },
@@ -696,18 +588,11 @@ const styles = StyleSheet.create({
     gap: 10,
     flex: 1,
   },
-  pageEyebrow: {
-    fontSize: TEXT_MIN,
-    ...CompassFonts.bodySemibold,
-    letterSpacing: 0.8,
-    textTransform: 'uppercase',
-  },
   pageTitle: {
     fontSize: FontSize.lg,
     ...CompassFonts.bodySemibold,
     marginTop: 1,
   },
-  pageTitleNarrow: { fontSize: 14 },
   topbarActions: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -727,22 +612,14 @@ const styles = StyleSheet.create({
   },
   searchWrap: {
     position: 'relative',
-    width: 420,
-    maxWidth: '45vw' as DimensionValue,
+    flex: 1,
+    maxWidth: 560,
+    marginRight: 'auto',
   },
   searchStub: {
     width: '100%',
-    minWidth: 360,
-    maxWidth: 480,
   },
   topbarIconBtn: {
-    width: 34,
-    height: 34,
-    borderRadius: Radius.md,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  avatarBtn: {
     width: 34,
     height: 34,
     borderRadius: Radius.md,
@@ -766,25 +643,26 @@ const styles = StyleSheet.create({
     flexShrink: 1,
     flexBasis: 'auto',
     minWidth: TOUCH_TARGET_MIN,
-    minHeight: TOUCH_TARGET_MIN,
+    height: TAB_HEIGHT,
+    paddingTop: 4,
     alignItems: 'center',
-    justifyContent: 'center',
     flexDirection: 'column',
-    gap: 2,
+    gap: 6,
     borderRadius: Radius.full,
     paddingHorizontal: 4,
   },
   mobileTabNarrow: { paddingHorizontal: 2 },
   mobileTabLabel: {
-    fontSize: TEXT_MIN,
-    lineHeight: 15,
+    fontSize: 13,
+    lineHeight: 16,
     textAlign: 'center',
     ...CompassFonts.bodySemibold,
   },
-  mobileTabLabelNarrow: { fontSize: 11 },
+  mobileTabLabelNarrow: { fontSize: 13 },
   tabMarker: {
     position: 'absolute',
     left: 0,
+    top: Spacing.sm,
     width: TAB_MARKER_W,
     height: TAB_MARKER_H,
     borderRadius: TAB_MARKER_H / 2,

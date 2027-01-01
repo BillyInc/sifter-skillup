@@ -72,7 +72,7 @@ export function SessionModeScreen() {
               Shadow.xs,
             ]}
           >
-            <Text style={[styles.heroIcon, { color: colors.textMuted }]}>INFO</Text>
+            <Text style={[styles.heroIcon, { color: colors.textMuted }]}>Info</Text>
             <Text style={[styles.heroTitle, CompassFonts.displayBold, { color: colors.text }]}>
               Session mode is for providers
             </Text>
@@ -103,7 +103,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: Spacing.sm,
   },
-  heroIcon: { fontSize: FontSize.xs, fontWeight: "900", letterSpacing: 1 },
+  heroIcon: { fontSize: FontSize.xs, fontWeight: "900" },
   heroTitle: {
     fontSize: FontSize.xxl,
     textAlign: "center",

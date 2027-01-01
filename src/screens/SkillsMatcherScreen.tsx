@@ -8,6 +8,7 @@ import {
 } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { SkillDiscoveryPanel } from "@/components/careerIntelligence/SkillDiscoveryPanel";
+import { PageHero, useHeroInk } from "@/components/shell/PageHero";
 import { useTheme, CompassFonts, FontSize, Spacing } from "@/theme";
 
 type SkillsMatcherAdminType =
@@ -42,6 +43,7 @@ function resolveMatcherAdminType(value: string | null): SkillsMatcherAdminType {
 
 export default function SkillsMatcherScreen({ studentView = false }: { studentView?: boolean } = {}) {
   const { colors } = useTheme();
+  const ink = useHeroInk();
   const router = useRouter();
   const params = useLocalSearchParams<{ admin_type?: string | string[] }>();
   const requestedAdminType = studentView ? null : readParam(params.admin_type);
@@ -55,7 +57,7 @@ export default function SkillsMatcherScreen({ studentView = false }: { studentVi
       keyboardShouldPersistTaps="handled"
       showsVerticalScrollIndicator={false}
     >
-      <View style={styles.intro}>
+      <PageHero>
         {studentView ? (
           <TouchableOpacity
             accessibilityRole="button"
@@ -63,18 +65,18 @@ export default function SkillsMatcherScreen({ studentView = false }: { studentVi
             onPress={() => (router.canGoBack() ? router.back() : router.replace("/(tabs)/explore" as never))}
             style={styles.back}
           >
-            <Text style={[styles.backText, { color: colors.accentRole.action }]}>← Back to Explore</Text>
+            <Text style={[styles.backText, { color: ink.link }]}>← Back to Explore</Text>
           </TouchableOpacity>
         ) : null}
-        <Text accessibilityRole="header" style={[CompassFonts.displaySemi, styles.title, { color: colors.textRole.primary }]}>What can I do with my skills?</Text>
-        <Text style={[styles.description, { color: colors.textRole.secondary }]}>Name something you can do and see the fields and jobs that use it. This shows connections, not a promise of a job or income.</Text>
+        <Text accessibilityRole="header" style={[CompassFonts.displayBold, styles.title, { color: ink.title }]}>What can I do with my skills?</Text>
+        <Text style={[styles.description, { color: ink.body }]}>Name something you can do and see the fields and jobs that use it. This shows connections, not a promise of a job or income.</Text>
         {universityAdminView ? (
           <View style={[styles.scopeNote, { backgroundColor: colors.surface.subtle, borderColor: colors.borderRole.subtle }]}>
             <Text style={[styles.scopeTitle, { color: colors.textRole.primary }]}>University admin view</Text>
             <Text style={[styles.scopeBody, { color: colors.textRole.secondary }]}>The skills matcher is for secondary-school and JAMB guidance. University admins do not have a learner-guidance matcher here.</Text>
           </View>
         ) : null}
-      </View>
+      </PageHero>
 
       {!universityAdminView ? <SkillDiscoveryPanel adminType={adminType} /> : null}
     </ScrollView>
@@ -87,15 +89,12 @@ const styles = StyleSheet.create({
   },
   content: {
     width: "100%",
-    maxWidth: 1180,
+    maxWidth: 1088,
     alignSelf: "center",
     paddingHorizontal: Spacing.lg,
-    paddingTop: Spacing.xl,
+    paddingTop: Spacing.lg,
     paddingBottom: Spacing.huge,
     gap: Spacing.lg,
-  },
-  intro: {
-    gap: Spacing.sm,
   },
   back: {
     alignSelf: "flex-start",
@@ -103,21 +102,17 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   backText: {
-    fontSize: FontSize.sm,
-    fontWeight: "800",
-  },
-  eyebrow: {
-    fontSize: FontSize.xs,
-    fontWeight: "800",
-    letterSpacing: 1.4,
+    fontSize: 16,
+    fontWeight: "600",
   },
   title: {
-    fontSize: FontSize.hero,
+    fontSize: FontSize.display,
+    lineHeight: FontSize.display * 1.2,
   },
   description: {
     maxWidth: 760,
     fontSize: FontSize.md,
-    lineHeight: 20,
+    lineHeight: 22,
   },
   scopeNote: {
     alignSelf: "flex-start",
@@ -134,6 +129,6 @@ const styles = StyleSheet.create({
   },
   scopeBody: {
     fontSize: FontSize.sm,
-    lineHeight: 18,
+    lineHeight: 20,
   },
 });

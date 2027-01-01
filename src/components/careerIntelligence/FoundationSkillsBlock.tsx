@@ -166,7 +166,7 @@ const styles = StyleSheet.create({
     padding: Spacing.md,
   },
   group: { gap: Spacing.xs },
-  groupLabel: { fontSize: FontSize.xs, textTransform: "uppercase", letterSpacing: 0.8 },
+  groupLabel: { fontSize: FontSize.xs, },
   skill: {
     fontSize: FontSize.sm,
     fontWeight: FontWeight.semibold,

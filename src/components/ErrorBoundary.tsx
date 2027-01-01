@@ -78,7 +78,7 @@ const styles = StyleSheet.create({
     marginBottom: Spacing.xxl,
   },
   button: {
-    backgroundColor: Colors.accent,
+    backgroundColor: Colors.accentRole.fill,
     paddingVertical: Spacing.md,
     paddingHorizontal: Spacing.xxxl,
     borderRadius: Radius.md,

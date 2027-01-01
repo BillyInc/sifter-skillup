@@ -745,8 +745,6 @@ const styles = StyleSheet.create({
   miniLabelText: { flex: 1 },
   miniLabel: {
     fontSize: FontSize.xs,
-    letterSpacing: 0.6,
-    textTransform: "uppercase",
   },
   link: { alignSelf: "flex-start", minHeight: 44, justifyContent: "center", paddingTop: Spacing.xs },
   linkText: { fontSize: FontSize.sm },

@@ -90,7 +90,7 @@ export function LearningPlanShareSheet({
               <Feather name="copy" size={15} color={colors.accentRole.action} />
               <Text style={[styles.secondaryText, { color: colors.accentRole.action }]}>Copy message</Text>
             </TouchableOpacity>
-            <TouchableOpacity accessibilityRole="button" onPress={() => onShare(selected)} style={[styles.primaryAction, { backgroundColor: colors.accentRole.action }]}>
+            <TouchableOpacity accessibilityRole="button" onPress={() => onShare(selected)} style={[styles.primaryAction, { backgroundColor: colors.accentRole.fill }]}>
               <Feather name="share-2" size={15} color="#fff" />
               <Text style={styles.primaryText}>Continue to share</Text>
             </TouchableOpacity>
@@ -106,7 +106,7 @@ const styles = StyleSheet.create({
   sheet: { maxHeight: "92%", borderTopLeftRadius: Radius.xl, borderTopRightRadius: Radius.xl, borderWidth: 1, padding: Spacing.lg, gap: Spacing.md },
   header: { flexDirection: "row", alignItems: "flex-start", gap: Spacing.md },
   titleBlock: { flex: 1, gap: 4 },
-  eyebrow: { fontSize: FontSize.xs, fontWeight: "800", textTransform: "uppercase", letterSpacing: 0.7 },
+  eyebrow: { fontSize: FontSize.xs, fontWeight: "800", },
   title: { fontSize: FontSize.lg },
   closeButton: { minWidth: 44, minHeight: 44, alignItems: "center", justifyContent: "center" },
   intro: { fontSize: FontSize.sm, lineHeight: FontSize.sm * 1.45 },

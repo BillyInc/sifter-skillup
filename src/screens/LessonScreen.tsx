@@ -167,7 +167,7 @@ function TermLinkModal({ link, visible, onClose, onGoToLesson }: {
             <Text style={sty.termModalIcon}>🔗</Text>
             <Text style={sty.termModalTitle}>{link.originTopic}</Text>
             <TouchableOpacity onPress={onClose} hitSlop={{top:10,bottom:10,left:10,right:10}}>
-              <Text style={{fontSize:20,color:Colors.textSoft}}>✕</Text>
+              <Text style={{fontSize: 20,color:Colors.textSoft}}>✕</Text>
             </TouchableOpacity>
           </View>
           <Text style={sty.termModalBody}>{link.summary}</Text>
@@ -214,7 +214,7 @@ function NotesPanel({ visible, levelId, topic, onClose }: {
         <View style={sty.notePanelHead}>
           <Text style={sty.notePanelTitle}>📝 Notes</Text>
           <Text style={{flex:1,fontSize:FontSize.sm,color:Colors.textSoft,marginLeft:Spacing.sm}} numberOfLines={1}>{topic}</Text>
-          <TouchableOpacity onPress={onClose}><Text style={{fontSize:20,color:Colors.textSoft}}>✕</Text></TouchableOpacity>
+          <TouchableOpacity onPress={onClose}><Text style={{fontSize: 20,color:Colors.textSoft}}>✕</Text></TouchableOpacity>
         </View>
         <View style={sty.noteDraftRow}>
           <TextInput
@@ -269,7 +269,7 @@ function TopActionButton({
         onHoverOut={() => setHovered(false)}
         style={sty.topActionBtn}
       >
-        <Text style={{fontSize:18,color:color ?? Colors.textSoft,fontWeight:'800'}}>{icon}</Text>
+        <Text style={{fontSize: 18,color:color ?? Colors.textSoft,fontWeight:'800'}}>{icon}</Text>
       </Pressable>
     </View>
   );
@@ -308,19 +308,19 @@ function TopBar({ progress, hearts, onExit, isBookmarked, onBookmark, onNotes, o
       </View>
       <View style={sty.topActions}>
         <TouchableOpacity onPress={onAIExplainer} hitSlop={{top:8,bottom:8,left:8,right:8}}>
-          <Text style={{fontSize:20}}>💡</Text>
+          <Text style={{fontSize: 20}}>💡</Text>
         </TouchableOpacity>
         <TouchableOpacity onPress={onBookmark} hitSlop={{top:8,bottom:8,left:8,right:8}}>
-          <Text style={{fontSize:20,color:isBookmarked?Colors.gold:Colors.textSoft}}>{isBookmarked?'🔖':'🏷️'}</Text>
+          <Text style={{fontSize: 20,color:isBookmarked?Colors.gold:Colors.textSoft}}>{isBookmarked?'🔖':'🏷️'}</Text>
         </TouchableOpacity>
         <TouchableOpacity onPress={onNotes} hitSlop={{top:8,bottom:8,left:8,right:8}}>
-          <Text style={{fontSize:20}}>📝</Text>
+          <Text style={{fontSize: 20}}>📝</Text>
         </TouchableOpacity>
         <TouchableOpacity onPress={onFlag} hitSlop={{top:8,bottom:8,left:8,right:8}}>
-          <Text style={{fontSize:18}}>🚩</Text>
+          <Text style={{fontSize: 18}}>🚩</Text>
         </TouchableOpacity>
         <TouchableOpacity onPress={onExport} hitSlop={{top:8,bottom:8,left:8,right:8}}>
-          <Text style={{fontSize:20}}>⬆️</Text>
+          <Text style={{fontSize: 20}}>⬆️</Text>
         </TouchableOpacity>
         <View style={sty.hearts}>
           {Array.from({length:5},(_,i)=>(
@@ -547,7 +547,7 @@ function OrderQuestion({ q, onCorrect, onWrong }: { q:Question; onCorrect:()=>vo
           {(q.answer||[]).map((_,i)=>(
             <View key={i} style={placed[i]?sty.orderFilled:sty.orderEmpty}>
               <View style={sty.orderNum}><Text style={sty.orderNumTxt}>{i+1}</Text></View>
-              {placed[i]?(<><Text style={sty.orderSlotTxt}>{placed[i]}</Text><TouchableOpacity onPress={()=>removeItem(i)}><Text style={{color:Colors.textSoft,fontSize:18}}>×</Text></TouchableOpacity></>):(<Text style={sty.orderPlaceholder}>Tap a step below…</Text>)}
+              {placed[i]?(<><Text style={sty.orderSlotTxt}>{placed[i]}</Text><TouchableOpacity onPress={()=>removeItem(i)}><Text style={{color:Colors.textSoft,fontSize: 18}}>×</Text></TouchableOpacity></>):(<Text style={sty.orderPlaceholder}>Tap a step below…</Text>)}
             </View>
           ))}
         </View>
@@ -600,7 +600,7 @@ function MultiSelectQuestion({ q, onCorrect, onWrong }: { q:Question; onCorrect:
             <TouchableOpacity key={i} onPress={()=>toggle(i)}
               style={[sty.optBtn,{borderColor:sel?Colors.accent:Colors.border,backgroundColor:sel?Colors.accentSoft:Colors.card}]} activeOpacity={0.8}>
               <View style={[sty.checkbox,{backgroundColor:sel?Colors.accent:'transparent',borderColor:sel?Colors.accent:Colors.border}]}>
-                {sel&&<Text style={{color:'#fff',fontSize:12,fontWeight:'800'}}>✓</Text>}
+                {sel&&<Text style={{color:'#fff',fontSize: 14,fontWeight:'800'}}>✓</Text>}
               </View>
               <Text style={[sty.optTxt,{color:sel?Colors.accent:Colors.text}]}>{opt}</Text>
             </TouchableOpacity>
@@ -645,7 +645,7 @@ function MatchPairsQuestion({ q, onCorrect, onWrong }: { q:Question; onCorrect:(
               <TouchableOpacity key={term} onPress={()=>handleTermTap(term)} disabled={isMat||checked}
                 style={[sty.matchChip,{borderColor:isWr?Colors.red:isOk?Colors.green:isSel?Colors.accent:isMat?Colors.green:Colors.border,backgroundColor:isWr?Colors.redSoft:isOk?Colors.greenSoft:isSel?Colors.accentSoft:isMat?Colors.greenSoft:Colors.card}]}>
                 <Text style={[sty.matchTxt,{color:isSel?Colors.accent:isMat?Colors.green:Colors.text}]}>{term}</Text>
-                {isMat&&<Text style={{fontSize:10,color:Colors.green}}>→ {matched[term]}</Text>}
+                {isMat&&<Text style={{fontSize: 13,color:Colors.green}}>→ {matched[term]}</Text>}
               </TouchableOpacity>
             );
           })}
@@ -1309,7 +1309,7 @@ const sty = StyleSheet.create({
   screen:        {flex:1,backgroundColor:Colors.bg},
   topBar:        {flexDirection:'row',alignItems:'center',height:44,paddingHorizontal:Spacing.md,paddingVertical:0,backgroundColor:Colors.card,borderBottomWidth:1,borderBottomColor:Colors.border,gap:Spacing.sm,width:'100%',maxWidth:1120,alignSelf:'center'},
   exitBtn:       {padding:Spacing.sm},
-  exitTxt:       {fontSize:16,color:Colors.textSoft},
+  exitTxt:       {fontSize: 16,color:Colors.textSoft},
   progressWrap:  {flex:1},
   progressBg:    {height:10,backgroundColor:Colors.border,borderRadius: 14},
   progressFill:  {height:10,backgroundColor:Colors.accent,borderRadius: 14},
@@ -1320,33 +1320,33 @@ const sty = StyleSheet.create({
   topActionWrap: {position:'relative',alignItems:'center',justifyContent:'center'},
   topActionBtn:  {minWidth:28,minHeight:28,alignItems:'center',justifyContent:'center',paddingHorizontal:4},
   topActionTooltip:{position:'absolute',top:28,backgroundColor:Colors.text,borderRadius:Radius.sm,paddingHorizontal:Spacing.sm,paddingVertical:4,zIndex:20},
-  topActionTooltipText:{color:'#fff',fontSize:10,fontWeight:'700'},
+  topActionTooltipText:{color:'#fff',fontSize: 13,fontWeight:'700'},
   body:          {flex:1,paddingHorizontal:Spacing.lg,paddingTop:Spacing.md,width:'100%',maxWidth:1040,alignSelf:'center'},
   bodyContent:   {paddingBottom:Spacing.xxl},
   card:          {backgroundColor:Colors.card,borderRadius:Radius.lg,borderWidth:1,borderColor:Colors.border,padding:Spacing.md},
   tierBadge:     {alignSelf:'flex-start',borderRadius:Radius.full,borderWidth:1.5,paddingHorizontal:Spacing.md,paddingVertical:3,marginBottom:Spacing.md},
-  tierLabel:     {fontSize:FontSize.xs,fontWeight:'800',textTransform:'uppercase',letterSpacing:0.5},
-  conceptTopic:  {fontSize:FontSize.lg,fontWeight: '800',color:Colors.text,lineHeight:24,marginBottom:Spacing.sm},
+  tierLabel:     {fontSize:FontSize.xs,fontWeight:'800',},
+  conceptTopic:  {fontSize:FontSize.lg,fontWeight: '800',color:Colors.text,lineHeight: 24,marginBottom:Spacing.sm},
   divider:       {height:2,borderRadius: 14,marginBottom:Spacing.md,opacity:0.6},
-  conceptFact:   {fontSize:FontSize.md,lineHeight:28,color:Colors.text},
+  conceptFact:   {fontSize:FontSize.md,lineHeight: 28,color:Colors.text},
   lessonBodyWrap:{gap:Spacing.sm},
-  lessonParagraph:{fontSize:FontSize.md,lineHeight:28,color:Colors.text},
+  lessonParagraph:{fontSize:FontSize.md,lineHeight: 28,color:Colors.text},
   takeawayBox:   {backgroundColor:Colors.bgSecondary,borderRadius:Radius.lg,borderWidth:1,borderColor:Colors.border,padding:Spacing.sm,marginTop:Spacing.lg},
-  takeawayLabel: {fontSize:9,fontWeight:'800',color:Colors.textSoft,textTransform:'uppercase',letterSpacing:0.5,marginBottom:4},
-  takeawayText:  {fontSize:FontSize.md,lineHeight:24,color:Colors.text},
+  takeawayLabel: {fontSize: 13,fontWeight:'800',color:Colors.textSoft,marginBottom:4},
+  takeawayText:  {fontSize:FontSize.md,lineHeight: 24,color:Colors.text},
   analogy:       {backgroundColor:Colors.accentSoft,borderLeftWidth:4,borderLeftColor:Colors.accent,borderRadius:Radius.lg,padding:Spacing.sm,marginTop:Spacing.lg},
-  analogyLabel:  {fontSize:9,fontWeight:'800',color:Colors.accent,textTransform:'uppercase',letterSpacing:0.5,marginBottom:4},
-  analogyText:   {fontSize:FontSize.md,lineHeight:24,color:'#374151'},
+  analogyLabel:  {fontSize: 13,fontWeight:'800',color:Colors.accent,marginBottom:4},
+  analogyText:   {fontSize:FontSize.md,lineHeight: 24,color:'#374151'},
   exampleSection:{marginTop:Spacing.lg,gap:Spacing.sm},
-  exampleSectionLabel:{fontSize:FontSize.xs,fontWeight:'800',color:Colors.textSoft,textTransform:'uppercase',letterSpacing:0.5},
+  exampleSectionLabel:{fontSize:FontSize.xs,fontWeight:'800',color:Colors.textSoft,},
   exampleCard:   {backgroundColor:'#fff7ed',borderRadius:Radius.lg,borderWidth:1,borderColor:'#fdba7440',padding:Spacing.md,gap:Spacing.xs},
   exampleTag:    {fontSize:FontSize.xs,fontWeight:'800',color:'#c2410c'},
-  exampleContext:{fontSize:FontSize.xs,lineHeight:18,color:Colors.textSoft},
-  exampleScenario:{fontSize:FontSize.sm,fontWeight:'700',lineHeight:20,color:Colors.text},
-  exampleOutcome:{fontSize:FontSize.sm,lineHeight:20,color:'#7c2d12'},
+  exampleContext:{fontSize:FontSize.xs,lineHeight: 19,color:Colors.textSoft},
+  exampleScenario:{fontSize:FontSize.sm,fontWeight:'700',lineHeight: 20,color:Colors.text},
+  exampleOutcome:{fontSize:FontSize.sm,lineHeight: 20,color:'#7c2d12'},
   // term links
   termSection:   {marginTop:Spacing.lg,borderTopWidth:1,borderTopColor:Colors.border,paddingTop:Spacing.md},
-  termSectionLabel:{fontSize:FontSize.xs,fontWeight:'800',color:Colors.textSoft,textTransform:'uppercase',letterSpacing:0.5,marginBottom:Spacing.sm},
+  termSectionLabel:{fontSize:FontSize.xs,fontWeight:'800',color:Colors.textSoft,marginBottom:Spacing.sm},
   termRow:       {flexDirection:'row',flexWrap:'wrap',gap:Spacing.sm},
   termBadge:     {flexDirection:'row',alignItems:'center',backgroundColor:Colors.accentSoft,borderRadius:Radius.full,paddingHorizontal:Spacing.md,paddingVertical:5,borderWidth:1,borderColor:Colors.accent+'40'},
   termBadgeTxt:  {fontSize:FontSize.xs,fontWeight:'700',color:Colors.accent},
@@ -1356,8 +1356,8 @@ const sty = StyleSheet.create({
   termModalHead: {flexDirection:'row',alignItems:'center',marginBottom:Spacing.md,gap:Spacing.sm},
   termModalIcon: {fontSize: 18},
   termModalTitle:{flex:1,fontSize:FontSize.md,fontWeight:'800',color:Colors.text},
-  termModalBody: {fontSize:FontSize.sm,lineHeight:21,color:Colors.textSoft,marginBottom:Spacing.lg},
-  termModalBtn:  {backgroundColor:Colors.accent,borderRadius:Radius.md,paddingVertical:Spacing.md,alignItems:'center'},
+  termModalBody: {fontSize:FontSize.sm,lineHeight: 21,color:Colors.textSoft,marginBottom:Spacing.lg},
+  termModalBtn:  {backgroundColor:Colors.accentRole.fill,borderRadius:Radius.md,paddingVertical:Spacing.md,alignItems:'center'},
   termModalBtnText:{color:'#fff',fontSize:FontSize.sm,fontWeight:'800'},
   // return banner
   returnBanner:  {backgroundColor:Colors.accentSoft,borderBottomWidth:1,borderBottomColor:Colors.accent+'40',paddingHorizontal:Spacing.lg,paddingVertical:Spacing.sm,width:'100%',maxWidth:980,alignSelf:'center'},
@@ -1370,28 +1370,28 @@ const sty = StyleSheet.create({
   notePanelHead: {flexDirection:'row',alignItems:'center',padding:Spacing.lg,backgroundColor:Colors.card,borderBottomWidth:1,borderBottomColor:Colors.border},
   notePanelTitle:{fontSize:FontSize.md,fontWeight:'800',color:Colors.text},
   noteDraftRow:  {flexDirection:'row',alignItems:'flex-start',gap:Spacing.sm,padding:Spacing.lg,backgroundColor:Colors.card,borderBottomWidth:1,borderBottomColor:Colors.border},
-  noteDraftInput:{flex:1,minHeight:128,maxHeight:220,borderWidth:1.5,borderColor:Colors.inputBorder,borderRadius:Radius.lg,paddingHorizontal:Spacing.md,paddingVertical:Spacing.md,fontSize:FontSize.md,color:Colors.text,backgroundColor:Colors.inputBg,textAlignVertical:'top',lineHeight:22},
-  noteSaveBtn:   {backgroundColor:Colors.accent,borderRadius:Radius.md,paddingHorizontal:Spacing.lg,minHeight:52,alignItems:'center',justifyContent:'center'},
+  noteDraftInput:{flex:1,minHeight:128,maxHeight:220,borderWidth:1.5,borderColor:Colors.inputBorder,borderRadius:Radius.lg,paddingHorizontal:Spacing.md,paddingVertical:Spacing.md,fontSize:FontSize.md,color:Colors.text,backgroundColor:Colors.inputBg,textAlignVertical:'top',lineHeight: 22},
+  noteSaveBtn:   {backgroundColor:Colors.accentRole.fill,borderRadius:Radius.md,paddingHorizontal:Spacing.lg,minHeight:52,alignItems:'center',justifyContent:'center'},
   noteSaveBtnTxt:{color:'#fff',fontSize:FontSize.sm,fontWeight:'800'},
   noteCard:      {backgroundColor:Colors.card,borderRadius:Radius.lg,padding:Spacing.md,borderWidth:1,borderColor:Colors.border,marginBottom:Spacing.sm},
-  noteContent:   {fontSize:FontSize.sm,lineHeight:20,color:Colors.text},
+  noteContent:   {fontSize:FontSize.sm,lineHeight: 20,color:Colors.text},
   noteFooter:    {flexDirection:'row',justifyContent:'space-between',marginTop:Spacing.sm},
   noteDate:      {fontSize:FontSize.xs,color:Colors.textMuted},
   faucetBanner:  {marginHorizontal:Spacing.lg, marginTop:Spacing.md, borderRadius:Radius.xl, borderWidth:1, borderColor:'#f59e0b40', backgroundColor:Colors.goldSoft, paddingHorizontal:Spacing.md, paddingVertical:Spacing.sm, width:'100%', maxWidth:1120, alignSelf:'center'},
   faucetBannerRow:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:Spacing.md},
   faucetBannerCopy:{flex:1},
   faucetBannerTitle:{fontSize:FontSize.sm,fontWeight:'800',color:'#b45309'},
-  faucetBannerSub:{fontSize:FontSize.xs,lineHeight:18,color:Colors.textSoft,marginTop:4},
+  faucetBannerSub:{fontSize:FontSize.xs,lineHeight: 19,color:Colors.textSoft,marginTop:4},
   simulatorStage:{flex:1,width:'100%',maxWidth:1040,alignSelf:'center',paddingHorizontal:Spacing.lg,paddingTop:Spacing.md,paddingBottom:Spacing.sm},
   judgmentSimulatorStage:{maxWidth:1180,paddingTop:2},
   simulatorCardWrap:{flex:1,minHeight:0},
   // questions
-  qCtx:          {fontSize:FontSize.xs,fontWeight:'800',color:Colors.accent,textTransform:'uppercase',letterSpacing:0.5,marginBottom:Spacing.sm},
-  qPrompt:       {fontSize:FontSize.sm,fontWeight:'700',color:Colors.text,lineHeight:20},
+  qCtx:          {fontSize:FontSize.xs,fontWeight:'800',color:Colors.accent,marginBottom:Spacing.sm},
+  qPrompt:       {fontSize:FontSize.sm,fontWeight:'700',color:Colors.text,lineHeight: 20},
   optBtn:        {flexDirection:'row',alignItems:'center',gap:Spacing.sm,padding:Spacing.sm,backgroundColor:Colors.card,borderRadius:Radius.md,borderWidth:1.5,borderColor:Colors.border},
   optLetter:     {width:26,height:26,borderRadius:8,backgroundColor:Colors.border,alignItems:'center',justifyContent:'center'},
   optLetterTxt:  {fontSize:FontSize.xs,fontWeight:'800'},
-  optTxt:        {flex:1,fontSize:FontSize.sm,fontWeight:'600',color:Colors.text,lineHeight:18},
+  optTxt:        {flex:1,fontSize:FontSize.sm,fontWeight:'600',color:Colors.text,lineHeight: 20},
   checkbox:      {width:24,height:24,borderRadius:6,borderWidth:2,alignItems:'center',justifyContent:'center'},
   tfRow:         {flexDirection:'row',gap:Spacing.md},
   tfBtn:         {flex:1,padding:Spacing.md,borderRadius:Radius.md,alignItems:'center',justifyContent:'center'},
@@ -1405,8 +1405,8 @@ const sty = StyleSheet.create({
   orderChip:     {paddingHorizontal:Spacing.md,paddingVertical:Spacing.sm,backgroundColor:Colors.card,borderRadius:Radius.full,borderWidth:2,borderColor:Colors.border},
   orderChipTxt:  {fontSize:FontSize.sm,fontWeight:'700',color:Colors.text},
   matchChip:     {padding:Spacing.sm,borderRadius:Radius.md,borderWidth:2,borderColor:'#e2e8f0',backgroundColor:'#fff',minHeight:48,justifyContent:'center'},
-  matchTxt:      {fontSize:FontSize.sm,fontWeight:'700',color:'#1e293b',lineHeight:18},
-  blankSentence: {fontSize:FontSize.md,fontWeight:'600',color:'#1e293b',lineHeight:24},
+  matchTxt:      {fontSize:FontSize.sm,fontWeight:'700',color:'#1e293b',lineHeight: 20},
+  blankSentence: {fontSize:FontSize.md,fontWeight:'600',color:'#1e293b',lineHeight: 24},
   blankBox:      {borderWidth:2,borderColor:'#cbd5e1',borderRadius:8,paddingHorizontal:Spacing.md,paddingVertical:4,minWidth:80,alignItems:'center',backgroundColor:'#f8fafc'},
   blankBoxTxt:   {fontSize:FontSize.md,fontWeight:'800',color:'#94a3b8'},
   blankOpt:      {paddingHorizontal:Spacing.lg,paddingVertical:Spacing.md,borderRadius:Radius.full,borderWidth:2,borderColor:'#e2e8f0',backgroundColor:'#fff',minWidth:80,alignItems:'center'},
@@ -1415,7 +1415,7 @@ const sty = StyleSheet.create({
   feedbackRow:   {flexDirection:'row',alignItems:'flex-start',gap:Spacing.md},
   feedbackIcon:  {fontSize: 18},
   feedbackTitle: {fontSize:FontSize.sm,fontWeight:'800'},
-  feedbackExpl:  {fontSize:FontSize.xs,color:Colors.textSoft,lineHeight:19,marginTop:2},
+  feedbackExpl:  {fontSize:FontSize.xs,color:Colors.textSoft,lineHeight: 19,marginTop:2},
   xpBadge:       {backgroundColor:Colors.accentSoft,borderRadius:Radius.full,paddingHorizontal:Spacing.sm,paddingVertical:2,alignSelf:'flex-start'},
   xpBadgeTxt:    {fontSize:FontSize.xs,fontWeight:'800',color:Colors.accent},
   fullCenter:    {flex:1,alignItems:'center',justifyContent:'center',padding:Spacing.xl,maxWidth:560,alignSelf:'center',width:'100%'},
@@ -1426,7 +1426,7 @@ const sty = StyleSheet.create({
   perfectBadge:  {backgroundColor:Colors.gold,borderRadius:Radius.full,paddingHorizontal:Spacing.lg,paddingVertical:Spacing.sm,marginTop:Spacing.md},
   perfectTxt:    {fontSize:FontSize.sm,fontWeight:'800',color:'#fff',letterSpacing:0.5},
   completionWarning:{marginTop:Spacing.lg,paddingHorizontal:Spacing.lg,color:Colors.textSoft,textAlign:'center',lineHeight:20,maxWidth:320},
-  primaryBtn:    {backgroundColor:Colors.accent,borderRadius:Radius.md,paddingVertical:14,paddingHorizontal:Spacing.lg,minHeight:52,alignItems:'center',justifyContent:'center',width:'100%'},
+  primaryBtn:    {backgroundColor:Colors.accentRole.fill,borderRadius:Radius.md,paddingVertical:14,paddingHorizontal:Spacing.lg,minHeight:52,alignItems:'center',justifyContent:'center',width:'100%'},
   primaryBtnTxt: {color:'#fff',fontSize:FontSize.sm,fontWeight:'800',letterSpacing:0.2},
   ghostBtn:      {borderRadius:Radius.md,paddingVertical:14,paddingHorizontal:Spacing.lg,minHeight:52,alignItems:'center',justifyContent:'center',borderWidth:1.5,borderColor:Colors.border,backgroundColor:Colors.card},
   ghostTxt:      {color:Colors.textSoft,fontSize:FontSize.sm,fontWeight:'700'},

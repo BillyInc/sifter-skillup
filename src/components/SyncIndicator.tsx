@@ -81,6 +81,6 @@ const styles = StyleSheet.create({
   progressFill: {
     height:          3,
     borderRadius:    2,
-    backgroundColor: Colors.accent,
+    backgroundColor: Colors.accentRole.fill,
   },
 });

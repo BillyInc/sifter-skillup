@@ -254,7 +254,7 @@ const styles = StyleSheet.create({
   rankName:     { flex: 1, fontSize: FontSize.sm, fontWeight: FontWeight.semibold },
   rankXp:       { fontSize: FontSize.xs, fontWeight: FontWeight.bold },
   gapTag:       { paddingHorizontal: 7, paddingVertical: 2, borderRadius: Radius.full },
-  gapTagText:   { fontSize: 10, fontWeight: FontWeight.black },
+  gapTagText:   { fontSize: 13, fontWeight: FontWeight.black },
 
   gapBarRow:    { paddingHorizontal: Spacing.lg, gap: 4 },
   gapBarTrack:  { height: 5, borderRadius: Radius.full, overflow: 'hidden' },
@@ -266,5 +266,5 @@ const styles = StyleSheet.create({
 
   inlinePill:   { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: Spacing.md, paddingVertical: Spacing.sm, borderRadius: Radius.full },
   inlineText:   { fontSize: FontSize.xs, fontWeight: FontWeight.bold },
-  inlineArrow:  { fontSize: 14, fontWeight: FontWeight.black },
+  inlineArrow:  { fontSize: 15, fontWeight: FontWeight.black },
 });

@@ -21,7 +21,7 @@ export function EmptyState({ title, message, actionLabel, onAction }: EmptyState
         <Text style={[styles.message, { color: colors.textSoft }]}>{message}</Text>
       </View>
       {actionLabel && onAction && (
-        <TouchableOpacity style={[styles.button, { backgroundColor: colors.accent }, Shadow.sm]} onPress={onAction}>
+        <TouchableOpacity style={[styles.button, { backgroundColor: colors.accentRole.fill }, Shadow.sm]} onPress={onAction}>
           <Text style={styles.buttonText}>{actionLabel}</Text>
         </TouchableOpacity>
       )}
@@ -54,7 +54,6 @@ const styles = StyleSheet.create({
   eyebrow: {
     fontSize: FontSize.xs,
     fontWeight: '800',
-    textTransform: 'uppercase',
     letterSpacing: 0.8,
     marginBottom: Spacing.sm,
   },

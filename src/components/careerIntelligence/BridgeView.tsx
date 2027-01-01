@@ -80,7 +80,7 @@ export function BridgeView({ plan, caption }: BridgeViewProps) {
               <View
                 style={[styles.step, { backgroundColor: colors.goldSoft }]}
               >
-                <Text style={[styles.stepText, { color: Brand.primaryDeep }]}>
+                <Text style={[styles.stepText, { color: colors.accentRole.action }]}>
                   {i + 1}
                 </Text>
               </View>

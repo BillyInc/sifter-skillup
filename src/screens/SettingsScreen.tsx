@@ -3,6 +3,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Linking, Modal, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { CompassFonts, FontSize, Radius, Shadow, Spacing, useTheme, webContainer } from '@/theme';
+import { PageHero, useHeroInk } from '@/components/shell/PageHero';
 import { TEXT_MIN, TOUCH_TARGET_MIN } from '@/theme/touchTarget';
 import { useAdminLanding } from '@/hooks/useAdminLanding';
 import { useAuth } from '@/hooks/useAuth';
@@ -28,7 +29,7 @@ function SettingsCard({
 
   return (
     <View style={[styles.card, { backgroundColor: colors.surface.raised, borderColor: colors.borderRole.subtle }, Shadow.sm]}>
-      <Text style={[styles.cardTitle, { color: colors.textRole.muted }, CompassFonts.bodyMedium]}>{title}</Text>
+      <Text style={[styles.cardTitle, { color: colors.textRole.primary }, CompassFonts.bodyBold]}>{title}</Text>
       {children}
     </View>
   );
@@ -54,6 +55,7 @@ function Row({
 export default function SettingsScreen() {
   const router = useRouter();
   const { colors, isDark, toggle } = useTheme();
+  const heroInk = useHeroInk();
   const { user, signOut, deleteAccount, clearDeleteAttempt, refreshUser } = useAuth();
   const [accountAction, setAccountAction] = useState<'sign-out' | 'delete' | null>(null);
   const [actionBusy, setActionBusy] = useState(false);
@@ -152,24 +154,26 @@ export default function SettingsScreen() {
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: colors.surface.base }]}>
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
-        <TouchableOpacity
-          activeOpacity={0.8}
-          // Until the page they were on is read, Back would open the fallback page.
-          disabled={!backReady}
-          onPress={() => router.replace((hasWorkspace ? adminHref : '/(tabs)/profile') as any)}
-          accessibilityRole="button"
-          accessibilityLabel={hasWorkspace ? 'Back to my workspace' : 'Back to profile'}
-          style={[styles.backButton, { opacity: backReady ? 1 : 0.5 }]}
-        >
-          <Text style={[styles.backButtonText, { color: colors.accentRole.action }, CompassFonts.bodyBold]}>{hasWorkspace ? '‹ Back to my workspace' : '‹ Back to Profile'}</Text>
-        </TouchableOpacity>
-        <View style={[styles.hero, { backgroundColor: colors.surface.raised, borderColor: colors.borderRole.subtle }, Shadow.sm]}>
-          <Text accessibilityRole="header" style={[styles.heroTitle, { color: colors.textRole.primary }, CompassFonts.displayBold]}>{hasWorkspace ? ADMIN_NAV_LABELS.accountSettings : 'Settings'}</Text>
-          {/* Guests only get appearance and policies; the guest card below says so. */}
-          {!isGuest ? <Text style={[styles.heroBody, { color: colors.textRole.secondary }, CompassFonts.body]}>
-            Change how the app looks, your picture, your name and your school link, or read our policies.
-          </Text> : null}
-        </View>
+        <PageHero>
+          <TouchableOpacity
+            activeOpacity={0.8}
+            // Until the page they were on is read, Back would open the fallback page.
+            disabled={!backReady}
+            onPress={() => router.replace((hasWorkspace ? adminHref : '/(tabs)/profile') as any)}
+            accessibilityRole="button"
+            accessibilityLabel={hasWorkspace ? 'Back to my workspace' : 'Back to profile'}
+            style={[styles.backButton, { opacity: backReady ? 1 : 0.5 }]}
+          >
+            <Text style={[styles.backButtonText, { color: heroInk.link }, CompassFonts.bodyBold]}>{hasWorkspace ? '‹ Back to my workspace' : '‹ Back to Profile'}</Text>
+          </TouchableOpacity>
+          <View style={styles.heroText}>
+            <Text accessibilityRole="header" style={[styles.heroTitle, { color: heroInk.title }, CompassFonts.displayBold]}>{hasWorkspace ? ADMIN_NAV_LABELS.accountSettings : 'Settings'}</Text>
+            {/* Guests only get appearance and policies; the guest card below says so. */}
+            {!isGuest ? <Text style={[styles.heroBody, { color: heroInk.body }, CompassFonts.body]}>
+              Change how the app looks, your picture, your name and your school link, or read our policies.
+            </Text> : null}
+          </View>
+        </PageHero>
 
         {isGuest ? (
           <View style={[styles.card, { backgroundColor: colors.surface.subtle, borderColor: colors.borderRole.subtle }]}>
@@ -181,14 +185,14 @@ export default function SettingsScreen() {
               accessibilityRole="button"
               activeOpacity={0.85}
               onPress={() => router.replace('/(auth)/signup' as any)}
-              style={[styles.linkBtn, { backgroundColor: colors.accentRole.action, borderColor: colors.accentRole.action }]}
+              style={[styles.linkBtn, { backgroundColor: colors.accentRole.fill, borderColor: colors.accentRole.fill }]}
             >
-              <Text style={[styles.linkBtnText, { color: colors.textRole.inverse }, CompassFonts.bodyBold]}>Create account</Text>
+              <Text style={[styles.linkBtnText, { color: colors.accentRole.onFill }, CompassFonts.bodyBold]}>Create account</Text>
             </TouchableOpacity>
           </View>
         ) : null}
 
-        <SettingsCard title="APPEARANCE">
+        <SettingsCard title="Appearance">
           <Text style={[styles.cardHeadline, { color: colors.textRole.primary }, CompassFonts.bodyBold]}>Theme</Text>
           <Text style={[styles.cardBody, { color: colors.textRole.secondary }, CompassFonts.body]}>
             The app uses light mode unless you switch to dark mode.
@@ -205,13 +209,13 @@ export default function SettingsScreen() {
           </TouchableOpacity>
         </SettingsCard>
 
-        {!isGuest ? <SettingsCard title="ACCOUNT">
+        {!isGuest ? <SettingsCard title="Account">
           <AvatarPicker user={user} onSaved={refreshUser} />
           <NameToShowField user={user} onSaved={refreshUser} />
           <Row label="Email" value={user?.email || 'Not set'} />
         </SettingsCard> : null}
 
-        {!isGuest ? <SettingsCard title="MY SCHOOL">
+        {!isGuest ? <SettingsCard title="My school">
           <Text style={[styles.cardHeadline, { color: colors.textRole.primary }, CompassFonts.bodyBold]}>Claim or link your school</Text>
           <Text style={[styles.cardBody, { color: colors.textRole.secondary }, CompassFonts.body]}>
             Redeem a claim code from your school, or link your school by its code.
@@ -228,7 +232,7 @@ export default function SettingsScreen() {
         </SettingsCard> : null}
 
         {isAdmin ? (
-          <SettingsCard title="ADMIN SECURITY">
+          <SettingsCard title="Admin security">
             <Text style={[styles.cardHeadline, { color: colors.textRole.primary }, CompassFonts.bodyBold]}>
               Two-factor authentication
             </Text>
@@ -299,7 +303,7 @@ export default function SettingsScreen() {
           </SettingsCard>
         ) : null}
 
-        <SettingsCard title="LEGAL">
+        <SettingsCard title="Legal">
           <Text style={[styles.cardHeadline, { color: colors.textRole.primary }, CompassFonts.bodyBold]}>Privacy and terms</Text>
           <Text style={[styles.cardBody, { color: colors.textRole.secondary }, CompassFonts.body]}>
             Nigeria-first privacy and consumer safeguards apply. Review the current terms, privacy policy, and your rights before sharing student or school data.
@@ -387,19 +391,16 @@ const styles = StyleSheet.create({
     paddingBottom: Spacing.xxxl,
     gap: Spacing.md,
   },
-  hero: {
-    borderRadius: Radius.xl,
-    borderWidth: 1,
-    padding: Spacing.lg,
+  heroText: {
     gap: Spacing.sm,
   },
   heroTitle: {
-    fontSize: FontSize.xl,
-    fontWeight: '900',
+    fontSize: FontSize.display,
+    lineHeight: FontSize.display * 1.2,
   },
   heroBody: {
     fontSize: FontSize.md,
-    lineHeight: 20,
+    lineHeight: 22,
   },
   card: {
     borderRadius: Radius.xl,
@@ -408,10 +409,8 @@ const styles = StyleSheet.create({
     gap: Spacing.sm,
   },
   cardTitle: {
-    fontSize: TEXT_MIN,
+    fontSize: FontSize.lg,
     fontWeight: '900',
-    letterSpacing: 0.8,
-    textTransform: 'uppercase',
   },
   cardHeadline: {
     fontSize: FontSize.md,
@@ -419,7 +418,7 @@ const styles = StyleSheet.create({
   },
   cardBody: {
     fontSize: FontSize.md,
-    lineHeight: 20,
+    lineHeight: 22,
   },
   row: {
     paddingTop: Spacing.sm,
@@ -429,8 +428,6 @@ const styles = StyleSheet.create({
   rowLabel: {
     fontSize: TEXT_MIN,
     fontWeight: '900',
-    letterSpacing: 0.4,
-    textTransform: 'uppercase',
   },
   rowValue: {
     fontSize: FontSize.md,

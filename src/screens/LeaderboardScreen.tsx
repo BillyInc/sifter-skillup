@@ -303,7 +303,7 @@ const styles = StyleSheet.create({
   rankCell:      { width: 42, alignItems: 'center', gap: 2 },
   medal:         { fontSize: 20 },
   rankNum:       { fontSize: FontSize.sm, fontWeight: '900' },
-  delta:         { fontSize: 9, fontWeight: '900' },
+  delta:         { fontSize: 13, fontWeight: '900' },
   avatarCircle:  { width: 36, height: 36, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   avatarText:    { fontSize: 16 },
   username:      { fontSize: FontSize.sm },

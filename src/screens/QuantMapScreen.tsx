@@ -621,7 +621,7 @@ export default function QuantMapScreen() {
                               ? colors.surface.subtle
                               : colors.accentRole.action + '20',
                         }}>
-                          <Text style={{ fontSize: 10, fontWeight: '700', color: state === 'review' ? colors.xpGreen : state === 'locked' ? colors.textRole.muted : colors.accentRole.action }}>
+                          <Text style={{ fontSize: 13, fontWeight: '700', color: state === 'review' ? colors.xpGreen : state === 'locked' ? colors.textRole.muted : colors.accentRole.action }}>
                             {state === 'review' ? 'Review' : state === 'continue' ? 'Continue' : state === 'ready' ? 'Start' : 'Locked'}
                           </Text>
                         </View>
@@ -644,20 +644,20 @@ export default function QuantMapScreen() {
                         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 8 }}>
                           <Text style={{ fontSize: 18 }}>{lab.icon ?? 'Q'}</Text>
                           <View style={{ flex: 1 }}>
-                            <Text style={{ fontSize: 14, fontWeight: '700', color: colors.textRole.primary }}>{lab.name}</Text>
-                            <Text style={{ fontSize: 11, color: colors.textRole.muted, marginTop: 1 }}>
+                            <Text style={{ fontSize: 15, fontWeight: '700', color: colors.textRole.primary }}>{lab.name}</Text>
+                            <Text style={{ fontSize: 13, color: colors.textRole.muted, marginTop: 1 }}>
                               {state === 'review' ? 'Review complete run' : state === 'continue' ? 'Continue current run' : state === 'ready' ? 'Ready to start' : 'Locked path'}
                             </Text>
                           </View>
                         </View>
                         {lab.description ? (
-                          <Text style={{ fontSize: 12, color: colors.textRole.secondary, lineHeight: 17, marginBottom: 10 }} numberOfLines={2}>
+                          <Text style={{ fontSize: 14, color: colors.textRole.secondary, lineHeight: 20, marginBottom: 10 }} numberOfLines={2}>
                             {lab.description}
                           </Text>
                         ) : null}
                         {lab.vrScenario && state !== 'locked' && (
                           <View style={{ backgroundColor: colors.accentRole.action + '18', borderRadius: Radius.sm, padding: 7, marginBottom: 10 }}>
-                            <Text style={{ fontSize: 11, color: colors.accentRole.action, fontWeight: '700' }}>VR unlocks on boss</Text>
+                            <Text style={{ fontSize: 13, color: colors.accentRole.action, fontWeight: '700' }}>VR unlocks on boss</Text>
                           </View>
                         )}
                         {state !== 'locked' && state !== 'review' && (
@@ -665,7 +665,7 @@ export default function QuantMapScreen() {
                             style={{ backgroundColor: accent, borderRadius: Radius.md, paddingVertical: 8, alignItems: 'center' }}
                             onPress={() => handleLevelPress(lab.start)}
                           >
-                            <Text style={{ color: colors.textRole.inverse, fontSize: 12, fontWeight: '700' }}>{state === 'continue' ? 'Continue Lab' : 'Start Lab'}</Text>
+                            <Text style={{ color: colors.textRole.inverse, fontSize: 14, fontWeight: '700' }}>{state === 'continue' ? 'Continue Lab' : 'Start Lab'}</Text>
                           </TouchableOpacity>
                         )}
                       </WebCard>
@@ -735,7 +735,7 @@ const makeStyles = (colors: ColorPalette) => StyleSheet.create({
   scrollContent: { ...webContainer, gap: Spacing.lg, paddingBottom: 18 },
   header: { backgroundColor: colors.navy, borderRadius: Radius.xl, padding: Spacing.xl, gap: Spacing.md },
   headerTop: { gap: 2 },
-  headerEyebrow: { fontSize: 10, fontWeight: '900', letterSpacing: 1, textTransform: 'uppercase' },
+  headerEyebrow: { fontSize: 13, fontWeight: '900', },
   headerTitle: { fontSize: FontSize.xxl, fontWeight: '900', color: colors.textRole.inverse },
   headerSub: { fontSize: FontSize.sm, color: '#94a3b8', fontWeight: '600' },
   headerStats: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-around' },
@@ -755,16 +755,16 @@ const makeStyles = (colors: ColorPalette) => StyleSheet.create({
   tierPill: { alignSelf: 'flex-start', borderRadius: Radius.full, paddingHorizontal: 8, paddingVertical: 2, marginBottom: 4 },
   tierText: { fontSize: FontSize.xs, fontWeight: '800', letterSpacing: 0.5 },
   stateBadge: { borderRadius: Radius.full, paddingHorizontal: 10, paddingVertical: 5, alignSelf: 'flex-start' },
-  stateBadgeText: { fontSize: 10, fontWeight: '800' },
+  stateBadgeText: { fontSize: 13, fontWeight: '800' },
   labBody: { padding: Spacing.lg, gap: Spacing.md },
   labDesc: { fontSize: FontSize.sm, color: colors.textRole.secondary, lineHeight: 20 },
-  stateHelper: { fontSize: FontSize.xs, color: colors.textRole.muted, lineHeight: 18 },
+  stateHelper: { fontSize: FontSize.xs, color: colors.textRole.muted, lineHeight: 19 },
   progressRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
   progressTrack: { flex: 1, height: 6, backgroundColor: colors.borderRole.subtle, borderRadius: 3, overflow: 'hidden' },
   progressFill: { height: '100%', borderRadius: 3 },
   progressLabel: { fontSize: FontSize.xs, color: colors.textRole.muted, fontWeight: '700', minWidth: 72, textAlign: 'right' },
   vrBadge: { flexDirection: 'row', alignItems: 'center', gap: 6, borderWidth: 1.5, borderRadius: Radius.md, paddingHorizontal: 10, paddingVertical: 6, alignSelf: 'flex-start' },
-  vrBadgeIcon: { fontSize: 12, fontWeight: '800' },
+  vrBadgeIcon: { fontSize: 14, fontWeight: '800' },
   vrBadgeText: { fontSize: FontSize.xs, fontWeight: '800' },
   levelGrid: { paddingHorizontal: Spacing.lg, paddingBottom: Spacing.lg, gap: Spacing.sm },
   levelRow: { flexDirection: 'row', gap: Spacing.sm, justifyContent: 'flex-start' },
@@ -782,8 +782,8 @@ const makeStyles = (colors: ColorPalette) => StyleSheet.create({
   vrModalDesc: { fontSize: FontSize.sm, color: colors.textRole.secondary, lineHeight: 20, textAlign: 'center' },
   vrModalMeta: { flexDirection: 'row', justifyContent: 'center', gap: Spacing.md, flexWrap: 'wrap' },
   vrMetaItem: { fontSize: FontSize.xs, color: colors.textRole.muted, fontWeight: '600' },
-  vrLaunchBtn: { backgroundColor: colors.accentRole.action, borderRadius: Radius.md, paddingVertical: Spacing.lg, alignItems: 'center' },
-  vrLaunchBtnText: { color: colors.textRole.inverse, fontSize: FontSize.lg, fontWeight: '800' },
+  vrLaunchBtn: { backgroundColor: colors.accentRole.fill, borderRadius: Radius.md, paddingVertical: Spacing.lg, alignItems: 'center' },
+  vrLaunchBtnText: { color: colors.accentRole.onFill, fontSize: FontSize.lg, fontWeight: '800' },
   vrDismissBtn: { alignItems: 'center', paddingVertical: Spacing.sm },
   vrDismissBtnText: { color: colors.textRole.secondary, fontSize: FontSize.sm, fontWeight: '600' },
   footer: { alignItems: 'center', gap: 6, paddingTop: Spacing.md },
@@ -808,8 +808,8 @@ const dashStyles = StyleSheet.create({
     marginBottom: 4,
   },
   headerSubtitle: {
-    fontSize: 13,
-    lineHeight: 18,
+    fontSize: 15,
+    lineHeight: 22,
     maxWidth: 340,
   },
   notifCard: {
@@ -820,14 +820,14 @@ const dashStyles = StyleSheet.create({
     padding: 14,
   },
   notifLabel: {
-    fontSize: 9,
+    fontSize: 13,
     fontWeight: '900',
     letterSpacing: 1,
     marginBottom: 6,
   },
   notifText: {
-    fontSize: 11,
-    lineHeight: 16,
+    fontSize: 13,
+    lineHeight: 19,
     marginBottom: 10,
   },
   ctaButton: {
@@ -837,7 +837,7 @@ const dashStyles = StyleSheet.create({
     alignItems: 'center',
   },
   ctaButtonText: {
-    fontSize: 11,
+    fontSize: 13,
     fontWeight: '700',
   },
   scenePanel: {
@@ -848,16 +848,16 @@ const dashStyles = StyleSheet.create({
     overflow: 'hidden',
   },
   scenePanelTitle: {
-    fontSize: 14,
+    fontSize: 15,
     fontWeight: '800',
     marginBottom: 2,
   },
   scenePanelSub: {
-    fontSize: 11,
+    fontSize: 13,
     marginBottom: 12,
   },
   statsSection: {
-    fontSize: 10,
+    fontSize: 13,
     fontWeight: '900',
     letterSpacing: 0.8,
     marginBottom: 10,
@@ -877,7 +877,7 @@ const dashStyles = StyleSheet.create({
     gap: 6,
   },
   statsCardTitle: {
-    fontSize: 12,
+    fontSize: 14,
     fontWeight: '800',
     marginBottom: 6,
   },
@@ -887,16 +887,16 @@ const dashStyles = StyleSheet.create({
     alignItems: 'center',
   },
   statsCardLabel: {
-    fontSize: 10,
+    fontSize: 13,
     fontWeight: '600',
   },
   statsCardValue: {
-    fontSize: 14,
+    fontSize: 15,
     fontWeight: '900',
   },
   statsCardBody: {
-    fontSize: 11,
-    lineHeight: 17,
+    fontSize: 13,
+    lineHeight: 19,
   },
   divider: {
     height: 1,
@@ -919,7 +919,7 @@ export function PythonGateBanner({ chaptersCompleted, required }: { chaptersComp
       <Text style={{ fontSize: FontSize.sm, fontWeight: '800', color: done ? '#065f46' : '#92400e', marginBottom: 4 }}>
         {done ? 'Lab 8 Unlocked - Applied Quant Python' : 'Lab 8 Requires Python Foundations'}
       </Text>
-      <Text style={{ fontSize: FontSize.xs, color: done ? '#065f46' : '#92400e', lineHeight: 18 }}>
+      <Text style={{ fontSize: FontSize.xs, color: done ? '#065f46' : '#92400e', lineHeight: 19 }}>
         {done
           ? 'You have completed the Python prerequisites. Lab 8 implements everything from Labs 0-7 in real code.'
           : `Complete Python chapters 1-5 (${chaptersCompleted}/${required} done) before starting the Applied Quant Python lab.`}

@@ -222,7 +222,7 @@ export function CommentSheet({
               <TouchableOpacity
                 style={[
                   styles.sendBtn,
-                  { backgroundColor: canSubmit ? colors.accent : colors.bgTertiary },
+                  { backgroundColor: canSubmit ? colors.accentRole.fill : colors.bgTertiary },
                 ]}
                 onPress={handleSubmit}
                 disabled={!canSubmit}
@@ -251,8 +251,8 @@ const styles = StyleSheet.create({
   sheetTitle:      { fontSize: FontSize.md, fontWeight: FontWeight.black },
 
   postPreview:     { paddingHorizontal: Spacing.md, paddingVertical: Spacing.sm, borderBottomWidth: 1 },
-  previewSource:   { fontSize: 11, fontWeight: FontWeight.black, textTransform: 'uppercase' as any, letterSpacing: 0.4, marginBottom: 4 },
-  previewTitle:    { fontSize: FontSize.sm, fontWeight: FontWeight.semibold, lineHeight: 19 },
+  previewSource:   { fontSize: 13, fontWeight: FontWeight.black, textTransform: 'uppercase' as any, letterSpacing: 0.4, marginBottom: 4 },
+  previewTitle:    { fontSize: FontSize.sm, fontWeight: FontWeight.semibold, lineHeight: 20 },
 
   loadingCenter:   { flex: 1, alignItems: 'center', justifyContent: 'center' },
   commentsList:    { padding: Spacing.md, gap: Spacing.sm },
@@ -264,15 +264,15 @@ const styles = StyleSheet.create({
   commentMeta:     { flexDirection: 'row', alignItems: 'center', gap: Spacing.xs },
   commentAuthor:   { fontSize: FontSize.sm, fontWeight: FontWeight.bold },
   commentTrack:    { fontSize: FontSize.xs },
-  commentTime:     { fontSize: 11, marginTop: 2 },
-  commentBody:     { fontSize: FontSize.sm, lineHeight: 19 },
+  commentTime:     { fontSize: 13, marginTop: 2 },
+  commentBody:     { fontSize: FontSize.sm, lineHeight: 20 },
   commentImage:    { width: '100%', height: 180, borderRadius: Radius.md, marginTop: Spacing.xs },
   commentActions:  { flexDirection: 'row', gap: Spacing.lg, marginTop: Spacing.xs },
   commentAction:   { paddingVertical: 4 },
   commentActionText:{ fontSize: FontSize.xs, fontWeight: FontWeight.semibold },
 
   inputArea:       { borderTopWidth: 1, padding: Spacing.sm, gap: Spacing.sm },
-  privacyNotice:   { fontSize: FontSize.xs, lineHeight: 16 },
+  privacyNotice:   { fontSize: FontSize.xs, lineHeight: 19 },
   replyIndicator:  { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: Spacing.sm, borderRadius: Radius.lg },
   replyIndicatorText:{ fontSize: FontSize.sm, fontWeight: FontWeight.semibold },
   replyDismiss:    { fontSize: 16, fontWeight: FontWeight.bold, padding: 4 },

@@ -480,7 +480,7 @@ export default function HomeScreen() {
               <WebCard title="Saved guidance" accentBar accentColor={colors.accentRole.action}>
                 <WebListRow icon="WORLD" title={WORLD_NAV.label} sub="Saved programmes, fields, jobs, and notes" onPress={() => go('/(tabs)/myworld')} />
                 <View style={[styles.webDiscussionCard, { backgroundColor: colors.surface.subtle, borderColor: colors.borderRole.subtle }]}>
-                  <Text style={[styles.webDiscTitle, { color: colors.textRole.muted }, CompassFonts.data]}>NEXT GUIDANCE STEP</Text>
+                  <Text style={[styles.webDiscTitle, { color: colors.textRole.muted }, CompassFonts.data]}>Next guidance step</Text>
                   <Text style={[styles.webDiscItem, { color: colors.textRole.secondary }, CompassFonts.body]}>Compare programmes, universities, and admission requirements in Explore.</Text>
                 </View>
               </WebCard>
@@ -488,7 +488,7 @@ export default function HomeScreen() {
 
             <WebCol weight={1}>
               <WebCard accentBar accentColor={colors.accentRole.status} style={{ marginBottom: GRID_GAP }}>
-                <Text style={[styles.webStreakLabel, { color: colors.textRole.muted }, CompassFonts.data]}>CAREER CONTEXT</Text>
+                <Text style={[styles.webStreakLabel, { color: colors.textRole.muted }, CompassFonts.data]}>Career context</Text>
                 <Text style={[styles.webStreakNum, { color: colors.accentRole.status }, CompassFonts.data]}>{resumeSummary ? 'In progress' : 'Ready'}</Text>
                 <Text style={[styles.webStreakSub, { color: colors.textRole.secondary }, CompassFonts.body]}>
                   {resumeSummary ?? 'Start from Explore to compare programmes, schools, and pathways.'}
@@ -680,7 +680,7 @@ const styles = StyleSheet.create({
   headerLeft: { flex: 1 },
   greeting: { fontSize: FontSize.sm, marginBottom: 2 },
   headline: { fontSize: FontSize.xl, lineHeight: FontSize.xl * 1.15 },
-  mobileHeaderSub: { fontSize: FontSize.sm, lineHeight: 18, marginTop: 6, maxWidth: 280 },
+  mobileHeaderSub: { fontSize: FontSize.sm, lineHeight: 20, marginTop: 6, maxWidth: 280 },
   mobileActionBtn: { borderWidth: 1, borderRadius: Radius.md, paddingVertical: 8, paddingHorizontal: 14 },
 
   editorialHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: Spacing.lg },
@@ -705,12 +705,12 @@ const styles = StyleSheet.create({
   referenceBadgeWrap: { alignSelf: 'flex-start', marginBottom: 10 },
 
   webActionBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 8, paddingVertical: 6, paddingHorizontal: 10, borderWidth: 1 },
-  webBoltLabel: { fontSize: 11, maxWidth: 180 },
+  webBoltLabel: { fontSize: 13, maxWidth: 180 },
 
   webProgressCard: { flexDirection: 'row', gap: 12, alignItems: 'flex-start' },
   overviewGlobeWrap: { width: 148, aspectRatio: 1, flexShrink: 0 },
   webStageName: { fontSize: FontSize.lg, marginBottom: 3 },
-  webStageDesc: { fontSize: FontSize.xs, lineHeight: 17, marginBottom: 10 },
+  webStageDesc: { fontSize: FontSize.xs, lineHeight: 19, marginBottom: 10 },
 
   heroPanel: { flexDirection: 'row', minHeight: 236 },
   heroPanelCopy: { flex: 1, padding: 18, justifyContent: 'center' },
@@ -718,7 +718,7 @@ const styles = StyleSheet.create({
   heroPanelSummary: { fontSize: FontSize.sm, lineHeight: 20, marginBottom: 12, maxWidth: 420 },
   heroPanelTags: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 12 },
   heroTag: { borderRadius: 5, paddingHorizontal: 7, paddingVertical: 3 },
-  heroTagText: { fontSize: 9 },
+  heroTagText: { fontSize: 13 },
   heroPanelBtn: { alignSelf: 'flex-start' },
   heroPanelVisual: { width: 270, alignItems: 'center', justifyContent: 'center', gap: 10, padding: 18 },
   heroArtworkGlobe: { width: '100%', maxWidth: 208, aspectRatio: 1 },
@@ -737,25 +737,25 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: 7,
   },
-  trackIconBadgeText: { fontSize: 9, letterSpacing: 0.4 },
+  trackIconBadgeText: { fontSize: 13, letterSpacing: 0.4 },
   webTrackName: { fontSize: FontSize.md, flex: 1 },
   webTrackArrow: { fontSize: 18 },
-  overviewTrackSummary: { fontSize: FontSize.xs, lineHeight: 18, marginBottom: 8 },
+  overviewTrackSummary: { fontSize: FontSize.xs, lineHeight: 19, marginBottom: 8 },
   webTrackKey: { fontSize: FontSize.xs },
   webTrackBtn: { marginTop: 10 },
 
-  trackFeatureTitle: { fontSize: 13, marginBottom: 10 },
+  trackFeatureTitle: { fontSize: 15, marginBottom: 10 },
   trackFeatureSummary: { fontSize: FontSize.sm, lineHeight: 20, marginBottom: 14 },
   trackFeatureGrid: { flexDirection: 'row', gap: 10, flexWrap: 'wrap' },
   trackFeatureItem: { width: '31%', minWidth: 160, borderRadius: 11, borderWidth: 1, padding: Platform.OS === 'web' ? 12 : 12, gap: 8 },
   trackFeatureIndex: { fontSize: FontSize.md },
-  trackFeatureItemText: { fontSize: FontSize.sm, lineHeight: 18 },
+  trackFeatureItemText: { fontSize: FontSize.sm, lineHeight: 20 },
   primaryActionBtn: { marginTop: 12 },
 
   webDiscussionCard: { borderRadius: 11, padding: Platform.OS === 'web' ? 12 : 12, borderWidth: 1, marginVertical: 6 },
-  webDiscTitle: { fontSize: 10, letterSpacing: 0.8, marginBottom: 6 },
+  webDiscTitle: { fontSize: 13, letterSpacing: 0.8, marginBottom: 6 },
   webDiscItem: { fontSize: FontSize.sm, marginBottom: 4 },
-  webStreakLabel: { fontSize: 10, letterSpacing: 1.2, marginBottom: 4 },
+  webStreakLabel: { fontSize: 13, marginBottom: 4 },
   webStreakNum: { fontSize: 18, lineHeight: 22, marginBottom: 6 },
   webStreakSub: { fontSize: FontSize.sm },
 
@@ -768,7 +768,7 @@ const styles = StyleSheet.create({
   mobileArtworkGlobe: { width: 120, aspectRatio: 1, flexShrink: 0 },
   mobileArtworkScene: { width: 132, aspectRatio: 560 / 300, flexShrink: 0 },
   mobileHeroTitle: { fontSize: FontSize.lg, marginBottom: 4 },
-  mobileHeroSummary: { fontSize: FontSize.sm, lineHeight: 18, marginBottom: Spacing.md },
+  mobileHeroSummary: { fontSize: FontSize.sm, lineHeight: 20, marginBottom: Spacing.md },
   mobilePrimaryBtn: {},
 
   statCard: { flex: 1, borderRadius: Radius.xl, padding: Platform.OS === 'web' ? 16 : 14, alignItems: 'flex-start', gap: 6, borderWidth: 1 },
@@ -782,15 +782,15 @@ const styles = StyleSheet.create({
     paddingHorizontal: 7,
     marginBottom: 4,
   },
-  statBadgeText: { fontSize: 9, letterSpacing: 0.6 },
+  statBadgeText: { fontSize: 13, letterSpacing: 0.6 },
   statValue: { fontSize: FontSize.xl },
   statLabel: { fontSize: FontSize.xs },
-  statSub: { fontSize: 10, textAlign: 'left' },
+  statSub: { fontSize: 13, textAlign: 'left' },
 
   actionsSection: { gap: Spacing.sm },
   quickAction: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md, borderRadius: Radius.xl, padding: Platform.OS === 'web' ? 16 : 14, borderWidth: 1 },
   quickActionIcon: { width: 44, height: 44, borderRadius: Radius.lg, alignItems: 'center', justifyContent: 'center', borderWidth: 1 },
-  quickActionIconText: { fontSize: 10, letterSpacing: 0.7 },
+  quickActionIconText: { fontSize: 13, letterSpacing: 0.7 },
   quickActionLabel: { fontSize: FontSize.md },
   quickActionSub: { fontSize: FontSize.xs, marginTop: 2 },
   quickActionArrow: { fontSize: FontSize.lg },

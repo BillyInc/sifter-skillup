@@ -74,8 +74,6 @@ const styles = StyleSheet.create({
   label: {
     fontSize: FontSize.xs,
     fontWeight: FontWeight.bold,
-    letterSpacing: 0.3,
-    textTransform: "uppercase",
   },
   freshness: {
     flexDirection: "row",

@@ -67,7 +67,7 @@ export function BeforeYouChooseHomeCard({ stage, userId, onOpen, onCompareStream
       style={[styles.card, { backgroundColor: colors.surface.raised, borderColor: colors.borderRole.subtle }]}
     >
       <View style={styles.copy}>
-        <Text style={[styles.eyebrow, CompassFonts.bodyBold, { color: colors.accentRole.action }]}>BEFORE YOU CHOOSE · {STAGE_COPY[stage].label}</Text>
+        <Text style={[styles.eyebrow, CompassFonts.bodyBold, { color: colors.accentRole.action }]}>Before you choose · {STAGE_COPY[stage].label}</Text>
         <Text accessibilityRole="header" style={[styles.title, CompassFonts.bodyBold, { color: colors.textRole.primary }]}>{STAGE_COPY[stage].headline}</Text>
         {resume ? (
           <Text style={[styles.body, { color: colors.textRole.secondary }]}>Continue: {routeTitle(stage, resume.route)} · Last opened {opened}</Text>
@@ -91,7 +91,7 @@ export function BeforeYouChooseHomeCard({ stage, userId, onOpen, onCompareStream
             accessibilityLabel={main.label}
             onPress={main.onPress}
             activeOpacity={0.85}
-            style={[styles.cta, { backgroundColor: colors.accentRole.action, borderColor: colors.accentRole.action }]}
+            style={[styles.cta, { backgroundColor: colors.accentRole.fill, borderColor: colors.accentRole.fill }]}
           >
             <Text style={[styles.ctaText, CompassFonts.bodyBold]}>{main.label}</Text>
           </TouchableOpacity>
@@ -101,7 +101,7 @@ export function BeforeYouChooseHomeCard({ stage, userId, onOpen, onCompareStream
           accessibilityLabel={actionLabel}
           onPress={onOpen}
           activeOpacity={0.85}
-          style={[styles.cta, { backgroundColor: main ? "transparent" : colors.accentRole.action, borderColor: colors.accentRole.action }]}
+          style={[styles.cta, { backgroundColor: main ? "transparent" : colors.accentRole.fill, borderColor: colors.accentRole.action }]}
         >
           <Text style={[styles.ctaText, CompassFonts.bodyBold, main ? { color: colors.accentRole.action } : null]}>{actionLabel}</Text>
         </TouchableOpacity>

@@ -132,8 +132,8 @@ describe("DegreeSkills programme preview", () => {
     expect(screen.queryByText(/No reviewed reading is stored/)).toBeNull();
     expect(screen.getByText("What this part aims to help you develop by the end")).toBeTruthy();
     expect(screen.getByText(narration)).toBeTruthy();
-    expect(StyleSheet.flatten(screen.getByText(narration).props.style)).toMatchObject({ fontSize: 14, lineHeight: 20 });
-    expect(StyleSheet.flatten(screen.getByText(plainText("Compare quantitative and qualitative approaches to a research question.")).props.style)).toMatchObject({ fontSize: 14, lineHeight: 20 });
+    expect(StyleSheet.flatten(screen.getByText(narration).props.style)).toMatchObject({ fontSize: 15, lineHeight: 22 });
+    expect(StyleSheet.flatten(screen.getByText(plainText("Compare quantitative and qualitative approaches to a research question.")).props.style)).toMatchObject({ fontSize: 15, lineHeight: 22 });
   });
 
   it("explains ungrouped programme courses without exposing review workflow language", () => {
@@ -505,7 +505,7 @@ describe("DegreeSkills programme preview", () => {
     render(<ThemeProvider><><DegreeSkills curriculumContract={curriculumContract} resources={resources} /><ProgrammeBooksLink resources={resources} /></></ThemeProvider>);
 
     expect(screen.getByRole("button", { name: "Show Sociology reading resources" })).toBeTruthy();
-    expect(StyleSheet.flatten(screen.getByText("Reading resources").props.style).fontSize).toBe(15);
+    expect(StyleSheet.flatten(screen.getByText("Reading resources").props.style).fontSize).toBe(16);
     expect(screen.queryByRole("link", { name: "Sociology by Giddens and Sutton (9th edition) · publisher/library access" })).toBeNull();
     fireEvent.press(screen.getByRole("button", { name: "Show Sociology reading resources" }));
     expect(screen.getByText("Optional Sociology books")).toBeTruthy();

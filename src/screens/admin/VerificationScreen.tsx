@@ -309,7 +309,7 @@ export function VerificationScreen() {
                 </Text>
                 <View style={{ flex: 1 }}>
                   <Text style={[styles.statusLabel, CompassFonts.bodyBold, { color: colors.textMuted }]}>
-                    CURRENT STATUS
+                    Current status
                   </Text>
                   <Text style={[styles.statusValue, CompassFonts.displayBold, { color: tintColor }]}>
                     {meta.label}
@@ -352,7 +352,7 @@ export function VerificationScreen() {
               />
               <Text style={[styles.proofHint, { color: colors.textMuted }]}>{proofGuidance}</Text>
               <View style={[styles.outlook, { backgroundColor: colors.bgSecondary, borderColor: colors.border }]}>
-                <Text style={[styles.outlookLabel, CompassFonts.bodyBold, { color: colors.textMuted }]}>WORKSPACE OUTLOOK</Text>
+                <Text style={[styles.outlookLabel, CompassFonts.bodyBold, { color: colors.textMuted }]}>Workspace outlook</Text>
                 <Text style={[styles.outlookText, { color: colors.textSoft }]}>{roleOutlookFor(profile)}</Text>
               </View>
               <LocalLegalNotice audience="institution" />
@@ -492,8 +492,7 @@ const styles = StyleSheet.create({
   statusHead: { flexDirection: "row", alignItems: "center", gap: Spacing.md },
   statusDot: { fontSize: 26 },
   statusLabel: {
-    fontSize: FontSize.xs,
-    letterSpacing: 1,
+    fontSize: FontSize.sm,
   },
   statusValue: { fontSize: FontSize.xl },
   divider: { height: 1, marginVertical: Spacing.xs },
@@ -512,7 +511,7 @@ const styles = StyleSheet.create({
   },
   proofHint: { fontSize: FontSize.xs, lineHeight: FontSize.xs * 1.5 },
   outlook: { borderWidth: 1, borderRadius: Radius.md, padding: Spacing.md, gap: Spacing.xs },
-  outlookLabel: { fontSize: FontSize.xs, letterSpacing: 1 },
+  outlookLabel: { fontSize: FontSize.sm },
   outlookText: { fontSize: FontSize.sm, lineHeight: FontSize.sm * 1.5 },
   section: { gap: Spacing.md },
   sectionTitle: { fontSize: FontSize.lg },
@@ -529,8 +528,7 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   tierBadge: {
-    fontSize: FontSize.xs,
-    letterSpacing: 1,
+    fontSize: FontSize.sm,
   },
   tierTitle: { fontSize: FontSize.md },
   tierBody: { fontSize: FontSize.sm, lineHeight: FontSize.sm * 1.5 },

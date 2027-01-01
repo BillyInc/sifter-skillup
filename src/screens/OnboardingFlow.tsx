@@ -626,7 +626,7 @@ export default function OnboardingFlow({
             accessibilityRole="button"
             style={styles.choiceBack}
           >
-            <Text style={styles.choiceBackText}>Back</Text>
+            <Text style={[styles.choiceBackText, { color: colors.accentRole.action }]}>Back</Text>
           </TouchableOpacity>
         ) : null}
 
@@ -765,14 +765,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.sm,
   },
   choiceBackText: {
-    color: Brand.primaryDeep,
     fontSize: FontSize.md,
     fontWeight: "800",
   },
   schoolCodeCard: { borderWidth: 1, borderRadius: Radius.md, padding: Spacing.md, gap: Spacing.sm },
   schoolCodeHeader: { flexDirection: "row", alignItems: "flex-start", gap: Spacing.sm },
   schoolCodeTitle: { fontSize: FontSize.md, fontWeight: "800" },
-  schoolCodeHint: { fontSize: FontSize.md, lineHeight: 17 },
+  schoolCodeHint: { fontSize: FontSize.md, lineHeight: 20 },
   schoolCodeClose: { fontSize: 24, lineHeight: 24 },
   schoolCodeCloseButton: { minWidth: TOUCH_TARGET_MIN, minHeight: TOUCH_TARGET_MIN, alignItems: "center", justifyContent: "center" },
   schoolCodeCollapsed: { minHeight: TOUCH_TARGET_MIN, borderWidth: 1, borderRadius: Radius.md, paddingHorizontal: Spacing.md, paddingVertical: Spacing.sm, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
@@ -782,7 +781,7 @@ const styles = StyleSheet.create({
   schoolCodeInput: { flex: 1, minHeight: 46, borderWidth: 1, borderRadius: Radius.sm, paddingHorizontal: Spacing.md },
   schoolCodeButton: { minHeight: 46, minWidth: 72, borderRadius: Radius.sm, alignItems: "center", justifyContent: "center" },
   finishError: { borderWidth: 1, borderRadius: Radius.md, padding: Spacing.md, gap: Spacing.sm },
-  finishErrorText: { fontSize: FontSize.md, lineHeight: 20, fontWeight: "600" },
+  finishErrorText: { fontSize: FontSize.md, lineHeight: 22, fontWeight: "600" },
   finishRetry: {
     alignSelf: "flex-start",
     minHeight: 44,
@@ -803,5 +802,5 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(255,255,255,0.86)",
   },
   finishingTitle: { fontSize: FontSize.lg, fontWeight: "900", textAlign: "center" },
-  finishingHint: { maxWidth: 320, fontSize: FontSize.md, lineHeight: 20, textAlign: "center" },
+  finishingHint: { maxWidth: 320, fontSize: FontSize.md, lineHeight: 22, textAlign: "center" },
 });

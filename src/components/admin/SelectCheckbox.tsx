@@ -88,5 +88,5 @@ const styles = StyleSheet.create({
   text: { flexShrink: 1, fontSize: FontSize.md },
   box: { width: 24, height: 24, borderWidth: 2, borderRadius: Radius.sm, alignItems: "center", justifyContent: "center" },
   boxOn: { borderWidth: 3 },
-  mark: { fontSize: 14, lineHeight: 16 },
+  mark: { fontSize: 15, lineHeight: 17 },
 });

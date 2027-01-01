@@ -40,7 +40,7 @@ export function AdminExploreIntro({
   return (
     <View style={[styles.card, { backgroundColor: colors.surface.raised, borderColor: colors.borderRole.subtle }]}>
       <Text style={[styles.eyebrow, CompassFonts.bodySemibold, { color: colors.textRole.muted }]}>
-        {provider ? "JAMB LEARNER GUIDANCE" : advisory ? "SECONDARY-SCHOOL GUIDANCE" : "UNIVERSITY PLANNING"}
+        {provider ? "JAMB learner guidance" : advisory ? "Secondary-school guidance" : "University planning"}
       </Text>
       <Text style={[styles.body, { color: colors.textRole.secondary }]}>
         {advisory
@@ -89,7 +89,7 @@ export default AdminExploreIntro;
 
 const styles = StyleSheet.create({
   card: { borderWidth: StyleSheet.hairlineWidth, borderRadius: Radius.md, padding: Spacing.lg, gap: Spacing.sm },
-  eyebrow: { fontSize: FontSize.xs, letterSpacing: 0.9 },
+  eyebrow: { fontSize: FontSize.xs },
   body: { fontSize: FontSize.sm, lineHeight: FontSize.sm * 1.5, maxWidth: 720 },
   steps: { marginTop: Spacing.xs },
   step: { flexDirection: "row", gap: Spacing.md, alignItems: "flex-start", borderTopWidth: StyleSheet.hairlineWidth, paddingTop: Spacing.sm, marginTop: Spacing.sm },

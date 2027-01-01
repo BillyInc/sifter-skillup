@@ -123,7 +123,7 @@ export default function NotificationSettingsScreen() {
           </Text>
         </View>
 
-        <SettingsCard title="DELIVERY CHANNELS">
+        <SettingsCard title="Delivery channels">
           {channels.map((channel, index) => (
             <View
               key={channel.key}
@@ -154,7 +154,7 @@ export default function NotificationSettingsScreen() {
           ))}
         </SettingsCard>
 
-        <SettingsCard title="REMINDER TIMING">
+        <SettingsCard title="Reminder timing">
           <Text style={[styles.cardHeadline, { color: colors.textRole.primary }, CompassFonts.bodyBold]}>Daily rhythm</Text>
           <Text style={[styles.cardBody, { color: colors.textRole.secondary }, CompassFonts.body]}>
             {reminderPreview}. Choose the time you are most likely to {streaksEnabled() ? 'protect your streak and ' : ''}continue your workspace.
@@ -197,7 +197,7 @@ export default function NotificationSettingsScreen() {
           )}
         </SettingsCard>
 
-        <SettingsCard title="PREVIEW">
+        <SettingsCard title="Preview">
           <View style={[styles.previewCard, { backgroundColor: colors.surface.subtle, borderColor: colors.borderRole.subtle }]}>
             <Text style={[styles.previewTitle, { color: colors.textRole.primary }, CompassFonts.bodyBold]}>Daily reminder</Text>
             <Text style={[styles.previewBody, { color: colors.textRole.secondary }, CompassFonts.bodyMedium]}>
@@ -216,7 +216,7 @@ export default function NotificationSettingsScreen() {
 
         <TouchableOpacity
           activeOpacity={0.85}
-          style={[styles.saveBtn, { backgroundColor: colors.accentRole.action }, saving && styles.saveBtnDisabled]}
+          style={[styles.saveBtn, { backgroundColor: colors.accentRole.fill }, saving && styles.saveBtnDisabled]}
           onPress={handleSave}
           disabled={saving}
         >
@@ -250,8 +250,6 @@ const styles = StyleSheet.create({
   heroEyebrow: {
     fontSize: FontSize.xs,
     fontWeight: '900',
-    letterSpacing: 0.8,
-    textTransform: 'uppercase',
   },
   heroTitle: {
     fontSize: FontSize.xl,
@@ -270,8 +268,6 @@ const styles = StyleSheet.create({
   cardTitle: {
     fontSize: FontSize.xs,
     fontWeight: '900',
-    letterSpacing: 0.8,
-    textTransform: 'uppercase',
   },
   cardHeadline: {
     fontSize: FontSize.md,
@@ -304,7 +300,7 @@ const styles = StyleSheet.create({
   },
   channelSub: {
     fontSize: FontSize.xs,
-    lineHeight: 18,
+    lineHeight: 19,
   },
   recBadge: {
     borderRadius: Radius.full,
@@ -312,7 +308,7 @@ const styles = StyleSheet.create({
     paddingVertical: 2,
   },
   recText: {
-    fontSize: 10,
+    fontSize: 13,
     fontWeight: '900',
   },
   timeRow: {
@@ -337,7 +333,7 @@ const styles = StyleSheet.create({
   },
   infoPanelText: {
     fontSize: FontSize.xs,
-    lineHeight: 18,
+    lineHeight: 19,
   },
   previewCard: {
     borderRadius: Radius.lg,
@@ -351,7 +347,7 @@ const styles = StyleSheet.create({
   },
   previewBody: {
     fontSize: FontSize.xs,
-    lineHeight: 18,
+    lineHeight: 19,
   },
   saveBtn: {
     borderRadius: Radius.xl,
@@ -369,7 +365,7 @@ const styles = StyleSheet.create({
   optOutNote: {
     fontSize: FontSize.xs,
     textAlign: 'center',
-    lineHeight: 18,
+    lineHeight: 19,
     paddingHorizontal: Spacing.sm,
   },
 });

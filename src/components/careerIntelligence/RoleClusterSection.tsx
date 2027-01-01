@@ -231,8 +231,6 @@ const styles = StyleSheet.create({
   },
   subLabel: {
     fontSize: FontSize.xs,
-    letterSpacing: 0.5,
-    textTransform: "uppercase",
   },
   chipWrap: {
     flexDirection: "row",

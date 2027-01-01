@@ -435,7 +435,7 @@ export function LiveAdmissionSearchField({
             }}
             style={styles.changeButton}
           >
-            <Text style={[styles.changeText, { color: Brand.primary }]}>Change</Text>
+            <Text style={[styles.changeText, { color: colors.accentRole.action }]}>Change</Text>
           </TouchableOpacity>
         </View>
       ) : (
@@ -470,7 +470,7 @@ export function LiveAdmissionSearchField({
       ) : null}
       {loading ? (
         <View style={styles.searching}>
-          <ActivityIndicator size="small" color={Brand.primary} accessibilityLabel="Searching" />
+          <ActivityIndicator size="small" color={colors.accentRole.action} accessibilityLabel="Searching" />
           {/* Visible cue for sighted users; the indicator already carries the name. */}
           <Text aria-hidden importantForAccessibility="no" style={[styles.suggestionMeta, styles.searchingText, { color: colors.textMuted }]}>Searching…</Text>
         </View>
@@ -595,7 +595,7 @@ const styles = StyleSheet.create({
   searching: { flexDirection: "row", alignItems: "center", gap: Spacing.sm },
   searchingText: { marginTop: 0 },
   chooseText: { fontSize: FontSize.md, fontWeight: "800" },
-  suggestionMeta: { fontSize: 14, lineHeight: 19, marginTop: 2 },
+  suggestionMeta: { fontSize: 15, lineHeight: 22, marginTop: 2 },
   helper: { fontSize: FontSize.md, lineHeight: FontSize.md * 1.4 },
   empty: { borderWidth: 1, borderRadius: Radius.md, padding: Spacing.md, gap: Spacing.sm },
   registerButton: { alignSelf: "flex-start", minHeight: TOUCH_TARGET_MIN, justifyContent: "center", borderRadius: Radius.sm, paddingHorizontal: Spacing.md, paddingVertical: Spacing.sm },

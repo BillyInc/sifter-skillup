@@ -130,8 +130,6 @@ const styles = StyleSheet.create({
   headerCell: {
     fontSize: FontSize.xs,
     fontWeight: FontWeight.semibold,
-    textTransform: "uppercase",
-    letterSpacing: 0.8,
   },
   dataRow: {
     flexDirection: "row",

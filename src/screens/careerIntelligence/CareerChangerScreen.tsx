@@ -149,7 +149,7 @@ export function CareerChangerScreen() {
       </TouchableOpacity>
 
       <Text style={[styles.eyebrow, { color: colors.textRole.muted }, CompassFonts.bodySemibold]}>
-        CAREER CHANGE
+        Career change
       </Text>
       <Text style={[styles.title, { color: colors.textRole.primary }, CompassFonts.displayBold]}>
         Fields you can move into
@@ -547,8 +547,6 @@ const styles = StyleSheet.create({
   sharedLabel: {
     fontSize: FontSize.xs,
     fontWeight: FontWeight.bold,
-    textTransform: "uppercase",
-    letterSpacing: 0.3,
   },
   sharedChip: {
     borderRadius: Radius.full,

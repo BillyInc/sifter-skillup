@@ -621,11 +621,11 @@ const styles = StyleSheet.create({
   refreshBtn:       { paddingHorizontal: Spacing.md, paddingVertical: Spacing.sm, borderRadius: Radius.lg, borderWidth: 1 },
   refreshText:      { fontSize: FontSize.sm, fontWeight: FontWeight.semibold },
   fallbackBanner:   { marginHorizontal: Spacing.lg, marginTop: Spacing.md, borderRadius: Radius.lg, borderWidth: 1, padding: Spacing.md },
-  fallbackBannerText:{ fontSize: FontSize.md, fontWeight: FontWeight.bold, lineHeight: 18 },
+  fallbackBannerText:{ fontSize: FontSize.md, fontWeight: FontWeight.bold, lineHeight: 22 },
   filterScroll:     { borderBottomWidth: 1, maxHeight: 50 },
   filterRow:        { paddingHorizontal: Spacing.lg, paddingVertical: Spacing.sm, gap: Spacing.xs, flexDirection: 'row', alignItems: 'center' },
   filterChip:       { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: Spacing.md, paddingVertical: 5, borderRadius: Radius.full, borderWidth: 1 },
-  filterIcon:       { fontSize: 12 },
+  filterIcon:       { fontSize: 14 },
   filterLabel:      { fontSize: FontSize.sm, fontWeight: FontWeight.bold },
   leftScroll:       { padding: Spacing.lg, gap: Spacing.lg },
   sectionBlock:     { gap: Spacing.sm },
@@ -634,7 +634,7 @@ const styles = StyleSheet.create({
   sectionTitle:     { fontSize: FontSize.sm, fontWeight: FontWeight.black, letterSpacing: 0.5, flex: 1 },
   sectionHeaderRight:{ flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
   countBadge:       { paddingHorizontal: 8, paddingVertical: 2, borderRadius: Radius.full },
-  countText:        { fontSize: 11, fontWeight: FontWeight.black },
+  countText:        { fontSize: 13, fontWeight: FontWeight.black },
   chevron:          { fontSize: 18, fontWeight: FontWeight.bold },
   cardsBlock:       { gap: Spacing.sm },
   skeleton:         { borderRadius: Radius.lg, padding: Spacing.lg, borderWidth: 1, gap: Spacing.sm },
@@ -653,7 +653,7 @@ const styles = StyleSheet.create({
   // Track switcher
   trackRow:         { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm, paddingVertical: Spacing.sm, paddingHorizontal: Spacing.xs, cursor: 'pointer' as any },
   trackDot:         { width: 7, height: 7, borderRadius: 4 },
-  trackEmoji:       { fontSize: 15 },
+  trackEmoji:       { fontSize: 16 },
   trackLabel:       { flex: 1, fontSize: FontSize.sm },
   primaryTag:       { paddingHorizontal: 6, paddingVertical: 2, borderRadius: Radius.full },
   primaryTagText:   { fontSize: FontSize.sm, fontWeight: FontWeight.black },
@@ -679,7 +679,7 @@ const styles = StyleSheet.create({
   sentimentFill:    { height: '100%', borderRadius: Radius.full },
   sentimentScale:   { flexDirection: 'row', justifyContent: 'space-between' },
   sentimentScaleText:{ fontSize: FontSize.sm },
-  sentimentChange:  { fontSize: 11, marginTop: 2 },
+  sentimentChange:  { fontSize: 13, marginTop: 2 },
   sentimentSource:  { fontSize: FontSize.sm },
 
   // Campaigns
@@ -693,7 +693,7 @@ const styles = StyleSheet.create({
 
   // Skills
   skillItem:        { paddingBottom: Spacing.sm, marginBottom: Spacing.xs, borderBottomWidth: 1, gap: Spacing.xs },
-  skillTitle:       { fontSize: FontSize.sm, fontWeight: FontWeight.semibold, lineHeight: 18 },
+  skillTitle:       { fontSize: FontSize.sm, fontWeight: FontWeight.semibold, lineHeight: 20 },
   skillBottom:      { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   skillMeta:        { fontSize: FontSize.sm },
   startBtn:         { paddingHorizontal: 10, paddingVertical: 3, borderRadius: Radius.full },
@@ -701,7 +701,7 @@ const styles = StyleSheet.create({
 
   // Jobs
   jobItem:          { paddingBottom: Spacing.sm, marginBottom: Spacing.xs, borderBottomWidth: 1, gap: Spacing.xs, cursor: 'pointer' as any },
-  jobTitle:         { fontSize: FontSize.sm, fontWeight: FontWeight.semibold, lineHeight: 18 },
+  jobTitle:         { fontSize: FontSize.sm, fontWeight: FontWeight.semibold, lineHeight: 20 },
   jobMeta:          { flexDirection: 'row', gap: Spacing.xs, flexWrap: 'wrap' },
   jobTag:           { paddingHorizontal: 7, paddingVertical: 2, borderRadius: Radius.full },
   jobTagText:       { fontSize: FontSize.sm, fontWeight: FontWeight.semibold },

@@ -146,7 +146,7 @@ const styles = StyleSheet.create({
   },
   glyphOpen: { borderWidth: 3 },
   pressed: { opacity: 0.7 },
-  glyphText: { fontSize: FontSize.xs, lineHeight: 14 },
+  glyphText: { fontSize: FontSize.xs, lineHeight: 19 },
   panel: {
     borderWidth: 1,
     borderRadius: Radius.md,

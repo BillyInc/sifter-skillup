@@ -146,7 +146,7 @@ export default function DownloadTrackScreen({
                   style={[
                     styles.progressFill,
                     {
-                      backgroundColor: colors.accent,
+                      backgroundColor: colors.accentRole.fill,
                       width: progressAnim.interpolate({ inputRange: [0, 100], outputRange: ['0%', '100%'] }),
                     },
                   ]}
@@ -252,7 +252,7 @@ const styles = StyleSheet.create({
     padding: Spacing.md,
     gap: 6,
   },
-  statLabel: { fontSize: FontSize.xs, fontWeight: '700', textTransform: 'uppercase' },
+  statLabel: { fontSize: FontSize.xs, fontWeight: '700', },
   statValue: { fontSize: FontSize.sm, fontWeight: '800' },
   primaryButton: { marginTop: Spacing.xs },
   secondaryAction: { paddingTop: Spacing.md, alignItems: 'center' },

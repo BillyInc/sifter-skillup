@@ -439,8 +439,6 @@ const styles = StyleSheet.create({
   groupLabel: {
     fontSize: FontSize.xs,
     fontWeight: FontWeight.bold,
-    letterSpacing: 0.5,
-    textTransform: "uppercase",
   },
   groupRows: { gap: Spacing.sm },
   certRow: {
@@ -477,8 +475,6 @@ const styles = StyleSheet.create({
   tierType: {
     fontSize: FontSize.xs,
     fontWeight: FontWeight.semibold,
-    textTransform: "uppercase",
-    letterSpacing: 0.4,
   },
   certMeta: {
     flexDirection: "row",

@@ -160,7 +160,7 @@ export function EntrepreneurshipPathwayScreen() {
         <Text style={[styles.backText, { color: colors.textRole.primary }, CompassFonts.bodyBold]}>Back</Text>
       </TouchableOpacity>
 
-      <Text style={[styles.eyebrow, { color: colors.accentRole.action }, CompassFonts.bodySemibold]}>BUILD</Text>
+      <Text style={[styles.eyebrow, { color: colors.accentRole.action }, CompassFonts.bodySemibold]}>Build</Text>
       <Text
         accessibilityRole="header"
         style={[styles.title, { color: colors.textRole.primary }, CompassFonts.displayBold]}
@@ -408,7 +408,6 @@ const styles = StyleSheet.create({
   eyebrow: {
     fontSize: FontSize.md,
     fontWeight: FontWeight.heavy,
-    letterSpacing: 1.5,
     marginTop: Spacing.sm,
   },
   title: {

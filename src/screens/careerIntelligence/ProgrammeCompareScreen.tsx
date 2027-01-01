@@ -382,7 +382,7 @@ function ProgrammeCompareCard({
               <TouchableOpacity
                 activeOpacity={0.85}
                 onPress={() => exploreNav.programme(router, found.id)}
-                style={[styles.actionBtn, { backgroundColor: colors.accentRole.action }]}
+                style={[styles.actionBtn, { backgroundColor: colors.accentRole.fill }]}
               >
                 <Text style={styles.actionBtnText}>Open programme</Text>
               </TouchableOpacity>

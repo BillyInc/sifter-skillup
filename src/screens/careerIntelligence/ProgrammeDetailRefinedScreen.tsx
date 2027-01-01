@@ -1639,7 +1639,7 @@ export function ProgrammeDetailBody({
             <View style={[styles.context, { borderColor: colors.borderRole.subtle, backgroundColor: colors.surface.subtle }]}>
               <SectionLabel>Choose a university first</SectionLabel>
               <Text style={[styles.body, { color: colors.textRole.secondary }]}>The national and university-specific requirements appear after you choose a university. This prevents one university&apos;s requirements from being confused with another&apos;s.</Text>
-              <TouchableOpacity accessibilityRole="button" onPress={onChooseSchool} style={[styles.primaryButton, { backgroundColor: colors.accentRole.action }]}>
+              <TouchableOpacity accessibilityRole="button" onPress={onChooseSchool} style={[styles.primaryButton, { backgroundColor: colors.accentRole.fill }]}>
                 <Text style={styles.primaryText}>Choose a university</Text>
               </TouchableOpacity>
             </View>
@@ -1810,7 +1810,7 @@ export function ProgrammeDetailBody({
             <TouchableOpacity
               accessibilityRole="button"
               onPress={onOpenComparison}
-              style={[styles.primaryButton, { backgroundColor: colors.accentRole.action }]}
+              style={[styles.primaryButton, { backgroundColor: colors.accentRole.fill }]}
             >
               <Text style={styles.primaryText}>Compare selected universities ({comparisonSchoolIds.length})</Text>
             </TouchableOpacity>
@@ -1907,7 +1907,7 @@ function UniversityComparisonPanel({
               </View>
             ))}
             {school.universityNote ? <Text style={[styles.meta, { color: colors.textRole.muted }]}>Note: {school.universityNote}</Text> : null}
-            <SpacePressable accessibilityRole={lookingOnly ? "button" : "radio"} {...(lookingOnly ? null : a11yState({ checked: selectedSchoolId === school.schoolId }))} onPress={() => onSelect(school)} style={[styles.primaryButton, { backgroundColor: colors.accentRole.action }]}>
+            <SpacePressable accessibilityRole={lookingOnly ? "button" : "radio"} {...(lookingOnly ? null : a11yState({ checked: selectedSchoolId === school.schoolId }))} onPress={() => onSelect(school)} style={[styles.primaryButton, { backgroundColor: colors.accentRole.fill }]}>
               <Feather name={selectedSchoolId === school.schoolId ? "check-circle" : lookingOnly ? "arrow-right" : "circle"} size={16} color="#FFFFFF" />
               <Text style={styles.primaryText}>{lookingOnly ? "See this university's requirements" : selectedSchoolId === school.schoolId ? "Selected" : "Select this university"}</Text>
             </SpacePressable>
@@ -1936,13 +1936,13 @@ const styles = StyleSheet.create({
   block: { gap: Spacing.sm },
   award: { fontSize: FontSize.sm, lineHeight: FontSize.sm * 1.5 },
   body: { fontSize: 16, lineHeight: 24 },
-  fieldGroup: { fontSize: 14, lineHeight: 20, marginTop: Spacing.sm },
+  fieldGroup: { fontSize: 15, lineHeight: 22, marginTop: Spacing.sm },
   previewCopy: { gap: Spacing.md },
   previewSection: { gap: Spacing.xs },
-  previewHeading: { fontSize: 15, lineHeight: 21 },
+  previewHeading: { fontSize: 16, lineHeight: 23 },
   jambChoice: { marginTop: Spacing.md },
   context: { borderWidth: StyleSheet.hairlineWidth, borderRadius: Radius.md, padding: Spacing.md, gap: 3 },
-  contextLabel: { fontSize: FontSize.xs, textTransform: "uppercase", letterSpacing: 0.7 },
+  contextLabel: { fontSize: FontSize.xs, },
   contextName: { fontSize: 16, lineHeight: 23, ...CompassFonts.bodySemibold },
   contextAddress: { fontSize: FontSize.sm },
   programmeSelectCheck: { width: 36, height: 36, borderRadius: Radius.sm, borderWidth: 1, alignItems: "center", justifyContent: "center" },
@@ -1960,7 +1960,7 @@ const styles = StyleSheet.create({
   compareCard: { borderWidth: StyleSheet.hairlineWidth, borderRadius: Radius.md, padding: Spacing.md, gap: Spacing.xs, flex: 1, minWidth: 230 },
   compareHeading: { flexDirection: "row", alignItems: "center", gap: Spacing.xs },
   compareRule: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: "rgba(100,100,100,0.2)", paddingTop: Spacing.xs, marginTop: Spacing.xs, gap: 2 },
-  compareLabel: { fontSize: FontSize.xs, textTransform: "uppercase", letterSpacing: 0.6, marginTop: Spacing.xs },
+  compareLabel: { fontSize: FontSize.xs, marginTop: Spacing.xs },
   connectionGrid: { flexDirection: "row", flexWrap: "wrap", gap: Spacing.sm },
   preview: { borderWidth: StyleSheet.hairlineWidth, borderRadius: Radius.md, padding: Spacing.md, gap: 4, flex: 1, minWidth: 240 },
   previewName: { fontSize: 16, lineHeight: 23, ...CompassFonts.bodySemibold },
@@ -1974,7 +1974,7 @@ const styles = StyleSheet.create({
   primaryText: { color: "#fff", fontSize: FontSize.sm, ...CompassFonts.bodySemibold },
   requirement: { borderWidth: StyleSheet.hairlineWidth, borderRadius: Radius.md, padding: Spacing.md, gap: Spacing.xs },
   requirementItem: { gap: 2, marginTop: Spacing.xs },
-  requirementLabel: { fontSize: 14, lineHeight: 20, marginTop: Spacing.xs, ...CompassFonts.bodySemibold },
+  requirementLabel: { fontSize: 15, lineHeight: 22, marginTop: Spacing.xs, ...CompassFonts.bodySemibold },
   requirementTitle: { flexDirection: "row", alignItems: "center", gap: Spacing.xs },
   label: { fontSize: FontSize.sm, ...CompassFonts.bodySemibold },
   schoolList: { gap: Spacing.sm },

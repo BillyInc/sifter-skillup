@@ -11,7 +11,8 @@ import { useResponsive } from "@/hooks/useResponsive";
 
 export const AUTH_HEADLINE = "See what people do, what you can learn, and where your interests may lead.";
 
-const ROUTES = [
+/** One colour for each place a start can lead; lists of programmes, jobs and opportunities use the same ones. */
+export const ROUTES = [
   { title: "Programmes", detail: "that fit your subjects", light: "#00B5A5", dark: "#00E5C3" },
   { title: "Careers", detail: "your course can lead to", light: "#0A84FF", dark: "#3B9BFF" },
   { title: "Opportunities", detail: "you can apply for", light: "#7038FF", dark: "#9A73FF" },
@@ -29,8 +30,8 @@ export function RouteGraphic({ tone, size: wanted = "md" }: { tone: "light" | "d
   const line = size === "md" ? 9 : 6;
   const startX = node;
   const endX = width - node;
-  const ink = tone === "dark" ? "#FFFFFF" : "#111214";
-  const soft = tone === "dark" ? "#B9C3DA" : "#4B5563";
+  const ink = tone === "dark" ? "#FFFFFF" : "#0B1430";
+  const soft = tone === "dark" ? "#B9C3DA" : "#47526B";
 
   return (
     <View style={styles.wrap}>

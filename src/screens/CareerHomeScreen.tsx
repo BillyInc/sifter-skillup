@@ -29,6 +29,7 @@ import {
   webContainer,
 } from "../theme";
 import { useAuth } from "@/hooks/useAuth";
+import { PageHero, useHeroInk } from "@/components/shell/PageHero";
 import { LevelUpLogo } from "../components/brand/LevelUpLogo";
 import { DataStateView } from "../components/careerIntelligence";
 import { StaggerReveal } from "../components/animations/StaggerReveal";
@@ -632,54 +633,33 @@ export default function CareerHomeScreen() {
       ) : null
   );
 
+  const ink = useHeroInk();
+
   return (
     <ScrollView
       style={{ flex: 1, backgroundColor: colors.surface.base }}
-      contentContainerStyle={[styles.scroll, webContainer as object]}
+      contentContainerStyle={[styles.scroll, webContainer as object, { paddingTop: webContainer.paddingTop }]}
       showsVerticalScrollIndicator={false}
     >
-      {/* Header */}
-      <View style={styles.header}>
-        <LevelUpLogo size={48} />
-        <View style={{ flex: 1 }}>
-          {name ? (
-            <>
-              <Text style={[styles.hi, { color: colors.textRole.muted }, CompassFonts.body]}>
-                {isBack ? "Welcome back," : "Welcome,"}
-              </Text>
-              <Text style={[styles.brand, { color: colors.textRole.primary }, CompassFonts.displayBold]}>
-                {name}
-              </Text>
-            </>
-          ) : (
-            <>
-              <Text style={[styles.hi, { color: colors.textRole.muted }, CompassFonts.body]}>
-                Welcome to
-              </Text>
-              <Text style={[styles.brand, { color: colors.textRole.primary }, CompassFonts.displayBold]}>
-                {Brand.name}
-              </Text>
-            </>
-          )}
+      <PageHero>
+        <View style={styles.header}>
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <Text style={[styles.hi, { color: ink.body }, CompassFonts.body]}>
+              {!name ? "Welcome to" : isBack ? "Welcome back," : "Welcome,"}
+            </Text>
+            <Text accessibilityRole="header" style={[styles.brand, { color: ink.title }, CompassFonts.displayBold]}>
+              {name || Brand.name}
+            </Text>
+          </View>
+          <LevelUpLogo size={84} tone={ink.navy ? "dark" : undefined} />
         </View>
-      </View>
-
-      {isGuest ? (
-        <View
-          style={[
-            styles.banner,
-            {
-              backgroundColor: colors.accentRole.action + "0D",
-              borderColor: colors.accentRole.action + "30",
-            },
-          ]}
-        >
-          <Text style={[styles.bannerText, { color: colors.accentRole.action }, CompassFonts.bodyMedium]}>
+        {isGuest ? (
+          <Text style={[styles.bannerText, { color: ink.body }, CompassFonts.body]}>
             You&apos;re browsing as a guest. Create an account to save matches and
             notes.
           </Text>
-        </View>
-      ) : null}
+        ) : null}
+      </PageHero>
 
       {isGuest ? null : <WorkspaceReturnCard key={user?.id} />}
 
@@ -799,7 +779,7 @@ export default function CareerHomeScreen() {
       {/* Your starting point */}
       {isAdmin ? null : (
       <>
-      <Text style={[styles.section, { color: colors.textRole.muted }, CompassFonts.bodyBold]}>
+      <Text style={[styles.section, { color: colors.textRole.primary }, CompassFonts.bodyBold]}>
         {isGuest ? "Build your starting point" : "Your starting point"}
       </Text>
       {!startingLoaded ? (
@@ -816,7 +796,7 @@ export default function CareerHomeScreen() {
             { backgroundColor: colors.surface.raised, borderColor: colors.borderRole.subtle },
           ]}
         >
-          <Text style={[styles.cardEyebrow, { color: colors.accentRole.action }, CompassFonts.bodyBold]}>
+          <Text style={[styles.cardEyebrow, { color: colors.textRole.primary }, CompassFonts.bodyBold]}>
             {USER_TYPE_LABEL[starting.userType]}
           </Text>
           <Text style={[styles.cardTitle, { color: colors.textRole.primary }, CompassFonts.displayBold]}>
@@ -870,7 +850,7 @@ export default function CareerHomeScreen() {
             { backgroundColor: colors.surface.raised, borderColor: colors.borderRole.subtle },
           ]}
         >
-          <View style={[styles.tileIconBox, { backgroundColor: colors.accentRole.action + "12" }]}>
+          <View style={[styles.tileIconBox, { backgroundColor: colors.accentSoft }]}>
             <Feather name="flag" size={20} color={colors.accentRole.action} />
           </View>
           <Text style={[styles.cardTitle, { color: colors.textRole.primary }, CompassFonts.displayBold]}>
@@ -893,7 +873,7 @@ export default function CareerHomeScreen() {
 
       {ownCards || !startingLoaded ? null : (
       <>
-      <Text style={[styles.section, { color: colors.textRole.muted }, CompassFonts.bodyBold]}>
+      <Text style={[styles.section, { color: colors.textRole.primary }, CompassFonts.bodyBold]}>
         Look around
       </Text>
       <View testID="look-around" style={[styles.grid, isMobile ? styles.gridMobile : styles.gridWide]}>
@@ -910,7 +890,7 @@ export default function CareerHomeScreen() {
               ]}
             >
               <View style={isMobile ? null : styles.tileHeader}>
-                <View style={[styles.tileIconBox, { backgroundColor: colors.accentRole.action + "12" }]}>
+                <View style={[styles.tileIconBox, { backgroundColor: colors.accentSoft }]}>
                   <Feather name={q.icon} size={20} color={colors.accentRole.action} />
                 </View>
                 {isMobile ? null : <Feather name="arrow-up-right" size={17} color={colors.textRole.muted} />}
@@ -933,7 +913,7 @@ export default function CareerHomeScreen() {
       {showSaved ? (
       <>
       {/* Your saved paths */}
-      <Text style={[styles.section, { color: colors.textRole.muted }, CompassFonts.bodyBold]}>
+      <Text style={[styles.section, { color: colors.textRole.primary }, CompassFonts.bodyBold]}>
         In My World
       </Text>
       <DataStateView
@@ -992,18 +972,15 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: Spacing.md,
   },
-  hi: { fontSize: FontSize.md },
-  brand: { fontSize: FontSize.xxl },
-  banner: { borderRadius: Radius.md, padding: Spacing.md, borderWidth: 1 },
+  hi: { fontSize: 16 },
+  brand: { fontSize: FontSize.display, lineHeight: FontSize.display * 1.2 },
   bannerText: {
-    fontSize: FontSize.md,
-    lineHeight: FontSize.md * 1.4,
+    fontSize: 16,
+    lineHeight: 24,
   },
   section: {
-    fontSize: FontSize.md,
-    letterSpacing: 0.5,
-    marginTop: Spacing.sm,
-    textTransform: "uppercase",
+    fontSize: 20,
+    marginTop: Spacing.lg,
   },
   card: {
     borderRadius: Radius.lg,
@@ -1013,8 +990,6 @@ const styles = StyleSheet.create({
   },
   cardEyebrow: {
     fontSize: FontSize.md,
-    letterSpacing: 1,
-    textTransform: "uppercase",
   },
   cardTitle: { fontSize: FontSize.lg },
   cardMeta: {

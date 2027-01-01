@@ -36,10 +36,11 @@ jest.mock("@/theme", () => ({
   Radius: { sm: 6, md: 8 },
   Spacing: { xs: 3, sm: 6, md: 10, lg: 14, xl: 18 },
   CompassFonts: {},
+  Navy: { base: "#000B22", text: "#fff", soft: "#ccc", link: "#8ab8ff", line: "#26355c" },
   webContainer: () => ({}),
   useTheme: () => ({ colors: {
     accent: "#f80", bg: "#fff", border: "#ddd", card: "#fff", goldSoft: "#fcf3dd",
-    surface: { subtle: "#eee" }, textRole: { secondary: "#333", muted: "#666" }, success: "#0a0", warning: "#a50", text: "#111", textInverse: "#fff", textMuted: "#666", textSoft: "#333",
+    surface: { subtle: "#eee" }, accentRole: { action: "#05a", fill: "#a50", onFill: "#fff" }, borderRole: { subtle: "#ddd" }, textRole: { primary: "#111", secondary: "#333", muted: "#666" }, success: "#0a0", warning: "#a50", text: "#111", textInverse: "#fff", textMuted: "#666", textSoft: "#333",
   } }),
 }));
 

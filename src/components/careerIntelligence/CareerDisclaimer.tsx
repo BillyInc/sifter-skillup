@@ -53,8 +53,8 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
   },
   footerText: {
-    fontSize: 14,
-    lineHeight: 20,
+    fontSize: 15,
+    lineHeight: 22,
   },
   inline: {
     borderWidth: 1,

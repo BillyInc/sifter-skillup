@@ -678,7 +678,7 @@ const styles = StyleSheet.create({
   resourceCopy: { flex: 1, gap: 3 },
   resourceTitleRow: { flexDirection: "row", alignItems: "center", gap: Spacing.sm, flexWrap: "wrap" },
   resourceName: { fontSize: FontSize.sm },
-  groupLabel: { fontSize: FontSize.xs, letterSpacing: 0.4, textTransform: "uppercase" },
+  groupLabel: { fontSize: FontSize.xs, },
   explanation: { fontSize: FontSize.xs, lineHeight: FontSize.xs * 1.5 },
   meta: { fontSize: FontSize.xs, lineHeight: FontSize.xs * 1.45 },
   openLink: { fontSize: FontSize.xs, fontWeight: "700", textDecorationLine: "underline" },

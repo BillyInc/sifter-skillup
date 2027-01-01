@@ -196,7 +196,7 @@ function GaslessObject({ color }: { color: string }) {
         <Text style={{ fontSize: 18, color }}>→</Text>
       </Animated.View>
       <Animated.View style={[styles.txArrow, { top: 80, transform: [{ translateX: travel2 }] }]}>
-        <Text style={{ fontSize: 14, color: color + '80' }}>→</Text>
+        <Text style={{ fontSize: 15, color: color + '80' }}>→</Text>
       </Animated.View>
 
       {/* Center sponsored badge */}
@@ -717,7 +717,7 @@ function SupplyChainObject({ color }: { color: string }) {
             inputRange: [-4, 4], outputRange: [-4 + i, 4 - i],
           }) }],
         }]}>
-          <Text style={{ fontSize: 14 }}>{h.e}</Text>
+          <Text style={{ fontSize: 15 }}>{h.e}</Text>
         </Animated.View>
       ))}
 
@@ -814,11 +814,11 @@ const styles = StyleSheet.create({
   // Wallet
   dataPacket:      { position: 'absolute', width: 8, height: 8, borderRadius: 4, top: 20 },
   walletCard:      { borderRadius: Radius.lg, borderWidth: 1.5, padding: 12, alignItems: 'center', width: '80%' },
-  walletLabel:     { fontSize: 9, fontWeight: FontWeight.black, letterSpacing: 0.8, marginBottom: 4 },
+  walletLabel:     { fontSize: 13, fontWeight: FontWeight.black, letterSpacing: 0.8, marginBottom: 4 },
   walletAddress:   { fontSize: FontSize.sm, fontWeight: FontWeight.bold, marginBottom: 4 },
   walletBalance:   { fontSize: FontSize.xl, fontWeight: FontWeight.black, marginBottom: 6 },
   walletGasBadge:  { borderRadius: Radius.full, paddingHorizontal: 10, paddingVertical: 3 },
-  walletGasText:   { fontSize: 10, fontWeight: FontWeight.bold },
+  walletGasText:   { fontSize: 13, fontWeight: FontWeight.bold },
   strkCoin:        { position: 'absolute', right: 20, top: 20, width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
   strkCoinText:    { fontSize: 16 },
 
@@ -833,40 +833,40 @@ const styles = StyleSheet.create({
   // Swap
   tokenChip:       { position: 'absolute', top: 24, borderWidth: 1.5, borderRadius: Radius.md, padding: 8, alignItems: 'center', width: 60 },
   tokenEmoji:      { fontSize: 20, marginBottom: 2 },
-  tokenLabel:      { fontSize: 10, fontWeight: FontWeight.black },
+  tokenLabel:      { fontSize: 13, fontWeight: FontWeight.black },
   swapArrow:       { alignItems: 'center', justifyContent: 'center' },
   swapArrowLine:   { height: 2, width: 40, marginBottom: 4 },
   swapArrowHead:   { fontSize: 18, fontWeight: FontWeight.black },
   priceImpactRow:  { flexDirection: 'row', alignItems: 'center', gap: 8, position: 'absolute', bottom: 12, left: 16, right: 16 },
-  priceImpactLabel:{ fontSize: 10, fontWeight: FontWeight.semibold },
+  priceImpactLabel:{ fontSize: 13, fontWeight: FontWeight.semibold },
   priceImpactTrack:{ flex: 1, height: 4, borderRadius: 2, backgroundColor: '#E5E7EB', overflow: 'hidden' },
   priceImpactFill: { height: '100%', borderRadius: 2 },
-  priceImpactValue:{ fontSize: 10, fontWeight: FontWeight.bold, width: 32, textAlign: 'right' },
+  priceImpactValue:{ fontSize: 13, fontWeight: FontWeight.bold, width: 32, textAlign: 'right' },
 
   // Stake
   stakingRing:     { position: 'absolute', width: 120, height: 120, borderRadius: 60, borderWidth: 1.5 },
   stakingRingDot:  { position: 'absolute', top: -4, left: 55, width: 8, height: 8, borderRadius: 4 },
   apyBadge:        { borderRadius: 16, padding: 12, alignItems: 'center', minWidth: 72 },
   apyValue:        { fontSize: 18, fontWeight: FontWeight.black, color: '#FFF' },
-  apyLabel:        { fontSize: 10, fontWeight: FontWeight.black, color: 'rgba(255,255,255,0.7)' },
+  apyLabel:        { fontSize: 13, fontWeight: FontWeight.black, color: 'rgba(255,255,255,0.7)' },
   validatorRow:    { position: 'absolute', bottom: 16, flexDirection: 'row', gap: 8 },
   validatorDot:    { width: 10, height: 10, borderRadius: 5 },
   apyBarRow:       { position: 'absolute', bottom: 8, left: 16, right: 16, flexDirection: 'row', alignItems: 'center', gap: 6 },
-  apyBarLabel:     { fontSize: 9, fontWeight: FontWeight.semibold },
+  apyBarLabel:     { fontSize: 13, fontWeight: FontWeight.semibold },
   apyBarTrack:     { flex: 1, height: 4, borderRadius: 2, backgroundColor: '#E5E7EB', overflow: 'hidden' },
   apyBarFill:      { height: '100%', borderRadius: 2 },
-  apyBarValue:     { fontSize: 9, fontWeight: FontWeight.bold },
+  apyBarValue:     { fontSize: 13, fontWeight: FontWeight.bold },
 
   // Lend
   protocolIcon:    { borderWidth: 1, borderRadius: Radius.lg, padding: 10, alignItems: 'center', marginBottom: 8 },
-  protocolName:    { fontSize: 10, fontWeight: FontWeight.black, marginTop: 2 },
+  protocolName:    { fontSize: 13, fontWeight: FontWeight.black, marginTop: 2 },
   lendMetricRow:   { flexDirection: 'row', alignItems: 'center', gap: 8, width: '100%', paddingHorizontal: 16 },
-  lendMetricLabel: { fontSize: 10, fontWeight: FontWeight.semibold, width: 70 },
+  lendMetricLabel: { fontSize: 13, fontWeight: FontWeight.semibold, width: 70 },
   lendTrack:       { flex: 1, height: 6, borderRadius: 3, backgroundColor: '#E5E7EB', overflow: 'hidden' },
   lendFill:        { height: '100%', borderRadius: 3 },
-  lendMetricValue: { fontSize: 10, fontWeight: FontWeight.black, width: 36, textAlign: 'right' },
+  lendMetricValue: { fontSize: 13, fontWeight: FontWeight.black, width: 36, textAlign: 'right' },
   utilisationChip: { borderWidth: 1, borderRadius: Radius.full, paddingHorizontal: 10, paddingVertical: 4, marginTop: 10 },
-  utilisationText: { fontSize: 10, fontWeight: FontWeight.bold },
+  utilisationText: { fontSize: 13, fontWeight: FontWeight.bold },
 
   // DCA
   dcaAvgLine:      { position: 'absolute', top: '45%', height: 2, width: '100%', backgroundColor: 'transparent' },
@@ -875,58 +875,58 @@ const styles = StyleSheet.create({
   dcaBar:          { flex: 1, borderRadius: 3, minHeight: 8 },
   dcaChip:         { position: 'absolute', bottom: 12, borderRadius: Radius.lg, paddingHorizontal: 14, paddingVertical: 6 },
   dcaChipText:     { fontSize: FontSize.sm, fontWeight: FontWeight.black, color: '#FFF' },
-  dcaChipSub:      { fontSize: 10, color: 'rgba(255,255,255,0.7)', marginTop: 1 },
+  dcaChipSub:      { fontSize: 13, color: 'rgba(255,255,255,0.7)', marginTop: 1 },
 
   // Build / terminal
   terminal:        { width: '92%', backgroundColor: '#111111', borderRadius: 10, borderWidth: 1, padding: 10 },
   terminalDots:    { flexDirection: 'row', gap: 5, marginBottom: 8 },
   terminalDot:     { width: 8, height: 8, borderRadius: 4 },
-  terminalLine:    { fontSize: 9.5, fontFamily: 'monospace', lineHeight: 15 },
+  terminalLine:    { fontSize: 13, fontFamily: 'monospace', lineHeight: 19 },
   terminalCursor:  { color: '#FFF' },
 
   // Boss
   bossOrbit:       { position: 'absolute', width: 140, height: 140, borderRadius: 70, borderWidth: 1.5 },
   bossActionNode:  { position: 'absolute', width: 40, height: 40, borderRadius: 12, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
-  bossActionLabel: { fontSize: 8, fontWeight: FontWeight.bold, marginTop: 1 },
+  bossActionLabel: { fontSize: 12, fontWeight: FontWeight.bold, marginTop: 1 },
   bossCenterNode:  { position: 'absolute', width: 44, height: 44, borderRadius: 14, top: 43, left: 68, alignItems: 'center', justifyContent: 'center' },
 
   // Trading terminal / order book
   priceChip:       { position: 'absolute', top: 12, right: 16, borderRadius: Radius.md, paddingHorizontal: 10, paddingVertical: 6 },
   priceChipText:   { fontSize: FontSize.md, fontWeight: FontWeight.black, color: '#FFF' },
-  priceChipChange: { fontSize: 10, color: 'rgba(255,255,255,0.8)', marginTop: 1 },
+  priceChipChange: { fontSize: 13, color: 'rgba(255,255,255,0.8)', marginTop: 1 },
   orderBook:       { width: '92%' },
   orderBookSide:   { gap: 2 },
   orderRow:        { flexDirection: 'row', alignItems: 'center', gap: 8, height: 14 },
   orderBar:        { height: '100%', borderRadius: 2 },
-  orderPrice:      { fontSize: 9, fontWeight: FontWeight.bold, width: 48, textAlign: 'right' },
+  orderPrice:      { fontSize: 13, fontWeight: FontWeight.bold, width: 48, textAlign: 'right' },
   spreadLine:      { borderWidth: 0.5, marginVertical: 4 },
 
   // DeFi research
   tvlHeader:       { alignItems: 'center', marginBottom: 8 },
-  tvlLabel:        { fontSize: 10, fontWeight: FontWeight.semibold },
+  tvlLabel:        { fontSize: 13, fontWeight: FontWeight.semibold },
   tvlValue:        { fontSize: FontSize.xxl, fontWeight: FontWeight.black },
   protocolBars:    { width: '92%', gap: 6 },
   protocolBarRow:  { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  protocolBarName: { fontSize: 9, fontWeight: FontWeight.bold, color: '#6B7280', width: 44 },
+  protocolBarName: { fontSize: 13, fontWeight: FontWeight.bold, color: '#6B7280', width: 44 },
   protocolBarTrack:{ flex: 1, height: 6, borderRadius: 3, backgroundColor: '#E5E7EB', overflow: 'hidden' },
   protocolBarFill: { height: '100%', borderRadius: 3 },
 
   // Quant backtest
   sharpeBadge:     { position: 'absolute', top: 12, right: 16, borderRadius: Radius.md, paddingHorizontal: 10, paddingVertical: 6, alignItems: 'center' },
-  sharpeLabel:     { fontSize: 9, fontWeight: FontWeight.bold, color: 'rgba(255,255,255,0.7)' },
+  sharpeLabel:     { fontSize: 13, fontWeight: FontWeight.bold, color: 'rgba(255,255,255,0.7)' },
   sharpeValue:     { fontSize: FontSize.xl, fontWeight: FontWeight.black, color: '#FFF' },
   equityCurve:     { width: '90%', height: 70, position: 'relative', marginBottom: 8 },
   equityPoint:     { position: 'absolute', width: 6, height: 6, borderRadius: 3 },
   equityLine:      { position: 'absolute', height: 2, borderRadius: 1 },
   drawdownRow:     { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  drawdownLabel:   { fontSize: 10, fontWeight: FontWeight.semibold },
+  drawdownLabel:   { fontSize: 13, fontWeight: FontWeight.semibold },
   drawdownValue:   { fontSize: FontSize.sm, fontWeight: FontWeight.black },
 
   // Onchain
   walletNode:      { position: 'absolute' },
   txFlow:          { position: 'absolute', width: 8, height: 8, borderRadius: 4, top: 50 },
   whaleLabel:      { position: 'absolute', bottom: 12, borderWidth: 1, borderRadius: Radius.full, paddingHorizontal: 10, paddingVertical: 4 },
-  whaleLabelText:  { fontSize: 10, fontWeight: FontWeight.bold },
+  whaleLabelText:  { fontSize: 13, fontWeight: FontWeight.bold },
 
   // Supply chain
   routeLine:       { position: 'absolute', height: 1.5 },

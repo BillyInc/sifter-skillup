@@ -72,11 +72,11 @@ export function JobRows({ jobs, onOpen, all, onAll, groupOf, noteOf }: JobRowsPr
 const styles = StyleSheet.create({
   list: { gap: Spacing.xs },
   search: { minHeight: 48, borderWidth: 1, borderRadius: Radius.md, paddingHorizontal: Spacing.md, fontSize: 16 },
-  group: { fontSize: 14, lineHeight: 20, paddingTop: Spacing.md },
+  group: { fontSize: 15, lineHeight: 22, paddingTop: Spacing.md },
   row: { minHeight: 52, flexDirection: "row", alignItems: "center", gap: Spacing.sm, paddingVertical: Spacing.sm, borderBottomWidth: StyleSheet.hairlineWidth },
   copy: { flex: 1, minWidth: 0, gap: 2 },
   name: { fontSize: 16, lineHeight: 22 },
-  summary: { fontSize: 14, lineHeight: 20 },
+  summary: { fontSize: 15, lineHeight: 22 },
   all: { alignSelf: "flex-start", minHeight: 44, justifyContent: "center" },
   allText: { fontSize: 16, lineHeight: 22 },
 });

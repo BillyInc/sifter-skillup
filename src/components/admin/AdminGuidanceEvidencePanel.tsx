@@ -176,7 +176,7 @@ const styles = StyleSheet.create({
   meta: { fontSize: FontSize.xs, lineHeight: FontSize.xs * 1.45 },
   sourceGrid: { flexDirection: "row", flexWrap: "wrap", gap: Spacing.md },
   sourceField: { minWidth: 150, flex: 1, gap: 3 },
-  sourceLabel: { fontSize: FontSize.xs, textTransform: "uppercase", letterSpacing: 0.4 },
+  sourceLabel: { fontSize: FontSize.xs, },
   sourceValue: { fontSize: FontSize.xs },
   exposure: { borderWidth: 1, borderRadius: Radius.sm, padding: Spacing.sm, gap: 3 },
   exposureTitle: { fontSize: FontSize.xs },

@@ -99,7 +99,7 @@ export function GraduateProfileEditor({
         {...(Platform.OS === "web" ? ({ tabIndex: -1 } as object) : null)}
         style={[
           styles.eyebrow,
-          { color: colors.accentRole.action },
+          { color: colors.textRole.primary },
           CompassFonts.bodyBold,
         ]}
         testID="graduate-editor-heading"

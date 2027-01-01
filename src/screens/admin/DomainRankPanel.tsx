@@ -124,7 +124,7 @@ export function DomainRankPanel({
                         style={[
                           styles.barFill,
                           {
-                            backgroundColor: colors.accentRole.action,
+                            backgroundColor: colors.accentRole.fill,
                             width: `${Math.round(
                               Math.min(1, Math.max(0, ratio)) * 100,
                             )}%`,

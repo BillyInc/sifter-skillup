@@ -176,7 +176,7 @@ export function TrackSearch({ monitoredTracks, onAdd, onRemove, onClose }: Track
                   <Text style={[styles.monitoredPillLabel, { color: t.accentColor }]}>{t.label}</Text>
                   {!t.isPrimary && (
                     <TouchableOpacity onPress={() => onRemove(t.id)}>
-                      <Text style={{ color: t.accentColor, fontSize: 14, marginLeft: 4 }}>✕</Text>
+                      <Text style={{ color: t.accentColor, fontSize: 15, marginLeft: 4 }}>✕</Text>
                     </TouchableOpacity>
                   )}
                 </View>
@@ -236,7 +236,7 @@ const styles = StyleSheet.create({
   headerTitle:      { fontSize: FontSize.md, fontWeight: FontWeight.black },
 
   contextBanner:    { margin: Spacing.md, marginBottom: Spacing.sm, padding: Spacing.md, borderRadius: Radius.xl },
-  contextText:      { fontSize: FontSize.sm, lineHeight: 18 },
+  contextText:      { fontSize: FontSize.sm, lineHeight: 20 },
 
   searchRow:        { paddingHorizontal: Spacing.md, paddingBottom: Spacing.sm },
   searchBox:        { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm, borderRadius: Radius.xl, borderWidth: 1.5, paddingHorizontal: Spacing.md, paddingVertical: 10 },
@@ -246,7 +246,7 @@ const styles = StyleSheet.create({
   monitoredLabel:   { fontSize: FontSize.xs, fontWeight: FontWeight.black, letterSpacing: 0.8 },
   monitoredPills:   { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.xs },
   monitoredPill:    { flexDirection: 'row', alignItems: 'center', paddingHorizontal: Spacing.sm, paddingVertical: Spacing.xs, borderRadius: Radius.full, borderWidth: 1.5 },
-  monitoredPillEmoji:{ fontSize: 14 },
+  monitoredPillEmoji:{ fontSize: 15 },
   monitoredPillLabel:{ fontSize: FontSize.xs, fontWeight: FontWeight.bold, marginLeft: 4 },
 
   list:             { paddingHorizontal: Spacing.md, paddingBottom: Spacing.xxxl, gap: Spacing.sm },
@@ -262,7 +262,7 @@ const styles = StyleSheet.create({
   trackField:       { fontSize: FontSize.xs, marginTop: 2 },
 
   primaryBadge:     { paddingHorizontal: 10, paddingVertical: 4, borderRadius: Radius.full },
-  primaryBadgeText: { fontSize: 10, fontWeight: FontWeight.black },
+  primaryBadgeText: { fontSize: 13, fontWeight: FontWeight.black },
 
   addBtn:           { paddingHorizontal: Spacing.md, paddingVertical: 6, borderRadius: Radius.full },
   addBtnText:       { fontSize: FontSize.xs, fontWeight: FontWeight.black, color: '#fff' },

@@ -36,7 +36,7 @@ const styles = StyleSheet.create({
   introText: { fontSize: FontSize.md, lineHeight: FontSize.md * 1.45, fontWeight: "700" },
   row: { paddingVertical: 12, paddingHorizontal: 12 },
   name: { fontSize: 16, fontWeight: "700" },
-  distinction: { fontSize: 14, lineHeight: 19, marginTop: 2 },
+  distinction: { fontSize: 15, lineHeight: 22, marginTop: 2 },
   button: { minHeight: TOUCH_TARGET_MIN, alignSelf: "flex-start", justifyContent: "center", paddingHorizontal: 10, marginTop: Spacing.xs },
   buttonText: { fontSize: FontSize.md, fontWeight: "800" },
 });

@@ -259,7 +259,7 @@ export function ProfessionalSetupForm({ value, onChange, onContinue, userId }: S
       </View>
       <SavedAnswersNotice />
       <View style={[styles.notice, { backgroundColor: colors.surface.subtle, borderColor: colors.borderRole.subtle }]}>
-        <Text style={[styles.label, { color: colors.textMuted }]}>DATA USE NOTICE</Text>
+        <Text style={[styles.label, { color: colors.textMuted }]}>Data use notice</Text>
         <Text accessibilityLiveRegion="polite" testID="professional-save-notice" style={[styles.noticeText, { color: colors.textSoft }]}>
           {professionalDataNotice(saveMode)}
         </Text>
@@ -382,7 +382,7 @@ export function ProfessionalSetupForm({ value, onChange, onContinue, userId }: S
                 style={[
                   styles.goal,
                   {
-                    borderColor: selected ? Brand.primary : colors.borderRole.subtle,
+                    borderColor: selected ? colors.accentRole.action : colors.borderRole.subtle,
                     backgroundColor: selected ? colors.surface.subtle : colors.surface.base,
                   },
                 ]}
@@ -453,7 +453,7 @@ const styles = StyleSheet.create({
   fieldLabel: { fontSize: FontSize.md, fontWeight: "800" },
   field: { gap: Spacing.sm },
   notice: { borderWidth: 1, borderRadius: 10, padding: Spacing.md, gap: Spacing.xs },
-  noticeText: { fontSize: FontSize.md, lineHeight: 18 },
+  noticeText: { fontSize: FontSize.md, lineHeight: 22 },
   inputRow: { flexDirection: "row", gap: Spacing.sm, alignItems: "center" },
   input: { minWidth: 0, minHeight: TOUCH_TARGET_MIN, borderWidth: 1, borderRadius: 8, paddingHorizontal: Spacing.md, fontSize: FontSize.md },
   addButton: { minHeight: TOUCH_TARGET_MIN, minWidth: 72, borderWidth: 1, borderRadius: 8, alignItems: "center", justifyContent: "center" },

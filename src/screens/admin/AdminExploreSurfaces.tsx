@@ -147,7 +147,7 @@ export function UniversityExploreSurface({ profile, initialQuery = "" }: { profi
   return (
     <ScrollView style={{ flex: 1, backgroundColor: colors.surface.base }} contentContainerStyle={[styles.page, webContainer as object]} showsVerticalScrollIndicator={false}>
       <View style={styles.header}>
-        <Text style={[styles.eyebrow, { color: colors.accentRole.action }]}>UNIVERSITY WORKSPACE</Text>
+        <Text style={[styles.eyebrow, { color: colors.accentRole.action }]}>University workspace</Text>
         <Text style={[styles.title, CompassFonts.displaySemi, { color: colors.textRole.primary }]}>Explore your programmes and compare your institution&apos;s position</Text>
         <Text style={[styles.body, { color: colors.textRole.secondary }]}>{profile?.organizationName ?? "Your institution"} view: institution-scoped offerings, curriculum coverage and aggregate peer context. This workspace is for university planning, not student guidance.</Text>
       </View>
@@ -244,7 +244,7 @@ function PeerPortfolioComparison({ state }: { state: DataState<PeerProgrammeComp
 const styles = StyleSheet.create({
   page: { width: "100%", maxWidth: 1180, alignSelf: "center", padding: Spacing.lg, gap: Spacing.md, paddingBottom: Spacing.huge },
   header: { gap: Spacing.sm, marginBottom: Spacing.xs },
-  eyebrow: { fontSize: FontSize.xs, fontWeight: "800", letterSpacing: 1 },
+  eyebrow: { fontSize: FontSize.xs, fontWeight: "800" },
   title: { fontSize: FontSize.xl, lineHeight: FontSize.xl * 1.2, maxWidth: 850 },
   card: { borderWidth: 1, borderRadius: Radius.md, padding: Spacing.md, gap: Spacing.sm },
   cardTitle: { fontSize: FontSize.md, fontWeight: "800" },

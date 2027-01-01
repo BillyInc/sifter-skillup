@@ -34,6 +34,7 @@ import {
   Radius,
   FontSize,
   CompassFonts,
+  Navy,
   Shadow,
 } from "@/theme";
 import {
@@ -61,6 +62,7 @@ import {
 } from "@/lib/adminAudience";
 import type { EducatorProfile } from "../../types/institution";
 import { saveAdminResume } from "@/lib/adminResume";
+import { LevelUpLogo } from "@/components/brand/LevelUpLogo";
 import { AdminWebNav, OPENING_GROUP_ICON, useOpenNavGroups } from "./AdminWebNav";
 import { Feather } from "@expo/vector-icons";
 import "@/styles/sharedWebStyles";
@@ -369,7 +371,7 @@ export function AdminShell({
         <View
           style={[
             styles.sidebar,
-            { backgroundColor: colors.surface.raised, borderRightColor: colors.borderRole.subtle },
+            { backgroundColor: Navy.base, borderRightColor: Navy.base },
           ]}
         >
           {Nav}
@@ -441,8 +443,8 @@ export function AdminShell({
               accessibilityLabel="Search the Explore catalogue"
               style={[styles.adminSearchInput, { color: colors.textRole.primary, borderColor: colors.borderRole.subtle }]}
             />
-            <TouchableOpacity onPress={submitAdminSearch} accessibilityRole="button" style={[styles.adminSearchButton, { backgroundColor: colors.accentRole.action }]}>
-              <Text style={[CompassFonts.bodySemibold, { color: colors.textRole.inverse }]}>Search</Text>
+            <TouchableOpacity onPress={submitAdminSearch} accessibilityRole="button" style={[styles.adminSearchButton, { backgroundColor: colors.accentRole.fill }]}>
+              <Text style={[CompassFonts.bodySemibold, { color: colors.accentRole.onFill }]}>Search</Text>
             </TouchableOpacity>
           </View>
         ) : null}
@@ -593,6 +595,7 @@ export function WebAdminShell({
     observer.observe(main, { childList: true, subtree: true, characterData: true });
     return () => observer.disconnect();
   }, [focusedGuidance, heading]);
+  const { isDark } = useTheme();
   // Gated on the page here as well as in the effect: childHeading is state, so
   // on the render that navigates away from the Knowledge library it still holds
   // the old value until the effect clears it, and would give a stale title.
@@ -626,11 +629,11 @@ export function WebAdminShell({
     <div className="web-admin-nav-inner">
       <div className="web-admin-brand">
         <Image
-          source={{ uri: "/brand/levelup-lockup-light.png" }}
+          source={{ uri: "/brand/levelup-lockup-dark.png" }}
           accessibilityLabel="LevelUp"
           accessible
           resizeMode="contain"
-          style={{ width: 214, height: 56, flexShrink: 0 }}
+          style={{ width: 156, height: 37, flexShrink: 0 }}
         />
         <span className="web-admin-brand-context"><small>{workspaceName}</small></span>
         {idPrefix === "drawer" ? <button className="web-admin-close" onClick={onDrawerClose} aria-label="Close navigation">×</button> : null}
@@ -644,7 +647,7 @@ export function WebAdminShell({
   );
 
   return (
-    <div className={`web-admin-shell${focusedGuidance ? " is-focused" : ""}`} data-nested-stack={nestedStack ? "" : undefined}>
+    <div className={`web-admin-shell${focusedGuidance ? " is-focused" : ""}${isDark ? " is-dark" : ""}`} data-nested-stack={nestedStack ? "" : undefined}>
       {!focusedGuidance ? <a className="skip-link" href="#main-content" onClick={(event) => { event.preventDefault(); mainRef.current?.focus(); mainRef.current?.scrollIntoView?.(); }}>Skip to content</a> : null}
       {!focusedGuidance ? <aside className="web-admin-sidebar" aria-label="Administrator sidebar">{renderNav("sidebar")}</aside> : null}
       {drawerActive ? <div className="web-admin-drawer-layer"><button className="web-admin-drawer-backdrop" onClick={onDrawerClose} aria-label="Close navigation" /><aside className="web-admin-drawer" ref={drawerRef} tabIndex={-1} aria-label="Administrator navigation drawer">{renderNav("drawer")}</aside></div> : null}
@@ -653,7 +656,7 @@ export function WebAdminShell({
           <button className="web-admin-menu" onClick={onDrawerOpen} aria-label="Open navigation"><GlyphIcon glyph="☰" size={20} color="currentColor" /></button>
           {!isHome ? <button className="web-admin-back" onClick={onBack}>{focusedGuidance ? "Exit guidance" : "Back"}</button> : null}
           <div className="web-admin-heading">
-            {focusedGuidance ? <><span className="web-admin-guidance-brand-full"><Image source={{ uri: "/brand/levelup-lockup-light.png" }} accessibilityLabel="LevelUp" accessible resizeMode="contain" style={{ width: 132, height: 35, flexShrink: 0 }} /></span><span className="web-admin-guidance-brand-compact"><Image source={{ uri: "/brand/levelup-icon-light.png" }} accessibilityLabel="LevelUp icon" accessible resizeMode="contain" style={{ width: 34, height: 34, flexShrink: 0 }} /></span></> : null}
+            {focusedGuidance ? <><span className="web-admin-guidance-brand-full"><Image source={{ uri: "/brand/levelup-lockup-dark.png" }} accessibilityLabel="LevelUp" accessible resizeMode="contain" style={{ width: 132, height: 32, flexShrink: 0 }} /></span><span className="web-admin-guidance-brand-compact"><Image source={{ uri: "/brand/levelup-icon-dark.png" }} accessibilityLabel="LevelUp icon" accessible resizeMode="contain" style={{ width: 34, height: 34, flexShrink: 0 }} /></span></> : null}
             {eyebrow ? <span>{eyebrow}</span> : null}
             <h1>{heading}</h1>
           </div>
@@ -688,7 +691,7 @@ function GuidanceContextBanner({ studentClass, stream, journey, pathLabel, stude
       style={[styles.guidanceContext, { backgroundColor: colors.surface.subtle, borderBottomColor: colors.borderRole.subtle }]}
     >
       <View style={styles.guidanceContextCopy}>
-        <Text style={[styles.guidanceContextEyebrow, CompassFonts.bodySemibold, { color: colors.accentRole.action }]}>{studentTarget === "student" ? "TARGET STUDENT GUIDANCE" : "ANONYMOUS GUIDANCE"}</Text>
+        <Text style={[styles.guidanceContextEyebrow, CompassFonts.bodySemibold, { color: colors.accentRole.action }]}>{studentTarget === "student" ? "Target student guidance" : "Anonymous guidance"}</Text>
         <Text style={[styles.guidanceContextTitle, CompassFonts.bodySemibold, { color: colors.textRole.primary }]}>{studentTarget === "student" ? (studentName ? `Guiding ${studentName}` : "This workspace is scoped to the selected student") : "This workspace is not attached to a student record"}</Text>
         <Text style={[styles.guidanceContextBody, CompassFonts.body, { color: colors.textRole.secondary }]}>{studentTarget === "student" ? "Selections use this student&apos;s authorised guidance path. Access and consent checks remain enforced." : "Use this for your own or a walk-in-style exploration without identifying or inspecting a student."}</Text>
       </View>
@@ -719,31 +722,21 @@ function NavList({
   showClose: boolean;
   onSignOut: () => void;
 }) {
-  const { colors } = useTheme();
   const { isOpen, toggle } = useOpenNavGroups(groups, activeKey);
   return (
     <View style={{ flex: 1 }}>
       {/* Brand header */}
-      <View style={[styles.brand, { borderBottomColor: colors.borderRole.subtle }]}>
-        <View
-          style={[
-            styles.brandMark,
-            { backgroundColor: colors.surface.subtle, borderColor: colors.borderRole.subtle },
-          ]}
-        >
-          <Text style={[styles.brandEmoji, CompassFonts.bodySemibold, { color: colors.textRole.primary }]}>S</Text>
-        </View>
+      <View style={[styles.brand, { borderBottomColor: Navy.line }]}>
+        {/* The mark, not LevelUpLockup: its require() stops the Vite shell, which loads this file. */}
+        <LevelUpLogo size={34} tone="dark" />
         <View style={{ flex: 1 }}>
-          <Text style={[styles.brandName, CompassFonts.bodySemibold, { color: colors.textRole.primary }]}>
+          <Text style={[styles.brandName, CompassFonts.bodySemibold]}>
             {known ? adminAudienceLabel(audience) : "Administrator"}
-          </Text>
-          <Text style={[styles.brandSub, CompassFonts.bodySemibold, { color: colors.textRole.muted }]}>
-            Workspace
           </Text>
         </View>
         {showClose ? (
           <TouchableOpacity onPress={onClose} hitSlop={10}>
-            <Text style={[styles.close, CompassFonts.bodySemibold, { color: colors.textMuted }]}>✕</Text>
+            <Text style={[styles.close, CompassFonts.bodySemibold, { color: Navy.soft }]}>✕</Text>
           </TouchableOpacity>
         ) : null}
       </View>
@@ -756,9 +749,9 @@ function NavList({
           <View key={group.key} style={styles.navGroup}>
             {isOpeningGroup(group) ? (
               <TouchableOpacity accessibilityRole="button" accessibilityState={{ expanded: isOpen(group) }} onPress={() => toggle(group)} style={styles.navRow}>
-                <Feather name={OPENING_GROUP_ICON[group.key] ?? "folder"} size={16} color={colors.accentRole.action} />
-                <Text style={[styles.navLabel, CompassFonts.bodySemibold, { color: colors.textRole.primary }]}>{group.title}</Text>
-                <Feather name={isOpen(group) ? "chevron-up" : "chevron-down"} size={16} color={colors.textRole.muted} />
+                <Feather name={OPENING_GROUP_ICON[group.key] ?? "folder"} size={16} color={Navy.soft} />
+                <Text style={[styles.navLabel, CompassFonts.bodySemibold, { color: Navy.text }]}>{group.title}</Text>
+                <Feather name={isOpen(group) ? "chevron-up" : "chevron-down"} size={16} color={Navy.soft} />
               </TouchableOpacity>
             ) : null}
             {(isOpeningGroup(group) && !isOpen(group) ? [] : group.items).map((item) => {
@@ -772,16 +765,16 @@ function NavList({
                   activeOpacity={0.75}
                     style={[
                       styles.navRow,
-                      active && { backgroundColor: colors.surface.inverse },
+                      active && { backgroundColor: Navy.raised },
                     ]}
                   >
-                    <GlyphIcon glyph={item.icon} size={16} color={active ? colors.textRole.inverse : colors.textRole.secondary} fallbackStyle={styles.navIcon} />
+                    <GlyphIcon glyph={item.icon} size={16} color={active ? Navy.text : Navy.soft} fallbackStyle={styles.navIcon} />
                     <Text
                       style={[
                         styles.navLabel,
                         active ? CompassFonts.bodyBold : CompassFonts.bodyMedium,
                         {
-                          color: active ? colors.textRole.inverse : colors.textRole.secondary,
+                          color: active ? Navy.text : Navy.soft,
                         },
                       ]}
                     numberOfLines={1}
@@ -789,7 +782,7 @@ function NavList({
                     {item.label}
                   </Text>
                   {item.locked ? (
-                    <GlyphIcon glyph="🔒" size={13} color={colors.textRole.muted} accessibilityLabel="Locked" />
+                    <GlyphIcon glyph="🔒" size={13} color={Navy.soft} accessibilityLabel="Locked" />
                   ) : null}
                 </TouchableOpacity>
               );
@@ -798,7 +791,7 @@ function NavList({
         ))}
 
         {known && audience === "school" ? (
-          <Text style={[styles.privacyNote, { color: colors.textMuted }]}>
+          <Text style={[styles.privacyNote, { color: Navy.soft }]}>
             Student data stays private. Individual access requires verified
             consent.
           </Text>
@@ -806,7 +799,7 @@ function NavList({
 
         <View style={styles.accountActions}>
           <TouchableOpacity onPress={onSignOut} style={styles.accountRow}>
-            <Text style={[styles.accountText, { color: colors.textRole.secondary }]}>Sign out</Text>
+            <Text style={[styles.accountText, { color: Navy.soft }]}>Sign out</Text>
           </TouchableOpacity>
         </View>
       </ScrollView>
@@ -854,8 +847,8 @@ function Drawer({
         style={[
           styles.drawer,
           {
-            backgroundColor: colors.surface.raised,
-            borderRightColor: colors.borderRole.subtle,
+            backgroundColor: Navy.base,
+            borderRightColor: Navy.base,
             transform: [{ translateX: slide }],
           },
           Shadow.lg,
@@ -899,8 +892,6 @@ const styles = StyleSheet.create({
   titleWrap: { flex: 1, gap: 1 },
   eyebrow: {
     fontSize: FontSize.xs,
-    letterSpacing: 0.6,
-    textTransform: "uppercase",
   },
   title: { fontSize: FontSize.lg },
   actions: { flexDirection: "row", alignItems: "center", gap: Spacing.sm },
@@ -918,24 +909,7 @@ const styles = StyleSheet.create({
     paddingBottom: Spacing.lg,
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
-  brandMark: {
-    width: 32,
-    height: 32,
-    borderRadius: Radius.md,
-    borderWidth: StyleSheet.hairlineWidth,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  brandEmoji: { fontSize: 15 },
-  brandName: {
-    fontSize: FontSize.md,
-    letterSpacing: 0,
-  },
-  brandSub: {
-    fontSize: 10,
-    letterSpacing: 0.8,
-    textTransform: "uppercase",
-  },
+  brandName: { fontSize: FontSize.md, color: Navy.text },
   close: { fontSize: FontSize.lg },
 
   // Nav
@@ -948,9 +922,9 @@ const styles = StyleSheet.create({
     minHeight: 44,
     paddingVertical: 9,
     paddingHorizontal: Spacing.md,
-    borderRadius: Radius.full,
+    borderRadius: Radius.lg,
   },
-  navIcon: { fontSize: 15, width: 20, textAlign: "center" },
+  navIcon: { fontSize: 16, width: 20, textAlign: "center" },
   navLabel: { flex: 1, fontSize: FontSize.sm },
   lock: { fontSize: FontSize.sm },
   privacyNote: {
@@ -997,7 +971,7 @@ const styles = StyleSheet.create({
   modalButtonText: { fontSize: FontSize.sm, fontWeight: "800" },
   guidanceContext: { borderBottomWidth: StyleSheet.hairlineWidth, paddingHorizontal: Spacing.lg, paddingVertical: Spacing.sm, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: Spacing.md },
   guidanceContextCopy: { flex: 1, gap: 2 },
-  guidanceContextEyebrow: { fontSize: FontSize.xs, letterSpacing: 0.8 },
+  guidanceContextEyebrow: { fontSize: FontSize.xs },
   guidanceContextTitle: { fontSize: FontSize.sm },
   guidanceContextBody: { fontSize: FontSize.xs, lineHeight: FontSize.xs * 1.4 },
   guidanceContextMeta: { fontSize: FontSize.xs, textTransform: "capitalize" },

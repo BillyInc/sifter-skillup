@@ -255,19 +255,19 @@ export function AdminFeedbackScreen() {
           style={[
             styles.submit,
             {
-              backgroundColor: canSubmit ? colors.accent : colors.bgTertiary,
+              backgroundColor: canSubmit ? colors.accentRole.fill : colors.bgTertiary,
               opacity: canSubmit ? 1 : 0.7,
             },
           ]}
         >
           {status.kind === "sending" ? (
-            <ActivityIndicator color={colors.textInverse} />
+            <ActivityIndicator color={colors.accentRole.onFill} />
           ) : (
             <Text
               style={[
                 styles.submitText,
                 CompassFonts.bodyBold,
-                { color: canSubmit ? colors.textInverse : colors.textMuted },
+                { color: canSubmit ? colors.accentRole.onFill : colors.textMuted },
               ]}
             >
               Send

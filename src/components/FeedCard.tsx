@@ -365,11 +365,11 @@ const styles = StyleSheet.create({
 
   cardHeader:      { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   sourceBadge:     { paddingHorizontal: 8, paddingVertical: 2, borderRadius: Radius.full },
-  sourceText:      { fontSize: 11, fontWeight: FontWeight.black, textTransform: 'uppercase' as any, letterSpacing: 0.4 },
-  timeText:        { fontSize: 11 },
+  sourceText:      { fontSize: 13, fontWeight: FontWeight.black, textTransform: 'uppercase' as any, letterSpacing: 0.4 },
+  timeText:        { fontSize: 13 },
 
-  cardTitle:       { fontSize: FontSize.sm, fontWeight: FontWeight.black, lineHeight: 19 },
-  cardContent:     { fontSize: FontSize.md, lineHeight: 18 },
+  cardTitle:       { fontSize: FontSize.sm, fontWeight: FontWeight.black, lineHeight: 20 },
+  cardContent:     { fontSize: FontSize.md, lineHeight: 22 },
 
   // Widgets
   widget:          { borderRadius: Radius.lg, padding: Spacing.md, borderWidth: 1, gap: Spacing.xs },
@@ -386,17 +386,17 @@ const styles = StyleSheet.create({
   voteBar:         { flexDirection: 'row', height: 8, borderRadius: Radius.full, overflow: 'hidden' },
   voteFill:        { height: '100%' },
   voteLabels:      { flexDirection: 'row', justifyContent: 'space-between' },
-  voteLabel:       { fontSize: 11, fontWeight: FontWeight.semibold },
-  voteEnds:        { fontSize: 11 },
+  voteLabel:       { fontSize: 13, fontWeight: FontWeight.semibold },
+  voteEnds:        { fontSize: 13 },
 
-  campaignTask:    { fontSize: FontSize.sm, lineHeight: 18 },
+  campaignTask:    { fontSize: FontSize.sm, lineHeight: 20 },
   campaignReward:  { fontSize: FontSize.sm, fontWeight: FontWeight.bold },
   campaignFooter:  { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: Spacing.xs },
   campaignMeta:    { fontSize: FontSize.sm, flex: 1 },
 
   projectRow:      { flexDirection: 'row', gap: Spacing.xs, flexWrap: 'wrap' },
   projectBadge:    { paddingHorizontal: 8, paddingVertical: 3, borderRadius: Radius.full },
-  projectBadgeText:{ fontSize: 11, fontWeight: FontWeight.semibold },
+  projectBadgeText:{ fontSize: 13, fontWeight: FontWeight.semibold },
   projectTvl:      { fontSize: FontSize.sm },
 
   sentimentHeader: { flexDirection: 'row', alignItems: 'baseline', gap: Spacing.sm },
@@ -410,14 +410,14 @@ const styles = StyleSheet.create({
 
   jobRow:          { flexDirection: 'row', gap: Spacing.xs, flexWrap: 'wrap' },
   jobFooter:       { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: Spacing.xs },
-  applyBy:         { fontSize: 11 },
+  applyBy:         { fontSize: 13 },
 
   skillRow:        { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   skillMeta:       { fontSize: FontSize.sm, fontWeight: FontWeight.semibold, flex: 1 },
 
   guildMeta:       { gap: 2 },
   guildHandle:     { fontSize: FontSize.sm, fontWeight: FontWeight.bold },
-  guildStats:      { fontSize: 11 },
+  guildStats:      { fontSize: 13 },
 
   newsImage:       { width: '100%', height: 148, borderRadius: Radius.lg },
 
@@ -426,8 +426,8 @@ const styles = StyleSheet.create({
 
   reactionRow:     { flexDirection: 'row', gap: Spacing.xs, flexWrap: 'wrap' },
   reactionPill:    { flexDirection: 'row', alignItems: 'center', gap: 3, paddingHorizontal: 8, paddingVertical: 4, borderRadius: Radius.full, borderWidth: 1 },
-  reactionEmoji:   { fontSize: 13 },
-  reactionCount:   { fontSize: 11, fontWeight: FontWeight.bold },
+  reactionEmoji:   { fontSize: 15 },
+  reactionCount:   { fontSize: 13, fontWeight: FontWeight.bold },
 
   engagement:      { borderTopWidth: 1, paddingTop: Spacing.sm, gap: Spacing.xs },
   engagementActions:{ flexDirection: 'row', gap: Spacing.md },

@@ -434,7 +434,7 @@ const styles = StyleSheet.create({
     marginBottom: GRID_GAP_SM,
   },
   statTileEmoji:  { fontSize: 18 },
-  statTileValue:  { fontSize: FontSize.lg, fontWeight: FontWeight.black, lineHeight: 20 },
+  statTileValue:  { fontSize: FontSize.lg, fontWeight: FontWeight.black, lineHeight: 23 },
   statTileLabel:  { fontSize: FontSize.sm, fontWeight: FontWeight.semibold },
   statTileSub:    { fontSize: FontSize.sm, marginTop: 1 },
 

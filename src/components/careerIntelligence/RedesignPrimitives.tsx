@@ -39,7 +39,7 @@ export function SectionLabel({
   const { colors } = useTheme();
   return (
     <View style={[styles.sectionLabelRow, style]}>
-      <Text style={[styles.sectionLabel, { color: colors.textMuted }]}>
+      <Text style={[styles.sectionLabel, { color: colors.textRole.primary }]}>
         {children}
       </Text>
       {action ? (
@@ -451,10 +451,8 @@ const styles = StyleSheet.create({
     gap: Spacing.md,
   },
   sectionLabel: {
-    fontSize: FontSize.md,
-    fontWeight: FontWeight.semibold,
-    letterSpacing: 0.9,
-    textTransform: "uppercase",
+    fontSize: FontSize.lg,
+    fontWeight: FontWeight.bold,
   },
   sectionAction: { minHeight: TOUCH_TARGET_MIN, justifyContent: "center" },
   sectionActionText: { fontSize: FontSize.md, fontWeight: FontWeight.semibold },

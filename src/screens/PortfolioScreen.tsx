@@ -120,17 +120,17 @@ function PlatformCard({
             <Text style={{ fontSize: FontSize.sm, fontWeight: '800', color: colors.text }}>{platform.name}</Text>
             {badge === 'primary' && (
               <View style={{ backgroundColor: colors.accentSoft, borderRadius: Radius.full, paddingHorizontal: 8, paddingVertical: 2 }}>
-                <Text style={{ fontSize: 11, fontWeight: '800', color: colors.accent }}>Essential</Text>
+                <Text style={{ fontSize: 13, fontWeight: '800', color: colors.accent }}>Essential</Text>
               </View>
             )}
             {isConnected && (
               <View style={{ backgroundColor: colors.greenSoft, borderRadius: Radius.full, paddingHorizontal: 8, paddingVertical: 2 }}>
-                <Text style={{ fontSize: 11, fontWeight: '800', color: colors.green }}>Connected</Text>
+                <Text style={{ fontSize: 13, fontWeight: '800', color: colors.green }}>Connected</Text>
               </View>
             )}
           </View>
 
-          <Text style={{ fontSize: FontSize.sm, color: colors.textSoft, lineHeight: 17 }}>
+          <Text style={{ fontSize: FontSize.sm, color: colors.textSoft, lineHeight: 20 }}>
             {platform.what_to_post}
           </Text>
 
@@ -562,7 +562,7 @@ function PushItemModal({
                       {alreadyDone
                         ? <Text style={pushSt.postedBadge}>Posted</Text>
                         : <View style={[pushSt.checkbox, isSelected && pushSt.checkboxOn]}>
-                            {isSelected && <Text style={{ color: colors.textRole.inverse, fontWeight: '800', fontSize: 13 }}>OK</Text>}
+                            {isSelected && <Text style={{ color: colors.textRole.inverse, fontWeight: '800', fontSize: 15 }}>OK</Text>}
                           </View>}
                     </TouchableOpacity>
                   );
@@ -758,7 +758,7 @@ export default function PortfolioScreen() {
                 {connectedAccounts.length === 0 ? (
                   <View style={{ alignItems: 'center', paddingVertical: 20 }}>
                     <Text style={{ fontSize: 18, fontWeight: '800', color: colors.textMuted }}>LN</Text>
-                    <Text style={{ color: colors.textSoft, marginTop: 8, fontSize: 13, textAlign: 'center' }}>
+                    <Text style={{ color: colors.textSoft, marginTop: 8, fontSize: 15, textAlign: 'center' }}>
                       No platforms connected yet.{'\n'}Go to My Track to connect.
                     </Text>
                   </View>
@@ -823,7 +823,7 @@ export default function PortfolioScreen() {
                       {workspaceItems.length === 0 ? (
                         <View style={{ alignItems: 'center', paddingVertical: 18 }}>
                           <Text style={{ fontSize: 18, fontWeight: '800', color: colors.textMuted }}>ART</Text>
-                          <Text style={{ color: colors.textSoft, marginTop: 12, fontSize: 14, textAlign: 'center' }}>
+                          <Text style={{ color: colors.textSoft, marginTop: 12, fontSize: 15, textAlign: 'center' }}>
                             Complete lessons on your skill track and your work appears here automatically.
                           </Text>
                         </View>
@@ -1206,44 +1206,44 @@ const makeSStyles = (colors: ColorPalette) => StyleSheet.create({
   headerSub:         { fontSize: FontSize.sm, color: colors.textRole.secondary, marginTop: 2 },
   summaryStrip:      { flexDirection: 'row', gap: Spacing.sm, paddingHorizontal: Spacing.lg, paddingTop: Spacing.sm },
   summaryCard:       { flex: 1, backgroundColor: colors.surface.raised, borderRadius: 11, padding: Platform.OS === 'web' ? 14 : 12, borderWidth: 1, borderColor: colors.borderRole.subtle, gap: 4 },
-  summaryLabel:      { fontSize: 11, fontWeight: '800', color: colors.textRole.muted, textTransform: 'uppercase' },
+  summaryLabel:      { fontSize: 13, fontWeight: '800', color: colors.textRole.muted, },
   summaryValue:      { fontSize: FontSize.sm, fontWeight: '800', color: colors.textRole.primary },
   tabBar:            { flexDirection: 'row', backgroundColor: colors.surface.raised, borderBottomWidth: 1, borderBottomColor: colors.borderRole.subtle },
   tab:               { flex: 1, paddingVertical: Spacing.sm, alignItems: 'center' },
   tabActive:         { borderBottomWidth: 2.5, borderBottomColor: colors.accentRole.action },
-  tabText:           { fontSize: 11, fontWeight: '700', color: colors.textRole.secondary },
+  tabText:           { fontSize: 13, fontWeight: '700', color: colors.textRole.secondary },
   tabTextActive:     { color: colors.accentRole.action, fontWeight: '800' },
   scroll:            { flex: 1 },
   scrollContent:     { padding: Spacing.lg, gap: Spacing.md },
-  sectionHeading:    { fontSize: 13, fontWeight: '800', color: colors.textRole.primary, marginTop: Spacing.xs, marginBottom: 10 },
+  sectionHeading:    { fontSize: 15, fontWeight: '800', color: colors.textRole.primary, marginTop: Spacing.xs, marginBottom: 10 },
 
   // My Track tab
   trackBanner:       { backgroundColor: colors.accentSoft, borderRadius: 11, padding: Platform.OS === 'web' ? 14 : 12, borderWidth: 1, borderColor: colors.accentRole.action + '40', gap: 6 },
   trackBannerTitle:  { fontSize: FontSize.sm, fontWeight: '900', color: colors.accentRole.action },
-  trackBannerBody:   { fontSize: FontSize.sm, color: colors.textRole.primary, lineHeight: 17 },
+  trackBannerBody:   { fontSize: FontSize.sm, color: colors.textRole.primary, lineHeight: 20 },
 
   // My Work tab
   autoSaveBanner:    { backgroundColor: colors.successSoft, borderRadius: 11, padding: Platform.OS === 'web' ? 14 : 12, flexDirection: 'row', alignItems: 'flex-start', gap: Spacing.sm, borderWidth: 1, borderColor: colors.accentRole.success + '30' },
-  autoSaveText:      { flex: 1, fontSize: FontSize.sm, color: colors.textRole.primary, lineHeight: 17 },
+  autoSaveText:      { flex: 1, fontSize: FontSize.sm, color: colors.textRole.primary, lineHeight: 20 },
   workCard:          { backgroundColor: colors.surface.raised, borderRadius: 11, padding: Platform.OS === 'web' ? 14 : 12, borderWidth: 1, borderColor: colors.borderRole.subtle, gap: Spacing.sm },
   workTitle:         { fontSize: FontSize.sm, fontWeight: '800', color: colors.textRole.primary },
-  workDesc:          { fontSize: FontSize.sm, color: colors.textRole.secondary, lineHeight: 17 },
+  workDesc:          { fontSize: FontSize.sm, color: colors.textRole.secondary, lineHeight: 20 },
   workMeta:          { flexDirection: 'row', gap: Spacing.md, flexWrap: 'wrap' },
   workMetaText:      { fontSize: FontSize.sm, color: colors.textRole.muted },
   pushedBadge:       { backgroundColor: colors.successSoft, borderRadius: 5, paddingHorizontal: 7, paddingVertical: 3 },
-  pushedBadgeText:   { fontSize: 11, fontWeight: '700', color: colors.accentRole.success },
+  pushedBadgeText:   { fontSize: 13, fontWeight: '700', color: colors.accentRole.success },
   tagRow:            { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   tag:               { backgroundColor: colors.accentSoft, borderRadius: 5, paddingHorizontal: 7, paddingVertical: 3 },
-  tagText:           { fontSize: 11, fontWeight: '700', color: colors.accentRole.action },
+  tagText:           { fontSize: 13, fontWeight: '700', color: colors.accentRole.action },
   pushCta:           { fontSize: FontSize.sm, color: colors.accentRole.action, fontWeight: '700' },
 
   // All Platforms tab
-  exploreIntro:      { fontSize: FontSize.sm, color: colors.textRole.secondary, lineHeight: 19 },
+  exploreIntro:      { fontSize: FontSize.sm, color: colors.textRole.secondary, lineHeight: 20 },
   fieldGroup:        { gap: 6 },
   fieldHeader:       { flexDirection: 'row', alignItems: 'center', gap: Spacing.md, backgroundColor: colors.surface.raised, borderRadius: 11, padding: Platform.OS === 'web' ? 14 : 12, borderWidth: 1, borderColor: colors.borderRole.subtle, borderLeftWidth: 4 },
   fieldName:         { fontSize: FontSize.sm, fontWeight: '800', color: colors.textRole.primary },
   fieldCount:        { fontSize: FontSize.sm, color: colors.textRole.secondary, marginTop: 1 },
-  fieldChevron:      { fontSize: 11, color: colors.textRole.muted },
+  fieldChevron:      { fontSize: 13, color: colors.textRole.muted },
   fieldContent:      { paddingLeft: 4, gap: 4 },
 
   // shared empty state
@@ -1259,18 +1259,18 @@ const makeModalStyles = (colors: ColorPalette) => StyleSheet.create({
   closeX:            { color: colors.textRole.secondary, fontWeight: '700', fontSize: 16 },
   title:             { fontSize: FontSize.xl, fontWeight: '900', color: colors.textRole.primary },
   subtitle:          { fontSize: FontSize.sm, color: colors.textRole.secondary, textAlign: 'center' },
-  sectionLabel:      { fontSize: 13, fontWeight: '800', color: colors.textRole.primary, marginBottom: 10 },
+  sectionLabel:      { fontSize: 15, fontWeight: '800', color: colors.textRole.primary, marginBottom: 10 },
   modeCard:          { flexDirection: 'row', alignItems: 'center', gap: Spacing.md, backgroundColor: colors.surface.raised, borderRadius: 11, padding: Platform.OS === 'web' ? 14 : 12, borderWidth: 1, borderColor: colors.borderRole.subtle },
   modeTitle:         { fontSize: FontSize.sm, fontWeight: '800', color: colors.textRole.primary, marginBottom: 3 },
-  modeSub:           { fontSize: FontSize.sm, color: colors.textRole.secondary, lineHeight: 16 },
+  modeSub:           { fontSize: FontSize.sm, color: colors.textRole.secondary, lineHeight: 20 },
   chevron:           { fontSize: 20, color: colors.textRole.muted },
   backBtn:           { color: colors.accentRole.action, fontWeight: '700', fontSize: FontSize.sm, marginBottom: 4 },
   inputLabel:        { fontSize: FontSize.sm, fontWeight: '800', color: colors.textRole.primary, marginBottom: 4 },
   input:             { backgroundColor: colors.surface.raised, borderRadius: Radius.md, borderWidth: 1.5, borderColor: colors.borderRole.subtle, padding: Spacing.md, fontSize: FontSize.sm, color: colors.textRole.primary },
   attributionBox:    { backgroundColor: colors.accentSoft, borderRadius: Radius.md, padding: Spacing.md, borderWidth: 1, borderColor: colors.accentRole.action + '30' },
-  attributionText:   { fontSize: FontSize.sm, color: colors.textRole.primary, lineHeight: 17 },
-  submitBtn:         { backgroundColor: colors.accentRole.action, borderRadius: 8, paddingVertical: 8, paddingHorizontal: 14, alignItems: 'center' },
-  submitText:        { color: colors.textRole.inverse, fontWeight: '700', fontSize: 11 },
+  attributionText:   { fontSize: FontSize.sm, color: colors.textRole.primary, lineHeight: 20 },
+  submitBtn:         { backgroundColor: colors.accentRole.fill, borderRadius: 8, paddingVertical: 8, paddingHorizontal: 14, alignItems: 'center' },
+  submitText:        { color: colors.accentRole.onFill, fontWeight: '700', fontSize: 13 },
   openProfile:       { alignSelf: 'flex-start' },
   openProfileText:   { color: colors.accentRole.action, fontWeight: '700', fontSize: FontSize.sm },
   doneBox:           { alignItems: 'center', paddingVertical: Spacing.xxl, gap: Spacing.md },
@@ -1285,7 +1285,7 @@ const makePushStyles = (colors: ColorPalette) => StyleSheet.create({
   itemCard:          { backgroundColor: colors.accentSoft, borderRadius: 11, padding: Platform.OS === 'web' ? 14 : 12, borderWidth: 1, borderColor: colors.accentRole.action + '30' },
   itemTitle:         { fontSize: FontSize.sm, fontWeight: '900', color: colors.accentRole.action },
   itemMeta:          { fontSize: FontSize.sm, color: colors.textRole.secondary, marginTop: 2 },
-  sectionLabel:      { fontSize: 13, fontWeight: '800', color: colors.textRole.primary, textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 10 },
+  sectionLabel:      { fontSize: 15, fontWeight: '800', color: colors.textRole.primary, marginBottom: 10 },
   platformRow:       { flexDirection: 'row', alignItems: 'center', gap: Spacing.md, backgroundColor: colors.surface.raised, borderRadius: 11, padding: Platform.OS === 'web' ? 14 : 12, borderWidth: 1, borderColor: colors.borderRole.subtle },
   platformRowOn:     { borderColor: colors.accentRole.action, backgroundColor: colors.accentSoft },
   platformName:      { fontSize: FontSize.sm, fontWeight: '800', color: colors.textRole.primary },
@@ -1295,10 +1295,10 @@ const makePushStyles = (colors: ColorPalette) => StyleSheet.create({
   checkboxOn:        { backgroundColor: colors.accentRole.action, borderColor: colors.accentRole.action },
   captionInput:      { backgroundColor: colors.surface.base, borderRadius: Radius.md, borderWidth: 1.5, borderColor: colors.borderRole.subtle, padding: Spacing.md, fontSize: FontSize.sm, color: colors.textRole.primary, height: 110 },
   attributionNote:   { backgroundColor: colors.accentSoft, borderRadius: Radius.md, padding: Spacing.sm },
-  attributionNoteText: { fontSize: FontSize.sm, color: colors.accentRole.action, lineHeight: 16 },
+  attributionNoteText: { fontSize: FontSize.sm, color: colors.accentRole.action, lineHeight: 20 },
   packageBtn:        { fontSize: FontSize.sm, color: colors.accentRole.action, fontWeight: '800' },
   noAccounts:        { backgroundColor: colors.surface.base, borderRadius: 11, padding: Platform.OS === 'web' ? 14 : 12, borderWidth: 1, borderColor: colors.borderRole.subtle, alignItems: 'center' },
   noAccountsText:    { fontSize: FontSize.sm, color: colors.textRole.secondary, textAlign: 'center', lineHeight: 20 },
-  submitBtn:         { backgroundColor: colors.accentRole.action, borderRadius: 8, paddingVertical: 8, paddingHorizontal: 14, alignItems: 'center' },
-  submitText:        { color: colors.textRole.inverse, fontWeight: '700', fontSize: 11 },
+  submitBtn:         { backgroundColor: colors.accentRole.fill, borderRadius: 8, paddingVertical: 8, paddingHorizontal: 14, alignItems: 'center' },
+  submitText:        { color: colors.accentRole.onFill, fontWeight: '700', fontSize: 13 },
 });

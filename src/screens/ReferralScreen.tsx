@@ -124,14 +124,14 @@ export default function ReferralScreen() {
 
         {/* Share link */}
         <View style={[styles.linkCard, { backgroundColor: `${colors.accentRole.action}14`, borderColor: colors.accentRole.action }]}>
-          <Text style={[styles.linkLabel, { color: colors.accentRole.action }]}>YOUR REFERRAL LINK</Text>
+          <Text style={[styles.linkLabel, { color: colors.accentRole.action }]}>Your referral link</Text>
           <Text style={[styles.linkUrl, { color: colors.textRole.primary }]} numberOfLines={1}>{stats?.referralUrl}</Text>
           <View style={styles.linkBtns}>
             <TouchableOpacity style={[styles.copyBtn, { backgroundColor: colors.surface.raised, borderColor: colors.accentRole.action }]} onPress={handleCopy}>
               <Text style={[styles.copyBtnText, { color: colors.accentRole.action }]}>{copied ? '✓ Copied' : '📋 Copy'}</Text>
             </TouchableOpacity>
-            <TouchableOpacity style={[styles.shareBtn, { backgroundColor: colors.accentRole.action }]} onPress={handleShare}>
-              <Text style={[styles.shareBtnText, { color: colors.surface.inverse }]}>Share →</Text>
+            <TouchableOpacity style={[styles.shareBtn, { backgroundColor: colors.accentRole.fill }]} onPress={handleShare}>
+              <Text style={[styles.shareBtnText, { color: colors.accentRole.onFill }]}>Share →</Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -211,7 +211,7 @@ const styles = StyleSheet.create({
   progressFill: { height: 8, borderRadius: 4 },
 
   linkCard: { borderRadius: Radius.md, padding: Spacing.md, marginBottom: Spacing.lg, borderWidth: 2 },
-  linkLabel: { fontSize: 9, fontWeight: '800', letterSpacing: 1, marginBottom: 4 },
+  linkLabel: { fontSize: 13, fontWeight: '800', marginBottom: 4 },
   linkUrl: { fontSize: FontSize.sm, fontWeight: '600', marginBottom: Spacing.md },
   linkBtns: { flexDirection: 'row', gap: Spacing.sm },
   copyBtn: { flex: 1, borderRadius: Radius.sm, padding: Spacing.sm, alignItems: 'center', borderWidth: 1 },
@@ -228,7 +228,7 @@ const styles = StyleSheet.create({
   tierCard: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm, borderRadius: Radius.md, padding: Spacing.md, marginBottom: Spacing.sm, borderWidth: 1 },
   tierPoints: { width: 48, alignItems: 'center' },
   tierPointsNum: { fontSize: FontSize.md, fontWeight: '800' },
-  tierPointsLabel: { fontSize: 10 },
+  tierPointsLabel: { fontSize: 13 },
   tierReward: { fontSize: FontSize.sm, fontWeight: '800' },
   tierDesc: { fontSize: FontSize.xs },
   tierEarned: { fontSize: 20, fontWeight: '800' },

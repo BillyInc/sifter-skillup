@@ -38,11 +38,11 @@ export function SkipToContent() {
       onBlur={() => setFocused(false)}
       style={[
         styles.link,
-        { backgroundColor: colors.accentRole.action, opacity: focused ? 1 : 0 },
+        { backgroundColor: colors.accentRole.fill, opacity: focused ? 1 : 0 },
         !focused && styles.hidden,
       ]}
     >
-      <Text style={[styles.text, CompassFonts.bodyBold, { color: colors.textRole.inverse }]}>Skip to content</Text>
+      <Text style={[styles.text, CompassFonts.bodyBold, { color: colors.accentRole.onFill }]}>Skip to content</Text>
     </Pressable>
   );
 }

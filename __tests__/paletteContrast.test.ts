@@ -2,7 +2,7 @@
  * Guards the action colour after the switch from blue to orange.
  *
  * The primary action was #1F5EFF (blue). The design brief calls for an orange
- * primary, so it is now #C2410C light / #FF8A4C dark. Two things had to hold,
+ * primary, so it is now #C2410C in both themes. Two things had to hold,
  * and both are easy to lose in a later tweak:
  *
  *   1. Contrast must not regress against the blue it replaced. The obvious
@@ -111,55 +111,38 @@ describe("semantic colours stay distinguishable from the action", () => {
   });
 
   it("keeps action and danger distinct, which hue alone now has to do", () => {
-    // Worth being precise about the cost of an orange primary. Action and
-    // danger have almost identical luminance -- 1.07:1 -- but that is not a
-    // regression: with the old blue it was 1.06:1. Lightness never separated
-    // them. Hue did, and that gap fell from 219 degrees (blue vs red) to about
-    // 13 (orange vs red).
-    //
-    // 13 degrees is thin, so the two must never be told apart by colour alone.
-    // They are separated by form instead: the action is a filled button with
-    // white text, danger appears as inline text, an icon, or a soft-tinted
-    // background. This pins the floor so a later tweak cannot close the gap
-    // further without the failure being visible.
+    // Action and danger have almost the same lightness, so hue is what separates
+    // them: the action is blue and danger is red. The button to press is orange,
+    // closer to red, and is told apart by form (a filled button with a label).
     expect(LightColors.accentRole.danger).not.toBe(LightColors.accentRole.action);
     expect(
       hueGap(LightColors.accentRole.action, LightColors.accentRole.danger),
-    ).toBeGreaterThanOrEqual(10);
+    ).toBeGreaterThanOrEqual(90);
     expect(
       hueGap(DarkColors.accentRole.action, DarkColors.accentRole.danger),
-    ).toBeGreaterThanOrEqual(10);
+    ).toBeGreaterThanOrEqual(90);
   });
 
-  it("uses a dark label on the brand fill, because white fails there", () => {
-    // The design system's primary is #FF8A00. The mockups draw every primary
-    // button as white-on-that, which measures 2.36:1 -- far below AA's 4.5.
-    // Rather than darken the brand colour away from the spec, the label is
-    // dark: #0F172A on #FF8A00 is 7.56:1.
+  it("carries a readable label on the button to press in both themes", () => {
     for (const P of [LightColors, DarkColors]) {
-      expect(P.accentRole.fill).toBe("#FF8A00");
       expect(contrast(P.accentRole.onFill, P.accentRole.fill)).toBeGreaterThanOrEqual(4.5);
-      // The specific failure this replaced. If someone "fixes" onFill back to
-      // white, this is the assertion that should stop them.
-      expect(contrast("#FFFFFF", P.accentRole.fill)).toBeLessThan(4.5);
+    }
+    // Many buttons write their label in white, so white must be readable in both.
+    expect(contrast("#FFFFFF", DarkColors.accentRole.fill)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("keeps links and the chosen state a different colour from the button to press", () => {
+    for (const P of [LightColors, DarkColors]) {
+      expect(hueGap(P.accentRole.action, P.accentRole.fill)).toBeGreaterThanOrEqual(90);
+      // action must survive as body text on every surface it lands on.
+      for (const surface of [P.surface.base, P.surface.raised, P.surface.subtle]) {
+        expect(contrast(P.accentRole.action, surface)).toBeGreaterThanOrEqual(4.5);
+      }
     }
   });
 
-  it("keeps `fill` out of the text role, where it would fail", () => {
-    // fill and action are deliberately different tokens. 214 sites render the
-    // accent as TEXT and 123 as a background; collapsing them onto the brand
-    // orange would silently drop every one of those 214 to 2.36:1.
-    expect(LightColors.accentRole.action).not.toBe(LightColors.accentRole.fill);
-    // action must survive as body text on the app's light surfaces.
-    expect(contrast(LightColors.accentRole.action, LightColors.surface.raised)).toBeGreaterThanOrEqual(4.5);
-    expect(contrast(LightColors.accentRole.action, LightColors.surface.base)).toBeGreaterThanOrEqual(4.5);
-    // ...and the brand fill must NOT, which is the whole reason it is separate.
-    expect(contrast(LightColors.accentRole.fill, LightColors.surface.raised)).toBeLessThan(4.5);
-  });
-
-  it("keeps the focus ring visible, which the brand orange is not", () => {
-    // Non-text contrast (WCAG 1.4.11) needs 3:1. #FF8A00 on white is 2.36, so
-    // the focus ring cannot be the brand orange even though it is the primary.
+  it("keeps the focus ring visible and apart from the button it goes around", () => {
+    // Non-text contrast (WCAG 1.4.11) needs 3:1.
     expect(contrast(LightColors.borderRole.focus, LightColors.surface.raised)).toBeGreaterThanOrEqual(3);
     expect(LightColors.borderRole.focus).not.toBe(LightColors.accentRole.fill);
   });
@@ -190,16 +173,9 @@ describe("semantic colours stay distinguishable from the action", () => {
   it("holds text roles at AA on the subtle surface too, where they also land", () => {
     // Passing on white is not enough: muted and secondary are routinely drawn
     // on surface/subtle (chips, wells, inactive rows).
-    for (const k of ["primary", "secondary", "muted"] as const) {
+    for (const k of ["primary", "secondary", "muted", "placeholder"] as const) {
       expect(contrast(LightColors.textRole[k], LightColors.surface.subtle)).toBeGreaterThanOrEqual(4.5);
     }
-    // placeholder on subtle is 4.32 and deliberately NOT asserted at 4.5: that
-    // pairing only occurs in a disabled input, and WCAG 1.4.3 exempts text in
-    // an inactive control. Pinned below so the exemption stays a decision
-    // rather than drift.
-    const ph = contrast(LightColors.textRole.placeholder, LightColors.surface.subtle);
-    expect(ph).toBeGreaterThanOrEqual(4.0);
-    expect(ph).toBeLessThan(4.5);
   });
 
   it("brings success up to AA without colliding with danger", () => {
@@ -217,8 +193,8 @@ describe("semantic colours stay distinguishable from the action", () => {
       .toBeGreaterThan(contrast(DarkColors.textRole.placeholder, DarkColors.surface.raised));
   });
 
-  it("uses one primary: Brand.primary is the action colour and carries white text at AA", () => {
-    expect(Brand.primary.toLowerCase()).toBe(LightColors.accentRole.action.toLowerCase());
+  it("uses one primary: Brand.primary is the button to press and carries white text at AA", () => {
+    expect(Brand.primary.toLowerCase()).toBe(LightColors.accentRole.fill.toLowerCase());
     expect(contrast(Brand.onPrimary, Brand.primary)).toBeGreaterThanOrEqual(4.5);
     // The amber mark is decorative only and must not be used as a text-bearing fill.
     expect(contrast(Brand.onPrimary, Brand.mark)).toBeLessThan(4.5);
@@ -250,7 +226,7 @@ describe("soft-tint badge pairs meet AA text contrast in both themes", () => {
 
   it("keeps the darkened tints distinguishable from the action colour by hue", () => {
     expect(hueGap(LightColors.accentRole.action, LightColors.accentRole.warning)).toBeGreaterThanOrEqual(15);
-    expect(hueGap(LightColors.accentRole.action, LightColors.accentRole.danger)).toBeGreaterThanOrEqual(10);
+    expect(hueGap(LightColors.accentRole.action, LightColors.accentRole.danger)).toBeGreaterThanOrEqual(90);
   });
 });
 
