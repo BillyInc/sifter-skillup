@@ -42,7 +42,7 @@ export function AdminWebNav({
         return (
           <div key={group.key} className="web-admin-nav-group">
             {opens ? (
-              <button className="web-admin-nav-toggle" aria-expanded={open} onClick={() => toggle(group)}>
+              <button aria-expanded={open} onClick={() => toggle(group)}>
                 <span aria-hidden="true" className="web-admin-nav-icon"><Feather name={OPENING_GROUP_ICON[group.key] ?? "folder"} size={16} color="currentColor" /></span><span id={labelId}>{group.title}</span><span aria-hidden="true" className="web-admin-nav-chevron"><Feather name={open ? "chevron-up" : "chevron-down"} size={16} color="currentColor" /></span>
               </button>
             ) : null}
