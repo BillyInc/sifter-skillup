@@ -24,17 +24,14 @@ import {
   type TextInputProps,
 } from "react-native";
 import { a11yState, SpacePressable } from "@/components/onboarding/a11y";
-import { LinearGradient } from "expo-linear-gradient";
 import {
   useTheme,
   Spacing,
-  Radius,
-  FontSize,
-  Brand,
-  webContainer,
   CompassFonts,
 } from "../../theme";
-import { LevelUpLogo } from "../../components/brand/LevelUpLogo";
+import { LevelUpLockup } from "../../components/brand/LevelUpLockup";
+import { AUTH_HEADLINE, RouteGraphic } from "../../components/brand/RouteGraphic";
+import { useResponsive } from "../../hooks/useResponsive";
 import { TOUCH_TARGET_MIN } from "../../components/ui";
 import TermsScreen from "../TermsScreen";
 import PrivacyScreen from "../PrivacyScreen";
@@ -79,14 +76,21 @@ export function PrivacyModal({
 }
 
 // ─── Scaffold ─────────────────────────────────────────────────
+/**
+ * One frame for every auth page. Wide web windows get the brand panel beside
+ * the form; phones get the logo and go straight to the form. `hero` is for the
+ * first page only, where a phone also has room for the headline and the routes.
+ */
 export function AuthScaffold({
   children,
-  showLogo = true,
+  hero = false,
 }: {
   children: ReactNode;
-  showLogo?: boolean;
+  hero?: boolean;
 }) {
   const { colors, isDark } = useTheme();
+  const { isDesktop, isWeb } = useResponsive();
+  const split = isDesktop && isWeb;
   const fade = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
@@ -96,63 +100,41 @@ export function AuthScaffold({
     }
     Animated.timing(fade, {
       toValue: 1,
-      duration: 420,
+      duration: 240,
       useNativeDriver: true,
     }).start();
   }, [fade]);
 
-  const gradient: [string, string] = isDark
-    ? ["#0B0B10", "#13100A"]
-    : [colors.surface.base, colors.surface.subtle];
-  const cardStyle = Platform.OS === "web"
-    ? undefined
-    : {
-        opacity: fade,
-        transform: [
-          {
-            translateY: fade.interpolate({
-              inputRange: [0, 1],
-              outputRange: [24, 0],
-            }),
-          },
-        ],
-      };
-
   return (
-    <View style={[styles.screen, { backgroundColor: colors.surface.base }]}>
-      <LinearGradient colors={gradient} style={StyleSheet.absoluteFill} />
+    <View style={[styles.screen, split && styles.split, { backgroundColor: colors.surface.raised }]}>
+      {split ? (
+        <View style={styles.panel}>
+          <LevelUpLockup variant="dark" width={196} />
+          <View style={styles.panelBody}>
+            <Text style={[styles.panelHeadline, CompassFonts.displayBold]}>{AUTH_HEADLINE}</Text>
+            <RouteGraphic tone="dark" />
+          </View>
+          <Text style={[styles.panelNote, CompassFonts.body]}>Guidance only. Schools and employers make their own decisions.</Text>
+        </View>
+      ) : null}
       <SafeAreaView style={{ flex: 1 }}>
         <KeyboardAvoidingView
           style={{ flex: 1 }}
-          behavior={Platform.OS === "ios" ? "padding" : undefined}
+          behavior={Platform.OS === "ios" ? "padding" : "height"}
         >
           <ScrollView
-            contentContainerStyle={styles.scroll}
+            contentContainerStyle={[styles.scroll, split && styles.scrollSplit]}
             keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}
           >
-            <Animated.View
-              style={[
-                styles.card,
-                {
-                  backgroundColor: colors.surface.raised,
-                  borderColor: colors.borderRole.subtle,
-                },
-                cardStyle,
-              ]}
-            >
-              {showLogo ? (
-                <View style={styles.logoWrap}>
-                  <LevelUpLogo size={64} />
-                  <Text
-                    style={[
-                      styles.brand,
-                      { color: colors.textRole.primary },
-                      CompassFonts.displayBold,
-                    ]}
-                  >
-                    {Brand.name}
+            <Animated.View style={[styles.column, Platform.OS === "web" ? null : { opacity: fade }]}>
+              {split ? null : <LevelUpLockup variant={isDark ? "dark" : "light"} width={148} style={styles.logo} />}
+              {hero && !split ? (
+                <View style={styles.hero}>
+                  <Text accessibilityRole="header" style={[styles.heroHeadline, { color: colors.textRole.primary }, CompassFonts.displayBold]}>
+                    {AUTH_HEADLINE}
                   </Text>
+                  <RouteGraphic tone={isDark ? "dark" : "light"} size="sm" />
                 </View>
               ) : null}
               {children}
@@ -160,6 +142,56 @@ export function AuthScaffold({
           </ScrollView>
         </KeyboardAvoidingView>
       </SafeAreaView>
+    </View>
+  );
+}
+
+/** Way back, title and one line of help, the same on every auth page. */
+export function AuthHeading({ title, body, onBack, backLabel = "Back" }: { title: string; body?: ReactNode; onBack?: () => void; backLabel?: string }) {
+  const { colors } = useTheme();
+  return (
+    <View style={styles.heading}>
+      {onBack ? (
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel={backLabel} onPress={onBack} style={styles.back} hitSlop={8}>
+          <Text aria-hidden style={[styles.backText, { color: colors.textRole.secondary }]}>←</Text>
+          <Text style={[styles.backText, { color: colors.textRole.secondary }, CompassFonts.bodyMedium]}>{backLabel}</Text>
+        </TouchableOpacity>
+      ) : null}
+      <Text accessibilityRole="header" style={[styles.title, { color: colors.textRole.primary }, CompassFonts.displayBold]}>{title}</Text>
+      {body ? <Text style={[styles.body, { color: colors.textRole.secondary }, CompassFonts.body]}>{body}</Text> : null}
+    </View>
+  );
+}
+
+/** A note under the heading: what will happen to a code, a session or guest browsing. */
+export function AuthNote({ children }: { children: ReactNode }) {
+  const { colors } = useTheme();
+  return <Text style={[styles.body, { color: colors.textRole.secondary }, CompassFonts.body]}>{children}</Text>;
+}
+
+/** Optional fields, closed until someone needs them. */
+export function AuthDisclosure({ label, open, onToggle, children }: { label: string; open: boolean; onToggle: () => void; children: ReactNode }) {
+  const { colors } = useTheme();
+  return (
+    <View style={[styles.disclosure, { borderColor: colors.borderRole.subtle }]}>
+      <SpacePressable accessibilityRole="button" {...a11yState({ expanded: open })} onPress={onToggle} style={styles.disclosureButton}>
+        <Text style={[styles.disclosureText, { color: colors.textRole.primary }, CompassFonts.bodyMedium]}>{label}</Text>
+        <Text aria-hidden accessibilityElementsHidden importantForAccessibility="no" style={[styles.disclosureSign, { color: colors.accentRole.action }]}>{open ? "−" : "+"}</Text>
+      </SpacePressable>
+      {open ? <View style={styles.disclosureBody}>{children}</View> : null}
+    </View>
+  );
+}
+
+/** "Already have an account? Log in" under a form. */
+export function AuthSwitch({ question, action, onPress }: { question: string; action: string; onPress: () => void }) {
+  const { colors } = useTheme();
+  return (
+    <View style={styles.switchRow}>
+      <Text style={[styles.switchText, { color: colors.textRole.secondary }, CompassFonts.body]}>{question}</Text>
+      <TouchableOpacity accessibilityRole="link" onPress={onPress} style={styles.linkTarget}>
+        <Text style={[styles.switchText, { color: colors.accentRole.action }, CompassFonts.bodyBold]}>{action}</Text>
+      </TouchableOpacity>
     </View>
   );
 }
@@ -223,8 +255,8 @@ export function AuthField({
         aria-hidden
         style={[
           styles.label,
-          { color: focused ? colors.accentRole.action : colors.textRole.secondary },
-          CompassFonts.bodyBold,
+          { color: colors.textRole.primary },
+          CompassFonts.bodyMedium,
         ]}
       >
         {label}
@@ -233,10 +265,10 @@ export function AuthField({
         style={[
           styles.inputWrap,
           {
-            backgroundColor: focused ? colors.surface.raised : colors.surface.subtle,
-            borderColor: focused ? colors.accentRole.action : colors.borderRole.subtle,
-            borderWidth: focused ? 2 : 1,
+            backgroundColor: colors.surface.raised,
+            borderColor: focused ? colors.borderRole.focus : colors.borderRole.control,
           },
+          focused && { boxShadow: `0 0 0 3px ${colors.borderRole.focus}33` },
         ]}
       >
         <TextInput
@@ -244,6 +276,8 @@ export function AuthField({
             styles.input,
             { color: colors.textRole.primary },
             CompassFonts.body,
+            // The box around the input shows focus; the browser's own ring would sit inside it.
+            Platform.OS === "web" && ({ outlineStyle: "none" } as object),
           ]}
           accessibilityLabel={label}
           // The visible hint is the input's description (screen readers read it
@@ -289,7 +323,21 @@ export function AuthField({
             hitSlop={10}
             style={styles.eyeBtn}
           >
-            <Text style={styles.eye} accessibilityElementsHidden importantForAccessibility="no" aria-hidden>{hidden ? "👁️" : "🙈"}</Text>
+            {/* The word stays "Show", as in the name; filled means it is on. */}
+            <Text
+              accessibilityElementsHidden
+              importantForAccessibility="no"
+              aria-hidden
+              style={[
+                styles.show,
+                hidden
+                  ? { color: colors.accentRole.action }
+                  : { color: colors.surface.raised, backgroundColor: colors.accentRole.action },
+                CompassFonts.bodyBold,
+              ]}
+            >
+              Show
+            </Text>
           </SpacePressable>
         ) : null}
       </View>
@@ -305,10 +353,6 @@ export function AuthField({
           ]}
         >
           {hint}
-        </Text>
-      ) : focused ? (
-        <Text style={[styles.readyHint, { color: colors.accentRole.action }, CompassFonts.bodyMedium]}>
-          Ready to type
         </Text>
       ) : null}
     </View>
@@ -411,46 +455,53 @@ export function InfoNote({ message }: { message?: string }) {
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  scroll: {
-    ...(webContainer as object),
-    flexGrow: 1,
-    justifyContent: "center",
-    paddingVertical: Spacing.xxxl,
-    alignItems: "center",
-  },
-  card: {
-    width: "100%",
-    maxWidth: 440,
-    padding: Spacing.xl,
-    gap: Spacing.md,
-    borderRadius: Radius.xl,
-    borderWidth: 1,
-  },
-  logoWrap: {
-    alignItems: "center",
-    gap: Spacing.sm,
-    marginBottom: Spacing.sm,
-  },
-  brand: { fontSize: FontSize.xxl, fontWeight: "900" },
+  split: { flexDirection: "row" },
+  // The navy of the supplied dark artwork, in light and dark themes.
+  panel: { width: "46%", maxWidth: 720, backgroundColor: "#020B24", padding: 48, justifyContent: "space-between", gap: 32 },
+  panelBody: { gap: 40, maxWidth: 460 },
+  panelHeadline: { maxWidth: 400, color: "#FFFFFF", fontSize: 44, lineHeight: 50, letterSpacing: -1 },
+  panelNote: { color: "#B9C3DA", fontSize: 14, lineHeight: 20 },
+  scroll: { flexGrow: 1, alignItems: "center", paddingHorizontal: 20, paddingTop: 28, paddingBottom: 40 },
+  scrollSplit: { justifyContent: "center", paddingVertical: 48 },
+  column: { width: "100%", maxWidth: 420, gap: 18 },
+  logo: { marginBottom: 8 },
+  hero: { gap: 20, marginBottom: 8 },
+  heroHeadline: { maxWidth: 290, fontSize: 32, lineHeight: 38, letterSpacing: -0.6 },
+  heading: { gap: 6 },
+  back: { flexDirection: "row", alignItems: "center", alignSelf: "flex-start", gap: 6, minHeight: TOUCH_TARGET_MIN, minWidth: TOUCH_TARGET_MIN },
+  backText: { fontSize: 15 },
+  title: { fontSize: 28, lineHeight: 34, letterSpacing: -0.4 },
+  body: { fontSize: 15, lineHeight: 22 },
+  disclosure: { borderTopWidth: 1, borderBottomWidth: 1 },
+  disclosureButton: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", minHeight: 52, gap: 12 },
+  disclosureText: { flex: 1, fontSize: 15, lineHeight: 21 },
+  disclosureSign: { fontSize: 22, lineHeight: 26 },
+  disclosureBody: { gap: 18, paddingBottom: 18 },
+  switchRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "center", columnGap: 6 },
+  switchText: { fontSize: 15, lineHeight: 21 },
+  linkTarget: { minHeight: TOUCH_TARGET_MIN, minWidth: TOUCH_TARGET_MIN, justifyContent: "center" },
   fieldGroup: { gap: 6 },
-  label: { fontSize: FontSize.sm, fontWeight: "700" },
+  label: { fontSize: 14, lineHeight: 20 },
   inputWrap: {
     flexDirection: "row",
     alignItems: "center",
+    minHeight: 50,
     borderWidth: 1,
-    borderRadius: Radius.md,
-    paddingHorizontal: Spacing.md,
+    borderRadius: 10,
+    paddingLeft: 14,
+    paddingRight: 4,
   },
-  input: { flex: 1, minWidth: 0, paddingVertical: 13, fontSize: FontSize.md },
+  // 16px: smaller text makes iPhone browsers zoom into the field.
+  input: { flex: 1, minWidth: 0, paddingVertical: 13, fontSize: 16 },
   eyeBtn: {
-    // Fixed 44px square, no extra padding, so the input keeps its width.
+    // No extra padding, so the input keeps its width.
     flexShrink: 0,
     minWidth: TOUCH_TARGET_MIN,
     minHeight: TOUCH_TARGET_MIN,
     alignItems: "center",
     justifyContent: "center",
   },
-  eye: { fontSize: 18 },
+  show: { fontSize: 13, lineHeight: 18, paddingHorizontal: 7, paddingVertical: 4, borderRadius: 6, overflow: "hidden" },
   clearBtn: {
     // A true 44px target (not a hitSlop that web ignores); never grows the row.
     flexShrink: 0,
@@ -459,18 +510,11 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  clearText: { fontSize: FontSize.xs, fontWeight: "700" },
-  hint: { fontSize: FontSize.xs, marginTop: 2 },
-  readyHint: { fontSize: FontSize.xs, marginTop: 2, fontWeight: "700" },
-  legal: {
-    fontSize: FontSize.xs,
-    lineHeight: 17,
-    textAlign: "center",
-    marginTop: Spacing.sm,
-    paddingHorizontal: Spacing.xl,
-  },
-  errorBox: { borderRadius: Radius.md, padding: Spacing.md },
-  errorText: { fontSize: FontSize.sm, fontWeight: "600", textAlign: "center" },
-  infoBox: { borderRadius: Radius.md, padding: Spacing.md, borderWidth: 1 },
-  infoText: { fontSize: FontSize.sm, fontWeight: "600", textAlign: "center" },
+  clearText: { fontSize: 13 },
+  hint: { fontSize: 13, lineHeight: 18 },
+  legal: { fontSize: 13, lineHeight: 19, textAlign: "center" },
+  errorBox: { borderRadius: 10, paddingHorizontal: 14, paddingVertical: 12 },
+  errorText: { fontSize: 14, lineHeight: 20 },
+  infoBox: { borderRadius: 10, paddingHorizontal: 14, paddingVertical: 12, borderWidth: 1 },
+  infoText: { fontSize: 14, lineHeight: 20 },
 });

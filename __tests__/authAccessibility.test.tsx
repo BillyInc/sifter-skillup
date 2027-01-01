@@ -78,16 +78,16 @@ describe("AuthField accessibility", () => {
     expect(screen.queryByText("Ready to type")).toBeNull();
   });
 
-  it("only shows the filler 'Ready to type' when there is no hint", () => {
+  it("adds no filler text when there is no hint", () => {
     renderField();
     fireEvent(screen.getByLabelText("Password"), "focus");
-    expect(screen.getByText("Ready to type")).toBeTruthy();
+    expect(screen.queryByText("Ready to type")).toBeNull();
     expect(screen.getByLabelText("Password").props["aria-describedby"]).toBeUndefined();
   });
 
-  it("hides the decorative eye emoji from assistive technology on web too", () => {
+  it("hides the visible word on the password switch from assistive technology on web too", () => {
     renderField();
-    const eye = screen.getByText("👁️", { includeHiddenElements: true });
+    const eye = screen.getByText("Show", { includeHiddenElements: true });
     expect(eye.props.accessibilityElementsHidden).toBe(true);
     expect(eye.props["aria-hidden"]).toBe(true);
   });

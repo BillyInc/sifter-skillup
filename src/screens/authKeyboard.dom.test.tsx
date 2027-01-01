@@ -54,6 +54,7 @@ const enter = async (name: string) => {
 const tabStops = () => [...document.querySelectorAll<HTMLElement>("input, button, [tabindex]")]
   .filter((el) => el.tabIndex >= 0)
   .map((el) => el.getAttribute("aria-label") || el.getAttribute("placeholder") || el.textContent);
+const openSection = (label: string) => click([...document.querySelectorAll<HTMLElement>('[role="button"], button')].find((el) => el.textContent?.startsWith(label))!);
 const never = () => new Promise(() => undefined);
 
 beforeEach(() => {
@@ -68,7 +69,7 @@ describe("sign in", () => {
     type("Password", PASSWORD);
     const stops = tabStops();
     const email = stops.indexOf("Email address");
-    expect(stops.slice(email, email + 4)).toEqual(["Email address", "Password", "Show password", "School code (optional)"]);
+    expect(stops.slice(email, email + 4)).toEqual(["Email address", "Password", "Show password", "Forgot password?"]);
     const clear = document.querySelector<HTMLElement>('[aria-label="Clear email address"]')!;
     click(clear);
     expect(field("Email address").value).toBe("");
@@ -76,6 +77,7 @@ describe("sign in", () => {
 
   it.each(["Email address", "Password", "School code (optional)", "Student claim code (optional)"])("signs in on Enter in %s", async (name) => {
     show(<AuthScreen />);
+    openSection("My school gave me a code");
     type("Email address", "a@example.test");
     type("Password", PASSWORD);
     await enter(name);
@@ -128,6 +130,39 @@ describe("sign up", () => {
     await enter("DD/MM/YYYY");
     expect(mockSignUpCode.mock.calls).toEqual([["a@example.test"]]);
     expect(mockSignUp).not.toHaveBeenCalled();
+  });
+
+  it("keeps the optional fields closed until asked for", () => {
+    show(<SignUpScreen />);
+    expect(field("Middle name (optional)")).toBeNull();
+    expect(field("Student claim code (optional)")).toBeNull();
+    openSection("Add a middle name or nickname");
+    openSection("My school gave me a code");
+    expect(field("Middle name (optional)")).not.toBeNull();
+    expect(field("Student claim code (optional)")).not.toBeNull();
+  });
+
+  it("puts the slashes in a typed date, and leaves a full date alone", () => {
+    show(<SignUpScreen />);
+    for (const typed of ["01", "01/0", "01/02", "01/02/2005"]) type("DD/MM/YYYY", typed);
+    expect(field("DD/MM/YYYY").value).toBe("01/02/2005");
+    type("DD/MM/YYYY", "");
+    type("DD/MM/YYYY", "01022005");
+    expect(field("DD/MM/YYYY").value).toBe("01/02/2005");
+    type("DD/MM/YYYY", "");
+    type("DD/MM/YYYY", "1/2/2005");
+    expect(field("DD/MM/YYYY").value).toBe("1/2/2005");
+  });
+
+  it("shows only the code once it is sent, and brings the details back with what was typed", async () => {
+    show(<SignUpScreen />);
+    fill();
+    await enter("DD/MM/YYYY");
+    expect(document.body.textContent).toContain("a@example.test");
+    expect(field("First name")).toBeNull();
+    openSection("Change my details");
+    expect(field("First name").value).toBe("Ada");
+    expect(field("Email verification code")).not.toBeNull();
   });
 
   it("moves to the code once it is sent, and Enter there creates the account", async () => {

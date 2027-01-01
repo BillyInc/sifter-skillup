@@ -286,7 +286,7 @@ describe("sign-up", () => {
   });
   it("Sign in and Back keep it; clearing the field removes it from the address", async () => {
     await open(<SignUpScreen />, `/signup?claim=${CODE}`);
-    await press("Sign in");
+    await press("Log in");
     expect(lastHref()).toBe(`/(auth)/sign-in?claim=${CODE}`);
     mockGo(`/signup?claim=${CODE}`);
     await press(/Back/);
