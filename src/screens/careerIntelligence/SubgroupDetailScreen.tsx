@@ -186,8 +186,9 @@ function SubgroupBody({ subgroup, domain, roles, programmeConnection, guidanceCo
   const hasAdditions = hasOwnItems || hasTools || hasCredentials;
   const hasLearning = hasAdditions || inheritedDomainCompulsory || inheritedDomainOptions;
   const needed = [...domainItems, ...subgroupItems].filter((item) => item.requirementLevel === "needed").map((item) => item.name);
-  const orientation = subgroup.studentOrientation;
-  const summary = studentSummary({ shortIntro: orientation?.shortIntro, whatItStudies: orientation?.whatItStudies, whatPeopleDo: orientation?.whatPeopleDo || subgroup.whatPeopleDo, description: subgroup.description, fallback: "" }, 320);
+  const whatPeopleDo = subgroup.studentOrientation?.whatPeopleDo || subgroup.whatPeopleDo;
+  const orientation = whatPeopleDo ? { ...subgroup.studentOrientation, whatPeopleDo } : subgroup.studentOrientation;
+  const summary = studentSummary({ shortIntro: orientation?.shortIntro, whatItStudies: orientation?.whatItStudies, whatPeopleDo, description: subgroup.description, fallback: "" }, 320);
   const orientationHasMore = orientationAdds({ alreadySaid: summary, description: subgroup.description, workContext: subgroup.workContext, orientation });
   const hasSources = Boolean(subgroup.isCurrentAreaOfSpecialization && subgroup.areaSources?.length);
   const jobs = fieldJobs(roles, subgroup.name);
@@ -204,10 +205,10 @@ function SubgroupBody({ subgroup, domain, roles, programmeConnection, guidanceCo
           level="area"
           title={subgroup.name}
           parentLabel={domain?.name ?? "the wider field"}
-          summary={subgroup.studentOrientation?.whatItStudies || subgroup.studentOrientation?.whatPeopleDo || subgroup.whatPeopleDo || subgroup.description}
+          summary={orientation?.whatItStudies || whatPeopleDo || subgroup.description}
             description={subgroup.description}
           workContext={subgroup.workContext}
-          orientation={subgroup.studentOrientation}
+          orientation={orientation}
           detailsOnly
           alreadySaid={summary}
         /> : null}
