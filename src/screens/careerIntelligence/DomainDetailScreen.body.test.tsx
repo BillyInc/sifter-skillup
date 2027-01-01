@@ -128,6 +128,17 @@ describe("domain page for fields other than Social Sciences", () => {
     expect(screen.getAllByRole("header").filter((node) => node.props["aria-level"] === undefined).map((node) => node.props.children)).toEqual(["Test Domain"]);
   });
 
+  it("keeps the description's sources when the field also has an orientation", async () => {
+    (careerData.getDomainV2ForStudent as jest.Mock).mockResolvedValue({ status: "real", data: domain({
+      studentOrientation: { whatItStudies: "How the field works." },
+      descriptionSources: [{ title: "Field handbook", url: "https://example.org/field", locator: "p. 1" }],
+    }) });
+    render(<ThemeProvider><DomainDetailScreen /></ThemeProvider>);
+    fireEvent.press(await screen.findByRole("button", { name: "More about this field" }));
+    expect(screen.getByText("Sources for the description of this field")).toBeTruthy();
+    expect(screen.getAllByText(/Field handbook/).length).toBeGreaterThan(0);
+  });
+
   it("says nothing about a description or a specialisation that is missing", async () => {
     (careerData.getDomainV2ForStudent as jest.Mock).mockResolvedValue({ status: "real", data: domain({ description: "", subgroups: [], roles: [{ key: "D001|a", name: "starter role" }] }) });
     render(<ThemeProvider><DomainDetailScreen domainId="D001" /></ThemeProvider>);

@@ -670,6 +670,7 @@ function RoleBody({ role: rawRole, roleKey, guidanceContext }: {
   const description = jobDescription(role);
   const summary = studentSummary({ shortIntro: role.studentOrientation?.shortIntro, whatPeopleDo: role.studentOrientation?.whatPeopleDo, whatItStudies: role.studentOrientation?.whatItStudies, fallback: description ?? "" }, 400);
   const activities = [...new Set((role.workProfile?.activities ?? []).map((item) => item.trim()).filter(Boolean))];
+  const generalActivities = [...new Set((role.workProfile?.workActivities ?? []).map((item) => item.name?.trim()).filter((name) => name && !activities.includes(name)))];
   const otherNames = (role.alsoKnownAs ?? []).flatMap((name) => name.split("·")).map((name) => name.trim()).filter((name) => name && name.toLocaleLowerCase() !== role.name.toLocaleLowerCase());
   const education = [...(role.workProfile?.educationSignals ?? [])].sort((a, b) => (b.share ?? 0) - (a.share ?? 0))[0]?.label;
   const needed = [...(parent?.domainItems ?? []), ...(parent?.subgroupItems ?? []), ...studentContextItems].filter((item) => item.requirementLevel === "needed").map((item) => item.name);
@@ -677,7 +678,7 @@ function RoleBody({ role: rawRole, roleKey, guidanceContext }: {
   const hasLearning = hasRoleLearning || hasRoleOptions || hasEarlier;
   const orientationHasMore = orientationAdds({ alreadySaid: summary, description, workContext: role.workProfile?.workContext, orientation: role.studentOrientation });
   const workEvidence = role.workProfile && role.workProfile.sourceRecordStatus !== "not_available" ? role.workProfile : null;
-  const hasMore = orientationHasMore || visibleAreaRoutes.length > 0 || Boolean(workEvidence) || otherNames.length > 0;
+  const hasMore = orientationHasMore || visibleAreaRoutes.length > 0 || Boolean(workEvidence) || otherNames.length > 0 || generalActivities.length > 0;
   // The same job in other fields has its own page there.
   const elsewhere = role.appearsIn.filter((entry) => entry.domainId !== field?.id && entry.domainId !== "D078" && entry.roleKey);
   return (
@@ -719,6 +720,7 @@ function RoleBody({ role: rawRole, roleKey, guidanceContext }: {
           </View>;
         })}
       </View> : null}
+            {generalActivities.length ? <Text style={[roleRefinedStyles.copy, { color: colors.textRole.secondary }]}>General activities in this job: {generalActivities.join(", ")}.</Text> : null}
             {workEvidence ? <RoleWorkEvidenceBlock profile={workEvidence} hideActivities /> : null}
           </>}
         >
