@@ -74,14 +74,14 @@ describe("SS3 / JAMB form", () => {
   it("SS3 names the question to answer, not the school", () => {
     const { m } = check(
       <JambSetupForm value={{ userType: "ss3_secondary", ssClass: "ss3" }} onChange={noop} onContinue={noop} />,
-      "To continue, add what you know already.",
+      "To continue, add your answer.",
     );
     m.unmount();
   });
   it("JAMB names the question, not how they prepare", () => {
     const { m } = check(
       <JambSetupForm value={{ userType: "jamb" }} onChange={noop} onContinue={noop} />,
-      "To continue, add what you know already.",
+      "To continue, add your answer.",
     );
     m.unmount();
   });

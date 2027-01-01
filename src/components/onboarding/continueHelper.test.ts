@@ -118,8 +118,8 @@ describe("SS3 / JAMB helper agrees with the form validation", () => {
     expect(n).toBe(2 * 2 * 3 * 2 * 4 * 3 * 3 * 2 * 2);
   });
   it("names the missing items per route", () => {
-    expect(jambMissing({ userType: "ss3_secondary" })).toEqual(["what you know already"]);
-    expect(jambMissing({ userType: "jamb" })).toEqual(["what you know already"]);
+    expect(jambMissing({ userType: "ss3_secondary" })).toEqual(["your answer"]);
+    expect(jambMissing({ userType: "jamb" })).toEqual(["your answer"]);
     expect(jambMissing({ userType: "jamb", jambPrepMode: "tutorial_centre", ssDoor: "know_what" })).toEqual([
       "your programme",
     ]);
@@ -191,7 +191,7 @@ describe("I\u2019ll add my subjects later", () => {
     expect(jambMissing({ ...base, olevelSubjects: subjects(2), jambSubjects: subjects(1) }, later)).toEqual([]);
     expect(jambMissing({ userType: "ss3_secondary", ssDoor: "unsure" }, later)).toEqual([]);
     expect(jambMissing({ userType: "jamb", ssDoor: "unsure" }, later)).toEqual([]);
-    expect(jambMissing({ userType: "jamb", jambPrepMode: "self_taught" }, later)).toEqual(["what you know already"]);
+    expect(jambMissing({ userType: "jamb", jambPrepMode: "self_taught" }, later)).toEqual(["your answer"]);
   });
 
   it("the choice does not relax the programme doors", () => {

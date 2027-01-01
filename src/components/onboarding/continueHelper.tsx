@@ -99,7 +99,7 @@ export function jambMissing(value: Profile, opts?: { subjectsLater?: boolean }):
   const missing: string[] = [];
   const door = value.ssDoor;
   if (door !== "unsure" && door !== "know_what" && door !== "know_where") {
-    missing.push("what you know already");
+    missing.push("your answer");
     return missing;
   }
   if (door === "know_what") {

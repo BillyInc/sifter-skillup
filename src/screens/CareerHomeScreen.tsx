@@ -880,10 +880,10 @@ export default function CareerHomeScreen() {
           <Text style={[styles.cardMeta, { color: colors.textRole.secondary }, CompassFonts.body]}>
             {isGuest
               ? "Guest mode can browse Explore. An account lets us save your matches, notes and starting point."
-              : "Complete a quick onboarding so we can tailor programmes, subjects and guidance to you."}
+              : "One or two questions, so we can show what fits you."}
           </Text>
           <Text style={[styles.cardLinkText, { color: colors.accentRole.action }, CompassFonts.bodyBold]}>
-            {isGuest ? "Create account to start →" : "Start onboarding"}
+            {isGuest ? "Create account to start →" : "Start"}
           </Text>
         </TouchableOpacity>
       )}

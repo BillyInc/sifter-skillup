@@ -127,11 +127,11 @@ export function JambSetupForm({ value, onChange, onContinue, userId }: SetupForm
   return (
     <View style={{ gap: Spacing.xl }}>
       <SavedAnswersNotice />
-      <LocalLegalNotice audience="student" />
       <View style={{ gap: Spacing.xs }}>
         <Text accessibilityRole="header" style={[styles.heading, { color: colors.text }]}>What do you know already?</Text>
         <Text style={[styles.sub, { color: colors.textSoft }]}>We will show what you need for admission.</Text>
       </View>
+      <LocalLegalNotice audience="student" />
 
       <View style={{ gap: Spacing.md }}>
         {DOORS.map((d) => (

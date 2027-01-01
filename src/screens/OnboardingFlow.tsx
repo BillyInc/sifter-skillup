@@ -630,6 +630,26 @@ export default function OnboardingFlow({
           </TouchableOpacity>
         ) : null}
 
+        <View>
+          {profile.userType === "senior_secondary" ? (
+            <SeniorSecondaryExploreSetupForm {...setupProps} />
+          ) : null}
+          {profile.userType === "jamb" || profile.userType === "ss3_secondary" ? (
+            <JambSetupForm {...setupProps} />
+          ) : null}
+          {profile.userType === "student" ? (
+            <CurrentStudentSetupForm {...setupProps} />
+          ) : null}
+          {profile.userType === "graduate" ? (
+            <GraduateSetupForm {...setupProps} />
+          ) : null}
+          {profile.userType === "professional" ? (
+            <ProfessionalSetupForm {...setupProps} />
+          ) : null}
+          {isJsUserType(profile.userType) ? (
+            <JuniorSecondarySetupForm {...setupProps} />
+          ) : null}
+        </View>
       {/* A school code links a learner to a school roster; a graduate or professional has no
           school to link to, so the card is not offered. */}
       {profile.userType === "graduate" || profile.userType === "professional" ? null : schoolCodeOpen ? (
@@ -692,26 +712,6 @@ export default function OnboardingFlow({
         </TouchableOpacity>
       )}
 
-        <View>
-          {profile.userType === "senior_secondary" ? (
-            <SeniorSecondaryExploreSetupForm {...setupProps} />
-          ) : null}
-          {profile.userType === "jamb" || profile.userType === "ss3_secondary" ? (
-            <JambSetupForm {...setupProps} />
-          ) : null}
-          {profile.userType === "student" ? (
-            <CurrentStudentSetupForm {...setupProps} />
-          ) : null}
-          {profile.userType === "graduate" ? (
-            <GraduateSetupForm {...setupProps} />
-          ) : null}
-          {profile.userType === "professional" ? (
-            <ProfessionalSetupForm {...setupProps} />
-          ) : null}
-          {isJsUserType(profile.userType) ? (
-            <JuniorSecondarySetupForm {...setupProps} />
-          ) : null}
-        </View>
         {finishError ? (
           <View
             style={[styles.finishError, { borderColor: colors.accentRole.danger, backgroundColor: colors.surface.subtle }]}
