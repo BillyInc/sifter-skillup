@@ -56,6 +56,8 @@ import { openStudentDocument, shareTextSummary } from "@/lib/provisioningData";
 import { LearningPlanShareSheet } from "@/components/careerIntelligence/LearningPlanShareSheet";
 import { buildLearningPlanShareInputFromStacks, type LearningPlanShareCopy, type LearningPlanShareInput } from "@/lib/learningPlanShare";
 import { exploreNav } from "@/lib/exploreNav";
+import { compareHref } from "@/lib/compareTwo";
+import { LinkRow } from "@/components/careerIntelligence/DetailLines";
 import { currentRouteItems, currentRouteOpener, currentRouteRows, universityListOpener } from "@/lib/currentRoute";
 import { readStartingPoint } from "@/lib/startingPoint";
 import { resolveJsStage, type JsStage } from "@/lib/beforeYouChoose";
@@ -101,6 +103,13 @@ const SAVED_GROUP_ORDER: { types: SavedEntityType[]; title: string }[] = [
   { types: ["resource"], title: "Things to learn" },
   { types: ["comparison"], title: "Comparisons" },
   { types: ["opportunity", "organisation"], title: "Opportunities" },
+];
+
+/** With two of a kind saved, the next question is how they differ. */
+const COMPARE_LINKS: { type: SavedEntityType; label: string }[] = [
+  { type: "programme", label: "See how these programmes differ" },
+  { type: "domain", label: "See how these fields differ" },
+  { type: "role", label: "See how these jobs differ" },
 ];
 
 /** One row that cannot be drawn; the rest of the page still shows. */
@@ -238,6 +247,10 @@ function PersonalCareerBlocks({ saved, notes, refresh }: PersonalData) {
                       </RowBoundary>
                     ))}
                   </View>
+                  {COMPARE_LINKS.map(({ type, label }) => {
+                    const href = compareHref(group.items, type);
+                    return href ? <LinkRow key={type} label={label} onPress={() => router.push(href as never)} /> : null;
+                  })}
                 </View>
               ))}
             </View>

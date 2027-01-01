@@ -8,7 +8,8 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { careerAccount, isCurrentAccount } from "@/lib/careerCache";
 import { keepGuestSave } from "@/lib/guestSave";
 import { SAVED_ON_DEVICE } from "@/lib/heldOnDevice";
-import { askSavedItems, findSaved, removeSavedItem, savedNow, saveItem, saveWord, useSavedItems } from "@/lib/savedItems";
+import { compareHref } from "@/lib/compareTwo";
+import { askSavedItems, findSaved, removeSavedItem, savedItemsNow, savedNow, saveItem, saveWord, useSavedItems } from "@/lib/savedItems";
 import {
   View,
   Text,
@@ -164,8 +165,12 @@ export function SaveButton({
             showHint(result.meta?.notice ?? SAVED_ON_DEVICE);
           } else {
             const undo = { label: "Undo", onPress: () => void press.current() };
+            // With a second one of its kind saved, the next question is how the two differ.
+            const compare = next ? compareHref(savedItemsNow(), entityType) : undefined;
             showToast(next ? "Saved to My World." : "Removed from My World.", "info", 6000, toastSource, next
-              ? [undo, { label: "See it", onPress: () => router.push("/(tabs)/myworld" as never) }]
+              ? [undo, compare
+                ? { label: "See how these differ", onPress: () => router.push(compare as never) }
+                : { label: "See it", onPress: () => router.push("/(tabs)/myworld" as never) }]
               : [undo]);
           }
         } else if (result.status === "error") {

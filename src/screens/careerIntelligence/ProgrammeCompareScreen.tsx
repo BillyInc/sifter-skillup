@@ -60,7 +60,7 @@ type ComparedProgramme = {
   name?: string;
 };
 
-function readIds(raw: string | string[] | undefined): string[] {
+export function readIds(raw: string | string[] | undefined): string[] {
   const value = Array.isArray(raw) ? raw[0] : raw;
   if (!value) return [];
   return value
