@@ -77,7 +77,7 @@ it("a chosen filter goes into the address, so Back and a refresh keep it", async
   expect(mockSetParams).toHaveBeenCalledWith({ field: "Health & Biomedical" });
 });
 
-it.each([[undefined, /2 fields across 2 clusters/, /Showing \d/], ["Legal & Compliance", /Showing 1 of 2 fields\./, /across/]])("counts what it shows (%j)", async (field, says, not) => {
+it.each([[undefined, /2 fields across 2 groups/, /Showing \d/], ["Legal & Compliance", /Showing 1 of 2 fields\./, /across/]])("counts what it shows (%j)", async (field, says, not) => {
   await mount(field);
   expect(screen.getByText(says)).toBeTruthy();
   expect(screen.queryByText(not)).toBeNull();
@@ -136,4 +136,10 @@ describe("the row of fields", () => {
     at("field-chip-Legal & Compliance", 101, 150);
     expect(scrollTo).toHaveBeenLastCalledWith({ x: 101 - Spacing.lg, animated: false });
   });
+});
+
+it("shows a field without a summary by its name alone", async () => {
+  await mount();
+  expect(screen.getByText("Nursing")).toBeTruthy();
+  expect(screen.queryByText(/not available/)).toBeNull();
 });

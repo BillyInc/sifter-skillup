@@ -104,7 +104,7 @@ export function DomainExplorerScreen() {
     if (!domains) return "";
     return `${domains} field${domains === 1 ? "" : "s"} across ${
       state.data.length
-    } cluster${state.data.length === 1 ? "" : "s"}`;
+    } group${state.data.length === 1 ? "" : "s"}`;
   }, [state]);
 
   /**
@@ -309,7 +309,19 @@ export function DomainExplorerScreen() {
 
                     {/* Domain cards */}
                     <View style={styles.domainGrid}>
-                       {g.domains.map((d) => (
+                       {g.domains.map((d) => {
+                        // Most fields have no approved summary yet: the card then shows the name alone.
+                        const summary = studentSummary({
+                        shortIntro: d.studentOrientation?.shortIntro,
+                        short_intro: d.studentOrientation?.short_intro,
+                        whatPeopleDo: d.studentOrientation?.whatPeopleDo,
+                        what_people_do: d.studentOrientation?.what_people_do,
+                        whatItStudies: d.studentOrientation?.whatItStudies,
+                        what_it_studies: d.studentOrientation?.what_it_studies,
+                        description: d.description,
+                        fallback: "",
+                      });
+                        return (
                         <View key={d.id} style={[styles.domainItem, { width: resp.isMobile ? "100%" : "48%" }]}>
                           <TouchableOpacity
                           accessibilityRole="button"
@@ -347,18 +359,11 @@ export function DomainExplorerScreen() {
                               >
                                 {d.name}
                               </Text>
-                              <Text style={[styles.domainCardSummary, { color: colors.textRole.secondary }]} numberOfLines={3}>
-                                {studentSummary({
-                                  shortIntro: d.studentOrientation?.shortIntro,
-                                  short_intro: d.studentOrientation?.short_intro,
-                                  whatPeopleDo: d.studentOrientation?.whatPeopleDo,
-                                  what_people_do: d.studentOrientation?.what_people_do,
-                                  whatItStudies: d.studentOrientation?.whatItStudies,
-                                  what_it_studies: d.studentOrientation?.what_it_studies,
-                                  description: d.description,
-                                  fallback: "A student-friendly summary is not available yet.",
-                                })}
-                              </Text>
+                              {summary ? (
+                                <Text style={[styles.domainCardSummary, { color: colors.textRole.secondary }]} numberOfLines={3}>
+                                  {summary}
+                                </Text>
+                              ) : null}
 
                             {d.eliteFlag ? (
                               <View
@@ -387,7 +392,8 @@ export function DomainExplorerScreen() {
                             selection={{ kind: "domains", id: d.id, name: d.name }}
                           />
                         </View>
-                      ))}
+                        );
+                      })}
                     </View>
                   </View>
                 </StaggerReveal>
