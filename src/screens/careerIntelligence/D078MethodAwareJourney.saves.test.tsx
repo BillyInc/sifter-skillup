@@ -55,6 +55,7 @@ jest.mock("@/lib/careerData", () => {
 });
 import React from "react";
 import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
+import { openDetailLines } from "@/lib/testing/openDetailLines";
 import { ThemeProvider } from "@/theme";
 import { PersistentLearningPlanDockProvider, usePersistentLearningPlanDock } from "@/components/careerIntelligence/PersistentLearningPlanDock";
 import { INITIAL_D078_SELECTION, projectD078Route, toggleD078Method } from "@/lib/d078RouteProjection";
@@ -74,7 +75,7 @@ const field = <D078MethodAwareJourney domainKey="D078" programmeName="Sociology"
 const areaPage = (programmeName?: string) => <D078AreaRoute domainKey="D078" areaId={area.areaId} programmeName={programmeName} initialSelection={withInterviews} roles={[]} guidanceContext={{ ...context, areaId: area.areaId }} />;
 /** The address after the learner acted on the page before, such as opening an area there. */
 const acted = (ids: string[] = []) => Object.fromEntries(new URLSearchParams(handOver({ userId: "u1", ids, made: 0, saved: 0 }, true)));
-const press = async (name: string | RegExp) => { fireEvent.press(screen.getAllByRole("button", { name })[0]); await flush(); };
+const press = async (name: string | RegExp) => { openDetailLines(); fireEvent.press(screen.getAllByRole("button", { name })[0]); await flush(); };
 
 beforeEach(() => {
   Object.assign(mockServer, { path: {}, reading: undefined, unsaved: false, throws: false, unread: false, meanwhile: undefined });

@@ -111,7 +111,7 @@ export function AuthScaffold({
         <View style={styles.panel}>
           <LevelUpLockup variant="dark" width={196} />
           <View style={styles.panelBody}>
-            <Text style={[styles.panelHeadline, CompassFonts.displayBold]}>{AUTH_HEADLINE}</Text>
+            <Text accessibilityRole={hero ? "header" : undefined} style={[styles.panelHeadline, CompassFonts.displayBold]}>{AUTH_HEADLINE}</Text>
             <RouteGraphic tone="dark" />
           </View>
           <Text style={[styles.panelNote, CompassFonts.body]}>Guidance only. Schools and employers make their own decisions.</Text>

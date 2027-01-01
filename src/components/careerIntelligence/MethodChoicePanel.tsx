@@ -267,8 +267,15 @@ function CombinationCardView({
   );
 }
 
-/** A list on a detail page starts with five. */
-const FIRST_METHODS = 5;
+/** The ones a newcomer has met before come first. A list on a detail page starts with five. */
+const FAMILIAR_METHOD_IDS = [
+  QUANTITATIVE_METHOD_ID,
+  QUALITATIVE_METHOD_ID,
+  "domain-item:d078-interviews",
+  "domain-item:d078-survey-method",
+  "domain-item:focus-groups-and-workshops",
+];
+const FIRST_METHODS = FAMILIAR_METHOD_IDS.length;
 
 export function MethodChoicePanel({ selection, onToggleMethod, onToggleCombination, onToggleComponentMethod, onClear, headingRef }: {
   selection: D078Selection;
@@ -305,7 +312,7 @@ export function MethodChoicePanel({ selection, onToggleMethod, onToggleCombinati
   const mixedMethodsReady = selection.methodIds.includes(QUANTITATIVE_METHOD_ID)
     && selection.methodIds.includes(QUALITATIVE_METHOD_ID);
   const allMethods = useMemo(() => {
-    const preferred = [QUANTITATIVE_METHOD_ID, QUALITATIVE_METHOD_ID];
+    const preferred = FAMILIAR_METHOD_IDS;
     return data.method_node_ids
     .filter((id) => id !== MIXED_METHOD_ID || mixedMethodsReady)
     .sort((left, right) => {

@@ -166,7 +166,7 @@ describe("a professional", () => {
     mockWasProfessional = known;
     await mount();
     expect(screen.getByText("Look up a job")).toBeTruthy();
-    expect(screen.queryAllByText(admission).map((line) => String(line.props.children)).filter((line) => !/not a guarantee of admission/.test(line))).toEqual([]);
+    expect(screen.queryAllByText(admission).map((line) => String(line.props.children)).filter((line) => !/not a promise of admission/.test(line))).toEqual([]);
     screen.unmount();
     for (const scope of ["programmes", "universities"]) {
       mockParams = { q: "test", scope };

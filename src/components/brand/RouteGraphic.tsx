@@ -9,7 +9,7 @@ import Svg, { Circle, Path } from "react-native-svg";
 import { CompassFonts } from "@/theme";
 import { useResponsive } from "@/hooks/useResponsive";
 
-export const AUTH_HEADLINE = "See where you can go from here.";
+export const AUTH_HEADLINE = "See what people do, what you can learn, and where your interests may lead.";
 
 const ROUTES = [
   { title: "Programmes", detail: "that fit your subjects", light: "#00B5A5", dark: "#00E5C3" },

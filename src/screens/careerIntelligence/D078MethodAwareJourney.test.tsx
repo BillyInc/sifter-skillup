@@ -10,6 +10,7 @@ import { AccessibilityInfo, Dimensions, ScrollView, StyleSheet, Text, TouchableO
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react-native";
 import { API } from "@/lib/api";
 import { careerData } from "@/lib/careerData";
+import { openDetailLines } from "@/lib/testing/openDetailLines";
 import { ThemeProvider } from "@/theme";
 import { PersistentLearningPlanDockProvider } from "@/components/careerIntelligence/PersistentLearningPlanDock";
 import { pending, real } from "@/types/career";
@@ -320,6 +321,7 @@ describe("D078 method-aware journey UI acceptance", () => {
     /></ThemeProvider>);
 
     expect(screen.queryByText("Introduction to Sociology")).toBeNull();
+    openDetailLines();
     fireEvent.press(screen.getByRole("button", { name: "See 1 matched course outcomes" }));
     const courseTitle = screen.getByText("Introduction to Sociology");
     expect(StyleSheet.flatten(courseTitle.props.style)).toMatchObject({ fontSize: 16, lineHeight: 22 });
@@ -358,6 +360,7 @@ describe("D078 method-aware journey UI acceptance", () => {
       guidanceContext={{ domainId: "D078", programmeId: "programme:social-sciences:sociology" }}
     /></PersistentLearningPlanDockProvider></ThemeProvider>);
 
+    openDetailLines();
     fireEvent.press(screen.getByRole("button", { name: "See all 1 programme themes" }));
     expect(screen.getByText("Learning resources for Ideas and foundations")).toBeTruthy();
     fireEvent.press(screen.getByRole("button", { name: `See all ${themeResources!.length} resources` }));
@@ -515,6 +518,7 @@ describe("D078 method-aware journey UI acceptance", () => {
       ...d078ApplicableLayerItems(3, toggleD078Method(INITIAL_D078_SELECTION, INTERVIEWS)),
     ]);
     const rendered = render(<ThemeProvider><D078MethodAwareJourney domainKey="D078" programmeName="Sociology" guidanceContext={{ domainId: "D078" }} /></ThemeProvider>);
+    openDetailLines();
     const methodHeading = screen.getByText("Methods of research");
     expect(methodHeading).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Continue to methods after reviewing the three compulsory foundations" })).toBeNull();
@@ -968,6 +972,7 @@ describe("D078 method-aware journey UI acceptance", () => {
 
   it("keeps Build out of the domain learning flow", () => {
     const rendered = render(<ThemeProvider><D078MethodAwareJourney domainKey="D078" programmeName="Sociology" guidanceContext={{ domainId: "D078" }} /></ThemeProvider>);
+    openDetailLines();
     expect(rendered.queryByTestId("d078-build-domain-entry")).toBeNull();
     expect(screen.getByText("Knowledge of society and the social world")).toBeTruthy();
     expect(screen.getByText("What the social sciences study")).toBeTruthy();
@@ -975,7 +980,7 @@ describe("D078 method-aware journey UI acceptance", () => {
     expect(screen.getByText("Learning resources for this field")).toBeTruthy();
     // The domain node carries no `description`; the definition is the node's
     // `overview`, shown under "What the social sciences study".
-    expect(screen.getByText(/^The social sciences are fields that study how people live together/)).toBeTruthy();
+    expect(screen.getAllByText(/^The social sciences are fields that study how people live together/).length).toBeGreaterThan(0);
     // Resources come from the node's `learningResourceBundles`.
     fireEvent.press(itemSeeAllResources());
     expect(screen.getAllByText("Videos").length).toBeGreaterThan(0);

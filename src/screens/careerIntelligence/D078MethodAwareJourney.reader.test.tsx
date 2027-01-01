@@ -41,6 +41,7 @@ jest.mock("@/lib/careerData", () => {
 });
 import React from "react";
 import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
+import { openDetailLines } from "@/lib/testing/openDetailLines";
 import { ThemeProvider } from "@/theme";
 import { PersistentLearningPlanDockProvider } from "@/components/careerIntelligence/PersistentLearningPlanDock";
 import { d078GraphDataForTests, INITIAL_D078_SELECTION, projectD078Route, toggleD078Method } from "@/lib/d078RouteProjection";
@@ -56,6 +57,7 @@ const show = async (node: React.ReactElement, adminPages = false) => {
   const page = <PersistentLearningPlanDockProvider>{node}</PersistentLearningPlanDockProvider>;
   render(<ThemeProvider>{adminPages ? <ExploreBaseProvider base={ADMIN_EXPLORE_BASE}>{page}</ExploreBaseProvider> : page}</ThemeProvider>);
   await flush();
+  openDetailLines();
 };
 const field = (context: object = {}, programmeName?: string) => <D078MethodAwareJourney domainKey="D078" programmeName={programmeName} guidanceContext={{ domainId: "D078", ...context }} />;
 const savedTitle = () => mockSaves.at(-1).path.learningPlanSnapshot.d078RouteTitle;
@@ -78,7 +80,7 @@ describe("a person whose own programme is Sociology", () => {
     await show(field());
     expect(screen.getByText("Why your Sociology studies connect")).toBeTruthy();
     expect(screen.getByText(/^Your Sociology programme is one starting point/)).toBeTruthy();
-    expect(screen.getByText(/^Your Sociology courses are a starting point/)).toBeTruthy();
+    expect(screen.getAllByText(/^Your Sociology courses are a starting point/).length).toBeGreaterThan(0);
     await press("Select Interviews");
     expect(savedTitle()).toBe("sociology");
     await press("Print / download");
@@ -130,7 +132,7 @@ describe("everyone else", () => {
     await show(field({ programmeId: "prog-soc", ...context }, "Sociology"), adminPages);
     expect(screen.getByText("How studies connect to this field")).toBeTruthy();
     expect(screen.getByText(/^A Sociology programme is one starting point/)).toBeTruthy();
-    expect(screen.getByText(/^Sociology courses are a starting point/)).toBeTruthy();
+    expect(screen.getAllByText(/^Sociology courses are a starting point/).length).toBeGreaterThan(0);
     expect(screen.queryAllByText(YOURS)).toHaveLength(0);
 
     await press("Select Interviews");

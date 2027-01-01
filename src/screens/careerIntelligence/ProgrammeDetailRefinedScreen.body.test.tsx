@@ -371,7 +371,7 @@ describe("wording that fits every reader", () => {
     expect(screen.queryByText("What this is")).toBeNull();
     expect(screen.queryByText(/You study/)).toBeNull();
     screen.unmount();
-    renderBody({ ...undergraduate, data: { ...data, curriculumContract: { status: "available", abilities: [], outcomes: [{ outcomeId: "o1", courseCode: "ARC 301", courseTitle: "Research Methods", studentText: "Plan a study.", dataState: "source_backed" }] } } });
+    renderBody({ ...undergraduate, data: { ...data, curriculumContract: { status: "available", abilities: [], outcomes: [{ outcomeId: "o1", courseCode: "SOC 301", displayGroup: "sociology_programme", courseTitle: "Research Methods", studentText: "Collect evidence for a research question.", dataState: "source_backed" }] } } });
     expect(screen.getByText(/^You study: /)).toBeTruthy();
   });
 });

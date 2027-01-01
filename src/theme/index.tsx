@@ -705,6 +705,3 @@ export const DataFreshness = {
   inferred: { icon: '⚠️', label: 'Inferred', color: '#F59E0B' },
   pending:  { icon: '🕐', label: 'Pending',  color: '#6B7280' },
 } as const;
-
-// Storage key for the first-launch intro carousel.
-export const INTRO_SEEN_KEY = '@sifter_levelup_intro_seen_v1';

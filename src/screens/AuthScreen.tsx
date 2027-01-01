@@ -31,7 +31,6 @@ import { guestSaveName } from "@/lib/guestSave";
 import { useSharedLink } from "@/lib/sharedLink";
 import { friendlyLoginError, guestNote, isValidEmail } from "@/lib/authMessages";
 import { GUEST_READY_TEXT, GUEST_THROTTLED_TEXT, RateLimitedError } from "@/lib/rateLimit";
-import { useResponsive } from "@/hooks/useResponsive";
 import { SifterButton, TOUCH_TARGET_MIN } from "@/components/ui";
 import {
   AuthDisclosure,
@@ -46,6 +45,10 @@ import {
   TermsModal,
   PrivacyModal,
 } from "@/screens/auth/authShared";
+import { EXAMPLE_FIELD, VisitorLimits, VisitorStart } from "@/screens/auth/VisitorStart";
+import { makeExploreNav, TABS_EXPLORE_BASE } from "@/lib/exploreNav";
+import { exploreQueryHref } from "@/lib/exploreQuery";
+import { openMySubjects, type ExploreStart } from "@/lib/exploreEntry";
 
 /**
  * A disabled button can drop keyboard focus (web). When the wait ends, put
@@ -66,8 +69,6 @@ export default function AuthScreen({ initialMode = "login" }: { initialMode?: Ex
   const params = useLocalSearchParams<{ claim?: string | string[]; school_code?: string | string[] }>();
   const { colors } = useTheme();
   const { user, signInEmail, signInGuest } = useAuth();
-  const resp = useResponsive();
-  const isDesktop = resp.isDesktop && resp.isWeb;
 
   // This screen is the login form only. The shared auth entry lives at `/`.
   const [mode, setMode] = useState<Mode>(initialMode);
@@ -176,6 +177,8 @@ export default function AuthScreen({ initialMode = "login" }: { initialMode?: Ex
     return () => clearTimeout(id);
   }, [guestCooldown, mode, linkOpenToGuests, announceGuest]);
 
+  // What the visitor asked for. Kept when it has to be tried again after a wait.
+  const wanted = useRef<((page: { push: (href: never) => void }) => void) | null>(null);
   const handleGuest = async () => {
     if (guestLoading || (guestCooldown !== null && guestCooldown > 0)) return;
     setError("");
@@ -191,7 +194,10 @@ export default function AuthScreen({ initialMode = "login" }: { initialMode?: Ex
     try {
       await signInGuest();
       // A guest cannot use a claim code. My school shows it and offers an account.
-      router.replace((guestClaim ? withClaimCode(`${CLAIM_HREF}?from=guest`, guestClaim) : "/(tabs)/explore") as any);
+      if (guestClaim) router.replace(withClaimCode(`${CLAIM_HREF}?from=guest`, guestClaim) as any);
+      else if (wanted.current) wanted.current({ push: (href) => router.replace(href) });
+      else router.replace(TABS_EXPLORE_BASE as any);
+      wanted.current = null;
     } catch (e) {
       setClaimCode(guestClaim);
       if (e instanceof RateLimitedError) {
@@ -207,6 +213,17 @@ export default function AuthScreen({ initialMode = "login" }: { initialMode?: Ex
       setGuestLoading(false);
     }
   };
+
+  const explore = makeExploreNav(TABS_EXPLORE_BASE);
+  const look = (open: NonNullable<typeof wanted.current>) => {
+    if (guestLoading) return;
+    wanted.current = open;
+    void handleGuest();
+  };
+  const startWith = (start: ExploreStart["key"]) => look((page) => {
+    if (start === "subjects") openMySubjects(page, explore as never, null);
+    else explore.skillsMatcher(page as never);
+  });
 
   const handleLogin = async () => {
     if (emailLoading) return;
@@ -275,9 +292,7 @@ export default function AuthScreen({ initialMode = "login" }: { initialMode?: Ex
     </>
   );
 
-  const guestEntry = (
-    <View style={[styles.guest, { borderTopColor: colors.borderRole.subtle }]}>
-      <AuthNote>{linkOpenToGuests ? "You don't need an account to see this page." : "Not ready to sign up? You can explore first."}</AuthNote>
+  const guestButton = (
       <SifterButton
         label={
           guestCooldown === null
@@ -294,7 +309,6 @@ export default function AuthScreen({ initialMode = "login" }: { initialMode?: Ex
         size="lg"
         fullWidth
       />
-    </View>
   );
   const guestStatus = (
     <>
@@ -314,16 +328,15 @@ export default function AuthScreen({ initialMode = "login" }: { initialMode?: Ex
     return (
       <>
         <AuthScaffold hero>
-          {isDesktop ? <AuthHeading title="Get started" body="Create an account, or look around first." /> : null}
-          <View style={styles.actions}>
-            <SifterButton
-              label="Create account"
-              onPress={goToSignup}
-              variant="track"
-              color={Brand.primary}
-              size="lg"
-              fullWidth
-            />
+          <VisitorStart
+            onSearch={(text) => look((page) => page.push(exploreQueryHref(TABS_EXPLORE_BASE, { text, scope: "all" }) as never))}
+            onStart={startWith}
+            onExample={() => look((page) => explore.domain(page as never, EXAMPLE_FIELD.id))}
+          />
+          <ErrorNote message={error} alert={guestCooldown !== null} />
+          {guestStatus}
+          {guestLoading || guestCooldown !== null ? guestButton : null}
+          <View style={[styles.actions, styles.accounts, { borderTopColor: colors.borderRole.subtle }]}>
             <SifterButton
               label="Log in"
               onPress={() => {
@@ -333,15 +346,17 @@ export default function AuthScreen({ initialMode = "login" }: { initialMode?: Ex
                 setClaimCode(linkClaim);
                 setMode("login");
               }}
-              variant="ghost"
+              variant="track"
+              color={Brand.primary}
               size="lg"
               fullWidth
             />
+            <SifterButton label="Create account" onPress={goToSignup} variant="ghost" size="lg" fullWidth />
+            <TouchableOpacity accessibilityRole="link" onPress={goToSignup} style={styles.school}>
+              <Text style={[styles.link, { color: colors.accentRole.action }, CompassFonts.bodyBold]}>I represent a school or institution</Text>
+            </TouchableOpacity>
           </View>
-          {guestEntry}
-
-          <ErrorNote message={error} alert={guestCooldown !== null} />
-          {guestStatus}
+          <VisitorLimits />
           <LegalFooter
             action="continuing"
             agreement={false}
@@ -445,7 +460,13 @@ export default function AuthScreen({ initialMode = "login" }: { initialMode?: Ex
           fullWidth
         />
         <AuthSwitch question="New to LevelUp?" action="Create an account" onPress={requestSignup} />
-        {linkOpenToGuests ? <>{guestEntry}{guestStatus}</> : null}
+        {linkOpenToGuests ? <>
+          <View style={[styles.guest, { borderTopColor: colors.borderRole.subtle }]}>
+            <AuthNote>You don't need an account to see this page.</AuthNote>
+            {guestButton}
+          </View>
+          {guestStatus}
+        </> : null}
         <LegalFooter
           action="logging in"
           agreement={false}
@@ -516,6 +537,8 @@ const styles = StyleSheet.create({
   connecting: { flex: 1, alignItems: "center", justifyContent: "center" },
   connectingText: { marginTop: 12, fontSize: 15 },
   actions: { gap: 12 },
+  accounts: { paddingTop: 18, borderTopWidth: 1 },
+  school: { minHeight: 44, justifyContent: "center", alignSelf: "center" },
   guest: { gap: 12, paddingTop: 18, borderTopWidth: 1 },
   formSub: { fontSize: 15, lineHeight: 22 },
   forgot: { alignSelf: "flex-end", minHeight: TOUCH_TARGET_MIN, justifyContent: "center" },
