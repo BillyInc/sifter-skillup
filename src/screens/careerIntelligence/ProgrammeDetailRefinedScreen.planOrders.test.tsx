@@ -479,7 +479,7 @@ describe("Back after another programme was chosen", () => {
       ["only on the page", "u1", {}, null],
       ["in the plan", "u1", { university: { id: "sch-1" } }, INSTITUTION],
       ["in the plan under an earlier id", "u1", { university: { id: "sch-old" } }, INSTITUTION],
-      ["on the page of a guest, who has no plan to show", "guest", {}, null],
+      ["on the page of a guest, who has no plan to show", "guest", {}, undefined],
     ])("a university that is %s", async (_name, who, more, ticks) => {
       if (who === "guest") mockSignIn = "guest";
       else mockRow = guidanceRow({ ...plan("soc", "Sociology"), ...more });
