@@ -43,6 +43,8 @@ import { DetailScrollProvider, DetailViewportOverlayProvider } from "./DetailScr
 export interface DetailScaffoldProps<T> {
   eyebrow?: string;
   title: string;
+  /** The pages above this one, from Explore down. Shown in place of the kind of page. */
+  path?: { label: string; onPress: () => void }[];
   /** Compact action rendered alongside the title. */
   titleAccessory?: ReactNode;
   /** Visible contextual back label. */
@@ -95,6 +97,7 @@ export function d078ContentGutter(width: number): number {
 export function DetailScaffold<T>({
   eyebrow,
   title,
+  path,
   titleAccessory,
   backLabel = "Back",
   onBack,
@@ -194,7 +197,10 @@ export function DetailScaffold<T>({
               {backLabel}
             </Text>
           </TouchableOpacity>
-          {!hideEyebrow ? <>
+          {path && !hideEyebrow ? path.map((step, index) => <React.Fragment key={step.label}>
+            <Text style={[styles.crumbSep, { color: colors.textRole.muted }]}>{index ? "›" : "|"}</Text>
+            <TouchableOpacity accessibilityRole="link" onPress={step.onPress} hitSlop={10} style={styles.crumb}><Text numberOfLines={1} style={[styles.crumbText, { color: colors.textRole.secondary }]}>{step.label}</Text></TouchableOpacity>
+          </React.Fragment>) : !hideEyebrow ? <>
             <Text style={[styles.crumbSep, { color: colors.textRole.muted }]}>/</Text>
             <Text
               style={[styles.backText, CompassFonts.data, { color: colors.textRole.muted }]}
@@ -288,6 +294,8 @@ const styles = StyleSheet.create({
   backText: { fontSize: FontSize.xs, fontWeight: "600" },
   backLabel: { fontSize: FontSize.md },
   d078BackText: { fontSize: 16, lineHeight: 20 },
+  crumb: { minHeight: 28, flexShrink: 1, justifyContent: "center" },
+  crumbText: { fontSize: 14, lineHeight: 20 },
   crumbSep: { fontSize: FontSize.xs },
   titleRow: {
     flexDirection: "row",

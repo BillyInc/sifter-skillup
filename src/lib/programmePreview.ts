@@ -1,3 +1,4 @@
+import { firstSentences } from "./careerLabels";
 import type { Programme, ProgrammeCurriculumContract } from "@/types/career";
 
 /** True only when the contract contains student-displayable source evidence. */
@@ -65,6 +66,11 @@ export function programmePreviewSections(
     heading: "Courses listed in the curriculum record",
     body: `The record lists courses such as ${courseTitles.join(", ")}. Their titles give a starting view of what the programme covers; they do not describe every topic or skill you may develop.`,
   }];
+}
+
+/** The one or two sentences that say what the programme is, or "" when nothing on record does. */
+export function programmeSummary(data: Programme): string {
+  return firstSentences(programmePreviewSections({ ...data, curriculumContract: undefined }, null)?.[0]?.body);
 }
 
 export function programmePreviewExplanation(

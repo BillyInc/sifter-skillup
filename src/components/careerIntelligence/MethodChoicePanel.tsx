@@ -267,6 +267,9 @@ function CombinationCardView({
   );
 }
 
+/** A list on a detail page starts with five. */
+const FIRST_METHODS = 5;
+
 export function MethodChoicePanel({ selection, onToggleMethod, onToggleCombination, onToggleComponentMethod, onClear, headingRef }: {
   selection: D078Selection;
   onToggleMethod: (methodId: string) => void;
@@ -344,11 +347,14 @@ export function MethodChoicePanel({ selection, onToggleMethod, onToggleCombinati
     if (selectedCombination) onToggleCombination(selectedCombination.id);
   };
   const clearSelection = () => onClear();
+  const [allShown, setAllShown] = useState(false);
+  const startsShort = !selectedMethods.length && visibleMethodCards.length > FIRST_METHODS + 1;
+  const methodCards = startsShort && !allShown ? visibleMethodCards.slice(0, FIRST_METHODS) : visibleMethodCards;
 
   return (
     <View style={styles.panel}>
       <Text ref={headingRef} accessibilityRole="header" style={[styles.sectionTitle, { color: colors.textRole.primary }, CompassFonts.displayBold]}>Methods of research</Text>
-      <Text style={[styles.body, { color: colors.textRole.secondary }]}>A method of research is a planned way of gathering and making sense of evidence. Different questions need different kinds of evidence, so you choose the method that fits the question you want to answer.</Text>
+      <Text style={[styles.body, { color: colors.textRole.secondary }]}>A planned way of gathering evidence about people. Different questions need different methods.</Text>
       <Animated.View style={{ opacity: transitionOpacity, transform: [{ translateY: transitionOffset }] }}>
       {selectedCombination ? (
         <View style={[styles.selectedRoute, { borderColor: colors.borderRole.subtle, backgroundColor: colors.surface.subtle }]} testID="d078-combination-replaces-methods">
@@ -368,7 +374,7 @@ export function MethodChoicePanel({ selection, onToggleMethod, onToggleCombinati
             ? selectedMethods.length === 1
               ? "This method has its own route. You can continue with it alone, or add another method if your question needs a different kind of evidence. Only combinations supported by the learning map can be selected."
               : "These methods are not a route by themselves. Choose the named combined design that fits how you will use their evidence; the app will not merge separate routes."
-            : "Choose a method to follow its own route. After that, you can keep the single-method route or deliberately add another method to see only supported combined designs."}</Text>
+            : "Pick one to start. You can change it, or add another later."}</Text>
           {hasMultiSelection && !editingSelectedMethods ? <View style={styles.selectedRoute} testID="d078-selected-method-summary">
             {selectedMethodLabels.map((label) => <Text key={label} style={[styles.chip, { color: colors.textRole.primary }]}>{label}</Text>)}
             <RouteButton label="Change selected methods" accessibilityLabel="Change selected methods" onPress={() => setEditingSelectedMethods(true)} variant="secondary" style={styles.action} />
@@ -376,12 +382,13 @@ export function MethodChoicePanel({ selection, onToggleMethod, onToggleCombinati
           {showCompatibleMethods ? <Text style={[styles.groupTitle, { color: colors.textRole.primary }, CompassFonts.bodySemibold]}>Methods that can combine with {selectedMethodLabels[0]}</Text> : null}
           {editingSelectedMethods ? <Text style={[styles.groupTitle, { color: colors.textRole.primary }, CompassFonts.bodySemibold]}>Choose compatible methods or remove a selected method</Text> : null}
           {showMethodCards ? <View style={styles.list}>
-            {visibleMethodCards.map((method) => (
+            {methodCards.map((method) => (
               <View key={method.id} style={{ width: cardWidth }}>
                 <MethodCard id={method.id} label={method.label} selected={selection.methodIds.includes(method.id)} onToggle={() => onToggleMethod(method.id)} />
               </View>
             ))}
           </View> : null}
+          {startsShort ? <RouteButton label={allShown ? "Show fewer methods" : `See all ${visibleMethodCards.length} methods`} expanded={allShown} onPress={() => setAllShown(!allShown)} variant="secondary" style={styles.action} /> : null}
           {selectedMethods.length === 1 && compatibleMethodIds.size > 1 && !showCompatibleMethods ? <RouteButton
             label={`Add another method to ${selectedMethodLabels[0]}`}
             accessibilityLabel={`Add another method to ${selectedMethodLabels[0]}`}
@@ -420,13 +427,12 @@ export function MethodChoicePanel({ selection, onToggleMethod, onToggleCombinati
         </View>
       ) : null}
       </Animated.View>
-      <RouteButton
+      {selection.methodIds.length || selection.combinationIds.length ? <RouteButton
         label={selectedCombination ? "Clear selected design" : "Clear selected methods"}
         accessibilityLabel={selectedCombination ? "Clear selected combined design" : "Clear selected methods"}
         onPress={clearSelection}
-        disabled={!selection.methodIds.length && !selection.combinationIds.length}
         style={styles.clear}
-      />
+      /> : null}
     </View>
   );
 }

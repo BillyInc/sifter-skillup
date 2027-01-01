@@ -27,7 +27,6 @@ jest.mock("@/screens/careerIntelligence/D078MethodAwareJourney", () => {
   };
 });
 
-const EMPTY_LINE = /No reviewed skills, tools or credentials are listed for this whole field yet/;
 const SECTION_TITLES = [
   "Your shared starting point",
   "Foundations for this field",
@@ -98,6 +97,13 @@ async function open(data: unknown) {
   await screen.findAllByText("Test description.");
 }
 
+/** Open every line of the page that has more behind it. */
+const openAll = () => screen.queryAllByRole("button", { name: /^(More about|See what to learn)/ }).forEach((button) => fireEvent.press(button));
+async function openFully(data: unknown) {
+  await open(data);
+  openAll();
+}
+
 const pageText = () => JSON.stringify(screen.toJSON());
 
 beforeEach(() => {
@@ -107,66 +113,74 @@ beforeEach(() => {
 });
 
 describe("domain page for fields other than Social Sciences", () => {
-  it("hides every empty learning section, shows one empty line and puts the areas right after the overview", async () => {
-    await open(domain());
+  it("leaves out every line with nothing to say, with no placeholder in its place", async () => {
+    await openFully(domain());
 
     for (const title of SECTION_TITLES) expect(screen.queryByText(title)).toBeNull();
-    expect(screen.queryByText(/No connected learning items|No named tools/)).toBeNull();
-    expect(screen.getAllByText(EMPTY_LINE)).toHaveLength(1);
-    const text = pageText();
-    expect(text).not.toMatch(/sociology|social question/i);
-    expect(text.indexOf("Understand ")).toBeLessThan(text.indexOf("Choose a focused specialisation"));
-    expect(text.indexOf("Test Area")).toBeLessThan(text.search(EMPTY_LINE));
+    for (const line of ["What you already have", "What you may need to add"]) expect(screen.queryByText(line)).toBeNull();
+    expect(pageText()).not.toMatch(/not available yet|No reviewed|No connected|No named/);
+    expect(pageText()).not.toMatch(/sociology|social question/i);
+    expect(pageText().indexOf("What this is")).toBeLessThan(pageText().indexOf("Test Area"));
   });
 
   it("has the domain name as its one page heading", async () => {
     await open(domain());
-    expect(screen.getAllByRole("header").map((node) => node.props.children)).toEqual(["Test Domain"]);
+    expect(screen.getAllByRole("header").filter((node) => node.props["aria-level"] === undefined).map((node) => node.props.children)).toEqual(["Test Domain"]);
   });
 
-  it("does not point to areas when there are none", async () => {
-    await open(domain({ subgroups: [] }));
-    expect(screen.getByText("No reviewed specialisations are available yet.")).toBeTruthy();
-    expect(pageText()).not.toContain("You can still open a specialisation above");
+  it("says nothing about a description or a specialisation that is missing", async () => {
+    (careerData.getDomainV2ForStudent as jest.Mock).mockResolvedValue({ status: "real", data: domain({ description: "", subgroups: [], roles: [{ key: "D001|a", name: "starter role" }] }) });
+    render(<ThemeProvider><DomainDetailScreen domainId="D001" /></ThemeProvider>);
+    expect(await screen.findByText("Jobs here include Starter Role.")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "More about this field" })).toBeNull();
+    expect(screen.queryByText("Specialisations")).toBeNull();
   });
 
-  it("lists the roles of a field without areas, and opens one", async () => {
+  it("lists the jobs of a field and opens one", async () => {
     await open(domain({ subgroups: [], roles: [{ key: "D001|b", name: "senior role", tier: "senior" }, { key: "D001|a", name: "starter role", tier: "entry" }, { key: "D001|c", name: "held role", guidanceAvailable: false }] }));
     expect(screen.getByRole("header", { name: "Jobs in this field" })).toBeTruthy();
     expect(pageText().indexOf("Starter Role")).toBeLessThan(pageText().indexOf("Senior Role"));
     expect(screen.queryByText("Held Role")).toBeNull();
-    expect(screen.queryByText("Choose a focused specialisation")).toBeNull();
-    expect(screen.queryByText(/before choosing a specialisation/)).toBeNull();
     fireEvent.press(screen.getByRole("button", { name: /Starter Role/ }));
     expect(mockRouter.push).toHaveBeenLastCalledWith(expect.stringContaining("/role/D001|a"));
   });
 
-  it("draws the overview only when there is something in it", async () => {
-    (careerData.getDomainV2ForStudent as jest.Mock).mockResolvedValue({ status: "real", data: domain({ description: "" }) });
-    render(<ThemeProvider><DomainDetailScreen domainId="D001" /></ThemeProvider>);
-    await screen.findByText("Choose a focused specialisation");
-    expect(screen.queryByText(/^Understand Test Domain/)).toBeNull();
-    screen.unmount();
-    await open(domain());
-    expect(screen.getByText(/^Understand Test Domain/)).toBeTruthy();
+  it("goes straight to the jobs of a group that is only a job category", async () => {
+    await open(domain({
+      subgroups: [{ id: "a1", name: "Health professionals", iscoSubmajor: "22" }, { id: "a2", name: "Clerks", iscoSubmajor: "41" }],
+      roles: [{ key: "D001|a", name: "area role", subgroupId: "a1" }, { key: "D001|b", name: "desk role", subgroupId: "a2" }],
+    }));
+    expect(screen.queryByText("Specialisations")).toBeNull();
+    expect(screen.queryByText("Health Professionals")).toBeNull();
+    expect(screen.getByText("Area Role")).toBeTruthy();
+    fireEvent.press(screen.getByRole("button", { name: "See what people do" }));
+    expect(screen.getByText("Health Professionals")).toBeTruthy();
   });
 
-  it("beside areas, lists only the roles no area leads to", async () => {
+  it("beside real specialisations, lists only the jobs none of them leads to", async () => {
     await open(domain({ roles: [{ key: "D001|a", name: "area role", subgroupId: "a1" }, { key: "D001|b", name: "field role" }] }));
     expect(screen.getByText("Other jobs in this field")).toBeTruthy();
     expect(screen.getByText("Field Role")).toBeTruthy();
     expect(screen.queryByText("Area Role")).toBeNull();
   });
 
-  it("shows a long role list in part, with a button for the rest", async () => {
-    await open(domain({ subgroups: [], roles: Array.from({ length: 20 }, (_, i) => ({ key: `D001|r${i}`, name: `role ${i}` })) }));
-    expect(screen.getAllByText("Explore job →")).toHaveLength(12);
-    fireEvent.press(screen.getByRole("button", { name: "Show all 20 jobs" }));
-    expect(screen.getAllByText("Explore job →")).toHaveLength(20);
+  it("starts a long list with five jobs, then shows all with a search", async () => {
+    await open(domain({ subgroups: [], roles: Array.from({ length: 20 }, (_, i) => ({ key: `D001|r${i}`, name: `role ${i}`, description: i === 7 ? "Looks after bees." : "WEF Future of Jobs 2025 role. Classification: growing." })) }));
+    const rows = () => screen.getAllByRole("button", { name: /^Role \d/ });
+    expect(rows()).toHaveLength(5);
+    expect(screen.queryByText(/WEF/)).toBeNull();
+    // The one that says what the work is comes first.
+    expect(screen.getByText("Looks after bees.")).toBeTruthy();
+    fireEvent.press(screen.getByRole("button", { name: "See all 20 jobs" }));
+    expect(rows()).toHaveLength(20);
+    fireEvent.changeText(screen.getByLabelText("Search these jobs"), "bees");
+    expect(rows()).toHaveLength(1);
+    fireEvent.changeText(screen.getByLabelText("Search these jobs"), "zzz");
+    expect(screen.getByText("No job here matches “zzz”. Try another word.")).toBeTruthy();
   });
 
   it("shows only the sections that have items, including optional items without a display band", async () => {
-    await open(domain({ contextItems: [
+    await openFully(domain({ contextItems: [
       item("Foundation Skill"),
       item("Optional Skill", { requirementLevel: "useful" }),
     ] }));
@@ -177,21 +191,19 @@ describe("domain page for fields other than Social Sciences", () => {
     expect(screen.getByText(/^These shared foundations help with work across this field/)).toBeTruthy();
     expect(screen.queryByText("Tools used in this field")).toBeNull();
     expect(screen.queryByText("Credentials and professional routes")).toBeNull();
-    expect(screen.queryByText(EMPTY_LINE)).toBeNull();
     expect(pageText()).not.toMatch(/sociology|social question/i);
   });
 
   it("does not mention foundations when only optional items or tools exist", async () => {
-    await open(domain({ contextItems: [item("Test Tool", { itemType: "tool", requirementLevel: "optional" })] }));
+    await openFully(domain({ contextItems: [item("Test Tool", { itemType: "tool", requirementLevel: "optional" })] }));
     expect(screen.getByText("Tools used in this field")).toBeTruthy();
     expect(screen.queryByText("Your shared starting point")).toBeNull();
     expect(pageText()).not.toContain("The foundations above");
     expect(pageText()).not.toMatch(/compulsory/i);
-    expect(screen.queryByText(EMPTY_LINE)).toBeNull();
   });
 
   it("shows credentials when a reviewed one exists", async () => {
-    await open(domain({
+    await openFully(domain({
       gatewayCertifications: [{ name: "Test Licence", guidanceOwner: "domain" }],
       contextItems: [item("Test Licence", { itemType: "certification", requirementLevel: "optional" })],
     }));
@@ -199,32 +211,31 @@ describe("domain page for fields other than Social Sciences", () => {
     expect(screen.getByText("Test Licence")).toBeTruthy();
     // A credential alone still counts as learning beyond the foundations.
     expect(screen.getByText("Build further across the field")).toBeTruthy();
-    expect(screen.queryByText(EMPTY_LINE)).toBeNull();
   });
 
   it("does not open a credentials section for one with no approved record", async () => {
-    await open(domain({ gatewayCertifications: [{ name: "Unreviewed Licence", guidanceOwner: "domain" }] }));
+    await openFully(domain({ gatewayCertifications: [{ name: "Unreviewed Licence", guidanceOwner: "domain" }] }));
     expect(screen.queryByText("Credentials and professional routes")).toBeNull();
-    expect(screen.getByText(EMPTY_LINE)).toBeTruthy();
+    expect(screen.queryByText("What you may need to add")).toBeNull();
   });
 
   it("does not open a tools section for one without approved evidence", async () => {
-    await open(domain({ contextItems: [item("Unproven Tool", { itemType: "tool", requirementLevel: "optional", claimEvidence: {} })] }));
+    await openFully(domain({ contextItems: [item("Unproven Tool", { itemType: "tool", requirementLevel: "optional", claimEvidence: {} })] }));
     expect(screen.queryByText("Tools used in this field")).toBeNull();
-    expect(screen.getByText(EMPTY_LINE)).toBeTruthy();
+    expect(screen.queryByText("What you may need to add")).toBeNull();
   });
 
   it("does not count items that are not approved for students", async () => {
-    await open(domain({ contextItems: [
+    await openFully(domain({ contextItems: [
       item("Draft Skill", { claimReviewState: "pending" }),
       item("Unlinked Skill", { linkUrl: "http://example.org/not-secure" }),
     ] }));
     expect(screen.queryByText("Draft Skill")).toBeNull();
-    expect(screen.getByText(EMPTY_LINE)).toBeTruthy();
+    expect(screen.queryByText("What you may need to add")).toBeNull();
   });
 
   it("names the student's own programme from the connection", async () => {
-    await open(domain({ programmeConnection: connection(), contextItems: [item("Foundation Skill")] }));
+    await openFully(domain({ programmeConnection: connection(), contextItems: [item("Foundation Skill")] }));
     expect(screen.getByText("Why your Nursing Science programme connects to this field")).toBeTruthy();
     expect(screen.getByText(/^Your Nursing Science studies are the starting point/)).toBeTruthy();
     expect(pageText()).not.toMatch(/sociology/i);
@@ -235,23 +246,23 @@ describe("domain page for fields other than Social Sciences", () => {
     ["optional items only", [item("Optional Skill", { requirementLevel: "useful" })], false, true],
     ["both", [item("Foundation Skill"), item("Optional Skill", { requirementLevel: "useful" })], true, true],
   ])("describes only the path that is below: %s", async (_name, contextItems, compulsory, optional) => {
-    await open(domain({ programmeConnection: connection(), contextItems }));
-    const note = screen.getByText(/^Your programme provides a starting point\./).props.children as string;
-    expect(note.includes("compulsory field path below")).toBe(compulsory);
-    expect(note.includes("optional choices below")).toBe(optional);
-    expect(/compulsory/i.test(pageText())).toBe(compulsory);
+    await openFully(domain({ programmeConnection: connection(), contextItems }));
+    expect(Boolean(screen.queryByText("Foundations for this field"))).toBe(compulsory);
+    expect(Boolean(screen.queryByText("Optional field learning choices"))).toBe(optional);
+    expect(screen.getByText(compulsory ? "Required across this field: Foundation Skill." : "Optional: choose what fits the work you want.")).toBeTruthy();
+    expect(screen.getByText("This does not mean that your course teaches everything used in this field.")).toBeTruthy();
     // The connected course title is shown once, whichever block carries it.
     expect(pageText().split("Test Course")).toHaveLength(2);
   });
 
   it("keeps the connected course titles, without promising a path below, when learning is empty", async () => {
-    await open(domain({ programmeConnection: connection() }));
+    await openFully(domain({ programmeConnection: connection() }));
     expect(pageText()).toContain("Test Course");
     expect(pageText()).not.toContain("path below");
   });
 
   it("does not name a programme whose connection is still under review", async () => {
-    await open(domain({ programmeConnection: connection({ reviewRequired: true }), contextItems: [item("Foundation Skill")] }));
+    await openFully(domain({ programmeConnection: connection({ reviewRequired: true }), contextItems: [item("Foundation Skill")] }));
     expect(pageText()).not.toContain("Nursing Science");
   });
 
@@ -294,7 +305,6 @@ describe("D078", () => {
     render(<ThemeProvider><DomainDetailScreen domainId="D078" /></ThemeProvider>);
     expect(await screen.findByText("D078 journey")).toBeTruthy();
     expect(screen.getByText(label)).toBeTruthy();
-    expect(screen.queryByText(EMPTY_LINE)).toBeNull();
   });
 });
 

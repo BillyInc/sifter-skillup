@@ -478,6 +478,13 @@ function buildThemes(courses: CourseGroup[]): Theme[] {
   })).filter((theme) => theme.courses.length);
 }
 
+/** The names of what the programme teaches, its own before what every university student takes. "Core programme learning" names nothing. */
+export function programmeThemeTitles(contract?: ProgrammeCurriculumContract | null): string[] {
+  return contract ? buildThemes(groupCourses(contract)).filter((theme) => theme.key !== "core")
+    .sort((a, b) => Number(a.key.startsWith("shared_")) - Number(b.key.startsWith("shared_")))
+    .map((theme) => theme.title) : [];
+}
+
 function guidanceForTheme(items: ProgrammeThemeGuidance[] | undefined, theme: Theme): ProgrammeThemeGuidance[] {
   return (items ?? []).filter((item) => item.themeKey.toLocaleLowerCase() === theme.key.toLocaleLowerCase()
     && item.selectionState === "fixed_programme_guidance_not_selectable");

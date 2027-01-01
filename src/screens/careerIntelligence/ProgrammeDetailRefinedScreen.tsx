@@ -49,7 +49,7 @@ import { findJambProgramme, programmeOwnName, sameNameDistinction } from "@/lib/
 import { JambProgrammeChoiceIntro, JambProgrammeChoiceRow } from "@/components/onboarding/JambProgrammeChoice";
 import { programmeTrust } from "@/lib/programmeTrust";
 import { awardLine } from "@/lib/programmeAward";
-import { hasStudentDisplayableProgrammeLearning, programmePreviewExplanation, programmePreviewSections, programmePreviewUnavailableMessage } from "@/lib/programmePreview";
+import { hasStudentDisplayableProgrammeLearning, programmePreviewSections, programmeSummary } from "@/lib/programmePreview";
 import { programmeCurriculumForDisplay, programmeDomainsForDisplay } from "@/lib/sociologyCurriculumPreview";
 import type { RequirementField } from "@/lib/sanitizeRequirementText";
 import { displayRequirement, generalSourceRows, universityRequirementText } from "@/lib/universityRequirement";
@@ -63,6 +63,8 @@ import type { StartingPointProfile } from "@/types/onboarding";
 import { CompassFonts, FontSize, Radius, Spacing, useTheme, type ColorPalette } from "@/theme";
 import { useResponsive } from "@/hooks/useResponsive";
 import { GuidedLearningTray, type D078TrayContext, type GuidedLearningTrayMode } from "@/components/careerIntelligence/GuidedLearningTray";
+import { programmeThemeTitles } from "@/components/careerIntelligence/DegreeSkills";
+import { DETAIL_QUESTIONS, DetailAnswer, DetailLine, DetailLines, LinkRow } from "@/components/careerIntelligence/DetailLines";
 import { useDetailViewportOverlay } from "@/components/careerIntelligence/DetailScrollContext";
 import { PROGRAMME_PLAN, usePersistentLearningPlanDock } from "@/components/careerIntelligence/PersistentLearningPlanDock";
 import { buildLearningPlanStackSet } from "@/lib/guidedLearningPlan";
@@ -88,6 +90,11 @@ export interface ProgrammeDetailRefinedScreenProps {
 
 /** Height of the collapsed learning-plan dock (56px icon button plus its 2 x 16px margin). */
 const DOCK_CLEARANCE = 88;
+
+/** Back is enough: the page is reached from several lists. */
+const NO_PATH: [] = [];
+/** A list on a detail page starts with five. */
+const FIRST_FIELDS = 5;
 
 type ProgrammeTab = "overview" | "requirements" | "schools";
 
@@ -155,65 +162,42 @@ function relationshipOrder(matchType: DomainLink["matchType"]): number {
 
 const DOMAIN_CONNECTIONS: DomainLink["matchType"][] = ["direct", "functional", "adjacent"];
 
-function connectionHeading(matchType: DomainLink["matchType"]): string {
-  return connectionLabel(matchType, false);
-}
-
-function connectionGroupLabel(matchType: DomainLink["matchType"]): string {
-  if (matchType === "direct") return "closest course connections";
-  if (matchType === "functional") return "fields that use things this programme teaches";
-  return "possible new directions";
-}
-
 function connectionExplanation(matchType: DomainLink["matchType"]): string {
   if (matchType === "direct") return "What you study covers ideas and ways of working that this field also uses. That is why the programme can continue into the field. The connection is about your studies. It does not mean you are ready for every job.";
   if (matchType === "functional") return "Some of what the programme helps you develop is used in parts of this field. You would still have more to learn about the field itself.";
   return "This field is a step further from the main work of the programme. You can carry a related idea into a new setting, and you would have more to learn.";
 }
 
-function ProgrammeDomainTransition({
-  domains,
-  colors,
-  noUniversity = false,
-  noSubjects = false,
-  onOpenDomain,
-}: {
+/** The fields a programme leads to, closest first: five, then all of them, with the reasons one press behind. */
+function ProgrammeFields({ domains, colors, onOpenDomain }: {
   domains: DomainLink[];
   colors: ColorPalette;
-  noUniversity?: boolean;
-  /** This page shows no admission subjects, so it must not point to them. */
-  noSubjects?: boolean;
   onOpenDomain: (domain: DomainLink) => void;
 }) {
-  const [expanded, setExpanded] = useState<Record<string, boolean>>({});
-  const groups = DOMAIN_CONNECTIONS.map((matchType) => ({
-    matchType,
-    links: domains.filter((link) => link.matchType === matchType),
-  })).filter((group) => group.links.length);
-
-  return <View style={styles.block}>
-    <SectionLabel>What this programme can lead to</SectionLabel>
-    <Text style={[styles.body, { color: colors.textRole.secondary }]}>What your programme covers is what you can carry into a field. A closer group means more of your studies already belong in that field. None of these groups means you already qualify for a job.</Text>
-    {groups.length ? groups.map(({ matchType, links }) => {
-      const isExpanded = Boolean(expanded[matchType]);
-      const visible = isExpanded ? links : links.slice(0, 3);
-      return <View key={matchType} style={styles.connectionGroup}>
-        <Text style={[styles.connectionTitle, { color: colors.textRole.primary }]}>{connectionHeading(matchType)} <Text style={[styles.connectionCount, { color: colors.textRole.muted }]}>({links.length})</Text></Text>
+  const [all, setAll] = useState(false);
+  const long = domains.length > FIRST_FIELDS + 1;
+  const shown = long && !all ? domains.slice(0, FIRST_FIELDS) : domains;
+  const present = DOMAIN_CONNECTIONS.filter((matchType) => domains.some((link) => link.matchType === matchType));
+  return <DetailLine
+    question={DETAIL_QUESTIONS.next}
+    moreLabel="Why these fields?"
+    more={() => <>
+      {present.map((matchType) => <View key={matchType} style={styles.connectionGroup}>
+        <Text style={[styles.connectionTitle, { color: colors.textRole.primary }]}>{relationshipLabel(matchType)}</Text>
         <Text style={[styles.body, { color: colors.textRole.secondary }]}>{connectionExplanation(matchType)}</Text>
-        <View style={styles.connectionGrid}>
-          {visible.map((link) => <TouchableOpacity accessibilityRole="button" accessibilityLabel={link.domainId === "D078" ? "See how Sociology continues in this field" : `Open ${link.domainName}`} key={link.domainId} onPress={() => onOpenDomain(link)} style={[styles.preview, { borderColor: colors.borderRole.subtle }]}>
-            <Text style={[styles.previewName, { color: colors.textRole.primary }]}>{link.domainName}</Text>
-            <Text style={[styles.previewType, { color: colors.accentRole.action }]}>{relationshipLabel(link.matchType)}</Text>
-            {link.domainDescription ? <Text style={[styles.body, { color: colors.textRole.secondary }]}>{link.domainDescription}</Text> : null}
-            <Text style={[styles.meta, { color: colors.textRole.muted }]}>Why this field is listed</Text>
-            <Text style={[styles.body, { color: colors.textRole.secondary }]}>{link.explanation?.trim() || relationshipCopy(link)}</Text>
-            <Text style={[styles.link, { color: colors.accentRole.action }]}>{link.domainId === "D078" ? "See how Sociology continues in this field" : "Open field"}</Text>
-          </TouchableOpacity>)}
-        </View>
-        {links.length > 3 ? <TouchableOpacity accessibilityRole="button" accessibilityLabel={isExpanded ? `Show fewer ${connectionGroupLabel(matchType)}` : `See all ${links.length} ${connectionGroupLabel(matchType)}`} accessibilityState={{ expanded: isExpanded }} onPress={() => setExpanded((current) => ({ ...current, [matchType]: !current[matchType] }))} style={[styles.moreButton, { borderColor: colors.borderRole.subtle }]}><Text style={[styles.moreButtonText, { color: colors.accentRole.action }]}>{isExpanded ? `Show fewer ${connectionGroupLabel(matchType)}` : `See all ${links.length} ${connectionGroupLabel(matchType)}`}</Text></TouchableOpacity> : null}
-      </View>;
-    }) : <Text style={[styles.body, { color: colors.textRole.muted }]}>No reviewed field path is stored for this programme yet.{noSubjects ? "" : noUniversity ? " You can still read the subjects it asks for." : " You can still read this university's subject requirements."}</Text>}
-  </View>;
+        {domains.filter((link) => link.matchType === matchType).map((link) => <Text key={link.domainId} style={[styles.body, { color: colors.textRole.secondary }]}>
+          <Text style={[CompassFonts.bodySemibold, { color: colors.textRole.primary }]}>{link.domainName}: </Text>{link.explanation?.trim() || relationshipCopy(link)}
+        </Text>)}
+      </View>)}
+    </>}
+  >
+    <DetailAnswer>Fields this programme can lead to. You would still have more to learn before a job in any of them.</DetailAnswer>
+    {shown.map((link, index) => <View key={link.domainId}>
+      {link.matchType !== shown[index - 1]?.matchType ? <Text style={[styles.fieldGroup, { color: colors.textRole.muted }]}>{relationshipLabel(link.matchType)}</Text> : null}
+      <LinkRow label={link.domainName} onPress={() => onOpenDomain(link)} />
+    </View>)}
+    {long ? <RouteButton label={all ? "Show fewer fields" : `See all ${domains.length} fields`} variant="secondary" expanded={all} onPress={() => setAll(!all)} style={styles.start} /> : null}
+  </DetailLine>;
 }
 
 function appendProgrammeChoice(
@@ -1066,13 +1050,14 @@ function ProgrammePage({ programmeId, jambProgrammeId: routeJambProgrammeId, ini
   /** The university's own button says it and tries again. */
   const retryOnPage = retrySave && !(canChooseUniversity && retrySave.schoolId) ? retrySave : null;
 
-  const header = universitySelectionRoute ? null : (
+  const hasUniversityTab = universitySelectionAllowed && !guidedAdmissionJourney;
+  const header = universitySelectionRoute || !hasUniversityTab ? null : (
       <TextTabs
       value={tab}
       onChange={setTab}
        tabs={[
          { value: "overview", label: "Overview" },
-         ...(universitySelectionAllowed && !guidedAdmissionJourney ? [{ value: "schools" as ProgrammeTab, label: "Universities" }] : []),
+         { value: "schools", label: "Universities" },
        ]}
       style={styles.tabs}
     />
@@ -1096,6 +1081,7 @@ function ProgrammePage({ programmeId, jambProgrammeId: routeJambProgrammeId, ini
     /> : null}
     <DetailScaffold
       eyebrow="PROGRAMME"
+      path={NO_PATH}
     title={programmeName}
       titleAccessory={!canPlan || oneSave ? undefined : (
         <SpacePressable
@@ -1475,7 +1461,6 @@ export function ProgrammeDetailBody({
   const persistentDock = usePersistentLearningPlanDock();
   const resp = useResponsive();
   const [evidenceOpen, setEvidenceOpen] = useState(false);
-  const [learningOpen, setLearningOpen] = useState(false);
   const step = jsStage ? UNIVERSITY_STEP[jsStage] : null;
   const requirementCards = [
     { label: "UTME subjects", icon: "edit-3" as const, field: "utme_subjects" as RequirementField, value: requirements?.utmeSubjects },
@@ -1498,10 +1483,8 @@ export function ProgrammeDetailBody({
   const displayCurriculum = programmeCurriculumForDisplay(data);
   const hasProgrammeLearningPreview = hasStudentDisplayableProgrammeLearning(displayCurriculum);
   const programmeOverviewSections = programmePreviewSections(data, displayCurriculum);
-  const renderProgrammeOverviewCopy = (fallback?: string) => {
-    if (!programmeOverviewSections?.length) {
-      return fallback ? <Text style={[styles.body, { color: colors.textRole.secondary }]}>{fallback}</Text> : null;
-    }
+  const renderProgrammeOverviewCopy = () => {
+    if (!programmeOverviewSections?.length) return null;
     return (
       <View style={styles.previewCopy}>
         {programmeOverviewSections.map((section, index) => (
@@ -1514,8 +1497,64 @@ export function ProgrammeDetailBody({
     );
   };
 
+  const award = awardLine(programmeName, data.qualification, data.durationYears);
+  const themes = hasProgrammeLearningPreview ? programmeThemeTitles(displayCurriculum) : [];
+  const summary = programmeSummary(data);
+  const hasStudyDetail = hasProgrammeLearningPreview || Boolean(data.contextItems?.length) || Boolean(programmeOverviewSections?.length && !(programmeOverviewSections.length === 1 && programmeOverviewSections[0].body === summary));
+  const ownSubjects = [...new Set([...(guidanceContext.subjectMatchUtme ?? []), ...(guidanceContext.subjectMatchOlevel ?? [])])];
+  const seeUniversities = !selectedSchool && !step && !closeProgrammes && !findingRecord && universitySelectionAllowed;
+  const exams = <DetailAnswer muted>UTME is the JAMB entrance exam. O-level is your WAEC or NECO result.</DetailAnswer>;
+  const requirementText = (key: string, label: string, text: string) => <View key={key} style={styles.requirementItem}>
+    <Text style={[styles.requirementLabel, { color: colors.textRole.muted }]}>{label}</Text>
+    <DetailAnswer>{text}</DetailAnswer>
+  </View>;
+  const general = (prefix: string) => requirementCards.map((card) => requirementText(
+    prefix + card.field,
+    card.field === "olevel_requirement" ? "General O-level requirements" : "General UTME subjects",
+    displayRequirement(card.field, card.value),
+  ));
+  /** What the programme, or the opened university, asks for. Always in full: only the source and the general rule behind a university's own are folded away. */
+  const subjectsLine = closeProgrammes || undergraduateContext && !selectedSchool ? null : selectedSchool ? <DetailLine
+    question={DETAIL_QUESTIONS.add}
+    moreLabel="Where this comes from"
+    more={() => <ProgrammeTrustPanel
+      trust={programmeTrust(requirements, selectedSchool)}
+      programmeId={String(selectedSchool.jambProgrammeId ?? data.id)}
+      programmeLabel={data.name}
+      schoolId={selectedSchool.schoolId}
+      schoolLabel={institutionLabel(selectedSchool)}
+    />}
+  >
+    {universityRequirementCards.map((card) => <React.Fragment key={"inline-university-" + card.field}>
+      {requirementText(card.field, card.label, card.value)}
+      {universitySubjectPoolText(selectedSchool, card.field === "utme_subjects" ? "utme" : "olevel") ? <Text style={[styles.meta, { color: colors.textRole.muted }]}>{universitySubjectPoolText(selectedSchool, card.field === "utme_subjects" ? "utme" : "olevel")}</Text> : null}
+    </React.Fragment>)}
+    {selectedSchool.universityNote ? requirementText("note", "Additional note", selectedSchool.universityNote) : null}
+    <Text style={[styles.fieldGroup, { color: colors.textRole.muted }]}>The general rule, before this university&apos;s own conditions</Text>
+    {general("inline-national-")}
+    {exams}
+  </DetailLine> : secondaryUniversityFlow || universitySelectionAllowed ? <DetailLine
+    question={DETAIL_QUESTIONS.add}
+    moreLabel="Where this comes from"
+    more={findingRecord || requirementsUnread ? null : () => <ProgrammeTrustPanel trust={programmeTrust(requirements, null)} programmeId={String(guidanceContext.jambProgrammeId ?? data.id)} programmeLabel={data.name} />}
+  >
+    {findingRecord ? <Text accessibilityLiveRegion="polite" style={[styles.body, { color: colors.textRole.primary }]}>{FINDING_RECORD}</Text> : requirementsUnread ? <>
+      <DetailAnswer>The subjects for this programme could not be loaded.</DetailAnswer>
+      {onRetryRecord ? <RouteButton label="Try again" onPress={onRetryRecord} style={styles.start} /> : null}
+    </> : <>
+      {general("preview-")}
+      {exams}
+      <DetailAnswer muted>A university can add its own conditions.</DetailAnswer>
+    </>}
+    {step ? <>
+      {step.title ? <Text style={[styles.fieldGroup, { color: colors.textRole.muted }]}>{step.title}</Text> : null}
+      <DetailAnswer>{step.doorBody}</DetailAnswer>
+      <RouteButton label={step.door} onPress={onChooseSchool} style={styles.start} />
+    </> : null}
+  </DetailLine> : null;
+
   return (
-    <View style={[styles.content, showCareerGuidance && !viewOnly ? styles.contentDockClearance : null]}>
+    <View style={[styles.content, showCareerGuidance && !viewOnly && !persistentDock ? styles.contentDockClearance : null]}>
       {showCareerGuidance && !viewOnly && !persistentDock ? <ProgrammePageLearningTray
         programmeId={String(data.id)}
         programmeName={programmeName}
@@ -1535,27 +1574,6 @@ export function ProgrammeDetailBody({
       {closeProgrammes && onChooseProgramme ? <ChooseJambProgramme name={programmeName} rows={closeProgrammes} colors={colors} onChoose={onChooseProgramme} onSearch={onSearchProgrammes} /> : null}
       {tab === "overview" ? (
         <View style={styles.section}>
-          {awardLine(programmeName, data.qualification, data.durationYears) ? (
-            <Text style={[styles.award, { color: colors.textRole.secondary }]}>{awardLine(programmeName, data.qualification, data.durationYears)}</Text>
-          ) : null}
-          {!selectedSchool ? (
-            <View style={[styles.context, { borderColor: colors.borderRole.subtle, backgroundColor: colors.surface.subtle }]}>
-              <SectionLabel>{earlySecondary ? "Programme preview" : "Programme overview"}</SectionLabel>
-              {undergraduateContext
-                ? renderProgrammeOverviewCopy(!hasProgrammeLearningPreview
-                  ? `Read about ${programmeName} and the fields it can lead to.`
-                  : graduateContext
-                  ? `The themes below explain what ${programmeName} covers. They describe the programme, not what any one graduate has mastered.`
-                  : `The themes below explain what ${programmeName} studies and what you will learn.`)
-                : step
-                  ? <Text style={[styles.body, { color: colors.textRole.secondary }]}>Start with what this programme covers and the fields it can lead to. Everything here works without a university.</Text>
-                : closeProgrammes
-                  ? <Text style={[styles.body, { color: colors.textRole.secondary }]}>Start by understanding what this programme covers.</Text>
-                : earlySecondary
-                  ? <Text style={[styles.body, { color: colors.textRole.secondary }]}>Start by understanding what this programme covers. When you are ready, choose a university to see its requirements.</Text>
-                  : <Text style={[styles.body, { color: colors.textRole.secondary }]}>This is the programme identity. Choose a university to see this programme at that university, what you will study, and its requirements.</Text>}
-            </View>
-          ) : null}
           {selectedSchool ? (
             <View style={[styles.context, { borderColor: colors.borderRole.subtle, backgroundColor: colors.surface.subtle }]}>
               <Text style={[styles.contextLabel, { color: colors.textRole.muted }]}>{step ? "You are looking at" : "Programme at this university"}</Text>
@@ -1563,7 +1581,7 @@ export function ProgrammeDetailBody({
               {institutionLocation(selectedSchool) ? <Text style={[styles.contextAddress, { color: colors.textRole.secondary }]}>{institutionLocation(selectedSchool)}</Text> : null}
               {universityChoice}
               <View style={styles.contextActions}>
-                 <TouchableOpacity accessibilityRole="button" onPress={onChooseSchool} style={styles.inlineAction}>
+                <TouchableOpacity accessibilityRole="button" onPress={onChooseSchool} style={styles.inlineAction}>
                   <Text style={[styles.link, { color: colors.textRole.muted }]}>{step ? "See other universities" : "Change university"}</Text>
                 </TouchableOpacity>
                 {step ? null : <SpacePressable
@@ -1581,138 +1599,37 @@ export function ProgrammeDetailBody({
               <ConsideringToggle school={selectedSchool} programmeId={shortlistProgrammeId} programmeName={programmeName} name={institutionLabel(selectedSchool)} />
             </View>
           ) : null}
-          {showCareerGuidance ? <ProgrammeBooksLink resources={data.resources} completed={graduateContext} /> : null}
-          {!selectedSchool ? (
-            <>
-              {undergraduateContext && !universitySelectionAllowed ? <DegreeSkills curriculumContract={displayCurriculum} resources={data.resources} completed={graduateContext} /> : null}
-              {secondaryUniversityFlow && hasProgrammeLearningPreview && !(step && learningOpen) ? (
-                <DegreeSkills curriculumContract={displayCurriculum} resources={data.resources} variant={earlySecondary ? "teaser" : undefined} universityHint={!step} />
-              ) : null}
-              {step && learningOpen && hasProgrammeLearningPreview ? <DegreeSkills curriculumContract={displayCurriculum} resources={data.resources} /> : null}
-              {step && learningOpen && data.contextItems?.length ? <ContextualItemList items={data.contextItems} resources={data.resources} title="What the programme capabilities mean" /> : null}
-              {step && (hasProgrammeLearningPreview || data.contextItems?.length) ? (
-                <RouteButton label={learningOpen ? "Show less about what you will study" : "See more of what you will study"} expanded={learningOpen} onPress={() => setLearningOpen(!learningOpen)} style={styles.start} />
-              ) : null}
-              {secondaryUniversityFlow && programmeOverviewSections?.length ? (
-                <View style={styles.block}>
-                  <SectionLabel>What this programme is about</SectionLabel>
-                  {renderProgrammeOverviewCopy()}
-                </View>
-              ) : null}
-              {secondaryUniversityFlow && !programmePreviewExplanation(data, displayCurriculum) && !hasProgrammeLearningPreview && !data.contextItems?.length ? (
-                <View style={[styles.context, { borderColor: colors.borderRole.subtle, backgroundColor: colors.surface.subtle }]}>
-                  <SectionLabel>Programme learning preview unavailable</SectionLabel>
-                  <Text style={[styles.body, { color: colors.textRole.muted }]}>{programmePreviewUnavailableMessage(displayCurriculum?.status, !step && !closeProgrammes)}</Text>
-                </View>
-              ) : null}
-              {step && showCareerGuidance ? <ProgrammeDomainTransition domains={orderedDomains} colors={colors} noUniversity noSubjects={Boolean(closeProgrammes)} onOpenDomain={(link) => exploreNav.domain(router, link.domainId, { ...guidanceContext, openedFrom: "programme" })} /> : null}
-              {closeProgrammes ? null : secondaryUniversityFlow ? (
-                <View style={[styles.context, { borderColor: colors.borderRole.subtle, backgroundColor: colors.surface.subtle }]}>
-                  <SectionLabel>{step ? "Subjects this programme asks for" : "Before you choose a university"}</SectionLabel>
-                  <Text style={[styles.body, { color: colors.textRole.secondary }]}>JAMB means the Joint Admissions and Matriculation Board. UTME means the Unified Tertiary Matriculation Examination. The subjects below are admission requirements; they are separate from what you study in the programme.</Text>
-                  {findingRecord ? <Text accessibilityLiveRegion="polite" style={[styles.body, { color: colors.textRole.primary }]}>{FINDING_RECORD}</Text> : requirementsUnread ? <>
-                    <Text style={[styles.body, { color: colors.textRole.primary }]}>The subjects for this programme could not be loaded.</Text>
-                    {onRetryRecord ? <RouteButton label="Try again" onPress={onRetryRecord} style={styles.start} /> : null}
-                  </> : requirementCards.map((card) => (
-                    <View key={"preview-" + card.field} style={styles.requirementItem}>
-                      <Text style={[styles.requirementLabel, { color: colors.textRole.muted }]}>
-                        {card.field === "olevel_requirement" ? "General O-level requirements" : "General UTME subjects"}
-                      </Text>
-                      <Text style={[styles.body, { color: colors.textRole.secondary }]}>{displayRequirement(card.field, card.value)}</Text>
-                    </View>
-                  ))}
-                  {guidanceContext.subjectMatchOlevel?.length || guidanceContext.subjectMatchUtme?.length ? (
-                    <Text style={[styles.body, { color: colors.textRole.secondary }]}>Your subjects are kept. A university can add its own conditions.</Text>
-                  ) : null}
-                  {findingRecord ? null : step ? requirementsUnread ? null : <ProgrammeTrustPanel trust={programmeTrust(requirements, null)} programmeId={String(guidanceContext.jambProgrammeId ?? data.id)} programmeLabel={data.name} /> : <>
-                  <Text style={[styles.body, { color: colors.textRole.secondary }]}>
-                    Check the universities that offer this programme. Select one to see its O-level subjects, its UTME subjects, and what you can study after it. The general subjects above are not that university&apos;s full requirement.
-                  </Text>
-                  <TouchableOpacity accessibilityRole="button" onPress={onChooseSchool} style={[styles.primaryButton, { backgroundColor: colors.accentRole.action }]}>
-                    <Text style={styles.primaryText}>View universities</Text>
-                  </TouchableOpacity>
-                  </>}
-                </View>
-              ) : universitySelectionAllowed && findingRecord ? (
-                <Text accessibilityLiveRegion="polite" style={[styles.body, { color: colors.textRole.primary }]}>{FINDING_RECORD}</Text>
-              ) : universitySelectionAllowed ? (
-                <View style={[styles.context, { borderColor: colors.borderRole.subtle, backgroundColor: colors.surface.subtle }]}>
-                  <SectionLabel>Choose a university to continue</SectionLabel>
-                  <Text style={[styles.body, { color: colors.textRole.secondary }]}>Choose one to see its address and the requirements recorded for that university before continuing to the programme details.</Text>
-                  <TouchableOpacity accessibilityRole="button" onPress={onChooseSchool} style={[styles.primaryButton, { backgroundColor: colors.accentRole.action }]}>
-                    <Text style={styles.primaryText}>View universities</Text>
-                  </TouchableOpacity>
-                </View>
-              ) : null}
-              {undergraduateContext && !universitySelectionAllowed && showCareerGuidance ? <ProgrammeDomainTransition domains={orderedDomains} colors={colors} noUniversity noSubjects onOpenDomain={(link) => exploreNav.domain(router, link.domainId, { ...guidanceContext, openedFrom: "programme" })} /> : null}
-              {step && !closeProgrammes ? (
-                <View style={[styles.context, styles.door, { borderColor: colors.borderRole.subtle }]}>
-                  {step.title ? <SectionLabel>{step.title}</SectionLabel> : null}
-                  <Text style={[styles.body, { color: colors.textRole.secondary }]}>{step.doorBody}</Text>
-                  <RouteButton label={step.door} onPress={onChooseSchool} style={styles.start} />
-                </View>
-              ) : null}
-              <ConsideringList programmeId={shortlistProgrammeId} schools={schools} nameOf={institutionLabel} onOpen={onSelectSchool} />
-            </>
-          ) : (
-            <>
-               {selectedSchool ? (
-                <View style={[styles.context, { borderColor: colors.borderRole.subtle, backgroundColor: colors.surface.subtle }]}>
-                  <SectionLabel>{`Admission information for ${institutionLabel(selectedSchool)}`}</SectionLabel>
-                  <Text style={[styles.body, { color: colors.textRole.secondary }]}>JAMB means the Joint Admissions and Matriculation Board, and UTME means the Unified Tertiary Matriculation Examination. The programme name uses the same national identity in JAMB records; university-specific subjects appear before the general programme subjects.</Text>
-                  <View style={styles.requirement}>
-                    <Text style={[styles.label, { color: colors.textRole.primary }]}>Requirements recorded for {institutionLabel(selectedSchool)}</Text>
-                    <Text style={[styles.body, { color: colors.textRole.secondary }]}>Use these university-specific details when you compare your subjects with this offering.</Text>
-                    {universityRequirementCards.slice().reverse().map((card) => (
-                      <View key={"inline-university-" + card.field} style={styles.requirementItem}>
-                        <Text style={[styles.requirementLabel, { color: colors.textRole.muted }]}>{card.label}</Text>
-                        <Text style={[styles.body, { color: colors.textRole.secondary }]}>{card.value}</Text>
-                        {universitySubjectPoolText(selectedSchool, card.field === "utme_subjects" ? "utme" : "olevel") ? <Text style={[styles.meta, { color: colors.textRole.muted }]}>{universitySubjectPoolText(selectedSchool, card.field === "utme_subjects" ? "utme" : "olevel")}</Text> : null}
-                      </View>
-                    ))}
-                    {selectedSchool.universityNote ? <View style={styles.requirementItem}>
-                      <Text style={[styles.requirementLabel, { color: colors.textRole.muted }]}>Additional note</Text>
-                      <Text style={[styles.body, { color: colors.textRole.secondary }]}>{selectedSchool.universityNote}</Text>
-                    </View> : null}
-                  </View>
-                  <View style={styles.requirement}>
-                    <Text style={[styles.label, { color: colors.textRole.primary }]}>General programme subjects, before this university&apos;s own conditions</Text>
-                    {requirementCards.map((card) => (
-                      <View key={"inline-national-" + card.field} style={styles.requirementItem}>
-                        <Text style={[styles.requirementLabel, { color: colors.textRole.muted }]}>{card.field === "olevel_requirement" ? "General O-level requirements" : "General UTME subjects"}</Text>
-                        <Text style={[styles.body, { color: colors.textRole.secondary }]}>{displayRequirement(card.field, card.value)}</Text>
-                      </View>
-                    ))}
-                  </View>
-                  <ProgrammeTrustPanel
-                    trust={programmeTrust(requirements, selectedSchool)}
-                    programmeId={String(selectedSchool.jambProgrammeId ?? data.id)}
-                    programmeLabel={data.name}
-                    schoolId={selectedSchool.schoolId}
-                    schoolLabel={institutionLabel(selectedSchool)}
-                  />
-                </View>
-              ) : null}
-               {programmeOverviewSections?.length ? (
-                <View style={styles.block}>
-                  <SectionLabel>What this programme is about</SectionLabel>
-                  {renderProgrammeOverviewCopy()}
-                </View>
-              ) : null}
-              <DegreeSkills curriculumContract={displayCurriculum} resources={data.resources} />
-              {data.contextItems?.length ? <ContextualItemList
-                items={data.contextItems}
-                resources={data.resources}
-                title="What the programme capabilities mean"
-              /> : null}
-              {data.curriculumContract?.status === "available" ? <DataSourceBadge verification="verified" source="National curriculum and admission programme records" /> : null}
-              <View style={styles.block}>
-                {undergraduateContext ? <Text style={[styles.body, { color: colors.textRole.secondary }]}>{graduateContext ? "This is the programme you completed. Follow" : "This is your current programme. Follow"} what it teaches into the fields, specialisations, jobs, skills, tools, and certifications that can help you plan what to learn next.</Text> : null}
-                {viewOnly ? <Text style={[styles.body, { color: colors.textRole.muted }]}>This is a read-only route because subject fit has not been confirmed. You can inspect the programme and requirements while keeping your current choices unchanged.</Text> : null}
-                {showCareerGuidance ? <ProgrammeDomainTransition domains={orderedDomains} colors={colors} onOpenDomain={(link) => exploreNav.domain(router, link.domainId, { ...guidanceContext, openedFrom: "programme" })} /> : <View style={[styles.context, { borderColor: colors.borderRole.subtle, backgroundColor: colors.surface.subtle }]}><SectionLabel>University options review</SectionLabel><Text style={[styles.body, { color: colors.textRole.secondary }]}>You have reviewed this university&apos;s programme details and requirements. Career guidance is not part of this session mode.</Text><TouchableOpacity accessibilityRole="button" onPress={onChooseSchool} style={[styles.primaryButton, { backgroundColor: colors.accentRole.action }]}><Text style={styles.primaryText}>Change university</Text></TouchableOpacity></View>}
-              </View>
-            </>
-          )}
+          {viewOnly ? <DetailAnswer muted>You are only looking. Nothing here changes your current choices, and whether your subjects fit has not been checked.</DetailAnswer> : null}
+          <DetailLines>
+            {/* Someone who opened a university came for what it asks. */}
+            {selectedSchool ? subjectsLine : null}
+            {award || themes.length || summary || hasStudyDetail || seeUniversities ? <DetailLine
+              question={DETAIL_QUESTIONS.what}
+              moreLabel={graduateContext ? "More about what it covers" : "More about what you will study"}
+              more={!hasStudyDetail ? null : () => <>
+                {programmeOverviewSections?.length ? renderProgrammeOverviewCopy() : null}
+                {hasProgrammeLearningPreview ? <DegreeSkills curriculumContract={displayCurriculum} resources={data.resources} completed={graduateContext} /> : null}
+                {data.contextItems?.length ? <ContextualItemList items={data.contextItems} resources={data.resources} title="What the programme capabilities mean" /> : null}
+                {showCareerGuidance ? <ProgrammeBooksLink resources={data.resources} completed={graduateContext} /> : null}
+                {data.curriculumContract?.status === "available" ? <DataSourceBadge verification="verified" source="National curriculum and admission programme records" /> : null}
+              </>}
+            >
+              {award ? <DetailAnswer>{award}</DetailAnswer> : null}
+              {summary ? <DetailAnswer>{summary}</DetailAnswer> : null}
+              {themes.length ? <DetailAnswer>{graduateContext ? "It covers" : "You study"}: {themes.slice(0, 4).join(" · ")}{themes.length > 4 ? ` · and ${themes.length - 4} more` : ""}</DetailAnswer> : null}
+              {seeUniversities ? <RouteButton label="See universities that offer it" variant="primary" onPress={onChooseSchool} style={styles.start} /> : null}
+            </DetailLine> : null}
+
+            {!undergraduateContext && ownSubjects.length ? <DetailLine question={DETAIL_QUESTIONS.have}>
+              <DetailAnswer>You chose {ownSubjects.join(", ")}.</DetailAnswer>
+            </DetailLine> : null}
+
+            {selectedSchool ? null : subjectsLine}
+
+            {showCareerGuidance && orderedDomains.length ? <ProgrammeFields domains={orderedDomains} colors={colors} onOpenDomain={(link) => exploreNav.domain(router, link.domainId, { ...guidanceContext, openedFrom: "programme" })} /> : null}
+          </DetailLines>
+          {award || themes.length || summary || hasStudyDetail || seeUniversities || subjectsLine || closeProgrammes || orderedDomains.length ? null : <DetailAnswer muted>Only the name of this programme is on record so far.</DetailAnswer>}
+          {selectedSchool ? null : <ConsideringList programmeId={shortlistProgrammeId} schools={schools} nameOf={institutionLabel} onOpen={onSelectSchool} />}
         </View>
       ) : null}
 
@@ -1887,7 +1804,7 @@ export function ProgrammeDetailBody({
               </View>
             ))}
           </View>
-          {!findingRecord && !universitySearchResults.length && subjectMatchScopeApplied && !universityQuery.trim() ? <Text style={[styles.body, { color: colors.textRole.muted }]}>No recorded university offering matched the subjects you entered. You can review the programme's general and university-specific requirements to see what may need to change.</Text> : null}
+          {!findingRecord && !universitySearchResults.length && subjectMatchScopeApplied && !universityQuery.trim() ? <Text style={[styles.body, { color: colors.textRole.muted }]}>No recorded university offering matched the subjects you entered. You can review the programme&apos;s general and university-specific requirements to see what may need to change.</Text> : null}
           {!universitySearchResults.length && (!subjectMatchScopeApplied || universityQuery.trim()) && schools.length && universitySearchState !== "failed" ? <Text accessibilityLiveRegion="polite" style={[styles.body, { color: colors.textRole.muted }]}>{universitySearchState === "searching" ? "Searching…" : "No recorded university matches that search. Try the full name, abbreviation or location."}</Text> : null}
           {comparisonSchoolIds.length > 1 ? (
             <TouchableOpacity
@@ -2019,6 +1936,7 @@ const styles = StyleSheet.create({
   block: { gap: Spacing.sm },
   award: { fontSize: FontSize.sm, lineHeight: FontSize.sm * 1.5 },
   body: { fontSize: 16, lineHeight: 24 },
+  fieldGroup: { fontSize: 14, lineHeight: 20, marginTop: Spacing.sm },
   previewCopy: { gap: Spacing.md },
   previewSection: { gap: Spacing.xs },
   previewHeading: { fontSize: 15, lineHeight: 21 },
@@ -2056,7 +1974,7 @@ const styles = StyleSheet.create({
   primaryText: { color: "#fff", fontSize: FontSize.sm, ...CompassFonts.bodySemibold },
   requirement: { borderWidth: StyleSheet.hairlineWidth, borderRadius: Radius.md, padding: Spacing.md, gap: Spacing.xs },
   requirementItem: { gap: 2, marginTop: Spacing.xs },
-  requirementLabel: { fontSize: FontSize.xs, ...CompassFonts.bodySemibold },
+  requirementLabel: { fontSize: 14, lineHeight: 20, marginTop: Spacing.xs, ...CompassFonts.bodySemibold },
   requirementTitle: { flexDirection: "row", alignItems: "center", gap: Spacing.xs },
   label: { fontSize: FontSize.sm, ...CompassFonts.bodySemibold },
   schoolList: { gap: Spacing.sm },

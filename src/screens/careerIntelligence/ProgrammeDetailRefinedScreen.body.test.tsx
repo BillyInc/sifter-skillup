@@ -110,6 +110,12 @@ function renderBody(props: any) {
 
 // The programme tray starts collapsed to its icon dock (programmeTrayMode
 // "icon"); a learner opens it by pressing the dock, as these tests do.
+const pageOrder = (lines: string[]) => {
+  const headings = screen.getAllByRole("header").map((node) => String(node.props.children));
+  return lines.every((line, index) => headings.indexOf(line) >= 0 && (!index || headings.indexOf(line) > headings.indexOf(lines[index - 1])));
+};
+const press = (name: string) => fireEvent.press(screen.getByRole("button", { name }));
+
 function openLearningPlanTray() {
   expect(screen.queryByTestId("guided-learning-tray")).toBeNull();
   fireEvent.press(screen.getByRole("button", { name: /^Open learning plan tray/ }));
@@ -119,24 +125,40 @@ function openLearningPlanTray() {
 describe("programme preview and university downstream", () => {
   beforeEach(() => mockExploreNav.domain.mockReset());
 
-  it("shows the general programme preview without domain cards before university selection", () => {
+  it("shows what the programme asks for and the fields it leads to before a university is chosen", () => {
     renderBody(baseProps);
 
-    expect(screen.getByText("Before you choose a university")).toBeTruthy();
+    expect(pageOrder(["What this is", "What you may need to add", "Where it can take you"])).toBe(true);
     expect(screen.getByText("General UTME subjects")).toBeTruthy();
-    expect(screen.getByText("View universities")).toBeTruthy();
-    expect(screen.queryByText("What this programme can lead to")).toBeNull();
-    expect(screen.queryByText("See how Sociology continues in this field")).toBeNull();
-    fireEvent.press(screen.getByText("View universities"));
+    expect(screen.getByText("See universities that offer it")).toBeTruthy();
+    expect(screen.getByText("Five O-level credits.")).toBeTruthy();
+    expect(screen.getByText("Directly connected to this programme")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Social Sciences & Behavioural Research" })).toBeTruthy();
+    expect(screen.queryByText("What you already have")).toBeNull();
+    fireEvent.press(screen.getByText("See universities that offer it"));
     expect(baseProps.onChooseSchool).toHaveBeenCalled();
   });
 
-  it("places the compact Books entry after the programme overview", () => {
-    const rendered = renderBody({ ...baseProps, undergraduateContext: true, universitySelectionAllowed: false });
+  it("keeps the full description and the reading list one press away", () => {
+    renderBody({ ...baseProps, undergraduateContext: true, universitySelectionAllowed: false });
+    expect(screen.getByText(/^Sociology is part of the social sciences/)).toBeTruthy();
+    expect(screen.queryByTestId("programme-books-link")).toBeNull();
+    expect(screen.queryByText("How sociologists investigate")).toBeNull();
+    press("More about what you will study");
     expect(screen.getByTestId("programme-books-link")).toBeTruthy();
-    const renderedTree = JSON.stringify(rendered.toJSON());
-    expect(renderedTree.indexOf("Programme overview")).toBeGreaterThanOrEqual(0);
-    expect(renderedTree.indexOf("Programme overview")).toBeLessThan(renderedTree.indexOf("Books"));
+    expect(screen.getByText("How sociologists investigate")).toBeTruthy();
+  });
+
+  it("says which subjects the reader chose, and how many fields there are after the first five", () => {
+    const domains = Array.from({ length: 8 }, (_, i) => ({ domainId: `D10${i}`, domainName: `Field ${i}`, matchType: i ? "functional" : "direct", courseAnchors: [], explanation: `Reason ${i}.` }));
+    renderBody({ ...baseProps, data: { ...baseProps.data, domains }, guidanceContext: { ...baseProps.guidanceContext, subjectMatchUtme: ["Biology", "Physics"], subjectMatchOlevel: ["Physics"] } });
+    expect(screen.getByText("You chose Biology, Physics.")).toBeTruthy();
+    expect(screen.getAllByRole("button", { name: /^Field \d/ })).toHaveLength(5);
+    press("See all 8 fields");
+    expect(screen.getAllByRole("button", { name: /^Field \d/ })).toHaveLength(8);
+    expect(screen.queryByText(/Reason 7/)).toBeNull();
+    press("Why these fields?");
+    expect(screen.getByText(/Reason 7/)).toBeTruthy();
   });
 
   it("treats the programme as completed background for a graduate, with no admission wording or promise", () => {
@@ -148,8 +170,8 @@ describe("programme preview and university downstream", () => {
       universitySelectionAllowed: false,
       selectedSchool: null,
     });
-    expect(screen.getByText("What this programme covers")).toBeTruthy();
-    expect(screen.queryByText("What you will study")).toBeNull();
+    press("More about what it covers");
+    expect(screen.queryByText(/what you will (study|learn)/i)).toBeNull();
     expect(screen.queryByText(/what you will learn/)).toBeNull();
     expect(screen.queryByText(/Choose a university/i)).toBeNull();
     expect(screen.queryByText(/requirements/i)).toBeNull();
@@ -164,8 +186,8 @@ describe("programme preview and university downstream", () => {
       universitySelectionAllowed: false,
       selectedSchool: null,
     });
-    expect(screen.getByText("What you will study")).toBeTruthy();
-    expect(screen.queryByText("What this programme covers")).toBeNull();
+    expect(screen.getByRole("button", { name: "More about what you will study" })).toBeTruthy();
+    expect(screen.queryByText("More about what it covers")).toBeNull();
   });
 
   it("starts undergraduate tray with the programme and does not invent university context when none was selected", () => {
@@ -239,8 +261,9 @@ describe("programme preview and university downstream", () => {
     expect(screen.getByText("Five credits including English and Mathematics.")).toBeTruthy();
     expect(screen.getByText("This university's UTME subjects")).toBeTruthy();
     expect(screen.getByText("English, Government, and another social science subject.")).toBeTruthy();
-    expect(screen.getByText("General programme subjects, before this university's own conditions")).toBeTruthy();
-    fireEvent.press(screen.getByRole("button", { name: "See how Sociology continues in this field" }));
+    expect(screen.getByText("The general rule, before this university's own conditions")).toBeTruthy();
+    expect(pageOrder(["What you may need to add", "What this is", "Where it can take you"])).toBe(true);
+    fireEvent.press(screen.getByRole("button", { name: "Social Sciences & Behavioural Research" }));
 
     expect(mockExploreNav.domain).toHaveBeenCalledWith(expect.anything(), "D078", expect.objectContaining({
       programmeId: "jamb-sociology",
@@ -268,8 +291,8 @@ describe("programme preview and university downstream", () => {
       selectedSchoolId: "unilag",
     });
 
-    expect(screen.getByText("What this programme can lead to")).toBeTruthy();
-    expect(screen.queryByText("See how Sociology continues in this field")).toBeNull();
+    expect(screen.queryByText("Where it can take you")).toBeNull();
+    expect(screen.queryByText("Social Sciences & Behavioural Research")).toBeNull();
   });
 
   it("compares two universities side by side with their own requirement text", () => {
@@ -316,7 +339,8 @@ describe("programme preview and university downstream", () => {
 
   it("does not speak of a chosen university where none is asked for, when no field is recorded", () => {
     renderBody({ ...baseProps, data: { ...baseProps.data, domains: [] }, undergraduateContext: true, universitySelectionAllowed: false });
-    expect(screen.getByText(/No reviewed field path is stored/)).toBeTruthy();
+    expect(screen.queryByText("Where it can take you")).toBeNull();
+    expect(screen.queryByText(/No reviewed/)).toBeNull();
     expect(screen.queryByText(/this university/)).toBeNull();
   });
 
@@ -342,9 +366,12 @@ describe("wording that fits every reader", () => {
     expect(screen.queryByText(/you studied|You learned/i)).toBeNull();
   });
 
-  it("points to themes only when there are some", () => {
+  it("names what is studied only when it is recorded", () => {
     renderBody(undergraduate);
-    expect(screen.queryByText(/The themes below/)).toBeNull();
-    expect(screen.getByText("Read about Archaeology and the fields it can lead to.")).toBeTruthy();
+    expect(screen.queryByText("What this is")).toBeNull();
+    expect(screen.queryByText(/You study/)).toBeNull();
+    screen.unmount();
+    renderBody({ ...undergraduate, data: { ...data, curriculumContract: { status: "available", abilities: [], outcomes: [{ outcomeId: "o1", courseCode: "ARC 301", courseTitle: "Research Methods", studentText: "Plan a study.", dataState: "source_backed" }] } } });
+    expect(screen.getByText(/^You study: /)).toBeTruthy();
   });
 });

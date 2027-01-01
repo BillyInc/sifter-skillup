@@ -47,7 +47,7 @@ const lastSave = () => mockScaffold.mock.calls.at(-1)![0].save;
 const noOtherProgramme = () => {
   expect(mockCareer.getJambProgramme).not.toHaveBeenCalled();
   expect(mockCareer.getJambProgrammeSchools).not.toHaveBeenCalled();
-  expect(screen.queryByText("View universities")).toBeNull();
+  expect(screen.queryByText("See universities that offer it")).toBeNull();
   expect(screen.queryByText(/choose a university/i)).toBeNull();
   // The page, and what is saved from it, keep the name the person opened.
   expect(lastSave()).toMatchObject({ entityType: "programme", entityId: "prog-law", label: "Law" });
@@ -102,8 +102,9 @@ it("does not point a JS3 student to subjects the page does not have", async () =
   mockRows = [];
   open();
   await screen.findByText(/^We did not find “Law”/);
-  await screen.findByText(/^No reviewed field path is stored/);
-  expect(screen.queryByText(/You can still read the subjects/)).toBeNull();
+  await screen.findByText(/^This is a guide/);
+  expect(screen.queryByText("What you may need to add")).toBeNull();
+  expect(screen.queryByText(/subjects it asks for|No reviewed/)).toBeNull();
 });
 
 it("asks which one when JAMB lists the very name twice for this page, and says what tells them apart", async () => {
@@ -134,9 +135,9 @@ it.each(["searchJambProgrammes", "getJambProgramme"])("says it is loading, not t
   open();
   await screen.findByText("Loading the admission subjects and universities for this programme...");
   expect(screen.queryByText(/No verified|No university is recorded/)).toBeNull();
-  expect(screen.queryByText("View universities")).toBeNull();
+  expect(screen.queryByText("See universities that offer it")).toBeNull();
   answer();
-  await screen.findByText("View universities");
+  await screen.findByText("See universities that offer it");
   expect(screen.queryByText(/^Loading the admission/)).toBeNull();
 });
 
@@ -146,12 +147,12 @@ it("loads the programme of the very same name without asking", async () => {
   await screen.findByText("Subjects of the other programme");
   expect(mockCareer.getJambProgramme).toHaveBeenCalledWith("jamb-law");
   expect(screen.queryByTestId("jamb-programme-choice")).toBeNull();
-  expect(screen.getByText("View universities")).toBeTruthy();
+  expect(screen.getByText("See universities that offer it")).toBeTruthy();
 });
 
 it("shows the chosen programme itself, with no question, when opened from its address", async () => {
   open({ jambProgrammeId: "jamb-civil" });
-  await screen.findByText("View universities");
+  await screen.findByText("See universities that offer it");
   expect(mockCareer.searchJambProgrammes).not.toHaveBeenCalled();
   expect(lastSave()).toMatchObject({ entityId: "jamb-civil" });
 });
@@ -174,7 +175,7 @@ it("a page that goes on to another programme does not show it as already selecte
   fireEvent.press(screen.getByRole("checkbox", { name: "Save Law" }));
   expect(screen.getByRole("checkbox", { name: "Save Law" }).props.accessibilityState.checked).toBe(true);
   page.rerender(<ThemeProvider><ProgrammeDetailRefinedScreen programmeId="jamb-civil" jambProgrammeId="jamb-civil" /></ThemeProvider>);
-  await screen.findByText("View universities");
+  await screen.findByText("See universities that offer it");
   expect(screen.getByRole("checkbox", { name: "Save jamb-civil" }).props.accessibilityState.checked).toBe(false);
 });
 
@@ -183,7 +184,7 @@ it("does not ask a graduate, whose page has no admission part", async () => {
   mockRows = [row("jamb-islamic", "Islamic Law")];
   open();
   await waitFor(() => expect(mockCareer.searchJambProgrammes).toHaveBeenCalled());
-  await screen.findByText("What this programme covers");
+  await screen.findByText("Only the name of this programme is on record so far.");
   expect(screen.queryByTestId("jamb-programme-choice")).toBeNull();
   expect(mockCareer.getJambProgramme).not.toHaveBeenCalled();
 });
@@ -198,6 +199,6 @@ it.each([undefined, "jamb-law"])("keeps a university chosen earlier under anothe
   screen.unmount();
   open({ jambProgrammeId, initialSchoolId: "s-gone" });
   await waitFor(() => expect(mockCareer.getSchoolProgrammes).toHaveBeenCalledWith("s-gone"));
-  await screen.findByText("View universities");
+  await screen.findByText("See universities that offer it");
   expect(screen.queryByText(/Test University/)).toBeNull();
 });

@@ -13,6 +13,8 @@ export interface HierarchyOrientationCardProps {
   workContext?: Array<{ name: string; frequency?: string; share?: number }>;
   activities?: string[];
   orientation?: DomainStudentOrientation;
+  /** The page has already said the title and the summary. */
+  detailsOnly?: boolean;
 }
 
 /** Shared, source-grounded orientation for subgroup and role routes. */
@@ -25,6 +27,7 @@ export function HierarchyOrientationCard({
   workContext = [],
   activities = [],
   orientation,
+  detailsOnly = false,
 }: HierarchyOrientationCardProps) {
   const { colors } = useTheme();
   const cleanWorkContext = Array.from(
@@ -48,15 +51,15 @@ export function HierarchyOrientationCard({
   const studiesCopy = normaliseCopy(orientation?.whatItStudies);
   const peopleDoCopy = normaliseCopy(orientation?.whatPeopleDo);
   const descriptionCopy = normaliseCopy(description);
-  const showSummary = Boolean(summaryCopy);
+  const showSummary = Boolean(summaryCopy) && !detailsOnly;
   const showStudies = Boolean(orientation?.whatItStudies && studiesCopy !== summaryCopy);
   const showPeopleDo = Boolean(orientation?.whatPeopleDo && peopleDoCopy !== summaryCopy);
-  const showDescription = Boolean(descriptionCopy && descriptionCopy !== summaryCopy && descriptionCopy !== studiesCopy && descriptionCopy !== peopleDoCopy);
+  const showDescription = !detailsOnly && Boolean(descriptionCopy && descriptionCopy !== summaryCopy && descriptionCopy !== studiesCopy && descriptionCopy !== peopleDoCopy);
   const area = level === "area";
 
   return (
     <View style={[styles.card, { borderColor: colors.borderRole.subtle, backgroundColor: colors.surface.raised }]}>
-      <View style={styles.heading}>
+      {detailsOnly ? null : <View style={styles.heading}>
         <View style={[styles.icon, { backgroundColor: colors.accentRole.action + "18" }]}>
           <Feather name={area ? "grid" : "user"} size={18} color={colors.accentRole.action} />
         </View>
@@ -64,16 +67,16 @@ export function HierarchyOrientationCard({
           <Text style={[styles.label, { color: colors.textRole.muted }]}>{area ? "UNDERSTAND THIS SPECIALISATION" : "UNDERSTAND THIS JOB"}</Text>
           <Text style={[styles.title, { color: colors.textRole.primary }, CompassFonts.bodySemibold]}>{title}</Text>
         </View>
-      </View>
+      </View>}
 
       {showSummary ? <Text style={[styles.copy, { color: colors.textRole.secondary }]}>{summary}</Text> : null}
       {showDescription ? <Subsection title={area ? "Specialisation overview" : "Job overview"} colors={colors}><Text style={[styles.copy, { color: colors.textRole.secondary }]}>{description}</Text></Subsection> : null}
-      {!showSummary && !showStudies && !showPeopleDo && !showDescription ? <Text style={[styles.copy, { color: colors.textRole.secondary }]}>
+      {!detailsOnly && !showSummary && !showStudies && !showPeopleDo && !showDescription ? <Text style={[styles.copy, { color: colors.textRole.secondary }]}>
         {area
           ? `${title} is a focused route inside ${parentLabel}. Open the learning path below to see the capabilities, tools and qualifications recorded for it.`
           : `${title} is a job in ${parentLabel}. We do not have a description of the work yet.`}
       </Text> : null}
-      {area ? <Text style={[styles.note, { color: colors.textRole.muted }]}>This specialisation keeps the foundation of {parentLabel} and adds a more focused way to study or work. Jobs belong inside this specialisation.</Text> : null}
+      {area && !detailsOnly ? <Text style={[styles.note, { color: colors.textRole.muted }]}>This specialisation keeps the foundation of {parentLabel} and adds a more focused way to study or work. Jobs belong inside this specialisation.</Text> : null}
 
       {showStudies ? <Subsection title={area ? "What this specialisation focuses on" : "What this job focuses on"} colors={colors}><Text style={[styles.copy, { color: colors.textRole.secondary }]}>{orientation?.whatItStudies}</Text></Subsection> : null}
       {showPeopleDo ? <Subsection title={area ? "What people do in this specialisation" : "What people do in this job"} colors={colors}><Text style={[styles.copy, { color: colors.textRole.secondary }]}>{orientation?.whatPeopleDo}</Text></Subsection> : null}

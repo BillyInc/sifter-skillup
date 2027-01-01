@@ -65,6 +65,14 @@ const SENTENCE_END = /[.!?]["')\]”’]*(?=\s+["'(“‘]?[\p{Lu}\p{N}]|$)/gu;
 /** These dots do not end a sentence. */
 const ABBREVIATION = /(^|[^\p{L}])(e\.g|i\.e|vs|Dr|Mr|Mrs|Ms|St)$/u;
 
+/** The first sentences of a text, for a short answer whose full text is one press away. */
+export function firstSentences(text: string | null | undefined, count = 2): string {
+  const copy = text?.replace(/\s+/g, " ").trim() ?? "";
+  const ends = [...copy.matchAll(SENTENCE_END)].filter((end) => !ABBREVIATION.test(copy.slice(0, end.index)));
+  const last = ends[count - 1];
+  return last ? copy.slice(0, last.index + last[0].length) : copy;
+}
+
 /** For display only: a long text that stops in mid-sentence ends at its last full sentence. */
 export function endAtSentence(text: string | null | undefined): string | undefined {
   const copy = text?.trim();

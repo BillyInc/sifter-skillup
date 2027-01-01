@@ -5,6 +5,8 @@ import { useRouter } from "expo-router";
 import { Feather } from "@expo/vector-icons";
 import { CompassFonts, Radius, Spacing, useTheme } from "@/theme";
 import { useReducedMotion } from "@/theme/motion";
+import { DETAIL_QUESTIONS, DetailAnswer, DetailLine, DetailLines } from "@/components/careerIntelligence/DetailLines";
+import { firstSentences } from "@/lib/careerLabels";
 import { MethodChoicePanel } from "@/components/careerIntelligence/MethodChoicePanel";
 import { RouteButton } from "@/components/careerIntelligence/RouteButton";
 import { SaveButton } from "@/components/careerIntelligence/SaveButton";
@@ -418,6 +420,15 @@ function D078DomainOverviewStep({
 }
 
 /** Keep card headings short. The visible explanation below them owns first use. */
+/** What everyone in the field learns. A card elsewhere on the page can point to one of these, which opens it. */
+function FoundationsLine({ ids, names, children }: { ids: string[]; names: string[]; children: ReactNode }) {
+  const { targetId } = useD078RelationshipNavigation() ?? {};
+  return <DetailLine question={DETAIL_QUESTIONS.add} moreLabel="See what to learn" openFor={targetId && ids.includes(targetId) ? targetId : null} more={() => children}>
+    <DetailAnswer>Everyone in this field learns:</DetailAnswer>
+    {names.map((name) => <DetailAnswer key={name}>• {name}</DetailAnswer>)}
+  </DetailLine>;
+}
+
 function displayLabel(value: unknown): string {
   return typeof value === "string"
     ? value.replace(/D078/g, "this field").replace(/\bESCO\b/g, "occupation classification").trim()
@@ -2054,8 +2065,8 @@ export function D078MethodAwareJourney({ domainKey, programmeName, programmeConn
       forStudent={Boolean(guidanceContext?.guidanceStudentId)}
       onToggle={() => setSelection(toggleDomainPlan(selection))}
     />
-    <View style={[styles.fieldEntryRow, width >= 700 && styles.fieldEntryRowWide]}>
-      <View style={[styles.hero, styles.fieldOverviewCard, { borderColor: colors.borderRole.subtle, backgroundColor: colors.surface.raised }, width >= 700 && styles.fieldEntryCardWide]}>
+    <DetailLines>
+      <DetailLine question={DETAIL_QUESTIONS.what} moreLabel="More about this field" more={() => <>
         {domainDefinition ? <View style={styles.detailSection}>
           <Text accessibilityRole="header" style={[styles.detailHeading, { color: colors.textRole.primary }, CompassFonts.bodySemibold]}>What this field means</Text>
           <Text style={[styles.body, { color: colors.textRole.secondary }]}>{domainDefinition}</Text>
@@ -2094,10 +2105,11 @@ export function D078MethodAwareJourney({ domainKey, programmeName, programmeConn
         </View> : null}
         {domainDefinitionResources.length ? <LearningResourcesBlock resources={domainDefinitionResources} title="Learning resources for the field definition" presentation="compact" contextLevel="domain" /> : null}
         {domainIntroductionResources.length ? <LearningResourcesBlock resources={domainIntroductionResources} title="Learning resources for this field" presentation="compact" contextLevel="domain" /> : null}
-      </View>
-    </View>
-    <View style={[styles.handoff, { borderColor: colors.borderRole.subtle, backgroundColor: colors.surface.subtle }]}>
-      <Text style={[styles.sectionTitle, { color: colors.textRole.primary }, CompassFonts.displayBold]}>{sociology ? "Why your Sociology studies connect" : "How studies connect to this field"}</Text>
+      </>}>
+        <DetailAnswer>{firstSentences(domainDefinition || String(graph.programme_transition.domain_overview ?? overviewNode?.overview ?? ""))}</DetailAnswer>
+      </DetailLine>
+      <DetailLine question={sociology ? DETAIL_QUESTIONS.have : "How studies connect to it"} moreLabel={sociology ? "More about your studies and this field" : "More about studies and this field"} more={() => <>
+        <Text style={[styles.sectionTitle, { color: colors.textRole.primary }, CompassFonts.displayBold]}>{sociology ? "Why your Sociology studies connect" : "How studies connect to this field"}</Text>
       {programmeName ? <Text style={[styles.meta, { color: colors.textRole.muted }]}>{programmeName} → Social Sciences</Text> : null}
       <Text style={[styles.body, { color: colors.textRole.secondary }]}>{forReader(displayText(graph.programme_transition.transfer_summary, domainOverviewTerms), sociology)}</Text>
       <View style={styles.detailSection}>
@@ -2122,21 +2134,27 @@ export function D078MethodAwareJourney({ domainKey, programmeName, programmeConn
           </View>;
         }) : null}
       </View>
-      <View style={styles.detailSection}>
+      {matchedOutcomes.length ? <View style={styles.detailSection}>
         <Text style={[styles.detailHeading, { color: colors.textRole.primary }, CompassFonts.bodySemibold]}>What carries into this field</Text>
-        <Text style={[styles.compactContextCopy, { color: colors.textRole.secondary }]}>{matchedOutcomes.length
-          ? `${matchedOutcomes.length} reviewed course outcomes connect selected Sociology themes to this field. Open them to see the course and outcome wording; they are starting points, not proof that every later skill has already been taught.`
-          : `No individual course outcomes are available to show how ${sociology ? "your" : "a"} programme connects to this field.`}</Text>
+        <Text style={[styles.compactContextCopy, { color: colors.textRole.secondary }]}>{`${matchedOutcomes.length} reviewed course outcomes connect selected Sociology themes to this field. Open them to see the course and outcome wording; they are starting points, not proof that every later skill has already been taught.`}</Text>
         {matchedOutcomes.length ? <RouteButton accessibilityLabel={outcomesExpanded ? "Hide matched course outcomes" : `See ${matchedOutcomes.length} matched course outcomes`} label={outcomesExpanded ? "Hide course outcomes" : `See ${matchedOutcomes.length} matched course outcomes`} expanded={outcomesExpanded} onPress={() => setOutcomesExpanded((value) => !value)} variant="secondary" style={styles.accordionButton} /> : null}
         {outcomesExpanded ? matchedOutcomes.map((outcome) => <View key={outcome.outcomeId} style={[styles.themeRow, { borderColor: colors.borderRole.subtle, backgroundColor: colors.surface.raised }]}>
           <Text style={[styles.meta, { color: colors.textRole.muted }]}>{displayText(outcome.themeTitle, domainOverviewTerms)}</Text>
           {outcome.courseTitle ? <Text style={[styles.courseHeading, { color: colors.textRole.primary }, CompassFonts.bodySemibold]}>{displayText(outcome.courseTitle, domainOverviewTerms)}</Text> : null}
           <Text style={[styles.body, { color: colors.textRole.secondary }]}>{displayText(outcome.studentText, domainOverviewTerms)}</Text>
         </View>) : null}
-      </View>
-    </View>
-    <ItemLane title="Compulsory foundations" ids={foundations} selection={selection} foundations resources={domainResources} />
-    <ItemLane title="Knowledge of society and the social world" ids={societyKnowledge?.label ? [societyKnowledgeId] : []} selection={selection} onToggle={toggleItem} resources={domainResources} stageChoiceIds={societyKnowledge?.label ? [societyKnowledgeId] : []} />
+      </View> : null}
+      </>}>
+        <DetailAnswer>{forReader(firstSentences(String(graph.programme_transition.transfer_summary ?? "")), sociology)}</DetailAnswer>
+      </DetailLine>
+      <FoundationsLine ids={[...foundations, societyKnowledgeId]} names={foundations.map((id) => displayLabel(d078Node(id)?.label ?? id))}>
+        <ItemLane title="Compulsory foundations" ids={foundations} selection={selection} foundations resources={domainResources} />
+        <ItemLane title="Knowledge of society and the social world" ids={societyKnowledge?.label ? [societyKnowledgeId] : []} selection={selection} onToggle={toggleItem} resources={domainResources} stageChoiceIds={societyKnowledge?.label ? [societyKnowledgeId] : []} />
+      </FoundationsLine>
+      <DetailLine question={DETAIL_QUESTIONS.next}>
+        <DetailAnswer>{hasSelectedMethod ? "The specialisations and jobs for your choice are below." : "First choose how you would like to study people. You then see the specialisations and jobs it leads to."}</DetailAnswer>
+      </DetailLine>
+    </DetailLines>
     <MethodChoicePanel
       selection={selection}
       onToggleMethod={(id) => methodsChanged(toggleD078Method(selection, id))}

@@ -14,6 +14,8 @@ jest.mock("react-native", () => {
 });
 let mockWidth = 390;
 let mockPath = "/explore";
+/** A page where the learning plan floats. */
+const ROUTE_PAGE = "/explore/domain/D078";
 let mockSegments = ["(tabs)", "explore"];
 jest.mock("react-native-web/dist/cjs/exports/useWindowDimensions", () => ({ __esModule: true, default: () => ({ width: mockWidth, height: 844, scale: 2, fontScale: 1 }) }));
 jest.mock("expo-router", () => ({
@@ -136,6 +138,7 @@ it.each([
   ["just above the phone tab bar", 390, 6 + 44 + 6 + DOCK_GAP],
   ["near the bottom of a wide window", 1280, 16],
 ])("puts an open tray %s", async (_name, width, bottom) => {
+  mockPath = ROUTE_PAGE;
   await show(width, <DockPage open />);
   expect(dockBottom()).toBe(bottom);
 });
@@ -144,12 +147,14 @@ it.each([
   ["a phone", 390, 6 + 44 + 6 + DOCK_GAP, DOCK_GAP],
   ["desktop", 1280, 16, 16],
 ])("on %s the dock's distance from the bottom counts its web anchor once, and the page ends above it", async (_name, width, bottom, gap) => {
+  mockPath = ROUTE_PAGE;
   const c = await show(width, <DockPage />);
   expect(dockBottom()).toBe(bottom);
   expect(getComputedStyle(q(c, '[role="main"]')!).paddingBottom).toBe(`${gap + DOCK_SPACE}px`);
 });
 
 it("hides the dock while sign-in or sign-up is open over the shell, and shows it again after", async () => {
+  mockPath = ROUTE_PAGE;
   await show(390, <DockPage />);
   const docked = () => q(document.body, '[data-testid="persistent-learning-plan-dock-viewport-anchor"]');
   expect(docked()).not.toBeNull();
@@ -161,7 +166,18 @@ it("hides the dock while sign-in or sign-up is open over the shell, and shows it
   expect(docked()).not.toBeNull();
 });
 
-it("tells the tray when the learner goes to another part of the app, not to another page of the same part", async () => {
+it("floats the learning plan only where a route is put together, and keeps no room for it elsewhere", async () => {
+  const c = await show(390, <DockPage />);
+  const docked = () => q(document.body, '[data-testid="persistent-learning-plan-dock-viewport-anchor"]');
+  for (const [path, there] of [["/explore/domain/D024", false], [ROUTE_PAGE, true], ["/explore/programme/p1", false], ["/explore/domain/D0780", false], ["/myworld", false]] as const) {
+    mockPath = path;
+    m.rerender(<ReferenceShell><DockPage /></ReferenceShell>);
+    expect([path, docked() !== null]).toEqual([path, there]);
+  }
+  expect(getComputedStyle(q(c, '[role="main"]')!).paddingBottom).not.toBe(`${DOCK_GAP + DOCK_SPACE}px`);
+});
+
+it("tells the tray which part of the app it is in", async () => {
   function Section() { return <span id="section">{React.useContext(DockRoomContext)!.section}</span>; }
   function Page() {
     const dock = usePersistentLearningPlanDock();
@@ -174,10 +190,9 @@ it("tells the tray when the learner goes to another part of the app, not to anot
     m.rerender(<ReferenceShell><Page /></ReferenceShell>);
     return q(document.body, "#section")!.textContent;
   };
-  const explore = goTo("/explore/domain/D001");
+  const explore = goTo(ROUTE_PAGE);
   expect(explore).toBeTruthy();
   expect(goTo("/explore/domain-guidance")).toBe(explore);
-  expect(goTo("/myworld")).not.toBe(explore);
 });
 
 describe("universities in header search", () => {
