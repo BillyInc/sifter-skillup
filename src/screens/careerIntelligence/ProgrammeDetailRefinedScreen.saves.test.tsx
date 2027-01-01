@@ -276,6 +276,47 @@ it("removing the programme removes what was chosen for it", async () => {
   expect(mockRow.stored.notes).toEqual(["mine"]);
 });
 
+describe("Undo", () => {
+  const field = { id: "D001", name: "Legal" };
+  const cleared = () => screen.queryByText(/^Cleared, because/);
+
+  it("of a save keeps the field that was saved before the programme", async () => {
+    mockRow = guidanceRow({ domains: [field] });
+    await show();
+    await press(select());
+    expect(mockRow.stored.programme.name).toBe("Sociology");
+    await press(select());
+    expect([mockRow.stored.programme, mockRow.stored.domains, cleared()]).toEqual([undefined, [field], null]);
+  });
+
+  it("of a removal brings back what went with the programme", async () => {
+    const plan = { ...withLaw, programme: { id: "jamb-1", name: "Sociology" }, programmes: [{ programme: { id: "jamb-1", name: "Sociology" } }] };
+    mockRow = guidanceRow(plan);
+    await show();
+    await press(select());
+    expect([mockRow.stored.domains, Boolean(cleared())]).toEqual([undefined, true]);
+    await press(select());
+    expect(mockRow.stored).toMatchObject(plan);
+    expect(cleared()).toBeNull();
+  });
+
+  it("does not put back an old plan over one that changed meanwhile", async () => {
+    mockRow = guidanceRow({ domains: [field] });
+    await show();
+    await press(select());
+    mockRow.stored = { ...mockRow.stored, domains: [field, { id: "D002", name: "Health" }] };
+    await press(select());
+    expect([mockRow.stored.programme, mockRow.stored.domains]).toEqual([undefined, undefined]);
+  });
+
+  it("of a switch does not bring the other programme back", async () => {
+    await show();
+    await press(replace());
+    await press(select());
+    expect(mockRow.stored.programme).toBeUndefined();
+  });
+});
+
 it.each([[390, false], [1280, true]])("at %s wide, choosing the programme opens the plan: %s", async (width, opens) => {
   mockWidth = width;
   mockRow = guidanceRow({});

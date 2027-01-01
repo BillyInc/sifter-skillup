@@ -32,7 +32,7 @@ import { FINISH_ERROR_SESSION_CHANGED, SessionChangedError, checkedWriteHeaders 
 import { isJsUserType } from "@/lib/juniorSecondary";
 import { getStartingPoint } from "@/lib/startingPoint";
 import { listedSchoolId, useListedSchoolIds } from "@/lib/listedSchoolId";
-import { changeGuidancePath, forProgramme, SEAT_REFUSED, type GuidancePath } from "@/lib/guidanceSave";
+import { changeGuidancePath, forProgramme, SEAT_REFUSED, undoProgramme, type GuidancePath, type ProgrammeChange } from "@/lib/guidanceSave";
 import { inGuidedSession, NOT_THIS_STUDENTS_PAGE, NOTHING_SAVED_IN_SESSION } from "@/lib/guidedSession";
 import { provisioningData } from "@/lib/provisioningData";
 import { planState } from "@/lib/planTurns";
@@ -950,6 +950,9 @@ function ProgrammePage({ programmeId, jambProgrammeId: routeJambProgrammeId, ini
     });
   };
 
+  /** The last change made here, so that the opposite press takes all of it back. */
+  const lastChange = useRef<ProgrammeChange | null>(null);
+
   /** Pressing the tick, and trying again. */
   const saveProgrammeSelection = (nextSelected: boolean, keepOther = false) => {
     const isLast = plan.press(nextSelected);
@@ -992,6 +995,8 @@ function ProgrammePage({ programmeId, jambProgrammeId: routeJambProgrammeId, ini
       return;
     }
     void (async () => {
+      let before: GuidancePath = {};
+      let undone = false;
       try {
         const result = await changeGuidancePath({
           userId: user?.id,
@@ -1000,6 +1005,15 @@ function ProgrammePage({ programmeId, jambProgrammeId: routeJambProgrammeId, ini
           edit: (stored) => {
             const id = idIn(stored);
             plan.learn(stored);
+            before = stored;
+            const last = lastChange.current;
+            // Taking out a programme never brings another one back.
+            const back = last && hasProgramme(last.before, id) === nextSelected && (nextSelected || !hasOther(last.before)) ? undoProgramme(stored, last) : null;
+            undone = Boolean(back);
+            if (back) {
+              sent = true;
+              return { path: back };
+            }
             if (nextSelected && keepOther && hasOther(stored)) return null;
             sent = true;
             return {
@@ -1014,7 +1028,9 @@ function ProgrammePage({ programmeId, jambProgrammeId: routeJambProgrammeId, ini
         });
         if (result.status === "saved" || result.status === "pending") plan.learn(result.path);
         if (result.status === "saved" || result.status === "pending") invalidateGuidancePathCache();
-        if ("cleared" in result && result.cleared) setClearedNotice(result.cleared);
+        if (result.status === "saved" || result.status === "pending") lastChange.current = { before, after: result.path };
+        if (undone && result.status !== "failed") setClearedNotice(null);
+        else if ("cleared" in result && result.cleared) setClearedNotice(result.cleared);
         // A later press has its own answer.
         if (!isLast()) return;
         if (result.status === "failed") return await notSaved(result.notice, result.refused);
