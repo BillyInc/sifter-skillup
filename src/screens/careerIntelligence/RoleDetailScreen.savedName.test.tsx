@@ -61,6 +61,16 @@ it("shows three of the recorded activities, says where they come from, and opens
   expect(screen.getByText("• Four.")).toBeTruthy();
 });
 
+it("keeps general activities that are not in the recorded list", async () => {
+  mockRole = role({
+    sourceRecordStatus: "source_backed", activities: ["One."], workActivities: [{ name: "One." }, { name: "Getting Information" }], jobZones: [], workContext: [],
+    educationSignals: [], relatedOccupations: [], wefSignals: [], sourceLinks: [], limitations: [],
+  });
+  await show();
+  fireEvent.press(screen.getByRole("button", { name: "More about this job" }));
+  expect(screen.getByText("General activities in this job: Getting Information.")).toBeTruthy();
+});
+
 it("gives the Social Sciences role page the programme's name, so its saves carry it", async () => {
   mockParams = { id: "D078|sociologist", area_id: "D078:sociology-social-anthropology", programme_id: "prog-soc" };
   mockRole = { ...role(null), key: "D078|sociologist", name: "sociologist", appearsIn: [{ domainId: "D078", domainName: "Social Sciences", roleKey: "D078|sociologist" }], programmeConnection: { programmeId: "prog-soc", programmeName: "Sociology" } };
