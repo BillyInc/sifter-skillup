@@ -154,6 +154,22 @@ describe("sign up", () => {
     expect(field("DD/MM/YYYY").value).toBe("1/2/2005");
   });
 
+  it.each(["01/02/2005", "01022005", "1/2/2005"])("takes %s typed one key at a time", (typed) => {
+    show(<SignUpScreen />);
+    for (const key of typed) type("DD/MM/YYYY", field("DD/MM/YYYY").value + key);
+    expect(field("DD/MM/YYYY").value).toBe(typed.startsWith("1") ? "1/2/2005" : "01/02/2005");
+  });
+
+  it.each([["log in", AuthScreen], ["sign up", SignUpScreen]] as const)("closes the school codes on %s without losing them", (_name, Screen) => {
+    show(<Screen />);
+    openSection("My school gave me a code");
+    type("School code (optional)", "SCHOOL-1");
+    openSection("My school gave me a code");
+    expect(field("School code (optional)")).toBeNull();
+    openSection("My school gave me a code");
+    expect(field("School code (optional)").value).toBe("SCHOOL-1");
+  });
+
   it("shows only the code once it is sent, and brings the details back with what was typed", async () => {
     show(<SignUpScreen />);
     fill();

@@ -79,7 +79,8 @@ export default function AuthScreen({ initialMode = "login" }: { initialMode?: Ex
   // From a school's login card. It stays in the address until it is used or cleared.
   const linkClaim = normaliseClaimCode(params.claim);
   const [claimCode, setClaimCode] = useState(linkClaim);
-  const [codesOpen, setCodesOpen] = useState(false);
+  // Until it is opened or closed by hand, the section opens when there is a code in it.
+  const [codesChoice, setCodesOpen] = useState<boolean | null>(null);
   const [error, setError] = useState("");
   const [emailLoading, setEmailLoading] = useState(false);
   const [guestLoading, setGuestLoading] = useState(false);
@@ -339,7 +340,7 @@ export default function AuthScreen({ initialMode = "login" }: { initialMode?: Ex
     );
   }
 
-  const hasCode = Boolean(schoolCode || claimCode);
+  const codesOpen = codesChoice ?? Boolean(schoolCode || claimCode);
 
   return (
     <>
@@ -400,7 +401,7 @@ export default function AuthScreen({ initialMode = "login" }: { initialMode?: Ex
           </TouchableOpacity>
         </View>
 
-        <AuthDisclosure label="My school gave me a code" open={codesOpen || hasCode} onToggle={() => setCodesOpen((open) => !(open || hasCode))}>
+        <AuthDisclosure label="My school gave me a code" open={codesOpen} onToggle={() => setCodesOpen(!codesOpen)}>
           <AuthField
             label="School code (optional)"
             value={schoolCode}

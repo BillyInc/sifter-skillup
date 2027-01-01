@@ -64,6 +64,8 @@ function toIsoDate(value: string): string | null {
 
 /** Puts the slashes in as someone types the digits of a date; anything else is left as typed. */
 function formatDob(next: string, previous: string): string {
+  // A slash typed right after the one already put in.
+  if (next === `${previous}/` && previous.endsWith("/")) return previous;
   if (next.length < previous.length || !/^[\d/]*$/.test(next)) return next;
   const digits = next.replace(/\//g, "");
   if (next.includes("/") && !/^\d{2}\/(\d{0,2}|\d{2}\/\d*)$/.test(next)) return next;
@@ -184,7 +186,8 @@ export default function SignUpScreen() {
   // Once the code is sent the page is about the code; the details can be opened again.
   const [editing, setEditing] = useState(false);
   const [namesOpen, setNamesOpen] = useState(false);
-  const [codesOpen, setCodesOpen] = useState(false);
+  // Until it is opened or closed by hand, the section opens when there is a code in it.
+  const [codesChoice, setCodesOpen] = useState<boolean | null>(null);
   const [devCode, setDevCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -355,7 +358,7 @@ export default function SignUpScreen() {
   };
 
   const showDetails = !codeSent || editing;
-  const hasCode = Boolean(schoolCode || claimCode);
+  const codesOpen = codesChoice ?? Boolean(schoolCode || claimCode);
 
   return (
     <AuthScaffold>
@@ -485,7 +488,7 @@ export default function SignUpScreen() {
               />
             </AuthDisclosure>
             <View style={styles.joined}>
-              <AuthDisclosure label="My school gave me a code" open={codesOpen || hasCode} onToggle={() => setCodesOpen((open) => !(open || hasCode))}>
+              <AuthDisclosure label="My school gave me a code" open={codesOpen} onToggle={() => setCodesOpen(!codesOpen)}>
                 <AuthField
                   label="School code (optional)"
                   value={schoolCode}
