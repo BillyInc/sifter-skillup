@@ -461,7 +461,7 @@ export default function AuthScreen({ initialMode = "login" }: { initialMode?: Ex
         <AuthSwitch question="New to LevelUp?" action="Create an account" onPress={requestSignup} />
         {linkOpenToGuests ? <>
           <View style={[styles.guest, { borderTopColor: colors.borderRole.subtle }]}>
-            <AuthNote>You don't need an account to see this page.</AuthNote>
+            <AuthNote>{"You don't need an account to see this page."}</AuthNote>
             {guestButton}
           </View>
           {guestStatus}

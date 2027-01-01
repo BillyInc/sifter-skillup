@@ -167,14 +167,16 @@ it("hides the dock while sign-in or sign-up is open over the shell, and shows it
 });
 
 it("floats the learning plan only where a route is put together, and keeps no room for it elsewhere", async () => {
+  mockPath = "/myworld";
   const c = await show(390, <DockPage />);
+  // Read before a dock is drawn: jsdom never clears an inline padding.
+  expect(getComputedStyle(q(c, '[role="main"]')!).paddingBottom).not.toBe(`${DOCK_GAP + DOCK_SPACE}px`);
   const docked = () => q(document.body, '[data-testid="persistent-learning-plan-dock-viewport-anchor"]');
   for (const [path, there] of [["/explore/domain/D024", false], [ROUTE_PAGE, true], ["/explore/programme/p1", false], ["/explore/domain/D0780", false], ["/myworld", false]] as const) {
     mockPath = path;
     m.rerender(<ReferenceShell><DockPage /></ReferenceShell>);
     expect([path, docked() !== null]).toEqual([path, there]);
   }
-  expect(getComputedStyle(q(c, '[role="main"]')!).paddingBottom).not.toBe(`${DOCK_GAP + DOCK_SPACE}px`);
 });
 
 it("tells the tray which part of the app it is in", async () => {
