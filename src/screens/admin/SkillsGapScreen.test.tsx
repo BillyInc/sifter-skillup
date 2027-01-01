@@ -9,6 +9,8 @@ import { JAMB_COURSES_MEANING } from "@/lib/programmeCounts";
 import { SkillsGapScreen } from "./SkillsGapScreen";
 
 let mockUser: { id: string; is_internal_staff?: boolean } = { id: "uni-user" };
+// The three answers have their own test; this file reads the full record below them.
+jest.mock("@/components/admin/ProgrammeAnswer", () => ({ ProgrammeAnswer: () => null }));
 jest.mock("expo-router", () => ({ useLocalSearchParams: () => ({}) }));
 jest.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: mockUser }) }));
 jest.mock("@/lib/educatorProfile", () => ({ getEducatorProfile: jest.fn() }));
@@ -24,6 +26,8 @@ jest.mock("@/components/careerIntelligence/ExternalLinkGuard", () => ({ External
 } }));
 
 describe("university Programme Intelligence reports", () => {
+  /** Staff see the record at once; everyone else opens it. */
+  const openRecord = async () => fireEvent.press(await screen.findByRole("button", { name: "The full record" }));
   it("lists institution offerings and drills into the selected JAMB offering without claiming external or institution-specific curriculum", async () => {
     (getEducatorProfile as jest.Mock).mockResolvedValue({ organizationType: "university", organizationId: "uni-1" });
     (adminData.getJambProgrammeOptions as jest.Mock).mockResolvedValue({ status: "real", data: [] });
@@ -49,9 +53,10 @@ describe("university Programme Intelligence reports", () => {
     });
 
     render(<ThemeProvider><SkillsGapScreen /></ThemeProvider>);
-    await waitFor(() => expect(screen.getByText("Your offering reports (1)")).toBeTruthy());
+    await waitFor(() => expect(screen.getByText("Your programmes (1)")).toBeTruthy());
     fireEvent.press(screen.getByText("Accounting and Finance"));
-    await waitFor(() => expect(screen.getByText(/Back to offering reports/)).toBeTruthy());
+    await openRecord();
+    await waitFor(() => expect(screen.getByText(/Back to your programmes/)).toBeTruthy());
     expect(screen.getByText("Mapped CCMAS curriculum baseline")).toBeTruthy();
     // jambFaculty is still returned by the API but is no longer shown (owner decision).
     expect(screen.queryByText(/Social Sciences/)).toBeNull();
@@ -83,7 +88,7 @@ describe("university Programme Intelligence reports", () => {
     (getEducatorProfile as jest.Mock).mockResolvedValue({ organizationType: "university", organizationId: "uni-1" });
     (adminData.getProgrammeSkillCoverage as jest.Mock).mockResolvedValue({ status: "real", data: rows });
     render(<ThemeProvider><SkillsGapScreen /></ThemeProvider>);
-    await waitFor(() => expect(screen.getByText(`Your offering reports (${rows.length})`)).toBeTruthy());
+    await waitFor(() => expect(screen.getByText(`Your programmes (${rows.length})`)).toBeTruthy());
   };
   afterEach(() => { mockUser = { id: "uni-user" }; });
 
@@ -91,15 +96,16 @@ describe("university Programme Intelligence reports", () => {
     await show(Array.from({ length: 45 }, (_, at) => report(45 - at)));
     expect(screen.getByText(JAMB_COURSES_MEANING)).toBeTruthy();
     expect(screen.getAllByText(/^Course \d/).map((node) => node.props.children)).toEqual(Array.from({ length: 20 }, (_, at) => `Course ${String(at + 1).padStart(2, "0")}`));
-    fireEvent.press(screen.getByRole("button", { name: "Show 20 more reports (25 left)" }));
-    fireEvent.press(screen.getByRole("button", { name: "Show 5 more reports (5 left)" }));
+    fireEvent.press(screen.getByRole("button", { name: "Show 20 more programmes (25 left)" }));
+    fireEvent.press(screen.getByRole("button", { name: "Show 5 more programmes (5 left)" }));
     expect(screen.getAllByText(/^Course \d/)).toHaveLength(45);
-    expect(screen.queryByText(/more reports/)).toBeNull();
+    expect(screen.queryByText(/more programmes/)).toBeNull();
   });
 
   it("gives a university the finished report, and says how many records are still being checked", async () => {
     await show([report(1)]);
     fireEvent.press(screen.getByText("Course 01"));
+    await openRecord();
     fireEvent.press(screen.getByRole("button", { name: /Finance/ }));
     expect(screen.getAllByText("Budgeting").length).toBeGreaterThan(0);
     expect(screen.getByText(/Read a balance sheet/)).toBeTruthy();
@@ -134,6 +140,7 @@ describe("university Programme Intelligence reports", () => {
       ],
     })]);
     fireEvent.press(screen.getByText("Course 01"));
+    await openRecord();
     expect(screen.getByText("What the programme prepares students to do")).toBeTruthy();
     expect(screen.getAllByText("Investigate problems")).toHaveLength(1);
     expect(screen.getByText("You will learn to investigate problems.")).toBeTruthy();
@@ -158,6 +165,7 @@ describe("university Programme Intelligence reports", () => {
       }),
     })]);
     fireEvent.press(screen.getByText("Course 01"));
+    await openRecord();
     for (const source of ["domain", "subgroup", "role"]) {
       const names = screen.getAllByText(new RegExp(`\\(${source}\\)$`)).map((node) => String(node.props.children).split(" ")[0]);
       expect(names).toEqual(["Budgets", "Reports", "Contracts", "Casework", "Unplaced"]);
@@ -177,10 +185,12 @@ describe("university Programme Intelligence reports", () => {
   it("says one record is being checked, and nothing when none is", async () => {
     await show([report(1, { programmeAbilities: [kept[1]] }), report(2, { programmeAbilities: [kept[0]] })]);
     fireEvent.press(screen.getByText("Course 01"));
+    await openRecord();
     expect(screen.getByText("1 more programme record is still being checked and not listed yet.")).toBeTruthy();
     expect(screen.queryByText(/prepares students|of the connected fields/)).toBeNull();
-    fireEvent.press(screen.getByText(/Back to offering reports/));
+    fireEvent.press(screen.getByText(/Back to your programmes/));
     fireEvent.press(screen.getByText("Course 02"));
+    await openRecord();
     expect(screen.getByText("Investigate problems")).toBeTruthy();
     expect(screen.queryByText(/more programme record/)).toBeNull();
   });
@@ -193,7 +203,7 @@ describe("university Programme Intelligence reports", () => {
     await waitFor(() => expect(screen.getByText("We could not load it.")).toBeTruthy());
     read.mockResolvedValue({ status: "real", data: [report(1)] });
     fireEvent.press(screen.getByText("Try again"));
-    await waitFor(() => expect(screen.getByText("Your offering reports (1)")).toBeTruthy());
+    await waitFor(() => expect(screen.getByText("Your programmes (1)")).toBeTruthy());
     expect(read).toHaveBeenLastCalledWith(undefined);
   });
 
@@ -212,6 +222,7 @@ describe("university Programme Intelligence reports", () => {
     fireEvent.press(await screen.findByText("Try again"));
     read.mockResolvedValue({ status: "real", data: [report(8)] });
     fireEvent.press(screen.getByLabelText(/^Select Law,/));
+    await openRecord();
     await waitFor(() => expect(screen.getByText("Course 08")).toBeTruthy());
     await act(async () => late({ status: "real", data: [report(7)] }));
     expect(screen.queryByText("Course 07")).toBeNull();
